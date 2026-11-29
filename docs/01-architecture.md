@@ -45,12 +45,13 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
 
 | Binary | Entry point | Service type (`szrunner.App[T]`) | Role |
 |---|---|---|---|
-| `szapiserver` | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | `apiserver.Server` | HTTP gateway from REST to control-plane gRPC handlers; serves Swagger UI |
+| `szapiserver` | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway from REST to control-plane gRPC handlers; serves Swagger UI. Also runs the periodic jobs of `internal/apps/cron` on the same handlers ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server that broadcasts messages between clients |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | `edge.RevProxyServer` | HTTPS edge proxy (TLS 1.3, HTTP/2) running the security chain |
 | `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Attaches the XDP program to `veth0`, opens a gRPC server |
 | `szgreeter/v1` | [cmd/szgreeter/v1/main.go](../cmd/szgreeter/v1/main.go) | `greeter.Greeter` | Sample gRPC service (SayHello/Status) |
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Keeps the synced tables in memory, serves them to the edges (`Sync` stream) and publishes their changes on Olric ([7.6](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)) |
+| `szmcp` | [cmd/szmcp/main.go](../cmd/szmcp/main.go) | `mcp.Server` | MCP server: the tools of `integration/mcp` over streamable HTTP at `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
 
 Every binary follows the same pattern:
 
@@ -112,8 +113,8 @@ Top-level directories:
 | Directory | Contents |
 |---|---|
 | `cmd/` | Per-service entry points, Dockerfiles, `.env.example`, `proxy.yaml` |
-| `internal/` | Root-module private code: `dmz/edge`, `dmz/dataplane`, `memory`, `cluster`, `bpf`, `defaults` |
-| `pkg/` | Service wiring (`apps/...`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Root-module private code: `apps/controlplane` (the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), `apps/cron` (periodic jobs), `apps/{edge,dataplane,apiserver}`, `handlers`, `memory`, `defaults` |
+| `pkg/` | Service wiring (`apps/{gateway,greeter,dmz,integration}`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
 | `api/` | Protos, generated code, gRPC clients, embedded OpenAPI/Swagger |
 | `staging/` | Separately published modules |
 | `ui/` | pnpm + turbo workspace (Next.js console, web, shared packages) |

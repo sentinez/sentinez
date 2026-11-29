@@ -122,7 +122,7 @@ xây trên `postgres.Open`: dùng chung pool và tham gia được transaction c
 | Gói | Chức năng |
 |---|---|
 | `sztoken` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
-| `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)` |
+| `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name` (`CONTROL_PLANE_SERVICE`), ví dụ các job cron |
 | `authz` | `Unary()` / `Stream()`, cài cùng nhau bằng `ServerOptions()`: các interceptor từ chối mặc định (xem dưới); `Authorizer`: người gọi được làm gì trong các tenant; `Scoped`: giới hạn request list theo resource của người gọi |
 | `loginlimit` | `Limiter`: chặn một key sau N lần đăng nhập thất bại trong một cửa sổ; IAM dùng |
 | `passkey` | `NewWebAuthn(conf)` (RP = `core.Name`, RPID = `SZ_HOSTNAME`, origins = `ClientOrigins(conf)`, tức `SZ_CLIENT_ORIGIN` cách nhau bằng dấu phẩy); `Store` in-memory (session WebAuthn + `Registration` đang chờ, xem 7.3) |
@@ -149,7 +149,8 @@ gateway, và từ chối mặc định:
   và các RPC `Status`/`SayHello`. `CreateUser` và `DeleteUser` chỉ cho
   control plane `ADMIN`.
 - Token service (`SERVICE`) chỉ mở được các method liệt kê
-  `CONTROL_PLANE_SERVICE` (hiện là `Sync` của centraldata), không bao giờ mở
+  `CONTROL_PLANE_SERVICE` (hiện là `Sync` của centraldata và `Notify` của
+  communication), không bao giờ mở
   method có danh sách rỗng. Trên kết nối có client certificate đã verify,
   tên trong token phải trùng CN của certificate.
 - `szgrpc.New` và `grpcgateway.NewLocalConn` đặt `recovery.Unary()` và
@@ -799,15 +800,56 @@ lưu thông báo của các tenant và đẩy chúng xuống console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Bảng `communication.notifications`: `communicationpb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
 | `handler.Hub` | Phát tán trong bộ nhớ: mỗi subscriber có bộ lọc tenant và bộ đệm 16; subscriber đầy thì mất thông báo chứ không chặn `Publish` |
-| `Communication.Notify(ctx, n)` | Lưu `n` (bắt buộc có `tenant_id`, không thì `InvalidArgument`), rồi publish lên hub; lưu lỗi thì không đẩy gì. Là method Go của handler (không phải RPC): chỉ code trong apiserver gọi được, và hiện chưa có chỗ nào gọi ([#429](https://github.com/sentinez/sentinez/issues/429)) |
+| `Notify` (chỉ gRPC, không có route REST, chỉ `CONTROL_PLANE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)); một service qua mạng sẽ tới một hub khác ([#429](https://github.com/sentinez/sentinez/issues/429)) |
 | `ListNotifications` (`GET /communication/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribe hub với các tenant của người gọi (`authz.TenantIds`, thu hẹp theo `tenant_ids`), chốt một lần lúc mở ([#432](https://github.com/sentinez/sentinez/issues/432)); gửi header khi đã subscribe, rồi từng thông báo khớp. Người không thuộc tenant nào giữ một stream rảnh. Apiserver chuyển nó thành SSE ([6.1](06-gateway.md#stream-thông-báo-sse)) |
 
-Handler và hub của nó sống trong tiến trình apiserver (`useNotifications`
-của `initialize.go`): chạy nhiều replica thì thông báo chỉ tới các stream
+Handler và hub của nó sống trong tiến trình apiserver, do
+`controlplane.NewHandlers` dựng một lần và dùng chung cho các route REST,
+stream SSE (`useNotifications` của `initialize.go`) và các job cron: chạy
+nhiều replica thì thông báo chỉ tới các stream
 của tiến trình đã lưu nó
 ([#429](https://github.com/sentinez/sentinez/issues/429)). Trạng thái đã đọc
 chưa được lưu ([#431](https://github.com/sentinez/sentinez/issues/431)).
+
+### Cron: job định kỳ
+
+[internal/apps/cron](../../internal/apps/cron/) chạy các job định kỳ của
+nền tảng, là app thứ hai của `szapiserver`, trên cùng
+`controlplane.Handlers` với apiserver.
+
+| Thành phần | Vai trò |
+|---|---|
+| `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
+| `Jobs()` ([jobs.go](../../internal/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
+| `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
+| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`szcron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
+
+Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
+được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
+`Communication.Notify`); method khác trả `PermissionDenied`. Muốn mở một
+method cho job thì thêm `CONTROL_PLANE_SERVICE` vào `control_planes` của
+nó. Ví dụ, một job gửi thông báo cho một tenant mỗi giờ:
+
+```go
+cron.Job{
+    Name:     "hello",
+    Interval: time.Hour,
+    Run: func(ctx context.Context, cp *controlplane.Clients) error {
+        _, err := cp.Communication.Notify(ctx,
+            &communicationpb.NotifyRequest{
+                TenantId: "tnt_acme",
+                Event: &notifypb.Notification{
+                    Title: "Hello", Message: "from cron",
+                },
+            })
+        return err
+    },
+}
+```
+
+Các lần gọi của job không đi qua interceptor audit, vốn chỉ nằm trên các
+registrar REST.
 
 ## 7.7 Mã lỗi
 

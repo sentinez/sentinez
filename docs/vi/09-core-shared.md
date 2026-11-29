@@ -71,6 +71,7 @@ giá trị khác thì service không khởi động.
 | `core/szcontext` | `WithTransportValue` / `GetTransport` cho `netpb.Transport` |
 | `core/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Thử thách proof-of-work |
+| `core/szmcp` | Model Context Protocol trên `mark3labs/mcp-go`: một tool implement `Handler[In, Out]` (`Spec`: tên, tiêu đề, mô tả, gợi ý `Effect`; `Handle` trên struct tham số / kết quả có kiểu, tag `json` / `jsonschema` của chúng cho ra schema), `NewTool` chuyển đổi nó, `New(name, version, tools...)` phục vụ các tool, `Server.Handler()` qua streamable HTTP. Business logic không bao giờ import mcp-go; xem [15-mcp.md](15-mcp.md) |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
 | `core/internal/brand` | Logo `_logo/sz.png` bằng ký tự khối màu, bên cạnh là service, key và các dòng khởi động |
 | `core/internal/render` | Template `templ` cho trang 400/403/404/429/500 |
@@ -98,7 +99,7 @@ giá trị khác thì service không khởi động.
 | `szjson` | `Marshal`/`Unmarshal` bằng `bytedance/sonic` |
 | `szprotobuf` | Chuyển đổi Timestamp/Duration, `Compare` cho go-cmp, `Validate` |
 | `szprotobuf/protox` | `Marshal`/`Unmarshal` nhị phân, `Struct(any)` → `structpb.Struct` |
-| `szcron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ |
+| `szcron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ; bộ lập lịch của `internal/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szstore/ja4` | Cache fingerprint JA4 theo connection ID (TTL 24h) |
 | `szcolor` | Màu ANSI cho log console |
 | `sztopic` | Kiểu `Topic` và tên topic của event traffic edge (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
@@ -186,6 +187,8 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 |---|---|
 | `pkg/apps/**/config` | `Config()` singleton: parse flag + nạp env + gắn `XMeta` |
 | `pkg/apps/**/flags` | Flag riêng của service, giá trị mặc định `--env_file` |
+| `pkg/apps/integration/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
+| `pkg/mmdb` | `New(fsys)`: vị trí client (quốc gia, thành phố, ASN) cho các log cần, từ các file MaxMind GeoLite2 `.mmdb` của `fsys` (bản enterprise biên dịch sẵn, `scale.GeoIP`); không có file thì tra cứu không làm gì |
 | `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` cấp ID cho mỗi kết nối, đọc bằng `ConnId(ctx)`), `StandardTransporter(conf)` (dial timeout 30s, `conf` cho https), `NewAltSvcTransport(conf)`, `QuicTransporter` (client HTTP/3, chưa dùng), `GetInterface` |
 | `pkg/network/httpx` | Cài đặt `szhttp.Context` và `ReverseProxy` bằng `net/http`, dùng chung cho hai server bên dưới |
 | `pkg/network/httpx/std` | `szhttp.Server` trên `net/http` (TCP) |

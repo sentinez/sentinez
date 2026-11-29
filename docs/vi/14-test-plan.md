@@ -43,7 +43,7 @@ Các test sau đã bảo vệ những ràng buộc này:
 - Tên stage Lua khớp với chain của edge:
   `internal/handlers/script_stages_test.go`.
 - File `proxy.yaml` có sẵn import được vào control plane:
-  `pkg/apps/gateway/apiserver/proxyimport_test.go`.
+  `internal/apps/controlplane/proxyimport_test.go`.
 - Setting của edge được chuẩn hoá: `pkg/sznormalize`.
 
 ## 14.3 Test thủ công

@@ -124,7 +124,7 @@ of `postgres.WithTx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 | Package | Purpose |
 |---|---|
 | `sztoken` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
-| `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)` |
+| `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name` (`CONTROL_PLANE_SERVICE`), e.g. the cron jobs |
 | `authz` | `Unary()` / `Stream()`, installed together by `ServerOptions()`: the deny-by-default interceptors (see below); `Authorizer`: what a caller may do in the tenants; `Scoped`: limits a list request to the resources of the caller |
 | `loginlimit` | `Limiter`: blocks a key after N failed sign-ins in a window; used by IAM |
 | `passkey` | `NewWebAuthn(conf)` (RP = `core.Name`, RPID = `SZ_HOSTNAME`, origins = `ClientOrigins(conf)`, the comma-separated `SZ_CLIENT_ORIGIN`); in-memory `Store` (WebAuthn sessions + pending `Registration`s, see 7.3) |
@@ -151,7 +151,8 @@ conns, and deny by default:
   RPCs and the `Status`/`SayHello` ones. `CreateUser` and `DeleteUser` are
   `ADMIN` only.
 - A service token (`SERVICE`) opens only the methods that list
-  `CONTROL_PLANE_SERVICE` (today centraldata's `Sync`), never one with an
+  `CONTROL_PLANE_SERVICE` (today centraldata's `Sync` and communication's
+  `Notify`), never one with an
   empty list. On a connection with a verified client certificate, its name
   must be the CN of the certificate.
 - `szgrpc.New` and `grpcgateway.NewLocalConn` put `recovery.Unary()` and
@@ -816,15 +817,56 @@ stores the notifications of the tenants and pushes them to the console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Table `communication.notifications`: `communicationpb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
 | `handler.Hub` | In-memory fan-out: each subscriber has a tenant filter and a buffer of 16; a full subscriber loses notifications rather than block `Publish` |
-| `Communication.Notify(ctx, n)` | Stores `n` (a `tenant_id` is required, else `InvalidArgument`), then publishes it to the hub; nothing is pushed when the store fails. A Go method of the handler (no RPC): only code inside the apiserver can call it, and nothing does yet ([#429](https://github.com/sentinez/sentinez/issues/429)) |
+| `Notify` (gRPC only, no REST route, `CONTROL_PLANE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)); a service on the network would reach another hub ([#429](https://github.com/sentinez/sentinez/issues/429)) |
 | `ListNotifications` (`GET /communication/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribes to the hub with the tenants of the caller (`authz.TenantIds`, narrowed to `tenant_ids`), resolved once when it opens ([#432](https://github.com/sentinez/sentinez/issues/432)); sends its headers once subscribed, then each matching notification. A caller of no tenant keeps an idle stream. The apiserver relays it as SSE ([6.1](06-gateway.md#notification-stream-sse)) |
 
-The handler and its hub live in the apiserver process (`useNotifications`
-of `initialize.go`): with several replicas, a notification reaches only the
+The handler and its hub live in the apiserver process, built once by
+`controlplane.NewHandlers` and shared by the REST routes, the SSE stream
+(`useNotifications` of `initialize.go`) and the cron jobs: with several
+replicas, a notification reaches only the
 streams of the process that stored it
 ([#429](https://github.com/sentinez/sentinez/issues/429)). The read state is
 not stored ([#431](https://github.com/sentinez/sentinez/issues/431)).
+
+### Cron: periodic jobs
+
+[internal/apps/cron](../internal/apps/cron/) runs the periodic jobs of the
+platform, as a second app of `szapiserver` on the same
+`controlplane.Handlers` as the apiserver.
+
+| Part | Role |
+|---|---|
+| `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
+| `Jobs()` ([jobs.go](../internal/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
+| `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
+| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`szcron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
+
+A job calls the control plane only through `cp`, as the service `cron`, so
+only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
+`Communication.Notify`); the others answer `PermissionDenied`. Opening a
+method to the jobs means adding `CONTROL_PLANE_SERVICE` to its
+`control_planes`. Example, a job that notifies a tenant every hour:
+
+```go
+cron.Job{
+    Name:     "hello",
+    Interval: time.Hour,
+    Run: func(ctx context.Context, cp *controlplane.Clients) error {
+        _, err := cp.Communication.Notify(ctx,
+            &communicationpb.NotifyRequest{
+                TenantId: "tnt_acme",
+                Event: &notifypb.Notification{
+                    Title: "Hello", Message: "from cron",
+                },
+            })
+        return err
+    },
+}
+```
+
+The calls of the jobs do not go through the audit interceptor, which sits on
+the REST registrars only.
 
 ## 7.7 Error codes
 

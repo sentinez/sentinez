@@ -21,7 +21,7 @@ counterpart in [vi/](vi/)).
 | 4 | [Rule engine & WAF](04-rule-engine.md) | SecRule expressions, operators, CDN rules, Coraza/CRS, rule parser |
 | 5 | [eBPF dataplane](05-dataplane-ebpf.md) | XDP program, BPF maps, dev netns |
 | 6 | [Gateway: API server & realtime](06-gateway.md) | grpc-gateway, middleware, Swagger, WebSocket, service discovery |
-| 7 | [Control plane](07-controlplane.md) | IAM, tenant, security, analytic, communication (notifications), greeter, centraldata, collector (Kafka event ingest); DB layer; auth |
+| 7 | [Control plane](07-controlplane.md) | IAM, tenant, security, analytic, communication (notifications, `Notify`), cron jobs, greeter, centraldata, collector (Kafka event ingest); DB layer; auth |
 | 8 | [API & Protobuf](08-api-protobuf.md) | Proto layout, custom options, codegen, REST endpoint table |
 | 9 | [Framework & shared libraries](09-core-shared.md) | `core/szrunner`, `core/szhttp`, `szlog`, `config`, `szerror`, ... |
 | 10 | [Web console (UI)](10-ui.md) | pnpm/turbo workspace, console app, API calls |
@@ -29,6 +29,7 @@ counterpart in [vi/](vi/)).
 | 12 | [Known issues](12-known-issues.md) | Bugs, unfinished parts and risks found while reading the code |
 | 13 | [Release](13-release.md) | Versions, the go.mod of the staged modules, the tagging order, the checklist |
 | 14 | [Release test plan](14-test-plan.md) | Automated gates (`make release.check`) and manual test cases |
+| 15 | [MCP server](15-mcp.md) | `szmcp`, `core/szmcp`, connecting Claude Code / VS Code / the MCP Inspector, adding a tool |
 
 ## Reading conventions
 
@@ -36,6 +37,6 @@ counterpart in [vi/](vi/)).
   [internal/handlers/handlers.go](../internal/handlers/handlers.go).
 - Modules under `staging/src/github.com/sentinez/<name>` are referred to by
   their import path: `core`, `pkg`, `controlplane`, `contrib/httphz`,
-  `bpf`, `tools`.
+  `bpf`, `tools`, `integration`.
 - "SecRule" is a user-defined rule (the old name `RuleBased` is retired);
   "rulesets"/"WAF" is the OWASP CRS running on Coraza.

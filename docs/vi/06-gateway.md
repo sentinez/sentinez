@@ -4,7 +4,8 @@
 
 | Đường dẫn | Vai trò |
 |---|---|
-| [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Inject `config.Config`, `grpcgateway.NewServer`, `apiserver.New` |
+| [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Dựng `controlplane.NewHandlers` một lần, rồi chạy hai app trên đó: apiserver (`grpcgateway.NewServer`, `apiserver.New`) và các job cron (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-job-định-kỳ)) |
+| [internal/apps/controlplane/](../../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service tenant và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
 | [internal/apps/apiserver/controlplane/v1/](../../internal/apps/apiserver/controlplane/v1/) | Registrar cho Analytic, Communication, Greeter, IAM, Security, Tenant |
@@ -23,17 +24,17 @@ srv.server.Use(middleware.Scope(
     middleware.Injection, "/iam", "/tenant", "/greeter", "/analytic",
     "/communication",
 ))
-handlers.RegisterSwaggerRoutes(srv.server.HTTPMux(), flag)
-// security, tenant, analytic: xxxfac.NewDefaultHandler(ctx, conf)
-// trả về (handler, error); lỗi khởi tạo repo làm dừng startup.
+handlers.RegisterSwaggerRoutes(srv.server.HTTPMux())
+srv.useNotifications() // SSE, trên h.Communication
+// h: controlplane.Handlers của main, dùng chung với cron; lỗi khởi tạo
+// repo trong NewHandlers làm dừng startup.
 srv.Visit(ctx,
-    controlplane.NewGreeter(greeterfac.NewDefaultHandler(conf)),
-    controlplane.NewIAM(iamfac.NewDefaultHandler(ctx, conf)),
-    controlplane.NewSecurity(security),
-    controlplane.NewTenant(tenant),
-    controlplane.NewAnalytic(analytic),
-    // handler của useNotifications, cũng nằm sau route SSE
-    controlplane.NewCommunication(communication),
+    registrar.NewAnalytic(h.Analytic, audit),
+    registrar.NewCommunication(h.Communication, audit),
+    registrar.NewGreeter(h.Greeter, audit),
+    registrar.NewIAM(h.IAM, audit),
+    registrar.NewSecurity(h.Security, audit),
+    registrar.NewTenant(h.Tenant, audit),
 )
 ```
 

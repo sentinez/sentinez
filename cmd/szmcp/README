@@ -1,3 +1,10 @@
 cmd/szmcp is the MCP server of Sentinez, its tools over streamable HTTP
 
-make sz.mcp.run
+make sz.mcp.run    # http://127.0.0.1:9004/mcp, no auth: loopback only
+
+Connect Claude Code:
+
+claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
+
+Other clients (VS Code, MCP Inspector, curl) and adding a tool:
+docs/15-mcp.md

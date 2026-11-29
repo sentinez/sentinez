@@ -17,6 +17,8 @@ api/proto/sentinez/
 ├── gateway/
 │   ├── apiserver/v1/        # x_meta only
 │   └── realtime/v1/         # x_meta only
+├── integration/
+│   └── mcp/v1/              # x_meta of szmcp only
 └── types/                   # shared types
     ├── v1/                  # known.proto (enums), model.proto (Pages, Metadata), options.proto
     ├── setting/v1/          # Config, Flag, Sz enum (environment variables)

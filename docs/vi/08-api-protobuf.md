@@ -17,6 +17,8 @@ api/proto/sentinez/
 ├── gateway/
 │   ├── apiserver/v1/        # chỉ khai báo x_meta
 │   └── realtime/v1/         # chỉ khai báo x_meta
+├── integration/
+│   └── mcp/v1/              # chỉ x_meta của szmcp
 └── types/                   # kiểu dùng chung
     ├── v1/                  # known.proto (enum), model.proto (Pages, Metadata), options.proto
     ├── setting/v1/          # Config, Flag, enum Sz (biến môi trường)
