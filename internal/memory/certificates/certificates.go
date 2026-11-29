@@ -18,25 +18,17 @@ package certificates
 
 import (
 	"crypto/tls"
-	"sync"
 
 	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 )
 
-var (
-	_inst *Certificates
-	_once sync.Once
-)
+var _inst = &Certificates{
+	space: szsync.NewMap[string, *tls.Certificate](),
+}
 
 // New returns the process-wide certificate store.
 func New() *Certificates {
-	_once.Do(func() {
-		_inst = &Certificates{
-			space: szsync.NewMap[string, *tls.Certificate](),
-		}
-	})
-
 	return _inst
 }
 
@@ -66,10 +58,15 @@ func (c *Certificates) Clear() {
 }
 
 // GetCertificate implements tls.Config.GetCertificate with SNI lookup. No
-// match returns nil: the handshake falls back to tls.Config.Certificates.
+// match (or a nil store) returns nil: the handshake falls back to
+// tls.Config.Certificates.
 func (c *Certificates) GetCertificate(
 	hello *tls.ClientHelloInfo,
 ) (*tls.Certificate, error) {
+	if c == nil {
+		return nil, nil
+	}
+
 	cert, _ := c.space.Load(sznormalize.ResourceDomain(hello.ServerName))
 
 	return cert, nil

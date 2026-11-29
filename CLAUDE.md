@@ -45,6 +45,8 @@ make test.cover              # go test ./... -cover in every module (hack/gotest
 make bench                   # edge request path benchmarks -> README table (hack/bench.sh, BENCH_COUNT)
 make lint                    # golangci-lint in every module of hack/gomodules.sh, plus buf lint
 make lint.core | lint.pkg | lint.controlplane | lint.proto
+make nil                     # nilaway in the root (internal/, pkg/) and every staged module (hack/make/nil.mk)
+make nil.staging | nil.root | nil.core | nil.pkg | nil.controlplane | nil.scripting | ...
 make fmt                     # fmt.go + fmt.proto
 make fmt.go                  # gofmt -w every tracked .go file (fmt.go.check: list, fail if any)
 make fmt.proto               # buf format

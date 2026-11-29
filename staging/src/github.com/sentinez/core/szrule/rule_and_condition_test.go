@@ -125,6 +125,7 @@ func TestValidateAndCondition(t *testing.T) {
 		AndCondition: []*rulepb.AndCondition{{}},
 	}}}
 	err := ValidateExpression(empty)
+	require.Error(t, err)
 	require.ErrorIs(t, err, ErrInvalidCondition)
 	assert.True(t, strings.HasPrefix(err.Error(),
 		"orCondition[0].andCondition[0]: "), err.Error())
@@ -134,7 +135,7 @@ func TestValidateAndCondition(t *testing.T) {
 		Condition.Operator = rulepb.Operator_OPERATOR_GT
 	err = ValidateExpression(bad)
 	require.ErrorIs(t, err, ErrInvalidCondition)
-	assert.Contains(t, err.Error(), "orCondition[0].andCondition[0]")
+	assert.ErrorContains(t, err, "orCondition[0].andCondition[0]")
 }
 
 func TestValidateAndConditionLimits(t *testing.T) {
@@ -149,7 +150,7 @@ func TestValidateAndConditionLimits(t *testing.T) {
 		OrCondition: []*rulepb.AndCondition{deep},
 	})
 	require.ErrorIs(t, err, ErrInvalidCondition)
-	assert.Contains(t, err.Error(), "nested deeper")
+	assert.ErrorContains(t, err, "nested deeper")
 
 	wide := &rulepb.AndCondition{}
 	for range _maxConditions + 1 {
@@ -161,5 +162,5 @@ func TestValidateAndConditionLimits(t *testing.T) {
 		OrCondition: []*rulepb.AndCondition{wide},
 	})
 	require.ErrorIs(t, err, ErrInvalidCondition)
-	assert.Contains(t, err.Error(), "conditions, at most")
+	assert.ErrorContains(t, err, "conditions, at most")
 }

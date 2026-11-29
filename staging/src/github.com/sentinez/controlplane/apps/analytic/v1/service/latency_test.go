@@ -93,7 +93,7 @@ func TestLatencyFilterRejectsFilter(t *testing.T) {
 
 func TestLatencyResponse(t *testing.T) {
 	now := time.UnixMilli(10_000_000_000).UTC()
-	filter, err := latencyFilter(nil, now)
+	filter, err := latencyFilter(&pb.EventSelection{}, now)
 	require.NoError(t, err)
 
 	got := latencyResponse(filter, []*pb.UpstreamLatency{

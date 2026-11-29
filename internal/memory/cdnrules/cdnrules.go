@@ -16,7 +16,6 @@ package cdnrules
 
 import (
 	"sort"
-	"sync"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szrule"
@@ -28,17 +27,11 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-var (
-	_inst *Rule
-	_once sync.Once
-)
+var _inst = &Rule{
+	chains: szsync.NewMap[string, []Entry](),
+}
 
 func New() *Rule {
-	_once.Do(func() {
-		_inst = &Rule{
-			chains: szsync.NewMap[string, []Entry](),
-		}
-	})
 	return _inst
 }
 

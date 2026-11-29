@@ -67,9 +67,12 @@ func TestSchemaMemDB(t *testing.T) {
 	assert.Equal(t, "security.rows", table.Name)
 	assert.ElementsMatch(t, []string{"id", "owner_tenant_id", "status"},
 		slices.Collect(maps.Keys(table.Indexes)))
-	assert.True(t, table.Indexes["id"].Unique)
+	id, owner := table.Indexes["id"], table.Indexes["owner_tenant_id"]
+	require.NotNil(t, id)
+	require.NotNil(t, owner)
+	assert.True(t, id.Unique)
 	assert.Equal(t, &memdb.StringFieldIndex{Field: "OwnerTenantId"},
-		table.Indexes["owner_tenant_id"].Indexer)
+		owner.Indexer)
 }
 
 func TestMemDBSchemaErrors(t *testing.T) {

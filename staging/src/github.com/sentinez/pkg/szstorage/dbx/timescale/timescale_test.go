@@ -66,6 +66,10 @@ type fakeRow struct {
 }
 
 func (r fakeRow) Scan(dest ...any) error {
+	if len(dest) != 1 {
+		return errors.New("unexpected destinations")
+	}
+
 	exists, ok := dest[0].(*bool)
 	if !ok {
 		return errors.New("unexpected destination")

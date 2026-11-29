@@ -44,6 +44,9 @@ func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
 	}
 
 	entries := m.Limiter().Load("multi-limiter")
+	if len(entries) != 2 {
+		t.Fatalf("limiters = %d, want 2", len(entries))
+	}
 
 	var got []string
 	for _, e := range entries {

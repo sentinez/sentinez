@@ -60,9 +60,9 @@ func (l *Limiter) Blocked(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	e, ok := l.entries[key]
+	e := l.entries[key]
 
-	return ok && !l.expired(e, l.now()) && e.failures >= l.limit
+	return e != nil && !l.expired(e, l.now()) && e.failures >= l.limit
 }
 
 // Fail counts a failure of key.
@@ -73,9 +73,9 @@ func (l *Limiter) Fail(key string) {
 	now := l.now()
 	l.sweep(now)
 
-	e, ok := l.entries[key]
-	if !ok || l.expired(e, now) {
-		if !ok && len(l.entries) >= _maxKeys {
+	e := l.entries[key]
+	if e == nil || l.expired(e, now) {
+		if e == nil && len(l.entries) >= _maxKeys {
 			return
 		}
 

@@ -17,7 +17,6 @@ package routes
 import (
 	"bytes"
 	"sort"
-	"sync"
 	"sync/atomic"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
@@ -31,18 +30,13 @@ import (
 )
 
 var (
-	_inst   *Router
-	_once   sync.Once
+	_inst = &Router{
+		routes: szsync.NewMap[string, []*route](),
+	}
 	_buffer = szsync.NewPool[bytes.Buffer]()
 )
 
 func New() *Router {
-	_once.Do(func() {
-		_inst = &Router{
-			routes: szsync.NewMap[string, []*route](),
-		}
-	})
-
 	return _inst
 }
 

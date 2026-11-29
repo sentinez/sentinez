@@ -67,19 +67,19 @@ func (s *source) Sync(ctx context.Context) (Stream, error) {
 	}
 
 	ctx, cancel := context.WithCancel(ctx)
+	release := func() {
+		cancel()
+		_ = conn.Close()
+	}
 
 	stream, err := client.Sync(ctx, &centraldatapb.SyncRequest{})
 	if err != nil {
-		cancel()
-		_ = conn.Close()
+		release()
 
 		return nil, fmt.Errorf("open: %w", err)
 	}
 
-	return &endingStream{stream: stream, release: func() {
-		cancel()
-		_ = conn.Close()
-	}}, nil
+	return &endingStream{stream: stream, release: release}, nil
 }
 
 // endingStream releases the call and its connection once its snapshot, the

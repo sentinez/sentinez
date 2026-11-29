@@ -30,6 +30,9 @@ type version struct {
 	byId  map[uint32]*rulesetpb.RuleInfo
 }
 
+// _latest the CRS version an unspecified one resolves to.
+const _latest = rulesetpb.CRSVersion_CRS_VERSION_V4_17_0
+
 // nolint:lll
 var _versions = map[rulesetpb.CRSVersion]*version{
 	rulesetpb.CRSVersion_CRS_VERSION_V4_16_0: newVersion(
@@ -112,11 +115,15 @@ func newVersion(files ...[]*rulesetpb.RuleInfo) *version {
 
 // versionOf unspecified = latest supported, as the rule engine does.
 func versionOf(v rulesetpb.CRSVersion) *version {
-	if found, ok := _versions[v]; ok {
+	if found := _versions[v]; found != nil {
 		return found
 	}
 
-	return _versions[rulesetpb.CRSVersion_CRS_VERSION_V4_17_0]
+	if latest := _versions[_latest]; latest != nil {
+		return latest
+	}
+
+	return &version{}
 }
 
 // Rules returns the rules of a CRS version sorted by ID. The result is
