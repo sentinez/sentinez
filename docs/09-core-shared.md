@@ -41,7 +41,7 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
   `WithOnStdConnect`, `WithStdListener` (TCP), `WithOnQuicConnect`,
   `WithQuicListener` (`http3.QUICListener`).
 - `DecoreServer(conf, s)`: a decorator that prints the ASCII banner
-  (`console.INFO`) before listening.
+  (`brand.INFO`) before listening.
 - Error helpers: `Forbidden`, `BadRequest`, `NotFound`, `TooManyRequests`,
   `InternalServerError` (rendered with templ).
 - `chains.Plugin{ID, Handle(ctx, next)}`: a chain plugin (Caddy-style). It
@@ -74,7 +74,7 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 | `core/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Proof-of-work challenges |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
-| `core/internal/console` | ASCII banner (`go-figure`) printed once at startup |
+| `core/internal/brand` | The logo of `_logo/sz.png` in colored quarter blocks, the service, its key and the startup lines beside it |
 | `core/internal/render` | `templ` templates for the 400/403/404/429/500 pages |
 | `pkg/szstorage/cache/mem` | Generic cache on top of `patrickmn/go-cache` |
 | `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |

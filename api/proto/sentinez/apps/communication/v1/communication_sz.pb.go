@@ -51,6 +51,14 @@ func GetCommunicationServiceServerStreamNotification() *v1.XMethod {
 	}
 }
 
+func GetCommunicationServiceNotify() *v1.XMethod {
+	return &v1.XMethod{
+		ControlPlanes: []v1.ControlPlane{
+			v1.ControlPlane_CONTROL_PLANE_SERVICE,
+		},
+	}
+}
+
 func GetCommunicationServiceListNotifications() *v1.XMethod {
 	return &v1.XMethod{
 		ControlPlanes: []v1.ControlPlane{

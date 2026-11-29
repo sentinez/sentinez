@@ -25,13 +25,18 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsdklog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/apps/controlplane"
 	"github.com/sentinez/sentinez/internal/defaults"
 )
 
-func New(conf *settingpb.Config, server grpcgateway.Server) *Server {
+// New returns the apiserver of conf, serving the control plane handlers
+// of the process, which the cron jobs call too.
+func New(conf *settingpb.Config, server grpcgateway.Server,
+	handlers *controlplane.Handlers) *Server {
 	srv := &Server{
-		server: server,
-		conf:   conf,
+		server:   server,
+		conf:     conf,
+		handlers: handlers,
 	}
 
 	return srv
@@ -55,6 +60,7 @@ type Server struct {
 	// notifications serves the notification streams, nil until
 	// initialized; closing it ends them.
 	notifications *grpcgateway.LocalConn
+	handlers      *controlplane.Handlers
 }
 
 // visitToEndpoint all service to external grpc server

@@ -67,6 +67,16 @@ func WithAuth(ctx context.Context, auth *Auth) context.Context {
 	return context.WithValue(ctx, authKey{}, auth)
 }
 
+// WithService returns a context whose caller is the internal service name,
+// as if it sent a verified service token: for the in-process callers of
+// the RPCs, which have no token, e.g. the cron jobs.
+func WithService(ctx context.Context, name string) context.Context {
+	return WithAuth(ctx, &Auth{Context: &typepb.Context{
+		Name:         name,
+		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_SERVICE,
+	}})
+}
+
 // GetAuth returns the caller of ctx: the one the authorization interceptor
 // verified, otherwise the one of the bearer token in the metadata.
 func GetAuth(ctx context.Context) (*Auth, error) {

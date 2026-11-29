@@ -17,12 +17,12 @@ package szrunner
 import (
 	"strings"
 
-	"github.com/sentinez/core/internal/console"
+	"github.com/sentinez/core/internal/brand"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 // Banner returns the ASCII banner of the service described by meta.
 func Banner(meta *typepb.XMeta) string {
 	service := strings.Replace(meta.GetServiceName(), "_", " // ", 1)
-	return console.GenFigure(service, meta.GetServiceKey())
+	return brand.GenFigure(service, meta.GetServiceKey())
 }

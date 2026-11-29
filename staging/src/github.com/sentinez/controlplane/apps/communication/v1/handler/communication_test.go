@@ -115,13 +115,8 @@ func TestListNotificationsWithoutCallerFails(t *testing.T) {
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
-func TestNotifyWithoutTenantFails(t *testing.T) {
-	// the repo mock fails the test if Create is called
-	h, _ := handlerOf(t)
-
-	_, err := h.Notify(t.Context(), &communicationpb.Notification{})
-
-	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+func notifyOf(tenantId string) *communicationpb.NotifyRequest {
+	return &communicationpb.NotifyRequest{TenantId: tenantId}
 }
 
 func TestNotifyStoresThenPublishes(t *testing.T) {
@@ -132,11 +127,10 @@ func TestNotifyStoresThenPublishes(t *testing.T) {
 	got, unsubscribe := h.hub.Subscribe(tenantFilter("tnt_a"))
 	defer unsubscribe()
 
-	n, err := h.Notify(t.Context(),
-		&communicationpb.Notification{TenantId: "tnt_a"})
+	resp, err := h.Notify(t.Context(), notifyOf("tnt_a"))
 
 	require.NoError(t, err)
-	assert.Equal(t, stored, n)
+	assert.Equal(t, stored, resp.GetNotification())
 	assert.Equal(t, stored, <-got)
 }
 
@@ -147,8 +141,7 @@ func TestNotifyNotPublishedWhenNotStored(t *testing.T) {
 	got, unsubscribe := h.hub.Subscribe(tenantFilter())
 	defer unsubscribe()
 
-	_, err := h.Notify(t.Context(),
-		&communicationpb.Notification{TenantId: "tnt_a"})
+	_, err := h.Notify(t.Context(), notifyOf("tnt_a"))
 
 	require.ErrorIs(t, err, assert.AnError)
 	assert.Empty(t, got)

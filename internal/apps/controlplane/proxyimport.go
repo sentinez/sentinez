@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package apiserver
+package controlplane
 
 import (
 	"cmp"
@@ -34,8 +34,8 @@ import (
 
 var errNoResource = errors.New("proxy.yaml has no ingress.resource")
 
-// _proxyImportTimeout bounds the import, which runs before the apiserver
-// listens.
+// _proxyImportTimeout bounds the import, which runs before the services
+// start.
 const _proxyImportTimeout = 10 * time.Second
 
 // tenantImporter stores the resource of a proxy.yaml.

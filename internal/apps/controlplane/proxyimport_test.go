@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package apiserver
+package controlplane
 
 import (
 	"context"
@@ -57,7 +57,7 @@ func (f *fakeSecurity) ImportSecurity(_ context.Context,
 func readProxy(t *testing.T) []byte {
 	t.Helper()
 
-	data, err := os.ReadFile("../../../../cmd/szedge/v1/proxy.yaml")
+	data, err := os.ReadFile("../../../cmd/szedge/v1/proxy.yaml")
 	require.NoError(t, err)
 	return data
 }

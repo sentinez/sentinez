@@ -6,10 +6,21 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Notification } from "../../../types/notify/v1/notify";
 import { Pages } from "../../../types/v1/model";
-import { Notification } from "./model";
+import { Notification as Notification1 } from "./model";
 
 export const protobufPackage = "sentinez.apps.communication.v1";
+
+export interface NotifyRequest {
+  /** tenant_id the tenant whose streams receive the notification. */
+  tenantId: string;
+  event?: Notification | undefined;
+}
+
+export interface NotifyResponse {
+  notification?: Notification1 | undefined;
+}
 
 export interface ListNotificationsRequest {
   page?: Pages | undefined;
@@ -22,7 +33,7 @@ export interface ListNotificationsRequest {
 }
 
 export interface ListNotificationsResponse {
-  notifications: Notification[];
+  notifications: Notification1[];
   total: number;
 }
 
@@ -35,7 +46,7 @@ export interface ServerStreamNotificationRequest {
 }
 
 export interface ServerStreamNotificationResponse {
-  notification?: Notification | undefined;
+  notification?: Notification1 | undefined;
 }
 
 export interface SayHelloRequest {
@@ -53,6 +64,166 @@ export interface StatusResponse {
 
 export interface StatusRequest {
 }
+
+function createBaseNotifyRequest(): NotifyRequest {
+  return { tenantId: "", event: undefined };
+}
+
+export const NotifyRequest: MessageFns<NotifyRequest> = {
+  encode(message: NotifyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.tenantId !== "") {
+      writer.uint32(10).string(message.tenantId);
+    }
+    if (message.event !== undefined) {
+      Notification.encode(message.event, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NotifyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNotifyRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.tenantId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.event = Notification.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NotifyRequest {
+    return {
+      tenantId: isSet(object.tenantId)
+        ? globalThis.String(object.tenantId)
+        : isSet(object.tenant_id)
+        ? globalThis.String(object.tenant_id)
+        : "",
+      event: isSet(object.event) ? Notification.fromJSON(object.event) : undefined,
+    };
+  },
+
+  toJSON(message: NotifyRequest): unknown {
+    const obj: any = {};
+    if (message.tenantId !== "") {
+      obj.tenantId = message.tenantId;
+    }
+    if (message.event !== undefined) {
+      obj.event = Notification.toJSON(message.event);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NotifyRequest>, I>>(base?: I): NotifyRequest {
+    return NotifyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NotifyRequest>, I>>(object: I): NotifyRequest {
+    const message = createBaseNotifyRequest();
+    message.tenantId = object.tenantId ?? "";
+    message.event = (object.event !== undefined && object.event !== null)
+      ? Notification.fromPartial(object.event)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseNotifyResponse(): NotifyResponse {
+  return { notification: undefined };
+}
+
+export const NotifyResponse: MessageFns<NotifyResponse> = {
+  encode(message: NotifyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.notification !== undefined) {
+      Notification1.encode(message.notification, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NotifyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNotifyResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.notification = Notification1.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NotifyResponse {
+    return { notification: isSet(object.notification) ? Notification1.fromJSON(object.notification) : undefined };
+  },
+
+  toJSON(message: NotifyResponse): unknown {
+    const obj: any = {};
+    if (message.notification !== undefined) {
+      obj.notification = Notification1.toJSON(message.notification);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NotifyResponse>, I>>(base?: I): NotifyResponse {
+    return NotifyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NotifyResponse>, I>>(object: I): NotifyResponse {
+    const message = createBaseNotifyResponse();
+    message.notification = (object.notification !== undefined && object.notification !== null)
+      ? Notification1.fromPartial(object.notification)
+      : undefined;
+    return message;
+  },
+};
 
 function createBaseListNotificationsRequest(): ListNotificationsRequest {
   return { page: undefined, ids: [], tenantIds: [] };
@@ -166,7 +337,7 @@ function createBaseListNotificationsResponse(): ListNotificationsResponse {
 export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = {
   encode(message: ListNotificationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.notifications) {
-      Notification.encode(v!, writer.uint32(10).fork()).join();
+      Notification1.encode(v!, writer.uint32(10).fork()).join();
     }
     if (message.total !== 0) {
       writer.uint32(16).int64(message.total);
@@ -192,7 +363,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
               break;
             }
 
-            message.notifications.push(Notification.decode(reader, reader.uint32()));
+            message.notifications.push(Notification1.decode(reader, reader.uint32()));
             continue;
           }
           case 2: {
@@ -218,7 +389,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
   fromJSON(object: any): ListNotificationsResponse {
     return {
       notifications: globalThis.Array.isArray(object?.notifications)
-        ? object.notifications.map((e: any) => Notification.fromJSON(e))
+        ? object.notifications.map((e: any) => Notification1.fromJSON(e))
         : [],
       total: isSet(object.total) ? globalThis.Number(object.total) : 0,
     };
@@ -227,7 +398,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
   toJSON(message: ListNotificationsResponse): unknown {
     const obj: any = {};
     if (message.notifications?.length) {
-      obj.notifications = message.notifications.map((e) => Notification.toJSON(e));
+      obj.notifications = message.notifications.map((e) => Notification1.toJSON(e));
     }
     if (message.total !== 0) {
       obj.total = Math.round(message.total);
@@ -240,7 +411,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
   },
   fromPartial<I extends Exact<DeepPartial<ListNotificationsResponse>, I>>(object: I): ListNotificationsResponse {
     const message = createBaseListNotificationsResponse();
-    message.notifications = object.notifications?.map((e) => Notification.fromPartial(e)) || [];
+    message.notifications = object.notifications?.map((e) => Notification1.fromPartial(e)) || [];
     message.total = object.total ?? 0;
     return message;
   },
@@ -328,7 +499,7 @@ function createBaseServerStreamNotificationResponse(): ServerStreamNotificationR
 export const ServerStreamNotificationResponse: MessageFns<ServerStreamNotificationResponse> = {
   encode(message: ServerStreamNotificationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.notification !== undefined) {
-      Notification.encode(message.notification, writer.uint32(10).fork()).join();
+      Notification1.encode(message.notification, writer.uint32(10).fork()).join();
     }
     return writer;
   },
@@ -351,7 +522,7 @@ export const ServerStreamNotificationResponse: MessageFns<ServerStreamNotificati
               break;
             }
 
-            message.notification = Notification.decode(reader, reader.uint32());
+            message.notification = Notification1.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -367,13 +538,13 @@ export const ServerStreamNotificationResponse: MessageFns<ServerStreamNotificati
   },
 
   fromJSON(object: any): ServerStreamNotificationResponse {
-    return { notification: isSet(object.notification) ? Notification.fromJSON(object.notification) : undefined };
+    return { notification: isSet(object.notification) ? Notification1.fromJSON(object.notification) : undefined };
   },
 
   toJSON(message: ServerStreamNotificationResponse): unknown {
     const obj: any = {};
     if (message.notification !== undefined) {
-      obj.notification = Notification.toJSON(message.notification);
+      obj.notification = Notification1.toJSON(message.notification);
     }
     return obj;
   },
@@ -388,7 +559,7 @@ export const ServerStreamNotificationResponse: MessageFns<ServerStreamNotificati
   ): ServerStreamNotificationResponse {
     const message = createBaseServerStreamNotificationResponse();
     message.notification = (object.notification !== undefined && object.notification !== null)
-      ? Notification.fromPartial(object.notification)
+      ? Notification1.fromPartial(object.notification)
       : undefined;
     return message;
   },

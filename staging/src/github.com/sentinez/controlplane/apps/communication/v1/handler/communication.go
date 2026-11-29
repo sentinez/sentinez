@@ -23,7 +23,6 @@ import (
 
 	notificationrepo "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	"google.golang.org/grpc"
@@ -56,23 +55,24 @@ func New(notifications notificationrepo.INotification,
 	}
 }
 
-// Notify stores n, its id generated, then sends it to the open streams of
-// the callers of its tenant. It is not sent when it cannot be stored.
+// Notify stores the notification, its id generated, then sends it to the
+// open streams of the callers of its tenant. It is not sent when it cannot
+// be stored. Its tenant is required by the validation of the request,
+// which the server and the in-process conns run.
 func (c *Communication) Notify(ctx context.Context,
-	n *communicationpb.Notification) (*communicationpb.Notification, error) {
-	if n.GetTenantId() == "" {
-		return nil, szerror.StatusInvalidArgumentF(
-			"notification without tenant")
-	}
-
-	n, err := c.notifications.Create(ctx, n)
+	req *communicationpb.NotifyRequest,
+) (*communicationpb.NotifyResponse, error) {
+	n, err := c.notifications.Create(ctx, &communicationpb.Notification{
+		TenantId: req.GetTenantId(),
+		Event:    req.GetEvent(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	c.hub.Publish(n)
 
-	return n, nil
+	return &communicationpb.NotifyResponse{Notification: n}, nil
 }
 
 // SayHello implements CommunicationServiceServer.

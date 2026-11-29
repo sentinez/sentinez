@@ -20,7 +20,7 @@ import (
 	"net"
 	"sync"
 
-	"github.com/sentinez/core/internal/console"
+	"github.com/sentinez/core/internal/brand"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szgrpc/recovery"
 	"github.com/sentinez/core/szgrpc/validate"
@@ -105,7 +105,7 @@ func (s *Server) Serve(conf *settingpb.Config, opts ...ServerOption) error {
 	}
 
 	host, port, _ := net.SplitHostPort(addr)
-	console.INFO(
+	brand.INFO(
 		conf.GetMeta().GetServiceName(),
 		conf.GetMeta().GetServiceKey(),
 		fmt.Sprintf("grpc running on %s:%s", host, port),

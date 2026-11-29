@@ -17,11 +17,14 @@ package main
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szrunner"
 	"github.com/sentinez/pkg/szcode"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/sentinez/internal/apps/controlplane"
+	"github.com/sentinez/sentinez/internal/apps/cron"
 	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver"
 	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver/config"
 )
@@ -50,17 +53,54 @@ func run() error {
 		return err
 	}
 
-	return r.Run(context.Background(), szrunner.NewApp(app))
+	conf, err := config.Config()
+	if err != nil {
+		return err
+	}
+
+	// one set of control plane handlers for the process: the apiserver
+	// serves them, the cron jobs call them.
+	ctx := context.Background()
+	handlers, err := controlplane.NewHandlers(ctx, conf)
+	if err != nil {
+		return fmt.Errorf("controlplane: %w", err)
+	}
+
+	return r.Run(ctx,
+		szrunner.NewApp(app(handlers)),
+		szrunner.NewApp(cronApp(handlers)),
+	)
 }
 
-func app(c *szrunner.Context[apiserver.Server]) {
-	c.Inject(grpcgateway.NewServer, apiserver.New)
+func app(
+	handlers *controlplane.Handlers,
+) func(*szrunner.Context[apiserver.Server]) {
+	return func(c *szrunner.Context[apiserver.Server]) {
+		c.Inject(grpcgateway.NewServer, apiserver.New,
+			func() *controlplane.Handlers { return handlers })
 
-	c.Serve(func(ctx context.Context, server *apiserver.Server) error {
-		return server.Start(ctx)
-	})
+		c.Serve(func(ctx context.Context, server *apiserver.Server) error {
+			return server.Start(ctx)
+		})
 
-	c.OnStop(func(ctx context.Context, server *apiserver.Server) error {
-		return server.Shutdown(ctx)
-	})
+		c.OnStop(func(ctx context.Context, server *apiserver.Server) error {
+			return server.Shutdown(ctx)
+		})
+	}
+}
+
+// cronApp runs the periodic jobs of cron.Jobs; Run returns once ctx is
+// done and the runs in flight have ended.
+func cronApp(
+	handlers *controlplane.Handlers,
+) func(*szrunner.Context[cron.Server]) {
+	return func(c *szrunner.Context[cron.Server]) {
+		c.Inject(func() (*cron.Server, error) {
+			return cron.New(handlers, cron.Jobs()...)
+		})
+
+		c.Serve(func(ctx context.Context, server *cron.Server) error {
+			return server.Run(ctx)
+		})
+	}
 }
