@@ -18,25 +18,16 @@
 package upstream
 
 import (
-	"sync"
-
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szsync"
 )
 
-var (
-	_once             sync.Once
-	_reverseProxyInst *ReverseProxy
-)
+var _reverseProxyInst = &ReverseProxy{
+	space: szsync.NewMap[string, map[string]szhttp.ReverseProxy](),
+}
 
 // New returns the process-wide reverse proxy store.
 func New() *ReverseProxy {
-	_once.Do(func() {
-		_reverseProxyInst = &ReverseProxy{
-			space: szsync.NewMap[string, map[string]szhttp.ReverseProxy](),
-		}
-	})
-
 	return _reverseProxyInst
 }
 
@@ -62,8 +53,11 @@ func (rp *ReverseProxy) Load(ns, target string) (szhttp.ReverseProxy, bool) {
 	}
 
 	proxy, ok := proxies[target]
+	if !ok || proxy == nil {
+		return nil, false
+	}
 
-	return proxy, ok
+	return proxy, true
 }
 
 // Delete drops the proxies of namespace ns.

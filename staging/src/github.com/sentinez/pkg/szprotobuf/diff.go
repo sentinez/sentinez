@@ -72,10 +72,11 @@ func writeLine(b *strings.Builder, c szcolor.Color, sign, line string) {
 	b.WriteString(c.Add(sign + line))
 }
 
-// textLines the fields of a message, one per line.
+// textLines the fields of a message, one per line; none (an empty, non-nil
+// slice, which matches indexes) for a nil or invalid one.
 func textLines(m proto.Message) []string {
 	if m == nil || !m.ProtoReflect().IsValid() {
-		return nil
+		return []string{}
 	}
 
 	text := prototext.MarshalOptions{Multiline: true}.Format(m)

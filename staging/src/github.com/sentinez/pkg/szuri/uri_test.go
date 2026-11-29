@@ -160,6 +160,7 @@ func TestURISecureOtherScheme(t *testing.T) {
 
 	var schemeErr *szuri.SchemeError
 	require.ErrorAs(t, err, &schemeErr)
+	require.NotNil(t, schemeErr)
 	assert.Equal(t, "http", schemeErr.Scheme)
 }
 
@@ -178,6 +179,7 @@ func TestURIWant(t *testing.T) {
 
 	var schemeErr *szuri.SchemeError
 	require.ErrorAs(t, u.Want("http", "https"), &schemeErr)
+	require.NotNil(t, schemeErr)
 	assert.Equal(t, []string{"http", "https"}, schemeErr.Want)
 }
 

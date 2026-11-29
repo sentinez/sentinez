@@ -51,7 +51,14 @@ func (c *fakeClient) Query(context.Context, string,
 }
 
 func (c *fakeClient) QueryRow(context.Context, string, ...any) pgx.Row {
-	return nil
+	return errRow{}
+}
+
+// errRow a row of a query the tests do not expect.
+type errRow struct{}
+
+func (errRow) Scan(...any) error {
+	return errors.New("unexpected query row")
 }
 
 func TestSyncSchema(t *testing.T) {

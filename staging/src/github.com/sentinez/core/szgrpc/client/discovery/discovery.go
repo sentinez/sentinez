@@ -16,6 +16,7 @@
 package discovery
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -31,6 +32,8 @@ var (
 	_dcvr    *Discovery
 	_dcvrErr error
 	_once    sync.Once
+
+	errNoDiscovery = errors.New("discovery: not initialized")
 )
 
 // GetDiscovery returns the Discovery of the process, made by New with the
@@ -40,7 +43,16 @@ func GetDiscovery(opts ...Option) (*Discovery, error) {
 		_dcvr, _dcvrErr = New(opts...)
 	})
 
-	return _dcvr, _dcvrErr
+	d, err := _dcvr, _dcvrErr
+	if err != nil {
+		return nil, err
+	}
+
+	if d == nil {
+		return nil, errNoDiscovery
+	}
+
+	return d, nil
 }
 
 // New returns the Discovery of the consul of opts, an error when its URL

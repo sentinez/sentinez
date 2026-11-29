@@ -19,7 +19,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szrule/rulescript"
@@ -82,11 +81,10 @@ func (s *Scripts) Store(namespace string, scripts []*edgepb.Script) error {
 func compiled(held []*scripting.Program, name,
 	source string) (*scripting.Program, error) {
 
-	i := slices.IndexFunc(held, func(p *scripting.Program) bool {
-		return p.Name() == name && p.Source() == source
-	})
-	if i >= 0 {
-		return held[i], nil
+	for _, p := range held {
+		if p.Name() == name && p.Source() == source {
+			return p, nil
+		}
 	}
 
 	return scripting.Compile(name, source)
@@ -102,7 +100,7 @@ func (s *Scripts) Load(namespace string) []*scripting.Program {
 
 // LoadContext returns the scripts of the namespace of the request.
 func (s *Scripts) LoadContext(ctx szhttp.Context) []*scripting.Program {
-	if s == nil {
+	if s == nil || ctx == nil {
 		return nil
 	}
 

@@ -73,6 +73,10 @@ func (r *_rows) Next() bool {
 func (r *_rows) Err() error { return r.err }
 
 func (r *_rows) Scan(dest ...any) error {
+	if len(dest) != 2+len(_row{}.micros) {
+		return errors.New("unexpected destinations")
+	}
+
 	row := r.rows[r.at-1]
 	*dest[0].(*string) = row.upstream
 	*dest[1].(*int64) = row.total

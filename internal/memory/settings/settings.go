@@ -15,27 +15,18 @@
 package settings
 
 import (
-	"sync"
-
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
-var (
-	_once sync.Once
-	_inst *Setting
-)
+var _inst = &Setting{
+	setting: szsync.NewMap[string, *edgepb.Setting](),
+}
 
 // New returns the settings of this edge, by namespace, as synced between
 // the edges (memory.MemStore.Sync).
 func New() *Setting {
-	_once.Do(func() {
-		_inst = &Setting{
-			setting: szsync.NewMap[string, *edgepb.Setting](),
-		}
-	})
-
 	return _inst
 }
 

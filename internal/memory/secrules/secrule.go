@@ -17,7 +17,6 @@ package secrules
 import (
 	"fmt"
 	"sort"
-	"sync"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szrule"
@@ -29,18 +28,11 @@ import (
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 )
 
-var (
-	_once     sync.Once
-	_ruleInst *SecRule
-)
+var _ruleInst = &SecRule{
+	chains: szsync.NewMap[string, []Entry](),
+}
 
 func New() *SecRule {
-	_once.Do(func() {
-		_ruleInst = &SecRule{
-			chains: szsync.NewMap[string, []Entry](),
-		}
-	})
-
 	return _ruleInst
 }
 

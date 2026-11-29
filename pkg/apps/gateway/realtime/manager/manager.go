@@ -15,20 +15,11 @@
 package realtimemnt
 
 import (
-	"sync"
-
 	"github.com/sentinez/sentinez/pkg/network/wsz"
 )
 
-var (
-	_manager *wsz.Manager
-	_once    sync.Once
-)
+var _manager = wsz.NewManager()
 
 func Manager() *wsz.Manager {
-	_once.Do(func() {
-		_manager = wsz.NewManager()
-	})
-
 	return _manager
 }

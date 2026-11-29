@@ -33,7 +33,9 @@ func maskOf(paths ...string) *fieldmaskpb.FieldMask {
 
 func TestUpdateSecRuleWritesTheMask(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
-	f.rules.byId[_ruleId].Priority = 7
+	stored := f.rules.byId[_ruleId]
+	require.NotNil(t, stored)
+	stored.Priority = 7
 	ctx, change := auditchange.With(portalUser(t))
 
 	resp, err := f.svc.UpdateSecRule(ctx,
@@ -73,6 +75,7 @@ func TestUpdateSecRuleOwnerNotUpdatable(t *testing.T) {
 func TestUpdateRateLimitValidatesTheResult(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
 	stored := f.limits.byId[_ruleId]
+	require.NotNil(t, stored)
 	stored.MaxRequests, stored.TimeWindow = 10, "1m"
 
 	// max_requests cleared: the rule left has none

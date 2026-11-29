@@ -96,6 +96,7 @@ func startLive(t *testing.T) *liveEnv {
 	pub := chanPublisher{changes: make(chan *centraldatapb.Change)}
 	syncer, err := NewSyncer(conf, service, pub)
 	require.NoError(t, err)
+	require.NotNil(t, syncer)
 	require.NoError(t, syncer.Start(ctx))
 
 	t.Cleanup(func() {

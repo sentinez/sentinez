@@ -9,6 +9,8 @@ replace (
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
 
+tool github.com/cilium/ebpf/cmd/bpf2go
+
 require (
 	github.com/a-h/templ v0.3.1100
 	github.com/bufbuild/buf v1.66.1
@@ -24,6 +26,7 @@ require (
 	github.com/sqlc-dev/sqlc v1.31.1
 	github.com/stretchr/testify v1.12.1
 	github.com/vektra/mockery/v3 v3.8.0
+	go.uber.org/nilaway v0.0.0-20261124161746-91ad9bf5d8e6
 	golang.org/x/text v0.42.0
 	google.golang.org/grpc v1.83.2
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.5.1
@@ -181,6 +184,7 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/exp v0.0.0-20260820142414-ca536658362e // indirect
+	golang.org/x/exp/typeparams v0.0.0-20260908205506-85c1c2202aba // indirect
 	golang.org/x/mod v0.41.0 // indirect
 	golang.org/x/net v0.59.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect

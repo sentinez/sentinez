@@ -16,6 +16,7 @@ package secure
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -90,14 +91,14 @@ func terminalRank(t rulepb.ActionType) int {
 // with the higher priority has the last word on a header, tag or route.
 // LOG needs nothing beyond the matched event.
 func applyActions(ctx szhttp.Context, acts []*rulepb.Action) {
-	for i := len(acts) - 1; i >= 0; i-- {
-		switch acts[i].GetType() {
+	for _, act := range slices.Backward(acts) {
+		switch act.GetType() {
 		case rulepb.ActionType_ACTION_TYPE_MODIFY_HEADER:
-			modifyHeaders(ctx, acts[i].GetParams())
+			modifyHeaders(ctx, act.GetParams())
 		case rulepb.ActionType_ACTION_TYPE_SET_TAG:
-			setTags(ctx, acts[i].GetParams())
+			setTags(ctx, act.GetParams())
 		case rulepb.ActionType_ACTION_TYPE_ROUTE_TO:
-			if loc := paramString(acts[i], _paramLocation); loc != "" {
+			if loc := paramString(act, _paramLocation); loc != "" {
 				ctx.X().RouteLocation = loc
 			}
 		}

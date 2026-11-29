@@ -16,7 +16,6 @@ package secratelimits
 
 import (
 	"sort"
-	"sync"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szlimiter"
@@ -26,18 +25,11 @@ import (
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 )
 
-var (
-	_once        sync.Once
-	_limiterInst *Limiter
-)
+var _limiterInst = &Limiter{
+	space: szsync.NewMap[string, []Entry](),
+}
 
 func New() *Limiter {
-	_once.Do(func() {
-		_limiterInst = &Limiter{
-			space: szsync.NewMap[string, []Entry](),
-		}
-	})
-
 	return _limiterInst
 }
 
@@ -71,6 +63,10 @@ func (lim *Limiter) Store(serverName string, entries []Entry) {
 // Load returns the limiters of serverName. The result is shared and must
 // not be modified.
 func (lim *Limiter) Load(serverName string) []Entry {
+	if lim == nil {
+		return nil
+	}
+
 	entries, _ := lim.space.Load(serverName)
 	return entries
 }
