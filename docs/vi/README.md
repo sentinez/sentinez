@@ -19,7 +19,7 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 | 4 | [Rule engine & WAF](04-rule-engine.md) | SecRule expression, toán tử, CDN rule, Coraza/CRS, rule parser |
 | 5 | [Dataplane eBPF](05-dataplane-ebpf.md) | Chương trình XDP, BPF map, netns dev |
 | 6 | [Gateway: API server & realtime](06-gateway.md) | grpc-gateway, middleware, Swagger, WebSocket, service discovery |
-| 7 | [Control plane](07-controlplane.md) | IAM, tenant, security, analytic, communication (thông báo), greeter, centraldata, collector (thu nạp event từ Kafka); lớp DB; xác thực |
+| 7 | [Control plane](07-controlplane.md) | IAM, tenant, security, analytic, communication (thông báo, `Notify`), job cron, greeter, centraldata, collector (thu nạp event từ Kafka); lớp DB; xác thực |
 | 8 | [API & Protobuf](08-api-protobuf.md) | Cấu trúc proto, custom option, codegen, bảng REST endpoint |
 | 9 | [Framework & thư viện dùng chung](09-core-shared.md) | `core/szrunner`, `core/szhttp`, `szlog`, `config`, `szerror`, ... |
 | 10 | [Web console (UI)](10-ui.md) | Workspace pnpm/turbo, app console, gọi API |
@@ -27,6 +27,7 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 | 12 | [Các vấn đề đã biết](12-known-issues.md) | Lỗi, phần chưa hoàn thiện và rủi ro phát hiện khi đọc code |
 | 13 | [Phát hành](13-release.md) | Version, go.mod của các module staging, thứ tự gắn tag, checklist |
 | 14 | [Kế hoạch kiểm thử release](14-test-plan.md) | Cổng tự động (`make release.check`) và các test case thủ công |
+| 15 | [MCP server](15-mcp.md) | `szmcp`, `core/szmcp`, kết nối Claude Code / VS Code / MCP Inspector, thêm tool |
 
 ## Quy ước đọc tài liệu
 
@@ -34,6 +35,6 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
   [internal/handlers/handlers.go](../../internal/handlers/handlers.go).
 - Module trong `staging/src/github.com/sentinez/<tên>` được gọi tắt theo
   import path: `core`, `pkg`, `controlplane`, `contrib/httphz`, `bpf`,
-  `tools`.
+  `tools`, `integration`.
 - "SecRule" là rule tuỳ biến của người dùng (tên cũ `RuleBased` đã bỏ);
   "rulesets"/"WAF" là bộ OWASP CRS chạy trên Coraza.

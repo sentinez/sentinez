@@ -51,6 +51,13 @@ make sz.apiserver.run
 make sz.edge.run
 ```
 
+**Run** the MCP server, then connect a client to it
+([docs/15-mcp.md](docs/15-mcp.md))
+```sh
+make sz.mcp.run
+claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
+```
+
 ### Benchmarks
 
 The cost of the edge request path: the chain plugins (`internal/handlers`)

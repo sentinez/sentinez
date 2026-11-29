@@ -54,6 +54,18 @@ On startup the repositories create their own tables (`CREATE TABLE IF NOT
 EXISTS` + `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`); there are no separate
 migrations.
 
+### MCP server
+
+```sh
+cp cmd/szmcp/.env.example cmd/szmcp/.env
+make sz.mcp.run
+# MCP (streamable HTTP): http://127.0.0.1:9004/mcp
+# Claude Code: claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
+```
+
+No authentication yet: keep it on loopback. The other clients and the
+tools are in [15-mcp.md](15-mcp.md).
+
 ### Edge proxy
 
 ```sh
@@ -162,6 +174,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 | centraldata (`szcentraldata`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_SECRET_KEY`, `SZ_SERVICE_KEY`, `SZ_SYNC_KEY`, `SZ_SYNC_TABLES`, `SZ_OLRIC_URI`, `SZ_OLRIC_PASSWORD`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
+| mcp (`szmcp`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
 
 Required, or the service does not start: `SZ_DATA_KEY` (apiserver), and
 `SZ_ZONE` with `SZ_CONSUL_URI` (edge), and a well-formed URI in every

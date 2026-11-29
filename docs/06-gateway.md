@@ -4,7 +4,8 @@
 
 | Path | Role |
 |---|---|
-| [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Injects `config.Config`, `grpcgateway.NewServer`, `apiserver.New` |
+| [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Builds `controlplane.NewHandlers` once, then runs two apps on them: the apiserver (`grpcgateway.NewServer`, `apiserver.New`) and the cron jobs (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-periodic-jobs)) |
+| [internal/apps/controlplane/](../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the tenant and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, service registration |
 | [internal/apps/apiserver/controlplane/v1/](../internal/apps/apiserver/controlplane/v1/) | Registrars for Analytic, Communication, Greeter, IAM, Security, Tenant |
@@ -23,17 +24,17 @@ srv.server.Use(middleware.Scope(
     middleware.Injection, "/iam", "/tenant", "/greeter", "/analytic",
     "/communication",
 ))
-handlers.RegisterSwaggerRoutes(srv.server.HTTPMux(), flag)
-// security, tenant, analytic: xxxfac.NewDefaultHandler(ctx, conf)
-// returns (handler, error); a repo init error aborts startup.
+handlers.RegisterSwaggerRoutes(srv.server.HTTPMux())
+srv.useNotifications() // SSE, on h.Communication
+// h: the controlplane.Handlers of main, shared with cron; a repo init
+// error of NewHandlers aborts startup.
 srv.Visit(ctx,
-    controlplane.NewGreeter(greeterfac.NewDefaultHandler(conf)),
-    controlplane.NewIAM(iamfac.NewDefaultHandler(ctx, conf)),
-    controlplane.NewSecurity(security),
-    controlplane.NewTenant(tenant),
-    controlplane.NewAnalytic(analytic),
-    // the handler of useNotifications, also behind the SSE route
-    controlplane.NewCommunication(communication),
+    registrar.NewAnalytic(h.Analytic, audit),
+    registrar.NewCommunication(h.Communication, audit),
+    registrar.NewGreeter(h.Greeter, audit),
+    registrar.NewIAM(h.IAM, audit),
+    registrar.NewSecurity(h.Security, audit),
+    registrar.NewTenant(h.Tenant, audit),
 )
 ```
 
