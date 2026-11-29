@@ -20,14 +20,14 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/memory"
-	"github.com/sentinez/sentinez/pkg/geoip"
+	"github.com/sentinez/sentinez/pkg/mmdb"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/sentinez/sentinez/pkg/scale"
 )
 
 // _geoip loads the compiled-in databases once: the chains share them.
-var _geoip = sync.OnceValues(func() (*geoip.DB, error) {
-	return geoip.New(scale.GeoIP())
+var _geoip = sync.OnceValues(func() (*mmdb.DB, error) {
+	return mmdb.New(scale.GeoIP())
 })
 
 // Env holds what plugins provision themselves from: the options are
@@ -61,6 +61,6 @@ func (e *Env) Logger(kind typepb.LogType) szlog.LogCloser {
 
 // GeoIP returns the GeoLite2 databases compiled into the binary, none
 // outside the enterprise build (scale.GeoIP).
-func (*Env) GeoIP() (*geoip.DB, error) {
+func (*Env) GeoIP() (*mmdb.DB, error) {
 	return _geoip()
 }

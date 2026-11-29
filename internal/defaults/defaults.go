@@ -31,6 +31,8 @@ const (
 	GreeterAddress     = "0.0.0.0:9001"
 	CollectorAddress   = "0.0.0.0:9002"
 	CentralDataAddress = "0.0.0.0:9003"
+	// MCPAddress the MCP server, on loopback: it has no auth yet
+	MCPAddress = "127.0.0.1:9004"
 )
 
 // ProxyConfigKey is the Consul key of the proxy.yaml that the apiserver

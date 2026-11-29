@@ -40,7 +40,7 @@ giá trị khác thì service không khởi động.
 - `ServerOption`: `WithCertificate`, `WithTLSConfig`, `WithServerName`,
   `WithOnStdConnect`, `WithStdListener` (TCP), `WithOnQuicConnect`,
   `WithQuicListener` (`http3.QUICListener`).
-- `DecoreServer(conf, s)`: decorator in banner ASCII (`console.INFO`) trước
+- `DecoreServer(conf, s)`: decorator in banner (`brand.INFO`) trước
   khi listen.
 - Helper trả lỗi: `Forbidden`, `BadRequest`, `NotFound`, `TooManyRequests`,
   `InternalServerError` (render templ).
@@ -72,7 +72,7 @@ giá trị khác thì service không khởi động.
 | `core/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Thử thách proof-of-work |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
-| `core/internal/console` | Banner ASCII (`go-figure`) in một lần khi service chạy |
+| `core/internal/brand` | Logo `_logo/sz.png` bằng ký tự khối màu, bên cạnh là service, key và các dòng khởi động |
 | `core/internal/render` | Template `templ` cho trang 400/403/404/429/500 |
 | `pkg/szstorage/cache/mem` | Cache generic dựa trên `patrickmn/go-cache` |
 | `pkg/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-pkgszstoragedbx) |

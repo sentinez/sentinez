@@ -33,6 +33,158 @@ var (
 	_ = anypb.Any{}
 )
 
+// Validate checks the field values on NotifyRequest with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *NotifyRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for TenantId
+
+	if v, ok := interface{}(m.GetEvent()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return NotifyRequestValidationError{
+				field:  "Event",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// NotifyRequestValidationError is the validation error returned by
+// NotifyRequest.Validate if the designated constraints aren't met.
+type NotifyRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e NotifyRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e NotifyRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e NotifyRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e NotifyRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e NotifyRequestValidationError) ErrorName() string { return "NotifyRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e NotifyRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sNotifyRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = NotifyRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = NotifyRequestValidationError{}
+
+// Validate checks the field values on NotifyResponse with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *NotifyResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetNotification()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return NotifyResponseValidationError{
+				field:  "Notification",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// NotifyResponseValidationError is the validation error returned by
+// NotifyResponse.Validate if the designated constraints aren't met.
+type NotifyResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e NotifyResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e NotifyResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e NotifyResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e NotifyResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e NotifyResponseValidationError) ErrorName() string { return "NotifyResponseValidationError" }
+
+// Error satisfies the builtin error interface
+func (e NotifyResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sNotifyResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = NotifyResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = NotifyResponseValidationError{}
+
 // Validate checks the field values on ListNotificationsRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, an error is returned.

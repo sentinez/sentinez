@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/envhandlers"
-	"github.com/sentinez/sentinez/pkg/geoip"
+	"github.com/sentinez/sentinez/pkg/mmdb"
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
 )
 
@@ -55,7 +55,7 @@ var (
 type Logging struct {
 	log    szlog.LogCloser
 	egress szlog.LogCloser
-	geo    *geoip.DB
+	geo    *mmdb.DB
 }
 
 func (*Logging) ID() string { return LoggingId }

@@ -23,7 +23,8 @@ package communicationpb
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
-	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -39,9 +40,106 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type NotifyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id the tenant whose streams receive the notification.
+	TenantId      string           `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Event         *v1.Notification `protobuf:"bytes,2,opt,name=event,proto3" json:"event,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyRequest) Reset() {
+	*x = NotifyRequest{}
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyRequest) ProtoMessage() {}
+
+func (x *NotifyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyRequest.ProtoReflect.Descriptor instead.
+func (*NotifyRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *NotifyRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *NotifyRequest) GetEvent() *v1.Notification {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+type NotifyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Notification  *Notification          `protobuf:"bytes,1,opt,name=notification,proto3" json:"notification,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyResponse) Reset() {
+	*x = NotifyResponse{}
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyResponse) ProtoMessage() {}
+
+func (x *NotifyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyResponse.ProtoReflect.Descriptor instead.
+func (*NotifyResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *NotifyResponse) GetNotification() *Notification {
+	if x != nil {
+		return x.Notification
+	}
+	return nil
+}
+
 type ListNotificationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	Page  *v11.Pages             `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	Ids   []string               `protobuf:"bytes,10,rep,name=ids,proto3" json:"ids,omitempty"`
 	// tenant_id of the rows, any of them; none means every tenant of the
 	// caller.
@@ -52,7 +150,7 @@ type ListNotificationsRequest struct {
 
 func (x *ListNotificationsRequest) Reset() {
 	*x = ListNotificationsRequest{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[0]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -64,7 +162,7 @@ func (x *ListNotificationsRequest) String() string {
 func (*ListNotificationsRequest) ProtoMessage() {}
 
 func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[0]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -77,10 +175,10 @@ func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{0}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ListNotificationsRequest) GetPage() *v1.Pages {
+func (x *ListNotificationsRequest) GetPage() *v11.Pages {
 	if x != nil {
 		return x.Page
 	}
@@ -111,7 +209,7 @@ type ListNotificationsResponse struct {
 
 func (x *ListNotificationsResponse) Reset() {
 	*x = ListNotificationsResponse{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[1]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -123,7 +221,7 @@ func (x *ListNotificationsResponse) String() string {
 func (*ListNotificationsResponse) ProtoMessage() {}
 
 func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[1]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -136,7 +234,7 @@ func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{1}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListNotificationsResponse) GetNotifications() []*Notification {
@@ -164,7 +262,7 @@ type ServerStreamNotificationRequest struct {
 
 func (x *ServerStreamNotificationRequest) Reset() {
 	*x = ServerStreamNotificationRequest{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[2]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -176,7 +274,7 @@ func (x *ServerStreamNotificationRequest) String() string {
 func (*ServerStreamNotificationRequest) ProtoMessage() {}
 
 func (x *ServerStreamNotificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[2]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -189,7 +287,7 @@ func (x *ServerStreamNotificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerStreamNotificationRequest.ProtoReflect.Descriptor instead.
 func (*ServerStreamNotificationRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{2}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ServerStreamNotificationRequest) GetTenantIds() []string {
@@ -208,7 +306,7 @@ type ServerStreamNotificationResponse struct {
 
 func (x *ServerStreamNotificationResponse) Reset() {
 	*x = ServerStreamNotificationResponse{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[3]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -220,7 +318,7 @@ func (x *ServerStreamNotificationResponse) String() string {
 func (*ServerStreamNotificationResponse) ProtoMessage() {}
 
 func (x *ServerStreamNotificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[3]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -233,7 +331,7 @@ func (x *ServerStreamNotificationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerStreamNotificationResponse.ProtoReflect.Descriptor instead.
 func (*ServerStreamNotificationResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{3}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ServerStreamNotificationResponse) GetNotification() *Notification {
@@ -245,7 +343,7 @@ func (x *ServerStreamNotificationResponse) GetNotification() *Notification {
 
 type SayHelloRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Page          *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	Page          *v11.Pages             `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -253,7 +351,7 @@ type SayHelloRequest struct {
 
 func (x *SayHelloRequest) Reset() {
 	*x = SayHelloRequest{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[4]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -265,7 +363,7 @@ func (x *SayHelloRequest) String() string {
 func (*SayHelloRequest) ProtoMessage() {}
 
 func (x *SayHelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[4]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -278,10 +376,10 @@ func (x *SayHelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SayHelloRequest.ProtoReflect.Descriptor instead.
 func (*SayHelloRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{4}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *SayHelloRequest) GetPage() *v1.Pages {
+func (x *SayHelloRequest) GetPage() *v11.Pages {
 	if x != nil {
 		return x.Page
 	}
@@ -304,7 +402,7 @@ type SayHelloResponse struct {
 
 func (x *SayHelloResponse) Reset() {
 	*x = SayHelloResponse{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[5]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -316,7 +414,7 @@ func (x *SayHelloResponse) String() string {
 func (*SayHelloResponse) ProtoMessage() {}
 
 func (x *SayHelloResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[5]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -329,7 +427,7 @@ func (x *SayHelloResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SayHelloResponse.ProtoReflect.Descriptor instead.
 func (*SayHelloResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{5}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SayHelloResponse) GetMessage() string {
@@ -348,7 +446,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[6]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -360,7 +458,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[6]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -373,7 +471,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{6}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *StatusResponse) GetMessage() string {
@@ -391,7 +489,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[7]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -403,7 +501,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[7]
+	mi := &file_sentinez_apps_communication_v1_communication_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -416,14 +514,19 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{7}
+	return file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP(), []int{9}
 }
 
 var File_sentinez_apps_communication_v1_communication_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_communication_v1_communication_proto_rawDesc = "" +
 	"\n" +
-	"2sentinez/apps/communication/v1/communication.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a*sentinez/apps/communication/v1/model.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x83\x01\n" +
+	"2sentinez/apps/communication/v1/communication.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a*sentinez/apps/communication/v1/model.proto\x1a%sentinez/types/notify/v1/notify.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x8a\x01\n" +
+	"\rNotifyRequest\x123\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\x12D\n" +
+	"\x05event\x18\x02 \x01(\v2&.sentinez.types.notify.v1.NotificationB\x06\xbaH\x03\xc8\x01\x01R\x05event\"b\n" +
+	"\x0eNotifyResponse\x12P\n" +
+	"\fnotification\x18\x01 \x01(\v2,.sentinez.apps.communication.v1.NotificationR\fnotification\"\x83\x01\n" +
 	"\x18ListNotificationsRequest\x12,\n" +
 	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x10\n" +
 	"\x03ids\x18\n" +
@@ -445,11 +548,12 @@ const file_sentinez_apps_communication_v1_communication_proto_rawDesc = "" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"*\n" +
 	"\x0eStatusResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\x0f\n" +
-	"\rStatusRequest2\x9c\x05\n" +
+	"\rStatusRequest2\x8e\x06\n" +
 	"\x14CommunicationService\x12\x8f\x01\n" +
 	"\bSayHello\x12/.sentinez.apps.communication.v1.SayHelloRequest\x1a0.sentinez.apps.communication.v1.SayHelloResponse\" \x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/communication/say\x12\x8c\x01\n" +
 	"\x06Status\x12-.sentinez.apps.communication.v1.StatusRequest\x1a..sentinez.apps.communication.v1.StatusResponse\"#\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x17\x12\x15/communication/status\x12\xa9\x01\n" +
-	"\x18ServerStreamNotification\x12?.sentinez.apps.communication.v1.ServerStreamNotificationRequest\x1a@.sentinez.apps.communication.v1.ServerStreamNotificationResponse\"\b\x8a\xb5\x18\x04\x12\x02\x01\x020\x01\x12\xb6\x01\n" +
+	"\x18ServerStreamNotification\x12?.sentinez.apps.communication.v1.ServerStreamNotificationRequest\x1a@.sentinez.apps.communication.v1.ServerStreamNotificationResponse\"\b\x8a\xb5\x18\x04\x12\x02\x01\x020\x01\x12p\n" +
+	"\x06Notify\x12-.sentinez.apps.communication.v1.NotifyRequest\x1a..sentinez.apps.communication.v1.NotifyResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03\x12\xb6\x01\n" +
 	"\x11ListNotifications\x128.sentinez.apps.communication.v1.ListNotificationsRequest\x1a9.sentinez.apps.communication.v1.ListNotificationsResponse\",\x8a\xb5\x18\x04\x12\x02\x01\x02\x82\xd3\xe4\x93\x02\x1e\x12\x1c/communication/notificationsB\x86\x02\x92Ak\x12\x1c\n" +
 	"\x15Communication Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
@@ -472,37 +576,44 @@ func file_sentinez_apps_communication_v1_communication_proto_rawDescGZIP() []byt
 	return file_sentinez_apps_communication_v1_communication_proto_rawDescData
 }
 
-var file_sentinez_apps_communication_v1_communication_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_sentinez_apps_communication_v1_communication_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_sentinez_apps_communication_v1_communication_proto_goTypes = []any{
-	(*ListNotificationsRequest)(nil),         // 0: sentinez.apps.communication.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil),        // 1: sentinez.apps.communication.v1.ListNotificationsResponse
-	(*ServerStreamNotificationRequest)(nil),  // 2: sentinez.apps.communication.v1.ServerStreamNotificationRequest
-	(*ServerStreamNotificationResponse)(nil), // 3: sentinez.apps.communication.v1.ServerStreamNotificationResponse
-	(*SayHelloRequest)(nil),                  // 4: sentinez.apps.communication.v1.SayHelloRequest
-	(*SayHelloResponse)(nil),                 // 5: sentinez.apps.communication.v1.SayHelloResponse
-	(*StatusResponse)(nil),                   // 6: sentinez.apps.communication.v1.StatusResponse
-	(*StatusRequest)(nil),                    // 7: sentinez.apps.communication.v1.StatusRequest
-	(*v1.Pages)(nil),                         // 8: sentinez.types.v1.Pages
-	(*Notification)(nil),                     // 9: sentinez.apps.communication.v1.Notification
+	(*NotifyRequest)(nil),                    // 0: sentinez.apps.communication.v1.NotifyRequest
+	(*NotifyResponse)(nil),                   // 1: sentinez.apps.communication.v1.NotifyResponse
+	(*ListNotificationsRequest)(nil),         // 2: sentinez.apps.communication.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),        // 3: sentinez.apps.communication.v1.ListNotificationsResponse
+	(*ServerStreamNotificationRequest)(nil),  // 4: sentinez.apps.communication.v1.ServerStreamNotificationRequest
+	(*ServerStreamNotificationResponse)(nil), // 5: sentinez.apps.communication.v1.ServerStreamNotificationResponse
+	(*SayHelloRequest)(nil),                  // 6: sentinez.apps.communication.v1.SayHelloRequest
+	(*SayHelloResponse)(nil),                 // 7: sentinez.apps.communication.v1.SayHelloResponse
+	(*StatusResponse)(nil),                   // 8: sentinez.apps.communication.v1.StatusResponse
+	(*StatusRequest)(nil),                    // 9: sentinez.apps.communication.v1.StatusRequest
+	(*v1.Notification)(nil),                  // 10: sentinez.types.notify.v1.Notification
+	(*Notification)(nil),                     // 11: sentinez.apps.communication.v1.Notification
+	(*v11.Pages)(nil),                        // 12: sentinez.types.v1.Pages
 }
 var file_sentinez_apps_communication_v1_communication_proto_depIdxs = []int32{
-	8, // 0: sentinez.apps.communication.v1.ListNotificationsRequest.page:type_name -> sentinez.types.v1.Pages
-	9, // 1: sentinez.apps.communication.v1.ListNotificationsResponse.notifications:type_name -> sentinez.apps.communication.v1.Notification
-	9, // 2: sentinez.apps.communication.v1.ServerStreamNotificationResponse.notification:type_name -> sentinez.apps.communication.v1.Notification
-	8, // 3: sentinez.apps.communication.v1.SayHelloRequest.page:type_name -> sentinez.types.v1.Pages
-	4, // 4: sentinez.apps.communication.v1.CommunicationService.SayHello:input_type -> sentinez.apps.communication.v1.SayHelloRequest
-	7, // 5: sentinez.apps.communication.v1.CommunicationService.Status:input_type -> sentinez.apps.communication.v1.StatusRequest
-	2, // 6: sentinez.apps.communication.v1.CommunicationService.ServerStreamNotification:input_type -> sentinez.apps.communication.v1.ServerStreamNotificationRequest
-	0, // 7: sentinez.apps.communication.v1.CommunicationService.ListNotifications:input_type -> sentinez.apps.communication.v1.ListNotificationsRequest
-	5, // 8: sentinez.apps.communication.v1.CommunicationService.SayHello:output_type -> sentinez.apps.communication.v1.SayHelloResponse
-	6, // 9: sentinez.apps.communication.v1.CommunicationService.Status:output_type -> sentinez.apps.communication.v1.StatusResponse
-	3, // 10: sentinez.apps.communication.v1.CommunicationService.ServerStreamNotification:output_type -> sentinez.apps.communication.v1.ServerStreamNotificationResponse
-	1, // 11: sentinez.apps.communication.v1.CommunicationService.ListNotifications:output_type -> sentinez.apps.communication.v1.ListNotificationsResponse
-	8, // [8:12] is the sub-list for method output_type
-	4, // [4:8] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	10, // 0: sentinez.apps.communication.v1.NotifyRequest.event:type_name -> sentinez.types.notify.v1.Notification
+	11, // 1: sentinez.apps.communication.v1.NotifyResponse.notification:type_name -> sentinez.apps.communication.v1.Notification
+	12, // 2: sentinez.apps.communication.v1.ListNotificationsRequest.page:type_name -> sentinez.types.v1.Pages
+	11, // 3: sentinez.apps.communication.v1.ListNotificationsResponse.notifications:type_name -> sentinez.apps.communication.v1.Notification
+	11, // 4: sentinez.apps.communication.v1.ServerStreamNotificationResponse.notification:type_name -> sentinez.apps.communication.v1.Notification
+	12, // 5: sentinez.apps.communication.v1.SayHelloRequest.page:type_name -> sentinez.types.v1.Pages
+	6,  // 6: sentinez.apps.communication.v1.CommunicationService.SayHello:input_type -> sentinez.apps.communication.v1.SayHelloRequest
+	9,  // 7: sentinez.apps.communication.v1.CommunicationService.Status:input_type -> sentinez.apps.communication.v1.StatusRequest
+	4,  // 8: sentinez.apps.communication.v1.CommunicationService.ServerStreamNotification:input_type -> sentinez.apps.communication.v1.ServerStreamNotificationRequest
+	0,  // 9: sentinez.apps.communication.v1.CommunicationService.Notify:input_type -> sentinez.apps.communication.v1.NotifyRequest
+	2,  // 10: sentinez.apps.communication.v1.CommunicationService.ListNotifications:input_type -> sentinez.apps.communication.v1.ListNotificationsRequest
+	7,  // 11: sentinez.apps.communication.v1.CommunicationService.SayHello:output_type -> sentinez.apps.communication.v1.SayHelloResponse
+	8,  // 12: sentinez.apps.communication.v1.CommunicationService.Status:output_type -> sentinez.apps.communication.v1.StatusResponse
+	5,  // 13: sentinez.apps.communication.v1.CommunicationService.ServerStreamNotification:output_type -> sentinez.apps.communication.v1.ServerStreamNotificationResponse
+	1,  // 14: sentinez.apps.communication.v1.CommunicationService.Notify:output_type -> sentinez.apps.communication.v1.NotifyResponse
+	3,  // 15: sentinez.apps.communication.v1.CommunicationService.ListNotifications:output_type -> sentinez.apps.communication.v1.ListNotificationsResponse
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_communication_v1_communication_proto_init() }
@@ -517,7 +628,7 @@ func file_sentinez_apps_communication_v1_communication_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_communication_v1_communication_proto_rawDesc), len(file_sentinez_apps_communication_v1_communication_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

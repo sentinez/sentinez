@@ -1,0 +1,105 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package controlplane builds the handlers of the control plane services
+// a process serves, once the proxy.yaml of Consul is imported, and their
+// in-process clients.
+package controlplane
+
+import (
+	"context"
+
+	analyticfac "github.com/sentinez/controlplane/apps/analytic/v1/factory"
+	commfac "github.com/sentinez/controlplane/apps/communication/v1/factory"
+	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
+	iamfac "github.com/sentinez/controlplane/apps/iam/v1/factory"
+	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
+	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
+	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
+	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
+	tenanthdl "github.com/sentinez/controlplane/apps/tenant/v1/handler"
+	tenantsvc "github.com/sentinez/controlplane/apps/tenant/v1/service"
+	"github.com/sentinez/pkg/szlog"
+	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
+	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+)
+
+// Handlers the handlers of the control plane services, built once per
+// process: the apiserver serves them, the cron jobs call them. The
+// communication one keeps the streams of its notifications in memory, so
+// a second one would not reach the console.
+type Handlers struct {
+	Analytic      analyticpb.AnalyticServiceServer
+	Communication communicationpb.CommunicationServiceServer
+	Greeter       greeterpb.GreeterServiceServer
+	IAM           iampb.IdentityAccessManagementServiceServer
+	Security      securitypb.SecurityServiceServer
+	Tenant        tenantpb.TenantServiceServer
+}
+
+// NewHandlers builds the handlers of conf, once the proxy.yaml of its
+// Consul is imported into the tenant and security services.
+func NewHandlers(ctx context.Context,
+	conf *settingpb.Config) (*Handlers, error) {
+	security, tenant, err := importedServices(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	analytic, err := analyticfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	communication, err := commfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Handlers{
+		Analytic:      analytic,
+		Communication: communication,
+		Greeter:       greeterfac.NewDefaultHandler(conf),
+		IAM:           iamfac.NewDefaultHandler(ctx, conf),
+		Security:      securityhdl.New(security),
+		Tenant:        tenanthdl.New(tenant),
+	}, nil
+}
+
+// importedServices the security and tenant services of conf, the
+// proxy.yaml of its Consul imported into them.
+func importedServices(ctx context.Context, conf *settingpb.Config,
+) (*securitysvc.SecurityService, *tenantsvc.Service, error) {
+	security, err := securityfac.NewDefaultService(ctx, conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	tenant, err := tenantfac.NewDefaultService(ctx, conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// Consul down or a bad proxy.yaml must not stop the services.
+	if err := importProxy(ctx, conf, tenant, security); err != nil {
+		szlog.Warnf("proxy import: %v", err)
+	}
+
+	return security, tenant, nil
+}

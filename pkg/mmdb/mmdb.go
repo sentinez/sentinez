@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package geoip fills the client location of the logs that ask for it
+// Package mmdb fills the client location of the logs that ask for it
 // from the MaxMind GeoLite2 databases (GeoLite2-Country.mmdb,
 // GeoLite2-City.mmdb, GeoLite2-ASN.mmdb) of a file system, e.g. the
-// ones the enterprise build compiles in, ee.GeoIP. Without them the
+// ones the enterprise build compiles in, scale.GeoIP. Without them the
 // lookups are no-ops.
-package geoip
+package mmdb
 
 import (
 	"errors"
@@ -191,12 +191,12 @@ func open(fsys fs.FS, name string) (*maxminddb.Reader, error) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("geoip: read %s: %w", name, err)
+		return nil, fmt.Errorf("mmdb: read %s: %w", name, err)
 	}
 
 	r, err := maxminddb.OpenBytes(b)
 	if err != nil {
-		return nil, fmt.Errorf("geoip: open %s: %w", name, err)
+		return nil, fmt.Errorf("mmdb: open %s: %w", name, err)
 	}
 
 	return r, nil

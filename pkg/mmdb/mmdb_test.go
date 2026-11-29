@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package geoip
+package mmdb
 
 import (
 	"testing"
@@ -138,7 +138,7 @@ func TestNewInvalidDatabase(t *testing.T) {
 	_, err := New(fstest.MapFS{
 		CityFile: {Data: []byte("not a database")},
 	})
-	require.ErrorContains(t, err, "geoip: open "+CityFile)
+	require.ErrorContains(t, err, "mmdb: open "+CityFile)
 }
 
 // testFS returns the test databases of names.

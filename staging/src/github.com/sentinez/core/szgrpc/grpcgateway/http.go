@@ -27,7 +27,7 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/core/internal/console"
+	"github.com/sentinez/core/internal/brand"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szcode"
@@ -162,7 +162,7 @@ func (h *XServer) Shutdown(ctx context.Context) error {
 
 func (h *XServer) banner(scheme, address string) {
 	host, port, _ := net.SplitHostPort(address)
-	console.INFO(
+	brand.INFO(
 		h.meta.GetServiceName(),
 		h.meta.GetServiceKey(),
 		fmt.Sprintf("running on %s %s:%s", scheme, host, port),

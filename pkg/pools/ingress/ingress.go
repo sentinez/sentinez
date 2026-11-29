@@ -19,13 +19,13 @@ import (
 
 	"github.com/sentinez/pkg/szsync"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	"github.com/sentinez/sentinez/pkg/geoip"
+	"github.com/sentinez/sentinez/pkg/mmdb"
 )
 
 var (
-	_ io.Closer           = (*IngressEvent)(nil)
-	_ geoip.CountrySetter = (*IngressEvent)(nil)
-	_ geoip.AsnSetter     = (*IngressEvent)(nil)
+	_ io.Closer          = (*IngressEvent)(nil)
+	_ mmdb.CountrySetter = (*IngressEvent)(nil)
+	_ mmdb.AsnSetter     = (*IngressEvent)(nil)
 
 	_pool = szsync.NewPoolCtr(func() *IngressEvent {
 		return &IngressEvent{IngressEvent: &httppb.IngressEvent{}}
@@ -44,12 +44,12 @@ func (ie *IngressEvent) Close() error {
 	return nil
 }
 
-// SetCountry asks geoip.DB.Fill for the client country.
+// SetCountry asks mmdb.DB.Fill for the client country.
 func (ie *IngressEvent) SetCountry(isoCode string) {
 	ie.Country = isoCode
 }
 
-// SetAsn asks geoip.DB.Fill for the client autonomous system.
+// SetAsn asks mmdb.DB.Fill for the client autonomous system.
 func (ie *IngressEvent) SetAsn(number int64) {
 	ie.Asn = number
 }

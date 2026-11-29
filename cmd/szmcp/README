@@ -1,0 +1,3 @@
+cmd/szmcp is the MCP server of Sentinez, its tools over streamable HTTP
+
+make sz.mcp.run

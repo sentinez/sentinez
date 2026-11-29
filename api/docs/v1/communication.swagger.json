@@ -263,6 +263,14 @@
       ],
       "default": "NOTI_TYPE_UNSPECIFIED"
     },
+    "v1NotifyResponse": {
+      "type": "object",
+      "properties": {
+        "notification": {
+          "$ref": "#/definitions/appscommunicationv1Notification"
+        }
+      }
+    },
     "v1Pages": {
       "type": "object",
       "properties": {

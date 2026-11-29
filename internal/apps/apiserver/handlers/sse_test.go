@@ -81,6 +81,7 @@ func handler(t *testing.T, tenantIds ...string) *commhdl.Communication {
 		RunAndReturn(func(_ context.Context,
 			n *communicationpb.Notification,
 		) (*communicationpb.Notification, error) {
+			n.Id = "ntf_" + n.GetEvent().GetTitle()
 			return n, nil
 		}).Maybe()
 
@@ -156,14 +157,13 @@ func notify(t *testing.T, hdl *commhdl.Communication,
 	tenantId, title string) *communicationpb.Notification {
 	t.Helper()
 
-	n, err := hdl.Notify(t.Context(), &communicationpb.Notification{
-		Id:       "ntf_" + title,
+	resp, err := hdl.Notify(t.Context(), &communicationpb.NotifyRequest{
 		TenantId: tenantId,
 		Event:    &notifypb.Notification{Title: title},
 	})
 	require.NoError(t, err)
 
-	return n
+	return resp.GetNotification()
 }
 
 // readEvent reads the lines of the next event, without the blank line
