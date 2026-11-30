@@ -17,6 +17,8 @@ interface Props {
   panel: Panel;
   resourceId: string;
   range: ChartRange;
+  /** A drag over the chart: the range it went over */
+  onSelectRange?: (from: number, to: number) => void;
   /** Before the title: the handle of a drag */
   handle?: ReactNode;
   /** After the title: the actions of the panel */
@@ -25,7 +27,15 @@ interface Props {
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
-export function ChartPanel({ panel, resourceId, range, handle, actions, className }: Props) {
+export function ChartPanel({
+  panel,
+  resourceId,
+  range,
+  onSelectRange,
+  handle,
+  actions,
+  className,
+}: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const ref = useRef<HTMLDivElement>(null);
@@ -65,7 +75,8 @@ export function ChartPanel({ panel, resourceId, range, handle, actions, classNam
               type={panel.type}
               query={drawn.query}
               data={drawn.resp}
-              resolution={range.resolution}
+              resolution={drawn.resolution}
+              onSelectRange={onSelectRange}
             />
           </div>
         ) : (

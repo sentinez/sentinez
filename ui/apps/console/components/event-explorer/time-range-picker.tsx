@@ -19,7 +19,7 @@ import {
   type QuickRange,
   timeZoneOf,
   type TimeRange,
-} from './time-range';
+} from '@/lib/time-range';
 
 // Draft the absolute range being edited: the days (a DateRange of the
 // calendar), then their times

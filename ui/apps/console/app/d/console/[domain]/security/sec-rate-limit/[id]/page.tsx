@@ -57,7 +57,7 @@ export default function EditRateLimitPage({ params }: { params: Promise<{ id: st
       }
     }
     load();
-  }, [params]);
+  }, [params, t]);
 
   const handleSave = async () => {
     if (!id) return;

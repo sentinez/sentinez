@@ -792,8 +792,7 @@ Khi dựng, nó sync bảng và view như collector.
 - `GetEventTopValues` đếm số lần xuất hiện của các trường trong khoảng `from`..`to`,
   lọc theo `resource_ids`, `request_ids`, và `filters`.
 - `GetEgressLatency` nhận `EventSelection` (mặc định 24h gần nhất), gom nhóm
-  theo `upstream`, trả về `total`, `avg_micros`, `p50_micros`, `p95_micros`,
-  `p99_micros`, và `max_micros` (tính bằng hàm `percentile_cont` của PostgreSQL).
+  theo `upstream`, trả về `total`, `avg_micros` và `max_micros`.
 - `EventSelection` là message chuẩn đại diện cho các tiêu chí lọc resource, request,
   filter và khoảng thời gian, dùng chung giữa các RPC analytic.
 - Mọi RPC cần token. Việc đọc bị giới hạn theo resource của các tenant mà
@@ -821,7 +820,7 @@ User tự vẽ chart từ năm bảng event, gom trong dashboard của một res
   thêm một số đo, thêm nó vào `Measures` của repo.
 - Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
   `MIN` và `MAX` (của một số đo). Không có percentile: không gộp được
-  percentile của các bucket. `GetEgressLatency` tự tính từ event.
+  percentile của các bucket.
 - Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.

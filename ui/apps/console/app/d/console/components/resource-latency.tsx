@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@sentinez/ui/components/table';
+import { EventSelection } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useApi } from '@/hooks/use-api';
 import { getEgressLatency } from '@/lib/api/analytic';
 import { latencyMs } from '@/lib/latency';
@@ -25,16 +26,12 @@ import { latencyMs } from '@/lib/latency';
 // The columns after the upstream: the label key, and the field of the row
 const LATENCY_COLUMNS = [
   { key: 'avg', field: 'avgMicros' },
-  { key: 'p50', field: 'p50Micros' },
-  { key: 'p95', field: 'p95Micros' },
-  { key: 'p99', field: 'p99Micros' },
   { key: 'max', field: 'maxMicros' },
 ] as const;
 
 /**
  * The latency of the requests the edge proxied to each upstream of a
- * resource over the last 24 hours: how many, and their average, median,
- * p95, p99 and maximum.
+ * resource over the last 24 hours: how many, and their average and maximum.
  */
 export function ResourceLatency({ resourceId }: { resourceId: string }) {
   const t = useTranslations('Resource');
@@ -42,7 +39,7 @@ export function ResourceLatency({ resourceId }: { resourceId: string }) {
 
   // Without a range the API measures the last 24 hours
   const { data, isLoading } = useApi(getEgressLatency, {
-    selection: { resourceIds: [resourceId] },
+    selection: EventSelection.fromPartial({ resourceIds: [resourceId] }),
   });
   const upstreams = data?.upstreams ?? [];
 

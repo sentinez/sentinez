@@ -19,6 +19,7 @@ import {
   FileBadge,
   ArrowDownToLine,
   ArrowUpFromLine,
+  type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
 
@@ -28,7 +29,7 @@ export interface NavItem {
   /** Key in the "Nav" messages namespace */
   titleKey: NavTitleKey;
   url: string;
-  icon?: any;
+  icon?: LucideIcon;
   isActive?: boolean;
   /** Left out of the sidebar (the page stays reachable by its url) */
   hidden?: boolean;
@@ -38,7 +39,7 @@ export interface NavItem {
 // This is sample data
 export const dashboard: {
   user: { name: string; email: string; avatar: string };
-  tenant: { name: string; logo: any; plan: string }[];
+  tenant: { name: string; logo: LucideIcon; plan: string }[];
   rootNavMain: NavItem[];
   domainNavMain: NavItem[];
 } = {

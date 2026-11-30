@@ -12,18 +12,15 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table';
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
-import { Checkbox } from '@sentinez/ui/components/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@sentinez/ui/components/dropdown-menu';
 import { Input } from '@sentinez/ui/components/input';
@@ -148,7 +145,7 @@ export const getColumns = (t: DomainTranslator): ColumnDef<Payment>[] => [
     accessorKey: 'name',
     size: 0, // auto: takes the remaining width
     meta: { label: t('name') },
-    header: ({ column }) => <div className="w-full">{t('name')}</div>,
+    header: () => <div className="w-full">{t('name')}</div>,
     cell: ({ row }) => (
       <div className="w-full lowercase truncate">
         <a

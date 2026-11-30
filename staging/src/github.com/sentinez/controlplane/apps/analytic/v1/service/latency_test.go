@@ -98,8 +98,7 @@ func TestLatencyResponse(t *testing.T) {
 
 	got := latencyResponse(filter, []*pb.UpstreamLatency{
 		{
-			Upstream: "http://a", Total: 3, AvgMicros: 100,
-			P50Micros: 90, P95Micros: 150, P99Micros: 190, MaxMicros: 200,
+			Upstream: "http://a", Total: 3, AvgMicros: 100, MaxMicros: 200,
 		},
 	})
 
@@ -108,9 +107,6 @@ func TestLatencyResponse(t *testing.T) {
 	assert.Equal(t, "http://a", upstream.GetUpstream())
 	assert.Equal(t, int64(3), upstream.GetTotal())
 	assert.Equal(t, int64(100), upstream.GetAvgMicros())
-	assert.Equal(t, int64(90), upstream.GetP50Micros())
-	assert.Equal(t, int64(150), upstream.GetP95Micros())
-	assert.Equal(t, int64(190), upstream.GetP99Micros())
 	assert.Equal(t, int64(200), upstream.GetMaxMicros())
 	assert.Equal(t, filter.From, got.GetFrom().AsTime())
 	assert.Equal(t, now, got.GetTo().AsTime())

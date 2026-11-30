@@ -6,16 +6,15 @@ import {
 import axios from 'axios';
 
 import { API_BASE_PATH, authorization } from '@/lib/api/base';
+import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { paginate, toQuery } from '@/lib/api/pages';
 import { notificationStore } from '@/lib/faker/communication';
 import { byIds, byTenants } from '@/lib/faker/store';
 
-const withFallback = fallbackOf('communication');
+export type { ApiOptions };
 
-export interface ApiOptions {
-  signal?: AbortSignal;
-}
+const withFallback = fallbackOf('communication');
 
 // GET /communication/notifications
 export async function listNotifications(

@@ -42,6 +42,7 @@ import {
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
+import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { type Pages, paginate, toQuery } from '@/lib/api/pages';
 import {
@@ -55,11 +56,10 @@ import {
   sampleCRSRuleTags,
 } from '@/lib/faker/security';
 import { byIds, byResources } from '@/lib/faker/store';
-export interface ApiOptions {
-  signal?: AbortSignal;
-}
 
 export type { Pages };
+
+export type { ApiOptions };
 
 const withFallback = fallbackOf('security');
 

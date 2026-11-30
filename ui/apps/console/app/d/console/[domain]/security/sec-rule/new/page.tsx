@@ -39,7 +39,7 @@ export default function CreateSecRulePage() {
       await createSecRule({ secrule: { ...secRuleOf(form), owner: { resourceId, tenantId } } });
       toast.success(t('created'));
       router.back();
-    } catch (err: any) {
+    } catch {
       toast.error(t('createFailed'));
     } finally {
       setSaving(false);

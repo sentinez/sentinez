@@ -37,6 +37,8 @@ interface Props {
   panels: Panel[];
   resourceId: string;
   range: ChartRange;
+  /** A drag over a chart over time: the range it went over */
+  onSelectRange: (from: number, to: number) => void;
   /** The panels can be moved, edited and removed */
   editing: boolean;
   onChange: (panels: Panel[]) => void;
@@ -83,6 +85,7 @@ function GridItem({
   panels,
   resourceId,
   range,
+  onSelectRange,
   editing,
   onChange,
   onEdit,
@@ -110,6 +113,7 @@ function GridItem({
         panel={panel}
         resourceId={resourceId}
         range={range}
+        onSelectRange={onSelectRange}
         className="h-full"
         handle={
           editing && (

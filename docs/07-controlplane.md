@@ -811,9 +811,8 @@ Building it syncs the tables and views, as the collector does.
 - `GetEventTopValues` counts field occurrences over `from`..`to`, filtered by
   `resource_ids`, `request_ids`, and `filters`.
 - `GetEgressLatency` takes `EventSelection` (defaulting to the last 24h),
-  groups by `upstream`, and returns `total`, `avg_micros`, `p50_micros`,
-  `p95_micros`, `p99_micros`, and `max_micros` (computed with PostgreSQL
-  `percentile_cont`).
+  groups by `upstream`, and returns `total`, `avg_micros` and
+  `max_micros`.
 - `EventSelection` is the canonical message representing resource, request,
   filter and time range criteria, shared across analytic RPCs.
 - Every RPC requires a token. The reads are limited to the resources of the
@@ -844,7 +843,7 @@ resource.
   the SQL. To chart another number, add it to the `Measures` of its repo.
 - The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
   `MIN` and `MAX` (of a measure). There is no percentile: those of the buckets
-  cannot be merged. `GetEgressLatency` computes its own of the events.
+  cannot be merged.
 - With `group_by`, the `limit` greatest values are a series each and the
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.

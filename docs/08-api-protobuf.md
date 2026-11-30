@@ -179,7 +179,7 @@ interceptor enforces it, and denies an RPC with none (see
 [07-controlplane.md](07-controlplane.md#72-authentication--authorization)).
 
 `GetEgressLatency` queries latency aggregated by upstream over `EventSelection`
-(returning total requests, avg, p50, p95, p99, and max microseconds). `EventSelection`
+(returning total requests, avg and max microseconds). `EventSelection`
 is the shared message representing resource, request, filter, and time bounds
 criteria.
 

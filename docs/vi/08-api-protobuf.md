@@ -178,7 +178,7 @@ header `Authorization: Bearer <JWT>`.
 [07-controlplane.md](07-controlplane.md#72-xác-thực--phân-quyền)).
 
 `GetEgressLatency` truy vấn độ trễ gom nhóm theo upstream qua `EventSelection`
-(trả về tổng request, avg, p50, p95, p99 và max micro giây). `EventSelection`
+(trả về tổng request, avg và max micro giây). `EventSelection`
 là message dùng chung biểu diễn các tiêu chí lọc resource, request, filter
 và khoảng thời gian.
 

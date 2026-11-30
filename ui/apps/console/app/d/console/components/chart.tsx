@@ -1,15 +1,23 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { compactNumber } from '@/lib/number';
+import { AnimatedLine } from '@/components/animated-line';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
-import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
+import {
+  ANIMATION,
+  CHART_COLORS,
+  GRID,
+  RESOURCE_CHART,
+  SPARKLINE,
+  seriesConfig,
+} from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
 export type VisitorBucket = { time: number; visitors: number };
@@ -88,12 +96,6 @@ export function UniqueVisitorChart({
 }) {
   const t = useTranslations('Domain');
   const config = useVisitorConfig();
-  // The line is hidden until its animation starts: on the first render its
-  // path is not measured yet, and recharts would draw it whole for a frame
-  // (a dasharray of zeros is a solid stroke) before growing it from nothing
-  const [started, setStarted] = useState(!SPARKLINE.animation.isAnimationActive);
-  // stable: a new callback would restart the animation on every render
-  const onAnimationStart = useCallback(() => setStarted(true), []);
   if (data.length === 0) {
     return (
       <div className={`${SPARKLINE.boxClassName} text-xs text-muted-foreground`}>
@@ -110,16 +112,13 @@ export function UniqueVisitorChart({
     >
       <LineChart data={data} margin={SPARKLINE.margin}>
         <ChartTooltip {...SPARKLINE.tooltip} cursor={false} content={<SparklineTooltip />} />
-        <Line
+        <AnimatedLine
           dataKey={VISITOR_AREA.dataKey}
           type={SPARKLINE.curve}
           stroke={VISITOR_AREA.stroke}
           strokeWidth={strokeWidth}
           activeDot={SPARKLINE.activeDot}
           dot={false}
-          {...SPARKLINE.animation}
-          strokeOpacity={started ? 1 : 0}
-          onAnimationStart={onAnimationStart}
         />
       </LineChart>
     </ChartContainer>
@@ -179,6 +178,7 @@ export function ResourceVisitorChart({ data, total }: { data: VisitorBucket[]; t
             type={RESOURCE_CHART.curve}
             strokeWidth={RESOURCE_CHART.strokeWidth}
             fillOpacity={RESOURCE_CHART.fillOpacity}
+            {...ANIMATION}
           />
         </AreaChart>
       </ChartContainer>

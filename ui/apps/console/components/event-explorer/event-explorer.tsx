@@ -31,7 +31,7 @@ import {
   windowOf,
   zoomOf,
   type TimeRange,
-} from './time-range';
+} from '@/lib/time-range';
 import { TimeRangePicker } from './time-range-picker';
 import { filterParam, type EventConfig, type FieldFilter } from './types';
 import { CompactNumber } from '@/components/compact-number';

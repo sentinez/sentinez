@@ -2208,12 +2208,6 @@ func (m *UpstreamLatency) Validate() error {
 
 	// no validation rules for AvgMicros
 
-	// no validation rules for P50Micros
-
-	// no validation rules for P95Micros
-
-	// no validation rules for P99Micros
-
 	// no validation rules for MaxMicros
 
 	return nil

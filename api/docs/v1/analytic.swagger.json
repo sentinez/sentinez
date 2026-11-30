@@ -870,7 +870,7 @@
     },
     "/analytic/events/http-egress/latency": {
       "get": {
-        "summary": "GetEgressLatency measures the latency of the requests proxied to\neach upstream over a range: average, median, p95, p99 and maximum.",
+        "summary": "GetEgressLatency measures the latency of the requests proxied to\neach upstream over a range: average and maximum.",
         "operationId": "AnalyticService_GetEgressLatency",
         "responses": {
           "200": {
@@ -2847,18 +2847,6 @@
           "format": "int64"
         },
         "avgMicros": {
-          "type": "string",
-          "format": "int64"
-        },
-        "p50Micros": {
-          "type": "string",
-          "format": "int64"
-        },
-        "p95Micros": {
-          "type": "string",
-          "format": "int64"
-        },
-        "p99Micros": {
           "type": "string",
           "format": "int64"
         },

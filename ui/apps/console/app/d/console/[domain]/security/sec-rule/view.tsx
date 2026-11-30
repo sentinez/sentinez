@@ -44,11 +44,7 @@ import { listSecRules, type Pages, deleteSecRule } from '@/lib/api/security';
 import BadgeStatus from '@/components/badge-status';
 import { Badge } from '@sentinez/ui/components/badge';
 import { ActionValue, SecRule } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import {
-  ActionType,
-  Expression,
-  actionTypeFromJSON,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { ActionType, actionTypeFromJSON } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { ACTION_TYPE_BADGE_VARIANT, statusLabel } from '@/lib/type/security';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { TablePagination } from '@/components/table-pagination';
@@ -78,7 +74,7 @@ export const getColumns = (
     accessorKey: 'name',
     size: 220,
     meta: { label: t('name') },
-    header: ({ column }) => <div className="w-full">{t('name')}</div>,
+    header: () => <div className="w-full">{t('name')}</div>,
     cell: ({ row }) => (
       <div className="w-full truncate">
         <NameLink href={`./sec-rule/${row.original.id}`}>{row.original.name}</NameLink>
@@ -122,7 +118,7 @@ export const getColumns = (
       const s = statusLabel(row.original.status);
       return (
         <div className="capitalize">
-          <BadgeStatus status={s as any} value={s} />
+          <BadgeStatus status={s} value={s} />
         </div>
       );
     },
@@ -203,7 +199,7 @@ export default function View() {
       toast.success(t('deleted'));
       setDeleting(null);
       refresh();
-    } catch (err: any) {
+    } catch {
       toast.error(t('deleteFailed'));
     } finally {
       setDeletingBusy(false);

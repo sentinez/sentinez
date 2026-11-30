@@ -41,12 +41,6 @@ func TestLatencyQuery(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT upstream, count(*), "+
 		"coalesce(avg(latency_micros), 0)::BIGINT, "+
-		"coalesce(percentile_cont(0.5) WITHIN GROUP "+
-		"(ORDER BY latency_micros), 0)::BIGINT, "+
-		"coalesce(percentile_cont(0.95) WITHIN GROUP "+
-		"(ORDER BY latency_micros), 0)::BIGINT, "+
-		"coalesce(percentile_cont(0.99) WITHIN GROUP "+
-		"(ORDER BY latency_micros), 0)::BIGINT, "+
 		"coalesce(max(latency_micros), 0) FROM t "+
 		"WHERE (status) = ? AND resource_id IN (?) AND timestamp >= ? "+
 		"GROUP BY upstream ORDER BY upstream", sql)
@@ -63,7 +57,7 @@ type _rows struct {
 type _row struct {
 	upstream string
 	total    int64
-	micros   [5]int64 // avg, p50, p95, p99, max
+	micros   [2]int64 // avg, max
 }
 
 func (r *_rows) Next() bool {
@@ -91,8 +85,8 @@ func (r *_rows) Scan(dest ...any) error {
 
 func TestScanLatency(t *testing.T) {
 	rows := &_rows{rows: []_row{
-		{"http://a", 3, [5]int64{100, 10, 21, 30, 40}},
-		{"http://b", 1, [5]int64{5, 5, 5, 5, 5}},
+		{"http://a", 3, [2]int64{100, 40}},
+		{"http://b", 1, [2]int64{5, 5}},
 	}}
 
 	got, err := scanLatency(rows)
@@ -102,9 +96,6 @@ func TestScanLatency(t *testing.T) {
 	assert.Equal(t, "http://a", got[0].GetUpstream())
 	assert.Equal(t, int64(3), got[0].GetTotal())
 	assert.Equal(t, int64(100), got[0].GetAvgMicros())
-	assert.Equal(t, int64(10), got[0].GetP50Micros())
-	assert.Equal(t, int64(21), got[0].GetP95Micros())
-	assert.Equal(t, int64(30), got[0].GetP99Micros())
 	assert.Equal(t, int64(40), got[0].GetMaxMicros())
 	assert.Equal(t, "http://b", got[1].GetUpstream())
 }

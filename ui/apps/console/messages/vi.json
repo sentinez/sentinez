@@ -335,9 +335,6 @@
     "latencyDescription": "Thời gian edge chuyển tiếp request tới từng upstream và nhận lại phản hồi trong 24 giờ qua",
     "upstream": "Upstream",
     "avg": "Trung bình",
-    "p50": "Trung vị",
-    "p95": "p95",
-    "p99": "p99",
     "max": "Lớn nhất",
     "noLatency": "Không có request nào được chuyển tới upstream trong 24 giờ qua.",
     "tlsMode": "Chế độ TLS:"

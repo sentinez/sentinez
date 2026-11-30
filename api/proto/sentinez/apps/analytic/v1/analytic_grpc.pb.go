@@ -69,7 +69,7 @@ type AnalyticServiceClient interface {
 	ListHttpIngressEvents(ctx context.Context, in *ListHttpIngressEventsRequest, opts ...grpc.CallOption) (*ListHttpIngressEventsResponse, error)
 	ListHttpEgressEvents(ctx context.Context, in *ListHttpEgressEventsRequest, opts ...grpc.CallOption) (*ListHttpEgressEventsResponse, error)
 	// GetEgressLatency measures the latency of the requests proxied to
-	// each upstream over a range: average, median, p95, p99 and maximum.
+	// each upstream over a range: average and maximum.
 	GetEgressLatency(ctx context.Context, in *GetEgressLatencyRequest, opts ...grpc.CallOption) (*GetEgressLatencyResponse, error)
 	ListSecRuleEvents(ctx context.Context, in *ListSecRuleEventsRequest, opts ...grpc.CallOption) (*ListSecRuleEventsResponse, error)
 	ListSecRateLimitEvents(ctx context.Context, in *ListSecRateLimitEventsRequest, opts ...grpc.CallOption) (*ListSecRateLimitEventsResponse, error)
@@ -353,7 +353,7 @@ type AnalyticServiceServer interface {
 	ListHttpIngressEvents(context.Context, *ListHttpIngressEventsRequest) (*ListHttpIngressEventsResponse, error)
 	ListHttpEgressEvents(context.Context, *ListHttpEgressEventsRequest) (*ListHttpEgressEventsResponse, error)
 	// GetEgressLatency measures the latency of the requests proxied to
-	// each upstream over a range: average, median, p95, p99 and maximum.
+	// each upstream over a range: average and maximum.
 	GetEgressLatency(context.Context, *GetEgressLatencyRequest) (*GetEgressLatencyResponse, error)
 	ListSecRuleEvents(context.Context, *ListSecRuleEventsRequest) (*ListSecRuleEventsResponse, error)
 	ListSecRateLimitEvents(context.Context, *ListSecRateLimitEventsRequest) (*ListSecRateLimitEventsResponse, error)

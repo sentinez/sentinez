@@ -1846,10 +1846,7 @@ type UpstreamLatency struct {
 	Upstream      string                 `protobuf:"bytes,1,opt,name=upstream,proto3" json:"upstream,omitempty"`
 	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	AvgMicros     int64                  `protobuf:"varint,3,opt,name=avg_micros,json=avgMicros,proto3" json:"avg_micros,omitempty"`
-	P50Micros     int64                  `protobuf:"varint,4,opt,name=p50_micros,json=p50Micros,proto3" json:"p50_micros,omitempty"`
-	P95Micros     int64                  `protobuf:"varint,5,opt,name=p95_micros,json=p95Micros,proto3" json:"p95_micros,omitempty"`
-	P99Micros     int64                  `protobuf:"varint,6,opt,name=p99_micros,json=p99Micros,proto3" json:"p99_micros,omitempty"`
-	MaxMicros     int64                  `protobuf:"varint,7,opt,name=max_micros,json=maxMicros,proto3" json:"max_micros,omitempty"`
+	MaxMicros     int64                  `protobuf:"varint,4,opt,name=max_micros,json=maxMicros,proto3" json:"max_micros,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1901,27 +1898,6 @@ func (x *UpstreamLatency) GetTotal() int64 {
 func (x *UpstreamLatency) GetAvgMicros() int64 {
 	if x != nil {
 		return x.AvgMicros
-	}
-	return 0
-}
-
-func (x *UpstreamLatency) GetP50Micros() int64 {
-	if x != nil {
-		return x.P50Micros
-	}
-	return 0
-}
-
-func (x *UpstreamLatency) GetP95Micros() int64 {
-	if x != nil {
-		return x.P95Micros
-	}
-	return 0
-}
-
-func (x *UpstreamLatency) GetP99Micros() int64 {
-	if x != nil {
-		return x.P99Micros
 	}
 	return 0
 }
@@ -2651,20 +2627,14 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12A\n" +
 	"\x06fields\x18\x02 \x03(\v2).sentinez.apps.analytic.v1.FieldTopValuesR\x06fields\"b\n" +
 	"\x17GetEgressLatencyRequest\x12G\n" +
-	"\tselection\x18\x01 \x01(\v2).sentinez.apps.analytic.v1.EventSelectionR\tselection\"\xde\x01\n" +
+	"\tselection\x18\x01 \x01(\v2).sentinez.apps.analytic.v1.EventSelectionR\tselection\"\x81\x01\n" +
 	"\x0fUpstreamLatency\x12\x1a\n" +
 	"\bupstream\x18\x01 \x01(\tR\bupstream\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x1d\n" +
 	"\n" +
 	"avg_micros\x18\x03 \x01(\x03R\tavgMicros\x12\x1d\n" +
 	"\n" +
-	"p50_micros\x18\x04 \x01(\x03R\tp50Micros\x12\x1d\n" +
-	"\n" +
-	"p95_micros\x18\x05 \x01(\x03R\tp95Micros\x12\x1d\n" +
-	"\n" +
-	"p99_micros\x18\x06 \x01(\x03R\tp99Micros\x12\x1d\n" +
-	"\n" +
-	"max_micros\x18\a \x01(\x03R\tmaxMicros\"\xc0\x01\n" +
+	"max_micros\x18\x04 \x01(\x03R\tmaxMicros\"\xc0\x01\n" +
 	"\x18GetEgressLatencyResponse\x12H\n" +
 	"\tupstreams\x18\x01 \x03(\v2*.sentinez.apps.analytic.v1.UpstreamLatencyR\tupstreams\x12.\n" +
 	"\x04from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +

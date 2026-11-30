@@ -17,7 +17,7 @@ import { Fingerprint, KeyRound, LucideIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { useApi } from '@/hooks/use-api';
-import { PasskeyLink } from '@/lib/api/iam/passkey';
+import { PasskeyLink, isPasskeyCancelled } from '@/lib/api/iam/passkey';
 import { ListAccounts } from '@/lib/api/iam/user';
 import { handleStatusError } from '@/lib/error-handler';
 import { toast } from '@/lib/toast';
@@ -42,8 +42,7 @@ function LinkPasskeyButton({ onLinked }: Readonly<{ onLinked: () => void }>) {
       toast.success(t('passkeyLinked'));
       onLinked();
     } catch (err) {
-      // the browser prompt was dismissed
-      if (err instanceof Error && err.name === 'NotAllowedError') {
+      if (isPasskeyCancelled(err)) {
         toast.error(ta('registerCancelled'), ta('registerCancelledDescription'));
       } else {
         handleStatusError(err, te);
