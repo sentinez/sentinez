@@ -16,10 +16,11 @@ package httpegresseventsrepo
 
 import (
 	"context"
-	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -27,28 +28,18 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// LatencyReader reads the latency of the origins the requests were
-// proxied to.
-type LatencyReader interface {
-	// Latency measures the proxied requests of filter, but its page, per
-	// upstream, ordered by upstream. A match on a field the events do not
-	// have is an eventfilter.ErrUnknownField.
-	Latency(ctx context.Context,
-		filter *eventfilter.Filter) ([]*analyticpb.UpstreamLatency, error)
-}
-
-var _ LatencyReader = (*latencyReader)(nil)
+var _ collectorrepos.LatencyReader = (*latencyReader)(nil)
 
 // latencyReader the LatencyReader of the egress table.
 type latencyReader struct {
 	db   dbx.Database[analyticpb.UpstreamLatency]
-	cols eventfilter.Columns
+	cols eventsql.Columns
 }
 
 // openLatency returns the latencyReader of the egress table, which must
 // exist (synced by its repo), filtered on cols.
 func openLatency(ctx context.Context, conf *settingpb.Config,
-	table dbx.Table, cols eventfilter.Columns) (*latencyReader, error) {
+	table dbx.Table, cols eventsql.Columns) (*latencyReader, error) {
 	db, err := postgres.Open[analyticpb.UpstreamLatency](ctx, conf,
 		dbx.Schema{Table: table}, postgres.NoSync)
 	if err != nil {
@@ -61,7 +52,7 @@ func openLatency(ctx context.Context, conf *settingpb.Config,
 // Latency implements LatencyReader.
 func (l *latencyReader) Latency(ctx context.Context,
 	filter *eventfilter.Filter) ([]*analyticpb.UpstreamLatency, error) {
-	b, err := filter.Where(postgres.SelectBuilder(l.db, nil), l.cols)
+	b, err := eventsql.Where(postgres.SelectBuilder(l.db, nil), filter, l.cols)
 	if err != nil {
 		return nil, err
 	}
@@ -89,10 +80,10 @@ func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
 	).GroupBy(upstream).OrderBy(upstream)
 }
 
-// percentile the SQL of the p-th percentile (0 to 1) of column.
+// percentile the SQL of the p-th percentile (0 to 1) of column, 0 without
+// any.
 func percentile(p float64, column string) string {
-	return "coalesce(percentile_cont(" + strconv.FormatFloat(p, 'f', -1, 64) +
-		") WITHIN GROUP (ORDER BY " + column + "), 0)::BIGINT"
+	return "coalesce(" + eventsql.Percentile(p, column) + ", 0)::BIGINT"
 }
 
 // scanLatency scans the rows of a latencyQuery.

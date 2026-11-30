@@ -21,10 +21,12 @@
 package analyticpb
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -229,11 +231,527 @@ func (x *ListActivitiesResponse) GetTotal() int64 {
 	return 0
 }
 
+type CreateDashboardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ResourceId    string                 `protobuf:"bytes,1,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Layout        *DashboardLayout       `protobuf:"bytes,4,opt,name=layout,proto3" json:"layout,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDashboardRequest) Reset() {
+	*x = CreateDashboardRequest{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDashboardRequest) ProtoMessage() {}
+
+func (x *CreateDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDashboardRequest.ProtoReflect.Descriptor instead.
+func (*CreateDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CreateDashboardRequest) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *CreateDashboardRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateDashboardRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateDashboardRequest) GetLayout() *DashboardLayout {
+	if x != nil {
+		return x.Layout
+	}
+	return nil
+}
+
+type CreateDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDashboardResponse) Reset() {
+	*x = CreateDashboardResponse{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDashboardResponse) ProtoMessage() {}
+
+func (x *CreateDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDashboardResponse.ProtoReflect.Descriptor instead.
+func (*CreateDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreateDashboardResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetDashboardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardRequest) Reset() {
+	*x = GetDashboardRequest{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardRequest) ProtoMessage() {}
+
+func (x *GetDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardRequest.ProtoReflect.Descriptor instead.
+func (*GetDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetDashboardRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dashboard     *Dashboard             `protobuf:"bytes,1,opt,name=dashboard,proto3" json:"dashboard,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardResponse) Reset() {
+	*x = GetDashboardResponse{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardResponse) ProtoMessage() {}
+
+func (x *GetDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardResponse.ProtoReflect.Descriptor instead.
+func (*GetDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetDashboardResponse) GetDashboard() *Dashboard {
+	if x != nil {
+		return x.Dashboard
+	}
+	return nil
+}
+
+type UpdateDashboardRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Layout      *DashboardLayout       `protobuf:"bytes,4,opt,name=layout,proto3" json:"layout,omitempty"`
+	// The fields to update, among name, description and layout ("*" for all
+	// of them); without one, those set. A named field unset is cleared; the
+	// name may not be.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,5,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDashboardRequest) Reset() {
+	*x = UpdateDashboardRequest{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDashboardRequest) ProtoMessage() {}
+
+func (x *UpdateDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDashboardRequest.ProtoReflect.Descriptor instead.
+func (*UpdateDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateDashboardRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateDashboardRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateDashboardRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *UpdateDashboardRequest) GetLayout() *DashboardLayout {
+	if x != nil {
+		return x.Layout
+	}
+	return nil
+}
+
+func (x *UpdateDashboardRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dashboard     *Dashboard             `protobuf:"bytes,1,opt,name=dashboard,proto3" json:"dashboard,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDashboardResponse) Reset() {
+	*x = UpdateDashboardResponse{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDashboardResponse) ProtoMessage() {}
+
+func (x *UpdateDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDashboardResponse.ProtoReflect.Descriptor instead.
+func (*UpdateDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateDashboardResponse) GetDashboard() *Dashboard {
+	if x != nil {
+		return x.Dashboard
+	}
+	return nil
+}
+
+type DeleteDashboardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDashboardRequest) Reset() {
+	*x = DeleteDashboardRequest{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDashboardRequest) ProtoMessage() {}
+
+func (x *DeleteDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDashboardRequest.ProtoReflect.Descriptor instead.
+func (*DeleteDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteDashboardRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteDashboardResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDashboardResponse) Reset() {
+	*x = DeleteDashboardResponse{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDashboardResponse) ProtoMessage() {}
+
+func (x *DeleteDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDashboardResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{11}
+}
+
+type ListDashboardsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	Ids   []string               `protobuf:"bytes,10,rep,name=ids,proto3" json:"ids,omitempty"`
+	// Resources of the dashboards, any of them; all when empty.
+	ResourceIds   []string `protobuf:"bytes,11,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDashboardsRequest) Reset() {
+	*x = ListDashboardsRequest{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDashboardsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDashboardsRequest) ProtoMessage() {}
+
+func (x *ListDashboardsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDashboardsRequest.ProtoReflect.Descriptor instead.
+func (*ListDashboardsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ListDashboardsRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListDashboardsRequest) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *ListDashboardsRequest) GetResourceIds() []string {
+	if x != nil {
+		return x.ResourceIds
+	}
+	return nil
+}
+
+type ListDashboardsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dashboards    []*Dashboard           `protobuf:"bytes,1,rep,name=dashboards,proto3" json:"dashboards,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDashboardsResponse) Reset() {
+	*x = ListDashboardsResponse{}
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDashboardsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDashboardsResponse) ProtoMessage() {}
+
+func (x *ListDashboardsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_analytic_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDashboardsResponse.ProtoReflect.Descriptor instead.
+func (*ListDashboardsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListDashboardsResponse) GetDashboards() []*Dashboard {
+	if x != nil {
+		return x.Dashboards
+	}
+	return nil
+}
+
+func (x *ListDashboardsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 var File_sentinez_apps_analytic_v1_analytic_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"\n" +
-	"(sentinez/apps/analytic/v1/analytic.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1cgoogle/api/annotations.proto\x1a%sentinez/apps/analytic/v1/event.proto\x1a%sentinez/apps/analytic/v1/model.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
+	"(sentinez/apps/analytic/v1/analytic.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a%sentinez/apps/analytic/v1/chart.proto\x1a%sentinez/apps/analytic/v1/event.proto\x1a%sentinez/apps/analytic/v1/model.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\"z\n" +
@@ -246,7 +764,41 @@ const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"\n" +
 	"activities\x18\x01 \x03(\v2#.sentinez.apps.analytic.v1.ActivityR\n" +
 	"activities\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\x8b\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\xde\x01\n" +
+	"\x16CreateDashboardRequest\x125\n" +
+	"\vresource_id\x18\x01 \x01(\tB\x14\xbaH\tr\a:\x05rsrc_\xca\xf0\x19\x04*\x02\x10\x01R\n" +
+	"resourceId\x12\x1d\n" +
+	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18xR\x04name\x12*\n" +
+	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12B\n" +
+	"\x06layout\x18\x04 \x01(\v2*.sentinez.apps.analytic.v1.DashboardLayoutR\x06layout\")\n" +
+	"\x17CreateDashboardResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\".\n" +
+	"\x13GetDashboardRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"Z\n" +
+	"\x14GetDashboardResponse\x12B\n" +
+	"\tdashboard\x18\x01 \x01(\v2$.sentinez.apps.analytic.v1.DashboardR\tdashboard\"\xfb\x01\n" +
+	"\x16UpdateDashboardRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\x12\x1b\n" +
+	"\x04name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x18xR\x04name\x12*\n" +
+	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12B\n" +
+	"\x06layout\x18\x04 \x01(\v2*.sentinez.apps.analytic.v1.DashboardLayoutR\x06layout\x12;\n" +
+	"\vupdate_mask\x18\x05 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"]\n" +
+	"\x17UpdateDashboardResponse\x12B\n" +
+	"\tdashboard\x18\x01 \x01(\v2$.sentinez.apps.analytic.v1.DashboardR\tdashboard\"1\n" +
+	"\x16DeleteDashboardRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"\x19\n" +
+	"\x17DeleteDashboardResponse\"z\n" +
+	"\x15ListDashboardsRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x10\n" +
+	"\x03ids\x18\n" +
+	" \x03(\tR\x03ids\x12!\n" +
+	"\fresource_ids\x18\v \x03(\tR\vresourceIds\"t\n" +
+	"\x16ListDashboardsResponse\x12D\n" +
+	"\n" +
+	"dashboards\x18\x01 \x03(\v2$.sentinez.apps.analytic.v1.DashboardR\n" +
+	"dashboards\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total2\xec\x1c\n" +
 	"\x0fAnalyticService\x12e\n" +
 	"\x06Status\x12(.sentinez.apps.analytic.v1.StatusRequest\x1a).sentinez.apps.analytic.v1.StatusResponse\"\x06\x8a\xb5\x18\x02\x18\x01\x12\x99\x01\n" +
 	"\x0eListActivities\x120.sentinez.apps.analytic.v1.ListActivitiesRequest\x1a1.sentinez.apps.analytic.v1.ListActivitiesResponse\"\"\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x16\x12\x14/analytic/activities\x12\xb7\x01\n" +
@@ -262,7 +814,15 @@ const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"\fListVisitors\x12..sentinez.apps.analytic.v1.ListVisitorsRequest\x1a/.sentinez.apps.analytic.v1.ListVisitorsResponse\" \x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/analytic/visitors\x12\x96\x01\n" +
 	"\rListAuditLogs\x12/.sentinez.apps.analytic.v1.ListAuditLogsRequest\x1a0.sentinez.apps.analytic.v1.ListAuditLogsResponse\"\"\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x16\x12\x14/analytic/audit-logs\x12\xb5\x01\n" +
 	"\x14GetAuditLogHistogram\x126.sentinez.apps.analytic.v1.GetAuditLogHistogramRequest\x1a7.sentinez.apps.analytic.v1.GetAuditLogHistogramResponse\",\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02 \x12\x1e/analytic/audit-logs/histogram\x12\xb6\x01\n" +
-	"\x14GetAuditLogTopValues\x126.sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest\x1a7.sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse\"-\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02!\x12\x1f/analytic/audit-logs/top-valuesB\x85\x01\x8a\xb2\x194\n" +
+	"\x14GetAuditLogTopValues\x126.sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest\x1a7.sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse\"-\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02!\x12\x1f/analytic/audit-logs/top-values\x12\xa2\x01\n" +
+	"\x10ListChartSources\x122.sentinez.apps.analytic.v1.ListChartSourcesRequest\x1a3.sentinez.apps.analytic.v1.ListChartSourcesResponse\"%\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x19\x12\x17/analytic/chart/sources\x12\x91\x01\n" +
+	"\n" +
+	"QueryChart\x12,.sentinez.apps.analytic.v1.QueryChartRequest\x1a-.sentinez.apps.analytic.v1.QueryChartResponse\"&\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/analytic/chart/query\x12\xa0\x01\n" +
+	"\x0fCreateDashboard\x121.sentinez.apps.analytic.v1.CreateDashboardRequest\x1a2.sentinez.apps.analytic.v1.CreateDashboardResponse\"&\x8a\xb5\x18\x04\b\x01 \x01\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/analytic/dashboard\x12\x97\x01\n" +
+	"\fGetDashboard\x12..sentinez.apps.analytic.v1.GetDashboardRequest\x1a/.sentinez.apps.analytic.v1.GetDashboardResponse\"&\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1a\x12\x18/analytic/dashboard/{id}\x12\xa5\x01\n" +
+	"\x0fUpdateDashboard\x121.sentinez.apps.analytic.v1.UpdateDashboardRequest\x1a2.sentinez.apps.analytic.v1.UpdateDashboardResponse\"+\x8a\xb5\x18\x04\b\x01 \x01\x82\xd3\xe4\x93\x02\x1d:\x01*\x1a\x18/analytic/dashboard/{id}\x12\xa4\x01\n" +
+	"\x0fDeleteDashboard\x121.sentinez.apps.analytic.v1.DeleteDashboardRequest\x1a2.sentinez.apps.analytic.v1.DeleteDashboardResponse\"*\x8a\xb5\x18\x06\b\x01 \x01(\x01\x82\xd3\xe4\x93\x02\x1a*\x18/analytic/dashboard/{id}\x12\x99\x01\n" +
+	"\x0eListDashboards\x120.sentinez.apps.analytic.v1.ListDashboardsRequest\x1a1.sentinez.apps.analytic.v1.ListDashboardsResponse\"\"\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x16\x12\x14/analytic/dashboardsB\x85\x01\x8a\xb2\x194\n" +
 	"\x15SENTINEZ // ANALYTICS\x10\x02\x1a\x19sentinez.apps.analytic.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
 
 var (
@@ -277,79 +837,117 @@ func file_sentinez_apps_analytic_v1_analytic_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_analytic_v1_analytic_proto_rawDescData
 }
 
-var file_sentinez_apps_analytic_v1_analytic_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_sentinez_apps_analytic_v1_analytic_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_sentinez_apps_analytic_v1_analytic_proto_goTypes = []any{
 	(*StatusRequest)(nil),                     // 0: sentinez.apps.analytic.v1.StatusRequest
 	(*StatusResponse)(nil),                    // 1: sentinez.apps.analytic.v1.StatusResponse
 	(*ListActivitiesRequest)(nil),             // 2: sentinez.apps.analytic.v1.ListActivitiesRequest
 	(*ListActivitiesResponse)(nil),            // 3: sentinez.apps.analytic.v1.ListActivitiesResponse
-	(*v1.Pages)(nil),                          // 4: sentinez.types.v1.Pages
-	(*Activity)(nil),                          // 5: sentinez.apps.analytic.v1.Activity
-	(*ListHttpIngressEventsRequest)(nil),      // 6: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest
-	(*ListHttpEgressEventsRequest)(nil),       // 7: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest
-	(*GetEgressLatencyRequest)(nil),           // 8: sentinez.apps.analytic.v1.GetEgressLatencyRequest
-	(*ListSecRuleEventsRequest)(nil),          // 9: sentinez.apps.analytic.v1.ListSecRuleEventsRequest
-	(*ListSecRateLimitEventsRequest)(nil),     // 10: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
-	(*ListSecRulesetEventsRequest)(nil),       // 11: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
-	(*GetEventHistogramRequest)(nil),          // 12: sentinez.apps.analytic.v1.GetEventHistogramRequest
-	(*GetUniqueVisitorHistogramRequest)(nil),  // 13: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
-	(*GetEventTopValuesRequest)(nil),          // 14: sentinez.apps.analytic.v1.GetEventTopValuesRequest
-	(*ListVisitorsRequest)(nil),               // 15: sentinez.apps.analytic.v1.ListVisitorsRequest
-	(*ListAuditLogsRequest)(nil),              // 16: sentinez.apps.analytic.v1.ListAuditLogsRequest
-	(*GetAuditLogHistogramRequest)(nil),       // 17: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
-	(*GetAuditLogTopValuesRequest)(nil),       // 18: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
-	(*ListHttpIngressEventsResponse)(nil),     // 19: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
-	(*ListHttpEgressEventsResponse)(nil),      // 20: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
-	(*GetEgressLatencyResponse)(nil),          // 21: sentinez.apps.analytic.v1.GetEgressLatencyResponse
-	(*ListSecRuleEventsResponse)(nil),         // 22: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
-	(*ListSecRateLimitEventsResponse)(nil),    // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
-	(*ListSecRulesetEventsResponse)(nil),      // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
-	(*GetEventHistogramResponse)(nil),         // 25: sentinez.apps.analytic.v1.GetEventHistogramResponse
-	(*GetUniqueVisitorHistogramResponse)(nil), // 26: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
-	(*GetEventTopValuesResponse)(nil),         // 27: sentinez.apps.analytic.v1.GetEventTopValuesResponse
-	(*ListVisitorsResponse)(nil),              // 28: sentinez.apps.analytic.v1.ListVisitorsResponse
-	(*ListAuditLogsResponse)(nil),             // 29: sentinez.apps.analytic.v1.ListAuditLogsResponse
-	(*GetAuditLogHistogramResponse)(nil),      // 30: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
-	(*GetAuditLogTopValuesResponse)(nil),      // 31: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	(*CreateDashboardRequest)(nil),            // 4: sentinez.apps.analytic.v1.CreateDashboardRequest
+	(*CreateDashboardResponse)(nil),           // 5: sentinez.apps.analytic.v1.CreateDashboardResponse
+	(*GetDashboardRequest)(nil),               // 6: sentinez.apps.analytic.v1.GetDashboardRequest
+	(*GetDashboardResponse)(nil),              // 7: sentinez.apps.analytic.v1.GetDashboardResponse
+	(*UpdateDashboardRequest)(nil),            // 8: sentinez.apps.analytic.v1.UpdateDashboardRequest
+	(*UpdateDashboardResponse)(nil),           // 9: sentinez.apps.analytic.v1.UpdateDashboardResponse
+	(*DeleteDashboardRequest)(nil),            // 10: sentinez.apps.analytic.v1.DeleteDashboardRequest
+	(*DeleteDashboardResponse)(nil),           // 11: sentinez.apps.analytic.v1.DeleteDashboardResponse
+	(*ListDashboardsRequest)(nil),             // 12: sentinez.apps.analytic.v1.ListDashboardsRequest
+	(*ListDashboardsResponse)(nil),            // 13: sentinez.apps.analytic.v1.ListDashboardsResponse
+	(*v1.Pages)(nil),                          // 14: sentinez.types.v1.Pages
+	(*Activity)(nil),                          // 15: sentinez.apps.analytic.v1.Activity
+	(*DashboardLayout)(nil),                   // 16: sentinez.apps.analytic.v1.DashboardLayout
+	(*Dashboard)(nil),                         // 17: sentinez.apps.analytic.v1.Dashboard
+	(*fieldmaskpb.FieldMask)(nil),             // 18: google.protobuf.FieldMask
+	(*ListHttpIngressEventsRequest)(nil),      // 19: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest
+	(*ListHttpEgressEventsRequest)(nil),       // 20: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest
+	(*GetEgressLatencyRequest)(nil),           // 21: sentinez.apps.analytic.v1.GetEgressLatencyRequest
+	(*ListSecRuleEventsRequest)(nil),          // 22: sentinez.apps.analytic.v1.ListSecRuleEventsRequest
+	(*ListSecRateLimitEventsRequest)(nil),     // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
+	(*ListSecRulesetEventsRequest)(nil),       // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
+	(*GetEventHistogramRequest)(nil),          // 25: sentinez.apps.analytic.v1.GetEventHistogramRequest
+	(*GetUniqueVisitorHistogramRequest)(nil),  // 26: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
+	(*GetEventTopValuesRequest)(nil),          // 27: sentinez.apps.analytic.v1.GetEventTopValuesRequest
+	(*ListVisitorsRequest)(nil),               // 28: sentinez.apps.analytic.v1.ListVisitorsRequest
+	(*ListAuditLogsRequest)(nil),              // 29: sentinez.apps.analytic.v1.ListAuditLogsRequest
+	(*GetAuditLogHistogramRequest)(nil),       // 30: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
+	(*GetAuditLogTopValuesRequest)(nil),       // 31: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
+	(*ListChartSourcesRequest)(nil),           // 32: sentinez.apps.analytic.v1.ListChartSourcesRequest
+	(*QueryChartRequest)(nil),                 // 33: sentinez.apps.analytic.v1.QueryChartRequest
+	(*ListHttpIngressEventsResponse)(nil),     // 34: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
+	(*ListHttpEgressEventsResponse)(nil),      // 35: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
+	(*GetEgressLatencyResponse)(nil),          // 36: sentinez.apps.analytic.v1.GetEgressLatencyResponse
+	(*ListSecRuleEventsResponse)(nil),         // 37: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
+	(*ListSecRateLimitEventsResponse)(nil),    // 38: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
+	(*ListSecRulesetEventsResponse)(nil),      // 39: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
+	(*GetEventHistogramResponse)(nil),         // 40: sentinez.apps.analytic.v1.GetEventHistogramResponse
+	(*GetUniqueVisitorHistogramResponse)(nil), // 41: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
+	(*GetEventTopValuesResponse)(nil),         // 42: sentinez.apps.analytic.v1.GetEventTopValuesResponse
+	(*ListVisitorsResponse)(nil),              // 43: sentinez.apps.analytic.v1.ListVisitorsResponse
+	(*ListAuditLogsResponse)(nil),             // 44: sentinez.apps.analytic.v1.ListAuditLogsResponse
+	(*GetAuditLogHistogramResponse)(nil),      // 45: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
+	(*GetAuditLogTopValuesResponse)(nil),      // 46: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	(*ListChartSourcesResponse)(nil),          // 47: sentinez.apps.analytic.v1.ListChartSourcesResponse
+	(*QueryChartResponse)(nil),                // 48: sentinez.apps.analytic.v1.QueryChartResponse
 }
 var file_sentinez_apps_analytic_v1_analytic_proto_depIdxs = []int32{
-	4,  // 0: sentinez.apps.analytic.v1.ListActivitiesRequest.page:type_name -> sentinez.types.v1.Pages
-	5,  // 1: sentinez.apps.analytic.v1.ListActivitiesResponse.activities:type_name -> sentinez.apps.analytic.v1.Activity
-	0,  // 2: sentinez.apps.analytic.v1.AnalyticService.Status:input_type -> sentinez.apps.analytic.v1.StatusRequest
-	2,  // 3: sentinez.apps.analytic.v1.AnalyticService.ListActivities:input_type -> sentinez.apps.analytic.v1.ListActivitiesRequest
-	6,  // 4: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:input_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsRequest
-	7,  // 5: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:input_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsRequest
-	8,  // 6: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:input_type -> sentinez.apps.analytic.v1.GetEgressLatencyRequest
-	9,  // 7: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:input_type -> sentinez.apps.analytic.v1.ListSecRuleEventsRequest
-	10, // 8: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:input_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
-	11, // 9: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:input_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
-	12, // 10: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:input_type -> sentinez.apps.analytic.v1.GetEventHistogramRequest
-	13, // 11: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:input_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
-	14, // 12: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:input_type -> sentinez.apps.analytic.v1.GetEventTopValuesRequest
-	15, // 13: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:input_type -> sentinez.apps.analytic.v1.ListVisitorsRequest
-	16, // 14: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:input_type -> sentinez.apps.analytic.v1.ListAuditLogsRequest
-	17, // 15: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:input_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
-	18, // 16: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:input_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
-	1,  // 17: sentinez.apps.analytic.v1.AnalyticService.Status:output_type -> sentinez.apps.analytic.v1.StatusResponse
-	3,  // 18: sentinez.apps.analytic.v1.AnalyticService.ListActivities:output_type -> sentinez.apps.analytic.v1.ListActivitiesResponse
-	19, // 19: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
-	20, // 20: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
-	21, // 21: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:output_type -> sentinez.apps.analytic.v1.GetEgressLatencyResponse
-	22, // 22: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:output_type -> sentinez.apps.analytic.v1.ListSecRuleEventsResponse
-	23, // 23: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:output_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
-	24, // 24: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:output_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
-	25, // 25: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:output_type -> sentinez.apps.analytic.v1.GetEventHistogramResponse
-	26, // 26: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:output_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
-	27, // 27: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:output_type -> sentinez.apps.analytic.v1.GetEventTopValuesResponse
-	28, // 28: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:output_type -> sentinez.apps.analytic.v1.ListVisitorsResponse
-	29, // 29: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:output_type -> sentinez.apps.analytic.v1.ListAuditLogsResponse
-	30, // 30: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:output_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
-	31, // 31: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:output_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
-	17, // [17:32] is the sub-list for method output_type
-	2,  // [2:17] is the sub-list for method input_type
-	2,  // [2:2] is the sub-list for extension type_name
-	2,  // [2:2] is the sub-list for extension extendee
-	0,  // [0:2] is the sub-list for field type_name
+	14, // 0: sentinez.apps.analytic.v1.ListActivitiesRequest.page:type_name -> sentinez.types.v1.Pages
+	15, // 1: sentinez.apps.analytic.v1.ListActivitiesResponse.activities:type_name -> sentinez.apps.analytic.v1.Activity
+	16, // 2: sentinez.apps.analytic.v1.CreateDashboardRequest.layout:type_name -> sentinez.apps.analytic.v1.DashboardLayout
+	17, // 3: sentinez.apps.analytic.v1.GetDashboardResponse.dashboard:type_name -> sentinez.apps.analytic.v1.Dashboard
+	16, // 4: sentinez.apps.analytic.v1.UpdateDashboardRequest.layout:type_name -> sentinez.apps.analytic.v1.DashboardLayout
+	18, // 5: sentinez.apps.analytic.v1.UpdateDashboardRequest.update_mask:type_name -> google.protobuf.FieldMask
+	17, // 6: sentinez.apps.analytic.v1.UpdateDashboardResponse.dashboard:type_name -> sentinez.apps.analytic.v1.Dashboard
+	14, // 7: sentinez.apps.analytic.v1.ListDashboardsRequest.page:type_name -> sentinez.types.v1.Pages
+	17, // 8: sentinez.apps.analytic.v1.ListDashboardsResponse.dashboards:type_name -> sentinez.apps.analytic.v1.Dashboard
+	0,  // 9: sentinez.apps.analytic.v1.AnalyticService.Status:input_type -> sentinez.apps.analytic.v1.StatusRequest
+	2,  // 10: sentinez.apps.analytic.v1.AnalyticService.ListActivities:input_type -> sentinez.apps.analytic.v1.ListActivitiesRequest
+	19, // 11: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:input_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsRequest
+	20, // 12: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:input_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsRequest
+	21, // 13: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:input_type -> sentinez.apps.analytic.v1.GetEgressLatencyRequest
+	22, // 14: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:input_type -> sentinez.apps.analytic.v1.ListSecRuleEventsRequest
+	23, // 15: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:input_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
+	24, // 16: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:input_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
+	25, // 17: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:input_type -> sentinez.apps.analytic.v1.GetEventHistogramRequest
+	26, // 18: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:input_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
+	27, // 19: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:input_type -> sentinez.apps.analytic.v1.GetEventTopValuesRequest
+	28, // 20: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:input_type -> sentinez.apps.analytic.v1.ListVisitorsRequest
+	29, // 21: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:input_type -> sentinez.apps.analytic.v1.ListAuditLogsRequest
+	30, // 22: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:input_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
+	31, // 23: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:input_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
+	32, // 24: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:input_type -> sentinez.apps.analytic.v1.ListChartSourcesRequest
+	33, // 25: sentinez.apps.analytic.v1.AnalyticService.QueryChart:input_type -> sentinez.apps.analytic.v1.QueryChartRequest
+	4,  // 26: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:input_type -> sentinez.apps.analytic.v1.CreateDashboardRequest
+	6,  // 27: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:input_type -> sentinez.apps.analytic.v1.GetDashboardRequest
+	8,  // 28: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:input_type -> sentinez.apps.analytic.v1.UpdateDashboardRequest
+	10, // 29: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:input_type -> sentinez.apps.analytic.v1.DeleteDashboardRequest
+	12, // 30: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:input_type -> sentinez.apps.analytic.v1.ListDashboardsRequest
+	1,  // 31: sentinez.apps.analytic.v1.AnalyticService.Status:output_type -> sentinez.apps.analytic.v1.StatusResponse
+	3,  // 32: sentinez.apps.analytic.v1.AnalyticService.ListActivities:output_type -> sentinez.apps.analytic.v1.ListActivitiesResponse
+	34, // 33: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
+	35, // 34: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
+	36, // 35: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:output_type -> sentinez.apps.analytic.v1.GetEgressLatencyResponse
+	37, // 36: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:output_type -> sentinez.apps.analytic.v1.ListSecRuleEventsResponse
+	38, // 37: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:output_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
+	39, // 38: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:output_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
+	40, // 39: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:output_type -> sentinez.apps.analytic.v1.GetEventHistogramResponse
+	41, // 40: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:output_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
+	42, // 41: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:output_type -> sentinez.apps.analytic.v1.GetEventTopValuesResponse
+	43, // 42: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:output_type -> sentinez.apps.analytic.v1.ListVisitorsResponse
+	44, // 43: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:output_type -> sentinez.apps.analytic.v1.ListAuditLogsResponse
+	45, // 44: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:output_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
+	46, // 45: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:output_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	47, // 46: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:output_type -> sentinez.apps.analytic.v1.ListChartSourcesResponse
+	48, // 47: sentinez.apps.analytic.v1.AnalyticService.QueryChart:output_type -> sentinez.apps.analytic.v1.QueryChartResponse
+	5,  // 48: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:output_type -> sentinez.apps.analytic.v1.CreateDashboardResponse
+	7,  // 49: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:output_type -> sentinez.apps.analytic.v1.GetDashboardResponse
+	9,  // 50: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:output_type -> sentinez.apps.analytic.v1.UpdateDashboardResponse
+	11, // 51: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:output_type -> sentinez.apps.analytic.v1.DeleteDashboardResponse
+	13, // 52: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:output_type -> sentinez.apps.analytic.v1.ListDashboardsResponse
+	31, // [31:53] is the sub-list for method output_type
+	9,  // [9:31] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_analytic_v1_analytic_proto_init() }
@@ -357,6 +955,7 @@ func file_sentinez_apps_analytic_v1_analytic_proto_init() {
 	if File_sentinez_apps_analytic_v1_analytic_proto != nil {
 		return
 	}
+	file_sentinez_apps_analytic_v1_chart_proto_init()
 	file_sentinez_apps_analytic_v1_event_proto_init()
 	file_sentinez_apps_analytic_v1_model_proto_init()
 	type x struct{}
@@ -365,7 +964,7 @@ func file_sentinez_apps_analytic_v1_analytic_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_analytic_v1_analytic_proto_rawDesc), len(file_sentinez_apps_analytic_v1_analytic_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -18,8 +18,8 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
@@ -31,25 +31,11 @@ import (
 )
 
 var (
-	_ IUser = (*Users)(nil)
+	_ iamrepos.IUser = (*Users)(nil)
 )
 
-// nolint
-type IUser interface {
-	Create(ctx context.Context, user *iampb.User) (*iampb.User, error)
-	Update(ctx context.Context, user *iampb.User) error
-	Get(ctx context.Context, id string) (*iampb.User, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) IUser
-
-	// extra methods
-
-	GetByEmail(ctx context.Context, email string) (*iampb.User, error)
-	List(ctx context.Context, req *iampb.ListUsersRequest) (*iampb.ListUsersResponse, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (IUser, error) {
+func New(ctx context.Context,
+	appConf *settingpb.Config) (iamrepos.IUser, error) {
 	storage, err := postgres.New[iampb.User](ctx, appConf,
 		schema.IAMUsers())
 	if err != nil {
@@ -63,12 +49,6 @@ func New(ctx context.Context, appConf *settingpb.Config) (IUser, error) {
 
 type Users struct {
 	storage dbx.Database[iampb.User]
-}
-
-func (u *Users) WithTX(tx *postgres.TxSession) IUser {
-	return &Users{
-		storage: postgres.WithTx(tx, u.storage),
-	}
 }
 
 // listConditions maps the filters of the request to WHERE conditions. A
@@ -176,16 +156,7 @@ func (u *Users) GetByEmail(
 
 	builder := u.selectQuery(nil).Where(sq.Eq{iampb.User_Email: email})
 
-	user, err := u.storage.CollectOneRow(ctx, builder, iampb.ScanOneUser)
-	if err != nil {
-		if !szerror.IsNoRows(err) {
-			return nil, err
-		}
-
-		return nil, szerror.ErrNotFound
-	}
-
-	return user, nil
+	return u.storage.CollectOneRow(ctx, builder, iampb.ScanOneUser)
 }
 
 // Update implements IUser.

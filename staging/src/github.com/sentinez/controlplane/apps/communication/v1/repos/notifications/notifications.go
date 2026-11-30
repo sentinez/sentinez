@@ -20,6 +20,7 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	communicationrepos "github.com/sentinez/controlplane/apps/communication/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
@@ -31,21 +32,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-var _ INotification = (*Notifications)(nil)
-
-// INotification is the store of the notifications.
-//
-// nolint
-type INotification interface {
-	Create(ctx context.Context, notification *communicationpb.Notification) (*communicationpb.Notification, error)
-	Update(ctx context.Context, notification *communicationpb.Notification) error
-	Get(ctx context.Context, id string) (*communicationpb.Notification, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) INotification
-
-	List(ctx context.Context, req *communicationpb.ListNotificationsRequest) (*communicationpb.ListNotificationsResponse, error)
-}
+var _ communicationrepos.INotification = (*Notifications)(nil)
 
 // Notifications is the INotification of the
 // sztable.CommunicationNotifications table.
@@ -55,7 +42,7 @@ type Notifications struct {
 
 // New opens the notification table, created when missing.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (INotification, error) {
+	appConf *settingpb.Config) (communicationrepos.INotification, error) {
 	storage, err := postgres.New[communicationpb.Notification](ctx, appConf,
 		schema.CommunicationNotifications())
 	if err != nil {
@@ -63,11 +50,6 @@ func New(ctx context.Context,
 	}
 
 	return &Notifications{storage: storage}, nil
-}
-
-// WithTX implements INotification.
-func (n *Notifications) WithTX(tx *postgres.TxSession) INotification {
-	return &Notifications{storage: postgres.WithTx(tx, n.storage)}
 }
 
 // listCondition is the WHERE condition of the filters of the request, all

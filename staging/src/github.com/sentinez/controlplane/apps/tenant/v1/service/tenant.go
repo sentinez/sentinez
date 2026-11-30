@@ -120,32 +120,32 @@ func newTenantPlan(auth *headers.Auth, plan typepb.Plan) (typepb.Plan, error) {
 func (svc *Service) createTenantWithOwner(ctx context.Context,
 	tenant *tenantpb.Tenant, userId string) (*tenantpb.Tenant, error) {
 
-	txss, err := svc.tx.Begin(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("tx.Begin: %w", err)
-	}
+	var created *tenantpb.Tenant
 
-	tenant, err = svc.tenant.WithTX(txss).Create(ctx, tenant)
-	if err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, fmt.Errorf("tenant.Create: %w", err)
-	}
+	err := svc.tx.Do(ctx, func(ctx context.Context) error {
+		var err error
 
-	_, err = svc.member.WithTX(txss).Create(ctx, &tenantpb.Member{
-		UserId:   userId,
-		TenantId: tenant.GetId(),
-		Roles:    []typepb.Role{typepb.Role_ROLE_ADMIN},
+		created, err = svc.tenant.Create(ctx, tenant)
+		if err != nil {
+			return fmt.Errorf("tenant.Create: %w", err)
+		}
+
+		_, err = svc.member.Create(ctx, &tenantpb.Member{
+			UserId:   userId,
+			TenantId: created.GetId(),
+			Roles:    []typepb.Role{typepb.Role_ROLE_ADMIN},
+		})
+		if err != nil {
+			return fmt.Errorf("member.Create: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, fmt.Errorf("member.Create: %w", err)
+		return nil, err
 	}
 
-	if err = txss.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("tx.Commit: %w", err)
-	}
-
-	return tenant, nil
+	return created, nil
 }
 
 // _tenantUpdatable the fields of a tenant UpdateTenant writes.
@@ -222,7 +222,7 @@ func (svc *Service) getTenant(
 	ctx context.Context, id string) (*tenantpb.Tenant, error) {
 
 	tenant, err := svc.tenant.Get(ctx, id)
-	if szerror.IsNoRows(err) {
+	if szerror.IsNotFound(err) {
 		return nil, szerror.StatusNotFoundF("tenant not found: id=%s", id)
 	}
 	if err != nil {

@@ -19,9 +19,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
-
 	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szstorage/dbx"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"

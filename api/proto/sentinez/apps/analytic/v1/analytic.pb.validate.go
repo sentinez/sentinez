@@ -325,3 +325,768 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListActivitiesResponseValidationError{}
+
+// Validate checks the field values on CreateDashboardRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateDashboardRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for ResourceId
+
+	// no validation rules for Name
+
+	// no validation rules for Description
+
+	if v, ok := interface{}(m.GetLayout()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateDashboardRequestValidationError{
+				field:  "Layout",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// CreateDashboardRequestValidationError is the validation error returned by
+// CreateDashboardRequest.Validate if the designated constraints aren't met.
+type CreateDashboardRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateDashboardRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateDashboardRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateDashboardRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateDashboardRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateDashboardRequestValidationError) ErrorName() string {
+	return "CreateDashboardRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateDashboardRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateDashboardRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateDashboardRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateDashboardRequestValidationError{}
+
+// Validate checks the field values on CreateDashboardResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateDashboardResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// CreateDashboardResponseValidationError is the validation error returned by
+// CreateDashboardResponse.Validate if the designated constraints aren't met.
+type CreateDashboardResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateDashboardResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateDashboardResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateDashboardResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateDashboardResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateDashboardResponseValidationError) ErrorName() string {
+	return "CreateDashboardResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateDashboardResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateDashboardResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateDashboardResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateDashboardResponseValidationError{}
+
+// Validate checks the field values on GetDashboardRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetDashboardRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// GetDashboardRequestValidationError is the validation error returned by
+// GetDashboardRequest.Validate if the designated constraints aren't met.
+type GetDashboardRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetDashboardRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetDashboardRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetDashboardRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetDashboardRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetDashboardRequestValidationError) ErrorName() string {
+	return "GetDashboardRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetDashboardRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetDashboardRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetDashboardRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetDashboardRequestValidationError{}
+
+// Validate checks the field values on GetDashboardResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetDashboardResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetDashboard()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetDashboardResponseValidationError{
+				field:  "Dashboard",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// GetDashboardResponseValidationError is the validation error returned by
+// GetDashboardResponse.Validate if the designated constraints aren't met.
+type GetDashboardResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetDashboardResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetDashboardResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetDashboardResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetDashboardResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetDashboardResponseValidationError) ErrorName() string {
+	return "GetDashboardResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetDashboardResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetDashboardResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetDashboardResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetDashboardResponseValidationError{}
+
+// Validate checks the field values on UpdateDashboardRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateDashboardRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	// no validation rules for Name
+
+	// no validation rules for Description
+
+	if v, ok := interface{}(m.GetLayout()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateDashboardRequestValidationError{
+				field:  "Layout",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetUpdateMask()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateDashboardRequestValidationError{
+				field:  "UpdateMask",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateDashboardRequestValidationError is the validation error returned by
+// UpdateDashboardRequest.Validate if the designated constraints aren't met.
+type UpdateDashboardRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateDashboardRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateDashboardRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateDashboardRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateDashboardRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateDashboardRequestValidationError) ErrorName() string {
+	return "UpdateDashboardRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateDashboardRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateDashboardRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateDashboardRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateDashboardRequestValidationError{}
+
+// Validate checks the field values on UpdateDashboardResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateDashboardResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetDashboard()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateDashboardResponseValidationError{
+				field:  "Dashboard",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateDashboardResponseValidationError is the validation error returned by
+// UpdateDashboardResponse.Validate if the designated constraints aren't met.
+type UpdateDashboardResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateDashboardResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateDashboardResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateDashboardResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateDashboardResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateDashboardResponseValidationError) ErrorName() string {
+	return "UpdateDashboardResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateDashboardResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateDashboardResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateDashboardResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateDashboardResponseValidationError{}
+
+// Validate checks the field values on DeleteDashboardRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteDashboardRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// DeleteDashboardRequestValidationError is the validation error returned by
+// DeleteDashboardRequest.Validate if the designated constraints aren't met.
+type DeleteDashboardRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteDashboardRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteDashboardRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteDashboardRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteDashboardRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteDashboardRequestValidationError) ErrorName() string {
+	return "DeleteDashboardRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteDashboardRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteDashboardRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteDashboardRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteDashboardRequestValidationError{}
+
+// Validate checks the field values on DeleteDashboardResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteDashboardResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// DeleteDashboardResponseValidationError is the validation error returned by
+// DeleteDashboardResponse.Validate if the designated constraints aren't met.
+type DeleteDashboardResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteDashboardResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteDashboardResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteDashboardResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteDashboardResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteDashboardResponseValidationError) ErrorName() string {
+	return "DeleteDashboardResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteDashboardResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteDashboardResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteDashboardResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteDashboardResponseValidationError{}
+
+// Validate checks the field values on ListDashboardsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListDashboardsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListDashboardsRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListDashboardsRequestValidationError is the validation error returned by
+// ListDashboardsRequest.Validate if the designated constraints aren't met.
+type ListDashboardsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListDashboardsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListDashboardsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListDashboardsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListDashboardsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListDashboardsRequestValidationError) ErrorName() string {
+	return "ListDashboardsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListDashboardsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListDashboardsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListDashboardsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListDashboardsRequestValidationError{}
+
+// Validate checks the field values on ListDashboardsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListDashboardsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetDashboards() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListDashboardsResponseValidationError{
+					field:  fmt.Sprintf("Dashboards[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	return nil
+}
+
+// ListDashboardsResponseValidationError is the validation error returned by
+// ListDashboardsResponse.Validate if the designated constraints aren't met.
+type ListDashboardsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListDashboardsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListDashboardsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListDashboardsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListDashboardsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListDashboardsResponseValidationError) ErrorName() string {
+	return "ListDashboardsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListDashboardsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListDashboardsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListDashboardsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListDashboardsResponseValidationError{}

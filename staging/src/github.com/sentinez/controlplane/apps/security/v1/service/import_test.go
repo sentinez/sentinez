@@ -19,9 +19,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secratelimit"
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secruleset"
+	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
@@ -60,9 +58,9 @@ func (f *fakeRepo[M]) Update(_ context.Context, m M, _ []string) error {
 // fakeRepo win; the others panic through the nil interface.
 
 type (
-	secRuleRepo      struct{ secrule.ISecRule }
-	secRateLimitRepo struct{ secratelimit.ISecRateLimit }
-	secRulesetRepo   struct{ secruleset.ISecRuleset }
+	secRuleRepo      struct{ securityrepos.ISecRule }
+	secRateLimitRepo struct{ securityrepos.ISecRateLimit }
+	secRulesetRepo   struct{ securityrepos.ISecRuleset }
 )
 
 type fakeSecRules struct {

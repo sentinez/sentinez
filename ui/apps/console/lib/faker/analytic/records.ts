@@ -3,6 +3,7 @@ import type {
   HistogramPoint,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import { parseFilter } from '@/components/event-explorer/types';
 import { RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
 
 // The sample buckets of a resolution: those ending with the one of `to`,
@@ -30,7 +31,30 @@ export type SampleRecord = {
   resourceId: string;
   key: number;
   fields: Record<string, string | string[]>;
+  /** The numbers a chart aggregates */
+  measures?: Record<string, number>;
 };
+
+// The values of a field of a sample record, the empty ones left out
+export const valuesOf = (r: SampleRecord, field: string): string[] => {
+  const raw = r.fields[field] ?? '';
+  return [...new Set(Array.isArray(raw) ? raw : [raw])].filter(Boolean);
+};
+
+// The p-th quantile (0 to 1) of sorted numbers, interpolated as the API does
+export function quantileOf(sorted: number[], p: number): number {
+  const at = (sorted.length - 1) * p;
+  const low = Math.floor(at);
+  const a = sorted[low] ?? 0;
+  return a + ((sorted[low + 1] ?? a) - a) * (at - low);
+}
+
+// Adds item to the list of key
+export function pushTo<K, V>(lists: Map<K, V[]>, key: K, item: V) {
+  const list = lists.get(key);
+  if (list) list.push(item);
+  else lists.set(key, [item]);
+}
 
 // Whether a sample event is of one of the requests, as the API filters
 // request_ids: every one when empty
@@ -42,10 +66,8 @@ export const ofRequests =
 // Whether a sample record holds the values of the field filters, as the
 // API filters them: an element of a repeated field
 export const matchesFilters = (r: SampleRecord, filters: string[]) =>
-  filters.every((f) => {
-    const at = f.indexOf(':');
-    const want = f.slice(at + 1);
-    const value = r.fields[f.slice(0, at)];
+  filters.map(parseFilter).every(({ field, value: want }) => {
+    const value = r.fields[field];
     return Array.isArray(value) ? value.includes(want) : value === want;
   });
 
@@ -86,9 +108,8 @@ export function countTopValues(
     fields: names.map((field) => {
       const counts = new Map<string, number>();
       for (const r of records) {
-        const raw = r.fields[field] ?? '';
-        for (const value of new Set(Array.isArray(raw) ? raw : [raw])) {
-          if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+        for (const value of valuesOf(r, field)) {
+          counts.set(value, (counts.get(value) ?? 0) + 1);
         }
       }
       const values = [...counts.entries()]

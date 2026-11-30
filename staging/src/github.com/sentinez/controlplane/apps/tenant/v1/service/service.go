@@ -19,17 +19,14 @@ import (
 	"fmt"
 	"time"
 
-	cacertrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/cacertificates"
-	memberrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/members"
-	resourcerepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources"
-	tenantrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/tenants"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szprotobuf"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/protobuf/proto"
@@ -38,11 +35,11 @@ import (
 var _ tenantpb.TenantServiceServer = (*Service)(nil)
 
 func New(
-	tx *postgres.Tx,
-	resource resourcerepo.IResource,
-	member memberrepo.IMember,
-	tenant tenantrepo.ITenant,
-	cacert cacertrepo.ICaCertificate,
+	tx dbx.Transactor,
+	resource tenantrepos.IResource,
+	member tenantrepos.IMember,
+	tenant tenantrepos.ITenant,
+	cacert tenantrepos.ICaCertificate,
 ) *Service {
 	return &Service{
 		tx:       tx,
@@ -56,11 +53,11 @@ func New(
 }
 
 type Service struct {
-	tx       *postgres.Tx
-	resource resourcerepo.IResource
-	member   memberrepo.IMember
-	tenant   tenantrepo.ITenant
-	cacert   cacertrepo.ICaCertificate
+	tx       dbx.Transactor
+	resource tenantrepos.IResource
+	member   tenantrepos.IMember
+	tenant   tenantrepos.ITenant
+	cacert   tenantrepos.ICaCertificate
 	authz    *authz.Authorizer
 	// now is the clock the certificates are checked against
 	now func() time.Time

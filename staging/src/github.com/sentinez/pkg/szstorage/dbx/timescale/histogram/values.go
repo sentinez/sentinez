@@ -18,9 +18,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
-
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -62,7 +62,7 @@ func NewValues(ctx context.Context, conf *settingpb.Config,
 // filter, nil included: oldest bucket first, then the most frequent value;
 // the buckets without events have none.
 func (v *Values) Points(ctx context.Context,
-	filter *Filter) ([]*Point, error) {
+	filter *histogram.Filter) ([]*histogram.Point, error) {
 
 	view, w, err := v.views.of(filter, time.Now())
 	if err != nil {
@@ -77,7 +77,7 @@ func (v *Values) Points(ctx context.Context,
 // filter, nil included, oldest first: one per bucket and resource, 0 when
 // the bucket has no event; Point.Key is 0.
 func (v *Values) Distinct(ctx context.Context,
-	filter *Filter) ([]*Point, error) {
+	filter *histogram.Filter) ([]*histogram.Point, error) {
 
 	view, w, err := v.views.of(filter, time.Now())
 	if err != nil {
@@ -90,13 +90,13 @@ func (v *Values) Distinct(ctx context.Context,
 		return nil, err
 	}
 
-	return w.fill(points, filter.resourceIds()), nil
+	return w.Fill(points, filter.Resources()), nil
 }
 
 // valuesQuery sums the totals of the view per bucket, resource and value
 // of column, the most frequent value first.
-func valuesQuery(view dbx.Table, column string, filter *Filter,
-	w window) sq.SelectBuilder {
+func valuesQuery(view dbx.Table, column string, filter *histogram.Filter,
+	w histogram.Window) sq.SelectBuilder {
 
 	return pointsQuery(view, column, filter, w).
 		OrderBy(_sumTotal+" DESC", column)
@@ -104,8 +104,8 @@ func valuesQuery(view dbx.Table, column string, filter *Filter,
 
 // distinctQuery counts the distinct values of column per bucket and
 // resource of the view: over the tenants, a value of several counted once.
-func distinctQuery(view dbx.Table, column string, filter *Filter,
-	w window) sq.SelectBuilder {
+func distinctQuery(view dbx.Table, column string, filter *histogram.Filter,
+	w histogram.Window) sq.SelectBuilder {
 
 	return bucketQuery(viewSource(view), "",
 		"count(DISTINCT "+column+")::BIGINT", filter, w)

@@ -16,20 +16,16 @@ package centraldatasvc
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
-	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
-	pgrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/postgres"
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/pkg/szcolor"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprotobuf"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -42,12 +38,6 @@ const (
 	_retryMax        = 30 * time.Second
 )
 
-// Subscription the changes of the database.
-type Subscription interface {
-	Next(ctx context.Context) (postgres.Change, error)
-	Close(ctx context.Context) error
-}
-
 // Publisher sends the changes to the edges.
 type Publisher interface {
 	Publish(ctx context.Context, change *centraldatapb.Change) error
@@ -56,9 +46,9 @@ type Publisher interface {
 // Syncer keeps the memory equal to the synced tables of the database, and
 // publishes every change it applies.
 type Syncer struct {
-	memory    *memrepo.Memory
-	tables    []pgrepo.Table
-	listen    func(context.Context) (Subscription, error)
+	memory    centraldatarepos.Memory
+	tables    []centraldatarepos.Table
+	listen    func(context.Context) (centraldatarepos.Subscription, error)
 	publisher Publisher
 	reconcile time.Duration
 
@@ -72,8 +62,8 @@ type Syncer struct {
 // NewSyncer returns a Syncer of tables. listen opens a subscription to the
 // notifications of the tables; reconcile is the period of the comparison
 // with the database ([DefaultReconcile] when 0).
-func NewSyncer(memory *memrepo.Memory, tables []pgrepo.Table,
-	listen func(context.Context) (Subscription, error),
+func NewSyncer(memory centraldatarepos.Memory, tables []centraldatarepos.Table,
+	listen func(context.Context) (centraldatarepos.Subscription, error),
 	publisher Publisher, reconcile time.Duration) *Syncer {
 
 	if reconcile <= 0 {
@@ -123,7 +113,8 @@ func (s *Syncer) Close() {
 	s.wg.Wait()
 }
 
-func (s *Syncer) listenLoop(ctx context.Context, sub Subscription) {
+func (s *Syncer) listenLoop(ctx context.Context,
+	sub centraldatarepos.Subscription) {
 	defer s.wg.Done()
 	defer func() { _ = sub.Close(context.Background()) }()
 
@@ -148,7 +139,7 @@ func (s *Syncer) listenLoop(ctx context.Context, sub Subscription) {
 // ctx ends, and starts a new epoch: the changes of the gap are unknown, so
 // the edges must load the tables again.
 func (s *Syncer) reconnect(ctx context.Context,
-	lost Subscription) Subscription {
+	lost centraldatarepos.Subscription) centraldatarepos.Subscription {
 
 	_ = lost.Close(context.Background())
 
@@ -241,7 +232,7 @@ func (s *Syncer) syncLocked(ctx context.Context, publish bool) error {
 
 // diff upserts the rows the memory lacks or holds different, and deletes
 // those the database no longer has; it returns how many of each.
-func (s *Syncer) diff(ctx context.Context, table pgrepo.Table,
+func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 	rows []proto.Message, publish bool) (int, int, error) {
 
 	held, err := s.held(table.Name())
@@ -331,7 +322,7 @@ func (s *Syncer) held(table dbx.Table) (map[string]proto.Message, error) {
 
 // handle applies a notification: the row is read again, as it may have
 // changed since.
-func (s *Syncer) handle(ctx context.Context, change postgres.Change) {
+func (s *Syncer) handle(ctx context.Context, change centraldatarepos.Change) {
 	table, ok := s.table(change.Table)
 	if !ok {
 		return
@@ -345,7 +336,7 @@ func (s *Syncer) handle(ctx context.Context, change postgres.Change) {
 
 	row, err := table.Get(ctx, change.Id)
 	switch {
-	case errors.Is(err, szerror.ErrNotFound):
+	case szerror.IsNotFound(err):
 		s.debugChange(table.Name(), change.Id, nil)
 		err = s.remove(ctx, table.Name(), change.Id, true /* publish */)
 	case err == nil:
@@ -369,9 +360,11 @@ func (s *Syncer) debugChange(table dbx.Table, id string,
 		rowDiff{memory: s.memory, table: table, id: id, row: row})
 }
 
-func (s *Syncer) table(relation string) (pgrepo.Table, bool) {
+// table the synced table of name.
+func (s *Syncer) table(
+	name dbx.Table) (centraldatarepos.Table, bool) {
 	for _, table := range s.tables {
-		if strings.EqualFold(table.Relation(), relation) {
+		if table.Name() == name {
 			return table, true
 		}
 	}
@@ -418,7 +411,7 @@ func (s *Syncer) remove(ctx context.Context, table dbx.Table,
 	id string, publish bool) error {
 
 	version, err := s.memory.DeleteAt(table, id)
-	if errors.Is(err, szerror.ErrNotFound) {
+	if szerror.IsNotFound(err) {
 		return nil
 	}
 
@@ -471,7 +464,7 @@ func sleep(ctx context.Context, d time.Duration) {
 // it holds now when memory is set. Nothing is read or formatted until
 // String is called, so it costs nothing when the debug level is off.
 type rowDiff struct {
-	memory   *memrepo.Memory
+	memory   centraldatarepos.Memory
 	table    dbx.Table
 	id       string
 	old, row proto.Message
@@ -492,10 +485,11 @@ func (d rowDiff) String() string {
 // closedSubscription ends the listen loop once ctx is done.
 type closedSubscription struct{}
 
-func (closedSubscription) Next(ctx context.Context) (postgres.Change, error) {
+func (closedSubscription) Next(
+	ctx context.Context) (centraldatarepos.Change, error) {
 	<-ctx.Done()
 
-	return postgres.Change{}, ctx.Err()
+	return centraldatarepos.Change{}, ctx.Err()
 }
 
 func (closedSubscription) Close(context.Context) error { return nil }

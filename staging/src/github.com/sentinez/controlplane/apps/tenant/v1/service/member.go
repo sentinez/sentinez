@@ -175,7 +175,7 @@ func (svc *Service) getMember(
 	ctx context.Context, id string) (*tenantpb.Member, error) {
 
 	member, err := svc.member.Get(ctx, id)
-	if szerror.IsNoRows(err) {
+	if szerror.IsNotFound(err) {
 		return nil, szerror.StatusNotFoundF("member not found: id=%s", id)
 	}
 	if err != nil {

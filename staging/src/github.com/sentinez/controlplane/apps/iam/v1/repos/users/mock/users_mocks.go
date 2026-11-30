@@ -7,9 +7,7 @@ package usersrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/iam/v1/repos/users"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -431,59 +429,6 @@ func (_c *MockIUser_Update_Call) Return(err error) *MockIUser_Update_Call {
 }
 
 func (_c *MockIUser_Update_Call) RunAndReturn(run func(ctx context.Context, user *iampb.User) error) *MockIUser_Update_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// WithTX provides a mock function for the type MockIUser
-func (_mock *MockIUser) WithTX(tx *postgres.TxSession) usersrepo.IUser {
-	ret := _mock.Called(tx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for WithTX")
-	}
-
-	var r0 usersrepo.IUser
-	if returnFunc, ok := ret.Get(0).(func(*postgres.TxSession) usersrepo.IUser); ok {
-		r0 = returnFunc(tx)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(usersrepo.IUser)
-		}
-	}
-	return r0
-}
-
-// MockIUser_WithTX_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithTX'
-type MockIUser_WithTX_Call struct {
-	*mock.Call
-}
-
-// WithTX is a helper method to define mock.On call
-//   - tx *postgres.TxSession
-func (_e *MockIUser_Expecter) WithTX(tx any) *MockIUser_WithTX_Call {
-	return &MockIUser_WithTX_Call{Call: _e.mock.On("WithTX", tx)}
-}
-
-func (_c *MockIUser_WithTX_Call) Run(run func(tx *postgres.TxSession)) *MockIUser_WithTX_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *postgres.TxSession
-		if args[0] != nil {
-			arg0 = args[0].(*postgres.TxSession)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockIUser_WithTX_Call) Return(iUser usersrepo.IUser) *MockIUser_WithTX_Call {
-	_c.Call.Return(iUser)
-	return _c
-}
-
-func (_c *MockIUser_WithTX_Call) RunAndReturn(run func(tx *postgres.TxSession) usersrepo.IUser) *MockIUser_WithTX_Call {
 	_c.Call.Return(run)
 	return _c
 }

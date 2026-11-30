@@ -16,6 +16,22 @@ export const CHART_COLORS = [
   'var(--chart-5)',
 ] as const;
 
+// The colors of the series of a chart split by an identity (an upstream, a
+// path): distinct hues in a fixed order, which passes the color blindness
+// checks between neighbours on both themes. No 9th: the others fold into
+// OTHER_COLOR
+export const SERIES_COLORS = [
+  'var(--color-blue-500)',
+  'var(--color-orange-500)',
+  'var(--color-teal-600)',
+  'var(--color-amber-600)',
+  'var(--color-pink-500)',
+  'var(--color-green-600)',
+  'var(--color-violet-500)',
+  'var(--color-red-500)',
+] as const;
+export const OTHER_COLOR = 'var(--color-zinc-400)';
+
 // The margin of a chart with axes: room on the right for the last tick
 export const CHART_MARGIN = { top: 8, bottom: 0, left: 0, right: 8 } as const;
 

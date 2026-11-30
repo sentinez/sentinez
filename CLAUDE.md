@@ -114,6 +114,7 @@ Full rules live in [hack/.agent/skills/go-style-guide/SKILL.md](hack/.agent/skil
 
 ## Conventions
 
+- The business logic of `controlplane` (every package but `factory`, `repos/<name>`, the domain roots and `pkg/schema`) may import the helpers of `dbx` (`dbx.Table`, `dbx.Transactor`, `dbx/query`, `dbx/histogram`) but no implementation (`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`), directly or not (`internal/arch` test): repos are interfaces of package `<domain>repos`, implemented in `repos/<name>` and wired by `factory`; transactions go through `dbx.Transactor.Do` (the repos join the one of their context); a missing row is `szerror.ErrNotFound`.
 - Every Go file starts with the Apache 2.0 license header (`// Copyright 2026 Duc-Hung Ho.`).
 - Lint is golangci-lint per module; CI runs `hack/golint.sh` and `hack/protolint.sh`.
 - Services are bootstrapped through `core/szrunner`: `szrunner.New(conf, scope)` then `r.Run(ctx, szrunner.NewApp(setup)...)` from a `run() error` called by `main()` (only `main` exits), one isolated fx container per app (several apps per binary allowed, e.g. `szedge`). Blocking server loops go in `Context.Serve`, non-blocking setup in `OnStart`. `New` also initialises logging/OTLP.

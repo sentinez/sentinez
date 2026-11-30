@@ -18,7 +18,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 
@@ -59,7 +59,7 @@ func topLimit(limit int32) uint64 {
 
 // topValuesResponse the proto of result.
 func topValuesResponse(
-	result *topvalues.Result) *pb.GetEventTopValuesResponse {
+	result *collectorrepos.TopValues) *pb.GetEventTopValuesResponse {
 	resp := &pb.GetEventTopValuesResponse{
 		Total:  result.Total,
 		Fields: make([]*pb.FieldTopValues, 0, len(result.Fields)),

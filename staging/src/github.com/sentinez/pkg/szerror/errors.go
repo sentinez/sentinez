@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/sentinez/pkg/szcode"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc/codes"
@@ -148,10 +147,8 @@ func Is(err error, target error) bool {
 	return false
 }
 
-func IsNoRows(err error) bool {
-	if err != nil && errors.Is(err, pgx.ErrNoRows) {
-		return true
-	}
-
-	return false
+// IsNotFound whether err is ErrNotFound: what a storage returns for a row it
+// does not hold.
+func IsNotFound(err error) bool {
+	return errors.Is(err, ErrNotFound)
 }

@@ -62,7 +62,8 @@ func (srv *SecurityService) CreateSecRateLimit(ctx context.Context,
 		return nil, err
 	}
 
-	owner, err := srv.newOwner(ctx, req.GetSecratelimit().GetOwner())
+	owner, err := srv.authz.NewOwner(ctx,
+		req.GetSecratelimit().GetOwner().GetResourceId())
 	if err != nil {
 		return nil, err
 	}
@@ -80,8 +81,8 @@ func (srv *SecurityService) CreateSecRateLimit(ctx context.Context,
 func (srv *SecurityService) GetSecRateLimit(ctx context.Context,
 	req *securitypb.GetSecRateLimitRequest,
 ) (*securitypb.GetSecRateLimitResponse, error) {
-	dbRL, err := owned(ctx, srv, srv.secRateLimitRepo.Get, "rate limit",
-		req.GetId(), authz.Read)
+	dbRL, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
+		"rate limit", req.GetId(), authz.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -108,8 +109,8 @@ func (srv *SecurityService) UpdateSecRateLimit(ctx context.Context,
 		return nil, szerror.StatusInvalidArgumentF("secratelimit is required")
 	}
 
-	dbRL, err := owned(ctx, srv, srv.secRateLimitRepo.Get, "rate limit",
-		req.GetId(), authz.Write)
+	dbRL, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
+		"rate limit", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}
@@ -140,8 +141,8 @@ func (srv *SecurityService) UpdateSecRateLimit(ctx context.Context,
 func (srv *SecurityService) DeleteSecRateLimit(ctx context.Context,
 	req *securitypb.DeleteSecRateLimitRequest,
 ) (*securitypb.DeleteSecRateLimitResponse, error) {
-	_, err := owned(ctx, srv, srv.secRateLimitRepo.Get, "rate limit",
-		req.GetId(), authz.Write)
+	_, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
+		"rate limit", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}

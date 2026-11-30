@@ -12,23 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package accrepos
+package iamrepos
 
 import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/sentinez/pkg/szjson"
 	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	"google.golang.org/protobuf/proto"
 )
-
-type IAccountX interface {
-	proto.Message
-
-	webauthn.User
-	AddCredential(*webauthn.Credential)
-	UpdateCredential(*webauthn.Credential)
-}
 
 type AccountX struct {
 	*iampb.Account

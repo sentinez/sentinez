@@ -16,16 +16,16 @@ package tenantsvc
 
 import (
 	"context"
+	"crypto/x509/pkix"
 	"errors"
 	"testing"
 	"time"
 
-	"crypto/x509/pkix"
-
-	"github.com/jackc/pgx/v5"
 	cacertmock "github.com/sentinez/controlplane/apps/tenant/v1/repos/cacertificates/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -43,7 +43,7 @@ const (
 // caService is a Service for user_1, whose role in _tenantId is role, and
 // whose resource _resourceId belongs to resourceTenant.
 func caService(t *testing.T, role typepb.Role, resourceTenant string,
-	tx *postgres.Tx, certs *cacertmock.MockICaCertificate) *Service {
+	tx dbx.Transactor, certs *cacertmock.MockICaCertificate) *Service {
 	t.Helper()
 
 	resources := resourcemock.NewMockIResource(t)
@@ -73,10 +73,9 @@ func storedCa(hasKey bool) *tenantpb.CaCertificate {
 
 // createsEach makes the repo create what it is given, under an id.
 func createsEach(repo *cacertmock.MockICaCertificate) {
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
 	repo.EXPECT().List(mock.Anything, mock.Anything).
 		Return(&tenantpb.ListCaCertificateResponse{}, nil)
-	repo.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
+	repo.EXPECT().Create(_inTx, mock.Anything).RunAndReturn(
 		func(_ context.Context, cert *tenantpb.CaCertificate,
 		) (*tenantpb.CaCertificate, error) {
 			cert.Id = _caId
@@ -90,8 +89,7 @@ func TestCreateCaCertificateSplitsTheBundle(t *testing.T) {
 	inter := newTestCa(t, caOptions{
 		subject: pkix.Name{CommonName: "Acme Issuing CA"}, parent: root,
 	})
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 	repo := cacertmock.NewMockICaCertificate(t)
 	createsEach(repo)
 
@@ -107,7 +105,7 @@ func TestCreateCaCertificateSplitsTheBundle(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, resp.GetCaCertificates(), 2)
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.Committed)
 
 	first, second := resp.GetCaCertificates()[0], resp.GetCaCertificates()[1]
 	assert.Equal(t, "acme #1", first.GetName())
@@ -121,8 +119,7 @@ func TestCreateCaCertificateSplitsTheBundle(t *testing.T) {
 
 func TestCreateCaCertificateNamesAfterTheCertificate(t *testing.T) {
 	root := rootNamed(t, "Acme Trust", "Acme Root CA")
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 	repo := cacertmock.NewMockICaCertificate(t)
 	createsEach(repo)
 
@@ -138,14 +135,12 @@ func TestCreateCaCertificateNamesAfterTheCertificate(t *testing.T) {
 
 func TestCreateCaCertificateGivesTheKeyToTheRepoOnly(t *testing.T) {
 	root := rootNamed(t, "Acme Trust", "Acme Root CA")
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 	repo := cacertmock.NewMockICaCertificate(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
 	repo.EXPECT().List(mock.Anything, mock.Anything).
 		Return(&tenantpb.ListCaCertificateResponse{}, nil)
 	// the repo gets the key, to seal it, and does not give it back
-	repo.EXPECT().Create(mock.Anything, mock.MatchedBy(
+	repo.EXPECT().Create(_inTx, mock.MatchedBy(
 		func(cert *tenantpb.CaCertificate) bool {
 			return cert.GetPrivateKey() == root.keyPEM
 		})).RunAndReturn(
@@ -197,8 +192,7 @@ func TestCreateLeafCertificateIsNotACa(t *testing.T) {
 
 	for _, tt := range _leafUsages {
 		t.Run(tt.String(), func(t *testing.T) {
-			tx, conn := mockTx(t)
-			conn.ExpectCommit()
+			tx := &dbxtest.Recorder{}
 			repo := cacertmock.NewMockICaCertificate(t)
 			createsEach(repo)
 
@@ -213,7 +207,7 @@ func TestCreateLeafCertificateIsNotACa(t *testing.T) {
 			require.Len(t, resp.GetCaCertificates(), 1)
 			assert.Equal(t, "www.example.com",
 				resp.GetCaCertificates()[0].GetName())
-			assert.NoError(t, conn.ExpectationsWereMet())
+			assert.Equal(t, 1, tx.Committed)
 		})
 	}
 }
@@ -272,10 +266,8 @@ func TestCreateCaCertificateInvalidInput(t *testing.T) {
 
 func TestCreateCaCertificateAlreadyExists(t *testing.T) {
 	root := rootNamed(t, "Acme Trust", "Acme Root CA")
-	tx, conn := mockTx(t)
-	conn.ExpectRollback()
+	tx := &dbxtest.Recorder{}
 	repo := cacertmock.NewMockICaCertificate(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
 	repo.EXPECT().List(mock.Anything, mock.MatchedBy(
 		func(req *tenantpb.ListCaCertificateRequest) bool {
 			return len(req.GetResourceIds()) == 1 &&
@@ -292,7 +284,7 @@ func TestCreateCaCertificateAlreadyExists(t *testing.T) {
 			})
 
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.RolledBack)
 }
 
 func TestCreateCaCertificateRollsBackWhenOneFails(t *testing.T) {
@@ -300,15 +292,13 @@ func TestCreateCaCertificateRollsBackWhenOneFails(t *testing.T) {
 	inter := newTestCa(t, caOptions{
 		subject: pkix.Name{CommonName: "Acme Issuing CA"}, parent: root,
 	})
-	tx, conn := mockTx(t)
-	conn.ExpectRollback()
+	tx := &dbxtest.Recorder{}
 	repo := cacertmock.NewMockICaCertificate(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
 	repo.EXPECT().List(mock.Anything, mock.Anything).
 		Return(&tenantpb.ListCaCertificateResponse{}, nil)
-	repo.EXPECT().Create(mock.Anything, mock.Anything).Return(
+	repo.EXPECT().Create(_inTx, mock.Anything).Return(
 		storedCa(false), nil).Once()
-	repo.EXPECT().Create(mock.Anything, mock.Anything).Return(
+	repo.EXPECT().Create(_inTx, mock.Anything).Return(
 		nil, errors.New("insert")).Once()
 
 	_, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
@@ -318,7 +308,7 @@ func TestCreateCaCertificateRollsBackWhenOneFails(t *testing.T) {
 			})
 
 	require.Error(t, err)
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.RolledBack)
 }
 
 func TestCreateCaCertificateNeedsARole(t *testing.T) {
@@ -367,7 +357,7 @@ func TestGetCaCertificateTellsWhetherThereIsAKey(t *testing.T) {
 
 func TestGetCaCertificateNotFound(t *testing.T) {
 	repo := cacertmock.NewMockICaCertificate(t)
-	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, pgx.ErrNoRows)
+	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, szerror.ErrNotFound)
 
 	_, err := caService(t, typepb.Role_ROLE_ADMIN, _tenantId, nil, repo).
 		GetCaCertificate(asUser(t, "user_1"),
@@ -421,7 +411,7 @@ func TestDeleteCaCertificateNeedsWrite(t *testing.T) {
 
 func TestDeleteCaCertificateNotFound(t *testing.T) {
 	repo := cacertmock.NewMockICaCertificate(t)
-	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, pgx.ErrNoRows)
+	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, szerror.ErrNotFound)
 
 	_, err := caService(t, typepb.Role_ROLE_ADMIN, _tenantId, nil, repo).
 		DeleteCaCertificate(asUser(t, "user_1"),

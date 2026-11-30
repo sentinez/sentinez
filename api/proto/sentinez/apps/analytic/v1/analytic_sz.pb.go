@@ -119,3 +119,49 @@ func GetAnalyticServiceGetAuditLogTopValues() *v1.XMethod {
 		IgnoreControlPlane: true,
 	}
 }
+
+func GetAnalyticServiceListChartSources() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceQueryChart() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceCreateDashboard() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+		Audit:              true,
+	}
+}
+
+func GetAnalyticServiceGetDashboard() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceUpdateDashboard() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+		Audit:              true,
+	}
+}
+
+func GetAnalyticServiceDeleteDashboard() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+		Audit:              true,
+		AuditNoOwner:       true,
+	}
+}
+
+func GetAnalyticServiceListDashboards() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}

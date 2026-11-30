@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -103,10 +103,10 @@ func TestTopFilter(t *testing.T) {
 }
 
 func TestTopValuesResponse(t *testing.T) {
-	result := &topvalues.Result{
+	result := &collectorrepos.TopValues{
 		Total: 4,
-		Fields: []*topvalues.FieldValues{
-			{Field: "method", Values: []*topvalues.Value{
+		Fields: []*collectorrepos.FieldValues{
+			{Field: "method", Values: []*collectorrepos.Value{
 				{Value: "GET", Total: 3},
 				{Value: "POST", Total: 1},
 			}},

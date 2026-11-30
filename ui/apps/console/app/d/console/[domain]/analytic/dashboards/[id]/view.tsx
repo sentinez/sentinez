@@ -1,0 +1,208 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { PencilIcon, PlusIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
+import { Button } from '@sentinez/ui/components/button';
+import IsLoading from '@sentinez/ui/components/common/loading';
+import { Input } from '@sentinez/ui/components/input';
+import type { ChartPanel } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import type { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
+import { createEmptyPanel, MAX_PANELS } from '@/components/dashboard/chart-model';
+import { DashboardGrid } from '@/components/dashboard/dashboard-grid';
+import { PanelEditor } from '@/components/dashboard/panel-editor';
+import type { ChartRange } from '@/components/dashboard/use-chart';
+import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
+import { resolutionOf, windowOf, type TimeRange } from '@/components/event-explorer/time-range';
+import {
+  PageLayout,
+  PageLayoutContent,
+  PageLayoutHeader,
+  PageLayoutToolbar,
+} from '@/components/page-layout';
+import { RefreshButton } from '@/components/refresh-button';
+import { useApi } from '@/hooks/use-api';
+import { useResourceId } from '@/hooks/use-resource-id';
+import { getDashboard, listChartSources, updateDashboard } from '@/lib/api/analytic';
+import type { UpdateMask } from '@/lib/api/mask';
+import { toast } from '@/lib/toast';
+
+const UPDATE_MASK: UpdateMask = ['name', 'description', 'layout'];
+
+// Draft the dashboard being edited
+type Draft = { name: string; description: string; panels: ChartPanel[] };
+
+const draftOf = (d: Dashboard): Draft => ({
+  name: d.name,
+  description: d.description,
+  panels: d.layout?.panels ?? [],
+});
+
+export default function View({ id }: { id: string }) {
+  const t = useTranslations('Dashboard');
+  const tc = useTranslations('Common');
+  const { resourceId } = useResourceId();
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [loading, setLoading] = useState(true);
+  // The changes not saved, null when the dashboard is only looked at
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editor, setEditor] = useState<{ panel: ChartPanel; isNew: boolean } | null>(null);
+  const [range, setRange] = useState<TimeRange>({ quick: 'last24h' });
+  // When the range was picked or refreshed: a quick range ends then
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getDashboard({ id }, { signal: controller.signal })
+      .then(({ dashboard: found }) => {
+        setDashboard(found ?? null);
+        if (found && !found.layout?.panels.length) setDraft(draftOf(found));
+      })
+      .catch((err: unknown) => {
+        if (!axios.isCancel(err)) toast.error(t('loadDetailFailed'));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [id, t]);
+
+  // Only the editor needs what the charts can ask
+  const { data: catalog } = useApi(listChartSources, draft ? {} : null);
+
+  const chartRange = useMemo<ChartRange>(
+    () => ({ ...windowOf(range, now), resolution: resolutionOf(range, now), key: now }),
+    [range, now],
+  );
+
+  if (loading) return <IsLoading />;
+  if (!dashboard) {
+    return (
+      <PageLayout>
+        <PageLayoutHeader title={t('title')} subtitle={t('loadDetailFailed')} />
+      </PageLayout>
+    );
+  }
+
+  const shown = draft ?? draftOf(dashboard);
+  const patch = (change: Partial<Draft>) => setDraft((d) => d && { ...d, ...change });
+  const applyPanel = (panel: ChartPanel) => {
+    const known = shown.panels.some((p) => p.id === panel.id);
+    patch({
+      panels: known
+        ? shown.panels.map((p) => (p.id === panel.id ? panel : p))
+        : [...shown.panels, panel],
+    });
+    setEditor(null);
+  };
+  const handleSave = async () => {
+    if (!draft) return;
+    if (!draft.name.trim()) {
+      toast.error(t('nameRequired'));
+      return;
+    }
+    setSaving(true);
+    try {
+      const resp = await updateDashboard({
+        id,
+        name: draft.name.trim(),
+        description: draft.description,
+        layout: { panels: draft.panels },
+        updateMask: UPDATE_MASK,
+      });
+      if (resp.dashboard) setDashboard(resp.dashboard);
+      setDraft(null);
+      toast.success(t('saved'));
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const full = shown.panels.length >= MAX_PANELS;
+
+  return (
+    <PageLayout>
+      <PageLayoutHeader title={shown.name} subtitle={shown.description || t('subtitle')}>
+        {draft ? (
+          <>
+            <Button disabled={saving} onClick={handleSave}>
+              {saving ? tc('saving') : tc('save')}
+            </Button>
+            <Button variant="secondary" disabled={saving} onClick={() => setDraft(null)}>
+              {tc('cancel')}
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" onClick={() => setDraft(draftOf(dashboard))}>
+            <PencilIcon />
+            {t('edit')}
+          </Button>
+        )}
+      </PageLayoutHeader>
+      <PageLayoutContent size="xl">
+        <div className="w-full">
+          <PageLayoutToolbar className="flex-wrap">
+            {draft && (
+              <>
+                <Input
+                  value={draft.name}
+                  maxLength={120}
+                  aria-label={t('name')}
+                  className="max-w-xs"
+                  onChange={(e) => patch({ name: e.target.value })}
+                />
+                <Button
+                  variant="outline"
+                  disabled={full || !catalog}
+                  title={full ? t('maxPanels', { max: MAX_PANELS }) : undefined}
+                  onClick={() => setEditor({ panel: createEmptyPanel(), isNew: true })}
+                >
+                  <PlusIcon />
+                  {t('addChart')}
+                </Button>
+              </>
+            )}
+            <div className="ml-auto flex items-center gap-2">
+              <TimeRangePicker
+                value={range}
+                onChange={(next) => {
+                  setRange(next);
+                  setNow(Date.now());
+                }}
+              />
+              <RefreshButton onRefresh={() => setNow(Date.now())} />
+            </div>
+          </PageLayoutToolbar>
+          {shown.panels.length === 0 ? (
+            <p className="py-16 text-center text-sm text-muted-foreground">{t('empty')}</p>
+          ) : (
+            <DashboardGrid
+              panels={shown.panels}
+              resourceId={resourceId}
+              range={chartRange}
+              editing={draft !== null && catalog !== null}
+              onChange={(panels) => patch({ panels })}
+              onEdit={(panel) => setEditor({ panel, isNew: false })}
+            />
+          )}
+        </div>
+      </PageLayoutContent>
+      {editor && catalog && (
+        <PanelEditor
+          key={editor.panel.id}
+          panel={editor.panel}
+          isNew={editor.isNew}
+          sources={catalog.sources}
+          resourceId={resourceId}
+          range={chartRange}
+          onApply={applyPanel}
+          onClose={() => setEditor(null)}
+        />
+      )}
+    </PageLayout>
+  );
+}

@@ -12,25 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package passkey
+package tenantrepos
 
 import (
-	"testing"
-	"time"
+	"context"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 )
 
-func TestTakeRegistration_OnlyOnce(t *testing.T) {
-	store := NewMemoryStorage(time.Minute)
-	give := &Registration{Email: "bob@x.io", Handle: "handle-1"}
-	store.SaveRegistration("sid", give)
-
-	got, ok := store.TakeRegistration("sid")
-	require.True(t, ok)
-	assert.Equal(t, give, got)
-
-	_, ok = store.TakeRegistration("sid")
-	assert.False(t, ok)
+// nolint
+type IResource interface {
+	List(ctx context.Context, req *tenantpb.ListResourceRequest) (*tenantpb.ListResourceResponse, error)
+	Create(ctx context.Context, rs *tenantpb.Resource) (*tenantpb.Resource, error)
+	Upsert(ctx context.Context, rs *tenantpb.Resource) error
+	Update(ctx context.Context, rs *tenantpb.Resource, paths []string) error
+	Get(ctx context.Context, id string) (*tenantpb.Resource, error)
+	Delete(ctx context.Context, id string) error
 }

@@ -18,7 +18,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,9 +39,9 @@ func newReader() *Reader[_event] {
 	return &Reader[_event]{
 		spec: Spec[_event]{
 			Select: []string{"id", "status"},
-			Columns: eventfilter.Columns{
+			Columns: eventsql.Columns{
 				MatchedTime: "ts",
-				Fields:      []eventfilter.Field{eventfilter.Column("path")},
+				Fields:      []eventsql.Field{eventsql.Column("path")},
 			},
 		},
 		db: _table{},

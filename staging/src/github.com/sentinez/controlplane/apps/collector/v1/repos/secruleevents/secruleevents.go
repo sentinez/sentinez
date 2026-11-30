@@ -20,20 +20,15 @@ package secruleeventsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-var _ ISecRuleEvent = (*SecRuleEvents)(nil)
-
-var _filterColumns = eventfilter.Columns{
+var _filterColumns = eventsql.Columns{
 	RequestId:   secrulepb.SecRuleEvent_RequestId,
 	ResourceId:  secrulepb.SecRuleEvent_ResourceId,
 	MatchedTime: secrulepb.SecRuleEvent_MatchedTime,
@@ -42,13 +37,13 @@ var _filterColumns = eventfilter.Columns{
 
 // _fields the fields of the events filters match and top values count,
 // in this order; the action is a rule.v1.ActionType number.
-var _fields = []eventfilter.Field{
-	eventfilter.TypedColumn(
+var _fields = []eventsql.Field{
+	eventsql.TypedColumn(
 		secrulepb.SecRuleEvent_MatchedSecruleIds, dbx.TextArr),
-	eventfilter.Column(secrulepb.SecRuleEvent_Action),
-	eventfilter.Column(secrulepb.SecRuleEvent_RequestIp),
-	eventfilter.Column(secrulepb.SecRuleEvent_RequestDomain),
-	eventfilter.Column(secrulepb.SecRuleEvent_RequestPath),
+	eventsql.Column(secrulepb.SecRuleEvent_Action),
+	eventsql.Column(secrulepb.SecRuleEvent_RequestIp),
+	eventsql.Column(secrulepb.SecRuleEvent_RequestDomain),
+	eventsql.Column(secrulepb.SecRuleEvent_RequestPath),
 }
 
 // specOf the reader of the events of the table of sch, whose histogram is
@@ -67,25 +62,6 @@ func specOf(sch dbx.Schema) eventreader.Spec[secrulepb.SecRuleEvent] {
 	}
 }
 
-type ISecRuleEvent interface {
-	// Create inserts the events, which have ids, in one statement; an
-	// event whose id and matched time are stored already is skipped, so
-	// inserting a batch again is a no-op.
-	Create(ctx context.Context, events ...*secrulepb.SecRuleEvent) error
-	Get(ctx context.Context, id string) (*secrulepb.SecRuleEvent, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ISecRuleEvent
-
-	List(ctx context.Context,
-		filter *eventfilter.Filter) ([]*secrulepb.SecRuleEvent, error)
-	// Histogram counts the events per bucket, resource and action.
-	// The events of events only when set (see eventreader.Reader).
-	Histogram(ctx context.Context, filter *histogram.Filter,
-		events *eventfilter.Filter) ([]*histogram.Point, error)
-	topvalues.TopValuer
-}
-
 type SecRuleEvents struct {
 	*eventreader.Reader[secrulepb.SecRuleEvent]
 }
@@ -93,29 +69,25 @@ type SecRuleEvents struct {
 // NewSecRules returns the repo of the sztable.AnalyticSecRulesEvent
 // hypertable, and of its histograms.
 func NewSecRules(ctx context.Context,
-	appConf *settingpb.Config) (ISecRuleEvent, error) {
+	appConf *settingpb.Config) (*SecRuleEvents, error) {
 	return newSecRuleEvents(ctx, appConf, schema.AnalyticSecRulesEvent())
 }
 
 // NewSecRateLimits returns the repo of the sztable.AnalyticSecRateLimitsEvent
 // hypertable, and of its histograms.
 func NewSecRateLimits(ctx context.Context,
-	appConf *settingpb.Config) (ISecRuleEvent, error) {
+	appConf *settingpb.Config) (*SecRuleEvents, error) {
 	return newSecRuleEvents(ctx, appConf, schema.AnalyticSecRateLimitsEvent())
 }
 
 // newSecRuleEvents returns the repo of the hypertable of sch, and of its
 // histograms.
 func newSecRuleEvents(ctx context.Context, appConf *settingpb.Config,
-	sch dbx.Schema) (ISecRuleEvent, error) {
+	sch dbx.Schema) (*SecRuleEvents, error) {
 	reader, err := eventreader.New(ctx, appConf, specOf(sch))
 	if err != nil {
 		return nil, err
 	}
 
 	return &SecRuleEvents{Reader: reader}, nil
-}
-
-func (r *SecRuleEvents) WithTX(tx *postgres.TxSession) ISecRuleEvent {
-	return &SecRuleEvents{Reader: r.WithTx(tx)}
 }

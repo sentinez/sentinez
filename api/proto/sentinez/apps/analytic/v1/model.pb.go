@@ -97,15 +97,98 @@ func (x *Activity) GetUniqueVisitor() []uint32 {
 	return nil
 }
 
+// Dashboard the charts of a resource its users drew.
+type Dashboard struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         *v1.Owner              `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Layout        *DashboardLayout       `protobuf:"bytes,5,opt,name=layout,proto3" json:"layout,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Dashboard) Reset() {
+	*x = Dashboard{}
+	mi := &file_sentinez_apps_analytic_v1_model_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Dashboard) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Dashboard) ProtoMessage() {}
+
+func (x *Dashboard) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_model_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Dashboard.ProtoReflect.Descriptor instead.
+func (*Dashboard) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_model_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Dashboard) GetOwner() *v1.Owner {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *Dashboard) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Dashboard) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Dashboard) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Dashboard) GetLayout() *DashboardLayout {
+	if x != nil {
+		return x.Layout
+	}
+	return nil
+}
+
 var File_sentinez_apps_analytic_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_analytic_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/apps/analytic/v1/model.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x94\x01\n" +
+	"%sentinez/apps/analytic/v1/model.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1bbuf/validate/validate.proto\x1a%sentinez/apps/analytic/v1/chart.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x94\x01\n" +
 	"\bActivity\x126\n" +
 	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12\x1f\n" +
 	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05actv_R\x02id\x12%\n" +
-	"\x0eunique_visitor\x18\a \x03(\rR\runiqueVisitor:\b\xca\xf3\x18\x04\b\x01\x18\x01BMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
+	"\x0eunique_visitor\x18\a \x03(\rR\runiqueVisitor:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x83\x02\n" +
+	"\tDashboard\x126\n" +
+	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12\x1f\n" +
+	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xd8\x01\x01r\a:\x05dash_R\x02id\x12\x1b\n" +
+	"\x04name\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x18xR\x04name\x12*\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\xf4\x03R\vdescription\x12J\n" +
+	"\x06layout\x18\x05 \x01(\v2*.sentinez.apps.analytic.v1.DashboardLayoutB\x06\xca\xf0\x19\x02\x18\x02R\x06layout:\b\xca\xf3\x18\x04\b\x01\x18\x01BMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
 
 var (
 	file_sentinez_apps_analytic_v1_model_proto_rawDescOnce sync.Once
@@ -119,18 +202,22 @@ func file_sentinez_apps_analytic_v1_model_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_analytic_v1_model_proto_rawDescData
 }
 
-var file_sentinez_apps_analytic_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_sentinez_apps_analytic_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sentinez_apps_analytic_v1_model_proto_goTypes = []any{
-	(*Activity)(nil), // 0: sentinez.apps.analytic.v1.Activity
-	(*v1.Owner)(nil), // 1: sentinez.types.v1.Owner
+	(*Activity)(nil),        // 0: sentinez.apps.analytic.v1.Activity
+	(*Dashboard)(nil),       // 1: sentinez.apps.analytic.v1.Dashboard
+	(*v1.Owner)(nil),        // 2: sentinez.types.v1.Owner
+	(*DashboardLayout)(nil), // 3: sentinez.apps.analytic.v1.DashboardLayout
 }
 var file_sentinez_apps_analytic_v1_model_proto_depIdxs = []int32{
-	1, // 0: sentinez.apps.analytic.v1.Activity.owner:type_name -> sentinez.types.v1.Owner
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	2, // 0: sentinez.apps.analytic.v1.Activity.owner:type_name -> sentinez.types.v1.Owner
+	2, // 1: sentinez.apps.analytic.v1.Dashboard.owner:type_name -> sentinez.types.v1.Owner
+	3, // 2: sentinez.apps.analytic.v1.Dashboard.layout:type_name -> sentinez.apps.analytic.v1.DashboardLayout
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_analytic_v1_model_proto_init() }
@@ -138,13 +225,14 @@ func file_sentinez_apps_analytic_v1_model_proto_init() {
 	if File_sentinez_apps_analytic_v1_model_proto != nil {
 		return
 	}
+	file_sentinez_apps_analytic_v1_chart_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_analytic_v1_model_proto_rawDesc), len(file_sentinez_apps_analytic_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

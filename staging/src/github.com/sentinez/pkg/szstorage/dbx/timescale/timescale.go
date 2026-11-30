@@ -16,7 +16,7 @@
 // derives continuous aggregates from them: materialized views that
 // TimescaleDB keeps up to date. It is built on the postgres package and
 // shares its pool, so a hypertable joins the transactions of
-// postgres.Tx (postgres.WithTx).
+// postgres.Tx.
 package timescale
 
 import (

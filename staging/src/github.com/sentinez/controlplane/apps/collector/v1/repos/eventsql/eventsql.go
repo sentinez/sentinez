@@ -12,51 +12,37 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package eventfilter filters the lists of the event repos.
-package eventfilter
+// Package eventsql makes the SQL of the filters of package eventfilter, on
+// the columns of an event table.
+package eventsql
 
 import (
 	"fmt"
-	"time"
+	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// Columns the columns of an event table the Filter applies to.
+// Columns the columns of an event table the filters apply to.
 type Columns struct {
 	// RequestId the request id of the events: the id of an http event.
 	RequestId  string
 	ResourceId string
-	// TenantId the tenant of the events; a Filter of TenantIds needs it.
+	// TenantId the tenant of the events; a filter by tenant needs it.
 	TenantId    string
 	MatchedTime string
-	// Fields those a Match may filter, and their top values count, in
+	// Fields those a match may filter, and their top values count, in
 	// this order.
 	Fields []Field
 }
 
-// Filter selects the events of a list, latest matched first; a zero
-// field does not filter.
-type Filter struct {
-	RequestIds  []string
-	ResourceIds []string
-	// TenantIds needs the Columns.TenantId, an ErrUnknownField without.
-	TenantIds []string
-	// Matches all of them, on fields of the Columns.
-	Matches []Match
-	// From and To bound the matched time, From inclusive, To exclusive.
-	From time.Time
-	To   time.Time
-	Page *typepb.Pages
-}
-
 // Apply adds the conditions, order and paging of f, nil included, to b;
-// a Match of a field cols does not have is an ErrUnknownField.
-func (f *Filter) Apply(b sq.SelectBuilder,
+// a Match of a field cols does not have is an eventfilter.ErrUnknownField.
+func Apply(b sq.SelectBuilder, f *eventfilter.Filter,
 	cols Columns) (sq.SelectBuilder, error) {
-	b, err := f.Where(b, cols)
+	b, err := Where(b, f, cols)
 	if err != nil {
 		return b, err
 	}
@@ -71,11 +57,11 @@ func (f *Filter) Apply(b sq.SelectBuilder,
 
 // Where adds the conditions of f, nil included, to b: its requests,
 // resources, matches and time range, not its page; a Match of a field cols
-// does not have is an ErrUnknownField, one of a value it cannot hold an
-// ErrInvalidValue.
-func (f *Filter) Where(b sq.SelectBuilder,
+// does not have is an eventfilter.ErrUnknownField, one of a value it cannot
+// hold an ErrInvalidValue.
+func Where(b sq.SelectBuilder, f *eventfilter.Filter,
 	cols Columns) (sq.SelectBuilder, error) {
-	conds, err := f.conds(cols)
+	conds, err := condsOf(f, cols)
 	if err != nil {
 		return b, err
 	}
@@ -89,8 +75,9 @@ func (f *Filter) Where(b sq.SelectBuilder,
 
 // Cond the conditions of f, nil included, as one: none, a nil Sqlizer,
 // without any; the errors are those of Where.
-func (f *Filter) Cond(cols Columns) (sq.Sqlizer, error) {
-	conds, err := f.conds(cols)
+func Cond(f *eventfilter.Filter,
+	cols Columns) (sq.Sqlizer, error) {
+	conds, err := condsOf(f, cols)
 	if err != nil || len(conds) == 0 {
 		return nil, err
 	}
@@ -98,9 +85,10 @@ func (f *Filter) Cond(cols Columns) (sq.Sqlizer, error) {
 	return sq.And(conds), nil
 }
 
-// conds the conditions of f, nil included: its matches, tenants,
+// condsOf the conditions of f, nil included: its matches, tenants,
 // requests, resources and time range.
-func (f *Filter) conds(cols Columns) ([]sq.Sqlizer, error) {
+func condsOf(f *eventfilter.Filter,
+	cols Columns) ([]sq.Sqlizer, error) {
 	if f == nil {
 		return nil, nil
 	}
@@ -112,7 +100,7 @@ func (f *Filter) conds(cols Columns) ([]sq.Sqlizer, error) {
 			return nil, err
 		}
 
-		cond, err := m.condition(field)
+		cond, err := condition(m, field)
 		if err != nil {
 			return nil, err
 		}
@@ -121,16 +109,16 @@ func (f *Filter) conds(cols Columns) ([]sq.Sqlizer, error) {
 
 	if len(f.TenantIds) > 0 {
 		if cols.TenantId == "" {
-			return nil, fmt.Errorf("%w: tenant", ErrUnknownField)
+			return nil, fmt.Errorf("%w: tenant", eventfilter.ErrUnknownField)
 		}
 		conds = append(conds, sq.Eq{cols.TenantId: f.TenantIds})
 	}
 
-	return append(conds, f.scope(cols)...), nil
+	return append(conds, scope(f, cols)...), nil
 }
 
 // scope the conditions of the requests, resources and time range of f.
-func (f *Filter) scope(cols Columns) []sq.Sqlizer {
+func scope(f *eventfilter.Filter, cols Columns) []sq.Sqlizer {
 	var conds []sq.Sqlizer
 	if len(f.RequestIds) > 0 {
 		conds = append(conds, sq.Eq{cols.RequestId: f.RequestIds})
@@ -147,4 +135,11 @@ func (f *Filter) scope(cols Columns) []sq.Sqlizer {
 	}
 
 	return conds
+}
+
+// Percentile the SQL of the p-th percentile (0 to 1) of expr, an expression
+// that must not come from a request.
+func Percentile(p float64, expr string) string {
+	return "percentile_cont(" + strconv.FormatFloat(p, 'f', -1, 64) +
+		") WITHIN GROUP (ORDER BY " + expr + ")"
 }

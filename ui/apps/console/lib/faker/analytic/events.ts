@@ -29,6 +29,7 @@ import {
   SAMPLE_IPS,
   sampleBuckets,
   type SampleRecord,
+  quantileOf,
 } from '@/lib/faker/analytic/records';
 import { type SampleLevel, sampleLevel, sampleOneOf, sampleRandom } from '@/lib/faker/random';
 
@@ -294,7 +295,7 @@ export const sampleEgressOfSelection = (sel: EventSelection): EgressEvent[] =>
 
 // The records of the events of kind derived from the sample requests, the
 // fields named as the API names them, in the order of a top without any
-function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): SampleRecord[] {
+export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): SampleRecord[] {
   switch (kind) {
     case EventKind.EVENT_KIND_HTTP_INGRESS:
       return requests.map((e) => ({
@@ -328,6 +329,7 @@ function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): SampleRecor
             content_type: e.contentType,
             protocol: e.protocol,
           },
+          measures: { latency_micros: e.latencyMicros, content_length: e.contentLength },
         }));
     case EventKind.EVENT_KIND_SECRULE:
     case EventKind.EVENT_KIND_SECRATELIMIT:
@@ -363,6 +365,7 @@ function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): SampleRecor
             request_domain: e.requestDomain,
             request_path: e.requestPath,
           },
+          measures: { total_score: e.totalScore },
         }));
     default:
       return [];
@@ -399,10 +402,6 @@ export function sampleTopValues(req: GetEventTopValuesRequest): GetEventTopValue
   return countTopValues(records, req.fields, req.limit);
 }
 
-// The p-th quantile (0 to 1) of micros, sorted ascending
-const quantileOf = (sorted: number[], p: number) =>
-  sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
-
 // The latency of the sample requests proxied to an upstream
 function sampleLatencyOf(upstream: string, micros: number[]): UpstreamLatency {
   const sorted = micros.sort((a, b) => a - b);
@@ -411,9 +410,9 @@ function sampleLatencyOf(upstream: string, micros: number[]): UpstreamLatency {
     upstream,
     total: sorted.length,
     avgMicros: Math.round(sum / sorted.length),
-    p50Micros: quantileOf(sorted, 0.5),
-    p95Micros: quantileOf(sorted, 0.95),
-    p99Micros: quantileOf(sorted, 0.99),
+    p50Micros: Math.round(quantileOf(sorted, 0.5)),
+    p95Micros: Math.round(quantileOf(sorted, 0.95)),
+    p99Micros: Math.round(quantileOf(sorted, 0.99)),
     maxMicros: sorted[sorted.length - 1] ?? 0,
   };
 }

@@ -92,6 +92,11 @@ var _noResourceCalls = []struct {
 		_, err := h.ListAuditLogs(c, &pb.ListAuditLogsRequest{})
 		return err
 	}},
+	{"chart", func(h *AnalyticHandler, c context.Context) error {
+		_, err := h.QueryChart(c,
+			&pb.QueryChartRequest{ResourceIds: []string{"rsrc_1"}})
+		return err
+	}},
 	{"audit log histogram", func(h *AnalyticHandler, c context.Context) error {
 		_, err := h.GetAuditLogHistogram(c,
 			&pb.GetAuditLogHistogramRequest{})
@@ -118,4 +123,11 @@ func TestCallWithoutCallerFails(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
+}
+
+func TestChartWithoutResourceFails(t *testing.T) {
+	_, err := noService(t).QueryChart(headerstest.Admin(t.Context()),
+		&pb.QueryChartRequest{})
+
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }

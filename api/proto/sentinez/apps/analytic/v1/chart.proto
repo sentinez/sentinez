@@ -1,0 +1,211 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.apps.analytic.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "sentinez/apps/analytic/v1/event.proto";
+import "sentinez/types/v1/known.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpb";
+
+// ChartMetric how a chart aggregates the events of a bucket or a group.
+enum ChartMetric {
+  CHART_METRIC_UNSPECIFIED = 0;
+  // The number of events.
+  CHART_METRIC_COUNT = 1;
+  // The number of distinct values of a scalar dimension.
+  CHART_METRIC_COUNT_DISTINCT = 2;
+  // The next ones aggregate a measure of the source.
+  CHART_METRIC_SUM = 3;
+  CHART_METRIC_AVG = 4;
+  CHART_METRIC_MIN = 5;
+  CHART_METRIC_MAX = 6;
+  CHART_METRIC_P50 = 7;
+  CHART_METRIC_P95 = 8;
+  CHART_METRIC_P99 = 9;
+}
+
+// ChartType how a panel draws its series.
+enum ChartType {
+  CHART_TYPE_UNSPECIFIED = 0;
+  // Over time (ChartQuery.time_series).
+  CHART_TYPE_LINE = 1;
+  CHART_TYPE_AREA = 2;
+  // Stacked bars.
+  CHART_TYPE_BAR = 3;
+  // One value per group (not ChartQuery.time_series).
+  CHART_TYPE_PIE = 4;
+  CHART_TYPE_TABLE = 5;
+  // One number: no group.
+  CHART_TYPE_STAT = 6;
+}
+
+// ChartUnit what the values of a chart count.
+enum ChartUnit {
+  CHART_UNIT_UNSPECIFIED = 0;
+  CHART_UNIT_MICROSECONDS = 1;
+  CHART_UNIT_BYTES = 2;
+}
+
+// ChartHeight the height of a panel on its dashboard.
+enum ChartHeight {
+  CHART_HEIGHT_UNSPECIFIED = 0;
+  CHART_HEIGHT_SMALL = 1;
+  CHART_HEIGHT_MEDIUM = 2;
+  CHART_HEIGHT_LARGE = 3;
+}
+
+// ChartQuery what a chart counts: a metric of the events of a kind, over
+// time or not, split by the values of a dimension. The names are those of
+// ListChartSources; the events are those of the resources, in the time
+// range, of the QueryChartRequest.
+message ChartQuery {
+  EventKind kind = 1 [(buf.validate.field) = {
+    enum: {
+      defined_only: true
+      not_in: [0]
+    }
+  }];
+  ChartMetric metric = 2 [(buf.validate.field) = {
+    enum: {
+      defined_only: true
+      not_in: [0]
+    }
+  }];
+  // The dimension COUNT_DISTINCT counts, or the measure the other metrics
+  // aggregate; empty with COUNT.
+  string field = 3 [(buf.validate.field).string.max_len = 64];
+  // The dimension the series are split by, the most frequent values first
+  // (see limit) and the others together; one series when empty.
+  string group_by = 4 [(buf.validate.field).string.max_len = 64];
+  // The values of group_by kept: 5 when 0, at most 10.
+  int32 limit = 5 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 10
+  }];
+  // Field filters, all of them, each "field:value" (see
+  // GetEventTopValuesRequest.filters).
+  repeated string filters = 6 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 3
+        max_len: 512
+      }
+    }
+  }];
+}
+
+// ChartPanel a chart of a dashboard.
+message ChartPanel {
+  // Unique in its dashboard; the client picks it.
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  string title = 2 [(buf.validate.field).string.max_len = 120];
+  ChartType type = 3 [(buf.validate.field) = {
+    enum: {
+      defined_only: true
+      not_in: [0]
+    }
+  }];
+  ChartQuery query = 4 [(buf.validate.field).required = true];
+  // The columns of the 12 of its row.
+  int32 width = 5 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 12
+  }];
+  ChartHeight height = 6 [(buf.validate.field).enum.defined_only = true];
+}
+
+// DashboardLayout the panels of a dashboard, in their order.
+message DashboardLayout {
+  repeated ChartPanel panels = 1 [(buf.validate.field).repeated.max_items = 24];
+}
+
+// ChartField a field of a source.
+message ChartField {
+  // The name a ChartQuery and a filter use.
+  string name = 1;
+  // The values are the elements of an array: it can not be counted
+  // distinct.
+  bool array = 2;
+  // Set for a measure.
+  ChartUnit unit = 3;
+}
+
+// ChartSource what a chart can ask of the events of a kind.
+message ChartSource {
+  EventKind kind = 1;
+  // The fields to split by and filter on, and to count distinct.
+  repeated ChartField dimensions = 2;
+  // The numeric fields to sum, average, rank by percentile...
+  repeated ChartField measures = 3;
+}
+
+message ListChartSourcesRequest {}
+
+message ListChartSourcesResponse {
+  repeated ChartSource sources = 1;
+}
+
+message QueryChartRequest {
+  ChartQuery query = 1 [(buf.validate.field).required = true];
+  // Resources of the events: at least one; the ones of the caller only.
+  repeated string resource_ids = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 50
+  }];
+  // The range, as GetEventHistogramRequest.from and to, and the
+  // resolution of its buckets (a time series only).
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  sentinez.types.v1.HistogramResolution resolution = 5;
+  // One point per bucket of the range, else one per series.
+  bool time_series = 6;
+}
+
+// ChartPoint the value of a series in the bucket starting at time.
+message ChartPoint {
+  // Unset when the series is not over time.
+  google.protobuf.Timestamp time = 1;
+  double value = 2;
+  // No event to aggregate (an average of none): value means nothing.
+  bool empty = 3;
+}
+
+message ChartSeries {
+  // The value of the group; empty without group_by.
+  string key = 1;
+  // The series of the values left out of the limit, together.
+  bool other = 2;
+  repeated ChartPoint points = 3;
+}
+
+message QueryChartResponse {
+  // The largest series first, the others one last.
+  repeated ChartSeries series = 1;
+  ChartUnit unit = 2;
+  // The width of one bucket, and the range they cover, as
+  // GetEventHistogramResponse; unset when not over time.
+  sentinez.types.v1.HistogramInterval interval = 3;
+  google.protobuf.Timestamp from = 4;
+  google.protobuf.Timestamp to = 5;
+  bool truncated = 6;
+}

@@ -66,6 +66,7 @@ func scannedColumnsTests() []scannedColumnsTest {
 		},
 		{"rulesets", SecuritySecRulesets(), securitypb.SecRulesetColumns()},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
+		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{
 			"notifications", CommunicationNotifications(),
 			communicationpb.NotificationColumns(),

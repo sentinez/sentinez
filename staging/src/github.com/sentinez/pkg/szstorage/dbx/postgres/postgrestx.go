@@ -1,4 +1,4 @@
-// Copyright 2025 Duc-Hung Ho.
+// Copyright 2026 Duc-Hung Ho.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,101 +16,88 @@ package postgres
 
 import (
 	"context"
-	"sync"
+	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szsync"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-var (
-	_         dbx.TxSession = (*TxSession)(nil)
-	_onceTxSS sync.Once
-	_txSSPool *szsync.Pool[TxSession]
-)
+var _ dbx.Transactor = (*Tx)(nil)
 
-func NewTX(conf *settingpb.Config) *Tx {
-	return &Tx{conf: conf}
-}
+// txKey the key of the transaction of a context.
+type txKey struct{}
 
-func WithTx[T any](ss *TxSession, db dbx.Database[T]) dbx.Database[T] {
-	return &postgres[T]{
-		client:    ss.tx,
-		tableName: db.Table(),
-		createdAt: db.CreatedAt(),
-		updatedAt: db.UpdatedAt(),
-		tx:        true,
-	}
-}
-
+// Tx runs functions in a transaction: every Database of this package joins
+// the one of the context it is called with.
 type Tx struct {
-	conf *settingpb.Config
-	mock pgx.Tx
+	begin func(ctx context.Context) (pgx.Tx, error)
 }
 
-func (t *Tx) Begin(ctx context.Context) (*TxSession, error) {
+// NewTX returns the Tx of the pool shared by the tables.
+func NewTX(conf *settingpb.Config) *Tx {
+	return &Tx{begin: func(ctx context.Context) (pgx.Tx, error) {
+		pool, err := getConnPool(conf)
+		if err != nil {
+			return nil, err
+		}
+
+		return pool.Begin(ctx)
+	}}
+}
+
+// Do implements dbx.Transactor. The transaction is rolled back too when fn
+// panics.
+func (t *Tx) Do(ctx context.Context,
+	fn func(ctx context.Context) error) error {
+	if txOf(ctx) != nil {
+		return fn(ctx)
+	}
+
 	tx, err := t.begin(ctx)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("begin tx: %w", err)
 	}
 
-	_onceTxSS.Do(func() {
-		_txSSPool = szsync.NewPool[TxSession]()
-	})
+	// a no-op once committed; it must end even when ctx is canceled
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 
-	txSS := _txSSPool.Get()
-	txSS.tx = tx
-
-	return txSS, nil
-}
-
-// begin starts a transaction on the pool, or returns the mock one.
-func (t *Tx) begin(ctx context.Context) (pgx.Tx, error) {
-	if t.mock != nil {
-		return t.mock, nil
-	}
-
-	conn, err := getConnPool(t.conf)
-	if err != nil {
-		return nil, err
-	}
-
-	return conn.Begin(ctx)
-}
-
-// NewTXMock returns a Tx whose Begin hands out tx, for tests.
-func NewTXMock(tx pgx.Tx) *Tx {
-	return &Tx{mock: tx}
-}
-
-type TxSession struct {
-	tx pgx.Tx
-}
-
-func (ts *TxSession) release() {
-	ts.tx = nil
-	_txSSPool.Put(ts)
-}
-
-// Commit implements database.Transaction.
-func (ts *TxSession) Commit(ctx context.Context) error {
-	defer ts.release()
-
-	if err := ts.tx.Commit(ctx); err != nil {
+	if err := fn(context.WithValue(ctx, txKey{}, tx)); err != nil {
 		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
 	}
 
 	return nil
 }
 
-// Rollback implements database.Transaction.
-func (ts *TxSession) Rollback(ctx context.Context) error {
-	defer ts.release()
+// txOf the transaction of ctx, nil without.
+func txOf(ctx context.Context) pgx.Tx {
+	tx, _ := ctx.Value(txKey{}).(pgx.Tx)
 
-	if err := ts.tx.Rollback(ctx); err != nil {
-		return err
+	return tx
+}
+
+// notFound err, szerror.ErrNotFound when it is that of a missing row: the
+// errors of the driver stay in this package.
+func notFound(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return szerror.ErrNotFound
 	}
 
-	return nil
+	return err
+}
+
+// row a pgx.Row whose missing row is szerror.ErrNotFound.
+type row struct {
+	pgx.Row
+}
+
+// Scan implements dbx.Row.
+func (r row) Scan(dest ...any) error {
+	return notFound(r.Row.Scan(dest...))
 }

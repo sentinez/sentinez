@@ -18,11 +18,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
+	"github.com/sentinez/pkg/szerror"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
@@ -54,7 +54,7 @@ type rows[M interface{ GetId() string }] struct {
 func (r *rows[M]) Get(_ context.Context, id string) (M, error) {
 	m, ok := r.byId[id]
 	if !ok {
-		return m, pgx.ErrNoRows
+		return m, szerror.ErrNotFound
 	}
 
 	return m, nil
@@ -155,7 +155,7 @@ func fixtureResources(t *testing.T) *resourcemock.MockIResource {
 			case _foreignId:
 				return &tenantpb.Resource{Id: id, TenantId: "tnt_2"}, nil
 			default:
-				return nil, pgx.ErrNoRows
+				return nil, szerror.ErrNotFound
 			}
 		}).Maybe()
 	resources.EXPECT().List(mock.Anything, mock.Anything).Return(

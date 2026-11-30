@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -29,23 +30,11 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// nolint
-type ISecRateLimit interface {
-	Create(ctx context.Context, model *securitypb.SecRateLimit) (*securitypb.SecRateLimit, error)
-	Update(ctx context.Context, model *securitypb.SecRateLimit, paths []string) error
-	Get(ctx context.Context, id string) (*securitypb.SecRateLimit, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ISecRateLimit
-
-	List(ctx context.Context, req *securitypb.ListSecRateLimitsRequest) ([]*securitypb.SecRateLimit, int64, error)
-}
-
-var _ ISecRateLimit = (*SecRateLimit)(nil)
+var _ securityrepos.ISecRateLimit = (*SecRateLimit)(nil)
 
 // New creates a SecRateLimit repository backed by Postgres.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (ISecRateLimit, error) {
+	appConf *settingpb.Config) (securityrepos.ISecRateLimit, error) {
 	storage, err := postgres.New[securitypb.SecRateLimit](ctx, appConf,
 		schema.SecuritySecRateLimits())
 	if err != nil {
@@ -60,12 +49,6 @@ func New(ctx context.Context,
 // SecRateLimit is the Postgres repository for rate limit rules.
 type SecRateLimit struct {
 	storage dbx.Database[securitypb.SecRateLimit]
-}
-
-func (r *SecRateLimit) WithTX(tx *postgres.TxSession) ISecRateLimit {
-	return &SecRateLimit{
-		storage: postgres.WithTx(tx, r.storage),
-	}
 }
 
 func buildListQuery(builder sq.SelectBuilder,

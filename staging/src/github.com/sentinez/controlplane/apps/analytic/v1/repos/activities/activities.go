@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -30,22 +31,11 @@ import (
 )
 
 var (
-	_ IActivity = (*Activities)(nil)
+	_ analyticrepos.IActivity = (*Activities)(nil)
 )
 
-// nolint
-type IActivity interface {
-	Create(ctx context.Context, activity *analyticpb.Activity) (*analyticpb.Activity, error)
-	Update(ctx context.Context, activity *analyticpb.Activity) error
-	Get(ctx context.Context, id string) (*analyticpb.Activity, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) IActivity
-
-	List(ctx context.Context, req *analyticpb.ListActivitiesRequest) (*analyticpb.ListActivitiesResponse, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (IActivity, error) {
+func New(ctx context.Context,
+	appConf *settingpb.Config) (analyticrepos.IActivity, error) {
 	storage, err := postgres.New[analyticpb.Activity](ctx, appConf,
 		schema.AnalyticActivities())
 	if err != nil {
@@ -59,12 +49,6 @@ func New(ctx context.Context, appConf *settingpb.Config) (IActivity, error) {
 
 type Activities struct {
 	storage dbx.Database[analyticpb.Activity]
-}
-
-func (a *Activities) WithTX(tx *postgres.TxSession) IActivity {
-	return &Activities{
-		storage: postgres.WithTx(tx, a.storage),
-	}
 }
 
 // nolint:funlen

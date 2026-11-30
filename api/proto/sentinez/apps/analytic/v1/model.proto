@@ -17,6 +17,7 @@ syntax = "proto3";
 package sentinez.apps.analytic.v1;
 
 import "buf/validate/validate.proto";
+import "sentinez/apps/analytic/v1/chart.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
 
@@ -36,4 +37,23 @@ message Activity {
   }];
 
   repeated uint32 unique_visitor = 7;
+}
+
+// Dashboard the charts of a resource its users drew.
+message Dashboard {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  sentinez.types.v1.Owner owner = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  string id = 2 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "dash_"}
+  }];
+
+  string name = 3 [(buf.validate.field).string.max_len = 120];
+  string description = 4 [(buf.validate.field).string.max_len = 500];
+  DashboardLayout layout = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }

@@ -10,8 +10,19 @@ chứa các domain service. Mỗi domain theo cùng cấu trúc:
 ├── factory/        # NewDefaultHandler / NewDefaultService: dựng repo → service → handler
 ├── handler/        # cài <X>ServiceServer, kiểm tra quyền, log
 ├── service/        # nghiệp vụ
-└── repos/<name>/   # truy cập PostgreSQL (interface IXxx + struct)
+└── repos/          # các interface IXxx mà nghiệp vụ cần ở tầng lưu trữ
+    └── <name>/     # truy cập PostgreSQL: cài các interface đó
 ```
+
+Nghiệp vụ tách khỏi các bản cài đặt database: `service`, `handler`, `ingest`, các
+interface của `repos` và những package dùng chung của chúng (`pkg/authz`,
+`pkg/passkey`, ...) được dùng các helper của `dbx` (`dbx.Table`,
+`dbx.Transactor`, `dbx/query`, `dbx/histogram`), nhưng không import bản cài đặt
+nào (`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+dù trực tiếp hay gián tiếp. Chỉ `factory` biết cả hai phía.
+[internal/arch](../../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
+kiểm tra điều này trên toàn bộ đồ thị import: mọi package là nghiệp vụ, trừ
+phần nối dây nó liệt kê (`factory`, `repos/<name>`, gốc domain, `pkg/schema`).
 
 Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-service`,
 `create-handler`, `create-repo`, `create-factory`, `create-module`).
@@ -53,9 +64,13 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   nullable được khai báo trên field proto (`x_field.nullable`).
 - `Schema.ColumnNames()` trả về tên các cột của schema theo thứ tự, để repo
   không phải chép lại.
-- Transaction: `postgres.NewTX(conf).Begin(ctx)` → `*TxSession`;
-  `postgres.WithTx(ss, db)` trả về `Database[T]` chạy trong transaction; repo
-  cung cấp `WithTX(ss)`.
+- Transaction: service giữ một
+  [dbx.Transactor](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) và
+  gọi `Do(ctx, func(ctx) error)`; mọi `Database[T]` nhận context của hàm đó đều
+  tham gia transaction, commit khi hàm trả về nil, ngược lại rollback. Factory
+  dùng `postgres.NewTX(conf)`, test dùng `dbxtest.Recorder`.
+- Dòng không tồn tại là `szerror.ErrNotFound`: `pgx.ErrNoRows` không ra khỏi
+  package postgres.
 - ID bản ghi: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
   [pkg/szprefix](../../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
@@ -84,7 +99,7 @@ bảng.
 
 [pkg/szstorage/dbx/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
 xây trên `postgres.Open`: dùng chung pool và tham gia được transaction của
-`postgres.WithTx`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
+`postgres.Tx`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
 `sentinez.timescale` mà `hack/timescale-up.sh` bật).
 
 - `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
@@ -642,12 +657,12 @@ tự trả lời (cache, static, bị chặn) không có dòng egress.
 Mọi bảng event đều là hypertable
 (`schema.EventHypertable(schema, timeColumn)`), chia theo cột thời gian
 (`matched_time`, `timestamp`) thành chunk một ngày, và giữ trong
-`schema.EventRetention`, 30 ngày.
+`retention.Events`, 30 ngày.
 
 Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) nhúng `*eventreader.Reader[T]` ([eventreader](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
 
 - `Create(ctx, events...)` insert các event (bắt buộc đã có id) trong một
-  câu lệnh; `Get`, `Delete`, `WithTx`, `Select()`.
+  câu lệnh; `Get`, `Delete`, `Select()`.
 - `Histogram(ctx, *histogram.Filter, *eventfilter.Filter)`: số lượng theo
   bucket thời gian, xem [Histogram](#histogram); filter thứ hai chỉ thu hẹp
   theo request và field, có thể là nil.
@@ -656,10 +671,11 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
   `timestamp`), phân trang bằng `Page`, sắp theo `matched_time DESC`.
 - `TopValues(ctx, *eventfilter.Filter, names, limit)`: đếm các giá trị phổ biến
   nhất của các trường trên tập event đã lọc.
-- `eventfilter` so sánh trường theo đúng kiểu dữ liệu cột (`INTEGER`,
-  `INTEGER[]`, `BOOLEAN`, `TEXT`; `eventfilter.TypedColumn(name, type)`, kiểu
+- `eventfilter` giữ các filter, không có SQL; `eventsql` dựng SQL của chúng: so
+  sánh trường theo đúng kiểu dữ liệu cột (`INTEGER`,
+  `INTEGER[]`, `BOOLEAN`, `TEXT`; `eventsql.TypedColumn(name, type)`, kiểu
   mảng thì khớp bất kỳ phần tử nào, `Field.IsArray()`) thay vì so sánh chuỗi,
-  và `Filter.Cond`
+  và `eventsql.Cond`
   biên dịch các điều kiện thành `sq.Sqlizer`. `eventfilter.Selection` là
   interface được thoả mãn bởi cả các field phẳng của request và `EventSelection`.
 - Repo egress cung cấp thêm `LatencyReader` (xem [Analytic: đọc event](#analytic-đọc-event)).
@@ -671,7 +687,9 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
 
 [pkg/szstorage/dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)
 giữ, cho mỗi bảng event, một continuous aggregate cho mỗi
-`HistogramInterval`, đếm số dòng theo bucket, resource và key; mỗi
+`HistogramInterval` (các bucket của một khoảng và điểm lấp đầy chúng nằm ở
+[dbx/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), không chạm
+database), đếm số dòng theo bucket, resource và key; mỗi
 `HistogramResolution` (khoảng thời gian một chart phủ) đọc view của
 interval của nó, các resolution cùng interval dùng chung view:
 
@@ -697,7 +715,7 @@ Kafka sau khi khởi động lại), được đếm trong khoảng đó. Không
 TimescaleDB invalidate cả khoảng thời gian của một transaction: một batch
 lẫn một event cũ sẽ khiến mỗi lần refresh tính lại toàn bộ khoảng đó. View
 giây giữ 7 ngày (`_secondRetention`), các view khác giữ
-`schema.EventRetention`. View chạy real time, nên các bucket mới nhất gồm
+`retention.Events`. View chạy real time, nên các bucket mới nhất gồm
 cả những dòng chưa được làm mới. Các cột là `bucket` (unix mili giây),
 `resource_id`, `tenant_id`, key và `total`.
 
@@ -718,7 +736,7 @@ hạn cửa sổ tối đa `MaxBuckets = 1000`, đẩy `From` muộn hơn và b�
 nếu vượt quá; nó trả về `Window{Interval, From, To, Truncated}`, được các RPC
 histogram và visitor của analytic phản chiếu trong các trường `interval`, `from`, `to`,
 và `truncated` của response. Các RPC này từ chối `from`
-hoặc `to` cũ hơn `schema.EventRetention` (`INVALID_ARGUMENT`).
+hoặc `to` cũ hơn `retention.Events` (`INVALID_ARGUMENT`).
 
 Các view không thu hẹp được theo request hay field, nên
 `Histogram.PointsWhere(ctx, *Filter, sq.Sqlizer)` đếm trực tiếp các dòng của bảng
@@ -726,13 +744,13 @@ nguồn (`SELECT time_bucket(<interval>, <time>), resource_id, key, count(*) ...
 GROUP BY`), `sq.Sqlizer` thêm các điều kiện. Cửa sổ, độ phân giải và các bucket
 rỗng giống `Points`. `eventreader.Reader[T].Histogram` chọn giữa hai cách:
 dùng view khi filter `events` là nil hoặc không có điều kiện, ngược lại là
-`PointsWhere` với `events.Cond(spec.Columns)`.
+`PointsWhere` với `eventsql.Cond(events, spec.Columns)`.
 
 ### Analytic: đọc event
 
 Analytic đọc các bảng của collector qua
 [apps/analytic/v1/repos/events](../../staging/src/github.com/sentinez/controlplane/apps/analytic/v1/repos/events/):
-`eventsrepo.Events` giữ một `Reader[T]` chỉ đọc (`List`, `Histogram`,
+`analyticrepos.Events` giữ một `Reader[T]` chỉ đọc (`List`, `Histogram`,
 `TopValues`) cho mỗi bảng, dựng từ các repo của collector, kèm `IngressReader`
 (bổ sung `VisitorReader`) và `EgressReader` (bổ sung `LatencyReader`).
 Khi dựng, nó sync bảng và view như collector.
@@ -765,6 +783,38 @@ Khi dựng, nó sync bảng và view như collector.
   người gọi là member: không truyền `resource_ids` thì chỉ trả event của
   chúng, và người gọi không có resource nào nhận kết quả rỗng. Control plane
   `ADMIN` đọc được tất cả.
+
+#### Analytic: chart và dashboard
+
+User tự vẽ chart từ năm bảng event, gom trong dashboard của một resource.
+
+| RPC | REST | Quyền |
+|---|---|---|
+| `ListChartSources` | `GET /analytic/chart/sources` | có token |
+| `QueryChart` | `POST /analytic/chart/query` | resource của caller; bắt buộc `resource_ids`, kể cả `ADMIN` |
+| `GetDashboard`, `ListDashboards` | `GET /analytic/dashboard/{id}`, `GET /analytic/dashboards` | member |
+| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST`, `PUT`, `DELETE /analytic/dashboard` | leader; có audit |
+
+- `ChartQuery` gồm `kind`, `metric`, `field`, `group_by` và `filters`.
+  [chart](../../staging/src/github.com/sentinez/controlplane/pkg/chart/)
+  kiểm nó theo `Catalog` của bảng và dựng series từ các dòng, không có SQL;
+  [chartquery](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/)
+  tính các dòng đó. Nó tra các tên trong `Columns.Fields` (dimension) và `Measures` của
+  `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
+  thêm một số đo, thêm nó vào `Measures` của repo.
+- Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
+  giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
+  một lần ở mỗi phần tử.
+- Đếm theo thời gian, không filter, không nhóm hoặc nhóm theo key của bảng
+  thì đọc view histogram; mọi chart khác quét bảng, hai lần nếu có `group_by`.
+- Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 8 query đồng
+  thời mỗi process. Đo trên laptop, 3 triệu event của một resource trong 30
+  ngày mất 4 đến 5 giây mỗi lần quét.
+- `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi
+  panel được kiểm như một query khi lưu. Phạm vi resource áp lúc chạy query,
+  không nằm trong định nghĩa đã lưu.
+- Middleware `Injection` quét các request này như mọi request khác: filter
+  theo payload tấn công bị từ chối với 403.
 
 #### Pool event
 
@@ -858,7 +908,8 @@ cung cấp gRPC status có định dạng `SZ-<code>: <ERRORS_...>` và các hà
 `StatusXxxF(format, ...)` (`NotFound`, `Unauthorized`, `Forbidden`,
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
 `Unimplemented`). Sentinel `ErrNotFound`, `ErrInvalidData`, `ErrUnimplemented`
-được gateway map sang HTTP. `IsNoRows(err)` nhận diện `pgx.ErrNoRows`.
+được gateway map sang HTTP. `IsNotFound(err)` nhận diện
+`ErrNotFound`.
 
 ## 7.8 Kiểm thử
 

@@ -18,8 +18,8 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -30,31 +30,13 @@ import (
 )
 
 var (
-	_ IAccount = (*Accounts)(nil)
+	_ iamrepos.IAccount = (*Accounts)(nil)
 )
 
-// nolint
-type IAccount interface {
-	Create(ctx context.Context, account *AccountX) (*AccountX, error)
-	Update(ctx context.Context, account *AccountX) error
-	Get(ctx context.Context, id string) (*AccountX, error)
-	Delete(ctx context.Context, id string) error
+func New(ctx context.Context,
+	appConf *settingpb.Config) (iamrepos.IAccount, error) {
 
-	WithTX(tx *postgres.TxSession) IAccount
-
-	// extra methods
-
-	GetByUsernameOrEmail(ctx context.Context, input string) (*AccountX, error)
-	GetByProvider(ctx context.Context, provider iampb.Provider, input string) (*AccountX, error)
-	GetByProviderUserId(ctx context.Context, provider iampb.Provider, providerUserId string) (*AccountX, error)
-	GetByUserId(ctx context.Context, provider iampb.Provider, userId string) (*AccountX, error)
-	DeleteByUserId(ctx context.Context, userId string) error
-	List(ctx context.Context, req *iampb.ListAccountsRequest) (*iampb.ListAccountsResponse, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (IAccount, error) {
-
-	storage, err := postgres.New[AccountX](ctx, appConf,
+	storage, err := postgres.New[iamrepos.AccountX](ctx, appConf,
 		schema.IAMAccounts())
 	if err != nil {
 		return nil, err
@@ -66,7 +48,7 @@ func New(ctx context.Context, appConf *settingpb.Config) (IAccount, error) {
 }
 
 type Accounts struct {
-	storage dbx.Database[AccountX]
+	storage dbx.Database[iamrepos.AccountX]
 }
 
 // nolint:funlen
@@ -91,12 +73,6 @@ func buildListQuery(builder sq.SelectBuilder,
 	}
 
 	return builder
-}
-
-func (acc *Accounts) WithTX(tx *postgres.TxSession) IAccount {
-	return &Accounts{
-		storage: postgres.WithTx(tx, acc.storage),
-	}
 }
 
 // nolint:funlen
@@ -137,14 +113,14 @@ func (acc *Accounts) List(ctx context.Context,
 // provider, so use it for existence checks only; to authenticate, look the
 // account up with GetByProvider.
 func (acc *Accounts) GetByUsernameOrEmail(ctx context.Context,
-	input string) (*AccountX, error) {
+	input string) (*iamrepos.AccountX, error) {
 
 	return acc.getOne(ctx, usernameOrEmail(input))
 }
 
 // GetByProvider implements IAccount.
 func (acc *Accounts) GetByProvider(ctx context.Context,
-	provider iampb.Provider, input string) (*AccountX, error) {
+	provider iampb.Provider, input string) (*iamrepos.AccountX, error) {
 
 	return acc.getOne(ctx, sq.And{
 		sq.Eq{iampb.Account_Provider: provider},
@@ -154,7 +130,8 @@ func (acc *Accounts) GetByProvider(ctx context.Context,
 
 // GetByProviderUserId implements IAccount.
 func (acc *Accounts) GetByProviderUserId(ctx context.Context,
-	provider iampb.Provider, providerUserId string) (*AccountX, error) {
+	provider iampb.Provider,
+	providerUserId string) (*iamrepos.AccountX, error) {
 
 	return acc.getOne(ctx, sq.Eq{
 		iampb.Account_Provider:       provider,
@@ -164,7 +141,7 @@ func (acc *Accounts) GetByProviderUserId(ctx context.Context,
 
 // GetByUserId implements IAccount.
 func (acc *Accounts) GetByUserId(ctx context.Context,
-	provider iampb.Provider, userId string) (*AccountX, error) {
+	provider iampb.Provider, userId string) (*iamrepos.AccountX, error) {
 
 	return acc.getOne(ctx, sq.Eq{
 		iampb.Account_Provider: provider,
@@ -190,34 +167,20 @@ func usernameOrEmail(input string) sq.Or {
 	}
 }
 
-// getOne returns the account matching where, or an empty account and
-// szerror.ErrNotFound if there is none.
+// getOne returns the account matching where, szerror.ErrNotFound if there is
+// none.
 func (acc *Accounts) getOne(ctx context.Context,
-	where sq.Sqlizer) (*AccountX, error) {
+	where sq.Sqlizer) (*iamrepos.AccountX, error) {
 
-	builder := acc.selectQuery(nil).Where(where)
-
-	resp, err := acc.storage.CollectOneRow(ctx, builder, scanOne)
-	if err != nil {
-		if !szerror.IsNoRows(err) {
-			return nil, err
-		}
-
-		return &AccountX{}, szerror.ErrNotFound
-	}
-
-	return resp, nil
+	return acc.storage.CollectOneRow(ctx,
+		acc.selectQuery(nil).Where(where), scanOne)
 }
 
 // Create implements IAccount.
 func (acc *Accounts) Create(ctx context.Context,
-	account *AccountX) (*AccountX, error) {
+	account *iamrepos.AccountX) (*iamrepos.AccountX, error) {
 
 	account.Id = szrand.NewUUID(szprefix.Account)
-
-	if account.GetUsername() == "" {
-		account.Username = account.GetEmail()
-	}
 
 	query := postgres.InsertBuilder(acc.storage, postgres.M{
 		iampb.Account_Id:             account.GetId(),
@@ -244,14 +207,16 @@ func (acc *Accounts) Delete(ctx context.Context, id string) error {
 }
 
 // Get implements IAccount.
-func (acc *Accounts) Get(ctx context.Context, id string) (*AccountX, error) {
+func (acc *Accounts) Get(ctx context.Context,
+	id string) (*iamrepos.AccountX, error) {
 	builder := acc.selectQuery(nil).Where(sq.Eq{iampb.Account_Id: id})
 	return acc.storage.Select(ctx, builder, scanOne)
 }
 
 // Update implements IAccount.
 // nolint:funlen
-func (acc *Accounts) Update(ctx context.Context, account *AccountX) error {
+func (acc *Accounts) Update(ctx context.Context,
+	account *iamrepos.AccountX) error {
 
 	query := postgres.UpdateBuilder(acc.storage, account.GetId())
 
@@ -297,8 +262,8 @@ func (acc *Accounts) selectQuery(page *typepb.Pages) sq.SelectBuilder {
 		iampb.AccountColumns()...)
 }
 
-func scan(rows dbx.Rows) ([]*AccountX, error) {
-	var accounts []*AccountX
+func scan(rows dbx.Rows) ([]*iamrepos.AccountX, error) {
+	var accounts []*iamrepos.AccountX
 	for rows.Next() {
 		account, err := scanOne(rows)
 		if err != nil {
@@ -309,11 +274,11 @@ func scan(rows dbx.Rows) ([]*AccountX, error) {
 	return accounts, rows.Err()
 }
 
-func scanOne(row dbx.Row) (*AccountX, error) {
+func scanOne(row dbx.Row) (*iamrepos.AccountX, error) {
 	account, err := iampb.ScanOneAccount(row)
 	if err != nil {
 		return nil, err
 	}
 
-	return &AccountX{Account: account}, nil
+	return &iamrepos.AccountX{Account: account}, nil
 }

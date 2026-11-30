@@ -12,13 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package eventfilter
+package eventsql
 
 import (
 	"testing"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -34,7 +35,7 @@ var _cols = Columns{
 		TypedColumn("status", dbx.Int4),
 		TypedColumn("rule_ids", dbx.TextArr),
 		TypedColumn("rule_nums", dbx.IntArr),
-		{Name: "action", Expr: "action->>'type'"},
+		Expression("action", dbx.Text, "action->>'type'"),
 	},
 }
 
@@ -45,7 +46,7 @@ var (
 
 var _applyCases = []struct {
 	name     string
-	give     *Filter
+	give     *eventfilter.Filter
 	wantSQL  string
 	wantArgs []any
 }{
@@ -55,7 +56,7 @@ var _applyCases = []struct {
 	},
 	{
 		name: "every field",
-		give: &Filter{
+		give: &eventfilter.Filter{
 			RequestIds:  []string{"req_1"},
 			ResourceIds: []string{"r1", "r2"},
 			From:        _applyFrom,
@@ -70,7 +71,7 @@ var _applyCases = []struct {
 	},
 	{
 		name:    "page without index",
-		give:    &Filter{Page: &typepb.Pages{Size: 10}},
+		give:    &eventfilter.Filter{Page: &typepb.Pages{Size: 10}},
 		wantSQL: "SELECT id FROM t ORDER BY matched_time DESC",
 	},
 }
@@ -78,7 +79,7 @@ var _applyCases = []struct {
 func TestApply(t *testing.T) {
 	for _, tt := range _applyCases {
 		t.Run(tt.name, func(t *testing.T) {
-			b, err := tt.give.Apply(sq.Select("id").From("t"), _cols)
+			b, err := Apply(sq.Select("id").From("t"), tt.give, _cols)
 			require.NoError(t, err)
 
 			gotSQL, gotArgs, err := b.ToSql()
@@ -90,13 +91,13 @@ func TestApply(t *testing.T) {
 }
 
 func TestWhereSkipsOrderAndPage(t *testing.T) {
-	give := &Filter{
+	give := &eventfilter.Filter{
 		ResourceIds: []string{"r1"},
 		From:        time.UnixMilli(1000),
 		Page:        &typepb.Pages{Size: 10, Index: 3},
 	}
 
-	b, err := give.Where(sq.Select("id").From("t"), _cols)
+	b, err := Where(sq.Select("id").From("t"), give, _cols)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := b.ToSql()
@@ -108,14 +109,14 @@ func TestWhereSkipsOrderAndPage(t *testing.T) {
 }
 
 func TestWhereMatches(t *testing.T) {
-	give := &Filter{Matches: []Match{
+	give := &eventfilter.Filter{Matches: []eventfilter.Match{
 		{Field: "status", Value: "429"},
 		{Field: "rule_ids", Value: "941100"},
 		{Field: "rule_nums", Value: "7"},
 		{Field: "action", Value: "8"},
 	}}
 
-	b, err := give.Where(sq.Select("id").From("t"), _cols)
+	b, err := Where(sq.Select("id").From("t"), give, _cols)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := b.ToSql()
@@ -141,7 +142,9 @@ func TestMatchValue(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Match{Field: "c", Value: "12"}.value(tt.give)
+			match := eventfilter.Match{Field: "c", Value: "12"}
+
+			got, err := match.ValueOf(tt.give.Field)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -152,46 +155,46 @@ func TestMatchValue(t *testing.T) {
 func TestWhereRejectsValue(t *testing.T) {
 	tests := []struct {
 		name string
-		give Match
+		give eventfilter.Match
 	}{
-		{"not a number", Match{Field: "status", Value: "abc"}},
-		{"overflow", Match{Field: "status", Value: "99999999999"}},
-		{"array element", Match{Field: "rule_nums", Value: "x"}},
+		{"not a number", eventfilter.Match{Field: "status", Value: "abc"}},
+		{"overflow", eventfilter.Match{Field: "status", Value: "99999999999"}},
+		{"array element", eventfilter.Match{Field: "rule_nums", Value: "x"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			give := &Filter{Matches: []Match{tt.give}}
+			give := &eventfilter.Filter{Matches: []eventfilter.Match{tt.give}}
 
-			_, err := give.Where(sq.Select("id").From("t"), _cols)
+			_, err := Where(sq.Select("id").From("t"), give, _cols)
 
-			assert.ErrorIs(t, err, ErrInvalidValue)
+			assert.ErrorIs(t, err, eventfilter.ErrInvalidValue)
 		})
 	}
 }
 
 func TestCond(t *testing.T) {
 	t.Run("nil", func(t *testing.T) {
-		got, err := (*Filter)(nil).Cond(_cols)
+		got, err := Cond(nil, _cols)
 
 		require.NoError(t, err)
 		assert.Nil(t, got)
 	})
 
 	t.Run("empty", func(t *testing.T) {
-		got, err := (&Filter{}).Cond(_cols)
+		got, err := Cond(&eventfilter.Filter{}, _cols)
 
 		require.NoError(t, err)
 		assert.Nil(t, got)
 	})
 
 	t.Run("conditions", func(t *testing.T) {
-		give := &Filter{
+		give := &eventfilter.Filter{
 			RequestIds: []string{"req_1"},
 			From:       time.UnixMilli(1000),
 		}
 
-		cond, err := give.Cond(_cols)
+		cond, err := Cond(give, _cols)
 		require.NoError(t, err)
 
 		gotSQL, gotArgs, err := cond.ToSql()
@@ -202,25 +205,27 @@ func TestCond(t *testing.T) {
 }
 
 func TestCondInvalid(t *testing.T) {
-	give := &Filter{Matches: []Match{{Field: "status", Value: "x"}}}
+	give := &eventfilter.Filter{Matches: []eventfilter.Match{
+		{Field: "status", Value: "x"}}}
 
-	_, err := give.Cond(_cols)
+	_, err := Cond(give, _cols)
 
-	assert.ErrorIs(t, err, ErrInvalidValue)
+	assert.ErrorIs(t, err, eventfilter.ErrInvalidValue)
 }
 
 func TestWhereRejectsUnknownField(t *testing.T) {
-	give := &Filter{Matches: []Match{{Field: "headers", Value: "x"}}}
+	give := &eventfilter.Filter{Matches: []eventfilter.Match{
+		{Field: "headers", Value: "x"}}}
 
-	_, err := give.Where(sq.Select("id").From("t"), _cols)
+	_, err := Where(sq.Select("id").From("t"), give, _cols)
 
-	assert.ErrorIs(t, err, ErrUnknownField)
+	assert.ErrorIs(t, err, eventfilter.ErrUnknownField)
 }
 
 func TestWhereTenants(t *testing.T) {
-	give := &Filter{TenantIds: []string{"tnt_1", "tnt_2"}}
+	give := &eventfilter.Filter{TenantIds: []string{"tnt_1", "tnt_2"}}
 
-	b, err := give.Where(sq.Select("id").From("t"), _cols)
+	b, err := Where(sq.Select("id").From("t"), give, _cols)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := b.ToSql()
@@ -230,10 +235,10 @@ func TestWhereTenants(t *testing.T) {
 }
 
 func TestWhereTenantsWithoutColumn(t *testing.T) {
-	give := &Filter{TenantIds: []string{"tnt_1"}}
+	give := &eventfilter.Filter{TenantIds: []string{"tnt_1"}}
 	cols := _cols
 	cols.TenantId = ""
 
-	_, err := give.Where(sq.Select("id").From("t"), cols)
-	require.ErrorIs(t, err, ErrUnknownField)
+	_, err := Where(sq.Select("id").From("t"), give, cols)
+	require.ErrorIs(t, err, eventfilter.ErrUnknownField)
 }

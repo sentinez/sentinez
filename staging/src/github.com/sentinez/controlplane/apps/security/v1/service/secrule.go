@@ -17,9 +17,7 @@ package securitysvc
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secratelimit"
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
-	"github.com/sentinez/controlplane/apps/security/v1/repos/secruleset"
+	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/szrule"
@@ -28,7 +26,6 @@ import (
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -37,9 +34,9 @@ var _ securitypb.SecurityServiceServer = (*SecurityService)(nil)
 // New creates a new SecurityService.
 func New(
 	config *settingpb.Config,
-	secRuleRepo secrule.ISecRule,
-	secRateLimitRepo secratelimit.ISecRateLimit,
-	secRulesetRepo secruleset.ISecRuleset,
+	secRuleRepo securityrepos.ISecRule,
+	secRateLimitRepo securityrepos.ISecRateLimit,
+	secRulesetRepo securityrepos.ISecRuleset,
 	az *authz.Authorizer,
 ) *SecurityService {
 	return &SecurityService{
@@ -54,56 +51,10 @@ func New(
 // SecurityService handles security operations.
 type SecurityService struct {
 	config           *settingpb.Config
-	secRuleRepo      secrule.ISecRule
-	secRateLimitRepo secratelimit.ISecRateLimit
-	secRulesetRepo   secruleset.ISecRuleset
+	secRuleRepo      securityrepos.ISecRule
+	secRateLimitRepo securityrepos.ISecRateLimit
+	secRulesetRepo   securityrepos.ISecRuleset
 	authz            *authz.Authorizer
-}
-
-// newOwner checks the caller may write the resource of owner and returns
-// the owner with the tenant of that resource: the tenant of the request is
-// not trusted.
-func (srv *SecurityService) newOwner(ctx context.Context,
-	owner *typepb.Owner) (*typepb.Owner, error) {
-
-	resource, err := srv.authz.
-		RequireResource(ctx, owner.GetResourceId(), authz.Write)
-	if err != nil {
-		return nil, err
-	}
-
-	return &typepb.Owner{
-		ResourceId: resource.GetId(),
-		TenantId:   resource.GetTenantId(),
-	}, nil
-}
-
-// ownedRow is a rule that belongs to a resource.
-type ownedRow interface {
-	GetOwner() *typepb.Owner
-}
-
-// owned reads the row id with get, NotFound if there is none, and checks
-// the caller has at least role least in the tenant of its resource.
-func owned[M ownedRow](ctx context.Context, srv *SecurityService,
-	get func(context.Context, string) (M, error), what, id string,
-	least typepb.Role) (M, error) {
-
-	var none M
-
-	row, err := get(ctx, id)
-	if szerror.IsNoRows(err) {
-		return none, szerror.StatusNotFoundF("%s not found: id=%s", what, id)
-	}
-	if err != nil {
-		return none, err
-	}
-
-	if err = srv.authz.RequireOwner(ctx, row.GetOwner(), least); err != nil {
-		return none, err
-	}
-
-	return row, nil
 }
 
 // mapSecRule converts a DB SecRule into an API SecRule response.
@@ -136,7 +87,8 @@ func (srv *SecurityService) CreateSecRule(ctx context.Context,
 		return nil, err
 	}
 
-	owner, err := srv.newOwner(ctx, req.GetSecrule().GetOwner())
+	owner, err := srv.authz.NewOwner(ctx,
+		req.GetSecrule().GetOwner().GetResourceId())
 	if err != nil {
 		return nil, err
 	}
@@ -154,8 +106,8 @@ func (srv *SecurityService) CreateSecRule(ctx context.Context,
 func (srv *SecurityService) GetSecRule(ctx context.Context,
 	req *securitypb.GetSecRuleRequest,
 ) (*securitypb.GetSecRuleResponse, error) {
-	dbRB, err := owned(ctx, srv, srv.secRuleRepo.Get, "sec rule",
-		req.GetId(), authz.Read)
+	dbRB, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
+		"sec rule", req.GetId(), authz.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -180,8 +132,8 @@ func (srv *SecurityService) UpdateSecRule(ctx context.Context,
 		return nil, szerror.StatusInvalidArgumentF("secrule is required")
 	}
 
-	dbRB, err := owned(ctx, srv, srv.secRuleRepo.Get, "sec rule",
-		req.GetId(), authz.Write)
+	dbRB, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
+		"sec rule", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}
@@ -210,8 +162,8 @@ func (srv *SecurityService) UpdateSecRule(ctx context.Context,
 func (srv *SecurityService) DeleteSecRule(ctx context.Context,
 	req *securitypb.DeleteSecRuleRequest,
 ) (*securitypb.DeleteSecRuleResponse, error) {
-	_, err := owned(ctx, srv, srv.secRuleRepo.Get, "sec rule",
-		req.GetId(), authz.Write)
+	_, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
+		"sec rule", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}

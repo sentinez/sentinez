@@ -18,15 +18,13 @@ import (
 	"context"
 	"testing"
 
-	"github.com/pashagolub/pgxmock/v2"
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountmock "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
-	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users"
 	usersmock "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	"github.com/stretchr/testify/assert"
@@ -66,7 +64,6 @@ func tenantMembers(t *testing.T) *membermock.MockIMember {
 	}
 
 	repo := membermock.NewMockIMember(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo).Maybe()
 	repo.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, req *tenantpb.ListMemberRequest,
 		) (*tenantpb.ListMemberResponse, error) {
@@ -88,7 +85,7 @@ func tenantMembers(t *testing.T) *membermock.MockIMember {
 }
 
 // serviceOf is a service of the tenants of tenantMembers.
-func serviceOf(t *testing.T, users usersrepo.IUser, accounts accrepos.IAccount,
+func serviceOf(t *testing.T, users iamrepos.IUser, accounts iamrepos.IAccount,
 ) *IAMService {
 	t.Helper()
 
@@ -252,27 +249,59 @@ func TestDeleteUserWithoutId(t *testing.T) {
 }
 
 func TestDeleteUserLeavesItsTenants(t *testing.T) {
-	conn, err := pgxmock.NewConn()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close(t.Context()) })
-	conn.ExpectBegin()
-	conn.ExpectCommit()
-	tx, err := conn.Begin(t.Context())
-	require.NoError(t, err)
-
+	tx := &dbxtest.Recorder{}
+	inTx := mock.MatchedBy(dbxtest.InTx)
 	members := tenantMembers(t)
-	members.EXPECT().Delete(mock.Anything, "mem_2").Return(nil).Once()
+	members.EXPECT().Delete(inTx, "mem_2").Return(nil).Once()
 	accounts := accountmock.NewMockIAccount(t)
-	accounts.EXPECT().WithTX(mock.Anything).Return(accounts)
-	accounts.EXPECT().DeleteByUserId(mock.Anything, _coMember).Return(nil)
+	accounts.EXPECT().DeleteByUserId(inTx, _coMember).Return(nil)
 	users := usersmock.NewMockIUser(t)
-	users.EXPECT().WithTX(mock.Anything).Return(users)
-	users.EXPECT().Delete(mock.Anything, _coMember).Return(nil)
-	svc := New(nil, postgres.NewTXMock(tx), nil, users, accounts, members,
+	users.EXPECT().Delete(inTx, _coMember).Return(nil)
+	svc := New(nil, tx, nil, users, accounts, members,
 		authz.New(members, nil))
 
-	_, err = svc.DeleteUser(adminCtx(t),
+	_, err := svc.DeleteUser(adminCtx(t),
 		&iampb.DeleteUserRequest{Id: _coMember})
 
 	require.NoError(t, err)
+	assert.Equal(t, 1, tx.Committed)
+}
+
+// the username is the email of an account created without one, and both
+// rows are written in one transaction.
+func TestCreateUserAccountUsername(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want string
+	}{
+		{"given", "me", "me"},
+		{"the email", "", "me@example.com"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tx := &dbxtest.Recorder{}
+			inTx := mock.MatchedBy(dbxtest.InTx)
+			users := usersmock.NewMockIUser(t)
+			users.EXPECT().Create(inTx, mock.Anything).
+				Return(&iampb.User{Id: _me}, nil)
+			accounts := accountmock.NewMockIAccount(t)
+			accounts.EXPECT().Create(inTx, mock.Anything).RunAndReturn(
+				func(_ context.Context,
+					acc *iamrepos.AccountX) (*iamrepos.AccountX, error) {
+					return acc, nil
+				})
+			svc := New(nil, tx, nil, users, accounts, nil, nil)
+
+			got, err := svc.createUserAccount(t.Context(), &iampb.User{},
+				&iamrepos.AccountX{Account: &iampb.Account{
+					Username: tt.give, Email: "me@example.com"}})
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.GetUsername())
+			assert.Equal(t, _me, got.GetUserId())
+			assert.Equal(t, 1, tx.Committed)
+		})
+	}
 }

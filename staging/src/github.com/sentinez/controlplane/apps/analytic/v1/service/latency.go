@@ -18,20 +18,20 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
-	"github.com/sentinez/controlplane/pkg/schema"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/retention"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// _latencyRange the range of a latency without from: the day before its
-// end.
-const _latencyRange = 24 * time.Hour
+// _keptRange the range of a latency or a chart without from: the day before
+// its end.
+const _keptRange = 24 * time.Hour
 
 // GetEgressLatency implements pb.AnalyticServiceServer.
 func (srv *AnalyticService) GetEgressLatency(ctx context.Context,
 	req *pb.GetEgressLatencyRequest) (*pb.GetEgressLatencyResponse, error) {
-	filter, err := latencyFilter(req.GetSelection(), time.Now())
+	filter, err := keptFilter(req.GetSelection(), time.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -44,17 +44,17 @@ func (srv *AnalyticService) GetEgressLatency(ctx context.Context,
 	return latencyResponse(filter, rows), nil
 }
 
-// latencyFilter the requests sel selects at now: up to to, else now, from
-// from, else _latencyRange before; from or to older than the events are
+// keptFilter the events sel selects at now: up to to, else now, from
+// from, else _keptRange before; from or to older than the events are
 // kept is an invalid argument.
-func latencyFilter(sel *pb.EventSelection,
+func keptFilter(sel eventfilter.Selection,
 	now time.Time) (*eventfilter.Filter, error) {
-	filter, err := rangedFilter(sel, now, _latencyRange)
+	filter, err := rangedFilter(sel, now, _keptRange)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := keptSince(now, schema.EventRetention,
+	if err := keptSince(now, retention.Events,
 		filter.From, filter.To); err != nil {
 		return nil, err
 	}

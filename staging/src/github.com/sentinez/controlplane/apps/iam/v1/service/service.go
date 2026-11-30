@@ -18,22 +18,20 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
-	"errors"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
-	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users"
-	memberrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/members"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/sztoken"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
@@ -46,11 +44,11 @@ import (
 var _ iampb.IdentityAccessManagementServiceServer = (*IAMService)(nil)
 
 func New(config *settingpb.Config,
-	tx *postgres.Tx,
+	tx dbx.Transactor,
 	store passkey.Store,
-	users usersrepo.IUser,
-	account accrepos.IAccount,
-	members memberrepo.IMember,
+	users iamrepos.IUser,
+	account iamrepos.IAccount,
+	members tenantrepos.IMember,
 	az *authz.Authorizer,
 ) *IAMService {
 
@@ -71,10 +69,10 @@ func New(config *settingpb.Config,
 
 type IAMService struct {
 	config   *settingpb.Config
-	tx       *postgres.Tx
-	users    usersrepo.IUser
-	accounts accrepos.IAccount
-	members  memberrepo.IMember
+	tx       dbx.Transactor
+	users    iamrepos.IUser
+	accounts iamrepos.IAccount
+	members  tenantrepos.IMember
 	authz    *authz.Authorizer
 	limits   *signInLimits
 	store    passkey.Store
@@ -178,13 +176,13 @@ func (srv *IAMService) usernameMustFree(
 // usernameOrEmail, or nil if there is none. Any other lookup failure is
 // returned as an error.
 func (srv *IAMService) findAccount(ctx context.Context,
-	usernameOrEmail string) (*accrepos.AccountX, error) {
+	usernameOrEmail string) (*iamrepos.AccountX, error) {
 	return found(srv.accounts.GetByUsernameOrEmail(ctx, usernameOrEmail))
 }
 
 // findLocalAccount is findAccount limited to the local provider.
 func (srv *IAMService) findLocalAccount(ctx context.Context,
-	usernameOrEmail string) (*accrepos.AccountX, error) {
+	usernameOrEmail string) (*iamrepos.AccountX, error) {
 	return found(srv.accounts.GetByProvider(
 		ctx, iampb.Provider_PROVIDER_LOCAL, usernameOrEmail))
 }
@@ -197,7 +195,7 @@ func (srv *IAMService) findUser(
 
 // found turns szerror.ErrNotFound into a nil result.
 func found[T any](v *T, err error) (*T, error) {
-	if errors.Is(err, szerror.ErrNotFound) {
+	if szerror.IsNotFound(err) {
 		return nil, nil
 	}
 
@@ -231,7 +229,7 @@ func (srv *IAMService) CreateAccount(ctx context.Context,
 	acc, err := srv.createUserAccount(ctx, &iampb.User{
 		FullName: request.GetFullName(),
 		Email:    request.GetEmail(),
-	}, &accrepos.AccountX{Account: &iampb.Account{
+	}, &iamrepos.AccountX{Account: &iampb.Account{
 		Email:        request.GetEmail(),
 		Username:     request.GetUsername(),
 		PasswordHash: pw,
@@ -260,31 +258,37 @@ func (srv *IAMService) emailMustFree(ctx context.Context, email string) error {
 
 // createUserAccount creates user and its first account in one transaction.
 func (srv *IAMService) createUserAccount(ctx context.Context,
-	user *iampb.User, acc *accrepos.AccountX) (*accrepos.AccountX, error) {
-	txss, err := srv.tx.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-
+	user *iampb.User, acc *iamrepos.AccountX) (*iamrepos.AccountX, error) {
 	user.ControlPlane = typepb.ControlPlane_CONTROL_PLANE_PORTAL
-	user, err = srv.users.WithTX(txss).Create(ctx, user)
+
+	var created *iamrepos.AccountX
+
+	err := srv.tx.Do(ctx, func(ctx context.Context) error {
+		owner, err := srv.users.Create(ctx, user)
+		if err != nil {
+			return err
+		}
+
+		acc.UserId = owner.GetId()
+		created, err = srv.createAccount(ctx, acc)
+
+		return err
+	})
 	if err != nil {
-		_ = txss.Rollback(ctx)
 		return nil, err
 	}
 
-	acc.UserId = user.GetId()
-	acc, err = srv.accounts.WithTX(txss).Create(ctx, acc)
-	if err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, err
+	return created, nil
+}
+
+// createAccount creates acc; its username is its email when unset.
+func (srv *IAMService) createAccount(ctx context.Context,
+	acc *iamrepos.AccountX) (*iamrepos.AccountX, error) {
+	if acc.GetUsername() == "" {
+		acc.Username = acc.GetEmail()
 	}
 
-	if err = txss.Commit(ctx); err != nil {
-		return nil, err
-	}
-
-	return acc, nil
+	return srv.accounts.Create(ctx, acc)
 }
 
 // newAccessToken issues a token for user on the user's own control plane.
@@ -423,30 +427,10 @@ func (srv *IAMService) DeleteUser(ctx context.Context,
 		return nil, szerror.StatusInvalidArgumentF("id is required")
 	}
 
-	txss, err := srv.tx.Begin(ctx)
+	err := srv.tx.Do(ctx, func(ctx context.Context) error {
+		return srv.deleteUser(ctx, request.GetId())
+	})
 	if err != nil {
-		return nil, err
-	}
-
-	// a user who is gone is no member of a tenant any more
-	if err = srv.deleteMemberships(ctx, txss, request.GetId()); err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, err
-	}
-
-	// accounts go with the user, or they keep its email taken
-	err = srv.accounts.WithTX(txss).DeleteByUserId(ctx, request.GetId())
-	if err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, err
-	}
-
-	if err = srv.users.WithTX(txss).Delete(ctx, request.GetId()); err != nil {
-		_ = txss.Rollback(ctx)
-		return nil, err
-	}
-
-	if err = txss.Commit(ctx); err != nil {
 		return nil, err
 	}
 
@@ -486,20 +470,33 @@ func (srv *IAMService) UpdateUser(ctx context.Context,
 	return &iampb.UpdateUserResponse{User: user}, nil
 }
 
+// deleteUser deletes the user and what it owns.
+func (srv *IAMService) deleteUser(ctx context.Context, userId string) error {
+	// a user who is gone is no member of a tenant any more
+	if err := srv.deleteMemberships(ctx, userId); err != nil {
+		return err
+	}
+
+	// accounts go with the user, or they keep its email taken
+	if err := srv.accounts.DeleteByUserId(ctx, userId); err != nil {
+		return err
+	}
+
+	return srv.users.Delete(ctx, userId)
+}
+
 // deleteMemberships removes the user from every tenant.
 func (srv *IAMService) deleteMemberships(ctx context.Context,
-	txss *postgres.TxSession, userId string) error {
+	userId string) error {
 
-	members := srv.members.WithTX(txss)
-
-	resp, err := members.List(ctx,
+	resp, err := srv.members.List(ctx,
 		&tenantpb.ListMemberRequest{UserId: userId})
 	if err != nil {
 		return err
 	}
 
 	for _, member := range resp.GetMembers() {
-		if err = members.Delete(ctx, member.GetId()); err != nil {
+		if err = srv.members.Delete(ctx, member.GetId()); err != nil {
 			return err
 		}
 	}

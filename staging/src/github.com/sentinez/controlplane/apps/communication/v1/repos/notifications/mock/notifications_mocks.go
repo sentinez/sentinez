@@ -7,9 +7,7 @@ package notificationrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/communication/v1/repos/notifications"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -363,59 +361,6 @@ func (_c *MockINotification_Update_Call) Return(err error) *MockINotification_Up
 }
 
 func (_c *MockINotification_Update_Call) RunAndReturn(run func(ctx context.Context, notification *communicationpb.Notification) error) *MockINotification_Update_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// WithTX provides a mock function for the type MockINotification
-func (_mock *MockINotification) WithTX(tx *postgres.TxSession) notificationrepo.INotification {
-	ret := _mock.Called(tx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for WithTX")
-	}
-
-	var r0 notificationrepo.INotification
-	if returnFunc, ok := ret.Get(0).(func(*postgres.TxSession) notificationrepo.INotification); ok {
-		r0 = returnFunc(tx)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(notificationrepo.INotification)
-		}
-	}
-	return r0
-}
-
-// MockINotification_WithTX_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithTX'
-type MockINotification_WithTX_Call struct {
-	*mock.Call
-}
-
-// WithTX is a helper method to define mock.On call
-//   - tx *postgres.TxSession
-func (_e *MockINotification_Expecter) WithTX(tx any) *MockINotification_WithTX_Call {
-	return &MockINotification_WithTX_Call{Call: _e.mock.On("WithTX", tx)}
-}
-
-func (_c *MockINotification_WithTX_Call) Run(run func(tx *postgres.TxSession)) *MockINotification_WithTX_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *postgres.TxSession
-		if args[0] != nil {
-			arg0 = args[0].(*postgres.TxSession)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockINotification_WithTX_Call) Return(iNotification notificationrepo.INotification) *MockINotification_WithTX_Call {
-	_c.Call.Return(iNotification)
-	return _c
-}
-
-func (_c *MockINotification_WithTX_Call) RunAndReturn(run func(tx *postgres.TxSession) notificationrepo.INotification) *MockINotification_WithTX_Call {
 	_c.Call.Return(run)
 	return _c
 }

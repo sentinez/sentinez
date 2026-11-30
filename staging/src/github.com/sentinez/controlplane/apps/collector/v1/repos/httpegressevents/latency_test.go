@@ -20,7 +20,8 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,7 +32,8 @@ func TestLatencyQuery(t *testing.T) {
 		From:        time.UnixMilli(1000),
 		Matches:     []eventfilter.Match{{Field: "status", Value: "502"}},
 	}
-	b, err := filter.Where(sq.Select().From("t"), _spec.Columns)
+	b, err := eventsql.Where(sq.Select().From("t"), filter,
+		_spec.Columns)
 	require.NoError(t, err)
 
 	sql, args, err := latencyQuery(b).ToSql()

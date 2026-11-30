@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	sq "github.com/Masterminds/squirrel"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -30,25 +31,13 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-var _ ITenant = (*Tenants)(nil)
+var _ tenantrepos.ITenant = (*Tenants)(nil)
 
 // _likeEscaper escapes the wildcards of a LIKE pattern.
 var _likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// nolint
-type ITenant interface {
-	Create(ctx context.Context, tenant *tenantpb.Tenant) (*tenantpb.Tenant, error)
-	Upsert(ctx context.Context, tenant *tenantpb.Tenant) error
-	Update(ctx context.Context, tenant *tenantpb.Tenant, paths []string) error
-	Get(ctx context.Context, id string) (*tenantpb.Tenant, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ITenant
-
-	List(ctx context.Context, req *tenantpb.ListTenantRequest) (*tenantpb.ListTenantResponse, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (ITenant, error) {
+func New(ctx context.Context,
+	appConf *settingpb.Config) (tenantrepos.ITenant, error) {
 	storage, err := postgres.New[tenantpb.Tenant](ctx, appConf,
 		schema.Tenants())
 	if err != nil {
@@ -62,12 +51,6 @@ func New(ctx context.Context, appConf *settingpb.Config) (ITenant, error) {
 
 type Tenants struct {
 	storage dbx.Database[tenantpb.Tenant]
-}
-
-func (t *Tenants) WithTX(tx *postgres.TxSession) ITenant {
-	return &Tenants{
-		storage: postgres.WithTx(tx, t.storage),
-	}
 }
 
 // List implements ITenant.

@@ -5,6 +5,7 @@ import {
   Shield,
   ShieldCheck,
   Activity,
+  ChartColumn,
   ShieldAlert,
   SquareActivity,
   Users,
@@ -169,6 +170,11 @@ export const dashboard: {
       icon: Activity,
       isActive: false,
       items: [
+        {
+          titleKey: 'dashboards',
+          url: '/d/console/analytic/dashboards',
+          icon: ChartColumn,
+        },
         {
           titleKey: 'logs',
           url: '/d/console/analytic/logs',

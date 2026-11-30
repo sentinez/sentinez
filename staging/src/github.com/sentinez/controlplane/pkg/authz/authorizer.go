@@ -194,7 +194,7 @@ func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
 
 	auditowner.Set(ctx, "", resourceId)
 	resource, err := a.resources.Get(ctx, resourceId)
-	if szerror.IsNoRows(err) {
+	if szerror.IsNotFound(err) {
 		return nil, notFoundResource(resourceId)
 	}
 	if err != nil {

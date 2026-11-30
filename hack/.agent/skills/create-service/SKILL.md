@@ -19,9 +19,9 @@ The service should be placed in an appropriate package under `github.com/sentine
 Use standard imports, especially:
 - Protobuf generated code from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` (aliased as `<domain>pb`)
 - Configuration types from `github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1` (aliased as `settingpb`)
-- Repository interfaces from `github.com/sentinez/controlplane/<domain>/v1/repos/<model>`
+- Repository interfaces from `github.com/sentinez/controlplane/apps/<domain>/v1/repos` (aliased as `<domain>repos`), never the packages below it: a service imports no database implementation (`dbx/postgres`, ...), only the helpers of `dbx`; `internal/arch` fails otherwise
 - Standard error handling from `github.com/sentinez/pkg/szerror`
-- Postgres transaction support from `github.com/sentinez/pkg/szstorage/dbx/postgres`
+- Transactions from `github.com/sentinez/pkg/szstorage/dbx` (`dbx.Transactor`)
 - Logging from `github.com/sentinez/pkg/szlog`
 
 ## 2. Interface Implementation Assertion
@@ -41,18 +41,18 @@ var _ <domain>pb.<Domain>ServiceServer = (*<Domain>Service)(nil)
 
 ## 3. Define the Struct and Constructor
 
-The struct implements the interface and holds dependencies like `config`, `postgres.Tx` (if transactional operations are needed), and repository interfaces.
+The struct implements the interface and holds dependencies like `config`, `dbx.Transactor` (if transactional operations are needed), and repository interfaces.
 
 ```go
 type <Domain>Service struct {
 	config  *settingpb.Config
-	tx      *postgres.Tx
+	tx      dbx.Transactor
 	<model> <domain>repos.I<Model>
 	// Other dependencies...
 }
 
 func New(config *settingpb.Config,
-	tx *postgres.Tx,
+	tx dbx.Transactor,
 	<model> <domain>repos.I<Model>,
 ) *<Domain>Service {
 
@@ -89,11 +89,10 @@ func (srv *<Domain>Service) Get<Model>(ctx context.Context,
 	
 	model, err := srv.<model>.Get(ctx, req.GetId())
 	if err != nil {
-		if szerror.IsNoRows(err) {
-			return nil, err
+		if szerror.IsNotFound(err) {
+			return nil, szerror.StatusNotFoundF("<Model> not found: id=%s", req.GetId())
 		}
-		// Custom not found error if necessary
-		return nil, szerror.StatusNotFoundF("<Model> not found: id=%s", req.GetId())
+		return nil, err
 	}
 
 	return &<domain>pb.Get<Model>Response{<Model>: model}, nil
@@ -101,33 +100,31 @@ func (srv *<Domain>Service) Get<Model>(ctx context.Context,
 ```
 
 ### Transaction Support
-If multiple repository writes need to be atomic, use the provided `tx` to begin and manage transactions.
+If multiple repository writes need to be atomic, group them with `tx.Do`: the calls given the context of its function join the transaction, committed when the function returns nil, else rolled back. Pass that `ctx`, not the outer one.
 
 ```go
 func (srv *<Domain>Service) Create<Model>(ctx context.Context, 
 	req *<domain>pb.Create<Model>Request) (*<domain>pb.Create<Model>Response, error) {
 	
-	txss, err := srv.tx.Begin(ctx)
-	if err != nil {
-		return nil, szerror.StatusInternalErrorF("failed to begin tx: %v", err)
-	}
-	// Explicit commit/rollback based on success/failure is handled
+	var model *<domain>pb.<Model>
 
-	// Call repositories bound with tx
-	model, err := srv.<model>.WithTX(txss).Create(ctx, req.Get<Model>())
+	err := srv.tx.Do(ctx, func(ctx context.Context) error {
+		var err error
+		model, err = srv.<model>.Create(ctx, req.Get<Model>())
+
+		return err
+	})
 	if err != nil {
-		_ = txss.Rollback(ctx)
 		return nil, err
 	}
-	
-	_ = txss.Commit(ctx)
+
 	return &<domain>pb.Create<Model>Response{Id: model.Id}, nil
 }
 ```
 
 ## 5. Testing Pattern
 
-Create a `service_test.go` file in the same package to contain unit tests using `testify` and mocked repositories/database connections.
+Create a `service_test.go` file in the same package to contain unit tests using `testify` and mocked repositories; `mock.MatchedBy(dbxtest.InTx)` matches the context of a write that must join the transaction.
 
 ```go
 package <domain>svc
@@ -136,7 +133,7 @@ import (
 	"context"
 	"testing"
 	
-	"github.com/pashagolub/pgxmock/v2"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	// Mock repo imports...
@@ -150,16 +147,11 @@ func Test<MethodName>(t *testing.T) {
 	mock<Model>Repo.On("Get", mock.Anything, "test-id").
 		Return(&<domain>pb.<Model>{Id: "test-id"}, nil)
 
-	// 2. Setup DB Mock
-	pgxMock, err := pgxmock.NewConn()
-	assert.NoError(t, err)
-	defer pgxMock.Close(context.Background())
-
-	tx, _ := pgxMock.Begin(ctx)
-	txss := postgres.NewTXMock(tx)
+	// 2. Setup the transactor, which counts how the transactions end
+	tx := &dbxtest.Recorder{}
 
 	// 3. Init Service
-	svc := New(nil, txss, mock<Model>Repo)
+	svc := New(nil, tx, mock<Model>Repo)
 
 	// 4. Assert method
 	req := &<domain>pb.<MethodName>Request{Id: "test-id"}
@@ -174,5 +166,5 @@ func Test<MethodName>(t *testing.T) {
 ## Rules to Remember:
 1. **Follow Go Style Guide:** Always apply the coding conventions from the `go-style-guide` skill.
 2. Ensure you initialize models/responses safely to avoid `nil` pointer panics.
-3. Handle transactions manually by checking for errors, rolling back on failure, and committing on success.
+3. Group atomic writes with `dbx.Transactor.Do`.
 4. Pass the appropriate request fields through to underlying repos as defined.

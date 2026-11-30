@@ -18,8 +18,8 @@ import (
 	"context"
 	"time"
 
-	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/retention"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -64,7 +64,7 @@ func (srv *AnalyticService) GetAuditLogHistogram(ctx context.Context,
 	}
 
 	filter, window, err := keptHistogramFilter(req, time.Now(),
-		auditlogsrepo.Retention)
+		retention.AuditLogs)
 	if err != nil {
 		return nil, err
 	}

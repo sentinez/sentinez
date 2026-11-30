@@ -22,12 +22,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
+	"strconv"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -35,10 +35,6 @@ import (
 )
 
 const _totalColumn = "total"
-
-// MaxBuckets the most buckets a query returns: a longer range is cut to
-// its latest buckets (Window.Truncated).
-const MaxBuckets = 1000
 
 // errTimeColumn the time column of the source of a Histogram, counted by
 // PointsWhere, does not hold unix milliseconds.
@@ -48,40 +44,9 @@ var errTimeColumn = errors.New(
 // _sumTotal the events of the rows of a group of a view.
 const _sumTotal = "sum(" + _totalColumn + ")::BIGINT"
 
-// _secondRetention how long the buckets of seconds are kept: they are
-// many, and only the latest ones are charted.
-const _secondRetention = 7 * 24 * time.Hour
-
 // _lateEvents how late the events of Kafka are still counted by the views
 // of seconds and minutes, e.g. the backlog of a collector restart.
 const _lateEvents = 2 * time.Hour
-
-// The Resolutions and intervals, named by their span: _res<span> and
-// _int<span>, s m h d the unit.
-const (
-	_res5m  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_5_MINUTES
-	_res15m = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_15_MINUTES
-	_res30m = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_30_MINUTES
-	_res1h  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_1_HOUR
-	_res3h  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_3_HOURS
-	_res6h  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_6_HOURS
-	_res12h = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_12_HOURS
-	_res24h = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_24_HOURS
-	_res2d  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_2_DAYS
-	_res7d  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_7_DAYS
-	_res30d = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_30_DAYS
-
-	_int10s = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_SECONDS
-	_int30s = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_SECONDS
-	_int1m  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_MINUTE
-	_int5m  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_5_MINUTES
-	_int10m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_MINUTES
-	_int15m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_15_MINUTES
-	_int30m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_MINUTES
-	_int1h  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_HOUR
-	_int3h  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_3_HOURS
-	_int12h = typepb.HistogramInterval_HISTOGRAM_INTERVAL_12_HOURS
-)
 
 // viewSpec the continuous aggregate of the buckets of a HistogramInterval:
 // its name suffix, bucket, how late its events are still counted and how
@@ -94,32 +59,23 @@ type viewSpec struct {
 	retention time.Duration
 }
 
-// resolutionSpec the range a Resolution charts and the interval of its
-// buckets: as many of them as fill it.
-type resolutionSpec struct {
-	span     time.Duration
-	interval typepb.HistogramInterval
-}
-
-// newViewSpec the view of buckets of bucket, refreshed as often as they
-// fill, 10 seconds to 30 minutes; the latest ones, not materialized yet,
+// newViewSpec the view of the buckets of interval, refreshed as often as
+// they fill, 10 seconds to 30 minutes; the latest ones, not materialized yet,
 // are aggregated on query (RealTime). The events of a Kafka backlog are
 // counted up to _lateEvents late, 3 days for the buckets of hours; not
 // more: TimescaleDB invalidates the whole time range of a transaction, so
 // a batch holding one old event would make every refresh recompute it all.
-// Only the seconds are kept shorter, they are many.
-func newViewSpec(suffix string, bucket time.Duration) viewSpec {
+func newViewSpec(interval histogram.Interval) viewSpec {
+	bucket := interval.Bucket
 	spec := viewSpec{
-		suffix:   suffix,
-		bucket:   bucket,
-		late:     _lateEvents,
-		schedule: min(max(bucket, 10*time.Second), 30*time.Minute),
+		suffix:    suffixOf(bucket),
+		bucket:    bucket,
+		late:      _lateEvents,
+		schedule:  min(max(bucket, 10*time.Second), 30*time.Minute),
+		retention: interval.Retention,
 	}
 
-	switch {
-	case bucket < time.Minute:
-		spec.retention = _secondRetention
-	case bucket >= time.Hour:
+	if bucket >= time.Hour {
 		spec.late = 3 * 24 * time.Hour
 	}
 
@@ -139,42 +95,29 @@ func (s viewSpec) refresh() timescale.RefreshPolicy {
 
 // _views the view of each HistogramInterval, named by its bucket: the
 // Resolutions of one interval share it.
-var _views = map[typepb.HistogramInterval]viewSpec{
-	_int10s: newViewSpec("10s", 10*time.Second),
-	_int30s: newViewSpec("30s", 30*time.Second),
-	_int1m:  newViewSpec("1m", time.Minute),
-	_int5m:  newViewSpec("5m", 5*time.Minute),
-	_int10m: newViewSpec("10m", 10*time.Minute),
-	_int15m: newViewSpec("15m", 15*time.Minute),
-	_int30m: newViewSpec("30m", 30*time.Minute),
-	_int1h:  newViewSpec("1h", time.Hour),
-	_int3h:  newViewSpec("3h", 3*time.Hour),
-	_int12h: newViewSpec("12h", 12*time.Hour),
+var _views = newViewSpecs()
+
+func newViewSpecs() map[typepb.HistogramInterval]viewSpec {
+	specs := map[typepb.HistogramInterval]viewSpec{}
+	for _, interval := range histogram.Intervals() {
+		specs[interval.Interval] = newViewSpec(interval)
+	}
+
+	return specs
 }
 
-// _resolutions the range and default interval of each Resolution.
-var _resolutions = map[typepb.HistogramResolution]resolutionSpec{
-	_res5m:  {span: 5 * time.Minute, interval: _int10s},
-	_res15m: {span: 15 * time.Minute, interval: _int30s},
-	_res30m: {span: 30 * time.Minute, interval: _int1m},
-	_res1h:  {span: time.Hour, interval: _int1m},
-	_res3h:  {span: 3 * time.Hour, interval: _int5m},
-	_res6h:  {span: 6 * time.Hour, interval: _int10m},
-	_res12h: {span: 12 * time.Hour, interval: _int15m},
-	_res24h: {span: 24 * time.Hour, interval: _int30m},
-	_res2d:  {span: 2 * 24 * time.Hour, interval: _int1h},
-	_res7d:  {span: 7 * 24 * time.Hour, interval: _int3h},
-	_res30d: {span: 30 * 24 * time.Hour, interval: _int12h},
+// suffixOf names the view of buckets of bucket: 10s, 1m, 3h. The views
+// are created under it: a name must not change.
+func suffixOf(bucket time.Duration) string {
+	switch {
+	case bucket < time.Minute:
+		return strconv.Itoa(int(bucket.Seconds())) + "s"
+	case bucket < time.Hour:
+		return strconv.Itoa(int(bucket.Minutes())) + "m"
+	default:
+		return strconv.Itoa(int(bucket.Hours())) + "h"
+	}
 }
-
-// _defaultResolution the Resolution of a filter without range.
-const _defaultResolution = _res1h
-
-// _ascending the Resolutions, the shortest span first.
-var _ascending = slices.SortedFunc(maps.Keys(_resolutions),
-	func(a, b typepb.HistogramResolution) int {
-		return cmp.Compare(_resolutions[a].span, _resolutions[b].span)
-	})
 
 // Spec describes the histograms of an event hypertable.
 type Spec struct {
@@ -184,46 +127,6 @@ type Spec struct {
 	Key string
 }
 
-// Point the number of events of a resource and key, or value, in the
-// bucket starting at Time.
-type Point struct {
-	Time       time.Time
-	ResourceId string
-	// Key the value of Spec.Key, 0 without.
-	Key int32
-	// Value the value of ValueSpec.Column, empty for a Spec.
-	Value string
-	Total int64
-}
-
-// Filter selects the points of a histogram, oldest first; a zero field
-// does not filter.
-type Filter struct {
-	// Resolution picked by the range when zero (Filter.resolution).
-	Resolution  typepb.HistogramResolution
-	ResourceIds []string
-	TenantIds   []string
-	// From and To the range of the buckets, and the one picking the
-	// Resolution when zero. The buckets start before To (exclusive), else
-	// end with the current one, and start at From rounded down to a
-	// bucket, else a span of the Resolution before the end: at most
-	// MaxBuckets of them, the latest ones.
-	From time.Time
-	To   time.Time
-}
-
-// Window the buckets a Filter reads, as Filter.Resolve resolved it.
-type Window struct {
-	// Interval the width of a bucket.
-	Interval typepb.HistogramInterval
-	// From the start of the first bucket, To the end of the last one.
-	From time.Time
-	To   time.Time
-	// Truncated the range held more than MaxBuckets buckets: From was
-	// moved later, so the latest ones are read.
-	Truncated bool
-}
-
 // Histogram the continuous aggregates of a Spec, and its source.
 type Histogram struct {
 	views views
@@ -231,11 +134,11 @@ type Histogram struct {
 	// source the hypertable PointsWhere counts the events of, normalized,
 	// and db its rows.
 	source timescale.Hypertable
-	db     dbx.Database[Point]
+	db     dbx.Database[histogram.Point]
 }
 
 // views the continuous aggregates of a histogram, one per interval.
-type views map[typepb.HistogramInterval]*timescale.View[Point]
+type views map[typepb.HistogramInterval]*timescale.View[histogram.Point]
 
 // viewDef the views of a histogram, but their resolution: the events
 // counted per bucket, resource, tenant then groupBy.
@@ -245,22 +148,6 @@ type viewDef struct {
 	// views of one source with another groupBy need one.
 	name    string
 	groupBy []string
-}
-
-// window the buckets a query reads: count buckets of bucket, the first
-// starting at from; truncated when they are the latest MaxBuckets of a
-// longer range.
-type window struct {
-	from      time.Time
-	bucket    time.Duration
-	count     int
-	truncated bool
-}
-
-// series the points of a resource and key.
-type series struct {
-	resourceId string
-	key        int32
 }
 
 // New returns the Histogram of spec, its views, named after the source
@@ -282,7 +169,8 @@ func New(ctx context.Context, conf *settingpb.Config,
 		return nil, err
 	}
 
-	db, err := postgres.Open[Point](ctx, conf, source.Schema, postgres.NoSync)
+	db, err := postgres.Open[histogram.Point](ctx, conf, source.Schema,
+		postgres.NoSync)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +182,7 @@ func New(ctx context.Context, conf *settingpb.Config,
 // bucket, resource and key, 0 when the bucket has no event, a resource of
 // the filter without any counted with key 0.
 func (h *Histogram) Points(ctx context.Context,
-	filter *Filter) ([]*Point, error) {
+	filter *histogram.Filter) ([]*histogram.Point, error) {
 
 	view, w, err := h.views.of(filter, time.Now())
 	if err != nil {
@@ -307,16 +195,36 @@ func (h *Histogram) Points(ctx context.Context,
 		return nil, err
 	}
 
-	return w.fill(points, filter.resourceIds()), nil
+	return w.Fill(points, filter.Resources()), nil
+}
+
+// Totals the events of resourceIds, all of them without any, per bucket of w
+// then key, over the resources: without the buckets of no event. The key is
+// that of the Spec, 0 when split is false.
+func (h *Histogram) Totals(ctx context.Context, w histogram.Window,
+	resourceIds []string, split bool) ([]*histogram.Point, error) {
+	view, err := h.views.at(w)
+	if err != nil {
+		return nil, err
+	}
+
+	key := ""
+	if split {
+		key = h.key
+	}
+
+	return view.CollectRows(ctx,
+		totalsQuery(view.Table(), key, resourceIds, w), scanKey)
 }
 
 // PointsWhere the points of filter, nil included, as Points, but of the
 // events of the source hypertable that where selects, none when nil: they
 // are counted on the fly, not read from a view.
-func (h *Histogram) PointsWhere(ctx context.Context, filter *Filter,
-	where sq.Sqlizer) ([]*Point, error) {
+func (h *Histogram) PointsWhere(ctx context.Context,
+	filter *histogram.Filter,
+	where sq.Sqlizer) ([]*histogram.Point, error) {
 
-	_, w, err := planOf(filter, time.Now())
+	w, err := histogram.WindowOf(filter, time.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -331,15 +239,15 @@ func (h *Histogram) PointsWhere(ctx context.Context, filter *Filter,
 		return nil, err
 	}
 
-	return w.fill(points, filter.resourceIds()), nil
+	return w.Fill(points, filter.Resources()), nil
 }
 
 // sourceOf the source hypertable as bucketQuery reads it: the events
 // bucketed on the fly, by their time.
-func (h *Histogram) sourceOf(w window) bucketSource {
+func (h *Histogram) sourceOf(w histogram.Window) bucketSource {
 	return bucketSource{
 		table:  h.db.Table(),
-		bucket: h.source.TimeBucket(w.bucket),
+		bucket: h.source.TimeBucket(w.Bucket()),
 		time:   h.source.TimeColumn,
 	}
 }
@@ -360,7 +268,7 @@ func newViews(ctx context.Context, conf *settingpb.Config,
 
 	v := make(views, len(_views))
 	for interval := range _views {
-		view, err := timescale.NewView[Point](ctx, conf,
+		view, err := timescale.NewView[histogram.Point](ctx, conf,
 			def.schema(interval))
 		if err != nil {
 			return nil, err
@@ -372,217 +280,30 @@ func newViews(ctx context.Context, conf *settingpb.Config,
 }
 
 // of the view and window of the resolution of filter, nil included.
-func (v views) of(filter *Filter,
-	now time.Time) (*timescale.View[Point], window, error) {
+func (v views) of(filter *histogram.Filter,
+	now time.Time) (*timescale.View[histogram.Point], histogram.Window,
+	error) {
 
-	interval, w, err := planOf(filter, now)
+	w, err := histogram.WindowOf(filter, now)
 	if err != nil {
-		return nil, window{}, err
+		return nil, histogram.Window{}, err
 	}
 
-	view, ok := v[interval]
+	view, err := v.at(w)
+
+	return view, w, err
+}
+
+// at the view of the buckets of w.
+func (v views) at(
+	w histogram.Window) (*timescale.View[histogram.Point], error) {
+	view, ok := v[w.Interval]
 	if !ok {
-		return nil, window{}, fmt.Errorf(
-			"histogram: no view of interval %d", interval)
+		return nil, fmt.Errorf(
+			"histogram: no view of interval %d", w.Interval)
 	}
 
-	return view, w, nil
-}
-
-// planOf the interval and window of the Resolution of filter, nil
-// included, at now; an unknown Resolution is an error.
-func planOf(filter *Filter,
-	now time.Time) (typepb.HistogramInterval, window, error) {
-	res := filter.resolution(now)
-	spec, ok := _resolutions[res]
-	if !ok {
-		return 0, window{}, fmt.Errorf(
-			"histogram: unknown resolution %d", res)
-	}
-
-	return spec.interval, filter.window(spec, now), nil
-}
-
-// Resolve sets f.Resolution to the one the Points of f use at now, f.From
-// and f.To to the bounds of its buckets, so the Points of f read the very
-// Window returned; an unknown Resolution has a zero Window.
-func (f *Filter) Resolve(now time.Time) Window {
-	f.Resolution = f.resolution(now)
-
-	spec, ok := _resolutions[f.Resolution]
-	if !ok {
-		return Window{}
-	}
-
-	w := f.window(spec, now)
-	f.From, f.To = w.from, w.to()
-
-	return Window{
-		Interval:  spec.interval,
-		From:      f.From,
-		To:        f.To,
-		Truncated: w.truncated,
-	}
-}
-
-// resolution the Resolution of f, nil included: the one set, else the
-// shortest that fits the range From to To (resolutionSpec.fits), else the
-// longest; _defaultResolution without a range.
-func (f *Filter) resolution(now time.Time) typepb.HistogramResolution {
-	switch {
-	case f == nil:
-		return _defaultResolution
-	case f.Resolution != 0:
-		return f.Resolution
-	case f.From.IsZero():
-		return _defaultResolution
-	}
-
-	to := f.To
-	if to.IsZero() {
-		to = now
-	}
-
-	span := to.Sub(f.From)
-	if span <= 0 {
-		return _defaultResolution
-	}
-
-	age := now.Sub(f.From)
-	for _, res := range _ascending {
-		if _resolutions[res].fits(span, age) {
-			return res
-		}
-	}
-
-	return _ascending[len(_ascending)-1]
-}
-
-// fits whether s charts a range of span starting age ago: its view still
-// keeps that start, and its span holds the range but one bucket, so a
-// range a little longer, e.g. from the midnight 7 days ago, keeps its
-// Resolution instead of the next, much longer one.
-func (s resolutionSpec) fits(span, age time.Duration) bool {
-	view := _views[s.interval]
-	if view.retention != 0 && age > view.retention {
-		return false
-	}
-
-	return s.span+view.bucket >= span
-}
-
-// window the buckets of spec f reads, nil included: those starting before
-// To when set, else up to the current one, that of now; from From when
-// set, else a span of spec before; at most MaxBuckets, the latest ones.
-func (f *Filter) window(spec resolutionSpec, now time.Time) window {
-	bucket := _views[spec.interval].bucket
-	// the end of the current bucket, else To: the buckets start before it
-	end := now.Truncate(bucket).Add(bucket)
-	if f != nil && !f.To.IsZero() {
-		end = ceil(f.To, bucket)
-	}
-
-	start := end.Add(-spec.span)
-	if f != nil && !f.From.IsZero() && f.From.Before(end) {
-		start = f.From.Truncate(bucket)
-	}
-
-	return window{
-		from:   start.UTC(),
-		bucket: bucket,
-		count:  int(end.Sub(start) / bucket),
-	}.capped()
-}
-
-// capped w, or its latest MaxBuckets buckets when it has more.
-func (w window) capped() window {
-	if w.count <= MaxBuckets {
-		return w
-	}
-
-	w.from = w.to().Add(-MaxBuckets * w.bucket)
-	w.count = MaxBuckets
-	w.truncated = true
-
-	return w
-}
-
-// resourceIds the resources of f, nil included.
-func (f *Filter) resourceIds() []string {
-	if f == nil {
-		return nil
-	}
-
-	return f.ResourceIds
-}
-
-// to the end of w, exclusive.
-func (w window) to() time.Time {
-	return w.from.Add(time.Duration(w.count) * w.bucket)
-}
-
-// fill the points of w, oldest first then per resource and key: those of
-// points, a zero one for each bucket of a series without; the series
-// those of points and resourceIds, the latter with key 0 when without.
-func (w window) fill(points []*Point, resourceIds []string) []*Point {
-	type slot struct {
-		series
-		millis int64
-	}
-
-	found := make(map[slot]*Point, len(points))
-	for _, p := range points {
-		s := series{resourceId: p.ResourceId, key: p.Key}
-		found[slot{series: s, millis: p.Time.UnixMilli()}] = p
-	}
-
-	all := seriesOf(points, resourceIds)
-	filled := make([]*Point, 0, w.count*len(all))
-	for i := range w.count {
-		start := w.from.Add(time.Duration(i) * w.bucket)
-		for _, s := range all {
-			p, ok := found[slot{series: s, millis: start.UnixMilli()}]
-			if !ok {
-				p = &Point{Time: start, ResourceId: s.resourceId, Key: s.key}
-			}
-			filled = append(filled, p)
-		}
-	}
-
-	return filled
-}
-
-// seriesOf the series of points, then those of resourceIds without any
-// point, with key 0; sorted by resource then key.
-func seriesOf(points []*Point, resourceIds []string) []series {
-	all := make([]series, 0, len(points)+len(resourceIds))
-	counted := make(map[string]bool, len(resourceIds))
-	for _, p := range points {
-		counted[p.ResourceId] = true
-		all = append(all, series{resourceId: p.ResourceId, key: p.Key})
-	}
-	for _, id := range resourceIds {
-		if !counted[id] {
-			all = append(all, series{resourceId: id})
-		}
-	}
-
-	slices.SortFunc(all, func(a, b series) int {
-		return cmp.Or(cmp.Compare(a.resourceId, b.resourceId),
-			cmp.Compare(a.key, b.key))
-	})
-
-	return slices.Compact(all)
-}
-
-// ceil the first multiple of d from t on.
-func ceil(t time.Time, d time.Duration) time.Time {
-	truncated := t.Truncate(d)
-	if truncated.Before(t) {
-		return truncated.Add(d)
-	}
-
-	return truncated
+	return view, nil
 }
 
 // schema the view of d at interval: the events counted per bucket,
@@ -613,10 +334,31 @@ func (d viewDef) schema(interval typepb.HistogramInterval,
 
 // pointsQuery sums the totals of the view per bucket, resource and key:
 // over the tenants, one per resource, of the filter and w.
-func pointsQuery(view dbx.Table, key string, filter *Filter,
-	w window) sq.SelectBuilder {
+func pointsQuery(view dbx.Table, key string, filter *histogram.Filter,
+	w histogram.Window) sq.SelectBuilder {
 
 	return bucketQuery(viewSource(view), key, _sumTotal, filter, w)
+}
+
+// totalsQuery sums the totals of the view per bucket and key, 0 when empty:
+// over the tenants and resources.
+func totalsQuery(view dbx.Table, key string, resourceIds []string,
+	w histogram.Window) sq.SelectBuilder {
+	src := viewSource(view)
+	selected := "0"
+	groupBy := []string{src.bucket}
+	if key != "" {
+		selected = key
+		groupBy = append(groupBy, key)
+	}
+
+	b := sq.Select(src.bucket, "''", selected, _sumTotal).
+		From(src.table.String()).
+		Where(sq.GtOrEq{src.time: w.From.UnixMilli()}).
+		Where(sq.Lt{src.time: w.To.UnixMilli()}).
+		GroupBy(groupBy...)
+
+	return scoped(b, &histogram.Filter{ResourceIds: resourceIds})
 }
 
 // bucketSource where a bucketQuery reads: a table, the SQL of the start of
@@ -638,8 +380,8 @@ func viewSource(view dbx.Table) bucketSource {
 
 // bucketQuery selects total per bucket, resource and column of src, of the
 // filter and w, oldest first; the column is 0 when empty.
-func bucketQuery(src bucketSource, column, total string, filter *Filter,
-	w window) sq.SelectBuilder {
+func bucketQuery(src bucketSource, column, total string,
+	filter *histogram.Filter, w histogram.Window) sq.SelectBuilder {
 
 	selected := "0"
 	groupBy := []string{src.bucket, typepb.Owner_ResourceId}
@@ -650,16 +392,16 @@ func bucketQuery(src bucketSource, column, total string, filter *Filter,
 
 	b := sq.Select(src.bucket, typepb.Owner_ResourceId, selected, total).
 		From(src.table.String()).
-		Where(sq.GtOrEq{src.time: w.from.UnixMilli()}).
-		Where(sq.Lt{src.time: w.to().UnixMilli()}).
+		Where(sq.GtOrEq{src.time: w.From.UnixMilli()}).
+		Where(sq.Lt{src.time: w.To.UnixMilli()}).
 		GroupBy(groupBy...).
 		OrderBy(src.bucket, typepb.Owner_ResourceId)
 
-	return filter.apply(b)
+	return scoped(b, filter)
 }
 
-// apply adds the resource and tenant conditions of f, nil included, to b.
-func (f *Filter) apply(b sq.SelectBuilder) sq.SelectBuilder {
+// scoped b with the resource and tenant conditions of f, nil included.
+func scoped(b sq.SelectBuilder, f *histogram.Filter) sq.SelectBuilder {
 	if f == nil {
 		return b
 	}
@@ -676,23 +418,24 @@ func (f *Filter) apply(b sq.SelectBuilder) sq.SelectBuilder {
 
 // scanKey scans the rows of a bucketQuery of an INTEGER column, or of
 // none, into Point.Key.
-func scanKey(rows dbx.Rows) ([]*Point, error) {
-	return scanPoints(rows, func(p *Point) any { return &p.Key })
+func scanKey(rows dbx.Rows) ([]*histogram.Point, error) {
+	return scanPoints(rows, func(p *histogram.Point) any { return &p.Key })
 }
 
 // scanValue scans the rows of a bucketQuery of a TEXT column into
 // Point.Value.
-func scanValue(rows dbx.Rows) ([]*Point, error) {
-	return scanPoints(rows, func(p *Point) any { return &p.Value })
+func scanValue(rows dbx.Rows) ([]*histogram.Point, error) {
+	return scanPoints(rows, func(p *histogram.Point) any { return &p.Value })
 }
 
 // scanPoints scans the rows of a bucketQuery, its column into the field
-// of the Point that column returns.
-func scanPoints(rows dbx.Rows, column func(*Point) any) ([]*Point, error) {
-	var points []*Point
+// of the histogram.Point that column returns.
+func scanPoints(rows dbx.Rows,
+	column func(*histogram.Point) any) ([]*histogram.Point, error) {
+	var points []*histogram.Point
 	for rows.Next() {
 		var (
-			point  Point
+			point  histogram.Point
 			millis int64
 		)
 

@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"time"
 
-	notificationrepo "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications"
+	communicationrepos "github.com/sentinez/controlplane/apps/communication/v1/repos"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szlog"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
@@ -38,7 +38,7 @@ type (
 type Communication struct {
 	communicationpb.UnimplementedCommunicationServiceServer
 	hub           *Hub
-	notifications notificationrepo.INotification
+	notifications communicationrepos.INotification
 	authz         *authz.Authorizer
 }
 
@@ -46,7 +46,7 @@ var _ communicationpb.CommunicationServiceServer = (*Communication)(nil)
 
 // New creates the communication handler of the stored notifications; az
 // limits what a caller lists to its tenants.
-func New(notifications notificationrepo.INotification,
+func New(notifications communicationrepos.INotification,
 	az *authz.Authorizer) *Communication {
 	return &Communication{
 		hub:           NewHub(),
