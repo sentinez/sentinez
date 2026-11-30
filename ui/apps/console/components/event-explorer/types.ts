@@ -39,6 +39,12 @@ export type FieldFilter = { field: string; value: string };
 // The API form of a filter, "field:value" (the field before the first colon)
 export const filterParam = (f: FieldFilter) => `${f.field}:${f.value}`;
 
+// The filter of its API form
+export function parseFilter(param: string): FieldFilter {
+  const at = param.indexOf(':');
+  return { field: param.slice(0, at), value: param.slice(at + 1) };
+}
+
 // SeriesDef a series of the histogram, the events of some keys
 export interface SeriesDef {
   /** A CSS-safe id, the key of the chart config */

@@ -1,0 +1,123 @@
+import { ActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import type {
+  ChartQuery,
+  ChartSeries as ApiSeries,
+  QueryChartResponse,
+} from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import { STATUS_COLORS, statusClassOf } from '@/components/event-explorer/status';
+import { CHART_COLORS, OTHER_COLOR, SERIES_COLORS, type ChartSeries } from '@/lib/chart';
+import type { ChartLabels } from './use-chart-labels';
+
+// DrawnSeries a series of a chart: its id is safe in the CSS, unlike the
+// value it is of
+export type DrawnSeries = ChartSeries & ApiSeries;
+
+// The color of a value with a meaning of its own, none for the others
+function meaningOf(field: string, key: string): string | undefined {
+  if (field === 'status') return STATUS_COLORS[statusClassOf(Number(key))];
+  if (field === 'action') {
+    switch (Number(key) as ActionType) {
+      case ActionType.ACTION_TYPE_BLOCK:
+        return STATUS_COLORS.s5xx;
+      case ActionType.ACTION_TYPE_CHALLENGE:
+      case ActionType.ACTION_TYPE_RATE_LIMIT:
+        return STATUS_COLORS.s4xx;
+      case ActionType.ACTION_TYPE_REDIRECT:
+        return STATUS_COLORS.s3xx;
+      case ActionType.ACTION_TYPE_LOG:
+        return STATUS_COLORS.s2xx;
+    }
+  }
+  if (field === 'behavior') {
+    switch (Number(key) as RuleBehavior) {
+      case RuleBehavior.RULE_BEHAVIOR_DENY:
+        return STATUS_COLORS.s5xx;
+      case RuleBehavior.RULE_BEHAVIOR_ALLOW:
+        return STATUS_COLORS.s2xx;
+      case RuleBehavior.RULE_BEHAVIOR_LOG:
+        return STATUS_COLORS.s4xx;
+    }
+  }
+  return undefined;
+}
+
+// The colors, beside STATUS_COLORS, of the later values of one meaning
+const EXTRA_COLORS = [SERIES_COLORS[4], SERIES_COLORS[6], SERIES_COLORS[2], SERIES_COLORS[1]];
+
+// The color of each key: its meaning, for the first key of one, else a slot
+// in the order of the keys, so that a change of rank repaints nothing
+function colorsOf(field: string, keys: string[]): Map<string, string> {
+  const colors = new Map<string, string>();
+  const taken = new Set<string>();
+  const palette: readonly string[] = keys.some((key) => meaningOf(field, key))
+    ? EXTRA_COLORS
+    : SERIES_COLORS;
+  let slot = 0;
+  for (const key of [...keys].sort()) {
+    const meaning = meaningOf(field, key);
+    const color = meaning && !taken.has(meaning) ? meaning : (palette[slot++] ?? OTHER_COLOR);
+    taken.add(color);
+    colors.set(key, color);
+  }
+  return colors;
+}
+
+/** The series of a response, labeled and colored, in its order */
+export function drawnSeries(
+  query: ChartQuery,
+  data: QueryChartResponse,
+  labels: ChartLabels,
+  otherLabel: string,
+): DrawnSeries[] {
+  const colors = colorsOf(
+    query.groupBy,
+    data.series.filter((s) => !s.other).map((s) => s.key),
+  );
+  return data.series.map((s, i) => ({
+    ...s,
+    id: `s${i}`,
+    label: s.other
+      ? otherLabel
+      : query.groupBy
+        ? labels.value(query.groupBy, s.key)
+        : labels.metric(query),
+    color: s.other
+      ? OTHER_COLOR
+      : query.groupBy
+        ? (colors.get(s.key) ?? OTHER_COLOR)
+        : CHART_COLORS[1],
+  }));
+}
+
+/**
+ * The series in the order of their colors, the others last: drawn side by
+ * side, neighbours have the colors checked to be told apart.
+ */
+export function inColorOrder(series: DrawnSeries[]): DrawnSeries[] {
+  return [...series].sort((a, b) => {
+    if (a.other !== b.other) return a.other ? 1 : -1;
+    return a.key < b.key ? -1 : 1;
+  });
+}
+
+// TimeRow the values of the series in the bucket starting at time (millis),
+// null when there is none
+export type TimeRow = { time: number; [series: string]: number | null };
+
+export function timeRows(series: DrawnSeries[]): TimeRow[] {
+  const first = series[0]?.points ?? [];
+  return first.map((point, i) => {
+    const row: TimeRow = { time: point.time?.getTime() ?? 0 };
+    for (const s of series) {
+      const p = s.points[i];
+      row[s.id] = p && !p.empty ? p.value : null;
+    }
+    return row;
+  });
+}
+
+/** The value of a series not over time, null when there is none */
+export function soleValue(s: DrawnSeries): number | null {
+  const p = s.points[0];
+  return p && !p.empty ? p.value : null;
+}

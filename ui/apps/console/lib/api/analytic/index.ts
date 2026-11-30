@@ -33,6 +33,8 @@ export {
   type ApiOptions,
 } from './common';
 export * from './audit';
+export * from './charts';
+export * from './dashboards';
 export * from './events';
 export type { Pages };
 

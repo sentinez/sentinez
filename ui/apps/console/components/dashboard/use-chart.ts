@@ -1,0 +1,102 @@
+'use client';
+
+import { useEffect, useState, type RefObject } from 'react';
+import axios from 'axios';
+
+import type {
+  ChartQuery,
+  QueryChartResponse,
+} from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import { queryChart } from '@/lib/api/analytic';
+
+// ChartRange the time range of the charts of a page; its key changes when
+// they are loaded again
+export type ChartRange = {
+  from: number;
+  to?: number;
+  resolution: HistogramResolution;
+  key: number;
+};
+
+// ChartFailure why a chart could not be loaded
+export type ChartFailure = 'chartFailed' | 'chartTimeout' | 'chartForbidden';
+
+function failureOf(err: unknown): ChartFailure {
+  const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+  if (status === 504) return 'chartTimeout';
+  if (status === 403) return 'chartForbidden';
+  return 'chartFailed';
+}
+
+// LoadedChart a chart and what it is of
+type LoadedChart = { query: ChartQuery; timeSeries: boolean; resp: QueryChartResponse };
+
+/**
+ * The chart of a query over a range, over time or not, its failure kept: a dashboard shows it
+ * in the panel, not as a toast. Nothing is loaded while `enabled` is false;
+ * the chart before stays while the next one loads.
+ */
+export function useChart(
+  query: ChartQuery | undefined,
+  timeSeries: boolean,
+  resourceId: string,
+  range: ChartRange,
+  enabled: boolean,
+) {
+  const [data, setData] = useState<LoadedChart | null>(null);
+  const [failure, setFailure] = useState<ChartFailure | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const queryKey = JSON.stringify(query);
+  const { from, to, resolution, key } = range;
+
+  useEffect(() => {
+    if (!enabled || !resourceId || !queryKey) return;
+    const controller = new AbortController();
+    const asked = JSON.parse(queryKey) as ChartQuery;
+    setLoading(true);
+    setFailure(null);
+    queryChart(
+      {
+        query: asked,
+        timeSeries,
+        resourceIds: [resourceId],
+        from: new Date(from),
+        to: to === undefined ? undefined : new Date(to),
+        resolution,
+      },
+      { signal: controller.signal },
+    )
+      .then((resp) => setData({ query: asked, timeSeries, resp }))
+      .catch((err: unknown) => {
+        if (axios.isCancel(err) || controller.signal.aborted) return;
+        setData(null);
+        setFailure(failureOf(err));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [queryKey, timeSeries, resourceId, from, to, resolution, key, attempt, enabled]);
+
+  return { data, failure, loading, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** Whether the element was ever near the viewport */
+export function useSeen(ref: RefObject<Element | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (seen || !element) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setSeen(true);
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, seen]);
+  return seen;
+}
