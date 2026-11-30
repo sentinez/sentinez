@@ -42,6 +42,7 @@ var _spec = eventreader.Spec[rulesetpb.SecRulesetEvent]{
 		Fields:      _fields,
 	},
 	Measures: _measures,
+	Rollups:  _rollups,
 	Select:   rulesetpb.SecRulesetEventColumns(),
 	Scan:     rulesetpb.ScanSecRulesetEvent[dbx.Rows],
 	ScanOne:  rulesetpb.ScanOneSecRulesetEvent[dbx.Row],
@@ -67,6 +68,22 @@ var _measures = []chartquery.Measure{{
 	Field: eventsql.TypedColumn(
 		rulesetpb.SecRulesetEvent_TotalScore, dbx.Int4),
 }}
+
+// _rollups the views the charts read: every field is in one.
+var _rollups = []chartquery.Rollup{
+	{Name: "score", Fields: []string{rulesetpb.SecRulesetEvent_TotalScore}},
+	{Name: "domain", Fields: []string{
+		rulesetpb.SecRulesetEvent_RequestDomain,
+	}},
+	{Name: "severity", Fields: []string{
+		rulesetpb.SecRulesetEvent_Severities,
+	}},
+	{Name: "rules", Fields: []string{
+		rulesetpb.SecRulesetEvent_MatchedRuleIds,
+	}},
+	{Name: "ip", Fields: []string{rulesetpb.SecRulesetEvent_RequestIp}},
+	{Name: "path", Fields: []string{rulesetpb.SecRulesetEvent_RequestPath}},
+}
 
 type SecRulesetEvents struct {
 	*eventreader.Reader[rulesetpb.SecRulesetEvent]

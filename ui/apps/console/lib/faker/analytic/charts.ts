@@ -17,7 +17,6 @@ import { sampleIngressRange, sampleRecordsOf } from '@/lib/faker/analytic/events
 import {
   matchesFilters,
   pushTo,
-  quantileOf,
   sampleBuckets,
   valuesOf,
   type SampleRecord,
@@ -81,7 +80,7 @@ function metricOf(q: ChartQuery, records: SampleRecord[]): number | undefined {
   if (q.metric === ChartMetric.CHART_METRIC_COUNT_DISTINCT) {
     return new Set(records.flatMap((r) => valuesOf(r, q.field))).size;
   }
-  const numbers = records.map((r) => r.measures?.[q.field] ?? 0).sort((a, b) => a - b);
+  const numbers = records.map((r) => r.measures?.[q.field] ?? 0);
   const sum = numbers.reduce((total, n) => total + n, 0);
   if (q.metric === ChartMetric.CHART_METRIC_SUM) return sum;
   if (numbers.length === 0) return undefined;
@@ -89,15 +88,9 @@ function metricOf(q: ChartQuery, records: SampleRecord[]): number | undefined {
     case ChartMetric.CHART_METRIC_AVG:
       return sum / numbers.length;
     case ChartMetric.CHART_METRIC_MIN:
-      return numbers[0];
-    case ChartMetric.CHART_METRIC_MAX:
-      return numbers[numbers.length - 1];
-    case ChartMetric.CHART_METRIC_P50:
-      return quantileOf(numbers, 0.5);
-    case ChartMetric.CHART_METRIC_P95:
-      return quantileOf(numbers, 0.95);
+      return Math.min(...numbers);
     default:
-      return quantileOf(numbers, 0.99);
+      return Math.max(...numbers);
   }
 }
 
@@ -201,9 +194,9 @@ export const dashboardStore = new SampleStore<Dashboard>([
           metric: COUNT,
           groupBy: 'status',
         }),
-        panel('latency', 'p95 latency by upstream', ChartType.CHART_TYPE_LINE, 8, {
+        panel('latency', 'Average latency by upstream', ChartType.CHART_TYPE_TABLE, 8, {
           kind: EGRESS,
-          metric: ChartMetric.CHART_METRIC_P95,
+          metric: ChartMetric.CHART_METRIC_AVG,
           field: 'latency_micros',
           groupBy: 'upstream',
         }),
@@ -212,7 +205,7 @@ export const dashboardStore = new SampleStore<Dashboard>([
           metric: COUNT,
           groupBy: 'country',
         }),
-        panel('paths', 'Top paths', ChartType.CHART_TYPE_TABLE, 12, {
+        panel('paths', 'Top paths', ChartType.CHART_TYPE_LINE, 12, {
           kind: INGRESS,
           metric: COUNT,
           groupBy: 'path',

@@ -1031,10 +1031,7 @@
       "sum": "Tổng",
       "avg": "Trung bình",
       "min": "Nhỏ nhất",
-      "max": "Lớn nhất",
-      "p50": "Trung vị (p50)",
-      "p95": "Bách phân vị 95",
-      "p99": "Bách phân vị 99"
+      "max": "Lớn nhất"
     },
     "typeName": {
       "line": "Đường",

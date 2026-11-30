@@ -24,8 +24,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// _keptRange the range of a latency or a chart without from: the day before
-// its end.
+// _keptRange the range of a latency without from: the day before its end.
 const _keptRange = 24 * time.Hour
 
 // GetEgressLatency implements pb.AnalyticServiceServer.

@@ -15,7 +15,6 @@
 package chart
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -32,7 +31,7 @@ const (
 	_count    = pb.ChartMetric_CHART_METRIC_COUNT
 	_distinct = pb.ChartMetric_CHART_METRIC_COUNT_DISTINCT
 	_sum      = pb.ChartMetric_CHART_METRIC_SUM
-	_p95      = pb.ChartMetric_CHART_METRIC_P95
+	_avg      = pb.ChartMetric_CHART_METRIC_AVG
 )
 
 var _catalog = Catalog{
@@ -131,12 +130,12 @@ func TestSeriesFillsBuckets(t *testing.T) {
 		{"a count is 0", _count, false},
 		{"a distinct count is 0", _distinct, false},
 		{"a sum is 0", _sum, false},
-		{"a percentile is none", _p95, true},
+		{"an average is none", _avg, true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := &Request{Window: window,
+			req := &Request{Window: window, OverTime: true,
 				Plan: &Plan{Metric: tt.give}}
 
 			got := req.Series(rows)
@@ -161,37 +160,6 @@ func TestSeriesOtherLast(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, key, got[0].GetKey())
 	assert.True(t, got[1].GetOther())
-}
-
-func TestFold(t *testing.T) {
-	row := func(millis int64, key string, value float64) *Row {
-		return &Row{Millis: millis, Key: &key, Value: &value}
-	}
-
-	got := Fold([]*Row{
-		row(0, "200", 5), row(0, "404", 2), row(0, "500", 3),
-		row(0, "503", 1), row(10, "404", 1), row(10, "503", 2),
-	}, 2)
-
-	// 404, 500 and 503 are tied: the first by name is kept
-	assert.Equal(t, []string{"200", "404"}, got.Keys)
-	assert.Equal(t, map[string]float64{
-		"0 200": 5, "0 404": 2, "0 other": 4, "10 404": 1, "10 other": 2,
-	}, valuesOf(got.Rows))
-}
-
-// valuesOf the values of rows by their bucket and key.
-func valuesOf(rows []*Row) map[string]float64 {
-	values := make(map[string]float64, len(rows))
-	for _, r := range rows {
-		key := "other"
-		if r.Key != nil {
-			key = *r.Key
-		}
-		values[fmt.Sprintf("%d %s", r.Millis, key)] = *r.Value
-	}
-
-	return values
 }
 
 func TestPlanLimit(t *testing.T) {

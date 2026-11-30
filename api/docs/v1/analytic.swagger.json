@@ -1763,10 +1763,7 @@
         "CHART_METRIC_SUM",
         "CHART_METRIC_AVG",
         "CHART_METRIC_MIN",
-        "CHART_METRIC_MAX",
-        "CHART_METRIC_P50",
-        "CHART_METRIC_P95",
-        "CHART_METRIC_P99"
+        "CHART_METRIC_MAX"
       ],
       "default": "CHART_METRIC_UNSPECIFIED",
       "description": "ChartMetric how a chart aggregates the events of a bucket or a group.\n\n - CHART_METRIC_COUNT: The number of events.\n - CHART_METRIC_COUNT_DISTINCT: The number of distinct values of a scalar dimension.\n - CHART_METRIC_SUM: The next ones aggregate a measure of the source."
@@ -1889,7 +1886,7 @@
             "type": "object",
             "$ref": "#/definitions/v1ChartField"
           },
-          "description": "The numeric fields to sum, average, rank by percentile..."
+          "description": "The numeric fields to sum, average..."
         }
       },
       "description": "ChartSource what a chart can ask of the events of a kind."
@@ -2628,7 +2625,7 @@
         "from": {
           "type": "string",
           "format": "date-time",
-          "description": "The range, as GetEventHistogramRequest.from and to, and the\nresolution of its buckets (a time series only)."
+          "description": "The range and the resolution of its buckets, as\nGetEventHistogramRequest; the range is that of whole buckets, over time\nor not."
         },
         "to": {
           "type": "string",
@@ -2659,7 +2656,7 @@
         },
         "interval": {
           "$ref": "#/definitions/v1HistogramInterval",
-          "description": "The width of one bucket, and the range they cover, as\nGetEventHistogramResponse; unset when not over time."
+          "description": "The width of one bucket, unset when not over time, and the range\ncharted, as GetEventHistogramResponse."
         },
         "from": {
           "type": "string",

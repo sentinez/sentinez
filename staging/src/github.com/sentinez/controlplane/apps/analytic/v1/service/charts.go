@@ -21,10 +21,9 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -65,10 +64,15 @@ func (srv *AnalyticService) QueryChart(ctx context.Context,
 		return nil, chartError(err)
 	}
 
+	var interval typepb.HistogramInterval
+	if request.OverTime {
+		interval = request.Window.Interval
+	}
+
 	return &pb.QueryChartResponse{
 		Series:    request.Series(rows),
 		Unit:      request.Plan.Unit,
-		Interval:  request.Window.Interval,
+		Interval:  interval,
 		From:      timestamppb.New(request.Events.From),
 		To:        timestamppb.New(request.Events.To),
 		Truncated: request.Window.Truncated,
@@ -103,9 +107,9 @@ func (srv *AnalyticService) checkChart(q *pb.ChartQuery) error {
 	return nil
 }
 
-// chartRequest the chart of req at now: over time, of the buckets of its
-// resolution, else of its range (see keptFilter). A range older than the
-// events are kept is an invalid argument.
+// chartRequest the chart of req at now, of the events in the buckets of its
+// resolution, over time or not: the views hold whole buckets. A range older
+// than the events are kept is an invalid argument.
 func chartRequest(catalog chart.Catalog, req *pb.QueryChartRequest,
 	now time.Time) (*chart.Request, error) {
 	plan, err := catalog.Plan(req.GetQuery())
@@ -113,41 +117,17 @@ func chartRequest(catalog chart.Catalog, req *pb.QueryChartRequest,
 		return nil, err
 	}
 
-	request := &chart.Request{Plan: plan}
-	if req.GetTimeSeries() {
-		request.Events, request.Window, err = chartWindow(req, now)
-	} else {
-		request.Events, err = keptFilter(&pb.EventSelection{
-			ResourceIds: req.GetResourceIds(),
-			From:        req.GetFrom(),
-			To:          req.GetTo(),
-		}, now)
-	}
+	_, window, err := histogramFilter(req, now)
 	if err != nil {
 		return nil, err
 	}
-	request.Events.Matches = plan.Matches
-
-	return request, nil
-}
-
-// chartWindow the buckets of a chart over time, and the events in them.
-func chartWindow(req *pb.QueryChartRequest, now time.Time) (
-	*eventfilter.Filter, histogram.Window, error) {
-	_, window, err := histogramFilter(req, now)
-	if err != nil {
-		return nil, window, err
-	}
 	if window.Count() == 0 {
-		return nil, window, fmt.Errorf("%w: unknown resolution %s",
+		return nil, fmt.Errorf("%w: unknown resolution %s",
 			chart.ErrInvalid, req.GetResolution())
 	}
 
-	return &eventfilter.Filter{
-		ResourceIds: req.GetResourceIds(),
-		From:        window.From,
-		To:          window.To,
-	}, window, nil
+	return chart.NewRequest(plan, req.GetResourceIds(), window,
+		req.GetTimeSeries()), nil
 }
 
 // chartError err, an invalid argument when the query is not one a chart

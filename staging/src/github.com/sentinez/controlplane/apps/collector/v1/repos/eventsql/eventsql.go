@@ -18,7 +18,6 @@ package eventsql
 
 import (
 	"fmt"
-	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
@@ -135,11 +134,4 @@ func scope(f *eventfilter.Filter, cols Columns) []sq.Sqlizer {
 	}
 
 	return conds
-}
-
-// Percentile the SQL of the p-th percentile (0 to 1) of expr, an expression
-// that must not come from a request.
-func Percentile(p float64, expr string) string {
-	return "percentile_cont(" + strconv.FormatFloat(p, 'f', -1, 64) +
-		") WITHIN GROUP (ORDER BY " + expr + ")"
 }

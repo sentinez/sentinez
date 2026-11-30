@@ -16,15 +16,15 @@ package chartquery
 
 import (
 	"context"
-	"strconv"
+	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
-	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -35,11 +35,23 @@ type Reader struct {
 	spec    Spec
 	catalog chart.Catalog
 	db      dbx.Database[chart.Row]
-	hist    *tshistogram.Histogram
+	// rollups the views the charts read, the cheapest first.
+	rollups []rollup
+}
+
+// source is the rows the queries of a chart read: those of a view, else the
+// events.
+type source struct {
+	rows sq.SelectBuilder
+	// agg the SQL of the value of a group of rows.
+	agg string
+	// bucket the SQL of the start of the bucket of a row, in millis.
+	bucket string
 }
 
 // Open returns the Reader of the table of spec, which must exist (synced
-// by its repo), and of its histogram.
+// by its repo), and of its histogram; the views of its Rollups are synced on
+// the way.
 func Open(ctx context.Context, conf *settingpb.Config, spec Spec,
 	hist *tshistogram.Histogram) (*Reader, error) {
 	ht, err := spec.Hypertable.Normalized()
@@ -54,8 +66,13 @@ func Open(ctx context.Context, conf *settingpb.Config, spec Spec,
 		return nil, err
 	}
 
+	rollups, err := spec.openRollups(ctx, conf, hist)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Reader{spec: spec, catalog: spec.catalog(), db: db,
-		hist: hist}, nil
+		rollups: rollups}, nil
 }
 
 // ChartCatalog implements chart.Reader.
@@ -63,9 +80,8 @@ func (r *Reader) ChartCatalog() chart.Catalog {
 	return r.catalog
 }
 
-// ChartRows implements chart.Reader: the most frequent values of the group
-// first, then their rows, both of the events; a count over time no filter
-// narrows is read of the views of the histogram.
+// ChartRows implements chart.Reader: the values of the group of the greatest
+// values first, then their rows.
 func (r *Reader) ChartRows(ctx context.Context,
 	req *chart.Request) (*chart.Rows, error) {
 	st, err := r.spec.statement(req.Plan)
@@ -73,63 +89,18 @@ func (r *Reader) ChartRows(ctx context.Context,
 		return nil, err
 	}
 
-	if r.inViews(req, st) {
-		return r.fromViews(ctx, req, st)
-	}
-
-	return r.fromEvents(ctx, req, st)
-}
-
-// inViews whether the views of the histogram hold the rows of req.
-func (r *Reader) inViews(req *chart.Request, st *statement) bool {
-	return req.Plan.Metric == analyticpb.ChartMetric_CHART_METRIC_COUNT &&
-		req.OverTime() && len(req.Events.Matches) == 0 &&
-		(st.group == nil || st.group.Expr == r.spec.Key)
-}
-
-// fromViews the rows of the views of the histogram.
-func (r *Reader) fromViews(ctx context.Context, req *chart.Request,
-	st *statement) (*chart.Rows, error) {
-	split := st.group != nil
-	points, err := r.hist.Totals(ctx, req.Window, req.Events.ResourceIds,
-		split)
+	src, err := r.source(req, st, time.Now())
 	if err != nil {
 		return nil, err
 	}
 
-	rows := make([]*chart.Row, 0, len(points))
-	for _, pt := range points {
-		key, total := "", float64(pt.Total)
-		if split {
-			key = strconv.Itoa(int(pt.Key))
-		}
-		rows = append(rows, &chart.Row{
-			Millis: pt.Time.UnixMilli(), Key: &key, Value: &total})
-	}
-
-	if !split {
-		return &chart.Rows{Keys: []string{""}, Rows: rows}, nil
-	}
-
-	return chart.Fold(rows, st.limit), nil
-}
-
-// fromEvents the rows of the events of req.
-func (r *Reader) fromEvents(ctx context.Context, req *chart.Request,
-	st *statement) (*chart.Rows, error) {
-	b, err := eventsql.Where(postgres.SelectBuilder(r.db, nil), req.Events,
-		r.spec.Columns)
-	if err != nil {
-		return nil, err
-	}
-
-	keys, err := r.keys(ctx, b, st)
+	keys, err := r.keys(ctx, src, st)
 	if err != nil || len(keys) == 0 {
 		return &chart.Rows{}, err
 	}
 
 	rows, err := r.db.CollectRows(ctx,
-		seriesQuery(b, st, r.bucket(req), keys), scanRows)
+		seriesQuery(src, st, keys), scanRows)
 	if err != nil {
 		return nil, err
 	}
@@ -137,24 +108,58 @@ func (r *Reader) fromEvents(ctx context.Context, req *chart.Request,
 	return &chart.Rows{Keys: keys, Rows: rows}, nil
 }
 
-// bucket the SQL of the start of the bucket of an event.
-func (r *Reader) bucket(req *chart.Request) string {
-	if !req.OverTime() {
-		return _noBucket
+// source the rows of req: those of the first view holding what st needs, the
+// events when none does (fields of several Rollups, buckets of seconds).
+func (r *Reader) source(req *chart.Request, st *statement,
+	now time.Time) (*source, error) {
+	table, column := r.db.Table(), r.spec.Hypertable.TimeColumn
+	aggSQL := timescale.Aggregate.SQL
+	if view, ok := r.view(req, st, now); ok {
+		table, column = view, timescale.BucketColumn
+		aggSQL = timescale.Aggregate.MergedSQL
 	}
 
-	return r.spec.Hypertable.TimeBucket(req.Window.Bucket())
+	cols := r.spec.Columns
+	cols.MatchedTime = column
+	b, err := eventsql.Where(sq.Select().From(table.String()), req.Events,
+		cols)
+	if err != nil {
+		return nil, err
+	}
+
+	bucket := _noBucket
+	if req.OverTime {
+		bucket = r.spec.Hypertable.BucketOf(req.Window.Bucket(), column)
+	}
+
+	return &source{rows: b, agg: st.agg(aggSQL), bucket: bucket}, nil
 }
 
-// keys the keys of the series of p, among the rows of b: the empty one
+// view the first view holding what st needs, in the buckets of req; false
+// when none does.
+func (r *Reader) view(req *chart.Request, st *statement,
+	now time.Time) (dbx.Table, bool) {
+	for _, roll := range r.rollups {
+		if !roll.covers(st) {
+			continue
+		}
+		if table, ok := roll.views.Best(req.Window, now); ok {
+			return table, true
+		}
+	}
+
+	return "", false
+}
+
+// keys the keys of the series of st, among the rows of src: the empty one
 // when they are not split.
-func (r *Reader) keys(ctx context.Context, b sq.SelectBuilder,
+func (r *Reader) keys(ctx context.Context, src *source,
 	st *statement) ([]string, error) {
 	if st.group == nil {
 		return []string{""}, nil
 	}
 
-	rows, err := r.db.CollectRows(ctx, topQuery(b, st), scanKeys)
+	rows, err := r.db.CollectRows(ctx, topQuery(src, st), scanKeys)
 	if err != nil {
 		return nil, err
 	}

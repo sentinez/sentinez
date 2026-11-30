@@ -15,6 +15,7 @@
 package timescale
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -39,10 +40,13 @@ const (
 	// materializes the complete ones.
 	_createViewStmt = `
 		CREATE MATERIALIZED VIEW %s
-		WITH (timescaledb.continuous) AS
+		WITH (timescaledb.continuous,
+			timescaledb.create_group_indexes = false) AS
 		SELECT %s FROM %s GROUP BY %s
 		WITH NO DATA
 	`
+
+	_indexViewStmt = `CREATE INDEX ON %s (%s, ` + BucketColumn + `)`
 
 	_setRealTimeStmt = `
 		ALTER MATERIALIZED VIEW %s
@@ -70,18 +74,26 @@ var errBucket = errors.New("view bucket: must be positive")
 // TimescaleDB refreshes by its Refresh policy.
 //
 // The view is created once, its buckets of the rows of Source stored
-// already materialized then: a change of its definition (Source, Bucket,
-// GroupBy, Aggregates) needs a new Name, or the view dropped; RealTime,
+// already materialized then: a change of its definition (Source, Parent,
+// Bucket, GroupBy, Aggregates) needs a new Name, or the view dropped; RealTime,
 // Refresh and Retention apply on every sync.
 type ViewSchema struct {
 	Name   dbx.Table
 	Source Hypertable
+	// Parent the view of Source this one is made of, instead of its rows;
+	// none when empty: the buckets not materialized yet then aggregate few
+	// rows. It must exist, be RealTime and have the same GroupBy and
+	// Aggregates, which are merged; Bucket is a multiple of its own.
+	Parent dbx.Table
 	// Bucket the time range of a bucket, BucketColumn its start.
 	Bucket time.Duration
 	// GroupBy the columns of Source grouped by after the bucket.
 	GroupBy []string
 	// Aggregates the aggregated columns, after GroupBy.
 	Aggregates []Aggregate
+	// Indexes the columns of GroupBy indexed, each with the bucket, when the
+	// view is created. The others are not: their values may be too long.
+	Indexes []string
 	// RealTime also aggregates, on query, the rows of Source not
 	// materialized yet; otherwise the view only shows refreshed buckets.
 	RealTime bool
@@ -92,13 +104,6 @@ type ViewSchema struct {
 	// keep it below the Retention of Source, or the refresh of a range
 	// whose rows were dropped empties its buckets.
 	Retention time.Duration
-}
-
-// Aggregate a column of a view: the SQL aggregate Expr over the rows of
-// a bucket, ex: {Expr: "count(*)", As: "total"}.
-type Aggregate struct {
-	Expr string
-	As   string
 }
 
 // RefreshPolicy refreshes, every Schedule, the buckets from now -
@@ -131,7 +136,8 @@ func NewView[T any](ctx context.Context, conf *settingpb.Config,
 	}
 	schema.Source = source
 
-	sourceName, err := postgres.TableName(conf, source.Schema.Table)
+	sourceName, err := postgres.TableName(conf,
+		cmp.Or(schema.Parent, source.Schema.Table))
 	if err != nil {
 		return nil, err
 	}
@@ -171,10 +177,11 @@ func (v *View[T]) Refresh(ctx context.Context, from, to time.Time) error {
 	return nil
 }
 
-// syncView creates the view viewName over sourceName when missing, runs
-// its policy statements in one round trip, then backfills it when it
-// was created. The view is created, and refreshed, alone: TimescaleDB
-// refuses to inside a transaction.
+// syncView creates the view viewName over sourceName when missing, and
+// backfills it then, before its policies, whose jobs start at once and fail
+// a concurrent refresh; then runs its policy statements in one round trip.
+// The view is created, and refreshed, alone: TimescaleDB refuses to inside a
+// transaction.
 func syncView(ctx context.Context, client postgres.Client,
 	viewName, sourceName dbx.Table, schema ViewSchema) error {
 
@@ -186,9 +193,9 @@ func syncView(ctx context.Context, client postgres.Client,
 	}
 
 	if !exists {
-		create := createViewStmt(viewName, sourceName, schema)
-		if _, err := client.Exec(ctx, create); err != nil {
-			return fmt.Errorf("create view %s: %w", viewName, err)
+		err := createView(ctx, client, viewName, sourceName, schema)
+		if err != nil {
+			return err
 		}
 	}
 
@@ -197,22 +204,42 @@ func syncView(ctx context.Context, client postgres.Client,
 		return fmt.Errorf("sync view %s: %w", viewName, err)
 	}
 
-	if exists {
-		return nil
+	return nil
+}
+
+// createView creates the view viewName over sourceName and its indexes, then
+// backfills it.
+func createView(ctx context.Context, client postgres.Client,
+	viewName, sourceName dbx.Table, schema ViewSchema) error {
+	create := createViewStmt(viewName, sourceName, schema)
+	if _, err := client.Exec(ctx, create); err != nil {
+		return fmt.Errorf("create view %s: %w", viewName, err)
+	}
+
+	for _, column := range schema.Indexes {
+		index := fmt.Sprintf(_indexViewStmt, viewName, column)
+		if _, err := client.Exec(ctx, index); err != nil {
+			return fmt.Errorf("index view %s: %w", viewName, err)
+		}
 	}
 
 	return backfillView(ctx, client, viewName, schema)
 }
 
-// backfillView materializes the complete buckets of the view up to now -
-// Refresh.EndOffset: the refresh policy only covers its recent ones, the
-// older rows of the source would never be.
+// backfillView materializes the complete buckets of the view its Retention
+// keeps, up to now - Refresh.EndOffset: the refresh policy only covers its
+// recent ones, the older rows of the source would never be.
 func backfillView(ctx context.Context, client postgres.Client,
 	viewName dbx.Table, schema ViewSchema) error {
 
-	to := time.Now().Add(-schema.Refresh.EndOffset)
-	refresh := fmt.Sprintf(_refreshStmt, viewName, "NULL",
-		schema.Source.kind.instant(to))
+	now, kind := time.Now(), schema.Source.kind
+	from := time.Time{}
+	if schema.Retention > 0 {
+		from = now.Add(-schema.Retention)
+	}
+
+	refresh := fmt.Sprintf(_refreshStmt, viewName, kind.instant(from),
+		kind.instant(now.Add(-schema.Refresh.EndOffset)))
 	if _, err := client.Exec(ctx, refresh); err != nil {
 		return fmt.Errorf("backfill view %s: %w", viewName, err)
 	}
@@ -225,19 +252,23 @@ func backfillView(ctx context.Context, client postgres.Client,
 func createViewStmt(viewName, sourceName dbx.Table,
 	schema ViewSchema) string {
 
-	bucket := schema.Source.TimeBucket(schema.Bucket) +
-		" AS " + BucketColumn
+	column, aggSQL := schema.Source.TimeColumn, Aggregate.SQL
+	if schema.Parent != "" {
+		column, aggSQL = BucketColumn, Aggregate.MergedSQL
+	}
+	bucket := schema.Source.BucketOf(schema.Bucket, column)
 
 	columns := make([]string, 0, 1+len(schema.GroupBy)+
 		len(schema.Aggregates))
-	columns = append(columns, bucket)
+	columns = append(columns, bucket+" AS "+BucketColumn)
 	columns = append(columns, schema.GroupBy...)
 
 	for _, aggregate := range schema.Aggregates {
-		columns = append(columns, aggregate.Expr+" AS "+aggregate.As)
+		columns = append(columns, aggSQL(aggregate)+" AS "+aggregate.As)
 	}
 
-	groupBy := append([]string{BucketColumn}, schema.GroupBy...)
+	// not by BucketColumn, also a column of the parent
+	groupBy := append([]string{bucket}, schema.GroupBy...)
 
 	return fmt.Sprintf(_createViewStmt, viewName,
 		strings.Join(columns, ", "), sourceName,

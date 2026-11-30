@@ -103,7 +103,13 @@ func (ht Hypertable) MillisTime() bool {
 // TimeBucket the SQL of the start of the bucket of d holding the time
 // column of ht, Normalized: time_bucket(<interval of d>, <column>).
 func (ht Hypertable) TimeBucket(d time.Duration) string {
-	return "time_bucket(" + ht.kind.interval(d) + ", " + ht.TimeColumn + ")"
+	return ht.BucketOf(d, ht.TimeColumn)
+}
+
+// BucketOf is TimeBucket of column, one holding times as the time column of
+// ht does: ex. the BucketColumn of a View of ht, to widen its buckets.
+func (ht Hypertable) BucketOf(d time.Duration, column string) string {
+	return "time_bucket(" + ht.kind.interval(d) + ", " + column + ")"
 }
 
 func (ht Hypertable) timeColumn() string {

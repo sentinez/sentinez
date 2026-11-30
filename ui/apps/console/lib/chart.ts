@@ -1,9 +1,12 @@
 import type { ChartConfig } from '@sentinez/ui/components/chart';
-import type { LineProps, XAxisProps, YAxisProps } from 'recharts';
+import type { BarProps, LineProps, XAxisProps, YAxisProps } from 'recharts';
 
 // The line between the points of a chart: 'linear' straight with sharp
 // corners, 'monotone' smooth, 'step' in steps
 type Curve = NonNullable<LineProps['type']>;
+
+// The line of every chart
+export const CURVE = 'linear' satisfies Curve;
 
 // The chart palette, the --chart-N tokens of packages/ui globals.css: the
 // shades of the brand blue. Series of a meaning of their own
@@ -32,6 +35,9 @@ export const SERIES_COLORS = [
 ] as const;
 export const OTHER_COLOR = 'var(--color-zinc-400)';
 
+// A chart as large as its parent, whatever its ratio
+export const FILL_CLASS = 'aspect-auto h-full w-full';
+
 // The margin of a chart with axes: room on the right for the last tick
 export const CHART_MARGIN = { top: 8, bottom: 0, left: 0, right: 8 } as const;
 
@@ -50,7 +56,7 @@ export const SPARKLINE = {
   skeletonClassName: 'h-10 w-full',
   initialDimension: { width: SPARKLINE_WIDTH, height: 40 },
   margin: { top: 4, bottom: 4, left: 2, right: 2 },
-  curve: 'linear' satisfies Curve,
+  curve: CURVE,
   activeDot: { r: 3 },
   // The line draws itself left to right when the chart shows (and again
   // when its data changes); isAnimationActive: false turns it off
@@ -92,6 +98,58 @@ export const Y_AXIS = {
   allowDecimals: false,
 } as const satisfies Partial<YAxisProps>;
 
+// The value axis of a chart of any metric: room for a unit, decimals kept
+export const VALUE_AXIS = {
+  ...Y_AXIS,
+  width: 56,
+  allowDecimals: true,
+} as const satisfies Partial<YAxisProps>;
+
+// The grid of a chart with axes: the horizontal lines only
+export const GRID = { vertical: false } as const;
+
+// The lines and areas of a chart of several series
+export const LINE = {
+  type: CURVE,
+  strokeWidth: 3,
+  isAnimationActive: false,
+} as const satisfies Partial<LineProps>;
+export const AREA = {
+  type: CURVE,
+  strokeWidth: 2,
+  isAnimationActive: false,
+} as const;
+
+// The fill of an area: lighter over the others than stacked on them
+export const areaOpacity = (stacked: boolean) => (stacked ? 0.3 : 0.1);
+
+// A line shows no point on its own: the points of one of at most as many
+// are drawn
+export const DOTTED_POINTS = 2;
+
+export const BAR = { isAnimationActive: false } as const satisfies Partial<BarProps>;
+
+// The corners of a bar: rounded at the top of its stack
+export const barRadius = (top: boolean): BarProps['radius'] => (top ? [2, 2, 0, 0] : 0);
+
+// The gap between the bars of a stack: the background of the card
+export const STACK_GAP = {
+  stroke: 'var(--card)',
+  strokeWidth: 1,
+} as const satisfies Partial<BarProps>;
+
+// A pie: a donut, its parts apart by the background of the card
+export const PIE = {
+  innerRadius: '55%',
+  outerRadius: '90%',
+  stroke: 'var(--card)',
+  strokeWidth: 2,
+  isAnimationActive: false,
+} as const;
+
+// The legend of a chart of several series, its names truncated
+export const LEGEND_CLASS = 'flex-wrap gap-x-4 gap-y-1 [&>div]:max-w-48 [&>div]:truncate';
+
 // The unique visitors chart of a resource (tenant/resource page): an area
 // per hour, its axes, and the skeleton of its card while it loads: as tall
 // as the card content, the stats row (~4.5rem with its gap) and the chart
@@ -102,7 +160,7 @@ export const RESOURCE_CHART = {
   // the first and last labels kept
   xAxis: { ...X_AXIS, interval: 'preserveStartEnd' },
   yAxis: { ...Y_AXIS, width: 36 },
-  curve: 'linear' satisfies Curve,
+  curve: CURVE,
   strokeWidth: 4,
   fillOpacity: 0,
 } as const;

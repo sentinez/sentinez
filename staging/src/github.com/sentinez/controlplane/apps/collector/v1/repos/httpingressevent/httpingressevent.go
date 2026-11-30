@@ -20,6 +20,7 @@ package httpingresseventrepo
 import (
 	"context"
 
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
@@ -41,6 +42,7 @@ var _spec = eventreader.Spec[httppb.IngressEvent]{
 		MatchedTime: httppb.IngressEvent_Timestamp,
 		Fields:      _fields,
 	},
+	Rollups:  _rollups,
 	Select:   httppb.IngressEventColumns(),
 	Scan:     httppb.ScanIngressEvent[dbx.Rows],
 	ScanOne:  httppb.ScanOneIngressEvent[dbx.Row],
@@ -65,6 +67,19 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.IngressEvent_Protocol),
 	eventsql.Column(httppb.IngressEvent_Path),
 	eventsql.Column(httppb.IngressEvent_UserAgent),
+}
+
+// _rollups the views the charts read: every field is in one.
+var _rollups = []chartquery.Rollup{
+	{Name: "traffic", Fields: []string{
+		httppb.IngressEvent_Method,
+		httppb.IngressEvent_Country,
+		httppb.IngressEvent_Protocol,
+	}},
+	{Name: "host", Fields: []string{httppb.IngressEvent_Host}},
+	{Name: "ip", Fields: []string{httppb.IngressEvent_ClientIp}},
+	{Name: "path", Fields: []string{httppb.IngressEvent_Path}},
+	{Name: "agent", Fields: []string{httppb.IngressEvent_UserAgent}},
 }
 
 type HttpIngressEvent struct {

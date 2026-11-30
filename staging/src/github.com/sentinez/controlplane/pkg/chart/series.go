@@ -89,7 +89,7 @@ func cellsOf(byKey map[string]cells, key string) cells {
 // points the points of values: one per bucket, a single one when r is not
 // over time.
 func (r *Request) points(values cells) []*pb.ChartPoint {
-	if !r.OverTime() {
+	if !r.OverTime {
 		return []*pb.ChartPoint{r.point(values[0])}
 	}
 

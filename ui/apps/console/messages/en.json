@@ -1031,10 +1031,7 @@
       "sum": "Sum",
       "avg": "Average",
       "min": "Minimum",
-      "max": "Maximum",
-      "p50": "Median (p50)",
-      "p95": "95th percentile",
-      "p99": "99th percentile"
+      "max": "Maximum"
     },
     "typeName": {
       "line": "Line",

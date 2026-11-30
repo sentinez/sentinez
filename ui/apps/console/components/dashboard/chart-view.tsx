@@ -41,7 +41,24 @@ import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/know
 import { CompactTooltipContent, TooltipRow } from '@/components/chart-tooltip';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/components/event-explorer/time-range';
 import { bucketMillisOf } from '@/lib/api/analytic';
-import { BAR_CURSOR, CHART_MARGIN, X_AXIS, Y_AXIS, seriesConfig } from '@/lib/chart';
+import {
+  AREA,
+  BAR,
+  BAR_CURSOR,
+  CHART_MARGIN,
+  DOTTED_POINTS,
+  FILL_CLASS,
+  GRID,
+  LEGEND_CLASS,
+  LINE,
+  PIE,
+  STACK_GAP,
+  VALUE_AXIS,
+  X_AXIS,
+  areaOpacity,
+  barRadius,
+  seriesConfig,
+} from '@/lib/chart';
 import { isAdditive } from './chart-model';
 import {
   drawnSeries,
@@ -163,9 +180,6 @@ function ValueTable({
   );
 }
 
-// The legend of the charts of several series, its names truncated
-const LEGEND_CLASS = 'flex-wrap gap-x-4 gap-y-1 [&>div]:max-w-48 [&>div]:truncate';
-
 function ValuePie({ series, number }: ValueProps) {
   const config = useMemo(() => seriesConfig(series), [series]);
   // No key: recharts spreads its data in props
@@ -178,7 +192,7 @@ function ValuePie({ series, number }: ValueProps) {
   const total = data.reduce((sum, d) => sum + d.value, 0);
   const shareOf = (value: number) => `${Math.round((value / (total || 1)) * 100)}%`;
   return (
-    <ChartContainer config={config} className="aspect-auto h-full w-full">
+    <ChartContainer config={config} className={FILL_CLASS}>
       <PieChart>
         <ChartTooltip
           content={
@@ -194,16 +208,7 @@ function ValuePie({ series, number }: ValueProps) {
             />
           }
         />
-        <Pie
-          data={data}
-          dataKey="value"
-          nameKey="id"
-          innerRadius="55%"
-          outerRadius="90%"
-          stroke="var(--card)"
-          strokeWidth={2}
-          isAnimationActive={false}
-        >
+        <Pie {...PIE} data={data} dataKey="value" nameKey="id">
           {data.map((d) => (
             <Cell key={d.id} fill={d.color} />
           ))}
@@ -224,9 +229,6 @@ interface TimeChartProps extends ValueProps {
   bucketMillis: number;
 }
 
-// A line shows no point on its own: the points of a short one are drawn
-const DOTTED_POINTS = 2;
-
 function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: TimeChartProps) {
   const format = useFormatter();
   const config = useMemo(() => seriesConfig(series), [series]);
@@ -240,13 +242,13 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
 
   // Elements, not components: recharts finds its own children by their type
   const frame = [
-    <CartesianGrid key="grid" vertical={false} />,
+    <CartesianGrid key="grid" {...GRID} />,
     <XAxis
       key="x"
       {...X_AXIS}
       tickFormatter={(time: number) => format.dateTime(new Date(time), tickFormat)}
     />,
-    <YAxis key="y" {...Y_AXIS} width={56} allowDecimals tickFormatter={number} />,
+    <YAxis key="y" {...VALUE_AXIS} tickFormatter={number} />,
     <ChartTooltip
       key="tooltip"
       cursor={type === ChartType.CHART_TYPE_BAR ? BAR_CURSOR : undefined}
@@ -260,7 +262,7 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
   const dot = data.length <= DOTTED_POINTS;
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-full w-full">
+    <ChartContainer config={config} className={FILL_CLASS}>
       {type === ChartType.CHART_TYPE_BAR ? (
         <BarChart {...props}>
           {frame}
@@ -270,10 +272,9 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
               dataKey={s.id}
               stackId={stackId}
               fill={s.color}
-              stroke={stacked && series.length > 1 ? 'var(--card)' : undefined}
-              strokeWidth={stacked && series.length > 1 ? 1 : 0}
-              radius={!stacked || i === series.length - 1 ? [2, 2, 0, 0] : 0}
-              isAnimationActive={false}
+              radius={barRadius(!stacked || i === series.length - 1)}
+              {...BAR}
+              {...(stacked && series.length > 1 ? STACK_GAP : undefined)}
             />
           ))}
         </BarChart>
@@ -285,13 +286,11 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
               key={s.id}
               dataKey={s.id}
               stackId={stackId}
-              type="linear"
               stroke={s.color}
-              strokeWidth={2}
               fill={s.color}
-              fillOpacity={stacked ? 0.3 : 0.1}
+              fillOpacity={areaOpacity(stacked)}
               dot={dot}
-              isAnimationActive={false}
+              {...AREA}
             />
           ))}
         </AreaChart>
@@ -299,15 +298,7 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
         <LineChart {...props}>
           {frame}
           {series.map((s) => (
-            <Line
-              key={s.id}
-              dataKey={s.id}
-              type="linear"
-              stroke={s.color}
-              strokeWidth={2}
-              dot={dot}
-              isAnimationActive={false}
-            />
+            <Line key={s.id} dataKey={s.id} stroke={s.color} dot={dot} {...LINE} />
           ))}
         </LineChart>
       )}

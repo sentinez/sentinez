@@ -146,8 +146,9 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | EVT-02 | Collector đang chạy | Các dòng có trong `analytic.*.events`. Mỗi id có tiền tố là `SZ_ZONE` |
 | EVT-03 | Các trang console `analytic/logs/sec-rule`, `sec-ruleset` và `sec-rate-limit` | Liệt kê các event của EVT-01. Top values và filter hoạt động |
 | EVT-04 | Zoom histogram từ giờ xuống phút xuống giây | Các bucket khớp với số event ở mỗi độ phân giải |
-| EVT-05 | Biểu đồ egress latency | Hiển thị latency upstream của EDG-01 |
+| EVT-05 | Card latency upstream ở trang resource | Hiển thị latency upstream của EDG-01 |
 | EVT-06 | Edge chỉ có `SZ_OTLP_EXTERNAL_URI` | Traffic log tới được OTLP collector |
+| EVT-07 | Console `analytic/dashboards`: một dashboard có panel của từng loại, với khoảng thời gian từ 5 phút tới 30 ngày | Chart khớp với log cùng khoảng; không có metric P50, P95, P99 |
 
 ### CDT: centraldata
 

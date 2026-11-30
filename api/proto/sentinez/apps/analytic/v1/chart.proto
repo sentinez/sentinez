@@ -35,9 +35,6 @@ enum ChartMetric {
   CHART_METRIC_AVG = 4;
   CHART_METRIC_MIN = 5;
   CHART_METRIC_MAX = 6;
-  CHART_METRIC_P50 = 7;
-  CHART_METRIC_P95 = 8;
-  CHART_METRIC_P99 = 9;
 }
 
 // ChartType how a panel draws its series.
@@ -155,7 +152,7 @@ message ChartSource {
   EventKind kind = 1;
   // The fields to split by and filter on, and to count distinct.
   repeated ChartField dimensions = 2;
-  // The numeric fields to sum, average, rank by percentile...
+  // The numeric fields to sum, average...
   repeated ChartField measures = 3;
 }
 
@@ -172,8 +169,9 @@ message QueryChartRequest {
     min_items: 1
     max_items: 50
   }];
-  // The range, as GetEventHistogramRequest.from and to, and the
-  // resolution of its buckets (a time series only).
+  // The range and the resolution of its buckets, as
+  // GetEventHistogramRequest; the range is that of whole buckets, over time
+  // or not.
   google.protobuf.Timestamp from = 3;
   google.protobuf.Timestamp to = 4;
   sentinez.types.v1.HistogramResolution resolution = 5;
@@ -202,8 +200,8 @@ message QueryChartResponse {
   // The largest series first, the others one last.
   repeated ChartSeries series = 1;
   ChartUnit unit = 2;
-  // The width of one bucket, and the range they cover, as
-  // GetEventHistogramResponse; unset when not over time.
+  // The width of one bucket, unset when not over time, and the range
+  // charted, as GetEventHistogramResponse.
   sentinez.types.v1.HistogramInterval interval = 3;
   google.protobuf.Timestamp from = 4;
   google.protobuf.Timestamp to = 5;

@@ -139,11 +139,13 @@ func sourceQueryTests() []queryTest {
 
 // viewSchemaTest a case of TestViewSchema.
 type viewSchemaTest struct {
-	give       typepb.HistogramInterval
+	give       time.Duration
 	wantName   dbx.Table
 	wantBucket time.Duration
 	wantKeep   time.Duration
 	wantLate   time.Duration
+	wantEnd    time.Duration
+	wantParent dbx.Table
 }
 
 func TestViewSchema(t *testing.T) {
@@ -158,7 +160,7 @@ func TestViewSchema(t *testing.T) {
 
 	for _, tt := range viewSchemaTests(spec.Source.Retention) {
 		t.Run(tt.wantName.String(), func(t *testing.T) {
-			view := spec.def().schema(tt.give)
+			view := spec.def().schema(intervalOf(t, tt.give))
 
 			assert.Equal(t, tt.wantName, view.Name)
 			assert.Equal(t, tt.wantBucket, view.Bucket)
@@ -168,8 +170,10 @@ func TestViewSchema(t *testing.T) {
 			assert.True(t, view.RealTime)
 			assert.Equal(t, tt.wantKeep, view.Retention)
 			assert.Equal(t, tt.wantLate, view.Refresh.StartOffset)
-			assert.Equal(t, min(tt.wantBucket, time.Minute),
-				view.Refresh.EndOffset)
+			assert.Equal(t, tt.wantEnd, view.Refresh.EndOffset)
+			assert.Equal(t, tt.wantParent, view.Parent)
+			assert.Equal(t, []timescale.Aggregate{Total},
+				view.Aggregates)
 		})
 	}
 }
@@ -178,19 +182,25 @@ func TestViewSchema(t *testing.T) {
 func viewSchemaTests(sourceKeep time.Duration) []viewSchemaTest {
 	return []viewSchemaTest{
 		{
-			give: _int1m, wantName: "a.events.1m",
+			give: time.Minute, wantName: "a.events.1m",
 			wantBucket: time.Minute, wantKeep: sourceKeep,
-			wantLate: _lateEvents,
+			wantLate: _lateEvents, wantEnd: time.Minute,
 		},
 		{
-			give: _int1h, wantName: "a.events.1h",
+			give: time.Hour, wantName: "a.events.1h",
 			wantBucket: time.Hour, wantKeep: sourceKeep,
-			wantLate: 3 * 24 * time.Hour,
+			wantLate: 3 * 24 * time.Hour, wantEnd: 15 * time.Minute,
+			wantParent: "a.events.5m",
 		},
 		{
-			give: _int10s, wantName: "a.events.10s",
+			give: _baseBucket, wantName: "a.events.5m",
+			wantBucket: 5 * time.Minute, wantKeep: sourceKeep,
+			wantLate: 3 * 24 * time.Hour, wantEnd: time.Minute,
+		},
+		{
+			give: 10 * time.Second, wantName: "a.events.10s",
 			wantBucket: 10 * time.Second, wantKeep: 7 * 24 * time.Hour,
-			wantLate: _lateEvents,
+			wantLate: _lateEvents, wantEnd: 10 * time.Second,
 		},
 	}
 }
@@ -199,52 +209,64 @@ func viewSchemaTests(sourceKeep time.Duration) []viewSchemaTest {
 func TestViewSuffixes(t *testing.T) {
 	var got []string
 	for _, interval := range histogram.Intervals() {
-		got = append(got, _views[interval.Interval].suffix)
+		got = append(got, suffixOf(interval.Bucket))
 	}
 
 	assert.Equal(t, []string{"10s", "30s", "1m", "5m", "10m", "15m", "30m",
 		"1h", "3h", "12h"}, got)
 }
 
-func TestTotalsQuery(t *testing.T) {
+func TestRefreshOf(t *testing.T) {
 	tests := []struct {
-		name          string
-		give          string
-		giveResources []string
-		wantSql       string
-		wantArgs      []any
+		name string
+		give time.Duration
+		want timescale.RefreshPolicy
 	}{
-		{
-			name: "whole",
-			wantSql: "SELECT bucket, '', 0, sum(total)::BIGINT FROM v " +
-				"WHERE bucket >= ? AND bucket < ? GROUP BY bucket",
-			wantArgs: []any{int64(1000), int64(3000)},
-		},
-		{
-			name: "split", give: "status", giveResources: []string{"r1"},
-			wantSql: "SELECT bucket, '', status, sum(total)::BIGINT " +
-				"FROM v WHERE bucket >= ? AND bucket < ? " +
-				"AND resource_id IN (?) GROUP BY bucket, status",
-			wantArgs: []any{int64(1000), int64(3000), "r1"},
-		},
+		{"minutes", time.Minute, timescale.RefreshPolicy{
+			StartOffset: 2 * time.Hour, EndOffset: time.Minute,
+			Schedule: time.Minute}},
+		{"base", _baseBucket, timescale.RefreshPolicy{
+			StartOffset: 72 * time.Hour, EndOffset: time.Minute,
+			Schedule: 5 * time.Minute}},
+		{"made of the base", time.Hour, timescale.RefreshPolicy{
+			StartOffset: 72 * time.Hour, EndOffset: 15 * time.Minute,
+			Schedule: 30 * time.Minute}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			sql, args, err := totalsQuery("v", tt.give, tt.giveResources,
-				_window).ToSql()
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantSql, sql)
-			assert.Equal(t, tt.wantArgs, args)
+			assert.Equal(t, tt.want, refreshOf(tt.give))
 		})
 	}
+}
+
+// the views made of the base one are of whole buckets of it.
+func TestDerivedIntervals(t *testing.T) {
+	for _, i := range histogram.Intervals() {
+		if derived(i.Bucket) {
+			assert.Zero(t, i.Bucket%_baseBucket, i.Bucket)
+		}
+	}
+}
+
+// intervalOf the Interval of bucket.
+func intervalOf(t *testing.T, bucket time.Duration) histogram.Interval {
+	t.Helper()
+
+	for _, i := range histogram.Intervals() {
+		if i.Bucket == bucket {
+			return i
+		}
+	}
+	require.Fail(t, "no interval", bucket)
+
+	return histogram.Interval{}
 }
 
 // viewNameTest a case of TestViewSchemaName.
 type viewNameTest struct {
 	name        string
-	give        viewDef
+	give        ViewDef
 	wantName    dbx.Table
 	wantGroupBy []string
 }
@@ -252,7 +274,7 @@ type viewNameTest struct {
 func TestViewSchemaName(t *testing.T) {
 	for _, tt := range viewNameTests() {
 		t.Run(tt.name, func(t *testing.T) {
-			view := tt.give.schema(_int1m)
+			view := tt.give.schema(intervalOf(t, time.Minute))
 
 			assert.Equal(t, tt.wantName, view.Name)
 			assert.Equal(t, tt.wantGroupBy, view.GroupBy)
@@ -278,9 +300,9 @@ func viewNameTests() []viewNameTest {
 		},
 		{
 			name: "named",
-			give: viewDef{
-				source: source, name: "client_ip",
-				groupBy: []string{"client_ip"},
+			give: ViewDef{
+				Source: source, Name: "client_ip",
+				GroupBy: []string{"client_ip"},
 			},
 			wantName: "a.events.client_ip.1m",
 			wantGroupBy: []string{
@@ -290,11 +312,46 @@ func viewNameTests() []viewNameTest {
 	}
 }
 
+func viewsOf(interval typepb.HistogramInterval,
+	view *timescale.View[histogram.Point]) *Views {
+	return &Views{views: views{interval: view}}
+}
+
+func TestHolds(t *testing.T) {
+	now := time.Now()
+	week := 7 * 24 * time.Hour
+	minutes := histogram.Interval{Bucket: time.Minute, Retention: week}
+	hours := histogram.Interval{Bucket: time.Hour}
+	tests := []struct {
+		name     string
+		give     histogram.Interval
+		giveOf   typepb.HistogramInterval
+		giveFrom time.Time
+		want     bool
+	}{
+		{"same", minutes, _int1m, now, true},
+		{"wider", minutes, _int30m, now, true},
+		{"narrower", hours, _int30m, now, false},
+		{"kept", minutes, _int1m, now.Add(-week), true},
+		{"dropped", minutes, _int1m, now.Add(-week - 1), false},
+		{"as long as the events", hours, _int1h, now.Add(-2 * week), true},
+		{"no window", hours, 0, now, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := histogram.Window{Interval: tt.giveOf, From: tt.giveFrom}
+
+			assert.Equal(t, tt.want, holds(tt.give, w, now))
+		})
+	}
+}
+
 func TestViewsOf(t *testing.T) {
 	now := time.Date(2026, 1, 2, 12, 30, 15, 0, time.UTC)
 	hour := &timescale.View[histogram.Point]{}
 
-	view, w, err := views{_int30m: hour}.of(
+	view, w, err := viewsOf(_int30m, hour).of(
 		&histogram.Filter{Resolution: _res24h}, now)
 
 	require.NoError(t, err)
@@ -307,7 +364,7 @@ func TestViewsOf(t *testing.T) {
 }
 
 func TestViewsOfUnknown(t *testing.T) {
-	_, _, err := views{}.of(
+	_, _, err := (&Views{}).of(
 		&histogram.Filter{Resolution: _res24h}, time.Now())
 
 	require.EqualError(t, err, "histogram: no view of interval 15")

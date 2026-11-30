@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	"github.com/stretchr/testify/assert"
@@ -64,13 +64,10 @@ func TestLiveChartArray(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	req := &chart.Request{
-		Plan: plan,
-		Events: &eventfilter.Filter{
-			ResourceIds: []string{resourceId},
-			From:        now.Add(-time.Hour), To: now.Add(time.Hour),
-		},
-	}
+	window, err := histogram.WindowOf(nil, time.Now())
+	require.NoError(t, err)
+	req := chart.NewRequest(plan, []string{resourceId}, window,
+		false /* overTime */)
 	rows, err := repo.ChartRows(context.Background(), req)
 
 	require.NoError(t, err)

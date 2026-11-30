@@ -122,13 +122,25 @@ of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 - `timescale.NewView[T](ctx, conf, timescale.ViewSchema{...})` creates a
   continuous aggregate (materialized view) over a hypertable, which must
   exist: `time_bucket(Bucket, time)` named `bucket`, the `GroupBy` columns,
-  then the `Aggregates` (`Expr`, `As`), refreshed by the `Refresh` policy
+  then the `Aggregates` (`Fn`, `Expr`, `As`; `Fn` is `Count`, `Sum`, `Min` or
+  `Max`, whose values merge), refreshed by the `Refresh` policy
   (`StartOffset`, `EndOffset`, `Schedule`) and dropped after `Retention`.
   `RealTime` also aggregates, on query, the buckets not refreshed yet.
-  - The view is created `WITH NO DATA`, and backfilled once, up to
-    `now - Refresh.EndOffset`, when it did not exist. The real time mode,
-    refresh and retention policies apply on every start; a change of the
-    definition (source, bucket, `GroupBy`, `Aggregates`) needs a new name.
+  - `Parent` makes the view of another one of the source (hierarchical), which
+    must exist, be real time and have the same `GroupBy` and `Aggregates`:
+    they are merged (`Aggregate.MergedSQL`: a count is summed).
+  - `Indexes` are the `GroupBy` columns indexed, each with the bucket, when
+    the view is created. TimescaleDB indexes no other one
+    (`create_group_indexes = false`): a value may be too long for a btree.
+  - The view is created `WITH NO DATA`, and backfilled once, from
+    `now - Retention` to `now - Refresh.EndOffset`, when it did not exist,
+    before its policies (a job refreshing it at once would fail). The real
+    time mode, refresh and retention policies apply on every start; a change
+    of the definition (source, `Parent`, bucket, `GroupBy`, `Aggregates`,
+    `Indexes`) needs a new name, or the view dropped.
+  - A backfill cut short (e.g. the setup timeout of the collector) is not
+    resumed: the next start sees the view exists. Two processes creating the
+    views of an empty database at once may fail: start one first.
   - It cannot be created or refreshed inside a transaction. `View.Refresh(ctx,
     from, to)` refreshes a range by hand; `View.CollectRows` queries it.
 
@@ -725,19 +737,26 @@ interval, the resolutions of one interval sharing it:
 For example `dev_sentinez_analytic_httpingress_events_1m`. A view is
 refreshed as often as its buckets fill (10 seconds to 30 minutes), up to a
 minute ago (or one bucket, when shorter), over the last 2 hours
-(`_lateEvents`; 3 days for the buckets of hours): the events the collector
+(`_lateEvents`; 3 days from `_5m` on): the events the collector
 inserts late, below the watermark (e.g. a Kafka backlog after a restart),
 are counted within that window. It is not longer because TimescaleDB
 invalidates the whole time range of a transaction: a batch holding one old
-event would make every refresh recompute all of it. The views of seconds
+event would make every refresh recompute all of it.
+
+The views wider than `_5m` (`_baseBucket`) are made of it
+(`ViewSchema.Parent`), not of the events: their current bucket, up to 12
+hours of events, aggregates the rows of `_5m` instead. They wait 15 minutes
+(`_baseLag`) for it. `NewViews` creates the views of a `ViewDef`, those of
+the histograms and of the [rollups of the charts](#analytic-charts-and-dashboards)
+alike; `Views.Best` is the one of the widest buckets a window is made of. The views of seconds
 keep 7 days (`_secondRetention`), the others `retention.Events`. The
 views are real time, so the latest buckets include the rows not refreshed
 yet. Their columns are `bucket` (unix milliseconds), `resource_id`,
 `tenant_id`, the key and `total`.
 
 The key splits the counts further: the http `status` for the ingress and
-egress events, `behavior` for the ruleset events, none for the secrule
-and rate limit events (`Point.Key` is 0).
+egress events, `behavior` for the ruleset events, `action` for the secrule
+and rate limit events.
 
 `Histogram.Points(ctx, *Filter{Resolution, ResourceIds, TenantId, From, To})`
 sums the totals over the tenants and returns `[]*Point{Time, ResourceId,
@@ -812,7 +831,7 @@ resource.
 | `ListChartSources` | `GET /analytic/chart/sources` | any token |
 | `QueryChart` | `POST /analytic/chart/query` | the resources of the caller; `resource_ids` is required, for `ADMIN` too |
 | `GetDashboard`, `ListDashboards` | `GET /analytic/dashboard/{id}`, `GET /analytic/dashboards` | member |
-| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST`, `PUT`, `DELETE /analytic/dashboard` | leader; audited |
+| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST /analytic/dashboard`, `PUT`, `DELETE /analytic/dashboard/{id}` | leader; audited |
 
 - A `ChartQuery` names a `kind`, a `metric`, a `field`, a `group_by` and
   `filters`.
@@ -823,15 +842,42 @@ resource.
   computes the rows. It resolves the names in the `Columns.Fields` (the
   dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
   the SQL. To chart another number, add it to the `Measures` of its repo.
+- The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
+  `MIN` and `MAX` (of a measure). There is no percentile: those of the buckets
+  cannot be merged. `GetEgressLatency` computes its own of the events.
 - With `group_by`, the `limit` greatest values are a series each and the
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.
-- A count over time, without filters, whole or split by the key of the
-  table, reads the histogram views; every other chart scans the table, twice
-  with a `group_by`.
+- The charts read continuous aggregates
+  ([rollup.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/rollup.go)):
+  the histogram views, then the `Rollups` of the `eventreader.Spec` of the
+  table, the first one holding every field the query names (group, distinct
+  field, filters), and its view of the widest buckets.
+
+| Table | Rollups (fields) | Key |
+|---|---|---|
+| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent` | `status` |
+| egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
+| secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
+| ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
+
+- A rollup keeps the number of events, and the sum, count, min and max of
+  each measure, per bucket, resource, tenant, value of its fields and of the
+  key of the histogram, added to each rollup. It has three views,
+  `<table>_by_<name>_1m` (kept 7 days), `_5m` and `_1h` (`retention.Events`);
+  `_1h` is made of `_5m`. An array is kept whole, its elements are split on
+  query.
+- The fields of a rollup are columns of the table; a new field must be in one
+  (`TestRollupsHoldEveryField`). The definition of a view never changes:
+  another list of fields needs another name, and a new measure the views
+  dropped.
+- The events are scanned only when no view holds the chart: fields of
+  several rollups together, or buckets of seconds (and minutes older than 7
+  days) but for the counts of the histogram views.
+- A chart is of whole buckets, over time or not: the range is rounded out to
+  those of its resolution.
 - A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 8 run
-  at once per process. Measured on a laptop, 3 million events of one
-  resource over 30 days take 4 to 5 seconds per scan.
+  at once per process.
 - `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;
   each is checked as a query of it would be when saved. A query is scoped
   when it runs, never by what is stored.

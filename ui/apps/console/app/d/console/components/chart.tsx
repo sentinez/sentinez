@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { compactNumber } from '@/lib/number';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
-import { CHART_COLORS, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
+import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
 export type VisitorBucket = { time: number; visitors: number };
@@ -161,7 +161,7 @@ export function ResourceVisitorChart({ data, total }: { data: VisitorBucket[]; t
       </div>
       <ChartContainer config={config} className={RESOURCE_CHART.className}>
         <AreaChart data={data} margin={RESOURCE_CHART.margin}>
-          <CartesianGrid vertical={false} />
+          <CartesianGrid {...GRID} />
           <XAxis {...RESOURCE_CHART.xAxis} tickFormatter={hourOf} />
           <YAxis {...RESOURCE_CHART.yAxis} tickFormatter={compactNumber} />
           <ChartTooltip

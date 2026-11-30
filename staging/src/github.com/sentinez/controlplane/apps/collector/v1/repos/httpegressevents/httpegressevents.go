@@ -43,6 +43,7 @@ var _spec = eventreader.Spec[httppb.EgressEvent]{
 		Fields:      _fields,
 	},
 	Measures: _measures,
+	Rollups:  _rollups,
 	Select:   httppb.EgressEventColumns(),
 	Scan:     httppb.ScanEgressEvent[dbx.Rows],
 	ScanOne:  httppb.ScanOneEgressEvent[dbx.Row],
@@ -77,6 +78,17 @@ var _measures = []chartquery.Measure{
 		),
 		Unit: analyticpb.ChartUnit_CHART_UNIT_BYTES,
 	},
+}
+
+// _rollups the views the charts read: every field is in one.
+var _rollups = []chartquery.Rollup{
+	{Name: "traffic", Fields: []string{
+		httppb.EgressEvent_Upstream,
+		httppb.EgressEvent_Method,
+		httppb.EgressEvent_Protocol,
+	}},
+	{Name: "type", Fields: []string{httppb.EgressEvent_ContentType}},
+	{Name: "path", Fields: []string{httppb.EgressEvent_Path}},
 }
 
 type HttpEgressEvents struct {
