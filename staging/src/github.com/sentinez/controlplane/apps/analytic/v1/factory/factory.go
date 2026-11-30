@@ -20,10 +20,11 @@ import (
 
 	analytichdl "github.com/sentinez/controlplane/apps/analytic/v1/handler"
 	activitiesrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/activities"
+	dashboardsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/dashboards"
 	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
 	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/controlplane/pkg/authz"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -31,10 +32,16 @@ import (
 // NewDefaultService initializes the Analytic service.
 func NewDefaultService(ctx context.Context,
 	appConf *settingpb.Config,
+	az *authz.Authorizer,
 ) (*analyticsvc.AnalyticService, error) {
 	activities, err := activitiesrepo.New(ctx, appConf)
 	if err != nil {
 		return nil, fmt.Errorf("activities repo: %w", err)
+	}
+
+	dashboards, err := dashboardsrepo.New(ctx, appConf)
+	if err != nil {
+		return nil, fmt.Errorf("dashboards repo: %w", err)
 	}
 
 	events, err := eventsrepo.New(ctx, appConf)
@@ -42,22 +49,20 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("events repo: %w", err)
 	}
 
-	tx := postgres.NewTX(appConf)
-
-	return analyticsvc.New(appConf, tx, activities, events), nil
+	return analyticsvc.New(appConf, activities, dashboards, events, az), nil
 }
 
 // NewDefaultHandler initializes the Analytic handler with its dependencies.
 func NewDefaultHandler(ctx context.Context,
 	appConf *settingpb.Config,
 ) (pb.AnalyticServiceServer, error) {
-	service, err := NewDefaultService(ctx, appConf)
+	// who sees the events of a resource follows the tenant memberships
+	az, err := tenantfac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}
 
-	// who sees the events of a resource follows the tenant memberships
-	az, err := tenantfac.NewAuthorizer(ctx, appConf)
+	service, err := NewDefaultService(ctx, appConf, az)
 	if err != nil {
 		return nil, err
 	}

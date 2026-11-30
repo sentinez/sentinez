@@ -19,10 +19,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
-	"github.com/sentinez/controlplane/pkg/schema"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -206,7 +206,7 @@ type histogramRequest interface {
 // than the events are kept is an invalid argument.
 func histogramFilter(req histogramRequest, now time.Time) (
 	*histogram.Filter, histogram.Window, error) {
-	return keptHistogramFilter(req, now, schema.EventRetention)
+	return keptHistogramFilter(req, now, retention.Events)
 }
 
 // keptHistogramFilter is histogramFilter of events kept for retention.

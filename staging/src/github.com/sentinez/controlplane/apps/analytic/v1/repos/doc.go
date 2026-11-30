@@ -12,29 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package eventsrepo
-
-import (
-	"context"
-	"testing"
-
-	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	"github.com/stretchr/testify/assert"
-)
-
-func TestTopValuesRejectsKind(t *testing.T) {
-	tests := []analyticpb.EventKind{
-		analyticpb.EventKind_EVENT_KIND_UNSPECIFIED,
-		analyticpb.EventKind(99),
-	}
-
-	for _, kind := range tests {
-		t.Run(kind.String(), func(t *testing.T) {
-			var events Events
-
-			_, err := events.TopValues(context.Background(), kind, nil, nil, 5)
-
-			assert.Error(t, err)
-		})
-	}
-}
+// Package analyticrepos declares what the business logic needs of the
+// storage of the analytics; it imports no database, the packages below it
+// implement it. A call given the context of a dbx.Transactor joins its
+// transaction. A row that does not exist is szerror.ErrNotFound.
+package analyticrepos

@@ -17,33 +17,41 @@ package analyticsvc
 import (
 	"context"
 
-	activitiesrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/activities"
-	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
+	"github.com/sentinez/controlplane/pkg/authz"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"golang.org/x/sync/semaphore"
 )
 
 var _ pb.AnalyticServiceServer = (*AnalyticService)(nil)
 
 type AnalyticService struct {
 	config     *settingpb.Config
-	tx         *postgres.Tx
-	activities activitiesrepo.IActivity
-	events     *eventsrepo.Events
+	activities analyticrepos.IActivity
+	dashboards analyticrepos.IDashboard
+	events     *analyticrepos.Events
+	authz      *authz.Authorizer
+	// charts the turns of the charts computed at once.
+	charts *semaphore.Weighted
 }
 
+// New returns the service. The caller reaches the dashboards of the
+// resources az gives it; the events are scoped by the handler.
 func New(config *settingpb.Config,
-	tx *postgres.Tx,
-	activities activitiesrepo.IActivity,
-	events *eventsrepo.Events,
+	activities analyticrepos.IActivity,
+	dashboards analyticrepos.IDashboard,
+	events *analyticrepos.Events,
+	az *authz.Authorizer,
 ) *AnalyticService {
 
 	return &AnalyticService{
 		config:     config,
-		tx:         tx,
 		activities: activities,
+		dashboards: dashboards,
 		events:     events,
+		authz:      az,
+		charts:     semaphore.NewWeighted(_maxCharts),
 	}
 }
 

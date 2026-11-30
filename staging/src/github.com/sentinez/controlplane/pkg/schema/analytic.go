@@ -17,6 +17,7 @@ package schema
 import (
 	"time"
 
+	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	"github.com/sentinez/pkg/sztable"
@@ -27,22 +28,17 @@ import (
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 )
 
-const (
-	// EventRetention how long the events, and their histograms, are kept.
-	EventRetention = 30 * 24 * time.Hour
-
-	_eventChunkInterval = 24 * time.Hour
-)
+const _eventChunkInterval = 24 * time.Hour
 
 // EventHypertable the hypertable of the event table s, partitioned by
-// timeColumn, a column of unix milliseconds, kept for EventRetention.
+// timeColumn, a column of unix milliseconds, kept for retention.Events.
 func EventHypertable(s dbx.Schema,
 	timeColumn string) timescale.Hypertable {
 	return timescale.Hypertable{
 		Schema:        s,
 		TimeColumn:    timeColumn,
 		ChunkInterval: _eventChunkInterval,
-		Retention:     EventRetention,
+		Retention:     retention.Events,
 	}
 }
 
@@ -68,6 +64,27 @@ func AnalyticActivities() dbx.Schema {
 			{Name: analyticpb.Activity_OwnerTenantId, Type: dbx.Text},
 			{Name: analyticpb.Activity_UniqueVisitor, Type: dbx.IntArr},
 		},
+	}
+}
+
+// AnalyticDashboards the schema of the sztable.AnalyticDashboards table.
+func AnalyticDashboards() dbx.Schema {
+	return dbx.Schema{
+		Table:     sztable.AnalyticDashboards,
+		CreatedAt: analyticpb.Dashboard_OwnerCreatedAt,
+		UpdatedAt: analyticpb.Dashboard_OwnerUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: analyticpb.Dashboard_Id, Type: dbx.Text},
+			{Name: analyticpb.Dashboard_Name, Type: dbx.Text},
+			{Name: analyticpb.Dashboard_Description, Type: dbx.Text},
+			{Name: analyticpb.Dashboard_Layout, Type: dbx.JSONB},
+			{Name: analyticpb.Dashboard_OwnerResourceId, Type: dbx.Text},
+			{Name: analyticpb.Dashboard_OwnerTenantId, Type: dbx.Text},
+		},
+		Indexes: []dbx.Index{{
+			Column: analyticpb.Dashboard_OwnerResourceId,
+			Method: dbx.BTree,
+		}},
 	}
 }
 

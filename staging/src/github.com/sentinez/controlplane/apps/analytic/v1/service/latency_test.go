@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,13 +41,13 @@ var _latencyCases = []struct {
 }{
 	{
 		name:     "unset: the last day up to now",
-		wantFrom: _latNow.Add(-_latencyRange),
+		wantFrom: _latNow.Add(-_keptRange),
 		wantTo:   _latNow,
 	},
 	{
 		name:     "to only: the day before it",
 		give:     &pb.EventSelection{To: timestamppb.New(_latTo)},
-		wantFrom: _latTo.Add(-_latencyRange),
+		wantFrom: _latTo.Add(-_keptRange),
 		wantTo:   _latTo,
 	},
 	{
@@ -64,7 +64,7 @@ var _latencyCases = []struct {
 func TestLatencyFilter(t *testing.T) {
 	for _, tt := range _latencyCases {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := latencyFilter(tt.give, _latNow)
+			got, err := keptFilter(tt.give, _latNow)
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantFrom, got.From)
@@ -79,13 +79,13 @@ func TestLatencyFilterNotKept(t *testing.T) {
 		From: timestamppb.New(now.Add(-60 * 24 * time.Hour)),
 	}
 
-	_, err := latencyFilter(give, now)
+	_, err := keptFilter(give, now)
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestLatencyFilterRejectsFilter(t *testing.T) {
-	_, err := latencyFilter(&pb.EventSelection{Filters: []string{"x"}},
+	_, err := keptFilter(&pb.EventSelection{Filters: []string{"x"}},
 		time.Now())
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
@@ -93,7 +93,7 @@ func TestLatencyFilterRejectsFilter(t *testing.T) {
 
 func TestLatencyResponse(t *testing.T) {
 	now := time.UnixMilli(10_000_000_000).UTC()
-	filter, err := latencyFilter(&pb.EventSelection{}, now)
+	filter, err := keptFilter(&pb.EventSelection{}, now)
 	require.NoError(t, err)
 
 	got := latencyResponse(filter, []*pb.UpstreamLatency{

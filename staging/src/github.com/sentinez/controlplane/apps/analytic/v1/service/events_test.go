@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/retention"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -273,7 +273,7 @@ func TestKeptHistogramFilterRetention(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			_, _, err := keptHistogramFilter(&pb.GetAuditLogHistogramRequest{
 				From: timestamppb.New(_histNow.Add(-tt.give)),
-			}, _histNow, auditlogsrepo.Retention)
+			}, _histNow, retention.AuditLogs)
 
 			assert.Equal(t, tt.wantErr, err != nil)
 		})

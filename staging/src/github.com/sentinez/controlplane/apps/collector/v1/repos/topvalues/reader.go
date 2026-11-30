@@ -17,35 +17,27 @@ package topvalues
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// TopValuer counts the most frequent values of the fields of the events.
-type TopValuer interface {
-	// TopValues counts the limit most frequent values of each field of
-	// names, all of them when empty, among the events of filter (but its
-	// page), and the events; a name it does not count is an
-	// eventfilter.ErrUnknownField, as a match of the filter on one.
-	TopValues(ctx context.Context, filter *eventfilter.Filter,
-		names []string, limit uint64) (*Result, error)
-}
-
-var _ TopValuer = (*Reader)(nil)
+var _ collectorrepos.TopValuer = (*Reader)(nil)
 
 // Reader the TopValuer of an event table.
 type Reader struct {
 	db   dbx.Database[Row]
-	cols eventfilter.Columns
+	cols eventsql.Columns
 }
 
 // Open returns the Reader of the event table, which must exist (synced by
 // its repo), filtered on cols, counting their Fields (in their order when
 // the names are empty).
 func Open(ctx context.Context, conf *settingpb.Config, table dbx.Table,
-	cols eventfilter.Columns) (*Reader, error) {
+	cols eventsql.Columns) (*Reader, error) {
 	db, err := postgres.Open[Row](ctx, conf,
 		dbx.Schema{Table: table}, postgres.NoSync)
 	if err != nil {
@@ -57,13 +49,13 @@ func Open(ctx context.Context, conf *settingpb.Config, table dbx.Table,
 
 // TopValues implements TopValuer.
 func (r *Reader) TopValues(ctx context.Context, filter *eventfilter.Filter,
-	names []string, limit uint64) (*Result, error) {
+	names []string, limit uint64) (*collectorrepos.TopValues, error) {
 	fields, err := pick(r.cols, names)
 	if err != nil {
 		return nil, err
 	}
 
-	b, err := filter.Where(postgres.SelectBuilder(r.db, nil), r.cols)
+	b, err := eventsql.Where(postgres.SelectBuilder(r.db, nil), filter, r.cols)
 	if err != nil {
 		return nil, err
 	}

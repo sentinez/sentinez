@@ -20,31 +20,29 @@ package httpegresseventsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
-
-var _ IHttpEgressEvent = (*HttpEgressEvents)(nil)
 
 // _spec the reader of the events: their histogram is split by status.
 var _spec = eventreader.Spec[httppb.EgressEvent]{
 	Hypertable: schema.EventHypertable(
 		schema.AnalyticHttpEgressEvent(), httppb.EgressEvent_Timestamp),
 	Key: httppb.EgressEvent_Status,
-	Columns: eventfilter.Columns{
+	Columns: eventsql.Columns{
 		RequestId:   httppb.EgressEvent_Id,
 		ResourceId:  httppb.EgressEvent_ResourceId,
 		MatchedTime: httppb.EgressEvent_Timestamp,
 		Fields:      _fields,
 	},
+	Measures: _measures,
 	Select:   httppb.EgressEventColumns(),
 	Scan:     httppb.ScanEgressEvent[dbx.Rows],
 	ScanOne:  httppb.ScanOneEgressEvent[dbx.Row],
@@ -54,34 +52,31 @@ var _spec = eventreader.Spec[httppb.EgressEvent]{
 
 // _fields the fields of the events filters match and top values count,
 // in this order.
-var _fields = []eventfilter.Field{
-	eventfilter.Column(httppb.EgressEvent_Upstream),
-	eventfilter.TypedColumn(httppb.EgressEvent_Status, dbx.Int4),
-	eventfilter.Column(httppb.EgressEvent_Method),
-	eventfilter.Column(httppb.EgressEvent_Path),
-	eventfilter.Column(httppb.EgressEvent_ContentType),
-	eventfilter.Column(httppb.EgressEvent_Protocol),
+var _fields = []eventsql.Field{
+	eventsql.Column(httppb.EgressEvent_Upstream),
+	eventsql.TypedColumn(httppb.EgressEvent_Status, dbx.Int4),
+	eventsql.Column(httppb.EgressEvent_Method),
+	eventsql.Column(httppb.EgressEvent_Path),
+	eventsql.Column(httppb.EgressEvent_ContentType),
+	eventsql.Column(httppb.EgressEvent_Protocol),
 }
 
-type IHttpEgressEvent interface {
-	// Create inserts the events, which have ids, in one statement; an
-	// event whose id and timestamp are stored already is skipped, so
-	// inserting a batch again is a no-op.
-	Create(ctx context.Context, events ...*httppb.EgressEvent) error
-	Get(ctx context.Context, id string) (*httppb.EgressEvent, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) IHttpEgressEvent
-
-	List(ctx context.Context,
-		filter *eventfilter.Filter) ([]*httppb.EgressEvent, error)
-	// Histogram counts the proxied requests per bucket, resource and
-	// status of the origin (histogram.Point.Key).
-	// The events of events only when set (see eventreader.Reader).
-	Histogram(ctx context.Context, filter *histogram.Filter,
-		events *eventfilter.Filter) ([]*histogram.Point, error)
-	LatencyReader
-	topvalues.TopValuer
+// _measures the numbers a chart aggregates; the length of a streamed body
+// is unknown, negative.
+var _measures = []chartquery.Measure{
+	{
+		Field: eventsql.TypedColumn(
+			httppb.EgressEvent_LatencyMicros, dbx.Int8),
+		Unit: analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
+	},
+	{
+		Field: eventsql.Expression(
+			httppb.EgressEvent_ContentLength, dbx.Int8,
+			"CASE WHEN "+httppb.EgressEvent_ContentLength+
+				" >= 0 THEN "+httppb.EgressEvent_ContentLength+" END",
+		),
+		Unit: analyticpb.ChartUnit_CHART_UNIT_BYTES,
+	},
 }
 
 type HttpEgressEvents struct {
@@ -93,7 +88,7 @@ type HttpEgressEvents struct {
 // New returns the repo of the sztable.AnalyticHttpEgressEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (IHttpEgressEvent, error) {
+	appConf *settingpb.Config) (*HttpEgressEvents, error) {
 	reader, err := eventreader.New(ctx, appConf, _spec)
 	if err != nil {
 		return nil, err
@@ -106,10 +101,6 @@ func New(ctx context.Context,
 	}
 
 	return &HttpEgressEvents{Reader: reader, latency: latency}, nil
-}
-
-func (r *HttpEgressEvents) WithTX(tx *postgres.TxSession) IHttpEgressEvent {
-	return &HttpEgressEvents{Reader: r.WithTx(tx), latency: r.latency}
 }
 
 // Latency implements LatencyReader.

@@ -19,17 +19,19 @@ import (
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 var (
-	_method = eventfilter.Field{Name: "method", Expr: "method"}
-	_action = eventfilter.Field{Name: "action", Expr: "action->>'type'"}
-	_rules  = eventfilter.TypedColumn("rule_ids", dbx.TextArr)
-	_tags   = eventfilter.TypedColumn("tags", dbx.TextArr)
+	_method = eventsql.Expression("method", dbx.Text, "method")
+	_action = eventsql.Expression("action", dbx.Text, "action->>'type'")
+	_rules  = eventsql.TypedColumn("rule_ids", dbx.TextArr)
+	_tags   = eventsql.TypedColumn("tags", dbx.TextArr)
 )
 
 // rankedOf the SQL of a query of the parts.
@@ -40,7 +42,7 @@ func rankedOf(parts string) string {
 func TestQueryScalars(t *testing.T) {
 	b := sq.Select().From("t").Where(sq.GtOrEq{"ts": 1000})
 
-	got, err := query(b, []eventfilter.Field{_method, _action}, 5)
+	got, err := query(b, []eventsql.Field{_method, _action}, 5)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := got.ToSql()
@@ -59,7 +61,7 @@ func TestQueryScalars(t *testing.T) {
 func TestQueryArrays(t *testing.T) {
 	b := sq.Select().From("t").Where(sq.GtOrEq{"ts": 1000})
 
-	got, err := query(b, []eventfilter.Field{_rules, _tags}, 3)
+	got, err := query(b, []eventsql.Field{_rules, _tags}, 3)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := got.ToSql()
@@ -84,20 +86,22 @@ func TestQueryArrays(t *testing.T) {
 func TestQueryRejectsFields(t *testing.T) {
 	tests := []struct {
 		name    string
-		give    []eventfilter.Field
+		give    []eventsql.Field
 		wantErr error
 	}{
 		{"none", nil, errNoFields},
 		{
 			"injection",
-			[]eventfilter.Field{
-				{Name: "method'; DROP TABLE t", Expr: "method"},
+			[]eventsql.Field{
+				eventsql.Expression(
+					"method'; DROP TABLE t", dbx.Text, "method"),
 			},
 			errFieldName,
 		},
 		{
 			"quoted",
-			[]eventfilter.Field{{Name: "'method'", Expr: "method"}},
+			[]eventsql.Field{
+				eventsql.Expression("'method'", dbx.Text, "method")},
 			errFieldName,
 		},
 	}
@@ -112,22 +116,22 @@ func TestQueryRejectsFields(t *testing.T) {
 }
 
 func TestPick(t *testing.T) {
-	fields := []eventfilter.Field{_method, _action, _rules}
-	cols := eventfilter.Columns{Fields: fields}
+	fields := []eventsql.Field{_method, _action, _rules}
+	cols := eventsql.Columns{Fields: fields}
 
 	tests := []struct {
 		name string
 		give []string
-		want []eventfilter.Field
+		want []eventsql.Field
 	}{
 		{"all", nil, fields},
 		{
 			"in order", []string{"rule_ids", "method"},
-			[]eventfilter.Field{_rules, _method},
+			[]eventsql.Field{_rules, _method},
 		},
 		{
 			"each once", []string{"action", "action"},
-			[]eventfilter.Field{_action},
+			[]eventsql.Field{_action},
 		},
 	}
 
@@ -142,8 +146,8 @@ func TestPick(t *testing.T) {
 }
 
 func TestPickRejectsUnknown(t *testing.T) {
-	_, err := pick(eventfilter.Columns{
-		Fields: []eventfilter.Field{_method},
+	_, err := pick(eventsql.Columns{
+		Fields: []eventsql.Field{_method},
 	}, []string{"headers"})
 
 	assert.ErrorIs(t, err, eventfilter.ErrUnknownField)
@@ -156,12 +160,12 @@ func TestGroup(t *testing.T) {
 		{Field: "method", Value: "POST", Total: 3},
 	}
 
-	got := group(rows, []eventfilter.Field{_rules, _method})
+	got := group(rows, []eventsql.Field{_rules, _method})
 
 	assert.Equal(t, int64(10), got.Total)
-	assert.Equal(t, []*FieldValues{
+	assert.Equal(t, []*collectorrepos.FieldValues{
 		{Field: "rule_ids"},
-		{Field: "method", Values: []*Value{
+		{Field: "method", Values: []*collectorrepos.Value{
 			{Value: "GET", Total: 7},
 			{Value: "POST", Total: 3},
 		}},

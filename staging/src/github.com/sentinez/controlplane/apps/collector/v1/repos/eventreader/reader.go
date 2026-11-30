@@ -21,16 +21,24 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	"github.com/sentinez/controlplane/pkg/chart"
+	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-var _ topvalues.TopValuer = (*Reader[struct{}])(nil)
+var (
+	_ collectorrepos.TopValuer = (*Reader[struct{}])(nil)
+	_ chart.Reader             = (*Reader[struct{}])(nil)
+)
 
 // Spec describes the Reader of the events T of a hypertable.
 type Spec[T any] struct {
@@ -41,7 +49,9 @@ type Spec[T any] struct {
 	Key string
 	// Columns those the filters apply to; their Fields are the ones a
 	// match filters and a top value counts, in this order.
-	Columns eventfilter.Columns
+	Columns eventsql.Columns
+	// Measures the numeric fields a chart aggregates.
+	Measures []chartquery.Measure
 	// Select the columns of an event, in the order Scan reads them: the
 	// generated <Event>Columns().
 	Select []string
@@ -63,8 +73,9 @@ type Spec[T any] struct {
 type Reader[T any] struct {
 	spec      Spec[T]
 	db        dbx.Database[T]
-	histogram *histogram.Histogram
+	histogram *tshistogram.Histogram
 	topValues *topvalues.Reader
+	charts    *chartquery.Reader
 }
 
 // New returns the Reader of spec, its hypertable and the views of its
@@ -76,7 +87,7 @@ func New[T any](ctx context.Context, conf *settingpb.Config,
 		return nil, err
 	}
 
-	hist, err := histogram.New(ctx, conf, histogram.Spec{
+	hist, err := tshistogram.New(ctx, conf, tshistogram.Spec{
 		Source: spec.Hypertable,
 		Key:    spec.Key,
 	})
@@ -90,15 +101,18 @@ func New[T any](ctx context.Context, conf *settingpb.Config,
 		return nil, err
 	}
 
-	return &Reader[T]{spec: spec, db: db, histogram: hist, topValues: top}, nil
-}
+	charts, err := chartquery.Open(ctx, conf, chartquery.Spec{
+		Hypertable: spec.Hypertable,
+		Columns:    spec.Columns,
+		Measures:   spec.Measures,
+		Key:        spec.Key,
+	}, hist)
+	if err != nil {
+		return nil, err
+	}
 
-// WithTx returns r reading and writing through tx.
-func (r *Reader[T]) WithTx(tx *postgres.TxSession) *Reader[T] {
-	cp := *r
-	cp.db = postgres.WithTx(tx, r.db)
-
-	return &cp
+	return &Reader[T]{spec: spec, db: db, histogram: hist, topValues: top,
+		charts: charts}, nil
 }
 
 // Select selects the columns of an event from the table.
@@ -142,7 +156,7 @@ func (r *Reader[T]) Delete(ctx context.Context, id string) error {
 // on a field the table does not have is an eventfilter.ErrUnknownField.
 func (r *Reader[T]) List(ctx context.Context,
 	filter *eventfilter.Filter) ([]*T, error) {
-	builder, err := filter.Apply(r.Select(), r.spec.Columns)
+	builder, err := eventsql.Apply(r.Select(), filter, r.spec.Columns)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +165,7 @@ func (r *Reader[T]) List(ctx context.Context,
 }
 
 // Histogram counts the events per bucket, resource and key of filter (see
-// histogram.Histogram.Points): from the views, or, when events is set,
+// tshistogram.Histogram.Points): from the views, or, when events is set,
 // from the events it selects: its requests and matches, as the resources
 // and the time range are those of filter.
 func (r *Reader[T]) Histogram(ctx context.Context,
@@ -161,7 +175,7 @@ func (r *Reader[T]) Histogram(ctx context.Context,
 		return r.histogram.Points(ctx, filter)
 	}
 
-	cond, err := events.Cond(r.spec.Columns)
+	cond, err := eventsql.Cond(events, r.spec.Columns)
 	if err != nil {
 		return nil, err
 	}
@@ -169,9 +183,20 @@ func (r *Reader[T]) Histogram(ctx context.Context,
 	return r.histogram.PointsWhere(ctx, filter, cond)
 }
 
-// TopValues implements topvalues.TopValuer.
+// TopValues implements collectorrepos.TopValuer.
 func (r *Reader[T]) TopValues(ctx context.Context,
 	filter *eventfilter.Filter, names []string,
-	limit uint64) (*topvalues.Result, error) {
+	limit uint64) (*collectorrepos.TopValues, error) {
 	return r.topValues.TopValues(ctx, filter, names, limit)
+}
+
+// ChartCatalog implements chart.Reader.
+func (r *Reader[T]) ChartCatalog() chart.Catalog {
+	return r.charts.ChartCatalog()
+}
+
+// ChartRows implements chart.Reader.
+func (r *Reader[T]) ChartRows(ctx context.Context,
+	req *chart.Request) (*chart.Rows, error) {
+	return r.charts.ChartRows(ctx, req)
 }

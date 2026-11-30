@@ -23,7 +23,8 @@ import (
 	"strings"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventfilter"
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	dbxquery "github.com/sentinez/pkg/szstorage/dbx/query"
 )
@@ -54,38 +55,18 @@ type Row struct {
 	Total int64
 }
 
-// Value the rows holding a value of a field.
-type Value struct {
-	Value string
-	Total int64
-}
-
-// FieldValues the most frequent values of a field, the most first.
-type FieldValues struct {
-	Field  string
-	Values []*Value
-}
-
-// Result the most frequent values of fields and the number of rows
-// counted.
-type Result struct {
-	Total int64
-	// Fields one per field queried, in its order.
-	Fields []*FieldValues
-}
-
 // query counts the limit most frequent values of each of fields among the
 // rows b selects (its table and conditions, no column), the NULL and
 // empty ones left out, then the number of rows: a Row each, per field
 // then the most frequent first. The scalar fields are counted in one scan
 // of the rows, the Array ones in another.
-func query(b sq.SelectBuilder, fields []eventfilter.Field,
+func query(b sq.SelectBuilder, fields []eventsql.Field,
 	limit uint64) (dbxquery.Query, error) {
 	if err := check(fields); err != nil {
 		return nil, err
 	}
 
-	var scalars, arrays []eventfilter.Field
+	var scalars, arrays []eventsql.Field
 	for _, field := range fields {
 		if field.IsArray() {
 			arrays = append(arrays, field)
@@ -117,11 +98,13 @@ func collect(rows dbx.Rows) ([]*Row, error) {
 }
 
 // group the Result of the rows of a query of fields.
-func group(rows []*Row, fields []eventfilter.Field) *Result {
-	result := &Result{Fields: make([]*FieldValues, 0, len(fields))}
-	byName := make(map[string]*FieldValues, len(fields))
+func group(rows []*Row, fields []eventsql.Field) *collectorrepos.TopValues {
+	result := &collectorrepos.TopValues{
+		Fields: make([]*collectorrepos.FieldValues, 0, len(fields)),
+	}
+	byName := make(map[string]*collectorrepos.FieldValues, len(fields))
 	for _, field := range fields {
-		values := &FieldValues{Field: field.Name}
+		values := &collectorrepos.FieldValues{Field: field.Name}
 		result.Fields = append(result.Fields, values)
 		byName[field.Name] = values
 	}
@@ -133,7 +116,7 @@ func group(rows []*Row, fields []eventfilter.Field) *Result {
 		}
 		if values, ok := byName[row.Field]; ok {
 			values.Values = append(values.Values,
-				&Value{Value: row.Value, Total: row.Total})
+				&collectorrepos.Value{Value: row.Value, Total: row.Total})
 		}
 	}
 
@@ -143,13 +126,13 @@ func group(rows []*Row, fields []eventfilter.Field) *Result {
 // pick the fields of names among the Fields of cols, in their order, each
 // once; every one of them when names is empty. A name not among them is
 // an eventfilter.ErrUnknownField.
-func pick(cols eventfilter.Columns,
-	names []string) ([]eventfilter.Field, error) {
+func pick(cols eventsql.Columns,
+	names []string) ([]eventsql.Field, error) {
 	if len(names) == 0 {
 		return cols.Fields, nil
 	}
 
-	picked := make([]eventfilter.Field, 0, len(names))
+	picked := make([]eventsql.Field, 0, len(names))
 	seen := make(map[string]bool, len(names))
 	for _, name := range names {
 		field, err := cols.Field(name)
@@ -193,7 +176,7 @@ func (q *rankedQuery) ToSql() (string, []any, error) {
 // the rows of b, then the rows: one grouping set per field, then the one
 // of every row.
 func scalarCounts(
-	b sq.SelectBuilder, fields []eventfilter.Field,
+	b sq.SelectBuilder, fields []eventsql.Field,
 ) sq.SelectBuilder {
 	if len(fields) == 0 {
 		return b.Columns("'' AS field", "'' AS value", "count(*) AS total")
@@ -220,7 +203,7 @@ func scalarCounts(
 // arrayCounts counts, in one scan of the rows of b, the rows holding each
 // distinct element of each of the Array fields.
 func arrayCounts(
-	b sq.SelectBuilder, fields []eventfilter.Field,
+	b sq.SelectBuilder, fields []eventsql.Field,
 ) sq.SelectBuilder {
 	elements := make([]string, 0, len(fields))
 	for _, field := range fields {
@@ -240,7 +223,7 @@ func arrayCounts(
 
 // check returns an error unless fields has one field at least, each of a
 // valid name.
-func check(fields []eventfilter.Field) error {
+func check(fields []eventsql.Field) error {
 	if len(fields) == 0 {
 		return errNoFields
 	}
