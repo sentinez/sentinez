@@ -127,7 +127,7 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
   const q = req.query;
   if (!q) throw new Error('query is required');
   const to = req.to ?? new Date();
-  const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to) : [];
+  const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to, req.from) : [];
   const { millis } = RESOLUTION_BUCKETS[req.resolution];
   const from = req.from ?? buckets[0] ?? new Date(to.getTime() - DAY_MILLIS);
   const records = sampleRecordsOf(

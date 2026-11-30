@@ -16,7 +16,6 @@ package httpegresseventsrepo
 
 import (
 	"context"
-	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
@@ -62,8 +61,7 @@ func (l *latencyReader) Latency(ctx context.Context,
 }
 
 // latencyQuery selects, per upstream of the rows b selects, their number
-// and the average, percentiles and maximum of their latency, rounded to a
-// microsecond.
+// and the average and maximum of their latency, rounded to a microsecond.
 func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
 	const (
 		upstream = httppb.EgressEvent_Upstream
@@ -74,19 +72,8 @@ func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
 		upstream,
 		"count(*)",
 		"coalesce(avg("+latency+"), 0)::BIGINT",
-		percentile(0.5, latency),
-		percentile(0.95, latency),
-		percentile(0.99, latency),
 		"coalesce(max("+latency+"), 0)",
 	).GroupBy(upstream).OrderBy(upstream)
-}
-
-// percentile the SQL of the p-th percentile (0 to 1) of column, 0 without
-// any.
-func percentile(p float64, column string) string {
-	return "coalesce(" + "percentile_cont(" +
-		strconv.FormatFloat(p, 'f', -1, 64) +
-		") WITHIN GROUP (ORDER BY " + column + ")" + ", 0)::BIGINT"
 }
 
 // scanLatency scans the rows of a latencyQuery.
@@ -96,8 +83,7 @@ func scanLatency(rows dbx.Rows) ([]*analyticpb.UpstreamLatency, error) {
 		latency := &analyticpb.UpstreamLatency{}
 
 		err := rows.Scan(&latency.Upstream, &latency.Total,
-			&latency.AvgMicros, &latency.P50Micros, &latency.P95Micros,
-			&latency.P99Micros, &latency.MaxMicros)
+			&latency.AvgMicros, &latency.MaxMicros)
 		if err != nil {
 			return nil, err
 		}

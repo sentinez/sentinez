@@ -335,9 +335,6 @@
     "latencyDescription": "How long the edge took to relay the requests to each upstream and back, over the last 24 hours",
     "upstream": "Upstream",
     "avg": "Average",
-    "p50": "Median",
-    "p95": "p95",
-    "p99": "p99",
     "max": "Max",
     "noLatency": "No request was proxied to an upstream over the last 24 hours.",
     "tlsMode": "TLS Mode:"

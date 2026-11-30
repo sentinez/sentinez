@@ -16,6 +16,10 @@ import {
 import { API_BASE_PATH } from '@/lib/api/base';
 import { toQuery } from '@/lib/api/pages';
 
+/** Whether a passkey call failed as its browser prompt was dismissed */
+export const isPasskeyCancelled = (err: unknown) =>
+  err instanceof Error && err.name === 'NotAllowedError';
+
 // GET /iam/passkey/register/challenge
 async function PasskeyRegisterChallenge(
   params: PasskeyRegisterChallengeRequest,

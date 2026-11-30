@@ -330,10 +330,7 @@ message UpstreamLatency {
   string upstream = 1;
   int64 total = 2;
   int64 avg_micros = 3;
-  int64 p50_micros = 4;
-  int64 p95_micros = 5;
-  int64 p99_micros = 6;
-  int64 max_micros = 7;
+  int64 max_micros = 4;
 }
 
 message GetEgressLatencyResponse {

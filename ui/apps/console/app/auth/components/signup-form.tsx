@@ -22,9 +22,12 @@ export function SignUpForm() {
       setIsLoading(true);
       await PasskeyRegister({ emailOrUsername: email });
       toast.success(t('accountCreated'));
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast.error(t('signUpFailedTitle'), t('signUpFailed', { message: err.message }));
+      toast.error(
+        t('signUpFailedTitle'),
+        t('signUpFailed', { message: err instanceof Error ? err.message : '' }),
+      );
     } finally {
       setIsLoading(false);
     }

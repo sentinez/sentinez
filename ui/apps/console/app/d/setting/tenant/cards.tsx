@@ -38,6 +38,7 @@ import { useApi } from '@/hooks/use-api';
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { selectTenant } from '@/hooks/use-tenant-id';
 import { deleteTenant, listMembers, listResources, updateTenant } from '@/lib/api/tenant';
+import type { Pages } from '@/lib/api/pages';
 import { handleStatusError } from '@/lib/error-handler';
 import { toast } from '@/lib/toast';
 
@@ -45,7 +46,7 @@ import { toast } from '@/lib/toast';
 const NAME_MAX = 64;
 const DESCRIPTION_MAX = 255;
 // A list call that only reads its total
-const COUNT_PAGE = { index: 1, size: 1 };
+const COUNT_PAGE: Pages = { index: 1, size: 1, total: false };
 
 // The hint of each plan, a key of Setting
 const PLAN_HINT: Partial<Record<Plan, 'planFreeHint' | 'planStandardHint' | 'planProHint'>> = {

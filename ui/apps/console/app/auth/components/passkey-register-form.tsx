@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Fingerprint } from 'lucide-react';
-import { PasskeyRegister } from '@/lib/api/iam/passkey';
+import { PasskeyRegister, isPasskeyCancelled } from '@/lib/api/iam/passkey';
 import { toast } from '@/lib/toast';
 import { handleStatusError } from '@/lib/error-handler';
 import { AuthFooter, AuthForm, AuthHeader, AuthSubmit, EmailField } from './auth-form';
@@ -28,9 +28,9 @@ export function PasskeyRegisterForm() {
       await PasskeyRegister({ emailOrUsername: email });
       toast.success(t('registerSuccess'), t('registerSuccessDescription'));
       router.push('/auth/passkey/login');
-    } catch (err: any) {
+    } catch (err) {
       console.error('Passkey registration error:', err);
-      if (err.name === 'NotAllowedError') {
+      if (isPasskeyCancelled(err)) {
         toast.error(t('registerCancelled'), t('registerCancelledDescription'));
       } else {
         handleStatusError(err, te);

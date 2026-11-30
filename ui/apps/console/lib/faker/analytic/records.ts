@@ -4,13 +4,17 @@ import type {
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { parseFilter } from '@/components/event-explorer/types';
-import { RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
+import { MAX_BUCKETS, RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
 
 // The sample buckets of a resolution: those ending with the one of `to`,
-// else the current one
-export function sampleBuckets(resolution: HistogramResolution, to?: Date): Date[] {
-  const { millis, count } = RESOLUTION_BUCKETS[resolution];
+// else the current one, and starting with the one of `from` (the latest
+// MAX_BUCKETS of them), else over the span of the resolution
+export function sampleBuckets(resolution: HistogramResolution, to?: Date, from?: Date): Date[] {
+  const { millis, count: spanned } = RESOLUTION_BUCKETS[resolution];
   const end = Math.ceil((to ?? new Date(Date.now() + 1)).getTime() / millis);
+  const count = from
+    ? Math.min(Math.max(end - Math.floor(from.getTime() / millis), 0), MAX_BUCKETS)
+    : spanned;
   return Array.from({ length: count }, (_, i) => new Date((end - count + i) * millis));
 }
 
@@ -40,14 +44,6 @@ export const valuesOf = (r: SampleRecord, field: string): string[] => {
   const raw = r.fields[field] ?? '';
   return [...new Set(Array.isArray(raw) ? raw : [raw])].filter(Boolean);
 };
-
-// The p-th quantile (0 to 1) of sorted numbers, interpolated as the API does
-export function quantileOf(sorted: number[], p: number): number {
-  const at = (sorted.length - 1) * p;
-  const low = Math.floor(at);
-  const a = sorted[low] ?? 0;
-  return a + ((sorted[low + 1] ?? a) - a) * (at - low);
-}
 
 // Adds item to the list of key
 export function pushTo<K, V>(lists: Map<K, V[]>, key: K, item: V) {

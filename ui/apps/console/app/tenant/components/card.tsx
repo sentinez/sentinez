@@ -165,7 +165,7 @@ function CreateTenantDialog({
       setDescription('');
       onOpenChange(false);
       onCreated?.();
-    } catch (error: any) {
+    } catch (error) {
       handleStatusError(error, te);
     } finally {
       setCreating(false);

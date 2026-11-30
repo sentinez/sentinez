@@ -23,7 +23,7 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSkeletonRows } from '@/components/table-skeleton';
 import { RequestLink } from './request-link';
 import { dimmed } from './dimmed';
-import { timeZoneOf } from './time-range';
+import { timeZoneOf } from '@/lib/time-range';
 import type { RequestRef, TableConfig } from './types';
 
 const PAGE_SIZES = [20, 50, 100];

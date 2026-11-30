@@ -475,9 +475,6 @@ export interface UpstreamLatency {
   upstream: string;
   total: number;
   avgMicros: number;
-  p50Micros: number;
-  p95Micros: number;
-  p99Micros: number;
   maxMicros: number;
 }
 
@@ -3493,7 +3490,7 @@ export const GetEgressLatencyRequest: MessageFns<GetEgressLatencyRequest> = {
 };
 
 function createBaseUpstreamLatency(): UpstreamLatency {
-  return { upstream: "", total: 0, avgMicros: 0, p50Micros: 0, p95Micros: 0, p99Micros: 0, maxMicros: 0 };
+  return { upstream: "", total: 0, avgMicros: 0, maxMicros: 0 };
 }
 
 export const UpstreamLatency: MessageFns<UpstreamLatency> = {
@@ -3507,17 +3504,8 @@ export const UpstreamLatency: MessageFns<UpstreamLatency> = {
     if (message.avgMicros !== 0) {
       writer.uint32(24).int64(message.avgMicros);
     }
-    if (message.p50Micros !== 0) {
-      writer.uint32(32).int64(message.p50Micros);
-    }
-    if (message.p95Micros !== 0) {
-      writer.uint32(40).int64(message.p95Micros);
-    }
-    if (message.p99Micros !== 0) {
-      writer.uint32(48).int64(message.p99Micros);
-    }
     if (message.maxMicros !== 0) {
-      writer.uint32(56).int64(message.maxMicros);
+      writer.uint32(32).int64(message.maxMicros);
     }
     return writer;
   },
@@ -3564,30 +3552,6 @@ export const UpstreamLatency: MessageFns<UpstreamLatency> = {
               break;
             }
 
-            message.p50Micros = longToNumber(reader.int64());
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.p95Micros = longToNumber(reader.int64());
-            continue;
-          }
-          case 6: {
-            if (tag !== 48) {
-              break;
-            }
-
-            message.p99Micros = longToNumber(reader.int64());
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
             message.maxMicros = longToNumber(reader.int64());
             continue;
           }
@@ -3612,21 +3576,6 @@ export const UpstreamLatency: MessageFns<UpstreamLatency> = {
         : isSet(object.avg_micros)
         ? globalThis.Number(object.avg_micros)
         : 0,
-      p50Micros: isSet(object.p50Micros)
-        ? globalThis.Number(object.p50Micros)
-        : isSet(object.p50_micros)
-        ? globalThis.Number(object.p50_micros)
-        : 0,
-      p95Micros: isSet(object.p95Micros)
-        ? globalThis.Number(object.p95Micros)
-        : isSet(object.p95_micros)
-        ? globalThis.Number(object.p95_micros)
-        : 0,
-      p99Micros: isSet(object.p99Micros)
-        ? globalThis.Number(object.p99Micros)
-        : isSet(object.p99_micros)
-        ? globalThis.Number(object.p99_micros)
-        : 0,
       maxMicros: isSet(object.maxMicros)
         ? globalThis.Number(object.maxMicros)
         : isSet(object.max_micros)
@@ -3646,15 +3595,6 @@ export const UpstreamLatency: MessageFns<UpstreamLatency> = {
     if (message.avgMicros !== 0) {
       obj.avgMicros = Math.round(message.avgMicros);
     }
-    if (message.p50Micros !== 0) {
-      obj.p50Micros = Math.round(message.p50Micros);
-    }
-    if (message.p95Micros !== 0) {
-      obj.p95Micros = Math.round(message.p95Micros);
-    }
-    if (message.p99Micros !== 0) {
-      obj.p99Micros = Math.round(message.p99Micros);
-    }
     if (message.maxMicros !== 0) {
       obj.maxMicros = Math.round(message.maxMicros);
     }
@@ -3669,9 +3609,6 @@ export const UpstreamLatency: MessageFns<UpstreamLatency> = {
     message.upstream = object.upstream ?? "";
     message.total = object.total ?? 0;
     message.avgMicros = object.avgMicros ?? 0;
-    message.p50Micros = object.p50Micros ?? 0;
-    message.p95Micros = object.p95Micros ?? 0;
-    message.p99Micros = object.p99Micros ?? 0;
     message.maxMicros = object.maxMicros ?? 0;
     return message;
   },

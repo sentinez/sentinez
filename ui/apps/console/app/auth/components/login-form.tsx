@@ -48,7 +48,7 @@ export function LoginForm() {
       }
 
       router.push(homePath());
-    } catch (error: any) {
+    } catch (error) {
       console.error('Login error:', error);
       handleStatusError(error, te);
     } finally {

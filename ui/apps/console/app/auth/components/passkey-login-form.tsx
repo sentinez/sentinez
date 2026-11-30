@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Fingerprint, Lock } from 'lucide-react';
-import { PasskeyLogin } from '@/lib/api/iam/passkey';
+import { PasskeyLogin, isPasskeyCancelled } from '@/lib/api/iam/passkey';
 import { toast } from '@/lib/toast';
 import { handleStatusError } from '@/lib/error-handler';
 import { SENTINEZ_ACCESS_TOKEN_KEY } from '@/lib/const';
@@ -43,9 +43,9 @@ export function PasskeyLoginForm() {
       }
 
       router.push(homePath());
-    } catch (err: any) {
+    } catch (err) {
       console.error('Passkey login error:', err);
-      if (err.name === 'NotAllowedError') {
+      if (isPasskeyCancelled(err)) {
         toast.error(t('passkeyCancelled'), t('passkeyCancelledDescription'));
       } else {
         handleStatusError(err, te);

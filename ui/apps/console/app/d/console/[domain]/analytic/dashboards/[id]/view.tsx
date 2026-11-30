@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -15,7 +15,7 @@ import { DashboardGrid } from '@/components/dashboard/dashboard-grid';
 import { PanelEditor } from '@/components/dashboard/panel-editor';
 import type { ChartRange } from '@/components/dashboard/use-chart';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
-import { resolutionOf, windowOf, type TimeRange } from '@/components/event-explorer/time-range';
+import { resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
 import {
   PageLayout,
   PageLayoutContent,
@@ -76,6 +76,23 @@ export default function View({ id }: { id: string }) {
   const chartRange = useMemo<ChartRange>(
     () => ({ ...windowOf(range, now), resolution: resolutionOf(range, now), key: now }),
     [range, now],
+  );
+  const pickRange = useCallback((next: TimeRange) => {
+    setRange(next);
+    setNow(Date.now());
+  }, []);
+  // stable, whatever the range: every chart is drawn again, and animated, for
+  // another one
+  const shownRange = useRef(chartRange);
+  useEffect(() => {
+    shownRange.current = chartRange;
+  }, [chartRange]);
+  const zoom = useCallback(
+    (from: number, to: number) => {
+      const { resolution, ...loaded } = shownRange.current;
+      pickRange(zoomOf(resolution, from, to, loaded));
+    },
+    [pickRange],
   );
 
   if (loading) return <IsLoading />;
@@ -167,13 +184,7 @@ export default function View({ id }: { id: string }) {
               </>
             )}
             <div className="ml-auto flex items-center gap-2">
-              <TimeRangePicker
-                value={range}
-                onChange={(next) => {
-                  setRange(next);
-                  setNow(Date.now());
-                }}
-              />
+              <TimeRangePicker value={range} onChange={pickRange} />
               <RefreshButton onRefresh={() => setNow(Date.now())} />
             </div>
           </PageLayoutToolbar>
@@ -184,6 +195,7 @@ export default function View({ id }: { id: string }) {
               panels={shown.panels}
               resourceId={resourceId}
               range={chartRange}
+              onSelectRange={zoom}
               editing={draft !== null && catalog !== null}
               onChange={(panels) => patch({ panels })}
               onEdit={(panel) => setEditor({ panel, isNew: false })}

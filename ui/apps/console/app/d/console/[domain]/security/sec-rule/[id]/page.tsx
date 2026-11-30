@@ -48,7 +48,7 @@ export default function EditSecRulePage({ params }: { params: Promise<{ id: stri
       }
     }
     load();
-  }, [params]);
+  }, [params, t]);
 
   const handleSave = async () => {
     if (!id) return;

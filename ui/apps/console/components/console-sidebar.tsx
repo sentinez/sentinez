@@ -205,7 +205,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                           href={item.url}
                           onClick={() => handlerSidebarNavMainClick(item, index)}
                         >
-                          <item.icon />
+                          {item.icon && <item.icon />}
                           <span className="sr-only">{t(item.titleKey)}</span>
                         </Link>
                       </SidebarMenuButton>

@@ -9,7 +9,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
   LineChart,
   Pie,
   PieChart,
@@ -24,6 +23,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@sentinez/ui/components/chart';
+import { cn } from '@sentinez/ui/lib/utils';
 import {
   Table,
   TableBody,
@@ -38,8 +38,11 @@ import {
   type QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import { AnimatedLine } from '@/components/animated-line';
+import { BarReveal } from '@/components/bar-reveal';
 import { CompactTooltipContent, TooltipRow } from '@/components/chart-tooltip';
-import { DATE_TIME_ZONE, tickFormatOf } from '@/components/event-explorer/time-range';
+import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
+import { useRangeDrag } from '@/components/range-drag';
 import { bucketMillisOf } from '@/lib/api/analytic';
 import {
   AREA,
@@ -75,13 +78,21 @@ interface Props {
   query: ChartQuery;
   data: QueryChartResponse;
   resolution: HistogramResolution;
+  /** A drag over a chart over time: the range it went over, to the second */
+  onSelectRange?: (from: number, to: number) => void;
 }
 
 /**
  * A chart of the series of a query, the size of its parent. Drawn again only
  * for another chart: a page draws many of them.
  */
-export const ChartView = memo(function ChartView({ type, query, data, resolution }: Props) {
+export const ChartView = memo(function ChartView({
+  type,
+  query,
+  data,
+  resolution,
+  onSelectRange,
+}: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const series = useMemo(
@@ -127,6 +138,7 @@ export const ChartView = memo(function ChartView({ type, query, data, resolution
           number={number}
           resolution={resolution}
           bucketMillis={bucketMillisOf(resolution, data.interval)}
+          onSelectRange={onSelectRange}
         />
       );
   }
@@ -227,12 +239,23 @@ interface TimeChartProps extends ValueProps {
   stacked: boolean;
   resolution: HistogramResolution;
   bucketMillis: number;
+  onSelectRange?: (from: number, to: number) => void;
 }
 
-function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: TimeChartProps) {
+function TimeChart({
+  type,
+  series,
+  stacked,
+  number,
+  resolution,
+  bucketMillis,
+  onSelectRange,
+}: TimeChartProps) {
   const format = useFormatter();
   const config = useMemo(() => seriesConfig(series), [series]);
   const data = useMemo(() => timeRows(series), [series]);
+  const isBar = type === ChartType.CHART_TYPE_BAR;
+  const drag = useRangeDrag({ data, bucketMillis, band: isBar, onSelectRange });
   const tickFormat = tickFormatOf(bucketMillis, resolution);
   const stackId = stacked ? 'all' : undefined;
   const labelOf = (_: unknown, payload: readonly { payload?: TimeRow }[]) => {
@@ -240,30 +263,29 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
     return time ? format.dateTime(new Date(time), DATE_TIME_ZONE) : '';
   };
 
-  // Elements, not components: recharts finds its own children by their type
-  const frame = [
-    <CartesianGrid key="grid" {...GRID} />,
-    <XAxis
-      key="x"
-      {...X_AXIS}
-      tickFormatter={(time: number) => format.dateTime(new Date(time), tickFormat)}
-    />,
-    <YAxis key="y" {...VALUE_AXIS} tickFormatter={number} />,
-    <ChartTooltip
-      key="tooltip"
-      cursor={type === ChartType.CHART_TYPE_BAR ? BAR_CURSOR : undefined}
-      content={<CompactTooltipContent config={config} labelFormatter={labelOf} format={number} />}
-    />,
-    series.length > 1 && (
-      <ChartLegend key="legend" content={<ChartLegendContent className={LEGEND_CLASS} />} />
-    ),
-  ];
-  const props = { data, margin: CHART_MARGIN };
+  const frame = (
+    <>
+      <CartesianGrid {...GRID} />
+      <XAxis
+        {...X_AXIS}
+        tickFormatter={(time: number) => format.dateTime(new Date(time), tickFormat)}
+      />
+      <YAxis {...VALUE_AXIS} tickFormatter={number} />
+      <ChartTooltip
+        cursor={isBar ? BAR_CURSOR : undefined}
+        content={<CompactTooltipContent config={config} labelFormatter={labelOf} format={number} />}
+      />
+      {series.length > 1 && (
+        <ChartLegend content={<ChartLegendContent className={LEGEND_CLASS} />} />
+      )}
+    </>
+  );
+  const props = { data, margin: CHART_MARGIN, ...drag.props };
   const dot = data.length <= DOTTED_POINTS;
 
-  return (
-    <ChartContainer config={config} className={FILL_CLASS}>
-      {type === ChartType.CHART_TYPE_BAR ? (
+  const chart = (
+    <ChartContainer config={config} className={cn(FILL_CLASS, onSelectRange && 'select-none')}>
+      {isBar ? (
         <BarChart {...props}>
           {frame}
           {series.map((s, i) => (
@@ -277,6 +299,7 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
               {...(stacked && series.length > 1 ? STACK_GAP : undefined)}
             />
           ))}
+          {drag.layer}
         </BarChart>
       ) : type === ChartType.CHART_TYPE_AREA ? (
         <AreaChart {...props}>
@@ -291,17 +314,28 @@ function TimeChart({ type, series, stacked, number, resolution, bucketMillis }: 
               fillOpacity={areaOpacity(stacked)}
               dot={dot}
               {...AREA}
+              isAnimationActive={dot ? false : AREA.isAnimationActive}
             />
           ))}
+          {drag.layer}
         </AreaChart>
       ) : (
         <LineChart {...props}>
           {frame}
           {series.map((s) => (
-            <Line key={s.id} dataKey={s.id} stroke={s.color} dot={dot} {...LINE} />
+            <AnimatedLine
+              key={s.id}
+              dataKey={s.id}
+              stroke={s.color}
+              dot={dot}
+              isAnimationActive={!dot}
+              {...LINE}
+            />
           ))}
+          {drag.layer}
         </LineChart>
       )}
     </ChartContainer>
   );
+  return isBar ? <BarReveal className="h-full w-full">{chart}</BarReveal> : chart;
 }

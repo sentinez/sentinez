@@ -30,7 +30,12 @@ function failureOf(err: unknown): ChartFailure {
 }
 
 // LoadedChart a chart and what it is of
-type LoadedChart = { query: ChartQuery; timeSeries: boolean; resp: QueryChartResponse };
+type LoadedChart = {
+  query: ChartQuery;
+  timeSeries: boolean;
+  resolution: HistogramResolution;
+  resp: QueryChartResponse;
+};
 
 /**
  * The chart of a query over a range, over time or not, its failure kept: a dashboard shows it
@@ -68,7 +73,7 @@ export function useChart(
       },
       { signal: controller.signal },
     )
-      .then((resp) => setData({ query: asked, timeSeries, resp }))
+      .then((resp) => setData({ query: asked, timeSeries, resolution, resp }))
       .catch((err: unknown) => {
         if (axios.isCancel(err) || controller.signal.aborted) return;
         setData(null);

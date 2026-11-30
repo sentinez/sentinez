@@ -13,13 +13,12 @@ import {
 } from '@sentinez/proto/sentinez/apps/iam/v1/iam';
 
 import { API_BASE_PATH } from '@/lib/api/base';
+import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { paginate, toQuery } from '@/lib/api/pages';
 import { filterSampleUsers, userStore } from '@/lib/faker/iam';
 
-export interface ApiOptions {
-  signal?: AbortSignal;
-}
+export type { ApiOptions };
 
 const withFallback = fallbackOf('iam');
 

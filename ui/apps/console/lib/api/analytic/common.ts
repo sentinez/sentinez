@@ -2,12 +2,11 @@ import { HistogramInterval, HistogramResolution } from '@sentinez/proto/sentinez
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
+import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { toQuery } from '@/lib/api/pages';
 
-export interface ApiOptions {
-  signal?: AbortSignal;
-}
+export type { ApiOptions };
 
 export const withFallback = fallbackOf('analytic');
 
@@ -76,6 +75,9 @@ export function durationOf(millis: number): { count: number; unit: BucketUnit } 
   const [unit, size] = UNIT_MILLIS.find(([, size]) => millis % size === 0) ?? ['second', 1000];
   return { count: millis / size, unit };
 }
+
+// The most buckets the API returns, the latest ones (histogram MaxBuckets)
+export const MAX_BUCKETS = 1000;
 
 // The range each resolution charts and the interval of its buckets, as
 // the API has them (histogram _span, _resolutions); unspecified: the API

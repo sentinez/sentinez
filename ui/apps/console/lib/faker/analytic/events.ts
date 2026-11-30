@@ -29,7 +29,6 @@ import {
   SAMPLE_IPS,
   sampleBuckets,
   type SampleRecord,
-  quantileOf,
 } from '@/lib/faker/analytic/records';
 import { type SampleLevel, sampleLevel, sampleOneOf, sampleRandom } from '@/lib/faker/random';
 
@@ -404,16 +403,13 @@ export function sampleTopValues(req: GetEventTopValuesRequest): GetEventTopValue
 
 // The latency of the sample requests proxied to an upstream
 function sampleLatencyOf(upstream: string, micros: number[]): UpstreamLatency {
-  const sorted = micros.sort((a, b) => a - b);
-  const sum = sorted.reduce((total, m) => total + m, 0);
+  const sum = micros.reduce((total, m) => total + m, 0);
+  const max = micros.reduce((most, m) => Math.max(most, m), 0);
   return {
     upstream,
-    total: sorted.length,
-    avgMicros: Math.round(sum / sorted.length),
-    p50Micros: Math.round(quantileOf(sorted, 0.5)),
-    p95Micros: Math.round(quantileOf(sorted, 0.95)),
-    p99Micros: Math.round(quantileOf(sorted, 0.99)),
-    maxMicros: sorted[sorted.length - 1] ?? 0,
+    total: micros.length,
+    avgMicros: Math.round(sum / micros.length),
+    maxMicros: max,
   };
 }
 

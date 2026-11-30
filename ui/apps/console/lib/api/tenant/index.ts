@@ -45,6 +45,7 @@ import { Resource as EdgeResource } from '@sentinez/proto/sentinez/dmz/edge/v1/s
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
+import type { ApiOptions } from '@/lib/api/options';
 import { USE_SAMPLE, fallbackOf } from '@/lib/api/fallback';
 import { applyMask } from '@/lib/api/mask';
 import { paginate, toQuery } from '@/lib/api/pages';
@@ -62,9 +63,6 @@ import {
   tenantFieldsOf,
   tenantStore,
 } from '@/lib/faker/tenant';
-export interface ApiOptions {
-  signal?: AbortSignal;
-}
 
 /** The edge resource of r: what the edge serves it as (EdgeResource of sznormalize) */
 export function edgeResourceOf(r: Resource): EdgeResource {
@@ -77,15 +75,17 @@ export function edgeResourceOf(r: Resource): EdgeResource {
   });
 }
 
+export type { ApiOptions };
+
 const withFallback = fallbackOf('tenant');
 
 /** Older callers expect null instead of an error; keep that contract */
 async function orNull<T>(label: string, run: () => Promise<T>): Promise<T | null> {
   try {
     return await run();
-  } catch (err: any) {
+  } catch (err) {
     if (axios.isCancel(err)) throw err;
-    console.error(`Error ${label}:`, err?.message);
+    console.error(`Error ${label}:`, err instanceof Error ? err.message : err);
     return null;
   }
 }
