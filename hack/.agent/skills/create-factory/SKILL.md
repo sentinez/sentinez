@@ -22,7 +22,7 @@ Use standard imports, especially:
 - Context from `context`
 - Protobuf generated code from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` (aliased as `<domain>pb`)
 - Configuration types from `github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1` (aliased as `settingpb`)
-- Repository interfaces from `github.com/sentinez/controlplane/<domain>/v1/repos/<model>`
+- Repositories from `github.com/sentinez/controlplane/apps/<domain>/v1/repos/<model>`: only the factory imports them
 - The service package from `github.com/sentinez/controlplane/<domain>/v1/service` (aliased as `<domain>svc`)
 - The handler package from `github.com/sentinez/controlplane/<domain>/v1/handler` (aliased as `<domain>hdl`)
 - Database context/transactions from `github.com/sentinez/pkg/szstorage/dbx/postgres`

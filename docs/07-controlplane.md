@@ -10,8 +10,19 @@ holds the domain services. Every domain follows the same layout:
 ├── factory/        # NewDefaultHandler / NewDefaultService: build repo → service → handler
 ├── handler/        # implements <X>ServiceServer, permission checks, logging
 ├── service/        # business logic
-└── repos/<name>/   # PostgreSQL access (IXxx interface + struct)
+└── repos/          # the IXxx interfaces the business logic needs of the storage
+    └── <name>/     # PostgreSQL access: implements them
 ```
+
+The business logic is isolated from the database implementations: `service`, `handler`,
+`ingest`, the interfaces of `repos` and the shared packages they use
+(`pkg/authz`, `pkg/chart`, `pkg/eventfilter`, ...) may use the helpers of `dbx` (`dbx.Table`,
+`dbx.Transactor`, `dbx/query`, `dbx/histogram`), but import no implementation
+(`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+directly or not. Only `factory` knows both sides.
+[internal/arch](../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
+checks it on the whole import graph: every package is business logic but the
+wiring it lists (`factory`, `repos/<name>`, the domain roots, `pkg/schema`).
 
 Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 `create-handler`, `create-repo`, `create-factory`, `create-module`).
@@ -54,9 +65,14 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   on the proto field (`x_field.nullable`).
 - `Schema.ColumnNames()` lists the column names of a schema in order, so a
   repository does not repeat them.
-- Transactions: `postgres.NewTX(conf).Begin(ctx)` → `*TxSession`;
-  `postgres.WithTx(ss, db)` returns a `Database[T]` bound to the
-  transaction; repositories expose `WithTX(ss)`.
+- Transactions: the services hold a
+  [dbx.Transactor](../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) and
+  call `Do(ctx, func(ctx) error)`; every `Database[T]` given the context of
+  the function joins its transaction, committed when it returns nil, else
+  rolled back. `postgres.NewTX(conf)` is the one of the factories,
+  `dbxtest.Recorder` that of the tests.
+- A missing row is `szerror.ErrNotFound`: `pgx.ErrNoRows` does not leave the
+  postgres package.
 - Record IDs: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
   [pkg/szprefix](../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
@@ -86,7 +102,7 @@ table schema.
 
 [pkg/szstorage/dbx/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
 is built on `postgres.Open`: it shares the pool and joins the transactions
-of `postgres.WithTx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
+of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 `sentinez.timescale` container that `hack/timescale-up.sh` starts).
 
 - `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
@@ -655,12 +671,12 @@ the edge answered itself (cache, static, blocked) has no egress row.
 All the event tables are hypertables
 (`schema.EventHypertable(schema, timeColumn)`), partitioned by their time
 column (`matched_time`, `timestamp`) in chunks of one day, and kept for
-`schema.EventRetention`, 30 days.
+`retention.Events`, 30 days.
 
 Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) embed `*eventreader.Reader[T]` ([eventreader](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
 
 - `Create(ctx, events...)` inserts the events, which must have ids, in one
-  statement; `Get`, `Delete`, `WithTx`, `Select()`.
+  statement; `Get`, `Delete`, `Select()`.
 - `Histogram(ctx, *histogram.Filter, *eventfilter.Filter)`: the counts per
   time bucket, see [Histograms](#histograms); the second filter only
   narrows them to some requests and fields, and may be nil.
@@ -669,11 +685,12 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
   the ingress events), pages with `Page`, and orders by `matched_time DESC`.
 - `TopValues(ctx, *eventfilter.Filter, names, limit)`: counts the top
   values of fields over the filtered events.
-- `eventfilter` compares fields in their native column types (`INTEGER`,
-  `INTEGER[]`, `BOOLEAN`, `TEXT`; `eventfilter.TypedColumn(name, type)`,
+- `eventfilter` holds the filters, without SQL; `eventsql` makes the SQL of
+  them: it compares fields in their native column types (`INTEGER`,
+  `INTEGER[]`, `BOOLEAN`, `TEXT`; `eventsql.TypedColumn(name, type)`,
   an array type matching any element, `Field.IsArray()`) rather than string
   equality, and
-  `Filter.Cond` compiles conditions into an `sq.Sqlizer`. `eventfilter.Selection`
+  `eventsql.Cond` compiles conditions into an `sq.Sqlizer`. `eventfilter.Selection`
   is an interface satisfied by flat request fields and `EventSelection`.
 - The egress repository also provides `LatencyReader` (see
   [LatencyReader](#analytic-event-reads)).
@@ -685,7 +702,9 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 
 [pkg/szstorage/dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)
 keeps, for each event table, one continuous aggregate per
-`HistogramInterval`, counting its rows per bucket, resource and key; each
+`HistogramInterval` (the buckets of a range, and the points that fill them,
+are [dbx/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), which
+reaches no database), counting its rows per bucket, resource and key; each
 `HistogramResolution` (the range a chart covers) reads the view of its
 interval, the resolutions of one interval sharing it:
 
@@ -711,7 +730,7 @@ inserts late, below the watermark (e.g. a Kafka backlog after a restart),
 are counted within that window. It is not longer because TimescaleDB
 invalidates the whole time range of a transaction: a batch holding one old
 event would make every refresh recompute all of it. The views of seconds
-keep 7 days (`_secondRetention`), the others `schema.EventRetention`. The
+keep 7 days (`_secondRetention`), the others `retention.Events`. The
 views are real time, so the latest buckets include the rows not refreshed
 yet. Their columns are `bucket` (unix milliseconds), `resource_id`,
 `tenant_id`, the key and `total`.
@@ -733,7 +752,7 @@ the window at `MaxBuckets = 1000`, moving `From` later and setting `Truncated = 
 if exceeded; it returns `Window{Interval, From, To, Truncated}`, which the
 analytic histogram and visitor RPCs mirror in their `interval`, `from`, `to`,
 and `truncated` response fields. They refuse a `from` or `to`
-older than `schema.EventRetention` (`INVALID_ARGUMENT`).
+older than `retention.Events` (`INVALID_ARGUMENT`).
 
 The views cannot be narrowed to a request or a field, so
 `Histogram.PointsWhere(ctx, *Filter, sq.Sqlizer)` counts the rows of the source
@@ -742,13 +761,13 @@ count(*) ... GROUP BY`), the `sq.Sqlizer` adding the conditions. The window,
 the resolution and the empty buckets are those of `Points`.
 `eventreader.Reader[T].Histogram` picks between the two: the views when
 `events` filter is nil or has no conditions, else `PointsWhere` with
-`events.Cond(spec.Columns)`.
+`eventsql.Cond(events, spec.Columns)`.
 
 ### Analytic: event reads
 
 The analytic reads the collector tables through
 [apps/analytic/v1/repos/events](../staging/src/github.com/sentinez/controlplane/apps/analytic/v1/repos/events/):
-`eventsrepo.Events` holds one read-only `Reader[T]` (`List`, `Histogram`,
+`analyticrepos.Events` holds one read-only `Reader[T]` (`List`, `Histogram`,
 `TopValues`) per table, built from the collector repos, plus `IngressReader`
 (adding `VisitorReader`) and `EgressReader` (adding `LatencyReader`).
 Building it syncs the tables and views, as the collector does.
@@ -782,6 +801,42 @@ Building it syncs the tables and views, as the collector does.
   tenants the caller is a member of: without `resource_ids` they return
   those only, and a caller with no resource gets an empty answer. The
   `ADMIN` control plane reads all.
+
+#### Analytic: charts and dashboards
+
+The users draw their own charts of the five event tables, in dashboards of a
+resource.
+
+| RPC | REST | Access |
+|---|---|---|
+| `ListChartSources` | `GET /analytic/chart/sources` | any token |
+| `QueryChart` | `POST /analytic/chart/query` | the resources of the caller; `resource_ids` is required, for `ADMIN` too |
+| `GetDashboard`, `ListDashboards` | `GET /analytic/dashboard/{id}`, `GET /analytic/dashboards` | member |
+| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST`, `PUT`, `DELETE /analytic/dashboard` | leader; audited |
+
+- A `ChartQuery` names a `kind`, a `metric`, a `field`, a `group_by` and
+  `filters`.
+  [chart](../staging/src/github.com/sentinez/controlplane/pkg/chart/)
+  checks it against the `Catalog` of the table and makes the series of its
+  rows, without SQL;
+  [chartquery](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/)
+  computes the rows. It resolves the names in the `Columns.Fields` (the
+  dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
+  the SQL. To chart another number, add it to the `Measures` of its repo.
+- With `group_by`, the `limit` greatest values are a series each and the
+  rows left, the empty values included, the `other` one. A repeated field
+  has no `other`: an event counts once in each of its elements.
+- A count over time, without filters, whole or split by the key of the
+  table, reads the histogram views; every other chart scans the table, twice
+  with a `group_by`.
+- A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 8 run
+  at once per process. Measured on a laptop, 3 million events of one
+  resource over 30 days take 4 to 5 seconds per scan.
+- `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;
+  each is checked as a query of it would be when saved. A query is scoped
+  when it runs, never by what is stored.
+- The `Injection` middleware scans these requests as any other: a filter on
+  an attack payload is refused with a 403.
 
 #### Event pools
 
@@ -875,8 +930,8 @@ provides gRPC statuses formatted as `SZ-<code>: <ERRORS_...>` and
 `StatusXxxF(format, ...)` helpers (`NotFound`, `Unauthorized`, `Forbidden`,
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
 `Unimplemented`). The sentinels `ErrNotFound`, `ErrInvalidData`,
-`ErrUnimplemented` are mapped to HTTP by the gateway. `IsNoRows(err)`
-detects `pgx.ErrNoRows`.
+`ErrUnimplemented` are mapped to HTTP by the gateway. `IsNotFound(err)`
+detects `ErrNotFound`.
 
 ## 7.8 Testing
 

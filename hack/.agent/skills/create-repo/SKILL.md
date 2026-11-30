@@ -15,7 +15,7 @@ When asked to create a new repository for a given protobuf model, you must follo
 
 ## 1. File Structure and Package
 
-The repository should be placed in an appropriate package under `repos/<model_plural>`.
+The interface goes in `apps/<domain>/v1/repos/<model_plural>.go` (package `<domain>repos`), which imports no database implementation (the helpers of `dbx` are fine), so the business logic can depend on it (`internal/arch` checks it). The repository that implements it goes in a package below, `repos/<model_plural>`.
 Use standard imports, especially:
 - `github.com/Masterminds/squirrel` for query building
 - Protobuf models from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1`
@@ -26,7 +26,7 @@ Use standard imports, especially:
 
 ## 2. Define the Interface
 
-Define an interface named `I<ModelName>`, e.g., `IUser`. It must include standard CRUD methods, `WithTX` for transaction support, and `List`.
+Define an interface named `I<ModelName>`, e.g., `IUser`, in package `<domain>repos`. It must include standard CRUD methods and `List`. No type of a database implementation appears in it; a missing row is `szerror.ErrNotFound`.
 
 ```go
 type I<ModelName> interface {
@@ -34,8 +34,6 @@ type I<ModelName> interface {
 	Update(ctx context.Context, model *<domain>pb.<ModelName>) error
 	Get(ctx context.Context, id string) (*<domain>pb.<ModelName>, error)
 	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) I<ModelName>
 
 	List(ctx context.Context, req *<domain>pb.List<ModelNamePlural>Request) (*<domain>pb.List<ModelNamePlural>Response, error)
 }
@@ -50,7 +48,7 @@ type <ModelNamePlural> struct {
 	storage dbx.Database[<domain>pb.<ModelName>]
 }
 
-func New(ctx context.Context, appConf *settingpb.Config) (I<ModelName>, error) {
+func New(ctx context.Context, appConf *settingpb.Config) (<domain>repos.I<ModelName>, error) {
 	storage, err := postgres.New[<domain>pb.<ModelName>](ctx, appConf,
 		schema.<ModelNamePlural>())
 	if err != nil {
@@ -82,14 +80,8 @@ func <ModelNamePlural>() dbx.Schema {
 
 ## 4. Implement Methods
 
-### WithTX
-```go
-func (r *<ModelNamePlural>) WithTX(tx *postgres.TxSession) I<ModelName> {
-	return &<ModelNamePlural>{
-		storage: postgres.WithTx(tx, r.storage),
-	}
-}
-```
+### Transactions
+Nothing to write: `dbx.Database` runs its statements in the transaction of the context it is given, when a `dbx.Transactor` opened one.
 
 ### List and Query Building
 Implement `buildListQuery` to handle filter conditions defined in the List request.
@@ -224,7 +216,7 @@ func scanOne(row dbx.Row) (*<domain>pb.<ModelName>, error) {
 
 ## 6. Mocks
 
-Repo interfaces are mocked with `mockery` (testify template) into a `mock` sub-package next to the repo, e.g. `repos/users/mock/users_mocks.go` exposing `NewMockIUser(t)`. Regenerate the mock after changing the interface and never edit the generated file; service tests import it (see `iam/v1/service/service_test.go`).
+Repo interfaces are mocked with `mockery` (testify template) into a `mock` sub-package next to the repo (its `.mockery.yml` names the interface in `<domain>repos`), e.g. `repos/users/mock/users_mocks.go` exposing `NewMockIUser(t)`. Regenerate the mock after changing the interface and never edit the generated file; service tests import it (see `iam/v1/service/service_test.go`).
 
 ## Rules to Remember:
 1. **Follow Go Style Guide:** Always apply the coding conventions from the `go-style-guide` skill when writing Go code.
