@@ -48,6 +48,13 @@ const (
 	AnalyticService_ListAuditLogs_FullMethodName             = "/sentinez.apps.analytic.v1.AnalyticService/ListAuditLogs"
 	AnalyticService_GetAuditLogHistogram_FullMethodName      = "/sentinez.apps.analytic.v1.AnalyticService/GetAuditLogHistogram"
 	AnalyticService_GetAuditLogTopValues_FullMethodName      = "/sentinez.apps.analytic.v1.AnalyticService/GetAuditLogTopValues"
+	AnalyticService_ListChartSources_FullMethodName          = "/sentinez.apps.analytic.v1.AnalyticService/ListChartSources"
+	AnalyticService_QueryChart_FullMethodName                = "/sentinez.apps.analytic.v1.AnalyticService/QueryChart"
+	AnalyticService_CreateDashboard_FullMethodName           = "/sentinez.apps.analytic.v1.AnalyticService/CreateDashboard"
+	AnalyticService_GetDashboard_FullMethodName              = "/sentinez.apps.analytic.v1.AnalyticService/GetDashboard"
+	AnalyticService_UpdateDashboard_FullMethodName           = "/sentinez.apps.analytic.v1.AnalyticService/UpdateDashboard"
+	AnalyticService_DeleteDashboard_FullMethodName           = "/sentinez.apps.analytic.v1.AnalyticService/DeleteDashboard"
+	AnalyticService_ListDashboards_FullMethodName            = "/sentinez.apps.analytic.v1.AnalyticService/ListDashboards"
 )
 
 // AnalyticServiceClient is the client API for AnalyticService service.
@@ -88,6 +95,22 @@ type AnalyticServiceClient interface {
 	// GetAuditLogTopValues counts the most frequent values of fields of the
 	// audit logs of the tenants of the caller over a time range.
 	GetAuditLogTopValues(ctx context.Context, in *GetAuditLogTopValuesRequest, opts ...grpc.CallOption) (*GetAuditLogTopValuesResponse, error)
+	// ListChartSources lists what the charts can ask of the events of each
+	// kind.
+	ListChartSources(ctx context.Context, in *ListChartSourcesRequest, opts ...grpc.CallOption) (*ListChartSourcesResponse, error)
+	// QueryChart computes the series of a chart over the events of
+	// resources.
+	QueryChart(ctx context.Context, in *QueryChartRequest, opts ...grpc.CallOption) (*QueryChartResponse, error)
+	// CreateDashboard creates a dashboard of a resource.
+	CreateDashboard(ctx context.Context, in *CreateDashboardRequest, opts ...grpc.CallOption) (*CreateDashboardResponse, error)
+	// GetDashboard gets a dashboard by id.
+	GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error)
+	// UpdateDashboard updates the fields of a dashboard its mask names.
+	UpdateDashboard(ctx context.Context, in *UpdateDashboardRequest, opts ...grpc.CallOption) (*UpdateDashboardResponse, error)
+	// DeleteDashboard deletes a dashboard by id.
+	DeleteDashboard(ctx context.Context, in *DeleteDashboardRequest, opts ...grpc.CallOption) (*DeleteDashboardResponse, error)
+	// ListDashboards lists the dashboards of the resources of the caller.
+	ListDashboards(ctx context.Context, in *ListDashboardsRequest, opts ...grpc.CallOption) (*ListDashboardsResponse, error)
 }
 
 type analyticServiceClient struct {
@@ -248,6 +271,76 @@ func (c *analyticServiceClient) GetAuditLogTopValues(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *analyticServiceClient) ListChartSources(ctx context.Context, in *ListChartSourcesRequest, opts ...grpc.CallOption) (*ListChartSourcesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListChartSourcesResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_ListChartSources_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) QueryChart(ctx context.Context, in *QueryChartRequest, opts ...grpc.CallOption) (*QueryChartResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryChartResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_QueryChart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) CreateDashboard(ctx context.Context, in *CreateDashboardRequest, opts ...grpc.CallOption) (*CreateDashboardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateDashboardResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_CreateDashboard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDashboardResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_GetDashboard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) UpdateDashboard(ctx context.Context, in *UpdateDashboardRequest, opts ...grpc.CallOption) (*UpdateDashboardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateDashboardResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_UpdateDashboard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) DeleteDashboard(ctx context.Context, in *DeleteDashboardRequest, opts ...grpc.CallOption) (*DeleteDashboardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteDashboardResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_DeleteDashboard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) ListDashboards(ctx context.Context, in *ListDashboardsRequest, opts ...grpc.CallOption) (*ListDashboardsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListDashboardsResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_ListDashboards_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalyticServiceServer is the server API for AnalyticService service.
 // All implementations should embed UnimplementedAnalyticServiceServer
 // for forward compatibility.
@@ -286,6 +379,22 @@ type AnalyticServiceServer interface {
 	// GetAuditLogTopValues counts the most frequent values of fields of the
 	// audit logs of the tenants of the caller over a time range.
 	GetAuditLogTopValues(context.Context, *GetAuditLogTopValuesRequest) (*GetAuditLogTopValuesResponse, error)
+	// ListChartSources lists what the charts can ask of the events of each
+	// kind.
+	ListChartSources(context.Context, *ListChartSourcesRequest) (*ListChartSourcesResponse, error)
+	// QueryChart computes the series of a chart over the events of
+	// resources.
+	QueryChart(context.Context, *QueryChartRequest) (*QueryChartResponse, error)
+	// CreateDashboard creates a dashboard of a resource.
+	CreateDashboard(context.Context, *CreateDashboardRequest) (*CreateDashboardResponse, error)
+	// GetDashboard gets a dashboard by id.
+	GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error)
+	// UpdateDashboard updates the fields of a dashboard its mask names.
+	UpdateDashboard(context.Context, *UpdateDashboardRequest) (*UpdateDashboardResponse, error)
+	// DeleteDashboard deletes a dashboard by id.
+	DeleteDashboard(context.Context, *DeleteDashboardRequest) (*DeleteDashboardResponse, error)
+	// ListDashboards lists the dashboards of the resources of the caller.
+	ListDashboards(context.Context, *ListDashboardsRequest) (*ListDashboardsResponse, error)
 }
 
 // UnimplementedAnalyticServiceServer should be embedded to have
@@ -339,6 +448,27 @@ func (UnimplementedAnalyticServiceServer) GetAuditLogHistogram(context.Context, 
 }
 func (UnimplementedAnalyticServiceServer) GetAuditLogTopValues(context.Context, *GetAuditLogTopValuesRequest) (*GetAuditLogTopValuesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAuditLogTopValues not implemented")
+}
+func (UnimplementedAnalyticServiceServer) ListChartSources(context.Context, *ListChartSourcesRequest) (*ListChartSourcesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListChartSources not implemented")
+}
+func (UnimplementedAnalyticServiceServer) QueryChart(context.Context, *QueryChartRequest) (*QueryChartResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method QueryChart not implemented")
+}
+func (UnimplementedAnalyticServiceServer) CreateDashboard(context.Context, *CreateDashboardRequest) (*CreateDashboardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateDashboard not implemented")
+}
+func (UnimplementedAnalyticServiceServer) GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDashboard not implemented")
+}
+func (UnimplementedAnalyticServiceServer) UpdateDashboard(context.Context, *UpdateDashboardRequest) (*UpdateDashboardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateDashboard not implemented")
+}
+func (UnimplementedAnalyticServiceServer) DeleteDashboard(context.Context, *DeleteDashboardRequest) (*DeleteDashboardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteDashboard not implemented")
+}
+func (UnimplementedAnalyticServiceServer) ListDashboards(context.Context, *ListDashboardsRequest) (*ListDashboardsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListDashboards not implemented")
 }
 func (UnimplementedAnalyticServiceServer) testEmbeddedByValue() {}
 
@@ -630,6 +760,132 @@ func _AnalyticService_GetAuditLogTopValues_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AnalyticService_ListChartSources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListChartSourcesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).ListChartSources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_ListChartSources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).ListChartSources(ctx, req.(*ListChartSourcesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_QueryChart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryChartRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).QueryChart(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_QueryChart_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).QueryChart(ctx, req.(*QueryChartRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_CreateDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateDashboardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).CreateDashboard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_CreateDashboard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).CreateDashboard(ctx, req.(*CreateDashboardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_GetDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDashboardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).GetDashboard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_GetDashboard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).GetDashboard(ctx, req.(*GetDashboardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_UpdateDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateDashboardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).UpdateDashboard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_UpdateDashboard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).UpdateDashboard(ctx, req.(*UpdateDashboardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_DeleteDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteDashboardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).DeleteDashboard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_DeleteDashboard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).DeleteDashboard(ctx, req.(*DeleteDashboardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_ListDashboards_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListDashboardsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).ListDashboards(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_ListDashboards_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).ListDashboards(ctx, req.(*ListDashboardsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AnalyticService_ServiceDesc is the grpc.ServiceDesc for AnalyticService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -696,6 +952,34 @@ var AnalyticService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAuditLogTopValues",
 			Handler:    _AnalyticService_GetAuditLogTopValues_Handler,
+		},
+		{
+			MethodName: "ListChartSources",
+			Handler:    _AnalyticService_ListChartSources_Handler,
+		},
+		{
+			MethodName: "QueryChart",
+			Handler:    _AnalyticService_QueryChart_Handler,
+		},
+		{
+			MethodName: "CreateDashboard",
+			Handler:    _AnalyticService_CreateDashboard_Handler,
+		},
+		{
+			MethodName: "GetDashboard",
+			Handler:    _AnalyticService_GetDashboard_Handler,
+		},
+		{
+			MethodName: "UpdateDashboard",
+			Handler:    _AnalyticService_UpdateDashboard_Handler,
+		},
+		{
+			MethodName: "DeleteDashboard",
+			Handler:    _AnalyticService_DeleteDashboard_Handler,
+		},
+		{
+			MethodName: "ListDashboards",
+			Handler:    _AnalyticService_ListDashboards_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

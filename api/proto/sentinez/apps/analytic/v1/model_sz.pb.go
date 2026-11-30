@@ -5,6 +5,7 @@ package analyticpb
 
 import (
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	protojson "google.golang.org/protobuf/encoding/protojson"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -16,6 +17,17 @@ const (
 	Activity_OwnerTenantId   = "owner_tenant_id"
 	Activity_Id              = "id"
 	Activity_UniqueVisitor   = "unique_visitor"
+)
+
+const (
+	Dashboard_OwnerCreatedAt  = "owner_created_at"
+	Dashboard_OwnerUpdatedAt  = "owner_updated_at"
+	Dashboard_OwnerResourceId = "owner_resource_id"
+	Dashboard_OwnerTenantId   = "owner_tenant_id"
+	Dashboard_Id              = "id"
+	Dashboard_Name            = "name"
+	Dashboard_Description     = "description"
+	Dashboard_Layout          = "layout"
 )
 
 // ActivityColumns returns the columns of Activity, in the order ScanOneActivity scans them.
@@ -89,6 +101,106 @@ func ScanActivity[R interface {
 	var ms []*Activity
 	for rows.Next() {
 		m, err := ScanOneActivity(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// DashboardColumns returns the columns of Dashboard, in the order ScanOneDashboard scans them.
+func DashboardColumns() []string {
+	return []string{
+		Dashboard_OwnerCreatedAt,
+		Dashboard_OwnerUpdatedAt,
+		Dashboard_OwnerResourceId,
+		Dashboard_OwnerTenantId,
+		Dashboard_Id,
+		Dashboard_Name,
+		Dashboard_Description,
+		Dashboard_Layout,
+	}
+}
+
+// DashboardValues returns the values of m, in the order of DashboardColumns.
+func DashboardValues(m *Dashboard) ([]any, error) {
+	var colOwnerCreatedAt any
+	if v := m.GetOwner().GetCreatedAt(); v != nil {
+		colOwnerCreatedAt = v.AsTime()
+	}
+	var colOwnerUpdatedAt any
+	if v := m.GetOwner().GetUpdatedAt(); v != nil {
+		colOwnerUpdatedAt = v.AsTime()
+	}
+	var colLayout []byte
+	if v := m.GetLayout(); v != nil {
+		b, err := protojson.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		colLayout = b
+	}
+	return []any{
+		colOwnerCreatedAt,
+		colOwnerUpdatedAt,
+		m.GetOwner().GetResourceId(),
+		m.GetOwner().GetTenantId(),
+		m.GetId(),
+		m.GetName(),
+		m.GetDescription(),
+		colLayout,
+	}, nil
+}
+
+// ScanOneDashboard scans row, holding the columns of DashboardColumns, into a Dashboard.
+func ScanOneDashboard[R interface{ Scan(dest ...any) error }](row R) (*Dashboard, error) {
+	m := &Dashboard{Owner: &v1.Owner{}}
+	var (
+		colOwnerCreatedAt  time.Time
+		colOwnerUpdatedAt  time.Time
+		colOwnerResourceId *string
+		colOwnerTenantId   *string
+		colLayout          []byte
+	)
+	if err := row.Scan(
+		&colOwnerCreatedAt,
+		&colOwnerUpdatedAt,
+		&colOwnerResourceId,
+		&colOwnerTenantId,
+		&m.Id,
+		&m.Name,
+		&m.Description,
+		&colLayout,
+	); err != nil {
+		return nil, err
+	}
+	m.Owner.CreatedAt = timestamppb.New(colOwnerCreatedAt)
+	m.Owner.UpdatedAt = timestamppb.New(colOwnerUpdatedAt)
+	if colOwnerResourceId != nil {
+		m.Owner.ResourceId = *colOwnerResourceId
+	}
+	if colOwnerTenantId != nil {
+		m.Owner.TenantId = *colOwnerTenantId
+	}
+	if len(colLayout) != 0 {
+		m.Layout = &DashboardLayout{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colLayout, m.Layout); err != nil {
+			return nil, err
+		}
+	}
+	return m, nil
+}
+
+// ScanDashboard scans each row of rows with ScanOneDashboard.
+func ScanDashboard[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*Dashboard, error) {
+	var ms []*Dashboard
+	for rows.Next() {
+		m, err := ScanOneDashboard(rows)
 		if err != nil {
 			return nil, err
 		}

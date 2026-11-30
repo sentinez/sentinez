@@ -414,6 +414,258 @@
         ]
       }
     },
+    "/analytic/chart/query": {
+      "post": {
+        "summary": "QueryChart computes the series of a chart over the events of\nresources.",
+        "operationId": "AnalyticService_QueryChart",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1QueryChartResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1QueryChartRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/chart/sources": {
+      "get": {
+        "summary": "ListChartSources lists what the charts can ask of the events of each\nkind.",
+        "operationId": "AnalyticService_ListChartSources",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListChartSourcesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/dashboard": {
+      "post": {
+        "summary": "CreateDashboard creates a dashboard of a resource.",
+        "operationId": "AnalyticService_CreateDashboard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateDashboardResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateDashboardRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/dashboard/{id}": {
+      "get": {
+        "summary": "GetDashboard gets a dashboard by id.",
+        "operationId": "AnalyticService_GetDashboard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDashboardResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      },
+      "delete": {
+        "summary": "DeleteDashboard deletes a dashboard by id.",
+        "operationId": "AnalyticService_DeleteDashboard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteDashboardResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      },
+      "put": {
+        "summary": "UpdateDashboard updates the fields of a dashboard its mask names.",
+        "operationId": "AnalyticService_UpdateDashboard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateDashboardResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AnalyticServiceUpdateDashboardBody"
+            }
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/dashboards": {
+      "get": {
+        "summary": "ListDashboards lists the dashboards of the resources of the caller.",
+        "operationId": "AnalyticService_ListDashboards",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDashboardsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "resourceIds",
+            "description": "Resources of the dashboards, any of them; all when empty.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
     "/analytic/events/histogram": {
       "get": {
         "summary": "GetEventHistogram counts the events of a kind per time bucket,\nresource and key.",
@@ -1311,6 +1563,24 @@
     }
   },
   "definitions": {
+    "AnalyticServiceUpdateDashboardBody": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/definitions/v1DashboardLayout"
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "The fields to update, among name, description and layout (\"*\" for all\nof them); without one, those set. A named field unset is cleared; the\nname may not be."
+        }
+      }
+    },
     "googlerpcStatus": {
       "type": "object",
       "properties": {
@@ -1346,22 +1616,6 @@
       ],
       "default": "NULL_VALUE",
       "description": "`NullValue` is a singleton enumeration to represent the null value for the\n`Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.\n\n - NULL_VALUE: Null value."
-    },
-    "v1Action": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "$ref": "#/definitions/v1ActionType",
-          "description": "@gotags: yaml:\"type\"",
-          "title": "Example types: \"block\", \"log\", \"modify_header\",\n\"redirect\", \"set_tag\", \"route_to\""
-        },
-        "params": {
-          "type": "object",
-          "description": "@gotags: yaml:\"params\"",
-          "title": "Dynamic parameters, e.g., { \"status\": 403, \"message\": \"Forbidden\" }"
-        }
-      },
-      "title": "An action to execute when a rule matches"
     },
     "v1ActionType": {
       "type": "string",
@@ -1471,6 +1725,199 @@
       },
       "description": "Change the fields an update wrote whose value it changed."
     },
+    "v1ChartField": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name a ChartQuery and a filter use."
+        },
+        "array": {
+          "type": "boolean",
+          "description": "The values are the elements of an array: it can not be counted\ndistinct."
+        },
+        "unit": {
+          "$ref": "#/definitions/v1ChartUnit",
+          "description": "Set for a measure."
+        }
+      },
+      "description": "ChartField a field of a source."
+    },
+    "v1ChartHeight": {
+      "type": "string",
+      "enum": [
+        "CHART_HEIGHT_UNSPECIFIED",
+        "CHART_HEIGHT_SMALL",
+        "CHART_HEIGHT_MEDIUM",
+        "CHART_HEIGHT_LARGE"
+      ],
+      "default": "CHART_HEIGHT_UNSPECIFIED",
+      "description": "ChartHeight the height of a panel on its dashboard."
+    },
+    "v1ChartMetric": {
+      "type": "string",
+      "enum": [
+        "CHART_METRIC_UNSPECIFIED",
+        "CHART_METRIC_COUNT",
+        "CHART_METRIC_COUNT_DISTINCT",
+        "CHART_METRIC_SUM",
+        "CHART_METRIC_AVG",
+        "CHART_METRIC_MIN",
+        "CHART_METRIC_MAX",
+        "CHART_METRIC_P50",
+        "CHART_METRIC_P95",
+        "CHART_METRIC_P99"
+      ],
+      "default": "CHART_METRIC_UNSPECIFIED",
+      "description": "ChartMetric how a chart aggregates the events of a bucket or a group.\n\n - CHART_METRIC_COUNT: The number of events.\n - CHART_METRIC_COUNT_DISTINCT: The number of distinct values of a scalar dimension.\n - CHART_METRIC_SUM: The next ones aggregate a measure of the source."
+    },
+    "v1ChartPanel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique in its dashboard; the client picks it."
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/definitions/v1ChartType"
+        },
+        "query": {
+          "$ref": "#/definitions/v1ChartQuery"
+        },
+        "width": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The columns of the 12 of its row."
+        },
+        "height": {
+          "$ref": "#/definitions/v1ChartHeight"
+        }
+      },
+      "description": "ChartPanel a chart of a dashboard."
+    },
+    "v1ChartPoint": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Unset when the series is not over time."
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        },
+        "empty": {
+          "type": "boolean",
+          "description": "No event to aggregate (an average of none): value means nothing."
+        }
+      },
+      "description": "ChartPoint the value of a series in the bucket starting at time."
+    },
+    "v1ChartQuery": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/v1EventKind"
+        },
+        "metric": {
+          "$ref": "#/definitions/v1ChartMetric"
+        },
+        "field": {
+          "type": "string",
+          "description": "The dimension COUNT_DISTINCT counts, or the measure the other metrics\naggregate; empty with COUNT."
+        },
+        "groupBy": {
+          "type": "string",
+          "description": "The dimension the series are split by, the most frequent values first\n(see limit) and the others together; one series when empty."
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The values of group_by kept: 5 when 0, at most 10."
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Field filters, all of them, each \"field:value\" (see\nGetEventTopValuesRequest.filters)."
+        }
+      },
+      "description": "ChartQuery what a chart counts: a metric of the events of a kind, over\ntime or not, split by the values of a dimension. The names are those of\nListChartSources; the events are those of the resources, in the time\nrange, of the QueryChartRequest."
+    },
+    "v1ChartSeries": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The value of the group; empty without group_by."
+        },
+        "other": {
+          "type": "boolean",
+          "description": "The series of the values left out of the limit, together."
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartPoint"
+          }
+        }
+      }
+    },
+    "v1ChartSource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/v1EventKind"
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartField"
+          },
+          "description": "The fields to split by and filter on, and to count distinct."
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartField"
+          },
+          "description": "The numeric fields to sum, average, rank by percentile..."
+        }
+      },
+      "description": "ChartSource what a chart can ask of the events of a kind."
+    },
+    "v1ChartType": {
+      "type": "string",
+      "enum": [
+        "CHART_TYPE_UNSPECIFIED",
+        "CHART_TYPE_LINE",
+        "CHART_TYPE_AREA",
+        "CHART_TYPE_BAR",
+        "CHART_TYPE_PIE",
+        "CHART_TYPE_TABLE",
+        "CHART_TYPE_STAT"
+      ],
+      "default": "CHART_TYPE_UNSPECIFIED",
+      "description": "ChartType how a panel draws its series.\n\n - CHART_TYPE_LINE: Over time (ChartQuery.time_series).\n - CHART_TYPE_BAR: Stacked bars.\n - CHART_TYPE_PIE: One value per group (not ChartQuery.time_series).\n - CHART_TYPE_STAT: One number: no group."
+    },
+    "v1ChartUnit": {
+      "type": "string",
+      "enum": [
+        "CHART_UNIT_UNSPECIFIED",
+        "CHART_UNIT_MICROSECONDS",
+        "CHART_UNIT_BYTES"
+      ],
+      "default": "CHART_UNIT_UNSPECIFIED",
+      "description": "ChartUnit what the values of a chart count."
+    },
     "v1ControlPlane": {
       "type": "string",
       "enum": [
@@ -1481,6 +1928,68 @@
       ],
       "default": "CONTROL_PLANE_UNSPECIFIED",
       "description": " - CONTROL_PLANE_SERVICE: SERVICE is an internal service (eg the edge) calling another one; its\ntokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY."
+    },
+    "v1CreateDashboardRequest": {
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/definitions/v1DashboardLayout"
+        }
+      }
+    },
+    "v1CreateDashboardResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Dashboard": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/definitions/v1DashboardLayout"
+        }
+      },
+      "description": "Dashboard the charts of a resource its users drew."
+    },
+    "v1DashboardLayout": {
+      "type": "object",
+      "properties": {
+        "panels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartPanel"
+          }
+        }
+      },
+      "description": "DashboardLayout the panels of a dashboard, in their order."
+    },
+    "v1DeleteDashboardResponse": {
+      "type": "object"
     },
     "v1EgressEvent": {
       "type": "object",
@@ -1686,6 +2195,14 @@
             "$ref": "#/definitions/v1FieldTopValues"
           },
           "description": "One per field of the request, in its order."
+        }
+      }
+    },
+    "v1GetDashboardResponse": {
+      "type": "object",
+      "properties": {
+        "dashboard": {
+          "$ref": "#/definitions/v1Dashboard"
         }
       }
     },
@@ -1942,6 +2459,34 @@
         }
       }
     },
+    "v1ListChartSourcesResponse": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartSource"
+          }
+        }
+      }
+    },
+    "v1ListDashboardsResponse": {
+      "type": "object",
+      "properties": {
+        "dashboards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Dashboard"
+          }
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
     "v1ListHttpEgressEventsResponse": {
       "type": "object",
       "properties": {
@@ -2067,6 +2612,68 @@
         }
       }
     },
+    "v1QueryChartRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "$ref": "#/definitions/v1ChartQuery"
+        },
+        "resourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Resources of the events: at least one; the ones of the caller only."
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The range, as GetEventHistogramRequest.from and to, and the\nresolution of its buckets (a time series only)."
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resolution": {
+          "$ref": "#/definitions/v1HistogramResolution"
+        },
+        "timeSeries": {
+          "type": "boolean",
+          "description": "One point per bucket of the range, else one per series."
+        }
+      }
+    },
+    "v1QueryChartResponse": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ChartSeries"
+          },
+          "description": "The largest series first, the others one last."
+        },
+        "unit": {
+          "$ref": "#/definitions/v1ChartUnit"
+        },
+        "interval": {
+          "$ref": "#/definitions/v1HistogramInterval",
+          "description": "The width of one bucket, and the range they cover, as\nGetEventHistogramResponse; unset when not over time."
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
     "v1RuleBehavior": {
       "type": "string",
       "enum": [
@@ -2118,7 +2725,7 @@
           "title": "milisec"
         },
         "action": {
-          "$ref": "#/definitions/v1Action"
+          "$ref": "#/definitions/v1ActionType"
         },
         "service": {
           "$ref": "#/definitions/v1RuleService"
@@ -2221,6 +2828,14 @@
       "properties": {
         "msg": {
           "type": "string"
+        }
+      }
+    },
+    "v1UpdateDashboardResponse": {
+      "type": "object",
+      "properties": {
+        "dashboard": {
+          "$ref": "#/definitions/v1Dashboard"
         }
       }
     },

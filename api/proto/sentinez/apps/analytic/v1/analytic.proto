@@ -16,7 +16,10 @@ syntax = "proto3";
 
 package sentinez.apps.analytic.v1;
 
+import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
+import "google/protobuf/field_mask.proto";
+import "sentinez/apps/analytic/v1/chart.proto";
 import "sentinez/apps/analytic/v1/event.proto";
 import "sentinez/apps/analytic/v1/model.proto";
 import "sentinez/types/v1/model.proto";
@@ -121,6 +124,69 @@ service AnalyticService {
     option (google.api.http) = {get: "/analytic/audit-logs/top-values"};
     option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
   }
+
+  // ListChartSources lists what the charts can ask of the events of each
+  // kind.
+  rpc ListChartSources(ListChartSourcesRequest) returns (ListChartSourcesResponse) {
+    option (google.api.http) = {get: "/analytic/chart/sources"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // QueryChart computes the series of a chart over the events of
+  // resources.
+  rpc QueryChart(QueryChartRequest) returns (QueryChartResponse) {
+    option (google.api.http) = {
+      post: "/analytic/chart/query"
+      body: "*"
+    };
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // CreateDashboard creates a dashboard of a resource.
+  rpc CreateDashboard(CreateDashboardRequest) returns (CreateDashboardResponse) {
+    option (google.api.http) = {
+      post: "/analytic/dashboard"
+      body: "*"
+    };
+    option (sentinez.types.v1.x_method) = {
+      ignore_control_plane: true
+      audit: true
+    };
+  }
+
+  // GetDashboard gets a dashboard by id.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse) {
+    option (google.api.http) = {get: "/analytic/dashboard/{id}"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // UpdateDashboard updates the fields of a dashboard its mask names.
+  rpc UpdateDashboard(UpdateDashboardRequest) returns (UpdateDashboardResponse) {
+    option (google.api.http) = {
+      put: "/analytic/dashboard/{id}"
+      body: "*"
+    };
+    option (sentinez.types.v1.x_method) = {
+      ignore_control_plane: true
+      audit: true
+    };
+  }
+
+  // DeleteDashboard deletes a dashboard by id.
+  rpc DeleteDashboard(DeleteDashboardRequest) returns (DeleteDashboardResponse) {
+    option (google.api.http) = {delete: "/analytic/dashboard/{id}"};
+    option (sentinez.types.v1.x_method) = {
+      ignore_control_plane: true
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // ListDashboards lists the dashboards of the resources of the caller.
+  rpc ListDashboards(ListDashboardsRequest) returns (ListDashboardsResponse) {
+    option (google.api.http) = {get: "/analytic/dashboards"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
 }
 
 message StatusRequest {}
@@ -137,5 +203,63 @@ message ListActivitiesRequest {
 
 message ListActivitiesResponse {
   repeated sentinez.apps.analytic.v1.Activity activities = 1;
+  int64 total = 2;
+}
+
+message CreateDashboardRequest {
+  string resource_id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field).string.prefix = "rsrc_"
+  ];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  string description = 3 [(buf.validate.field).string.max_len = 500];
+  DashboardLayout layout = 4;
+}
+
+message CreateDashboardResponse {
+  string id = 1;
+}
+
+message GetDashboardRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetDashboardResponse {
+  Dashboard dashboard = 1;
+}
+
+message UpdateDashboardRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  string name = 2 [(buf.validate.field).string.max_len = 120];
+  string description = 3 [(buf.validate.field).string.max_len = 500];
+  DashboardLayout layout = 4;
+  // The fields to update, among name, description and layout ("*" for all
+  // of them); without one, those set. A named field unset is cleared; the
+  // name may not be.
+  google.protobuf.FieldMask update_mask = 5;
+}
+
+message UpdateDashboardResponse {
+  Dashboard dashboard = 1;
+}
+
+message DeleteDashboardRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message DeleteDashboardResponse {}
+
+message ListDashboardsRequest {
+  sentinez.types.v1.Pages page = 1;
+  repeated string ids = 10;
+  // Resources of the dashboards, any of them; all when empty.
+  repeated string resource_ids = 11;
+}
+
+message ListDashboardsResponse {
+  repeated Dashboard dashboards = 1;
   int64 total = 2;
 }
