@@ -13,7 +13,7 @@ import {
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { compactNumber } from '@/lib/number';
-import { BarReveal } from '@/components/bar-reveal';
+import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import {
   BAR,
@@ -125,13 +125,13 @@ export function EventHistogram({
   }, [data, series, selected, bucketMillis, resolution, format, config]);
 
   return (
-    <BarReveal>
+    <ChartReveal>
       <ChartContainer config={config} className="h-56 w-full select-none">
         <BarChart data={data} margin={CHART_MARGIN} {...drag.props}>
           {content}
           {drag.layer}
         </BarChart>
       </ChartContainer>
-    </BarReveal>
+    </ChartReveal>
   );
 }

@@ -9,6 +9,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
   LineChart,
   Pie,
   PieChart,
@@ -38,10 +39,10 @@ import {
   type QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
-import { AnimatedLine } from '@/components/animated-line';
-import { BarReveal } from '@/components/bar-reveal';
+import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent, TooltipRow } from '@/components/chart-tooltip';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
+import { useFirstAnimation } from '@/hooks/use-first-animation';
 import { useRangeDrag } from '@/components/range-drag';
 import { bucketMillisOf } from '@/lib/api/analytic';
 import {
@@ -193,6 +194,7 @@ function ValueTable({
 }
 
 function ValuePie({ series, number }: ValueProps) {
+  const animation = useFirstAnimation();
   const config = useMemo(() => seriesConfig(series), [series]);
   // No key: recharts spreads its data in props
   const data = series.map((s) => ({
@@ -220,7 +222,7 @@ function ValuePie({ series, number }: ValueProps) {
             />
           }
         />
-        <Pie {...PIE} data={data} dataKey="value" nameKey="id">
+        <Pie {...PIE} {...animation} data={data} dataKey="value" nameKey="id">
           {data.map((d) => (
             <Cell key={d.id} fill={d.color} />
           ))}
@@ -283,59 +285,52 @@ function TimeChart({
   const props = { data, margin: CHART_MARGIN, ...drag.props };
   const dot = data.length <= DOTTED_POINTS;
 
-  const chart = (
-    <ChartContainer config={config} className={cn(FILL_CLASS, onSelectRange && 'select-none')}>
-      {isBar ? (
-        <BarChart {...props}>
-          {frame}
-          {series.map((s, i) => (
-            <Bar
-              key={s.id}
-              dataKey={s.id}
-              stackId={stackId}
-              fill={s.color}
-              radius={barRadius(!stacked || i === series.length - 1)}
-              {...BAR}
-              {...(stacked && series.length > 1 ? STACK_GAP : undefined)}
-            />
-          ))}
-          {drag.layer}
-        </BarChart>
-      ) : type === ChartType.CHART_TYPE_AREA ? (
-        <AreaChart {...props}>
-          {frame}
-          {series.map((s) => (
-            <Area
-              key={s.id}
-              dataKey={s.id}
-              stackId={stackId}
-              stroke={s.color}
-              fill={s.color}
-              fillOpacity={areaOpacity(stacked)}
-              dot={dot}
-              {...AREA}
-              isAnimationActive={dot ? false : AREA.isAnimationActive}
-            />
-          ))}
-          {drag.layer}
-        </AreaChart>
-      ) : (
-        <LineChart {...props}>
-          {frame}
-          {series.map((s) => (
-            <AnimatedLine
-              key={s.id}
-              dataKey={s.id}
-              stroke={s.color}
-              dot={dot}
-              isAnimationActive={!dot}
-              {...LINE}
-            />
-          ))}
-          {drag.layer}
-        </LineChart>
-      )}
-    </ChartContainer>
+  return (
+    <ChartReveal className="h-full w-full">
+      <ChartContainer config={config} className={cn(FILL_CLASS, onSelectRange && 'select-none')}>
+        {isBar ? (
+          <BarChart {...props}>
+            {frame}
+            {series.map((s, i) => (
+              <Bar
+                key={s.id}
+                dataKey={s.id}
+                stackId={stackId}
+                fill={s.color}
+                radius={barRadius(!stacked || i === series.length - 1)}
+                {...BAR}
+                {...(stacked && series.length > 1 ? STACK_GAP : undefined)}
+              />
+            ))}
+            {drag.layer}
+          </BarChart>
+        ) : type === ChartType.CHART_TYPE_AREA ? (
+          <AreaChart {...props}>
+            {frame}
+            {series.map((s) => (
+              <Area
+                key={s.id}
+                dataKey={s.id}
+                stackId={stackId}
+                stroke={s.color}
+                fill={s.color}
+                fillOpacity={areaOpacity(stacked)}
+                dot={dot}
+                {...AREA}
+              />
+            ))}
+            {drag.layer}
+          </AreaChart>
+        ) : (
+          <LineChart {...props}>
+            {frame}
+            {series.map((s) => (
+              <Line key={s.id} dataKey={s.id} stroke={s.color} dot={dot} {...LINE} />
+            ))}
+            {drag.layer}
+          </LineChart>
+        )}
+      </ChartContainer>
+    </ChartReveal>
   );
-  return isBar ? <BarReveal className="h-full w-full">{chart}</BarReveal> : chart;
 }

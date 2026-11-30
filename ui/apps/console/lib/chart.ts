@@ -38,14 +38,23 @@ export const OTHER_COLOR = 'var(--color-zinc-400)';
 // A chart as large as its parent, whatever its ratio
 export const FILL_CLASS = 'aspect-auto h-full w-full';
 
-// The animation of every chart but the bars (BAR_REVEAL): it draws itself
-// when it shows, and moves to its new shape when its data changes; not for
-// who prefers reduced motion ('auto')
+// The animation of every chart, only when it is first drawn: new data does not
+// animate it
 export const ANIMATION = {
-  isAnimationActive: 'auto',
   animationBegin: 0,
   animationDuration: 800,
   animationEasing: 'ease-out',
+} as const;
+
+// The charts over time are shown left to right by CSS (ChartReveal), not by
+// recharts (isAnimationActive off): it would animate new data too, and render
+// each of the hundreds of bars again on every frame, too slow to be smooth
+export const REVEAL = {
+  hidden:
+    'motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[clip-path:inset(0_100%_0_0)_view-box]',
+  shown:
+    'motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[clip-path:inset(0)_view-box] motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[transition:clip-path_var(--chart-reveal)]',
+  style: { '--chart-reveal': `${ANIMATION.animationDuration}ms ${ANIMATION.animationEasing}` },
 } as const;
 
 // The margin of a chart with axes: room on the right for the last tick
@@ -110,34 +119,26 @@ export const VALUE_AXIS = {
 // The grid of a chart with axes: the horizontal lines only
 export const GRID = { vertical: false } as const;
 
-// The lines (AnimatedLine) and areas of a chart of several series
+// The lines and areas of a chart of several series
 export const LINE = {
   type: CURVE,
   strokeWidth: 3,
+  isAnimationActive: false,
 } as const satisfies Partial<LineProps>;
 export const AREA = {
   type: CURVE,
   strokeWidth: 2,
-  ...ANIMATION,
+  isAnimationActive: false,
 } as const;
 
 // The fill of an area: lighter over the others than stacked on them
 export const areaOpacity = (stacked: boolean) => (stacked ? 0.3 : 0.1);
 
 // A line shows no point on its own: the points of one of at most as many
-// are drawn, not animated: an area clips them as it draws itself
+// are drawn
 export const DOTTED_POINTS = 2;
 
-// The bars are shown left to right by CSS (BarReveal): recharts would render
-// each of their hundreds of rectangles again on every frame, too slow to be
-// smooth
 export const BAR = { isAnimationActive: false } as const satisfies Partial<BarProps>;
-export const BAR_REVEAL = {
-  hidden: 'motion-safe:[&_.recharts-bar]:[clip-path:inset(0_100%_0_0)_view-box]',
-  shown:
-    'motion-safe:[&_.recharts-bar]:[clip-path:inset(0)_view-box] motion-safe:[&_.recharts-bar]:[transition:clip-path_var(--chart-reveal)]',
-  style: { '--chart-reveal': `${ANIMATION.animationDuration}ms ${ANIMATION.animationEasing}` },
-} as const;
 
 // The corners of a bar: rounded at the top of its stack
 export const barRadius = (top: boolean): BarProps['radius'] => (top ? [2, 2, 0, 0] : 0);
@@ -148,7 +149,8 @@ export const STACK_GAP = {
   strokeWidth: 1,
 } as const satisfies Partial<BarProps>;
 
-// A pie: a donut, its parts apart by the background of the card
+// A pie: a donut, its parts apart by the background of the card; animated by
+// recharts (useFirstAnimation)
 export const PIE = {
   innerRadius: '55%',
   outerRadius: '90%',
