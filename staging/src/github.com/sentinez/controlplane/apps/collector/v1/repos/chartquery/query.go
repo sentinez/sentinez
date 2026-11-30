@@ -39,25 +39,25 @@ func grouped(b sq.SelectBuilder,
 }
 
 // topQuery selects the limit values of the group of st of the greatest
-// value, the greatest first, among the rows b selects.
-func topQuery(b sq.SelectBuilder, st *statement) sq.SelectBuilder {
-	b, value := grouped(b, *st.group)
+// value, the greatest first, among the rows of src.
+func topQuery(src *source, st *statement) sq.SelectBuilder {
+	b, value := grouped(src.rows, *st.group)
 
 	return b.Columns(value).
 		Where(value+" IS NOT NULL").
 		GroupBy("1").
-		OrderBy(st.agg+" DESC NULLS LAST", "1").
+		OrderBy(src.agg+" DESC NULLS LAST", "1").
 		Limit(uint64(st.limit)) //nolint:gosec // bounded by chart.Plan
 }
 
-// seriesQuery selects, per bucket then series, the value of the rows b
-// selects: the bucket is the SQL of its start, in millis. The series are
+// seriesQuery selects, per bucket then series, the value of the rows of
+// src. The series are
 // those of top, then NULL, the other values; just the one of an empty
 // value without a group, and no other one for an Array group, whose rows
 // count in several of them.
-func seriesQuery(b sq.SelectBuilder, st *statement, bucket string,
+func seriesQuery(src *source, st *statement,
 	top []string) sq.SelectBuilder {
-	value := sq.Expr("''::TEXT")
+	b, value := src.rows, sq.Expr("''::TEXT")
 	if st.group != nil {
 		var expr string
 		b, expr = grouped(b, *st.group)
@@ -67,8 +67,8 @@ func seriesQuery(b sq.SelectBuilder, st *statement, bucket string,
 		}
 	}
 
-	return b.Column(bucket).
+	return b.Column(src.bucket).
 		Column(value).
-		Column("("+st.agg+")"+_float).
+		Column("("+src.agg+")"+_float).
 		GroupBy("1", "2")
 }

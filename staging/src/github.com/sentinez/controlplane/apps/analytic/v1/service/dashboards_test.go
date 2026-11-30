@@ -336,34 +336,21 @@ func TestQueryChartErrors(t *testing.T) {
 	}
 }
 
+// the events are those of whole buckets, over time or not.
 func TestChartRequestRange(t *testing.T) {
 	now := time.Date(2026, 11, 9, 12, 0, 30, 0, time.UTC)
-	tests := []struct {
-		name         string
-		giveOverTime bool
-		wantFrom     time.Time
-		wantTo       time.Time
-	}{
-		{"one value", false, now.Add(-_keptRange), now},
-		{
-			"over time", true,
-			time.Date(2026, 11, 9, 11, 1, 0, 0, time.UTC),
-			time.Date(2026, 11, 9, 12, 1, 0, 0, time.UTC),
-		},
-	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			query := panelOf("a", 0).GetQuery()
+	for _, overTime := range []bool{true, false} {
+		got, err := chartRequest(chart.Catalog{}, &pb.QueryChartRequest{
+			Query: panelOf("a", 0).GetQuery(), TimeSeries: overTime}, now)
 
-			got, err := chartRequest(chart.Catalog{},
-				&pb.QueryChartRequest{
-					Query: query, TimeSeries: tt.giveOverTime}, now)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantFrom, got.Events.From)
-			assert.Equal(t, tt.wantTo, got.Events.To)
-		})
+		require.NoError(t, err)
+		assert.Equal(t, time.Date(2026, 11, 9, 11, 1, 0, 0, time.UTC),
+			got.Events.From)
+		assert.Equal(t, time.Date(2026, 11, 9, 12, 1, 0, 0, time.UTC),
+			got.Events.To)
+		assert.Equal(t, time.Minute, got.Window.Bucket())
+		assert.Equal(t, overTime, got.OverTime)
 	}
 }
 

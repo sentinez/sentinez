@@ -27,11 +27,14 @@ import { SECOND_MILLIS } from '@/lib/api/analytic';
 import { compactNumber } from '@/lib/number';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import {
+  BAR,
   BAR_CURSOR,
   CHART_MARGIN,
   DIMMED_OPACITY,
+  GRID,
   X_AXIS,
   Y_AXIS,
+  barRadius,
   seriesConfig,
 } from '@/lib/chart';
 import { DATE_TIME_ZONE, SECONDS_TICK, tickFormatOf } from './time-range';
@@ -203,7 +206,7 @@ export function EventHistogram({
     const shown = series.filter((s) => data.some((d) => (d[s.id] ?? 0) > 0));
     return (
       <>
-        <CartesianGrid vertical={false} />
+        <CartesianGrid {...GRID} />
         <XAxis {...X_AXIS} tickFormatter={tickOf} />
         <YAxis {...Y_AXIS} tickFormatter={compactNumber} />
         <ChartTooltip
@@ -217,9 +220,9 @@ export function EventHistogram({
             dataKey={s.id}
             stackId="events"
             fill={`var(--color-${s.id})`}
-            radius={i === shown.length - 1 ? [2, 2, 0, 0] : 0}
+            radius={barRadius(i === shown.length - 1)}
             className="cursor-pointer"
-            isAnimationActive={false}
+            {...BAR}
           >
             {data.map((d) => (
               <Cell

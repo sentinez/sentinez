@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
+	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 
@@ -37,9 +38,8 @@ type Spec struct {
 	// Columns those the filters apply to; their Fields are the dimensions.
 	Columns  eventsql.Columns
 	Measures []Measure
-	// Key the column the histogram of the hypertable splits by: a chart
-	// grouped by it reads the views.
-	Key string
+	// Rollups the views the charts read, the cheapest first.
+	Rollups []Rollup
 }
 
 // catalog what a chart of s can name, without its SQL.
@@ -56,80 +56,89 @@ func (s Spec) catalog() chart.Catalog {
 	return c
 }
 
-// statement is the SQL of a plan: what its queries are made of.
+// statement is a plan, its names looked up: what its queries are made of.
+// Only the expressions of the Spec are written in the SQL.
 type statement struct {
-	// agg the SQL of the value of a group of rows.
-	agg string
+	metric analyticpb.ChartMetric
+	// operand the measure, or the dimension of a distinct count.
+	operand eventsql.Field
+	// measured whether operand is a measure.
+	measured bool
 	// group the dimension of the series, nil for a single one.
 	group *eventsql.Field
 	limit int
+	// fields the names of the dimensions the plan needs.
+	fields []string
 }
 
-// statement the SQL of p. Only the expressions of s are written in it: the
-// names of p are looked up.
+// statement the statement of p.
 func (s Spec) statement(p *chart.Plan) (*statement, error) {
-	agg, err := s.aggregate(p)
-	if err != nil {
+	st := &statement{metric: p.Metric, limit: p.Limit}
+	if err := s.setOperand(st, p); err != nil {
 		return nil, err
 	}
 
-	st := &statement{agg: agg, limit: p.Limit}
 	if p.GroupBy != "" {
 		field, err := s.Columns.Field(p.GroupBy)
 		if err != nil {
 			return nil, err
 		}
 		st.group = &field
+		st.fields = append(st.fields, field.Name)
+	}
+	for _, m := range p.Matches {
+		st.fields = append(st.fields, m.Field)
 	}
 
 	return st, nil
 }
 
-// aggregate the SQL of the value of p.
-func (s Spec) aggregate(p *chart.Plan) (string, error) {
+// setOperand sets what st aggregates: that of p.
+func (s Spec) setOperand(st *statement, p *chart.Plan) error {
 	switch p.Metric {
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT:
-		return "count(*)", nil
+		return nil
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT_DISTINCT:
 		field, err := s.Columns.Field(p.Field)
 		if err != nil {
-			return "", err
+			return err
 		}
+		st.operand = field
+		st.fields = append(st.fields, field.Name)
 
-		return "count(DISTINCT (" + field.Expr + "))", nil
+		return nil
 	}
 
 	for _, m := range s.Measures {
-		if m.Field.Name != p.Field {
-			continue
-		}
-		if agg, ok := aggregate(p.Metric, m.Field.Expr); ok {
-			return agg, nil
+		if m.Field.Name == p.Field {
+			st.operand, st.measured = m.Field, true
+			return nil
 		}
 	}
 
-	return "", fmt.Errorf("%w: %s of %q", chart.ErrInvalid, p.Metric, p.Field)
+	return fmt.Errorf("%w: %s of %q", chart.ErrInvalid, p.Metric, p.Field)
 }
 
-// aggregate the SQL of metric over expr; false when it is not one of a
-// measure.
-func aggregate(metric analyticpb.ChartMetric, expr string) (string, bool) {
-	switch metric {
+// agg the SQL of the value of a group of rows; of is the SQL of an Aggregate
+// of them: Aggregate.SQL for events, Aggregate.MergedSQL for rows of a view.
+func (st *statement) agg(of func(timescale.Aggregate) string) string {
+	partOf := func(fn timescale.AggFn) string {
+		return of(part(st.operand, fn))
+	}
+
+	switch st.metric {
+	case analyticpb.ChartMetric_CHART_METRIC_COUNT:
+		return of(tshistogram.Total)
+	case analyticpb.ChartMetric_CHART_METRIC_COUNT_DISTINCT:
+		return "count(DISTINCT (" + st.operand.Expr + "))"
 	case analyticpb.ChartMetric_CHART_METRIC_SUM:
-		return "sum(" + expr + ")", true
+		return partOf(timescale.Sum)
 	case analyticpb.ChartMetric_CHART_METRIC_AVG:
-		return "avg(" + expr + ")", true
+		return partOf(timescale.Sum) + _float +
+			" / NULLIF(" + partOf(timescale.Count) + ", 0)"
 	case analyticpb.ChartMetric_CHART_METRIC_MIN:
-		return "min(" + expr + ")", true
-	case analyticpb.ChartMetric_CHART_METRIC_MAX:
-		return "max(" + expr + ")", true
-	case analyticpb.ChartMetric_CHART_METRIC_P50:
-		return eventsql.Percentile(0.5, expr), true
-	case analyticpb.ChartMetric_CHART_METRIC_P95:
-		return eventsql.Percentile(0.95, expr), true
-	case analyticpb.ChartMetric_CHART_METRIC_P99:
-		return eventsql.Percentile(0.99, expr), true
-	default:
-		return "", false
+		return partOf(timescale.Min)
+	default: // CHART_METRIC_MAX: a plan has no other metric
+		return partOf(timescale.Max)
 	}
 }

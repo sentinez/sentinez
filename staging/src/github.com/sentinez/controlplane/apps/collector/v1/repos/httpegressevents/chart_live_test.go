@@ -23,13 +23,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
+	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -65,19 +66,38 @@ func liveRepo(t *testing.T) (*HttpEgressEvents, string) {
 	return repo, resourceId
 }
 
-// refreshView materializes the events inserted late, in buckets the view
-// of minutes holds already.
-func refreshView(t *testing.T) {
+// refreshViews materializes the events inserted late, in buckets the views
+// of the table hold already.
+func refreshViews(t *testing.T) {
 	t.Helper()
 
-	ctx := context.Background()
+	ctx, now := context.Background(), time.Now()
 	conn, err := pgx.Connect(ctx, os.Getenv("SZ_TEST_PG_URI"))
 	require.NoError(t, err)
 	defer func() { assert.NoError(t, conn.Close(ctx)) }()
 
-	_, err = conn.Exec(ctx, "CALL refresh_continuous_aggregate("+
-		"'dev_sentinez_analytic_httpegress_events_1m', NULL, NULL)")
+	table, err := postgres.TableName(dbxtest.LiveConfig(t),
+		_spec.Hypertable.Schema.Table)
 	require.NoError(t, err)
+	rows, err := conn.Query(ctx, "SELECT view_name::TEXT "+
+		"FROM timescaledb_information.continuous_aggregates "+
+		"WHERE view_name LIKE $1 || '%' "+
+		"ORDER BY view_name LIKE '%\\_5m' DESC", // the base views first
+		table.String())
+	require.NoError(t, err)
+	views, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	require.NotEmpty(t, views)
+
+	for _, view := range views {
+		// the job of the view may be refreshing it
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			_, err := conn.Exec(ctx, fmt.Sprintf(
+				"CALL refresh_continuous_aggregate('%s', %d, %d)", view,
+				now.Add(-48*time.Hour).UnixMilli(), now.UnixMilli()))
+			assert.NoError(c, err)
+		}, time.Minute, 100*time.Millisecond)
+	}
 }
 
 func liveChart(t *testing.T, repo *HttpEgressEvents,
@@ -90,17 +110,7 @@ func liveChart(t *testing.T, repo *HttpEgressEvents,
 
 	window, err := histogram.WindowOf(nil, time.Now())
 	require.NoError(t, err)
-	req := &chart.Request{
-		Plan: plan,
-		Events: &eventfilter.Filter{
-			ResourceIds: []string{resourceId},
-			From:        window.From, To: window.To,
-			Matches: plan.Matches,
-		},
-	}
-	if overTime {
-		req.Window = window
-	}
+	req := chart.NewRequest(plan, []string{resourceId}, window, overTime)
 
 	rows, err := repo.ChartRows(context.Background(), req)
 	require.NoError(t, err)
@@ -120,25 +130,51 @@ func totals(series []*pb.ChartSeries) map[string]float64 {
 	return sums
 }
 
-// TestLiveChartViewsMatchEvents: a chart without a filter reads the views,
-// one with a filter every event passes (their method is empty) the table.
+// _everyEvent filters every event passes (their path and protocol are
+// empty), which no view holds together.
+var _everyEvent = []string{"path:", "protocol:"}
+
+// _viewQueries charts read of the views.
+var _viewQueries = []*pb.ChartQuery{
+	{Metric: _liveCount},
+	{Metric: _liveCount, GroupBy: "status", Limit: 2},
+	{Metric: _liveCount, GroupBy: "upstream"},
+	{Metric: _liveCount, GroupBy: "upstream", Filters: []string{"status:200"}},
+	{Metric: pb.ChartMetric_CHART_METRIC_COUNT_DISTINCT, Field: "upstream",
+		GroupBy: "status"},
+	{Metric: pb.ChartMetric_CHART_METRIC_SUM, Field: "latency_micros",
+		GroupBy: "upstream", Limit: 1},
+	{Metric: pb.ChartMetric_CHART_METRIC_AVG, Field: "latency_micros",
+		GroupBy: "status", Limit: 2},
+	{Metric: pb.ChartMetric_CHART_METRIC_AVG, Field: "content_length"},
+	{Metric: pb.ChartMetric_CHART_METRIC_MIN, Field: "latency_micros"},
+	{Metric: pb.ChartMetric_CHART_METRIC_MAX, Field: "content_length",
+		GroupBy: "content_type"},
+}
+
+// TestLiveChartViewsMatchEvents: the charts of the views are those of the
+// events.
 func TestLiveChartViewsMatchEvents(t *testing.T) {
 	repo, resourceId := liveRepo(t)
-	refreshView(t)
+	refreshViews(t)
 
-	views := liveChart(t, repo, resourceId, &pb.ChartQuery{
-		Metric: _liveCount, GroupBy: "status", Limit: 2}, true /* overTime */)
-	events := liveChart(t, repo, resourceId, &pb.ChartQuery{
-		Metric: _liveCount, GroupBy: "status", Limit: 2,
-		Filters: []string{"method:"}}, true /* overTime */)
+	for _, q := range _viewQueries {
+		events := proto.CloneOf(q)
+		events.Filters = append(events.Filters, _everyEvent...)
 
-	require.Len(t, views, 3)
-	assert.Equal(t, map[string]float64{"200": 30, "404": 15, "": 15},
-		totals(views))
-	assert.Equal(t, totals(views), totals(events))
-	require.Len(t, events, 3)
-	for i := range views {
-		assert.Equal(t, values(views[i]), values(events[i]))
+		for _, overTime := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s %t", q, overTime), func(t *testing.T) {
+				got := liveChart(t, repo, resourceId, q, overTime)
+				want := liveChart(t, repo, resourceId, events, overTime)
+
+				require.Len(t, got, len(want))
+				for i := range want {
+					assert.Equal(t, want[i].GetKey(), got[i].GetKey())
+					assert.InDeltaSlice(t, values(want[i]), values(got[i]),
+						1e-6)
+				}
+			})
+		}
 	}
 }
 
@@ -194,6 +230,7 @@ var _liveValues = []struct {
 
 func TestLiveChartValues(t *testing.T) {
 	repo, resourceId := liveRepo(t)
+	refreshViews(t)
 
 	for _, tt := range _liveValues {
 		t.Run(tt.name, func(t *testing.T) {
@@ -202,21 +239,5 @@ func TestLiveChartValues(t *testing.T) {
 
 			assert.Equal(t, tt.want, totals(got))
 		})
-	}
-}
-
-func TestLiveChartP95MatchesLatency(t *testing.T) {
-	repo, resourceId := liveRepo(t)
-
-	series := liveChart(t, repo, resourceId, &pb.ChartQuery{
-		Metric: pb.ChartMetric_CHART_METRIC_P95, Field: "latency_micros",
-		GroupBy: "upstream"}, false /* overTime */)
-	latencies, err := repo.Latency(context.Background(),
-		&eventfilter.Filter{ResourceIds: []string{resourceId}})
-	require.NoError(t, err)
-
-	got := totals(series)
-	for _, l := range latencies {
-		assert.InDelta(t, l.GetP95Micros(), got[l.GetUpstream()], 1)
 	}
 }

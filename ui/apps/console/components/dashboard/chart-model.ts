@@ -29,9 +29,6 @@ export const METRICS = [
   { key: 'avg', value: ChartMetric.CHART_METRIC_AVG },
   { key: 'min', value: ChartMetric.CHART_METRIC_MIN },
   { key: 'max', value: ChartMetric.CHART_METRIC_MAX },
-  { key: 'p50', value: ChartMetric.CHART_METRIC_P50 },
-  { key: 'p95', value: ChartMetric.CHART_METRIC_P95 },
-  { key: 'p99', value: ChartMetric.CHART_METRIC_P99 },
 ] as const;
 
 export const TYPES = [

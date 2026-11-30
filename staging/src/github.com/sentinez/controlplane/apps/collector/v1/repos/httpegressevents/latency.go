@@ -16,6 +16,7 @@ package httpegresseventsrepo
 
 import (
 	"context"
+	"strconv"
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
@@ -83,7 +84,9 @@ func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
 // percentile the SQL of the p-th percentile (0 to 1) of column, 0 without
 // any.
 func percentile(p float64, column string) string {
-	return "coalesce(" + eventsql.Percentile(p, column) + ", 0)::BIGINT"
+	return "coalesce(" + "percentile_cont(" +
+		strconv.FormatFloat(p, 'f', -1, 64) +
+		") WITHIN GROUP (ORDER BY " + column + ")" + ", 0)::BIGINT"
 }
 
 // scanLatency scans the rows of a latencyQuery.

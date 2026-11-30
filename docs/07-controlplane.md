@@ -725,9 +725,12 @@ interval, the resolutions of one interval sharing it:
 For example `dev_sentinez_analytic_httpingress_events_1m`. A view is
 refreshed as often as its buckets fill (10 seconds to 30 minutes), up to a
 minute ago (or one bucket, when shorter), over the last 2 hours
-(`_lateEvents`; 3 days for the buckets of hours): the events the collector
+(`_lateEvents`; 3 days from `_5m` on): the events the collector
 inserts late, below the watermark (e.g. a Kafka backlog after a restart),
-are counted within that window. It is not longer because TimescaleDB
+are counted within that window. The views wider than `_5m` (`_baseBucket`)
+are made of it (`ViewSchema.Parent`), not of the events: their current
+bucket, up to 12 hours of events, aggregates the rows of `_5m` instead.
+They wait 15 minutes (`_baseLag`) for it. The window is not longer because TimescaleDB
 invalidates the whole time range of a transaction: a batch holding one old
 event would make every refresh recompute all of it. The views of seconds
 keep 7 days (`_secondRetention`), the others `retention.Events`. The
@@ -826,12 +829,24 @@ resource.
 - With `group_by`, the `limit` greatest values are a series each and the
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.
-- A count over time, without filters, whole or split by the key of the
-  table, reads the histogram views; every other chart scans the table, twice
-  with a `group_by`.
+- The charts read continuous aggregates: the histogram views, then the
+  `Rollups` of the `eventreader.Spec` of the table, the first one holding
+  every field the query names (group, distinct field, filters). A rollup
+  keeps the events, and the sum, count, min and max of each measure, per
+  bucket, resource, tenant and value of its fields, in three views:
+  `<table>_by_<name>_1h`, `_5m` and `_1m` (the minutes 7 days, the others
+  `retention.Events`); `_1h` is made of `_5m`. An array is kept whole, its elements are split on
+  query. The definition of a view never changes: another list of fields
+  needs another name. A new field must be in a rollup
+  (`TestRollupsHoldEveryField`).
+- The events are scanned only when no view holds the chart: fields of
+  several rollups together, or buckets of seconds (and minutes older than 7
+  days) but for the counts of the histogram views.
+- A chart is of whole buckets, over time or not: the range is rounded out to
+  those of its resolution.
+- There is no percentile: those of the buckets can not be merged.
 - A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 8 run
-  at once per process. Measured on a laptop, 3 million events of one
-  resource over 30 days take 4 to 5 seconds per scan.
+  at once per process.
 - `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;
   each is checked as a query of it would be when saved. A query is scoped
   when it runs, never by what is stored.

@@ -709,9 +709,11 @@ interval của nó, các resolution cùng interval dùng chung view:
 
 Ví dụ `dev_sentinez_analytic_httpingress_events_1m`. View được làm mới
 theo độ rộng bucket (10 giây tới 30 phút), tới một phút trước (hoặc một
-bucket, nếu ngắn hơn), trên 2 giờ gần nhất (`_lateEvents`; 3 ngày với
-bucket giờ): các event collector ghi muộn, dưới watermark (ví dụ backlog
-Kafka sau khi khởi động lại), được đếm trong khoảng đó. Không dài hơn vì
+bucket, nếu ngắn hơn), trên 2 giờ gần nhất (`_lateEvents`; 3 ngày từ
+`_5m` trở lên): các event collector ghi muộn, dưới watermark (ví dụ backlog
+Kafka sau khi khởi động lại), được đếm trong khoảng đó. Các view rộng hơn `_5m` (`_baseBucket`) dựng từ
+nó (`ViewSchema.Parent`), không từ event: bucket đang chạy, tới 12 giờ event,
+gộp các dòng của `_5m`. Chúng chờ nó 15 phút (`_baseLag`). Không dài hơn vì
 TimescaleDB invalidate cả khoảng thời gian của một transaction: một batch
 lẫn một event cũ sẽ khiến mỗi lần refresh tính lại toàn bộ khoảng đó. View
 giây giữ 7 ngày (`_secondRetention`), các view khác giữ
@@ -805,11 +807,22 @@ User tự vẽ chart từ năm bảng event, gom trong dashboard của một res
 - Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.
-- Đếm theo thời gian, không filter, không nhóm hoặc nhóm theo key của bảng
-  thì đọc view histogram; mọi chart khác quét bảng, hai lần nếu có `group_by`.
+- Chart đọc continuous aggregate: view histogram, rồi các `Rollups` của
+  `eventreader.Spec`, lấy cái đầu tiên chứa đủ field mà query nhắc tới (nhóm,
+  field distinct, filter). Một rollup giữ số event, cùng sum, count, min, max
+  của từng số đo, theo bucket, resource, tenant và giá trị các field, trong ba
+  view: `<bảng>_by_<tên>_1h`, `_5m` và `_1m` (view phút giữ 7 ngày, còn lại
+  `retention.Events`); `_1h` dựng từ `_5m`. Field mảng được giữ nguyên, tách phần tử lúc query.
+  Định nghĩa view không đổi được: danh sách field khác thì cần tên khác. Field
+  mới phải nằm trong một rollup (`TestRollupsHoldEveryField`).
+- Chỉ quét bảng event khi không view nào đủ: field thuộc nhiều rollup khác
+  nhau, hoặc bucket giây (và bucket phút cũ hơn 7 ngày), trừ các số đếm có
+  trong view histogram.
+- Chart luôn tính trên bucket trọn vẹn, theo thời gian hay không: khoảng thời
+  gian được làm tròn ra biên bucket của resolution.
+- Không có percentile: không gộp được percentile của các bucket.
 - Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 8 query đồng
-  thời mỗi process. Đo trên laptop, 3 triệu event của một resource trong 30
-  ngày mất 4 đến 5 giây mỗi lần quét.
+  thời mỗi process.
 - `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi
   panel được kiểm như một query khi lưu. Phạm vi resource áp lúc chạy query,
   không nằm trong định nghĩa đã lưu.

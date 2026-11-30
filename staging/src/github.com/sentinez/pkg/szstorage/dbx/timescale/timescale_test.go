@@ -297,7 +297,8 @@ func eventsView(t *testing.T) ViewSchema {
 		Source:     normalized(t, eventsHypertable()),
 		Bucket:     time.Hour,
 		GroupBy:    []string{"resource_id"},
-		Aggregates: []Aggregate{{Expr: "count(*)", As: "total"}},
+		Aggregates: []Aggregate{{Fn: Count, Expr: "*", As: "total"}},
+		Indexes:    []string{"resource_id"},
 		Refresh: RefreshPolicy{
 			EndOffset: time.Hour,
 			Schedule:  30 * time.Minute,
@@ -313,14 +314,16 @@ func TestSyncView(t *testing.T) {
 		eventsView(t))
 
 	require.NoError(t, err)
-	require.Len(t, client.execs, 3)
+	require.Len(t, client.execs, 4)
 	assert.Equal(t, [][]string{
 		{
 			"CREATE MATERIALIZED VIEW v " +
-				"WITH (timescaledb.continuous) AS " +
+				"WITH (timescaledb.continuous, " +
+				"timescaledb.create_group_indexes = false) AS " +
 				"SELECT time_bucket(3600000::BIGINT, ts) AS bucket, " +
 				"resource_id, count(*) AS total " +
-				"FROM t GROUP BY bucket, resource_id WITH NO DATA",
+				"FROM t GROUP BY time_bucket(3600000::BIGINT, ts), " +
+				"resource_id WITH NO DATA",
 		},
 		{
 			"ALTER MATERIALIZED VIEW v " +
@@ -333,9 +336,26 @@ func TestSyncView(t *testing.T) {
 			"SELECT remove_retention_policy('v', if_exists => TRUE)",
 			"SELECT add_retention_policy('v', 86400000::BIGINT)",
 		},
-	}, client.execs[:2])
+	}, [][]string{client.execs[0], client.execs[3]})
+	assert.Equal(t, []string{"CREATE INDEX ON v (resource_id, bucket)"},
+		client.execs[1])
 	assert.Contains(t, client.execs[2][0],
-		"CALL refresh_continuous_aggregate('v', NULL, ")
+		"CALL refresh_continuous_aggregate('v', ")
+}
+
+func TestCreateViewOfParent(t *testing.T) {
+	view := eventsView(t)
+	view.Parent = "t.5m"
+
+	got := createViewStmt("v", "t_5m", view)
+
+	assert.Equal(t, "CREATE MATERIALIZED VIEW v "+
+		"WITH (timescaledb.continuous, "+
+		"timescaledb.create_group_indexes = false) AS "+
+		"SELECT time_bucket(3600000::BIGINT, bucket) AS bucket, "+
+		"resource_id, sum(total)::BIGINT AS total FROM t_5m "+
+		"GROUP BY time_bucket(3600000::BIGINT, bucket), resource_id "+
+		"WITH NO DATA", strings.Join(strings.Fields(got), " "))
 }
 
 func TestSyncViewExisting(t *testing.T) {
@@ -359,14 +379,16 @@ func TestSyncViewRealTimeNoPolicies(t *testing.T) {
 	err := syncView(context.Background(), client, "v", "t", view)
 
 	require.NoError(t, err)
-	require.Len(t, client.execs, 3)
+	require.Len(t, client.execs, 4)
 	assert.Equal(t, []string{
 		"ALTER MATERIALIZED VIEW v " +
 			"SET (timescaledb.materialized_only = false)",
 		"SELECT remove_continuous_aggregate_policy('v', " +
 			"if_exists => TRUE)",
 		"SELECT remove_retention_policy('v', if_exists => TRUE)",
-	}, client.execs[1])
+	}, client.execs[3])
+	assert.Contains(t, client.execs[2][0],
+		"CALL refresh_continuous_aggregate('v', NULL, ")
 }
 
 func TestSyncViewError(t *testing.T) {

@@ -52,6 +52,8 @@ type Spec[T any] struct {
 	Columns eventsql.Columns
 	// Measures the numeric fields a chart aggregates.
 	Measures []chartquery.Measure
+	// Rollups the views the charts read, the cheapest first.
+	Rollups []chartquery.Rollup
 	// Select the columns of an event, in the order Scan reads them: the
 	// generated <Event>Columns().
 	Select []string
@@ -105,7 +107,7 @@ func New[T any](ctx context.Context, conf *settingpb.Config,
 		Hypertable: spec.Hypertable,
 		Columns:    spec.Columns,
 		Measures:   spec.Measures,
-		Key:        spec.Key,
+		Rollups:    spec.Rollups,
 	}, hist)
 	if err != nil {
 		return nil, err

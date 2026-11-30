@@ -20,6 +20,7 @@ package secruleeventsrepo
 import (
 	"context"
 
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
@@ -46,6 +47,16 @@ var _fields = []eventsql.Field{
 	eventsql.Column(secrulepb.SecRuleEvent_RequestPath),
 }
 
+// _rollups the views the charts read: every field is in one.
+var _rollups = []chartquery.Rollup{
+	{Name: "domain", Fields: []string{secrulepb.SecRuleEvent_RequestDomain}},
+	{Name: "rules", Fields: []string{
+		secrulepb.SecRuleEvent_MatchedSecruleIds,
+	}},
+	{Name: "ip", Fields: []string{secrulepb.SecRuleEvent_RequestIp}},
+	{Name: "path", Fields: []string{secrulepb.SecRuleEvent_RequestPath}},
+}
+
 // specOf the reader of the events of the table of sch, whose histogram is
 // split by action.
 func specOf(sch dbx.Schema) eventreader.Spec[secrulepb.SecRuleEvent] {
@@ -54,6 +65,7 @@ func specOf(sch dbx.Schema) eventreader.Spec[secrulepb.SecRuleEvent] {
 			secrulepb.SecRuleEvent_MatchedTime),
 		Columns:  _filterColumns,
 		Key:      secrulepb.SecRuleEvent_Action,
+		Rollups:  _rollups,
 		Select:   secrulepb.SecRuleEventColumns(),
 		Scan:     secrulepb.ScanSecRuleEvent[dbx.Rows],
 		ScanOne:  secrulepb.ScanOneSecRuleEvent[dbx.Row],

@@ -18,11 +18,8 @@
 package histogram
 
 import (
-	"cmp"
 	"context"
 	"errors"
-	"fmt"
-	"strconv"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
@@ -34,90 +31,10 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-const _totalColumn = "total"
-
 // errTimeColumn the time column of the source of a Histogram, counted by
 // PointsWhere, does not hold unix milliseconds.
 var errTimeColumn = errors.New(
 	"histogram: source time column must hold unix milliseconds")
-
-// _sumTotal the events of the rows of a group of a view.
-const _sumTotal = "sum(" + _totalColumn + ")::BIGINT"
-
-// _lateEvents how late the events of Kafka are still counted by the views
-// of seconds and minutes, e.g. the backlog of a collector restart.
-const _lateEvents = 2 * time.Hour
-
-// viewSpec the continuous aggregate of the buckets of a HistogramInterval:
-// its name suffix, bucket, how late its events are still counted and how
-// often, and its retention, that of the source when zero.
-type viewSpec struct {
-	suffix    string
-	bucket    time.Duration
-	late      time.Duration
-	schedule  time.Duration
-	retention time.Duration
-}
-
-// newViewSpec the view of the buckets of interval, refreshed as often as
-// they fill, 10 seconds to 30 minutes; the latest ones, not materialized yet,
-// are aggregated on query (RealTime). The events of a Kafka backlog are
-// counted up to _lateEvents late, 3 days for the buckets of hours; not
-// more: TimescaleDB invalidates the whole time range of a transaction, so
-// a batch holding one old event would make every refresh recompute it all.
-func newViewSpec(interval histogram.Interval) viewSpec {
-	bucket := interval.Bucket
-	spec := viewSpec{
-		suffix:    suffixOf(bucket),
-		bucket:    bucket,
-		late:      _lateEvents,
-		schedule:  min(max(bucket, 10*time.Second), 30*time.Minute),
-		retention: interval.Retention,
-	}
-
-	if bucket >= time.Hour {
-		spec.late = 3 * 24 * time.Hour
-	}
-
-	return spec
-}
-
-// refresh the refresh policy of s: the buckets completed up to a minute
-// ago (or a bucket, when shorter) are materialized, so the queries
-// aggregate few raw events.
-func (s viewSpec) refresh() timescale.RefreshPolicy {
-	return timescale.RefreshPolicy{
-		StartOffset: s.late,
-		EndOffset:   min(s.bucket, time.Minute),
-		Schedule:    s.schedule,
-	}
-}
-
-// _views the view of each HistogramInterval, named by its bucket: the
-// Resolutions of one interval share it.
-var _views = newViewSpecs()
-
-func newViewSpecs() map[typepb.HistogramInterval]viewSpec {
-	specs := map[typepb.HistogramInterval]viewSpec{}
-	for _, interval := range histogram.Intervals() {
-		specs[interval.Interval] = newViewSpec(interval)
-	}
-
-	return specs
-}
-
-// suffixOf names the view of buckets of bucket: 10s, 1m, 3h. The views
-// are created under it: a name must not change.
-func suffixOf(bucket time.Duration) string {
-	switch {
-	case bucket < time.Minute:
-		return strconv.Itoa(int(bucket.Seconds())) + "s"
-	case bucket < time.Hour:
-		return strconv.Itoa(int(bucket.Minutes())) + "m"
-	default:
-		return strconv.Itoa(int(bucket.Hours())) + "h"
-	}
-}
 
 // Spec describes the histograms of an event hypertable.
 type Spec struct {
@@ -129,25 +46,12 @@ type Spec struct {
 
 // Histogram the continuous aggregates of a Spec, and its source.
 type Histogram struct {
-	views views
+	views *Views
 	key   string
 	// source the hypertable PointsWhere counts the events of, normalized,
 	// and db its rows.
 	source timescale.Hypertable
 	db     dbx.Database[histogram.Point]
-}
-
-// views the continuous aggregates of a histogram, one per interval.
-type views map[typepb.HistogramInterval]*timescale.View[histogram.Point]
-
-// viewDef the views of a histogram, but their resolution: the events
-// counted per bucket, resource, tenant then groupBy.
-type viewDef struct {
-	source timescale.Hypertable
-	// name inserted in the view names, <source>.<name>.1m: the
-	// views of one source with another groupBy need one.
-	name    string
-	groupBy []string
 }
 
 // New returns the Histogram of spec, its views, named after the source
@@ -164,7 +68,7 @@ func New(ctx context.Context, conf *settingpb.Config,
 		return nil, errTimeColumn
 	}
 
-	views, err := newViews(ctx, conf, spec.def())
+	views, err := NewViews(ctx, conf, spec.def(), histogram.Intervals())
 	if err != nil {
 		return nil, err
 	}
@@ -198,23 +102,14 @@ func (h *Histogram) Points(ctx context.Context,
 	return w.Fill(points, filter.Resources()), nil
 }
 
-// Totals the events of resourceIds, all of them without any, per bucket of w
-// then key, over the resources: without the buckets of no event. The key is
-// that of the Spec, 0 when split is false.
-func (h *Histogram) Totals(ctx context.Context, w histogram.Window,
-	resourceIds []string, split bool) ([]*histogram.Point, error) {
-	view, err := h.views.at(w)
-	if err != nil {
-		return nil, err
-	}
+// Views the continuous aggregates of h.
+func (h *Histogram) Views() *Views {
+	return h.views
+}
 
-	key := ""
-	if split {
-		key = h.key
-	}
-
-	return view.CollectRows(ctx,
-		totalsQuery(view.Table(), key, resourceIds, w), scanKey)
+// Key the column the points are split by, none when empty.
+func (h *Histogram) Key() string {
+	return h.key
 }
 
 // PointsWhere the points of filter, nil included, as Points, but of the
@@ -253,83 +148,13 @@ func (h *Histogram) sourceOf(w histogram.Window) bucketSource {
 }
 
 // def the views of s.
-func (s Spec) def() viewDef {
-	def := viewDef{source: s.Source}
+func (s Spec) def() ViewDef {
+	def := ViewDef{Source: s.Source}
 	if s.Key != "" {
-		def.groupBy = []string{s.Key}
+		def.GroupBy = []string{s.Key}
 	}
 
 	return def
-}
-
-// newViews creates, or syncs, the views of def, one per interval.
-func newViews(ctx context.Context, conf *settingpb.Config,
-	def viewDef) (views, error) {
-
-	v := make(views, len(_views))
-	for interval := range _views {
-		view, err := timescale.NewView[histogram.Point](ctx, conf,
-			def.schema(interval))
-		if err != nil {
-			return nil, err
-		}
-		v[interval] = view
-	}
-
-	return v, nil
-}
-
-// of the view and window of the resolution of filter, nil included.
-func (v views) of(filter *histogram.Filter,
-	now time.Time) (*timescale.View[histogram.Point], histogram.Window,
-	error) {
-
-	w, err := histogram.WindowOf(filter, now)
-	if err != nil {
-		return nil, histogram.Window{}, err
-	}
-
-	view, err := v.at(w)
-
-	return view, w, err
-}
-
-// at the view of the buckets of w.
-func (v views) at(
-	w histogram.Window) (*timescale.View[histogram.Point], error) {
-	view, ok := v[w.Interval]
-	if !ok {
-		return nil, fmt.Errorf(
-			"histogram: no view of interval %d", w.Interval)
-	}
-
-	return view, nil
-}
-
-// schema the view of d at interval: the events counted per bucket,
-// resource, tenant then groupBy, kept for the retention of the view, else
-// that of the source, so the buckets live as long as the events they count.
-func (d viewDef) schema(interval typepb.HistogramInterval,
-) timescale.ViewSchema {
-	spec := _views[interval]
-	groupBy := append([]string{typepb.Owner_ResourceId,
-		typepb.Owner_TenantId}, d.groupBy...)
-
-	name := d.source.Schema.Table.String() + "."
-	if d.name != "" {
-		name += d.name + "."
-	}
-
-	return timescale.ViewSchema{
-		Name:       dbx.Table(name + spec.suffix),
-		Source:     d.source,
-		Bucket:     spec.bucket,
-		GroupBy:    groupBy,
-		Aggregates: []timescale.Aggregate{{Expr: "count(*)", As: _totalColumn}},
-		RealTime:   true,
-		Refresh:    spec.refresh(),
-		Retention:  cmp.Or(spec.retention, d.source.Retention),
-	}
 }
 
 // pointsQuery sums the totals of the view per bucket, resource and key:
@@ -338,27 +163,6 @@ func pointsQuery(view dbx.Table, key string, filter *histogram.Filter,
 	w histogram.Window) sq.SelectBuilder {
 
 	return bucketQuery(viewSource(view), key, _sumTotal, filter, w)
-}
-
-// totalsQuery sums the totals of the view per bucket and key, 0 when empty:
-// over the tenants and resources.
-func totalsQuery(view dbx.Table, key string, resourceIds []string,
-	w histogram.Window) sq.SelectBuilder {
-	src := viewSource(view)
-	selected := "0"
-	groupBy := []string{src.bucket}
-	if key != "" {
-		selected = key
-		groupBy = append(groupBy, key)
-	}
-
-	b := sq.Select(src.bucket, "''", selected, _sumTotal).
-		From(src.table.String()).
-		Where(sq.GtOrEq{src.time: w.From.UnixMilli()}).
-		Where(sq.Lt{src.time: w.To.UnixMilli()}).
-		GroupBy(groupBy...)
-
-	return scoped(b, &histogram.Filter{ResourceIds: resourceIds})
 }
 
 // bucketSource where a bucketQuery reads: a table, the SQL of the start of

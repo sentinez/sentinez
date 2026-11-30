@@ -37,7 +37,7 @@ type ValueSpec struct {
 
 // Values the continuous aggregates of a ValueSpec.
 type Values struct {
-	views  views
+	views  *Views
 	column string
 }
 
@@ -46,11 +46,11 @@ type Values struct {
 func NewValues(ctx context.Context, conf *settingpb.Config,
 	spec ValueSpec) (*Values, error) {
 
-	views, err := newViews(ctx, conf, viewDef{
-		source:  spec.Source,
-		name:    spec.Column,
-		groupBy: []string{spec.Column},
-	})
+	views, err := NewViews(ctx, conf, ViewDef{
+		Source:  spec.Source,
+		Name:    spec.Column,
+		GroupBy: []string{spec.Column},
+	}, histogram.Intervals())
 	if err != nil {
 		return nil, err
 	}

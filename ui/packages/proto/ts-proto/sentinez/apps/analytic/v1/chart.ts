@@ -31,9 +31,6 @@ export enum ChartMetric {
   CHART_METRIC_AVG = 4,
   CHART_METRIC_MIN = 5,
   CHART_METRIC_MAX = 6,
-  CHART_METRIC_P50 = 7,
-  CHART_METRIC_P95 = 8,
-  CHART_METRIC_P99 = 9,
   UNRECOGNIZED = -1,
 }
 
@@ -60,15 +57,6 @@ export function chartMetricFromJSON(object: any): ChartMetric {
     case 6:
     case "CHART_METRIC_MAX":
       return ChartMetric.CHART_METRIC_MAX;
-    case 7:
-    case "CHART_METRIC_P50":
-      return ChartMetric.CHART_METRIC_P50;
-    case 8:
-    case "CHART_METRIC_P95":
-      return ChartMetric.CHART_METRIC_P95;
-    case 9:
-    case "CHART_METRIC_P99":
-      return ChartMetric.CHART_METRIC_P99;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -92,12 +80,6 @@ export function chartMetricToJSON(object: ChartMetric): string {
       return "CHART_METRIC_MIN";
     case ChartMetric.CHART_METRIC_MAX:
       return "CHART_METRIC_MAX";
-    case ChartMetric.CHART_METRIC_P50:
-      return "CHART_METRIC_P50";
-    case ChartMetric.CHART_METRIC_P95:
-      return "CHART_METRIC_P95";
-    case ChartMetric.CHART_METRIC_P99:
-      return "CHART_METRIC_P99";
     case ChartMetric.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -323,7 +305,7 @@ export interface ChartSource {
   kind: EventKind;
   /** The fields to split by and filter on, and to count distinct. */
   dimensions: ChartField[];
-  /** The numeric fields to sum, average, rank by percentile... */
+  /** The numeric fields to sum, average... */
   measures: ChartField[];
 }
 
@@ -341,8 +323,9 @@ export interface QueryChartRequest {
   /** Resources of the events: at least one; the ones of the caller only. */
   resourceIds: string[];
   /**
-   * The range, as GetEventHistogramRequest.from and to, and the
-   * resolution of its buckets (a time series only).
+   * The range and the resolution of its buckets, as
+   * GetEventHistogramRequest; the range is that of whole buckets, over time
+   * or not.
    */
   from?: Date | undefined;
   to?: Date | undefined;
@@ -373,8 +356,8 @@ export interface QueryChartResponse {
   series: ChartSeries[];
   unit: ChartUnit;
   /**
-   * The width of one bucket, and the range they cover, as
-   * GetEventHistogramResponse; unset when not over time.
+   * The width of one bucket, unset when not over time, and the range
+   * charted, as GetEventHistogramResponse.
    */
   interval: HistogramInterval;
   from?: Date | undefined;

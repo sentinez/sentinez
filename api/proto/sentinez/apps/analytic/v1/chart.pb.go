@@ -52,9 +52,6 @@ const (
 	ChartMetric_CHART_METRIC_AVG ChartMetric = 4
 	ChartMetric_CHART_METRIC_MIN ChartMetric = 5
 	ChartMetric_CHART_METRIC_MAX ChartMetric = 6
-	ChartMetric_CHART_METRIC_P50 ChartMetric = 7
-	ChartMetric_CHART_METRIC_P95 ChartMetric = 8
-	ChartMetric_CHART_METRIC_P99 ChartMetric = 9
 )
 
 // Enum value maps for ChartMetric.
@@ -67,9 +64,6 @@ var (
 		4: "CHART_METRIC_AVG",
 		5: "CHART_METRIC_MIN",
 		6: "CHART_METRIC_MAX",
-		7: "CHART_METRIC_P50",
-		8: "CHART_METRIC_P95",
-		9: "CHART_METRIC_P99",
 	}
 	ChartMetric_value = map[string]int32{
 		"CHART_METRIC_UNSPECIFIED":    0,
@@ -79,9 +73,6 @@ var (
 		"CHART_METRIC_AVG":            4,
 		"CHART_METRIC_MIN":            5,
 		"CHART_METRIC_MAX":            6,
-		"CHART_METRIC_P50":            7,
-		"CHART_METRIC_P95":            8,
-		"CHART_METRIC_P99":            9,
 	}
 )
 
@@ -579,7 +570,7 @@ type ChartSource struct {
 	Kind  EventKind              `protobuf:"varint,1,opt,name=kind,proto3,enum=sentinez.apps.analytic.v1.EventKind" json:"kind,omitempty"`
 	// The fields to split by and filter on, and to count distinct.
 	Dimensions []*ChartField `protobuf:"bytes,2,rep,name=dimensions,proto3" json:"dimensions,omitempty"`
-	// The numeric fields to sum, average, rank by percentile...
+	// The numeric fields to sum, average...
 	Measures      []*ChartField `protobuf:"bytes,3,rep,name=measures,proto3" json:"measures,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -721,8 +712,9 @@ type QueryChartRequest struct {
 	Query *ChartQuery            `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	// Resources of the events: at least one; the ones of the caller only.
 	ResourceIds []string `protobuf:"bytes,2,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
-	// The range, as GetEventHistogramRequest.from and to, and the
-	// resolution of its buckets (a time series only).
+	// The range and the resolution of its buckets, as
+	// GetEventHistogramRequest; the range is that of whole buckets, over time
+	// or not.
 	From       *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
 	To         *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
 	Resolution v1.HistogramResolution `protobuf:"varint,5,opt,name=resolution,proto3,enum=sentinez.types.v1.HistogramResolution" json:"resolution,omitempty"`
@@ -934,8 +926,8 @@ type QueryChartResponse struct {
 	// The largest series first, the others one last.
 	Series []*ChartSeries `protobuf:"bytes,1,rep,name=series,proto3" json:"series,omitempty"`
 	Unit   ChartUnit      `protobuf:"varint,2,opt,name=unit,proto3,enum=sentinez.apps.analytic.v1.ChartUnit" json:"unit,omitempty"`
-	// The width of one bucket, and the range they cover, as
-	// GetEventHistogramResponse; unset when not over time.
+	// The width of one bucket, unset when not over time, and the range
+	// charted, as GetEventHistogramResponse.
 	Interval      v1.HistogramInterval   `protobuf:"varint,3,opt,name=interval,proto3,enum=sentinez.types.v1.HistogramInterval" json:"interval,omitempty"`
 	From          *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=from,proto3" json:"from,omitempty"`
 	To            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`
@@ -1084,7 +1076,7 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\binterval\x18\x03 \x01(\x0e2$.sentinez.types.v1.HistogramIntervalR\binterval\x12.\n" +
 	"\x04from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1c\n" +
-	"\ttruncated\x18\x06 \x01(\bR\ttruncated*\xfe\x01\n" +
+	"\ttruncated\x18\x06 \x01(\bR\ttruncated*\xbc\x01\n" +
 	"\vChartMetric\x12\x1c\n" +
 	"\x18CHART_METRIC_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CHART_METRIC_COUNT\x10\x01\x12\x1f\n" +
@@ -1092,10 +1084,7 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\x10CHART_METRIC_SUM\x10\x03\x12\x14\n" +
 	"\x10CHART_METRIC_AVG\x10\x04\x12\x14\n" +
 	"\x10CHART_METRIC_MIN\x10\x05\x12\x14\n" +
-	"\x10CHART_METRIC_MAX\x10\x06\x12\x14\n" +
-	"\x10CHART_METRIC_P50\x10\a\x12\x14\n" +
-	"\x10CHART_METRIC_P95\x10\b\x12\x14\n" +
-	"\x10CHART_METRIC_P99\x10\t*\xa4\x01\n" +
+	"\x10CHART_METRIC_MAX\x10\x06*\xa4\x01\n" +
 	"\tChartType\x12\x1a\n" +
 	"\x16CHART_TYPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCHART_TYPE_LINE\x10\x01\x12\x13\n" +

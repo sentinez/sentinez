@@ -67,14 +67,27 @@ type Request struct {
 	Plan *Plan
 	// Events the events charted: its Page is not used.
 	Events *eventfilter.Filter
-	// Window the buckets of a chart over time, those of the range of
-	// Events; zero when it is not.
+	// Window the buckets of the range of Events.
 	Window histogram.Window
+	// OverTime whether the series have a point per bucket, else one.
+	OverTime bool
 }
 
-// OverTime whether the series of r have a point per bucket.
-func (r *Request) OverTime() bool {
-	return r.Window.Bucket() > 0
+// NewRequest the chart of plan of the events of resourceIds in the buckets of
+// window, a point per bucket when overTime.
+func NewRequest(plan *Plan, resourceIds []string, window histogram.Window,
+	overTime bool) *Request {
+	return &Request{
+		Plan: plan,
+		Events: &eventfilter.Filter{
+			ResourceIds: resourceIds,
+			From:        window.From,
+			To:          window.To,
+			Matches:     plan.Matches,
+		},
+		Window:   window,
+		OverTime: overTime,
+	}
 }
 
 // operand is what a metric is computed of.
@@ -100,9 +113,6 @@ var _metrics = map[pb.ChartMetric]metric{
 	pb.ChartMetric_CHART_METRIC_AVG:            {of: _measure},
 	pb.ChartMetric_CHART_METRIC_MIN:            {of: _measure},
 	pb.ChartMetric_CHART_METRIC_MAX:            {of: _measure},
-	pb.ChartMetric_CHART_METRIC_P50:            {of: _measure},
-	pb.ChartMetric_CHART_METRIC_P95:            {of: _measure},
-	pb.ChartMetric_CHART_METRIC_P99:            {of: _measure},
 }
 
 // Plan the chart of q; an ErrInvalid, or an error of eventfilter, when none
