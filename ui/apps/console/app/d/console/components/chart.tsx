@@ -1,23 +1,16 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { compactNumber } from '@/lib/number';
-import { AnimatedLine } from '@/components/animated-line';
+import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
-import {
-  ANIMATION,
-  CHART_COLORS,
-  GRID,
-  RESOURCE_CHART,
-  SPARKLINE,
-  seriesConfig,
-} from '@/lib/chart';
+import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
 export type VisitorBucket = { time: number; visitors: number };
@@ -105,23 +98,26 @@ export function UniqueVisitorChart({
   }
 
   return (
-    <ChartContainer
-      config={config}
-      className={SPARKLINE.className}
-      initialDimension={SPARKLINE.initialDimension}
-    >
-      <LineChart data={data} margin={SPARKLINE.margin}>
-        <ChartTooltip {...SPARKLINE.tooltip} cursor={false} content={<SparklineTooltip />} />
-        <AnimatedLine
-          dataKey={VISITOR_AREA.dataKey}
-          type={SPARKLINE.curve}
-          stroke={VISITOR_AREA.stroke}
-          strokeWidth={strokeWidth}
-          activeDot={SPARKLINE.activeDot}
-          dot={false}
-        />
-      </LineChart>
-    </ChartContainer>
+    <ChartReveal className="w-full">
+      <ChartContainer
+        config={config}
+        className={SPARKLINE.className}
+        initialDimension={SPARKLINE.initialDimension}
+      >
+        <LineChart data={data} margin={SPARKLINE.margin}>
+          <ChartTooltip {...SPARKLINE.tooltip} cursor={false} content={<SparklineTooltip />} />
+          <Line
+            dataKey={VISITOR_AREA.dataKey}
+            type={SPARKLINE.curve}
+            stroke={VISITOR_AREA.stroke}
+            strokeWidth={strokeWidth}
+            activeDot={SPARKLINE.activeDot}
+            dot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ChartContainer>
+    </ChartReveal>
   );
 }
 
@@ -158,30 +154,32 @@ export function ResourceVisitorChart({ data, total }: { data: VisitorBucket[]; t
           </div>
         </div>
       </div>
-      <ChartContainer config={config} className={RESOURCE_CHART.className}>
-        <AreaChart data={data} margin={RESOURCE_CHART.margin}>
-          <CartesianGrid {...GRID} />
-          <XAxis {...RESOURCE_CHART.xAxis} tickFormatter={hourOf} />
-          <YAxis {...RESOURCE_CHART.yAxis} tickFormatter={compactNumber} />
-          <ChartTooltip
-            cursor={false}
-            content={
-              <CompactTooltipContent
-                config={config}
-                indicator="line"
-                labelFormatter={bucketLabel}
-              />
-            }
-          />
-          <Area
-            {...VISITOR_AREA}
-            type={RESOURCE_CHART.curve}
-            strokeWidth={RESOURCE_CHART.strokeWidth}
-            fillOpacity={RESOURCE_CHART.fillOpacity}
-            {...ANIMATION}
-          />
-        </AreaChart>
-      </ChartContainer>
+      <ChartReveal>
+        <ChartContainer config={config} className={RESOURCE_CHART.className}>
+          <AreaChart data={data} margin={RESOURCE_CHART.margin}>
+            <CartesianGrid {...GRID} />
+            <XAxis {...RESOURCE_CHART.xAxis} tickFormatter={hourOf} />
+            <YAxis {...RESOURCE_CHART.yAxis} tickFormatter={compactNumber} />
+            <ChartTooltip
+              cursor={false}
+              content={
+                <CompactTooltipContent
+                  config={config}
+                  indicator="line"
+                  labelFormatter={bucketLabel}
+                />
+              }
+            />
+            <Area
+              {...VISITOR_AREA}
+              type={RESOURCE_CHART.curve}
+              strokeWidth={RESOURCE_CHART.strokeWidth}
+              fillOpacity={RESOURCE_CHART.fillOpacity}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ChartContainer>
+      </ChartReveal>
     </div>
   );
 }
