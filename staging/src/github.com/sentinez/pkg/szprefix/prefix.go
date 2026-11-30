@@ -58,8 +58,10 @@ const (
 	SecRateLimit Prefix = "srlim" // rate limit
 	SecRuleset   Prefix = "srs"   // ruleset
 
-	// ── Analytic (analytic.activities, .secrules, .secrulesets) ──
+	// ── Analytic (analytic.activities, .dashboards, .secrules,
+	// .secrulesets) ──
 	Activity     Prefix = "actv"  // tenant activity
+	Dashboard    Prefix = "dash"  // dashboard of a resource
 	SecRuleEvent Prefix = "srevt" // SecRule match event
 	// SecRulesetEvent ruleset match event (5 letters max, so not "srsevt").
 	SecRulesetEvent Prefix = "rsevt"

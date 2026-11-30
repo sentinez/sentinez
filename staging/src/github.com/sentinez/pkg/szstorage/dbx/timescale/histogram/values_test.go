@@ -17,6 +17,7 @@ package histogram
 import (
 	"testing"
 
+	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -47,7 +48,7 @@ func valuesQueryTests() []queryTest {
 		},
 		{
 			name: "filter",
-			give: &Filter{TenantIds: []string{"t1"}},
+			give: &histogram.Filter{TenantIds: []string{"t1"}},
 			wantSql: "SELECT bucket, resource_id, ip, " +
 				"sum(total)::BIGINT FROM v " +
 				"WHERE bucket >= ? AND bucket < ? AND tenant_id IN (?) " +
@@ -85,7 +86,7 @@ func distinctQueryTests() []queryTest {
 		},
 		{
 			name: "filter",
-			give: &Filter{ResourceIds: []string{"r1"}},
+			give: &histogram.Filter{ResourceIds: []string{"r1"}},
 			wantSql: "SELECT bucket, resource_id, 0, " +
 				"count(DISTINCT ip)::BIGINT FROM v " +
 				"WHERE bucket >= ? AND bucket < ? AND resource_id IN (?) " +

@@ -30,6 +30,7 @@ const (
 
 const (
 	AnalyticActivities    dbx.Table = "analytic.activities"
+	AnalyticDashboards    dbx.Table = "analytic.dashboards"
 	AnalyticSecRules      dbx.Table = "analytic.secrules"
 	AnalyticSecRulesets   dbx.Table = "analytic.secrulesets"
 	AnalyticSecRateLimits dbx.Table = "analytic.secratelimits"

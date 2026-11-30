@@ -107,7 +107,15 @@ type postgres[T any] struct {
 	tableName dbx.Table
 	createdAt string
 	updatedAt string
-	tx        bool
+}
+
+// conn what runs the statements of ctx: its transaction, else the pool.
+func (p *postgres[T]) conn(ctx context.Context) Client {
+	if tx := txOf(ctx); tx != nil {
+		return tx
+	}
+
+	return p.client
 }
 
 // Table implements dbx.Database.
@@ -141,13 +149,14 @@ func (p *postgres[T]) Total(ctx context.Context) (int64, error) {
 func (p *postgres[T]) Insert(
 	ctx context.Context, builder query.Query) (string, error) {
 
-	stmt, args, err := p.build(builder)
+	stmt, args, err := p.build(ctx, builder)
 	if err != nil {
 		return "", err
 	}
 
 	var id string
-	if err := p.client.QueryRow(ctx, stmt, args...).Scan(&id); err != nil {
+	inserted := row{p.conn(ctx).QueryRow(ctx, stmt, args...)}
+	if err := inserted.Scan(&id); err != nil {
 		return "", err
 	}
 
@@ -175,12 +184,12 @@ func (p *postgres[T]) CollectRows(ctx context.Context,
 		return nil, errMissingScan
 	}
 
-	stmt, args, err := p.build(builder)
+	stmt, args, err := p.build(ctx, builder)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := p.client.Query(ctx, stmt, args...)
+	rows, err := p.conn(ctx).Query(ctx, stmt, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +198,7 @@ func (p *postgres[T]) CollectRows(ctx context.Context,
 	return scan(rows)
 }
 
-// CollectOneRow implements dbx.Executor.
+// CollectOneRow implements dbx.Executor: szerror.ErrNotFound without a row.
 func (p *postgres[T]) CollectOneRow(ctx context.Context,
 	builder query.Query, scan dbx.ScanOneFn[T]) (*T, error) {
 
@@ -197,36 +206,36 @@ func (p *postgres[T]) CollectOneRow(ctx context.Context,
 		return nil, errMissingScan
 	}
 
-	stmt, args, err := p.build(builder)
+	stmt, args, err := p.build(ctx, builder)
 	if err != nil {
 		return nil, err
 	}
 
-	return scan(p.client.QueryRow(ctx, stmt, args...))
+	return scan(row{p.conn(ctx).QueryRow(ctx, stmt, args...)})
 }
 
 // Exec implements dbx.Executor.
 func (p *postgres[T]) Exec(ctx context.Context,
 	builder query.Query) (dbx.ExecResult, error) {
 
-	stmt, args, err := p.build(builder)
+	stmt, args, err := p.build(ctx, builder)
 	if err != nil {
 		return nil, err
 	}
 
-	return p.client.Exec(ctx, stmt, args...)
+	return p.conn(ctx).Exec(ctx, stmt, args...)
 }
 
 // Query implements dbx.Executor, every row is scanned into dest.
 func (p *postgres[T]) Query(ctx context.Context,
 	builder query.Query, dest ...any) error {
 
-	stmt, args, err := p.build(builder)
+	stmt, args, err := p.build(ctx, builder)
 	if err != nil {
 		return err
 	}
 
-	rows, err := p.client.Query(ctx, stmt, args...)
+	rows, err := p.conn(ctx).Query(ctx, stmt, args...)
 	if err != nil {
 		return err
 	}
@@ -242,14 +251,16 @@ func (p *postgres[T]) Query(ctx context.Context,
 }
 
 // build renders builder with $n placeholders.
-func (p *postgres[T]) build(builder query.Query) (string, []any, error) {
+func (p *postgres[T]) build(ctx context.Context,
+	builder query.Query) (string, []any, error) {
+
 	stmt, args, err := builder.ToSql()
 	if err != nil {
 		return "", nil, err
 	}
 
 	stmt = sqlx.Rebind(sqlx.DOLLAR, stmt)
-	szlog.Debugf("postgres: in tx=%t exec: %s", p.tx, stmt)
+	szlog.Debugf("postgres: in tx=%t exec: %s", txOf(ctx) != nil, stmt)
 
 	return stmt, args, nil
 }

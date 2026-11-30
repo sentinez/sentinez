@@ -48,11 +48,6 @@ type Database[T any] interface {
 	UpdatedAt() string
 }
 
-type TxSession interface {
-	Commit(ctx context.Context) error
-	Rollback(ctx context.Context) error
-}
-
 type Row interface {
 	Scan(dest ...any) error
 }
