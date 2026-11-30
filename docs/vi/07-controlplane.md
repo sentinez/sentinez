@@ -118,14 +118,26 @@ xây trên `postgres.Open`: dùng chung pool và tham gia được transaction c
 - `timescale.NewView[T](ctx, conf, timescale.ViewSchema{...})` tạo
   continuous aggregate (materialized view) trên một hypertable đã tồn tại:
   `time_bucket(Bucket, cột thời gian)` đặt tên `bucket`, các cột `GroupBy`,
-  rồi các `Aggregates` (`Expr`, `As`); view được làm mới theo policy
+  rồi các `Aggregates` (`Fn`, `Expr`, `As`; `Fn` là `Count`, `Sum`, `Min` hoặc
+  `Max`, các giá trị gộp lại được); view được làm mới theo policy
   `Refresh` (`StartOffset`, `EndOffset`, `Schedule`) và xoá bucket sau
   `Retention`. `RealTime` cho phép khi query vẫn tổng hợp thêm các bucket
   chưa được làm mới.
-  - View được tạo `WITH NO DATA`, và backfill một lần, tới
-    `now - Refresh.EndOffset`, khi nó chưa tồn tại. Chế độ real time, policy
+  - `Parent` dựng view từ một view khác của cùng nguồn (phân cấp); view cha
+    phải tồn tại, chạy real time và có cùng `GroupBy`, `Aggregates`: các giá
+    trị được gộp lại (`Aggregate.MergedSQL`: count thì cộng dồn).
+  - `Indexes` là các cột `GroupBy` được index, mỗi cột kèm bucket, lúc tạo
+    view. TimescaleDB không index cột nào khác
+    (`create_group_indexes = false`): giá trị có thể quá dài so với btree.
+  - View được tạo `WITH NO DATA`, và backfill một lần, từ `now - Retention`
+    tới `now - Refresh.EndOffset`, khi nó chưa tồn tại, trước khi gắn policy
+    (job refresh chạy ngay lúc đó sẽ gây lỗi). Chế độ real time, policy
     refresh và retention được áp dụng ở mỗi lần khởi động; đổi định nghĩa
-    (nguồn, bucket, `GroupBy`, `Aggregates`) thì phải dùng tên mới.
+    (nguồn, `Parent`, bucket, `GroupBy`, `Aggregates`, `Indexes`) thì phải
+    dùng tên mới, hoặc xoá view.
+  - Backfill bị ngắt giữa chừng (ví dụ hết thời gian setup của collector)
+    không được làm tiếp: lần khởi động sau thấy view đã tồn tại. Hai process
+    cùng tạo view trên database trống có thể lỗi: khởi động một process trước.
   - Không tạo hay refresh được trong transaction. `View.Refresh(ctx, from,
     to)` làm mới thủ công một khoảng; `View.CollectRows` để query.
 
@@ -711,19 +723,22 @@ Ví dụ `dev_sentinez_analytic_httpingress_events_1m`. View được làm mới
 theo độ rộng bucket (10 giây tới 30 phút), tới một phút trước (hoặc một
 bucket, nếu ngắn hơn), trên 2 giờ gần nhất (`_lateEvents`; 3 ngày từ
 `_5m` trở lên): các event collector ghi muộn, dưới watermark (ví dụ backlog
-Kafka sau khi khởi động lại), được đếm trong khoảng đó. Các view rộng hơn `_5m` (`_baseBucket`) dựng từ
-nó (`ViewSchema.Parent`), không từ event: bucket đang chạy, tới 12 giờ event,
-gộp các dòng của `_5m`. Chúng chờ nó 15 phút (`_baseLag`). Không dài hơn vì
+Kafka sau khi khởi động lại), được đếm trong khoảng đó. Khoảng này không dài hơn vì
 TimescaleDB invalidate cả khoảng thời gian của một transaction: một batch
-lẫn một event cũ sẽ khiến mỗi lần refresh tính lại toàn bộ khoảng đó. View
+lẫn một event cũ sẽ khiến mỗi lần refresh tính lại toàn bộ khoảng đó.
+
+Các view rộng hơn `_5m` (`_baseBucket`) dựng từ nó (`ViewSchema.Parent`),
+không từ event: bucket đang chạy, tới 12 giờ event, gộp các dòng của `_5m`.
+Chúng chờ nó 15 phút (`_baseLag`). `NewViews` tạo các view của một `ViewDef`,
+dùng chung cho histogram và [rollup của chart](#analytic-chart-và-dashboard);
+`Views.Best` là view có bucket rộng nhất dựng được một cửa sổ. View
 giây giữ 7 ngày (`_secondRetention`), các view khác giữ
 `retention.Events`. View chạy real time, nên các bucket mới nhất gồm
 cả những dòng chưa được làm mới. Các cột là `bucket` (unix mili giây),
 `resource_id`, `tenant_id`, key và `total`.
 
 Key chia nhỏ số đếm thêm: `status` http với event ingress và egress,
-`behavior` với event ruleset, không có với event secrule và rate limit
-(`Point.Key` bằng 0).
+`behavior` với event ruleset, `action` với event secrule và rate limit.
 
 `Histogram.Points(ctx, *Filter{Resolution, ResourceIds, TenantId, From, To})`
 cộng `total` qua các tenant và trả về `[]*Point{Time, ResourceId, Key,
@@ -795,7 +810,7 @@ User tự vẽ chart từ năm bảng event, gom trong dashboard của một res
 | `ListChartSources` | `GET /analytic/chart/sources` | có token |
 | `QueryChart` | `POST /analytic/chart/query` | resource của caller; bắt buộc `resource_ids`, kể cả `ADMIN` |
 | `GetDashboard`, `ListDashboards` | `GET /analytic/dashboard/{id}`, `GET /analytic/dashboards` | member |
-| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST`, `PUT`, `DELETE /analytic/dashboard` | leader; có audit |
+| `CreateDashboard`, `UpdateDashboard`, `DeleteDashboard` | `POST /analytic/dashboard`, `PUT`, `DELETE /analytic/dashboard/{id}` | leader; có audit |
 
 - `ChartQuery` gồm `kind`, `metric`, `field`, `group_by` và `filters`.
   [chart](../../staging/src/github.com/sentinez/controlplane/pkg/chart/)
@@ -804,23 +819,38 @@ User tự vẽ chart từ năm bảng event, gom trong dashboard của một res
   tính các dòng đó. Nó tra các tên trong `Columns.Fields` (dimension) và `Measures` của
   `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
   thêm một số đo, thêm nó vào `Measures` của repo.
+- Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
+  `MIN` và `MAX` (của một số đo). Không có percentile: không gộp được
+  percentile của các bucket. `GetEgressLatency` tự tính từ event.
 - Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.
-- Chart đọc continuous aggregate: view histogram, rồi các `Rollups` của
-  `eventreader.Spec`, lấy cái đầu tiên chứa đủ field mà query nhắc tới (nhóm,
-  field distinct, filter). Một rollup giữ số event, cùng sum, count, min, max
-  của từng số đo, theo bucket, resource, tenant và giá trị các field, trong ba
-  view: `<bảng>_by_<tên>_1h`, `_5m` và `_1m` (view phút giữ 7 ngày, còn lại
-  `retention.Events`); `_1h` dựng từ `_5m`. Field mảng được giữ nguyên, tách phần tử lúc query.
-  Định nghĩa view không đổi được: danh sách field khác thì cần tên khác. Field
-  mới phải nằm trong một rollup (`TestRollupsHoldEveryField`).
+- Chart đọc continuous aggregate
+  ([rollup.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/rollup.go)):
+  view histogram, rồi các `Rollups` của `eventreader.Spec`, lấy cái đầu tiên
+  chứa đủ field mà query nhắc tới (nhóm, field distinct, filter), và view có
+  bucket rộng nhất của nó.
+
+| Bảng | Rollup (field) | Key |
+|---|---|---|
+| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent` | `status` |
+| egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
+| secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
+| ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
+
+- Một rollup giữ số event, cùng sum, count, min, max của từng số đo, theo
+  bucket, resource, tenant, giá trị các field và key của histogram (tự thêm
+  vào mọi rollup). Nó có ba view: `<bảng>_by_<tên>_1m` (giữ 7 ngày), `_5m` và
+  `_1h` (`retention.Events`); `_1h` dựng từ `_5m`. Field mảng được giữ nguyên,
+  tách phần tử lúc query.
+- Field của rollup phải là cột của bảng; field mới phải nằm trong một rollup
+  (`TestRollupsHoldEveryField`). Định nghĩa view không đổi được: danh sách
+  field khác thì cần tên khác, thêm số đo thì phải xoá view.
 - Chỉ quét bảng event khi không view nào đủ: field thuộc nhiều rollup khác
   nhau, hoặc bucket giây (và bucket phút cũ hơn 7 ngày), trừ các số đếm có
   trong view histogram.
 - Chart luôn tính trên bucket trọn vẹn, theo thời gian hay không: khoảng thời
   gian được làm tròn ra biên bucket của resolution.
-- Không có percentile: không gộp được percentile của các bucket.
 - Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 8 query đồng
   thời mỗi process.
 - `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi

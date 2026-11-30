@@ -147,8 +147,9 @@ because later tests reuse the state that earlier ones create.
 | EVT-02 | Collector running | The rows are in `analytic.*.events`. Each id is prefixed with `SZ_ZONE` |
 | EVT-03 | Console `analytic/logs/sec-rule`, `sec-ruleset` and `sec-rate-limit` | The events of EVT-01 are listed. Top values and filters work |
 | EVT-04 | Histogram zoom from hours to minutes to seconds | The buckets match the event counts at each resolution |
-| EVT-05 | Egress latency chart | Shows the upstream latency of EDG-01 |
+| EVT-05 | Upstream latency card of the resource page | Shows the upstream latency of EDG-01 |
 | EVT-06 | Edge with only `SZ_OTLP_EXTERNAL_URI` | The traffic logs reach the OTLP collector |
+| EVT-07 | Console `analytic/dashboards`: a dashboard with a panel of each type, over ranges from 5 minutes to 30 days | The charts match the logs of the same range; no P50, P95 or P99 metric is offered |
 
 ### CDT: centraldata
 

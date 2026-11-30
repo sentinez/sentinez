@@ -162,6 +162,13 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | GET | `/analytic/events/histogram` | `AnalyticService.GetEventHistogram` | ignore |
 | GET | `/analytic/events/top-values` | `AnalyticService.GetEventTopValues` | ignore |
 | GET | `/analytic/events/http-egress/latency` | `AnalyticService.GetEgressLatency` | ignore |
+| GET | `/analytic/chart/sources` | `AnalyticService.ListChartSources` | ignore |
+| POST | `/analytic/chart/query` | `AnalyticService.QueryChart` | ignore |
+| POST | `/analytic/dashboard` | `AnalyticService.CreateDashboard` | ignore |
+| GET | `/analytic/dashboard/{id}` | `AnalyticService.GetDashboard` | ignore |
+| PUT | `/analytic/dashboard/{id}` | `AnalyticService.UpdateDashboard` | ignore |
+| DELETE | `/analytic/dashboard/{id}` | `AnalyticService.DeleteDashboard` | ignore |
+| GET | `/analytic/dashboards` | `AnalyticService.ListDashboards` | ignore |
 | GET | `/communication/say` | `CommunicationService.SayHello` | ignore |
 | GET | `/communication/status` | `CommunicationService.Status` | ignore |
 | GET | `/communication/notifications` | `CommunicationService.ListNotifications` | PORTAL, ADMIN |
