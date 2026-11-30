@@ -19,7 +19,7 @@ import (
 	"errors"
 	"testing"
 
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	"github.com/sentinez/pkg/szerror"
@@ -35,17 +35,17 @@ import (
 var errDB = errors.New("db down")
 
 type lookup struct {
-	acc *accrepos.AccountX
+	acc *iamrepos.AccountX
 	err error
 }
 
 func existing(email string) lookup {
-	return lookup{acc: &accrepos.AccountX{Account: &iampb.Account{
+	return lookup{acc: &iamrepos.AccountX{Account: &iampb.Account{
 		Id: "acct_1", Email: email, UserId: "user_1",
 	}}}
 }
 
-var _missing = lookup{acc: &accrepos.AccountX{}, err: szerror.ErrNotFound}
+var _missing = lookup{err: szerror.ErrNotFound}
 
 // newTestService returns a service whose account repo answers lookups of
 // any provider (GetByUsernameOrEmail) with lookups.

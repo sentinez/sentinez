@@ -12,18 +12,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package passkey
+// Package passkeymem keeps the passkey sessions in memory.
+package passkeymem
 
 import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/cache/mem"
 )
 
-func NewMemoryStorage(ttl time.Duration) Store {
+var _ passkey.Store = (*MemoryStorage)(nil)
+
+// New returns a Store whose entries live for ttl.
+func New(ttl time.Duration) *MemoryStorage {
 	return &MemoryStorage{
 		ttl: ttl,
 
@@ -31,23 +36,25 @@ func NewMemoryStorage(ttl time.Duration) Store {
 		sessions: mem.NewDefault[*webauthn.SessionData](),
 
 		// key: token
-		registrations: mem.NewDefault[*Registration](),
+		registrations: mem.NewDefault[*passkey.Registration](),
 	}
 }
 
 type MemoryStorage struct {
 	ttl           time.Duration
 	sessions      *mem.Cache[*webauthn.SessionData]
-	registrations *mem.Cache[*Registration]
+	registrations *mem.Cache[*passkey.Registration]
 }
 
 // SaveRegistration implements Store.
-func (s *MemoryStorage) SaveRegistration(token string, reg *Registration) {
+func (s *MemoryStorage) SaveRegistration(token string,
+	reg *passkey.Registration) {
 	s.registrations.SetWithTTL(token, reg, s.ttl)
 }
 
 // TakeRegistration implements Store.
-func (s *MemoryStorage) TakeRegistration(token string) (*Registration, bool) {
+func (s *MemoryStorage) TakeRegistration(
+	token string) (*passkey.Registration, bool) {
 	reg, ok := s.registrations.Get(token)
 	if !ok {
 		return nil, false

@@ -21,11 +21,10 @@ import (
 	"testing"
 	"time"
 
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
-	pgrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/postgres"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
@@ -35,9 +34,8 @@ import (
 )
 
 const (
-	_table    = sztable.SecuritySecRules
-	_relation = "dev_sentinez_security_secrules"
-	_wait     = 5 * time.Second
+	_table = sztable.SecuritySecRules
+	_wait  = 5 * time.Second
 )
 
 // fakeTable a synced table whose rows the test sets.
@@ -69,8 +67,7 @@ func (t *fakeTable) drop(id string) {
 	delete(t.rows, id)
 }
 
-func (t *fakeTable) Name() dbx.Table  { return _table }
-func (t *fakeTable) Relation() string { return _relation }
+func (t *fakeTable) Name() dbx.Table { return _table }
 
 func (t *fakeTable) List(context.Context) ([]proto.Message, error) {
 	t.mu.Lock()
@@ -99,24 +96,24 @@ func (t *fakeTable) Get(_ context.Context, id string) (proto.Message, error) {
 // fakeSub delivers the results the test sends.
 type fakeSub struct {
 	results chan error
-	changes chan postgres.Change
+	changes chan centraldatarepos.Change
 }
 
 func newFakeSub() *fakeSub {
 	return &fakeSub{
 		results: make(chan error),
-		changes: make(chan postgres.Change),
+		changes: make(chan centraldatarepos.Change),
 	}
 }
 
-func (s *fakeSub) Next(ctx context.Context) (postgres.Change, error) {
+func (s *fakeSub) Next(ctx context.Context) (centraldatarepos.Change, error) {
 	select {
 	case c := <-s.changes:
 		return c, nil
 	case err := <-s.results:
-		return postgres.Change{}, err
+		return centraldatarepos.Change{}, err
 	case <-ctx.Done():
-		return postgres.Change{}, ctx.Err()
+		return centraldatarepos.Change{}, ctx.Err()
 	}
 }
 
@@ -160,14 +157,15 @@ func newHarness(t *testing.T, rows ...*securitypb.SecRule) *harness {
 		pub:    &fakePublisher{changes: make(chan *centraldatapb.Change)},
 		subs:   make(chan *fakeSub, 4),
 	}
-	listen := func(context.Context) (Subscription, error) {
+	listen := func(context.Context) (centraldatarepos.Subscription, error) {
 		sub := newFakeSub()
 		h.subs <- sub
 
 		return sub, nil
 	}
 
-	h.syncer = NewSyncer(memory, []pgrepo.Table{h.table}, listen, h.pub,
+	h.syncer = NewSyncer(memory,
+		[]centraldatarepos.Table{h.table}, listen, h.pub,
 		time.Hour)
 	require.NoError(t, h.syncer.Start(context.Background()))
 	t.Cleanup(h.syncer.Close)
@@ -194,7 +192,8 @@ func (h *harness) notify(t *testing.T, op, id string) {
 	t.Helper()
 
 	select {
-	case h.cur.changes <- postgres.Change{Table: _relation, Op: op, Id: id}:
+	case h.cur.changes <- centraldatarepos.Change{
+		Table: _table, Op: op, Id: id}:
 	case <-time.After(_wait):
 		require.FailNow(t, "the listener did not take the notification")
 	}
@@ -281,7 +280,7 @@ func TestNotifyOfOtherTable(t *testing.T) {
 	h.table.set(rule("a", "one"))
 
 	select {
-	case h.cur.changes <- postgres.Change{Table: "other", Id: "a"}:
+	case h.cur.changes <- centraldatarepos.Change{Table: "other", Id: "a"}:
 	case <-time.After(_wait):
 		require.FailNow(t, "the listener did not take the notification")
 	}

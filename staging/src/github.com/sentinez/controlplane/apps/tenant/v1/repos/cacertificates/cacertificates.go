@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -31,31 +32,12 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// ICaCertificate stores the CA certificates of the resources. A certificate
-// is immutable once stored, so there is no Update: to change one, delete it
-// and create it again.
-//
-// The pem and the private key are sealed in the database. The pem comes
-// back in clear; the private key never comes back: a certificate comes out
-// with has_private_key only, and nothing but the repo can unseal the key.
-//
-//nolint:lll
-type ICaCertificate interface {
-	Create(ctx context.Context, cert *tenantpb.CaCertificate) (*tenantpb.CaCertificate, error)
-	Get(ctx context.Context, id string) (*tenantpb.CaCertificate, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ICaCertificate
-
-	List(ctx context.Context, req *tenantpb.ListCaCertificateRequest) (*tenantpb.ListCaCertificateResponse, error)
-}
-
-var _ ICaCertificate = (*CaCertificates)(nil)
+var _ tenantrepos.ICaCertificate = (*CaCertificates)(nil)
 
 // New creates the repository backed by Postgres; sealer seals the pem and
 // the private key before they are stored.
 func New(ctx context.Context, appConf *settingpb.Config,
-	sealer *szseal.Sealer) (ICaCertificate, error) {
+	sealer *szseal.Sealer) (tenantrepos.ICaCertificate, error) {
 
 	storage, err := postgres.New[tenantpb.CaCertificate](ctx, appConf,
 		schema.TenantCaCertificates())
@@ -69,13 +51,6 @@ func New(ctx context.Context, appConf *settingpb.Config,
 type CaCertificates struct {
 	storage dbx.Database[tenantpb.CaCertificate]
 	sealer  *szseal.Sealer
-}
-
-func (r *CaCertificates) WithTX(tx *postgres.TxSession) ICaCertificate {
-	return &CaCertificates{
-		storage: postgres.WithTx(tx, r.storage),
-		sealer:  r.sealer,
-	}
 }
 
 // Create implements ICaCertificate. The returned certificate has its id, and

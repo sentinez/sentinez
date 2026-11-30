@@ -38,24 +38,15 @@ func (svc *Service) ImportResource(ctx context.Context, tenant *tenantpb.Tenant,
 	rsrc.TenantId = tenant.GetId()
 	rsrc.Status = typepb.Status_STATUS_ACTIVE
 
-	txss, err := svc.tx.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("tx.Begin: %w", err)
-	}
+	return svc.tx.Do(ctx, func(ctx context.Context) error {
+		if err := svc.tenant.Upsert(ctx, tenant); err != nil {
+			return fmt.Errorf("tenant.Upsert: %w", err)
+		}
 
-	if err := svc.tenant.WithTX(txss).Upsert(ctx, tenant); err != nil {
-		_ = txss.Rollback(ctx)
-		return fmt.Errorf("tenant.Upsert: %w", err)
-	}
+		if err := svc.resource.Upsert(ctx, rsrc); err != nil {
+			return fmt.Errorf("resource.Upsert: %w", err)
+		}
 
-	if err := svc.resource.WithTX(txss).Upsert(ctx, rsrc); err != nil {
-		_ = txss.Rollback(ctx)
-		return fmt.Errorf("resource.Upsert: %w", err)
-	}
-
-	if err := txss.Commit(ctx); err != nil {
-		return fmt.Errorf("tx.Commit: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }

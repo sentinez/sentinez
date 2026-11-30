@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -37,24 +38,12 @@ import (
 // this encoding.
 var _marshalRuleset = protojson.MarshalOptions{UseProtoNames: true}
 
-// nolint
-type ISecRuleset interface {
-	Create(ctx context.Context, model *securitypb.SecRuleset) (*securitypb.SecRuleset, error)
-	Update(ctx context.Context, model *securitypb.SecRuleset, paths []string) error
-	Get(ctx context.Context, id string) (*securitypb.SecRuleset, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ISecRuleset
-
-	List(ctx context.Context, req *securitypb.ListSecRulesetsRequest) ([]*securitypb.SecRuleset, int64, error)
-}
-
-var _ ISecRuleset = (*SecRuleset)(nil)
+var _ securityrepos.ISecRuleset = (*SecRuleset)(nil)
 
 // New creates a SecRuleset repository backed by Postgres.
 func New(
 	ctx context.Context, appConf *settingpb.Config,
-) (ISecRuleset, error) {
+) (securityrepos.ISecRuleset, error) {
 	storage, err := postgres.New[securitypb.SecRuleset](ctx, appConf,
 		schema.SecuritySecRulesets())
 	if err != nil {
@@ -69,12 +58,6 @@ func New(
 // SecRuleset is the Postgres repository for OWASP CRS configurations.
 type SecRuleset struct {
 	storage dbx.Database[securitypb.SecRuleset]
-}
-
-func (r *SecRuleset) WithTX(tx *postgres.TxSession) ISecRuleset {
-	return &SecRuleset{
-		storage: postgres.WithTx(tx, r.storage),
-	}
 }
 
 func (r *SecRuleset) List(ctx context.Context,

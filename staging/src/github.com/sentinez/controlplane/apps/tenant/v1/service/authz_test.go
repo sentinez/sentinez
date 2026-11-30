@@ -18,11 +18,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/tenant/v1/repos/tenants/mock"
 	"github.com/sentinez/controlplane/pkg/headers"
+	"github.com/sentinez/pkg/szerror"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -343,7 +343,7 @@ func TestResourceOfOthersIsNotFound(t *testing.T) {
 func TestResourceMissingIsNotFound(t *testing.T) {
 	resources := resourcemock.NewMockIResource(t)
 	resources.EXPECT().Get(mock.Anything, _resourceId).
-		Return(nil, pgx.ErrNoRows)
+		Return(nil, szerror.ErrNotFound)
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_ADMIN), nil, nil)
 

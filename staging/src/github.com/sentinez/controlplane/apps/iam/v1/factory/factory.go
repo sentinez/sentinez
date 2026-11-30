@@ -25,7 +25,7 @@ import (
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
 	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
 	memberrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/members"
-	"github.com/sentinez/controlplane/pkg/passkey"
+	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
 	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
@@ -68,7 +68,7 @@ func NewDefaultService(
 	}
 
 	tx := postgres.NewTX(appConf)
-	dataStore := passkey.NewMemoryStorage(time.Hour)
+	dataStore := passkeymem.New(time.Hour)
 
 	return iamsvc.New(
 		appConf, tx, dataStore, userrepos, accountrepos, memberrepos, az)

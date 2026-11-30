@@ -23,10 +23,13 @@ import (
 	"sync"
 
 	"github.com/hashicorp/go-memdb"
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
 )
+
+var _ centraldatarepos.Memory = (*Memory)(nil)
 
 // Memory the in-memory store, safe for concurrent use: go-memdb serves
 // reads from immutable snapshots and serializes the writes.
@@ -181,8 +184,9 @@ func (m *Memory) Snapshot(tables []dbx.Table,
 }
 
 // Get the row of id in table, as a *T.
-func Get[T any](m *Memory, table dbx.Table, id string) (*T, error) {
-	raw, err := first(m.db.Txn(false), table, id)
+func Get[T any](m centraldatarepos.Memory, table dbx.Table,
+	id string) (*T, error) {
+	raw, err := m.Row(table, id)
 	if err != nil {
 		return nil, fmt.Errorf("get: %w", err)
 	}

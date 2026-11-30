@@ -22,6 +22,7 @@ import (
 
 	cacertmock "github.com/sentinez/controlplane/apps/tenant/v1/repos/cacertificates/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -230,8 +231,7 @@ func TestCreateCaCertificateActivatesThePendingResource(t *testing.T) {
 	resources.EXPECT().Update(mock.Anything, want,
 		[]string{tenantpb.Resource_Status}).Return(nil)
 
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 	// the resource then holds the certificate, matched before the List
 	// of createsEach
 	certs := certsOf(t, certOf(server, _usageServer, true))

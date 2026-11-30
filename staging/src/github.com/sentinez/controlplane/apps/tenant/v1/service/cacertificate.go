@@ -21,12 +21,14 @@ import (
 	"strings"
 	"time"
 
-	cacertrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/cacertificates"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
+
+// _caCertificate names a ca certificate in the errors.
+const _caCertificate = "ca certificate"
 
 // CreateCaCertificate implements tenantpb.TenantServiceServer. A bundle is
 // stored as one record per certificate, all or none; a certificate that the
@@ -65,7 +67,8 @@ func (svc *Service) GetCaCertificate(ctx context.Context,
 	req *tenantpb.GetCaCertificateRequest,
 ) (*tenantpb.GetCaCertificateResponse, error) {
 
-	cert, err := svc.getCaCertificate(ctx, req.GetId(), authz.Read)
+	cert, err := authz.Owned(ctx, svc.authz, svc.cacert.Get,
+		_caCertificate, req.GetId(), authz.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +81,8 @@ func (svc *Service) DeleteCaCertificate(ctx context.Context,
 	req *tenantpb.DeleteCaCertificateRequest,
 ) (*tenantpb.DeleteCaCertificateResponse, error) {
 
-	cert, err := svc.getCaCertificate(ctx, req.GetId(), authz.Write)
+	cert, err := authz.Owned(ctx, svc.authz, svc.cacert.Get,
+		_caCertificate, req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}
@@ -240,26 +244,22 @@ func caCertificateName(given, parsed string, i, n int) string {
 func (svc *Service) storeCaCertificates(ctx context.Context,
 	certs []*tenantpb.CaCertificate) ([]*tenantpb.CaCertificate, error) {
 
-	txss, err := svc.tx.Begin(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("tx.Begin: %w", err)
-	}
-
-	repo := svc.cacert.WithTX(txss)
 	created := make([]*tenantpb.CaCertificate, 0, len(certs))
 
-	for _, cert := range certs {
-		stored, err := createNewCaCertificate(ctx, repo, cert)
-		if err != nil {
-			_ = txss.Rollback(ctx)
-			return nil, err
+	err := svc.tx.Do(ctx, func(ctx context.Context) error {
+		for _, cert := range certs {
+			stored, err := svc.createNewCaCertificate(ctx, cert)
+			if err != nil {
+				return err
+			}
+
+			created = append(created, stored)
 		}
 
-		created = append(created, stored)
-	}
-
-	if err = txss.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("tx.Commit: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return created, nil
@@ -267,11 +267,11 @@ func (svc *Service) storeCaCertificates(ctx context.Context,
 
 // createNewCaCertificate creates cert unless its resource has the same
 // fingerprint already: AlreadyExists.
-func createNewCaCertificate(ctx context.Context,
-	repo cacertrepo.ICaCertificate, cert *tenantpb.CaCertificate,
+func (svc *Service) createNewCaCertificate(ctx context.Context,
+	cert *tenantpb.CaCertificate,
 ) (*tenantpb.CaCertificate, error) {
 
-	same, err := repo.List(ctx, &tenantpb.ListCaCertificateRequest{
+	same, err := svc.cacert.List(ctx, &tenantpb.ListCaCertificateRequest{
 		ResourceIds:       []string{cert.GetOwner().GetResourceId()},
 		FingerprintSha256: cert.GetFingerprintSha256(),
 	})
@@ -285,32 +285,10 @@ func createNewCaCertificate(ctx context.Context,
 			cert.GetFingerprintSha256())
 	}
 
-	stored, err := repo.Create(ctx, cert)
+	stored, err := svc.cacert.Create(ctx, cert)
 	if err != nil {
 		return nil, fmt.Errorf("cacert.Create: %w", err)
 	}
 
 	return stored, nil
-}
-
-// getCaCertificate returns the certificate, or a NotFound status when it is
-// missing, after checking the caller has at least role least in the tenant
-// of its resource.
-func (svc *Service) getCaCertificate(ctx context.Context, id string,
-	least typepb.Role) (*tenantpb.CaCertificate, error) {
-
-	cert, err := svc.cacert.Get(ctx, id)
-	if szerror.IsNoRows(err) {
-		return nil, szerror.StatusNotFoundF(
-			"ca certificate not found: id=%s", id)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("cacert.Get: %w", err)
-	}
-
-	if err = svc.authz.RequireOwner(ctx, cert.GetOwner(), least); err != nil {
-		return nil, err
-	}
-
-	return cert, nil
 }

@@ -18,7 +18,7 @@ package centraldatasvc
 import (
 	"context"
 
-	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -27,14 +27,14 @@ import (
 // CentralDataService holds the centraldata dependencies.
 type CentralDataService struct {
 	config *settingpb.Config
-	memory *memrepo.Memory
+	memory centraldatarepos.Memory
 	// tables the tables Sync may stream, in the order it streams them.
 	tables []dbx.Table
 }
 
 // New creates a CentralDataService keeping its data in memory; tables are
 // those Sync streams.
-func New(config *settingpb.Config, memory *memrepo.Memory,
+func New(config *settingpb.Config, memory centraldatarepos.Memory,
 	tables ...dbx.Table) *CentralDataService {
 
 	return &CentralDataService{
@@ -45,7 +45,7 @@ func New(config *settingpb.Config, memory *memrepo.Memory,
 }
 
 // Memory the rows the service holds.
-func (srv *CentralDataService) Memory() *memrepo.Memory {
+func (srv *CentralDataService) Memory() centraldatarepos.Memory {
 	return srv.memory
 }
 

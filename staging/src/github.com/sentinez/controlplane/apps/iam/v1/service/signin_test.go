@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"testing"
 
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountmock "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	"github.com/sentinez/pkg/szconfig"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -176,7 +176,7 @@ func TestLoginCanNotEscapeBySpoofingForwardedFor(t *testing.T) {
 func TestLocalAccountsFailureCounts(t *testing.T) {
 	accounts := accountmock.NewMockIAccount(t)
 	accounts.EXPECT().GetByProvider(mock.Anything, mock.Anything,
-		mock.Anything).Return((*accrepos.AccountX)(nil), assert.AnError)
+		mock.Anything).Return((*iamrepos.AccountX)(nil), assert.AnError)
 	secret := base64.StdEncoding.EncodeToString([]byte("congchualunglinh"))
 	szconfig.SetEnv(settingpb.Sz_SZ_SECRET_KEY, secret)
 	svc := New(&settingpb.Config{}, nil, nil, nil, accounts, nil, nil)

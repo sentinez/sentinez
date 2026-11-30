@@ -17,9 +17,9 @@ package tenantsvc
 import (
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	"github.com/sentinez/controlplane/pkg/auditchange"
+	"github.com/sentinez/pkg/szerror"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -86,7 +86,7 @@ func TestGetMember(t *testing.T) {
 // missingMember returns a service whose member repo has no rows.
 func missingMember(t *testing.T) *Service {
 	repo := membermock.NewMockIMember(t)
-	repo.EXPECT().Get(mock.Anything, _memberId).Return(nil, pgx.ErrNoRows)
+	repo.EXPECT().Get(mock.Anything, _memberId).Return(nil, szerror.ErrNotFound)
 
 	return New(nil, nil, repo, nil, nil)
 }

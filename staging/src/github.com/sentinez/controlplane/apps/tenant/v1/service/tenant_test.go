@@ -21,15 +21,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-
-	"github.com/jackc/pgx/v5"
-	"github.com/pashagolub/pgxmock/v2"
 	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/tenant/v1/repos/tenants/mock"
 	"github.com/sentinez/controlplane/pkg/headers"
+	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/sztoken"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -81,29 +79,15 @@ func asUser(t *testing.T, userId string) context.Context {
 	return headerstest.User(t.Context(), userId)
 }
 
-// mockTx returns a Tx backed by pgxmock; the caller sets what must
-// happen to the transaction (commit or rollback).
-func mockTx(t *testing.T) (*postgres.Tx, pgxmock.PgxConnIface) {
-	t.Helper()
-
-	conn, err := pgxmock.NewConn()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close(context.Background()) })
-
-	conn.ExpectBegin()
-	tx, err := conn.Begin(t.Context())
-	require.NoError(t, err)
-
-	return postgres.NewTXMock(tx), conn
-}
+// _inTx matches the context of a transaction.
+var _inTx = mock.MatchedBy(dbxtest.InTx)
 
 // tenantRepo expects the tenant of _createTenantReq to be created.
 func tenantRepo(t *testing.T) *tenantmock.MockITenant {
 	t.Helper()
 
 	repo := tenantmock.NewMockITenant(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
-	repo.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
+	repo.EXPECT().Create(_inTx, mock.Anything).RunAndReturn(
 		func(_ context.Context,
 			tenant *tenantpb.Tenant) (*tenantpb.Tenant, error) {
 			tenant.Id = _tenantId
@@ -114,12 +98,10 @@ func tenantRepo(t *testing.T) *tenantmock.MockITenant {
 }
 
 func TestCreateTenant(t *testing.T) {
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 
 	members := membermock.NewMockIMember(t)
-	members.EXPECT().WithTX(mock.Anything).Return(members)
-	members.EXPECT().Create(mock.Anything, &tenantpb.Member{
+	members.EXPECT().Create(_inTx, &tenantpb.Member{
 		UserId:   _userId,
 		TenantId: _tenantId,
 		Roles:    []typepb.Role{typepb.Role_ROLE_ADMIN},
@@ -131,23 +113,21 @@ func TestCreateTenant(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, _tenantId, resp.GetTenant().GetId())
 	assert.Equal(t, "acme", resp.GetTenant().GetName())
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.Committed)
 }
 
 func TestCreateTenantRollsBackWhenMemberFails(t *testing.T) {
-	tx, conn := mockTx(t)
-	conn.ExpectRollback()
+	tx := &dbxtest.Recorder{}
 
 	members := membermock.NewMockIMember(t)
-	members.EXPECT().WithTX(mock.Anything).Return(members)
-	members.EXPECT().Create(mock.Anything, mock.Anything).
+	members.EXPECT().Create(_inTx, mock.Anything).
 		Return(nil, errors.New("insert member"))
 
 	_, err := New(tx, nil, members, tenantRepo(t), nil).
 		CreateTenant(authContext(t, _userId), _createTenantReq)
 
 	require.Error(t, err)
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.RolledBack)
 }
 
 func TestCreateTenantWithoutToken(t *testing.T) {
@@ -173,7 +153,7 @@ func TestGetTenant(t *testing.T) {
 // missingTenant returns a service whose tenant repo has no rows.
 func missingTenant(t *testing.T) *Service {
 	repo := tenantmock.NewMockITenant(t)
-	repo.EXPECT().Get(mock.Anything, _tenantId).Return(nil, pgx.ErrNoRows)
+	repo.EXPECT().Get(mock.Anything, _tenantId).Return(nil, szerror.ErrNotFound)
 
 	return New(nil, nil, nil, repo, nil)
 }

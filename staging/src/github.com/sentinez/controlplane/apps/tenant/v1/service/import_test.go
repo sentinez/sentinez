@@ -20,6 +20,7 @@ import (
 
 	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/tenant/v1/repos/tenants/mock"
+	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -43,15 +44,13 @@ func importTenants(t *testing.T) *tenantmock.MockITenant {
 	t.Helper()
 
 	repo := tenantmock.NewMockITenant(t)
-	repo.EXPECT().WithTX(mock.Anything).Return(repo)
-	repo.EXPECT().Upsert(mock.Anything, _importTenant).Return(nil)
+	repo.EXPECT().Upsert(_inTx, _importTenant).Return(nil)
 
 	return repo
 }
 
 func TestImportResource(t *testing.T) {
-	tx, conn := mockTx(t)
-	conn.ExpectCommit()
+	tx := &dbxtest.Recorder{}
 
 	want := &tenantpb.Resource{
 		Id: "rsrc_shop", TenantId: _tenantId,
@@ -59,30 +58,27 @@ func TestImportResource(t *testing.T) {
 		Status: typepb.Status_STATUS_ACTIVE,
 	}
 	resources := resourcemock.NewMockIResource(t)
-	resources.EXPECT().WithTX(mock.Anything).Return(resources)
-	resources.EXPECT().Upsert(mock.Anything, want).Return(nil)
+	resources.EXPECT().Upsert(_inTx, want).Return(nil)
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
 		t.Context(), _importTenant, _importServer)
 
 	require.NoError(t, err)
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.Committed)
 }
 
 func TestImportResourceRollsBackWhenResourceFails(t *testing.T) {
-	tx, conn := mockTx(t)
-	conn.ExpectRollback()
+	tx := &dbxtest.Recorder{}
 
 	resources := resourcemock.NewMockIResource(t)
-	resources.EXPECT().WithTX(mock.Anything).Return(resources)
-	resources.EXPECT().Upsert(mock.Anything, mock.Anything).
+	resources.EXPECT().Upsert(_inTx, mock.Anything).
 		Return(errors.New("insert resource"))
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
 		t.Context(), _importTenant, _importServer)
 
 	require.Error(t, err)
-	assert.NoError(t, conn.ExpectationsWereMet())
+	assert.Equal(t, 1, tx.RolledBack)
 }
 
 func TestImportResourceWithoutDomain(t *testing.T) {

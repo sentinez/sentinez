@@ -20,12 +20,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/pashagolub/pgxmock/v2"
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/sztoken"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -44,7 +42,7 @@ func TestLogin(t *testing.T) {
 	accountRepo := accountrepo.NewMockIAccount(t)
 
 	pw, _ := hashPassword("secret123")
-	acc := &accrepos.AccountX{
+	acc := &iamrepos.AccountX{
 		Account: &iampb.Account{
 			Id:           "acc-123",
 			UserId:       "user-123",
@@ -64,23 +62,13 @@ func TestLogin(t *testing.T) {
 	userRepo.On("Get", mock.Anything, "user-123").
 		Return(user, nil)
 
-	pgxMock, err := pgxmock.NewConn()
-	if err != nil {
-		t.Fatalf("failed to create pgxmock: %v", err)
-	}
-	defer func() {
-		_ = pgxMock.Close(context.Background())
-	}()
-
-	tx, _ := pgxMock.Begin(context.Background())
-	txss := postgres.NewTXMock(tx)
 	conf := &settingpb.Config{Env: map[string]string{
 		settingpb.Sz_SZ_SECRET_KEY.String(): secBase64,
 	}}
 
 	szconfig.SetEnv(settingpb.Sz_SZ_SECRET_KEY, secBase64)
 
-	svc := New(conf, txss, nil, userRepo, accountRepo, nil, nil)
+	svc := New(conf, nil, nil, userRepo, accountRepo, nil, nil)
 
 	req := &iampb.LoginRequest{
 		EmailOrUsername: "admin",

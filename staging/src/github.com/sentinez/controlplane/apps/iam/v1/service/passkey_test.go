@@ -21,11 +21,12 @@ import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/passkey"
+	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/sztoken"
@@ -60,7 +61,7 @@ func newPasskeyFixture(t *testing.T) *passkeyFixture {
 	t.Helper()
 
 	f := &passkeyFixture{
-		store:    passkey.NewMemoryStorage(time.Minute),
+		store:    passkeymem.New(time.Minute),
 		users:    usersrepo.NewMockIUser(t),
 		accounts: accountrepo.NewMockIAccount(t),
 	}
@@ -92,8 +93,8 @@ func signedIn(t *testing.T, userId string) context.Context {
 }
 
 func passkeyAccountOf(userId, handle string,
-	credentials ...string) *accrepos.AccountX {
-	return &accrepos.AccountX{Account: &iampb.Account{
+	credentials ...string) *iamrepos.AccountX {
+	return &iamrepos.AccountX{Account: &iampb.Account{
 		Id:             "acct_pk",
 		UserId:         userId,
 		Provider:       iampb.Provider_PROVIDER_PASSKEY,
@@ -196,7 +197,7 @@ func TestPasskeyLinkChallenge_FirstPasskey(t *testing.T) {
 		Return(&iampb.User{Id: _bobId, Email: _bobEmail}, nil)
 	f.accounts.On("GetByUserId",
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, _bobId).
-		Return(&accrepos.AccountX{}, szerror.ErrNotFound)
+		Return(nil, szerror.ErrNotFound)
 
 	resp, err := f.svc.PasskeyLinkChallenge(
 		signedIn(t, _bobId), &iampb.PasskeyLinkChallengeRequest{})
@@ -273,9 +274,9 @@ func TestSavePasskey_LinkFirstPasskey(t *testing.T) {
 	f := newPasskeyFixture(t)
 	f.accounts.On("GetByUserId",
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, _bobId).
-		Return(&accrepos.AccountX{}, szerror.ErrNotFound)
+		Return(nil, szerror.ErrNotFound)
 	f.accounts.On("Create", mock.Anything, mock.MatchedBy(
-		func(acc *accrepos.AccountX) bool {
+		func(acc *iamrepos.AccountX) bool {
 			return acc.GetUserId() == _bobId &&
 				acc.GetProvider() == iampb.Provider_PROVIDER_PASSKEY &&
 				acc.GetProviderUserId() == "handle-1" &&
@@ -297,7 +298,7 @@ func TestSavePasskey_LinkAnotherPasskey(t *testing.T) {
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, _bobId).
 		Return(passkeyAccountOf(_bobId, "handle-1", `{"id":"Y3JlZC0x"}`), nil)
 	f.accounts.On("Update", mock.Anything, mock.MatchedBy(
-		func(acc *accrepos.AccountX) bool {
+		func(acc *iamrepos.AccountX) bool {
 			return len(acc.GetCredentials()) == 2
 		},
 	)).Return(nil)
@@ -338,7 +339,7 @@ func TestPasskeyLoginChallenge_NoPasskeyAccount(t *testing.T) {
 	f := newPasskeyFixture(t)
 	f.accounts.On("GetByProvider",
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, _bobEmail).
-		Return(&accrepos.AccountX{}, szerror.ErrNotFound)
+		Return(nil, szerror.ErrNotFound)
 
 	resp, err := f.svc.PasskeyLoginChallenge(context.Background(),
 		&iampb.PasskeyLoginChallengeRequest{EmailOrUsername: _bobEmail})
@@ -354,7 +355,7 @@ func TestPasskeyLoginVerify_LooksUpByHandle(t *testing.T) {
 	})
 	f.accounts.On("GetByProviderUserId",
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, "handle-1").
-		Return(&accrepos.AccountX{}, szerror.ErrNotFound)
+		Return(nil, szerror.ErrNotFound)
 
 	resp, err := f.svc.PasskeyLoginVerify(context.Background(),
 		&iampb.PasskeyLoginVerifyRequest{SessionId: "sid"})

@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
@@ -40,19 +41,7 @@ func New(ctx context.Context, appConf *settingpb.Config) (*Resources, error) {
 	}, nil
 }
 
-var _ IResource = (*Resources)(nil)
-
-// nolint
-type IResource interface {
-	List(ctx context.Context, req *tenantpb.ListResourceRequest) (*tenantpb.ListResourceResponse, error)
-	Create(ctx context.Context, rs *tenantpb.Resource) (*tenantpb.Resource, error)
-	Upsert(ctx context.Context, rs *tenantpb.Resource) error
-	Update(ctx context.Context, rs *tenantpb.Resource, paths []string) error
-	Get(ctx context.Context, id string) (*tenantpb.Resource, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) IResource
-}
+var _ tenantrepos.IResource = (*Resources)(nil)
 
 type Resources struct {
 	storage dbx.Database[tenantpb.Resource]
@@ -78,11 +67,6 @@ func (rsc *Resources) List(ctx context.Context,
 	}
 
 	return resp, nil
-}
-
-// WithTX returns the repository running its queries in tx.
-func (rsc *Resources) WithTX(tx *postgres.TxSession) IResource {
-	return &Resources{storage: postgres.WithTx(tx, rsc.storage)}
 }
 
 // Upsert inserts rs under its own id, or replaces the stored row when the

@@ -22,8 +22,8 @@ import (
 	"strings"
 
 	sq "github.com/Masterminds/squirrel"
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/sztable"
@@ -35,19 +35,6 @@ import (
 
 // _idColumn the primary key every table has.
 const _idColumn = "id"
-
-// Table is a synced table of the database.
-type Table interface {
-	// Name the table, ex: sztable.SecuritySecRules.
-	Name() dbx.Table
-	// Relation the name of the table in the database, as the
-	// notifications carry it (lower case).
-	Relation() string
-	// List all the rows, as pointers to the model of the table.
-	List(ctx context.Context) ([]proto.Message, error)
-	// Get the row of id; szerror.ErrNotFound when there is none.
-	Get(ctx context.Context, id string) (proto.Message, error)
-}
 
 // Defaults the tables synced when none is configured.
 func Defaults() []dbx.Table {
@@ -82,9 +69,10 @@ func Parse(list string) ([]dbx.Table, error) {
 
 // Open the tables, creating them and their notify trigger on channel.
 func Open(ctx context.Context, conf *settingpb.Config,
-	tables []dbx.Table, channel postgres.Channel) ([]Table, error) {
+	tables []dbx.Table, channel postgres.Channel,
+) ([]centraldatarepos.Table, error) {
 
-	opened := make([]Table, 0, len(tables))
+	opened := make([]centraldatarepos.Table, 0, len(tables))
 	for _, name := range tables {
 		open, ok := _openers[name]
 		if !ok {
@@ -103,7 +91,7 @@ func Open(ctx context.Context, conf *settingpb.Config,
 }
 
 type opener func(context.Context, *settingpb.Config,
-	postgres.Channel) (Table, error)
+	postgres.Channel) (centraldatarepos.Table, error)
 
 // _openers the tables that can be synced, each with the scanners generated
 // for its model.
@@ -131,7 +119,7 @@ func openerOf[T any, P rowPtr[T]](sch func() dbx.Schema,
 	scanOne dbx.ScanOneFn[T]) opener {
 
 	return func(ctx context.Context, conf *settingpb.Config,
-		channel postgres.Channel) (Table, error) {
+		channel postgres.Channel) (centraldatarepos.Table, error) {
 
 		return open[T, P](ctx, conf, channel, sch(), columns(), scan,
 			scanOne)
@@ -143,19 +131,19 @@ type rowPtr[T any] interface {
 	proto.Message
 }
 
-// table is a Table of the model T.
+// table is a centraldatarepos.Table of the model T.
 type table[T any, P rowPtr[T]] struct {
-	name     dbx.Table
-	relation string
-	storage  dbx.Database[T]
-	columns  []string
-	scan     dbx.ScanFn[T]
-	scanOne  dbx.ScanOneFn[T]
+	name    dbx.Table
+	storage dbx.Database[T]
+	columns []string
+	scan    dbx.ScanFn[T]
+	scanOne dbx.ScanOneFn[T]
 }
 
 func open[T any, P rowPtr[T]](ctx context.Context, conf *settingpb.Config,
 	channel postgres.Channel, sch dbx.Schema, columns []string,
-	scan dbx.ScanFn[T], scanOne dbx.ScanOneFn[T]) (Table, error) {
+	scan dbx.ScanFn[T], scanOne dbx.ScanOneFn[T],
+) (centraldatarepos.Table, error) {
 
 	storage, err := postgres.NewNotifying[T](ctx, conf, sch, channel)
 	if err != nil {
@@ -163,18 +151,15 @@ func open[T any, P rowPtr[T]](ctx context.Context, conf *settingpb.Config,
 	}
 
 	return &table[T, P]{
-		name:     sch.Table,
-		relation: strings.ToLower(storage.Table().String()),
-		storage:  storage,
-		columns:  columns,
-		scan:     scan,
-		scanOne:  scanOne,
+		name:    sch.Table,
+		storage: storage,
+		columns: columns,
+		scan:    scan,
+		scanOne: scanOne,
 	}, nil
 }
 
 func (t *table[T, P]) Name() dbx.Table { return t.name }
-
-func (t *table[T, P]) Relation() string { return t.relation }
 
 func (t *table[T, P]) List(ctx context.Context) ([]proto.Message, error) {
 	rows, err := t.storage.CollectRows(ctx, t.selectQ(), t.scan)
@@ -196,10 +181,6 @@ func (t *table[T, P]) Get(ctx context.Context,
 	q := t.selectQ().Where(sq.Eq{_idColumn: id})
 
 	row, err := t.storage.CollectOneRow(ctx, q, t.scanOne)
-	if szerror.IsNoRows(err) {
-		return nil, fmt.Errorf("%s %s: %w", t.name, id, szerror.ErrNotFound)
-	}
-
 	if err != nil {
 		return nil, fmt.Errorf("get %s %s: %w", t.name, id, err)
 	}

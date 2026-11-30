@@ -53,7 +53,8 @@ func (srv *SecurityService) CreateSecRuleset(ctx context.Context,
 		return nil, err
 	}
 
-	owner, err := srv.newOwner(ctx, req.GetSecruleset().GetOwner())
+	owner, err := srv.authz.NewOwner(ctx,
+		req.GetSecruleset().GetOwner().GetResourceId())
 	if err != nil {
 		return nil, err
 	}
@@ -71,8 +72,8 @@ func (srv *SecurityService) CreateSecRuleset(ctx context.Context,
 func (srv *SecurityService) GetSecRuleset(ctx context.Context,
 	req *securitypb.GetSecRulesetRequest,
 ) (*securitypb.GetSecRulesetResponse, error) {
-	dbRuleset, err := owned(ctx, srv, srv.secRulesetRepo.Get, "ruleset",
-		req.GetId(), authz.Read)
+	dbRuleset, err := authz.Owned(ctx, srv.authz, srv.secRulesetRepo.Get,
+		"ruleset", req.GetId(), authz.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -98,8 +99,8 @@ func (srv *SecurityService) UpdateSecRuleset(ctx context.Context,
 			"secruleset is required")
 	}
 
-	dbRuleset, err := owned(ctx, srv, srv.secRulesetRepo.Get, "ruleset",
-		req.GetId(), authz.Write)
+	dbRuleset, err := authz.Owned(ctx, srv.authz, srv.secRulesetRepo.Get,
+		"ruleset", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}
@@ -129,8 +130,8 @@ func (srv *SecurityService) UpdateSecRuleset(ctx context.Context,
 func (srv *SecurityService) DeleteSecRuleset(ctx context.Context,
 	req *securitypb.DeleteSecRulesetRequest,
 ) (*securitypb.DeleteSecRulesetResponse, error) {
-	_, err := owned(ctx, srv, srv.secRulesetRepo.Get, "ruleset",
-		req.GetId(), authz.Write)
+	_, err := authz.Owned(ctx, srv.authz, srv.secRulesetRepo.Get,
+		"ruleset", req.GetId(), authz.Write)
 	if err != nil {
 		return nil, err
 	}

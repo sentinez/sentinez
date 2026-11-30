@@ -7,9 +7,7 @@ package cacertrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/tenant/v1/repos/cacertificates"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -306,59 +304,6 @@ func (_c *MockICaCertificate_List_Call) Return(listCaCertificateResponse *tenant
 }
 
 func (_c *MockICaCertificate_List_Call) RunAndReturn(run func(ctx context.Context, req *tenantpb.ListCaCertificateRequest) (*tenantpb.ListCaCertificateResponse, error)) *MockICaCertificate_List_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// WithTX provides a mock function for the type MockICaCertificate
-func (_mock *MockICaCertificate) WithTX(tx *postgres.TxSession) cacertrepo.ICaCertificate {
-	ret := _mock.Called(tx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for WithTX")
-	}
-
-	var r0 cacertrepo.ICaCertificate
-	if returnFunc, ok := ret.Get(0).(func(*postgres.TxSession) cacertrepo.ICaCertificate); ok {
-		r0 = returnFunc(tx)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(cacertrepo.ICaCertificate)
-		}
-	}
-	return r0
-}
-
-// MockICaCertificate_WithTX_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WithTX'
-type MockICaCertificate_WithTX_Call struct {
-	*mock.Call
-}
-
-// WithTX is a helper method to define mock.On call
-//   - tx *postgres.TxSession
-func (_e *MockICaCertificate_Expecter) WithTX(tx any) *MockICaCertificate_WithTX_Call {
-	return &MockICaCertificate_WithTX_Call{Call: _e.mock.On("WithTX", tx)}
-}
-
-func (_c *MockICaCertificate_WithTX_Call) Run(run func(tx *postgres.TxSession)) *MockICaCertificate_WithTX_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *postgres.TxSession
-		if args[0] != nil {
-			arg0 = args[0].(*postgres.TxSession)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockICaCertificate_WithTX_Call) Return(iCaCertificate cacertrepo.ICaCertificate) *MockICaCertificate_WithTX_Call {
-	_c.Call.Return(iCaCertificate)
-	return _c
-}
-
-func (_c *MockICaCertificate_WithTX_Call) RunAndReturn(run func(tx *postgres.TxSession) cacertrepo.ICaCertificate) *MockICaCertificate_WithTX_Call {
 	_c.Call.Return(run)
 	return _c
 }

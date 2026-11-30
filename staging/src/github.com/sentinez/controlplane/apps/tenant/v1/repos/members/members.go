@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	tenantrepos "github.com/sentinez/controlplane/apps/tenant/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -29,21 +30,10 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-var _ IMember = (*Members)(nil)
+var _ tenantrepos.IMember = (*Members)(nil)
 
-// nolint
-type IMember interface {
-	Create(ctx context.Context, member *tenantpb.Member) (*tenantpb.Member, error)
-	Update(ctx context.Context, member *tenantpb.Member) error
-	Get(ctx context.Context, id string) (*tenantpb.Member, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) IMember
-
-	List(ctx context.Context, req *tenantpb.ListMemberRequest) (*tenantpb.ListMemberResponse, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (IMember, error) {
+func New(ctx context.Context,
+	appConf *settingpb.Config) (tenantrepos.IMember, error) {
 	storage, err := postgres.New[tenantpb.Member](ctx, appConf,
 		schema.TenantMembers())
 	if err != nil {
@@ -57,12 +47,6 @@ func New(ctx context.Context, appConf *settingpb.Config) (IMember, error) {
 
 type Members struct {
 	storage dbx.Database[tenantpb.Member]
-}
-
-func (m *Members) WithTX(tx *postgres.TxSession) IMember {
-	return &Members{
-		storage: postgres.WithTx(tx, m.storage),
-	}
 }
 
 // listConditions maps the filters of the request to WHERE conditions,

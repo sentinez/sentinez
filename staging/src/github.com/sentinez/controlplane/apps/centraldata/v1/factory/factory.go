@@ -20,6 +20,7 @@ import (
 	"time"
 
 	centraldatahdl "github.com/sentinez/controlplane/apps/centraldata/v1/handler"
+	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	pgrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/postgres"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
@@ -80,8 +81,9 @@ func NewSyncer(conf *settingpb.Config,
 		return nil, err
 	}
 
-	listen := func(ctx context.Context) (centraldatasvc.Subscription, error) {
-		return postgres.Listen(ctx, conf, Channel)
+	listen := func(
+		ctx context.Context) (centraldatarepos.Subscription, error) {
+		return pgrepo.Listen(ctx, conf, service.Tables(), Channel)
 	}
 
 	return centraldatasvc.NewSyncer(service.Memory(), tables, listen,

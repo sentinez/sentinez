@@ -19,9 +19,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
+	"github.com/sentinez/pkg/szerror"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
@@ -72,7 +72,7 @@ func (f *fakeResources) Get(_ context.Context, id string,
 		}
 	}
 
-	return nil, pgx.ErrNoRows
+	return nil, szerror.ErrNotFound
 }
 
 func (f *fakeResources) List(_ context.Context,

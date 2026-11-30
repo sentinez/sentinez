@@ -17,12 +17,11 @@ package iamsvc
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/mail"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
-	accrepos "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szerror"
@@ -68,7 +67,7 @@ func (srv *IAMService) passkeyLoginVerify(ctx context.Context,
 	return srv.passkeyLoginResponse(ctx, acc)
 }
 
-func (srv *IAMService) validateLogin(acc *accrepos.AccountX,
+func (srv *IAMService) validateLogin(acc *iamrepos.AccountX,
 	ss *webauthn.SessionData, data []byte) (*webauthn.Credential, error) {
 
 	var car protocol.CredentialAssertionResponse
@@ -94,7 +93,7 @@ func (srv *IAMService) validateLogin(acc *accrepos.AccountX,
 }
 
 func (srv *IAMService) passkeyLoginResponse(ctx context.Context,
-	acc *accrepos.AccountX) (*iampb.PasskeyLoginVerifyResponse, error) {
+	acc *iamrepos.AccountX) (*iampb.PasskeyLoginVerifyResponse, error) {
 
 	user, err := srv.users.Get(ctx, acc.GetUserId())
 	if err != nil {
@@ -121,7 +120,7 @@ func (srv *IAMService) passkeyLoginChallenge(
 	emailOrUsername := req.GetEmailOrUsername()
 	acc, err := srv.accounts.GetByProvider(
 		ctx, iampb.Provider_PROVIDER_PASSKEY, emailOrUsername)
-	if errors.Is(err, szerror.ErrNotFound) {
+	if szerror.IsNotFound(err) {
 		return nil, szerror.StatusNotFoundF(
 			"not found username or email=%s", emailOrUsername)
 	}
@@ -355,7 +354,7 @@ func (srv *IAMService) savePasskey(ctx context.Context,
 	}
 
 	if existing == nil {
-		_, err = srv.accounts.Create(ctx, acc)
+		_, err = srv.createAccount(ctx, acc)
 		return err
 	}
 
@@ -363,7 +362,7 @@ func (srv *IAMService) savePasskey(ctx context.Context,
 }
 
 func (srv *IAMService) addCredential(ctx context.Context,
-	acc *accrepos.AccountX, reg *passkey.Registration,
+	acc *iamrepos.AccountX, reg *passkey.Registration,
 	credential *webauthn.Credential) error {
 	// the authenticator stored reg.Handle; under another handle the
 	// credential could never sign in
@@ -380,15 +379,15 @@ func (srv *IAMService) addCredential(ctx context.Context,
 // findPasskeyAccount returns the passkey account of userId, or nil if the
 // user has none.
 func (srv *IAMService) findPasskeyAccount(ctx context.Context,
-	userId string) (*accrepos.AccountX, error) {
+	userId string) (*iamrepos.AccountX, error) {
 	return found(srv.accounts.GetByUserId(
 		ctx, iampb.Provider_PROVIDER_PASSKEY, userId))
 }
 
 // passkeyAccount builds the account a registration is verified against
 // and, once verified, saved as.
-func passkeyAccount(reg *passkey.Registration) *accrepos.AccountX {
-	return &accrepos.AccountX{Account: &iampb.Account{
+func passkeyAccount(reg *passkey.Registration) *iamrepos.AccountX {
+	return &iamrepos.AccountX{Account: &iampb.Account{
 		UserId:         reg.UserId,
 		Email:          reg.Email,
 		Provider:       iampb.Provider_PROVIDER_PASSKEY,

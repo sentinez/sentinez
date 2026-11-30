@@ -18,6 +18,7 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
@@ -29,19 +30,8 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// nolint
-type ISecRule interface {
-	Create(ctx context.Context, model *securitypb.SecRule) (*securitypb.SecRule, error)
-	Update(ctx context.Context, model *securitypb.SecRule, paths []string) error
-	Get(ctx context.Context, id string) (*securitypb.SecRule, error)
-	Delete(ctx context.Context, id string) error
-
-	WithTX(tx *postgres.TxSession) ISecRule
-
-	List(ctx context.Context, req *securitypb.ListSecRulesRequest) ([]*securitypb.SecRule, int64, error)
-}
-
-func New(ctx context.Context, appConf *settingpb.Config) (ISecRule, error) {
+func New(ctx context.Context,
+	appConf *settingpb.Config) (securityrepos.ISecRule, error) {
 	storage, err := postgres.New[securitypb.SecRule](ctx, appConf,
 		schema.SecuritySecRules())
 	if err != nil {
@@ -55,12 +45,6 @@ func New(ctx context.Context, appConf *settingpb.Config) (ISecRule, error) {
 
 type SecRule struct {
 	storage dbx.Database[securitypb.SecRule]
-}
-
-func (r *SecRule) WithTX(tx *postgres.TxSession) ISecRule {
-	return &SecRule{
-		storage: postgres.WithTx(tx, r.storage),
-	}
 }
 
 func buildListQuery(builder sq.SelectBuilder,
