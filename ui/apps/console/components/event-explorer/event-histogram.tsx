@@ -125,7 +125,7 @@ export function EventHistogram({
   }, [data, series, selected, bucketMillis, resolution, format, config]);
 
   return (
-    <ChartReveal>
+    <ChartReveal kind="bar">
       <ChartContainer config={config} className="h-56 w-full select-none">
         <BarChart data={data} margin={CHART_MARGIN} {...drag.props}>
           {content}

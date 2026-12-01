@@ -42,6 +42,7 @@ import { ChevronDown, MoreHorizontal, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { listDashboards, type Pages, deleteDashboard } from '@/lib/api/analytic';
 import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
+import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { TablePagination } from '@/components/table-pagination';
 import { TableSkeletonRows } from '@/components/table-skeleton';
 import { RefreshButton } from '@/components/refresh-button';
@@ -62,6 +63,7 @@ type CommonTranslator = ReturnType<typeof useTranslations<'Common'>>;
 const getColumns = (
   t: DashboardTranslator,
   tc: CommonTranslator,
+  onExport: (dashboard: Dashboard) => void,
   onDelete: (dashboard: Dashboard) => void,
 ): ColumnDef<Dashboard>[] => [
   {
@@ -111,6 +113,9 @@ const getColumns = (
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => onExport(row.original)}>
+              {t('exportJson')}
+            </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
               {tc('delete')}
             </DropdownMenuItem>
@@ -125,6 +130,7 @@ export default function View() {
   const t = useTranslations('Dashboard');
   const tc = useTranslations('Common');
   const [deleting, setDeleting] = useState<Dashboard | null>(null);
+  const [exporting, setExporting] = useState<Dashboard | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -167,7 +173,7 @@ export default function View() {
     }
   };
 
-  const columns = useMemo(() => getColumns(t, tc, setDeleting), [t, tc]);
+  const columns = useMemo(() => getColumns(t, tc, setExporting, setDeleting), [t, tc]);
 
   const table = useReactTable<Dashboard>({
     data: dashboards,
@@ -285,6 +291,8 @@ export default function View() {
           <TablePagination table={table} total={total} />
         </div>
       </PageLayoutContent>
+
+      {exporting && <ExportDialog dashboard={exporting} onClose={() => setExporting(null)} />}
 
       <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
         <DialogContent>

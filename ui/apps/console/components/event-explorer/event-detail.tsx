@@ -2,7 +2,6 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Check, Copy } from 'lucide-react';
 
 import { Button } from '@sentinez/ui/components/button';
 import {
@@ -12,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@sentinez/ui/components/sheet';
-import { useCopy } from '@/hooks/use-copy';
+import { CopyTextButton } from '@/components/copy-button';
 import { InfoRow } from '@/components/info-card';
 import { CodeBlock } from '@/components/code-block';
 import { RequestLink } from './request-link';
@@ -63,8 +62,6 @@ export function EventDetail<T>({ config, event, onClose }: Props<T>) {
   );
   const request = event ? config.requestOf?.(event) : undefined;
 
-  const { copied, copy } = useCopy();
-
   return (
     <Sheet open={!!event} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full gap-0 sm:max-w-2xl">
@@ -88,10 +85,7 @@ export function EventDetail<T>({ config, event, onClose }: Props<T>) {
               </Button>
             ))}
             {view === 'json' && (
-              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => copy(json)}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? t('detail.copied') : t('detail.copy')}
-              </Button>
+              <CopyTextButton text={json} size="sm" variant="ghost" className="ml-auto" />
             )}
           </div>
         </SheetHeader>

@@ -28,6 +28,8 @@
     "done": "Done",
     "refresh": "Refresh",
     "deleteConfirm": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+    "copy": "Copy",
+    "copied": "Copied",
     "copyFailed": "Failed to copy"
   },
   "Language": {
@@ -857,9 +859,7 @@
     "time": "Time",
     "detail": {
       "table": "Table",
-      "json": "JSON",
-      "copy": "Copy",
-      "copied": "Copied"
+      "json": "JSON"
     },
     "viewRequest": "View the request in Ingress",
     "requestId": "Request ID",
@@ -987,11 +987,11 @@
     "nameRequired": "The name is required",
     "edit": "Edit",
     "addChart": "Add chart",
-    "empty": "No chart yet: add the first one.",
+    "empty": "No chart yet",
     "maxPanels": "A dashboard holds at most {max} charts",
     "newChart": "New chart",
     "editChart": "Edit chart",
-    "editorHint": "The preview follows what you pick.",
+    "editorHint": "Pick a chart and its data: the preview follows.",
     "apply": "Apply",
     "panelTitle": "Title",
     "untitled": "Untitled",
@@ -1001,10 +1001,8 @@
     "groupBy": "Group by",
     "noGroup": "No group",
     "limit": "Groups shown",
-    "filters": "Filters",
     "filterValue": "Value",
     "addFilter": "Add filter",
-    "type": "Chart",
     "width": "Width",
     "height": "Height",
     "move": "Move the chart",
@@ -1049,6 +1047,59 @@
       "small": "Small",
       "medium": "Medium",
       "large": "Large"
+    },
+    "exportJson": "Export JSON",
+    "exportTitle": "Export dashboard",
+    "exportDescription": "Its name, description and charts, without their data. Downloaded as {file}.",
+    "download": "Download",
+    "namePlaceholder": "Traffic overview",
+    "nameHint": "Shown in the list of dashboards. You add the charts in the next step.",
+    "descriptionHint": "Optional: what the dashboard is for, shown under its name.",
+    "emptyHint": "Edit the dashboard to add its first chart.",
+    "emptyEditHint": "A chart counts or measures the events of this domain: requests, latency, what the rules blocked.",
+    "editHint": "Drag a chart by its handle to move it, edit or remove it from its menu. Nothing is kept until you save.",
+    "zoomHint": "Drag over a chart to zoom in on a time range.",
+    "preview": "Preview",
+    "previewHint": "Over the time range of the dashboard. The chart is kept once you apply it and save the dashboard.",
+    "section": {
+      "type": "Chart",
+      "typeHint": "How the data is drawn.",
+      "data": "Data",
+      "dataHint": "The events the chart is of, and what it shows of them.",
+      "filters": "Filters",
+      "filtersHint": "Optional. An event must match every filter, and a value is compared whole, e.g. status 404.",
+      "display": "Display",
+      "displayHint": "The name of the chart and its size on the dashboard."
+    },
+    "titleHint": "Left empty, the chart is named after its data.",
+    "fieldHint": "The field the metric is computed over.",
+    "groupByHint": "Split the chart by a field, a series per value.",
+    "limitHint": "The greatest values; the rest is shown as Other.",
+    "limitArrayHint": "Only the greatest values are shown.",
+    "widthHint": "On a phone every chart takes the whole width.",
+    "pieHint": "A pie needs a metric that adds up: Count or Sum.",
+    "kindHint": {
+      "ingress": "The requests the visitors sent.",
+      "egress": "The answers of the upstreams, with their latency and size.",
+      "secRule": "The requests that matched a security rule.",
+      "rateLimit": "The requests that went over a rate limiter.",
+      "ruleset": "The requests the rulesets (OWASP CRS, managed) inspected and matched."
+    },
+    "metricHint": {
+      "count": "The number of events.",
+      "distinct": "The number of different values of a field, e.g. the client IPs.",
+      "sum": "The values of a field added up.",
+      "avg": "The average value of a field.",
+      "min": "The smallest value of a field.",
+      "max": "The greatest value of a field."
+    },
+    "typeHint": {
+      "line": "A trend over time; compare several series.",
+      "area": "A trend over time and the volume under it.",
+      "bar": "The volume per time bucket, good for spikes.",
+      "pie": "The share of each group in the whole: pick a field to group by.",
+      "table": "The exact value of each group, the greatest first.",
+      "stat": "One number over the whole range, without groups."
     }
   }
 }

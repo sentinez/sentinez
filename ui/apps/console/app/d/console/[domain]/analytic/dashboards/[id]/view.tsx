@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
-import { PencilIcon, PlusIcon } from 'lucide-react';
+import { ChartLineIcon, DownloadIcon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { Input } from '@sentinez/ui/components/input';
+import { cn } from '@sentinez/ui/lib/utils';
 import type { ChartPanel } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import type { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
 import { createEmptyPanel, MAX_PANELS } from '@/components/dashboard/chart-model';
 import { DashboardGrid } from '@/components/dashboard/dashboard-grid';
+import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { PanelEditor } from '@/components/dashboard/panel-editor';
 import type { ChartRange } from '@/components/dashboard/use-chart';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
@@ -49,6 +51,7 @@ export default function View({ id }: { id: string }) {
   // The changes not saved, null when the dashboard is only looked at
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [editor, setEditor] = useState<{ panel: ChartPanel; isNew: boolean } | null>(null);
   const [range, setRange] = useState<TimeRange>({ quick: 'last24h' });
   // When the range was picked or refreshed: a quick range ends then
@@ -140,6 +143,8 @@ export default function View({ id }: { id: string }) {
     }
   };
   const full = shown.panels.length >= MAX_PANELS;
+  const editHint = full ? t('maxPanels', { max: MAX_PANELS }) : t('editHint');
+  const addChart = () => setEditor({ panel: createEmptyPanel(), isNew: true });
 
   return (
     <PageLayout>
@@ -154,10 +159,16 @@ export default function View({ id }: { id: string }) {
             </Button>
           </>
         ) : (
-          <Button variant="outline" onClick={() => setDraft(draftOf(dashboard))}>
-            <PencilIcon />
-            {t('edit')}
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setExporting(true)}>
+              <DownloadIcon />
+              {t('exportJson')}
+            </Button>
+            <Button variant="outline" onClick={() => setDraft(draftOf(dashboard))}>
+              <PencilIcon />
+              {t('edit')}
+            </Button>
+          </>
         )}
       </PageLayoutHeader>
       <PageLayoutContent size="xl">
@@ -169,27 +180,52 @@ export default function View({ id }: { id: string }) {
                   value={draft.name}
                   maxLength={120}
                   aria-label={t('name')}
-                  className="max-w-xs"
+                  className="sm:max-w-xs"
                   onChange={(e) => patch({ name: e.target.value })}
                 />
                 <Button
                   variant="outline"
+                  className="max-sm:flex-1"
                   disabled={full || !catalog}
-                  title={full ? t('maxPanels', { max: MAX_PANELS }) : undefined}
-                  onClick={() => setEditor({ panel: createEmptyPanel(), isNew: true })}
+                  onClick={addChart}
                 >
                   <PlusIcon />
                   {t('addChart')}
                 </Button>
               </>
             )}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex min-w-0 items-center gap-2">
               <TimeRangePicker value={range} onChange={pickRange} />
               <RefreshButton onRefresh={() => setNow(Date.now())} />
             </div>
           </PageLayoutToolbar>
+          {shown.panels.length > 0 && (
+            <p
+              className={cn(
+                'pb-4 text-xs text-muted-foreground',
+                // there is no drag over a chart on a phone
+                !draft && 'hidden md:block',
+              )}
+            >
+              {draft ? editHint : t('zoomHint')}
+            </p>
+          )}
           {shown.panels.length === 0 ? (
-            <p className="py-16 text-center text-sm text-muted-foreground">{t('empty')}</p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-12 text-center">
+              <ChartLineIcon className="size-8 text-muted-foreground" />
+              <div className="grid gap-1">
+                <p className="font-medium">{t('empty')}</p>
+                <p className="max-w-md text-sm text-muted-foreground">
+                  {t(draft ? 'emptyEditHint' : 'emptyHint')}
+                </p>
+              </div>
+              {draft && (
+                <Button disabled={!catalog} onClick={addChart}>
+                  <PlusIcon />
+                  {t('addChart')}
+                </Button>
+              )}
+            </div>
           ) : (
             <DashboardGrid
               panels={shown.panels}
@@ -203,6 +239,7 @@ export default function View({ id }: { id: string }) {
           )}
         </div>
       </PageLayoutContent>
+      {exporting && <ExportDialog dashboard={dashboard} onClose={() => setExporting(false)} />}
       {editor && catalog && (
         <PanelEditor
           key={editor.panel.id}

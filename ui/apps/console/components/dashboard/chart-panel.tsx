@@ -1,17 +1,22 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
+import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
 import { Card } from '@sentinez/ui/components/card';
-import { Skeleton } from '@sentinez/ui/components/skeleton';
 import { cn } from '@sentinez/ui/lib/utils';
 import type { ChartPanel as Panel } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
-import { heightClassOf, isOverTime } from './chart-model';
+import { useSeen } from '@/hooks/use-seen';
+import { ChartFrame } from '@/components/chart-frame';
+import { panelHeightClassOf, isOverTime } from './chart-model';
 import { ChartView } from './chart-view';
-import { useChart, useSeen, type ChartRange } from './use-chart';
+import { useChart, type ChartRange } from './use-chart';
 import { useChartLabels } from './use-chart-labels';
+
+// A chart is loaded as its panel comes near the viewport
+const NEAR = { rootMargin: '200px' };
 
 interface Props {
   panel: Panel;
@@ -24,6 +29,8 @@ interface Props {
   /** After the title: the actions of the panel */
   actions?: ReactNode;
   className?: string;
+  /** The classes of the chart, over its height */
+  chartClassName?: string;
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -35,22 +42,20 @@ export function ChartPanel({
   handle,
   actions,
   className,
+  chartClassName,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useSeen(ref);
-  const overTime = isOverTime(panel.type);
+  const seen = useSeen(ref, NEAR);
   const { data, failure, loading, retry } = useChart(
     panel.query,
-    overTime,
+    isOverTime(panel.type),
     resourceId,
     range,
     seen,
   );
   const title = panel.title || (panel.query ? labels.query(panel.query) : t('untitled'));
-  // The chart of a query of the other shape is not drawn as this type
-  const drawn = data?.timeSeries === overTime ? data : null;
 
   return (
     <Card ref={ref} className={cn('min-w-0 gap-2 p-4', className)}>
@@ -59,9 +64,18 @@ export function ChartPanel({
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium" title={title}>
           {title}
         </h3>
+        {/* The chart before stays while the next one loads: only a slow one
+            is told, by this */}
+        <LoaderCircleIcon
+          aria-hidden
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-200',
+            loading && data && 'animate-spin opacity-100 delay-300',
+          )}
+        />
         {actions}
       </div>
-      <div className={heightClassOf(panel.height)} aria-busy={loading}>
+      <div className={cn(panelHeightClassOf(panel), chartClassName)} aria-busy={loading}>
         {failure ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <p className="text-sm text-muted-foreground">{t(failure)}</p>
@@ -69,21 +83,21 @@ export function ChartPanel({
               {t('retry')}
             </Button>
           </div>
-        ) : drawn ? (
-          <div className={cn('h-full transition-opacity', loading && 'opacity-60')}>
-            <ChartView
-              type={panel.type}
-              query={drawn.query}
-              data={drawn.resp}
-              resolution={drawn.resolution}
-              onSelectRange={onSelectRange}
-            />
-          </div>
         ) : (
-          <Skeleton className="h-full w-full" />
+          <ChartFrame className="h-full">
+            {data && (
+              <ChartView
+                type={panel.type}
+                query={data.query}
+                data={data.resp}
+                resolution={data.resolution}
+                onSelectRange={onSelectRange}
+              />
+            )}
+          </ChartFrame>
         )}
       </div>
-      {drawn?.resp.truncated && <p className="text-xs text-muted-foreground">{t('truncated')}</p>}
+      {data?.resp.truncated && <p className="text-xs text-muted-foreground">{t('truncated')}</p>}
     </Card>
   );
 }

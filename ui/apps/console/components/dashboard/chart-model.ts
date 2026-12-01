@@ -1,3 +1,4 @@
+import { cn } from '@sentinez/ui/lib/utils';
 import {
   ChartHeight,
   ChartMetric,
@@ -59,8 +60,12 @@ export const HEIGHTS = [
 export const widthClassOf = (width: number) =>
   (WIDTHS.find((w) => w.value >= width) ?? WIDTHS[4]).className;
 
-export const heightClassOf = (height: ChartHeight) =>
+const heightClassOf = (height: ChartHeight) =>
   (HEIGHTS.find((h) => h.value === height) ?? HEIGHTS[1]).className;
+
+/** The class of the height of a panel: a number needs little of a phone */
+export const panelHeightClassOf = ({ type, height }: Pick<ChartPanel, 'type' | 'height'>) =>
+  cn(heightClassOf(height), type === ChartType.CHART_TYPE_STAT && 'max-md:h-24');
 
 /** Whether a type draws its series over time */
 export const isOverTime = (type: ChartType) =>

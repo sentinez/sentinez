@@ -27,6 +27,7 @@ import {
 import { Progress } from '@sentinez/ui/components/progress';
 import { cn } from '@sentinez/ui/lib/utils';
 import { toast } from '@/lib/toast';
+import { downloadText } from '@/lib/download';
 import { handleStatusError } from '@/lib/error-handler';
 import { deleteCaCertificate, getCaCertificate } from '@/lib/api/tenant';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
@@ -40,16 +41,6 @@ import {
   caUsageLabel,
   isLeafUsage,
 } from '../components';
-
-/** Saves text as a file, in the browser */
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export default function CaCertificatePage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('CaCertificate');
@@ -170,7 +161,13 @@ export default function CaCertificatePage({ params }: { params: Promise<{ id: st
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => download(`${cert.name || cert.id}.pem`, cert.pem)}
+                    onClick={() =>
+                      downloadText(
+                        `${cert.name || cert.id}.pem`,
+                        cert.pem,
+                        'application/x-pem-file',
+                      )
+                    }
                   >
                     <Download className="h-4 w-4" />
                     {t('downloadPem')}

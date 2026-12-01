@@ -5,7 +5,7 @@ import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'r
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { compactNumber } from '@/lib/number';
 import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
@@ -79,7 +79,8 @@ function SparklineTooltip({
   );
 }
 
-export function UniqueVisitorChart({
+// Drawn again only for other data: a list has many of them
+export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   data,
   strokeWidth = 1.5,
 }: {
@@ -119,7 +120,7 @@ export function UniqueVisitorChart({
       </ChartContainer>
     </ChartReveal>
   );
-}
+});
 
 // ResourceVisitorChart the unique visitors per hour of a resource, oldest
 // first, with the unique visitors of the whole range (total: an ip seen in

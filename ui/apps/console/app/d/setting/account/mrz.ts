@@ -1,3 +1,5 @@
+import { asciiOf } from '@/lib/ascii';
+
 /**
  * The two 44-character lines of a passport machine readable zone (ICAO 9303
  * TD3), filled from the account so the data page reads like a real passport.
@@ -9,10 +11,7 @@ const WEIGHTS = [7, 3, 1];
 
 /** Latin letters and digits only; everything else becomes the filler '<' */
 function mrzText(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[đĐ]/g, 'D')
+  return asciiOf(value)
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, '<');
 }
