@@ -23,7 +23,6 @@ require (
 	github.com/pelletier/go-toml/v2 v2.2.4
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/sentinez/sentinez/api v0.0.0
-	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1
 	github.com/twmb/franz-go v1.22.2
 	github.com/twmb/franz-go/pkg/kadm v1.18.0

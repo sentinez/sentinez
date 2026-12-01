@@ -19,12 +19,11 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/centraldata/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  centraldatapb.GetMetaCentraldata(),
-	Flags: flags.Parse,
+	Meta:    centraldatapb.GetMetaCentraldata(),
+	EnvFile: "./cmd/szcentraldata/v1/.env",
 })
 
 // Config loads the config once and returns it: the flags, and the env from

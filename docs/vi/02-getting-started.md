@@ -256,8 +256,8 @@ khỏi file `.env`.
 
 Định nghĩa trong
 [types/setting/v1/flags.proto](../../api/proto/sentinez/types/setting/v1/flags.proto),
-parse bằng `pflag` trong `pkg/szflag` và `pkg/apps/**/flags`. Giá trị được
-validate bằng protovalidate.
+parse bằng `pflag` trong `core/szflag`, khai báo theo service trong
+`pkg/apps/**/config`. Giá trị được validate bằng protovalidate.
 
 | Flag | Mặc định | Ràng buộc | Service |
 |---|---|---|---|

@@ -28,6 +28,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/core/szflag"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szconsul"
 	"github.com/sentinez/pkg/szlog"
@@ -43,8 +44,10 @@ const _consulTimeout = 5 * time.Second
 type Spec struct {
 	// Meta is the service; its service_key is its folder in Consul.
 	Meta *typepb.XMeta
-	// Flags parses the flags of the service.
-	Flags func() (*settingpb.Flag, error)
+	// EnvFile is the default of --env_file.
+	EnvFile string
+	// Flags are the flags the service adds to the common ones.
+	Flags []szflag.Flag
 	// Keys are the env keys the service reads; none means all of them.
 	Keys []settingpb.Sz
 }
@@ -73,7 +76,7 @@ func (p *Provider) Config() (*settingpb.Config, error) {
 }
 
 func (p *Provider) load() (*settingpb.Config, error) {
-	flag, err := p.spec.Flags()
+	flag, err := szflag.Parse(p.spec.Meta, p.spec.EnvFile, p.spec.Flags...)
 	if err != nil {
 		return nil, err
 	}

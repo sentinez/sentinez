@@ -15,15 +15,24 @@
 package config
 
 import (
+	"github.com/sentinez/core/szflag"
 	"github.com/sentinez/sentinez/api/proto/sentinez/gateway/apiserver/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  apiserver.GetMetaApiserver(),
-	Flags: flags.Parse,
+	Meta:    apiserver.GetMetaApiserver(),
+	EnvFile: "./cmd/szapiserver/.env",
+	Flags: []szflag.Flag{
+		// proxy.yaml is read from Consul (SZ_CONSUL_URI) at startup
+		szflag.ProxyConfig(defaults.ProxyConfigKey,
+			"Consul KV key of proxy.yaml"),
+		// with a certificate the apiserver serves HTTPS and HTTP/3,
+		// otherwise plain HTTP
+		szflag.TLS(),
+	},
 })
 
 // Config loads the config once and returns it: the flags, and the env from

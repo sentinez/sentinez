@@ -23,6 +23,7 @@ import (
 
 	"github.com/sentinez/core"
 	"github.com/sentinez/pkg/szcolor"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 // _logo the logo of Sentinez, _logo/sz.png at the root of the repo,
@@ -68,14 +69,20 @@ func INFO(serviceName string, key string, msgs ...string) {
 		lines = append(lines, gts+msg)
 	}
 
-	fmt.Print(GenFigure(serviceName, key, lines...))
+	fmt.Print(figure(serviceName, key, lines...))
 }
 
-// GenFigure generates the logo of the project, beside it header, a rule,
+// Banner returns the ASCII banner of the service described by meta.
+func Banner(meta *typepb.XMeta) string {
+	service := strings.Replace(meta.GetServiceName(), "_", " // ", 1)
+	return figure(service, meta.GetServiceKey())
+}
+
+// figure draws the logo of the project, beside it header, a rule,
 // footer then more, in the middle of its height; the lines the logo is too
 // short for go below, in the same column. The logo is in color unless
 // NO_COLOR is set (no-color.org).
-func GenFigure(header, footer string, more ...string) string {
+func figure(header, footer string, more ...string) string {
 	side := append([]string{header, footer}, more...)
 	height := len(_logo) / 4
 	first := max((height-len(side))/2, 0)
