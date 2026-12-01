@@ -38,23 +38,63 @@ export const OTHER_COLOR = 'var(--color-zinc-400)';
 // A chart as large as its parent, whatever its ratio
 export const FILL_CLASS = 'aspect-auto h-full w-full';
 
-// The animation of every chart, only when it is first drawn: new data does not
-// animate it
-export const ANIMATION = {
+// The animation of a pie, by recharts, only when it is first drawn: new data
+// does not animate it
+export const PIE_ANIMATION = {
   animationBegin: 0,
-  animationDuration: 800,
-  animationEasing: 'ease-out',
+  animationDuration: 1200,
+  animationEasing: 'ease-in-out',
 } as const;
 
-// The charts over time are shown left to right by CSS (ChartReveal), not by
-// recharts (isAnimationActive off): it would animate new data too, and render
-// each of the hundreds of bars again on every frame, too slow to be smooth
+// The charts over time are shown by CSS (ChartReveal), not by recharts
+// (isAnimationActive off): it would animate new data too, and render each of
+// the hundreds of bars again on every frame, too slow to be smooth. Lines and
+// areas are shown left to right. Bars grow from their axis, all at once as one
+// layer: an edge going over bars and the gaps between them would blink.
 export const REVEAL = {
-  hidden:
-    'motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[clip-path:inset(0_100%_0_0)_view-box]',
-  shown:
-    'motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[clip-path:inset(0)_view-box] motion-safe:[&_:is(.recharts-line,.recharts-area,.recharts-bar)]:[transition:clip-path_var(--chart-reveal)]',
-  style: { '--chart-reveal': `${ANIMATION.animationDuration}ms ${ANIMATION.animationEasing}` },
+  // A layer of its own, kept: the text and the bars would be drawn otherwise
+  // as the layers of the animation come and go, a blink at both ends of it
+  layer: 'motion-safe:will-change-transform',
+  // Until it is shown: no hover, which draws a bar of its own over the others
+  running: 'motion-safe:pointer-events-none',
+  // Almost a steady speed, only its ends eased: a chart starting at full
+  // speed (ease-out) is a blur
+  line: {
+    hidden:
+      'motion-safe:[&_:is(.recharts-line,.recharts-area)]:[clip-path:inset(0_100%_0_0)_view-box]',
+    shown:
+      'motion-safe:[&_:is(.recharts-line,.recharts-area)]:[clip-path:inset(0)_view-box] motion-safe:[&_:is(.recharts-line,.recharts-area)]:[transition:clip-path_var(--chart-reveal)_cubic-bezier(0.4,0.3,0.6,0.7)]',
+  },
+  // The axis is the bottom of the bars; they start fast and settle
+  bar: {
+    hidden:
+      'motion-safe:[&_g:has(>.recharts-bar)]:[transform-box:fill-box] motion-safe:[&_g:has(>.recharts-bar)]:origin-bottom motion-safe:[&_g:has(>.recharts-bar)]:[transform:scaleY(0)]',
+    shown:
+      'motion-safe:[&_g:has(>.recharts-bar)]:[transform-box:fill-box] motion-safe:[&_g:has(>.recharts-bar)]:origin-bottom motion-safe:[&_g:has(>.recharts-bar)]:[transform:scaleY(1)] motion-safe:[&_g:has(>.recharts-bar)]:[transition:transform_var(--chart-reveal)_cubic-bezier(0.22,1,0.36,1)]',
+  },
+  // The part of the chart on screen when it starts
+  seen: { threshold: 0.2 },
+} as const;
+export type RevealKind = 'line' | 'bar';
+
+// How long a chart width px wide takes to show: bars always as long,
+// a line or an area so that its edge moves at most REVEAL_SPEED
+// px/s, about 12px a frame, slow enough for the eye to follow
+const REVEAL_SPEED = 700;
+const MIN_REVEAL_MILLIS = 900;
+const MAX_REVEAL_MILLIS = 1800;
+const BAR_REVEAL_MILLIS = 700;
+export const revealMillis = (kind: RevealKind, width: number) =>
+  kind === 'bar'
+    ? BAR_REVEAL_MILLIS
+    : Math.round(
+        Math.min(Math.max((width / REVEAL_SPEED) * 1000, MIN_REVEAL_MILLIS), MAX_REVEAL_MILLIS),
+      );
+
+// The placeholder of a chart (ChartFrame): it fades out as the chart is shown
+export const PLACEHOLDER = {
+  className: 'pointer-events-none absolute inset-0 rounded-md bg-muted',
+  fading: 'opacity-0 transition-opacity duration-500 ease-out',
 } as const;
 
 // The margin of a chart with axes: room on the right for the last tick
@@ -71,8 +111,8 @@ export const SPARKLINE = {
   className: 'aspect-auto h-10 w-full',
   // the box of the chart cell, and of its "no data" text: the chart height
   boxClassName: 'flex h-10 w-full items-center',
-  // the placeholder of the chart while it loads: the same box
-  skeletonClassName: 'h-10 w-full',
+  // the frame of the chart: the same box
+  frameClassName: 'h-10 w-full',
   initialDimension: { width: SPARKLINE_WIDTH, height: 40 },
   margin: { top: 4, bottom: 4, left: 2, right: 2 },
   curve: CURVE,
@@ -156,18 +196,18 @@ export const PIE = {
   outerRadius: '90%',
   stroke: 'var(--card)',
   strokeWidth: 2,
-  ...ANIMATION,
+  ...PIE_ANIMATION,
 } as const;
 
 // The legend of a chart of several series, its names truncated
 export const LEGEND_CLASS = 'flex-wrap gap-x-4 gap-y-1 [&>div]:max-w-48 [&>div]:truncate';
 
 // The unique visitors chart of a resource (tenant/resource page): an area
-// per hour, its axes, and the skeleton of its card while it loads: as tall
-// as the card content, the stats row (~4.5rem with its gap) and the chart
+// per hour, its axes, and the least height of its frame: as tall as
+// the card content, the stats row (~4.5rem with its gap) and the chart
 export const RESOURCE_CHART = {
   className: 'aspect-auto h-64 w-full',
-  skeletonClassName: 'h-80 w-full',
+  frameClassName: 'min-h-80',
   margin: CHART_MARGIN,
   // the first and last labels kept
   xAxis: { ...X_AXIS, interval: 'preserveStartEnd' },

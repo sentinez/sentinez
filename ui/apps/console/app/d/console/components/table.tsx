@@ -24,7 +24,6 @@ import {
   DropdownMenuTrigger,
 } from '@sentinez/ui/components/dropdown-menu';
 import { Input } from '@sentinez/ui/components/input';
-import { Skeleton } from '@sentinez/ui/components/skeleton';
 import {
   TableBody,
   TableCell,
@@ -33,6 +32,7 @@ import {
   TableRow,
 } from '@sentinez/ui/components/table';
 import { UniqueVisitorChart, bucketOf, type VisitorBucket } from './chart';
+import { ChartFrame } from '@/components/chart-frame';
 import BadgeStatus from '@/components/badge-status';
 import { RefreshButton } from '@/components/refresh-button';
 import { usePagedList } from '@/hooks/use-paged-list';
@@ -55,14 +55,14 @@ import { LINK_CLASS } from '@/components/hover-link';
 // "STATUS_ACTIVE" -> "active"
 const enumLabel = (v: string, prefix: string) => v.replace(prefix, '').toLowerCase();
 
-// `visitors` is undefined while the histogram of the page loads
+// `visitors` has no resource whose histogram still loads
 function rowOf(r: Resource, visitors: Map<string, VisitorBucket[]> | undefined): Payment {
   return {
     id: r.id,
     status: enumLabel(statusToJSON(r.status), 'STATUS_') as Payment['status'],
     name: r.domain ?? '',
     tlsMode: r.tlsMode,
-    visitors: visitors ? (visitors.get(r.id) ?? []) : undefined,
+    visitors: visitors?.get(r.id),
   };
 }
 
@@ -93,7 +93,7 @@ async function visitorsOf(
   resources: Resource[],
   signal: AbortSignal,
 ): Promise<Map<string, VisitorBucket[]>> {
-  const visitors = new Map<string, VisitorBucket[]>();
+  const visitors = new Map<string, VisitorBucket[]>(resources.map((r) => [r.id, []]));
   if (resources.length === 0) return visitors;
 
   try {
@@ -105,9 +105,7 @@ async function visitorsOf(
       { signal },
     );
     for (const p of points) {
-      const buckets = visitors.get(p.resourceId) ?? [];
-      buckets.push(bucketOf(p));
-      visitors.set(p.resourceId, buckets);
+      visitors.get(p.resourceId)?.push(bucketOf(p));
     }
   } catch (err) {
     if (axios.isCancel(err) || signal.aborted) throw err;
@@ -116,23 +114,20 @@ async function visitorsOf(
   return visitors;
 }
 
-// The visitors of the resources of the page, undefined until the histogram of
-// that page is in (a newer page does not show the older one's).
+// The visitors of the resources of the page; a resource has none until its
+// histogram is in. Those before stay while the page is refreshed.
 function usePageVisitors(resources: Resource[]) {
-  const [loaded, setLoaded] = React.useState<{
-    of: Resource[];
-    visitors: Map<string, VisitorBucket[]>;
-  }>();
+  const [visitors, setVisitors] = React.useState<Map<string, VisitorBucket[]>>();
   React.useEffect(() => {
     if (resources.length === 0) return;
     const controller = new AbortController();
     visitorsOf(resources, controller.signal).then(
-      (visitors) => setLoaded({ of: resources, visitors }),
+      setVisitors,
       () => {}, // aborted: a newer page is loading
     );
     return () => controller.abort();
   }, [resources]);
-  return loaded?.of === resources ? loaded.visitors : undefined;
+  return visitors;
 }
 
 // The width of the line of the unique visitor chart of a row (px)
@@ -178,16 +173,14 @@ export const getColumns = (t: DomainTranslator): ColumnDef<Payment>[] => [
   {
     accessorKey: 'unique visitor',
     size: SPARKLINE.columnSize,
-    meta: { label: t('uniqueVisitor'), skeletonClassName: SPARKLINE.skeletonClassName },
+    meta: { label: t('uniqueVisitor'), skeletonClassName: SPARKLINE.frameClassName },
     header: () => <div className="w-full">{t('uniqueVisitor')}</div>,
     cell: ({ row }) => (
-      <div className={SPARKLINE.boxClassName}>
-        {row.original.visitors ? (
+      <ChartFrame className={SPARKLINE.frameClassName}>
+        {row.original.visitors && (
           <UniqueVisitorChart data={row.original.visitors} strokeWidth={VISITOR_STROKE_WIDTH} />
-        ) : (
-          <Skeleton className={SPARKLINE.skeletonClassName} />
         )}
-      </div>
+      </ChartFrame>
     ),
   },
   {
@@ -234,6 +227,7 @@ export function ResourceTable() {
     items: resources,
     total,
     loading,
+    refreshing,
     pagination,
     setPagination,
     pageCount,
@@ -258,6 +252,8 @@ export function ResourceTable() {
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
+    // a row keeps its chart as others come and go
+    getRowId: (r) => r.id,
     manualPagination: true,
     pageCount,
     onPaginationChange: setPagination,
@@ -334,7 +330,7 @@ export function ResourceTable() {
             ))}
           </TableHeader>
           <TableBody aria-busy={loading}>
-            {loading ? (
+            {loading && !refreshing ? (
               <TableSkeletonRows table={table} />
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (

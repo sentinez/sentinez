@@ -286,7 +286,7 @@ function TimeChart({
   const dot = data.length <= DOTTED_POINTS;
 
   return (
-    <ChartReveal className="h-full w-full">
+    <ChartReveal kind={isBar ? 'bar' : 'line'} className="h-full w-full">
       <ChartContainer config={config} className={cn(FILL_CLASS, onSelectRange && 'select-none')}>
         {isBar ? (
           <BarChart {...props}>

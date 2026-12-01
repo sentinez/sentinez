@@ -15,15 +15,20 @@
 package config
 
 import (
+	"github.com/sentinez/core/szflag"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	edgeflags "github.com/sentinez/sentinez/pkg/apps/dmz/edge/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  edgepb.GetMetaEdge(),
-	Flags: edgeflags.Parse,
+	Meta:    edgepb.GetMetaEdge(),
+	EnvFile: "./.env",
+	Flags: []szflag.Flag{
+		szflag.ProxyConfig("./proxy.yaml", "origin config yaml configuration"),
+		szflag.TLS(),
+		szflag.Engine("quic"),
+	},
 	Keys: []settingpb.Sz{
 		settingpb.Sz_SZ_ADDRESS,
 		settingpb.Sz_SZ_SECRET_KEY,

@@ -73,6 +73,7 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 | `core/szcontext` | `WithTransportValue` / `GetTransport` for `netpb.Transport` |
 | `core/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Proof-of-work challenges |
+| `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
 | `core/internal/brand` | The logo of `_logo/sz.png` in colored quarter blocks, the service, its key and the startup lines beside it |
@@ -93,7 +94,6 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 |---|---|
 | `szlog` | Logging (details below) |
 | `szconfig` | `LoadEnv(file, keys...)` loads `.env` with godotenv and snapshots `SZ_*` values into a global map; `GetEnv`/`SetEnv` are mutex-protected |
-| `szflag` | Common flags `--mode`, `--log_level`; `Parse(meta)` (usage prints the banner); `Validate` with protovalidate |
 | `szerror` | Standardized gRPC statuses — see [07-controlplane.md](07-controlplane.md#77-error-codes) |
 | `szperms` | `Allow(XMethod, ControlPlane)` |
 | `szsync` | `Map[K,V]` (generic `sync.Map`), `Pool[T]` (`NewPool`, `NewPoolCtr`) |
@@ -189,8 +189,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 
 | Package | Contents |
 |---|---|
-| `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta` |
-| `pkg/apps/**/flags` | Service-specific flags, default `--env_file` |
+| `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta`; its `appconfig.Spec` declares the flags of the service and the default of `--env_file` |
 | `pkg/apps/integration/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: the client location (country, city, ASN) of the logs that ask for it, from the MaxMind GeoLite2 `.mmdb` files of `fsys` (those the enterprise build compiles in, `scale.GeoIP`); without them the lookups are no-ops |
 | `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that gives each connection an ID read with `ConnId(ctx)`), `StandardTransporter(conf)` (30s dial timeout, `conf` for https), `NewAltSvcTransport(conf)`, `QuicTransporter` (HTTP/3 client, unused), `GetInterface` |

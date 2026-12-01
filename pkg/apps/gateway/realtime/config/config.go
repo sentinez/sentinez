@@ -18,12 +18,11 @@ import (
 	realtimepb "github.com/sentinez/sentinez/api/proto/sentinez/gateway/realtime/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/gateway/realtime/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  realtimepb.GetMetaRealtime(),
-	Flags: flags.Parse,
+	Meta:    realtimepb.GetMetaRealtime(),
+	EnvFile: "./cmd/szrealtime/.env",
 	Keys: []settingpb.Sz{
 		settingpb.Sz_SZ_HOSTNAME,
 		settingpb.Sz_SZ_ADDRESS,

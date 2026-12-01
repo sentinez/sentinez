@@ -18,12 +18,11 @@ import (
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/greeter/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  greeterpb.GetMetaGreeter(),
-	Flags: flags.Parse,
+	Meta:    greeterpb.GetMetaGreeter(),
+	EnvFile: "./cmd/szgreeter/v1/.env",
 })
 
 // Config loads the config once and returns it: the flags, and the env from

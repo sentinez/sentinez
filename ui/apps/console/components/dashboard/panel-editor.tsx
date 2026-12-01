@@ -1,19 +1,9 @@
 'use client';
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
-import { Input } from '@sentinez/ui/components/input';
-import { Label } from '@sentinez/ui/components/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@sentinez/ui/components/select';
 import {
   Sheet,
   SheetContent,
@@ -28,35 +18,33 @@ import {
   type ChartQuery,
   type ChartSource,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
-import { filterParam, parseFilter, type FieldFilter } from '@/components/event-explorer/types';
 import { FieldGrid } from '@/components/field-grid';
+import { FormSection } from '@/components/form-section';
 import { useDebounced } from '@/hooks/use-debounced';
 import {
   GROUP_LIMITS,
   HEIGHTS,
   KINDS,
-  MAX_FILTERS,
+  METRICS,
   WIDTHS,
   metricFields,
   metricsOf,
   normalizePanel,
-  typesOf,
 } from './chart-model';
 import { ChartPanel } from './chart-panel';
+import {
+  FilterFields,
+  SelectField,
+  TextField,
+  TypeField,
+  draftsOf,
+  filtersOf,
+} from './editor-fields';
 import type { ChartRange } from './use-chart';
 import { useChartLabels } from './use-chart-labels';
 
-// FilterDraft a row of the filters; kept while its value is empty
-type FilterDraft = FieldFilter & { id: number };
-
-const draftsOf = (filters: string[]): FilterDraft[] =>
-  filters.map((f, id) => ({ id, ...parseFilter(f) }));
-
-const filtersOf = (drafts: FilterDraft[]) =>
-  drafts
-    .map((d) => ({ field: d.field, value: d.value.trim() }))
-    .filter((f) => f.value)
-    .map(filterParam);
+// The value of "no group": a SelectItem has none empty
+const NO_GROUP = '-';
 
 interface Props {
   panel: Panel;
@@ -110,250 +98,135 @@ export function PanelEditor({ panel, isNew, sources, resourceId, range, onApply,
       })),
     [source, labels],
   );
+  const kind = KINDS.find((k) => k.value === query.kind);
+  const metric = METRICS.find((m) => m.value === query.metric);
+  const groupArray = source?.dimensions.find((d) => d.name === query.groupBy)?.array;
   const apply = () => onApply({ ...edited, title: draft.title.trim() });
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 data-[side=right]:sm:max-w-2xl">
-        <SheetHeader>
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-6xl">
+        <SheetHeader className="border-b pr-12">
           <SheetTitle>{t(isNew ? 'newChart' : 'editChart')}</SheetTitle>
           <SheetDescription>{t('editorHint')}</SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
-          <ChartPanel panel={preview} resourceId={resourceId} range={range} className="shrink-0" />
-          <TextField
-            label={t('panelTitle')}
-            value={draft.title}
-            placeholder={labels.query(edited.query!)}
-            onChange={(title) => patch({ title })}
-          />
-          <FieldGrid>
-            <SelectField
-              label={t('source')}
-              value={query.kind}
-              options={KINDS.map((k) => ({ value: k.value, label: t(`kind.${k.key}`) }))}
-              onChange={changeKind}
+        {/* The preview stays in sight: beside the form, over it on a narrow
+            screen, where they scroll together (not if it is too short) */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row-reverse lg:overflow-hidden">
+          <section
+            aria-label={t('preview')}
+            className="z-10 shrink-0 border-b bg-muted p-4 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:border-b-0 [@media(min-height:36rem)]:max-lg:sticky [@media(min-height:36rem)]:max-lg:top-0"
+          >
+            <ChartPanel
+              panel={preview}
+              resourceId={resourceId}
+              range={range}
+              chartClassName="max-lg:h-36"
             />
-            <SelectField
-              label={t('type')}
-              value={draft.type}
-              options={typesOf(query.metric).map((o) => ({
-                value: o.value,
-                label: t(`typeName.${o.key}`),
-              }))}
-              onChange={(type) => patch({ type })}
-            />
-            <SelectField
-              label={t('metric')}
-              value={query.metric}
-              options={metricsOf(source).map((m) => ({
-                value: m.value,
-                label: t(`metricName.${m.key}`),
-              }))}
-              onChange={(metric) => patchQuery({ metric })}
-            />
-            {fields.length > 0 && (
-              <SelectField
-                label={t('field')}
-                value={query.field}
-                options={fields.map((f) => ({
-                  value: f.name,
-                  label: labels.field(f.name, query.kind),
-                }))}
-                onChange={(field) => patchQuery({ field })}
+            <p className="hidden pt-3 text-xs text-muted-foreground lg:block">{t('previewHint')}</p>
+          </section>
+          <div className="flex flex-col gap-4 p-4 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r">
+            <FormSection title={t('section.type')} hint={t('section.typeHint')}>
+              <TypeField
+                value={draft.type}
+                metric={query.metric}
+                onChange={(type) => patch({ type })}
               />
-            )}
-          </FieldGrid>
-          {draft.type !== ChartType.CHART_TYPE_STAT && (
-            <FieldGrid>
+            </FormSection>
+            <FormSection title={t('section.data')} hint={t('section.dataHint')}>
               <SelectField
-                label={t('groupBy')}
-                value={query.groupBy || NO_GROUP}
-                options={[{ value: NO_GROUP, label: t('noGroup') }, ...dimensions]}
-                onChange={(groupBy) => patchQuery({ groupBy: groupBy === NO_GROUP ? '' : groupBy })}
+                label={t('source')}
+                hint={kind && t(`kindHint.${kind.key}`)}
+                value={query.kind}
+                options={KINDS.map((k) => ({ value: k.value, label: t(`kind.${k.key}`) }))}
+                onChange={changeKind}
               />
-              {query.groupBy && (
+              <FieldGrid>
                 <SelectField
-                  label={t('limit')}
-                  value={query.limit || 5}
-                  options={GROUP_LIMITS.map((n) => ({ value: n, label: String(n) }))}
-                  onChange={(limit) => patchQuery({ limit })}
+                  label={t('metric')}
+                  hint={metric && t(`metricHint.${metric.key}`)}
+                  value={query.metric}
+                  options={metricsOf(source).map((m) => ({
+                    value: m.value,
+                    label: t(`metricName.${m.key}`),
+                  }))}
+                  onChange={(value) => patchQuery({ metric: value })}
                 />
+                {fields.length > 0 && (
+                  <SelectField
+                    label={t('field')}
+                    hint={t('fieldHint')}
+                    value={query.field}
+                    options={fields.map((f) => ({
+                      value: f.name,
+                      label: labels.field(f.name, query.kind),
+                    }))}
+                    onChange={(field) => patchQuery({ field })}
+                  />
+                )}
+              </FieldGrid>
+              {draft.type !== ChartType.CHART_TYPE_STAT && (
+                <FieldGrid>
+                  <SelectField
+                    label={t('groupBy')}
+                    hint={t('groupByHint')}
+                    value={query.groupBy || NO_GROUP}
+                    options={[{ value: NO_GROUP, label: t('noGroup') }, ...dimensions]}
+                    onChange={(groupBy) =>
+                      patchQuery({ groupBy: groupBy === NO_GROUP ? '' : groupBy })
+                    }
+                  />
+                  {query.groupBy && (
+                    <SelectField
+                      label={t('limit')}
+                      hint={t(groupArray ? 'limitArrayHint' : 'limitHint')}
+                      value={query.limit || 5}
+                      options={GROUP_LIMITS.map((n) => ({ value: n, label: String(n) }))}
+                      onChange={(limit) => patchQuery({ limit })}
+                    />
+                  )}
+                </FieldGrid>
               )}
-            </FieldGrid>
-          )}
-          <FilterFields filters={filters} dimensions={dimensions} onChange={setFilters} />
-          <FieldGrid>
-            <SelectField
-              label={t('width')}
-              value={draft.width}
-              options={WIDTHS.map((w) => ({ value: w.value, label: t(`widthName.${w.key}`) }))}
-              onChange={(width) => patch({ width })}
-            />
-            <SelectField
-              label={t('height')}
-              value={draft.height}
-              options={HEIGHTS.map((h) => ({ value: h.value, label: t(`heightName.${h.key}`) }))}
-              onChange={(height) => patch({ height })}
-            />
-          </FieldGrid>
+            </FormSection>
+            <FormSection title={t('section.filters')} hint={t('section.filtersHint')}>
+              <FilterFields filters={filters} dimensions={dimensions} onChange={setFilters} />
+            </FormSection>
+            <FormSection title={t('section.display')} hint={t('section.displayHint')}>
+              <TextField
+                label={t('panelTitle')}
+                hint={t('titleHint')}
+                value={draft.title}
+                placeholder={labels.query(edited.query!)}
+                onChange={(title) => patch({ title })}
+              />
+              <FieldGrid>
+                <SelectField
+                  label={t('width')}
+                  hint={t('widthHint')}
+                  value={draft.width}
+                  options={WIDTHS.map((w) => ({ value: w.value, label: t(`widthName.${w.key}`) }))}
+                  onChange={(width) => patch({ width })}
+                />
+                <SelectField
+                  label={t('height')}
+                  value={draft.height}
+                  options={HEIGHTS.map((h) => ({
+                    value: h.value,
+                    label: t(`heightName.${h.key}`),
+                  }))}
+                  onChange={(height) => patch({ height })}
+                />
+              </FieldGrid>
+            </FormSection>
+          </div>
         </div>
-        <SheetFooter className="flex-row border-t">
-          <Button onClick={apply}>{t('apply')}</Button>
+        <SheetFooter className="flex-row border-t pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:*:flex-1 sm:justify-end">
           <Button variant="secondary" onClick={onClose}>
             {tc('cancel')}
           </Button>
+          <Button onClick={apply}>{t('apply')}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>
-  );
-}
-
-// The value of "no group": a SelectItem has none empty
-const NO_GROUP = '-';
-
-type Option<V> = { value: V; label: string };
-
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return (
-    <div className="grid min-w-0 content-start gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function TextField({
-  label,
-  value,
-  placeholder,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  placeholder: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <Field id={id} label={label}>
-      <Input
-        id={id}
-        value={value}
-        maxLength={120}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </Field>
-  );
-}
-
-function SelectField<V extends string | number>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: V;
-  options: readonly Option<V>[];
-  onChange: (value: V) => void;
-}) {
-  const id = useId();
-  return (
-    <Field id={id} label={label}>
-      <Select
-        value={String(value)}
-        onValueChange={(v) => {
-          const option = options.find((o) => String(o.value) === v);
-          if (option) onChange(option.value);
-        }}
-      >
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((o) => (
-            <SelectItem key={o.value} value={String(o.value)}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
-  );
-}
-
-function FilterFields({
-  filters,
-  dimensions,
-  onChange,
-}: {
-  filters: FilterDraft[];
-  dimensions: Option<string>[];
-  onChange: (filters: FilterDraft[]) => void;
-}) {
-  const t = useTranslations('Dashboard');
-  const tc = useTranslations('Common');
-  const patch = (id: number, change: Partial<FilterDraft>) =>
-    onChange(filters.map((f) => (f.id === id ? { ...f, ...change } : f)));
-  const add = () =>
-    onChange([
-      ...filters,
-      {
-        id: Math.max(-1, ...filters.map((f) => f.id)) + 1,
-        field: dimensions[0]?.value ?? '',
-        value: '',
-      },
-    ]);
-
-  return (
-    <div className="grid gap-2">
-      <Label asChild>
-        <span>{t('filters')}</span>
-      </Label>
-      {filters.map((f) => (
-        <div key={f.id} className="flex items-center gap-2">
-          <Select value={f.field} onValueChange={(field) => patch(f.id, { field })}>
-            <SelectTrigger className="w-40 shrink-0" aria-label={t('field')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {dimensions.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            value={f.value}
-            maxLength={400}
-            aria-label={t('filterValue')}
-            placeholder={t('filterValue')}
-            onChange={(e) => patch(f.id, { value: e.target.value })}
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            aria-label={tc('remove')}
-            onClick={() => onChange(filters.filter((other) => other.id !== f.id))}
-          >
-            <Trash2Icon />
-          </Button>
-        </div>
-      ))}
-      <Button
-        variant="outline"
-        size="sm"
-        className="justify-self-start"
-        disabled={filters.length >= MAX_FILTERS || dimensions.length === 0}
-        onClick={add}
-      >
-        <PlusIcon />
-        {t('addFilter')}
-      </Button>
-    </div>
   );
 }

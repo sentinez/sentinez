@@ -19,12 +19,11 @@ import (
 	collectorpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/collector/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/collector/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  collectorpb.GetMetaCollector(),
-	Flags: flags.Parse,
+	Meta:    collectorpb.GetMetaCollector(),
+	EnvFile: "./cmd/szcollector/v1/.env",
 })
 
 // Config loads the config once and returns it: the flags, and the env from

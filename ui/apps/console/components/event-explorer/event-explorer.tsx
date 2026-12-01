@@ -9,12 +9,11 @@ import { RotateCcw, Search } from 'lucide-react';
 import { Button } from '@sentinez/ui/components/button';
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
 import { Input } from '@sentinez/ui/components/input';
-import { Skeleton } from '@sentinez/ui/components/skeleton';
+import { ChartFrame } from '@/components/chart-frame';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
 import { bucketMillisOf, type ApiOptions } from '@/lib/api/analytic';
-import { dimmed } from './dimmed';
 import { EventDetail } from './event-detail';
 import { EventFields } from './event-fields';
 import { EventHistogram, bucketsOf } from './event-histogram';
@@ -309,11 +308,9 @@ export function EventExplorer<T>({
             </span>
           </CardHeader>
           <CardContent className="px-2 sm:px-4">
-            {/* A refetch keeps the chart, dimmed: a skeleton until the first data */}
-            {!histogram.data ? (
-              <Skeleton className="h-56 w-full" />
-            ) : (
-              <div className={dimmed(histogram.isLoading)}>
+            {/* A refetch keeps the chart as it is: the refresh button spins */}
+            <ChartFrame className="h-56">
+              {histogram.data && (
                 <EventHistogram
                   data={buckets}
                   series={config.series}
@@ -323,8 +320,8 @@ export function EventExplorer<T>({
                   onSelect={pickBucket}
                   onSelectRange={(from, to) => pickRange(zoomOf(resolution, from, to, loaded))}
                 />
-              </div>
-            )}
+              )}
+            </ChartFrame>
           </CardContent>
         </Card>
 
@@ -354,7 +351,8 @@ export function EventExplorer<T>({
         <FieldFilters fields={config.fields} filters={filters} onRemove={removeFilter} />
 
         {/* Sized by the content width (sidebar, zoom), not the viewport */}
-        <div className="@container">
+        {/* Its skeletons are still: pulsing, they blink by the chart drawn above */}
+        <div className="@container **:data-[slot=skeleton]:animate-none">
           <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[14rem_minmax(0,1fr)]">
             <div className="hidden min-w-0 @4xl:block">
               <EventFields

@@ -258,8 +258,8 @@ the moved keys from the `.env` files.
 
 Defined in
 [types/setting/v1/flags.proto](../api/proto/sentinez/types/setting/v1/flags.proto),
-parsed with `pflag` in `pkg/szflag` and `pkg/apps/**/flags`. Values are
-validated with protovalidate.
+parsed with `pflag` in `core/szflag`, declared per service in
+`pkg/apps/**/config`. Values are validated with protovalidate.
 
 | Flag | Default | Constraint | Service |
 |---|---|---|---|

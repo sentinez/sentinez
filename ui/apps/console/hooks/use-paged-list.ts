@@ -20,6 +20,7 @@ export const PAGE_SIZE_OPTIONS = [10, 20, 50];
  * page size or `fetchPage` changes. The table keeps a 0-based pageIndex; the
  * API gets a 1-based `page.index`. While `enabled` is false nothing is fetched
  * and the list stays loading (e.g. a filter the request needs is not known yet).
+ * `refreshing`: the page shown is loaded again, its items may stay meanwhile.
  * `loading` lasts at least MIN_LOADING_MILLIS per fetch; a failure ends it at once.
  */
 export function usePagedList<T>(
@@ -35,6 +36,8 @@ export function usePagedList<T>(
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  // What the items are of
+  const [shown, setShown] = useState<{ fetchPage: unknown; pagination: PaginationState }>();
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -54,6 +57,7 @@ export function usePagedList<T>(
         }
         setItems(res.items);
         setTotal(res.total);
+        setShown({ fetchPage, pagination });
       })
       .catch((err) => {
         if (axios.isCancel(err) || controller.signal.aborted) return;
@@ -68,5 +72,8 @@ export function usePagedList<T>(
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
   const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize));
 
-  return { items, total, loading, pagination, setPagination, pageCount, refresh };
+  // The items are those of the page being loaded again, not of another one
+  const refreshing = loading && shown?.fetchPage === fetchPage && shown.pagination === pagination;
+
+  return { items, total, loading, refreshing, pagination, setPagination, pageCount, refresh };
 }

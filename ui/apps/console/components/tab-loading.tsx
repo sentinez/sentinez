@@ -1,7 +1,8 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { cn } from '@sentinez/ui/lib/utils';
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { TAB_LOADING_MILLIS } from '@/lib/delays';
 import { isUnder } from '@/lib/session';
@@ -9,6 +10,15 @@ import { isUnder } from '@/lib/session';
 // A move into a page's own sub page (new/, [id]/) or back out of it is not a
 // tab switch: those pages show their own loading.
 const related = (a: string, b: string) => isUnder(a, b) || isUnder(b, a);
+
+// The cover lifted: it fades out, but covers at once
+const LIFTED =
+  'pointer-events-none invisible opacity-0 transition-[opacity,visibility] duration-200 ease-out';
+
+const CoveredContext = createContext(false);
+
+/** Whether the page is under the cover of TabLoading, not seen yet */
+export const useCovered = () => useContext(CoveredContext);
 
 /**
  * Covers the page with the spinner for TAB_LOADING_MILLIS when the sidebar
@@ -31,13 +41,13 @@ export function TabLoading({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex flex-1 flex-col gap-4">
       <div className="contents" inert={covering}>
-        {children}
+        <CoveredContext value={covering}>{children}</CoveredContext>
       </div>
-      {covering && (
-        <div className="absolute inset-0 z-10 overflow-hidden bg-background">
-          <IsLoading />
-        </div>
-      )}
+      <div
+        className={cn('absolute inset-0 z-10 overflow-hidden bg-background', !covering && LIFTED)}
+      >
+        {covering && <IsLoading />}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@sentinez/ui/components/card';
+import { ChartFrame } from '@/components/chart-frame';
 import { Skeleton } from '@sentinez/ui/components/skeleton';
 import {
   Table,
@@ -64,6 +65,7 @@ export function ResourceVisitors({ resourceId }: { resourceId: string }) {
 
   const buckets = useMemo(() => (histogram.data?.points ?? []).map(bucketOf), [histogram.data]);
   const top = useMemo(() => topVisitorsOf(visitors.data?.visitors ?? []), [visitors.data]);
+  const loading = histogram.isLoading || visitors.isLoading;
   const interval = durationOf(bucketMillisOf(VISITORS_RESOLUTION, histogram.data?.interval));
 
   return (
@@ -76,11 +78,9 @@ export function ResourceVisitors({ resourceId }: { resourceId: string }) {
           wide page (ruled off by a border), one under the other otherwise */}
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
-          {histogram.isLoading || visitors.isLoading ? (
-            <Skeleton className={RESOURCE_CHART.skeletonClassName} />
-          ) : (
-            <ResourceVisitorChart data={buckets} total={top.length} />
-          )}
+          <ChartFrame className={RESOURCE_CHART.frameClassName}>
+            {!loading && <ResourceVisitorChart data={buckets} total={top.length} />}
+          </ChartFrame>
         </div>
 
         {/* The chart sets the height of the card: on a wide page this part

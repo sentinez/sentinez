@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
-import { Input } from '@sentinez/ui/components/input';
-import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
+import { Field, TextField } from '@/components/dashboard/editor-fields';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useDomain } from '@/hooks/use-domain';
 import { useResourceId } from '@/hooks/use-resource-id';
@@ -58,19 +57,24 @@ export default function CreateDashboardPage() {
         </Button>
       </PageLayoutHeader>
       <PageLayoutContent size="sm">
-        <div className="grid gap-2">
-          <Label htmlFor="name">{t('name')}</Label>
-          <Input id="name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="description">{t('description')}</Label>
-          <Textarea
-            id="description"
-            value={description}
-            maxLength={500}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
+        <TextField
+          label={t('name')}
+          hint={t('nameHint')}
+          value={name}
+          placeholder={t('namePlaceholder')}
+          onChange={setName}
+        />
+        <Field label={t('description')} hint={t('descriptionHint')}>
+          {({ id, hintId }) => (
+            <Textarea
+              id={id}
+              value={description}
+              maxLength={500}
+              aria-describedby={hintId}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          )}
+        </Field>
       </PageLayoutContent>
     </PageLayout>
   );

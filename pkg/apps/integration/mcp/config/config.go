@@ -19,12 +19,11 @@ import (
 	mcppb "github.com/sentinez/sentinez/api/proto/sentinez/integration/mcp/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/appconfig"
-	"github.com/sentinez/sentinez/pkg/apps/integration/mcp/flags"
 )
 
 var _provider = appconfig.New(appconfig.Spec{
-	Meta:  mcppb.GetMetaMcp(),
-	Flags: flags.Parse,
+	Meta:    mcppb.GetMetaMcp(),
+	EnvFile: "./cmd/szmcp/.env",
 })
 
 // Config loads the config once and returns it: the flags, and the env from

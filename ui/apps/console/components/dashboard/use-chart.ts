@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 
 import type {
@@ -9,6 +9,7 @@ import type {
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { queryChart } from '@/lib/api/analytic';
+import { withMinLoading } from '@/lib/delays';
 
 // ChartRange the time range of the charts of a page; its key changes when
 // they are loaded again
@@ -40,7 +41,8 @@ type LoadedChart = {
 /**
  * The chart of a query over a range, over time or not, its failure kept: a dashboard shows it
  * in the panel, not as a toast. Nothing is loaded while `enabled` is false;
- * the chart before stays while the next one loads.
+ * the chart before stays while the next one loads, unless it is of the other
+ * shape (over time or not).
  */
 export function useChart(
   query: ChartQuery | undefined,
@@ -55,6 +57,12 @@ export function useChart(
   const [attempt, setAttempt] = useState(0);
   const queryKey = JSON.stringify(query);
   const { from, to, resolution, key } = range;
+  const shown = data?.timeSeries === timeSeries ? data : null;
+  // Synced before the effect that loads
+  const kept = useRef(false);
+  useEffect(() => {
+    kept.current = shown !== null;
+  });
 
   useEffect(() => {
     if (!enabled || !resourceId || !queryKey) return;
@@ -62,7 +70,7 @@ export function useChart(
     const asked = JSON.parse(queryKey) as ChartQuery;
     setLoading(true);
     setFailure(null);
-    queryChart(
+    const request = queryChart(
       {
         query: asked,
         timeSeries,
@@ -72,8 +80,13 @@ export function useChart(
         resolution,
       },
       { signal: controller.signal },
-    )
-      .then((resp) => setData({ query: asked, timeSeries, resolution, resp }))
+    );
+    // Without a chart to keep, the placeholder stands in, not for an instant
+    (kept.current ? request : withMinLoading(request))
+      .then((resp) => {
+        if (controller.signal.aborted) return;
+        setData({ query: asked, timeSeries, resolution, resp });
+      })
       .catch((err: unknown) => {
         if (axios.isCancel(err) || controller.signal.aborted) return;
         setData(null);
@@ -85,23 +98,5 @@ export function useChart(
     return () => controller.abort();
   }, [queryKey, timeSeries, resourceId, from, to, resolution, key, attempt, enabled]);
 
-  return { data, failure, loading, retry: () => setAttempt((n) => n + 1) };
-}
-
-/** Whether the element was ever near the viewport */
-export function useSeen(ref: RefObject<Element | null>): boolean {
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (seen || !element) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) setSeen(true);
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref, seen]);
-  return seen;
+  return { data: shown, failure, loading, retry: () => setAttempt((n) => n + 1) };
 }

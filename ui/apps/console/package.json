@@ -22,6 +22,7 @@
     "@simplewebauthn/browser": "^13.2.2",
     "@tanstack/react-table": "^8.21.3",
     "axios": "^1.11.0",
+    "cn": "^0.5.2",
     "lucide-react": "^0.539.0",
     "motion": "^13.4.0",
     "next": "^16.4.6",

@@ -28,6 +28,8 @@
     "done": "Xong",
     "refresh": "Làm mới",
     "deleteConfirm": "Bạn có chắc muốn xóa \"{name}\"? Thao tác này không thể hoàn tác.",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
     "copyFailed": "Không sao chép được"
   },
   "Language": {
@@ -857,9 +859,7 @@
     "time": "Thời gian",
     "detail": {
       "table": "Bảng",
-      "json": "JSON",
-      "copy": "Sao chép",
-      "copied": "Đã sao chép"
+      "json": "JSON"
     },
     "viewRequest": "Xem request trong Ingress",
     "requestId": "Request ID",
@@ -987,11 +987,11 @@
     "nameRequired": "Cần nhập tên",
     "edit": "Sửa",
     "addChart": "Thêm biểu đồ",
-    "empty": "Chưa có biểu đồ nào: hãy thêm biểu đồ đầu tiên.",
+    "empty": "Chưa có biểu đồ nào",
     "maxPanels": "Một dashboard có tối đa {max} biểu đồ",
     "newChart": "Biểu đồ mới",
     "editChart": "Sửa biểu đồ",
-    "editorHint": "Bản xem trước đổi theo lựa chọn của bạn.",
+    "editorHint": "Chọn kiểu biểu đồ và dữ liệu: bản xem trước đổi theo.",
     "apply": "Áp dụng",
     "panelTitle": "Tiêu đề",
     "untitled": "Chưa đặt tên",
@@ -1001,10 +1001,8 @@
     "groupBy": "Nhóm theo",
     "noGroup": "Không nhóm",
     "limit": "Số nhóm hiển thị",
-    "filters": "Bộ lọc",
     "filterValue": "Giá trị",
     "addFilter": "Thêm bộ lọc",
-    "type": "Kiểu biểu đồ",
     "width": "Chiều rộng",
     "height": "Chiều cao",
     "move": "Di chuyển biểu đồ",
@@ -1049,6 +1047,59 @@
       "small": "Thấp",
       "medium": "Vừa",
       "large": "Cao"
+    },
+    "exportJson": "Xuất JSON",
+    "exportTitle": "Xuất dashboard",
+    "exportDescription": "Gồm tên, mô tả và các biểu đồ, không kèm số liệu. Tải về với tên {file}.",
+    "download": "Tải về",
+    "namePlaceholder": "Tổng quan lưu lượng",
+    "nameHint": "Hiện trong danh sách dashboard. Bước tiếp theo mới thêm biểu đồ.",
+    "descriptionHint": "Không bắt buộc: dashboard dùng để làm gì, hiện dưới tên.",
+    "emptyHint": "Sửa dashboard để thêm biểu đồ đầu tiên.",
+    "emptyEditHint": "Biểu đồ đếm hoặc đo các sự kiện của tên miền này: request, độ trễ, những gì quy tắc đã chặn.",
+    "editHint": "Kéo tay nắm để di chuyển biểu đồ, mở menu của nó để sửa hoặc xóa. Thay đổi chỉ được giữ khi bạn lưu.",
+    "zoomHint": "Kéo chuột trên biểu đồ để phóng to một khoảng thời gian.",
+    "preview": "Xem trước",
+    "previewHint": "Theo khoảng thời gian của dashboard. Biểu đồ được giữ sau khi bạn áp dụng và lưu dashboard.",
+    "section": {
+      "type": "Kiểu biểu đồ",
+      "typeHint": "Cách vẽ dữ liệu.",
+      "data": "Dữ liệu",
+      "dataHint": "Biểu đồ lấy sự kiện nào và cho thấy điều gì.",
+      "filters": "Bộ lọc",
+      "filtersHint": "Không bắt buộc. Sự kiện phải khớp mọi bộ lọc, giá trị được so khớp toàn bộ, ví dụ trạng thái 404.",
+      "display": "Hiển thị",
+      "displayHint": "Tên biểu đồ và kích thước trên dashboard."
+    },
+    "titleHint": "Để trống thì biểu đồ được đặt tên theo dữ liệu.",
+    "fieldHint": "Trường dùng để tính chỉ số.",
+    "groupByHint": "Tách biểu đồ theo một trường, mỗi giá trị là một chuỗi.",
+    "limitHint": "Các giá trị lớn nhất; phần còn lại gộp vào Khác.",
+    "limitArrayHint": "Chỉ hiện các giá trị lớn nhất.",
+    "widthHint": "Trên điện thoại, mọi biểu đồ chiếm toàn bộ chiều rộng.",
+    "pieHint": "Biểu đồ tròn cần chỉ số cộng dồn được: Số lượng hoặc Tổng.",
+    "kindHint": {
+      "ingress": "Các request mà khách truy cập gửi tới.",
+      "egress": "Phản hồi của upstream, kèm độ trễ và kích thước.",
+      "secRule": "Các request khớp một quy tắc bảo mật.",
+      "rateLimit": "Các request vượt giới hạn tốc độ.",
+      "ruleset": "Các request mà bộ quy tắc (OWASP CRS, managed) kiểm tra và khớp."
+    },
+    "metricHint": {
+      "count": "Số sự kiện.",
+      "distinct": "Số giá trị khác nhau của một trường, ví dụ IP khách.",
+      "sum": "Tổng các giá trị của một trường.",
+      "avg": "Giá trị trung bình của một trường.",
+      "min": "Giá trị nhỏ nhất của một trường.",
+      "max": "Giá trị lớn nhất của một trường."
+    },
+    "typeHint": {
+      "line": "Xu hướng theo thời gian; so sánh nhiều chuỗi.",
+      "area": "Xu hướng theo thời gian và khối lượng bên dưới.",
+      "bar": "Khối lượng theo từng khoảng thời gian, dễ thấy đột biến.",
+      "pie": "Tỷ trọng của mỗi nhóm trong tổng: hãy chọn trường để nhóm.",
+      "table": "Giá trị chính xác của mỗi nhóm, lớn nhất trước.",
+      "stat": "Một con số cho cả khoảng thời gian, không chia nhóm."
     }
   }
 }
