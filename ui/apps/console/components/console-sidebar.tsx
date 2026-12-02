@@ -8,7 +8,6 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
@@ -27,7 +26,7 @@ import { TeamSwitcher } from './team-switcher';
 import Link from 'next/link';
 import PreviewHeader from './preview-header';
 import PreviewFooter from './preview-footer';
-import { Search } from 'lucide-react';
+import { NavSearch } from './nav-search';
 import SidebarLoading from './sidebar-loading';
 import { TabLoading } from './tab-loading';
 import {
@@ -40,9 +39,9 @@ import {
   useTransition,
 } from 'react';
 import { useLocalUser } from '@/components/user-menu';
-import { useDebounced } from '@/hooks/use-debounced';
 import { useDomain } from '@/hooks/use-domain';
-import { isUnder } from '@/lib/session';
+import { useRecordRecentPage } from '@/hooks/use-recent-pages';
+import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
 import { BAR_HEIGHT, PAGE_HEADER_HEIGHT } from '@/lib/layout-bars';
 import { ResizableSidebarRail } from './resizable-sidebar';
@@ -86,13 +85,11 @@ const tooltipOf = (children: string) => ({ children, className: _tooltipClass })
 
 /**
  * Two-level console sidebar: an icon rail with `navMain`, and a panel with the
- * children of the active item (searchable, one level of collapsible sub items).
+ * children of the active item (one level of collapsible sub items), under the
+ * search of every page (NavSearch, a command menu in a dialog, on Ctrl+K).
  */
 export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: NavItem[] }) {
   const t = useTranslations('Nav');
-  const ts = useTranslations('Sidebar');
-  // filters the items of the active tab
-  const [search, setSearch] = useState('');
   const pathname = usePathname();
 
   const [, startTransitionNavMain] = useTransition();
@@ -107,12 +104,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
   const { setOpen, setOpenMobile, isMobile } = useSidebar();
   const user = useLocalUser();
 
-  // the items of the active tab, filtered by the search once typing stops
-  const words = useDebounced(search).trim().toLowerCase();
-  const childItems = useMemo(() => {
-    const items = activeItem?.items ?? [];
-    return words ? items.filter((item) => t(item.titleKey).toLowerCase().includes(words)) : items;
-  }, [activeItem, words, t]);
+  const childItems = activeItem?.items ?? [];
 
   useEffect(() => {
     let best: { index: number; url: string } | undefined;
@@ -172,7 +164,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton size="lg" asChild className="h-8 p-0">
-                  <Link href="/d/console">
+                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')}>
                     <div className="text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                       <Image
                         src="/assets/sz.png"
@@ -252,14 +244,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
             )}
             <SidebarGroup className="p-0">
               <SidebarGroupContent>
-                <div className="relative">
-                  <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-                  <SidebarInput
-                    placeholder={ts('search')}
-                    className="pl-8"
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
+                <NavSearch />
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarHeader>
@@ -270,7 +255,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                   {loading ? (
                     <SidebarLoading />
                   ) : (
-                    childItems?.map((item) => (
+                    childItems.map((item) => (
                       <SidebarMenuItem key={item.titleKey}>
                         <SidebarMenu>
                           {/* A tab with sub tabs always shows them */}
@@ -335,6 +320,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
 
 export function ConsoleSidebarInset({ children }: { children: ReactNode }) {
   const user = useLocalUser();
+  useRecordRecentPage();
 
   return (
     // min-w-0: a wide table scrolls inside the page instead of widening it

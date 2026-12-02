@@ -63,6 +63,7 @@
   },
   "Nav": {
     "console": "Console",
+    "home": "Home",
     "domains": "Domains",
     "member": "Member",
     "tenant": "Tenant",
@@ -83,6 +84,16 @@
     "activity": "Activity",
     "setting": "Settings",
     "account": "Account"
+  },
+  "Home": {
+    "greetings": [
+      "Let's get to work.",
+      "What are we securing today?",
+      "Where to next?",
+      "Ready when you are.",
+      "Let's keep the edge safe."
+    ],
+    "recent": "Recent"
   },
   "Sidebar": {
     "search": "Search...",

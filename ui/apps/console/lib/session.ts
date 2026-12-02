@@ -8,6 +8,8 @@ const AUTH_PATH = '/auth';
 const TENANT_PATH = '/tenant';
 // The console and the settings
 const APP_PATH = '/d';
+// The home of the console, where a user with a tenant picked lands
+export const CONSOLE_HOME_PATH = '/d/console/home';
 const DOMAIN_PATH = '/d/console/domain';
 
 const USER_CHANGED_EVENT = 'sentinez:user-changed';
@@ -61,11 +63,16 @@ export function isSignedIn(): boolean {
 }
 
 /**
- * Where a signed-in user lands: the console once a tenant was picked,
+ * Where a signed-in user lands: the console home once a tenant was picked,
  * otherwise the tenant picker. Client-side only.
  */
 export function homePath(): string {
-  return localStorage.getItem(SENTINEZ_TENANT_KEY) ? DOMAIN_PATH : TENANT_PATH;
+  return hasTenant() ? CONSOLE_HOME_PATH : TENANT_PATH;
+}
+
+/** Whether a tenant was picked. Client-side only. */
+function hasTenant(): boolean {
+  return !!localStorage.getItem(SENTINEZ_TENANT_KEY);
 }
 
 /** Whether `pathname` is `base` or below it, at a segment boundary. */
@@ -76,7 +83,8 @@ export function isUnder(pathname: string, base: string): boolean {
 /**
  * Where a visitor of pathname must go instead, or null when the page may be
  * shown: the auth pages are for guests, the tenant picker, the console and
- * the settings need a signed-in user, and the domain pages a tenant picked first.
+ * the settings need a signed-in user, and the console home and the domain
+ * pages a tenant picked first.
  * Client-side only.
  */
 export function redirectFor(pathname: string): string | null {
@@ -87,6 +95,7 @@ export function redirectFor(pathname: string): string | null {
   const needsSignIn = isUnder(pathname, TENANT_PATH) || isUnder(pathname, APP_PATH);
   if (needsSignIn && !signedIn) return AUTH_PATH;
 
-  if (isUnder(pathname, DOMAIN_PATH) && homePath() !== DOMAIN_PATH) return TENANT_PATH;
+  const needsTenant = isUnder(pathname, CONSOLE_HOME_PATH) || isUnder(pathname, DOMAIN_PATH);
+  if (needsTenant && !hasTenant()) return TENANT_PATH;
   return null;
 }

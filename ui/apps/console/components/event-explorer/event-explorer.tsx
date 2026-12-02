@@ -281,7 +281,7 @@ export function EventExplorer<T>({
         </div>
       </PageLayoutHeader>
 
-      <PageLayoutContent size="xl">
+      <PageLayoutContent size="full">
         <Card className="gap-2 py-4">
           <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 sm:px-4">
             <div className="flex shrink-0 items-baseline gap-2">
@@ -354,7 +354,10 @@ export function EventExplorer<T>({
         {/* Its skeletons are still: pulsing, they blink by the chart drawn above */}
         <div className="@container **:data-[slot=skeleton]:animate-none">
           <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[14rem_minmax(0,1fr)]">
-            <div className="hidden min-w-0 @4xl:block">
+            {/* as tall as the table beside it (the row), at least 24rem:
+                contain-size keeps the fields from stretching the row, they
+                scroll */}
+            <div className="hidden min-h-96 min-w-0 overflow-y-auto pr-1 contain-size @4xl:block">
               <EventFields
                 fields={config.fields}
                 data={topValues.data}

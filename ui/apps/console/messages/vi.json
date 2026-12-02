@@ -63,6 +63,7 @@
   },
   "Nav": {
     "console": "Console",
+    "home": "Trang chủ",
     "domains": "Tên miền",
     "member": "Thành viên",
     "tenant": "Tenant",
@@ -83,6 +84,16 @@
     "activity": "Hoạt động",
     "setting": "Cài đặt",
     "account": "Tài khoản"
+  },
+  "Home": {
+    "greetings": [
+      "Bắt tay vào việc thôi.",
+      "Hôm nay bảo vệ gì nào?",
+      "Đi đâu tiếp đây?",
+      "Sẵn sàng khi bạn cần.",
+      "Cùng giữ an toàn cho edge."
+    ],
+    "recent": "Gần đây"
   },
   "Sidebar": {
     "search": "Tìm kiếm...",

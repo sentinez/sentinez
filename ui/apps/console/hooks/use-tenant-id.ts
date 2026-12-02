@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { SENTINEZ_TENANT_KEY } from '@/lib/const';
+import { storageSubscriber } from '@/lib/storage-events';
 
 // Fired on window when the selected tenant changes in this tab
 const TENANT_CHANGE_EVENT = 'sentinez:tenant-change';
@@ -14,14 +15,7 @@ export function selectTenant(tenantId: string) {
 }
 
 // `storage` covers a tenant picked in another tab
-function subscribe(onChange: () => void) {
-  window.addEventListener(TENANT_CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener(TENANT_CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
-  };
-}
+const subscribe = storageSubscriber(TENANT_CHANGE_EVENT);
 
 const currentTenantId = () => localStorage.getItem(SENTINEZ_TENANT_KEY) ?? '';
 const serverTenantId = () => '';
