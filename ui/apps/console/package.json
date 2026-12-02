@@ -21,6 +21,7 @@
     "@sentinez/ui": "workspace:*",
     "@simplewebauthn/browser": "^13.2.2",
     "@tanstack/react-table": "^8.21.3",
+    "@xyflow/react": "12.12.0",
     "axios": "^1.11.0",
     "cn": "^0.5.2",
     "lucide-react": "^0.539.0",

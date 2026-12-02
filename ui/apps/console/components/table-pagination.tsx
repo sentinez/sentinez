@@ -48,10 +48,11 @@ export function TablePagination<T>({
           <span className="text-sm text-muted-foreground">{t('rowsPerPage')}</span>
           <Select
             value={String(pageSize)}
-            onValueChange={(v) => {
-              table.setPageSize(Number(v));
-              table.setPageIndex(0);
-            }}
+            // one update: two (size, then index) are lost by a consumer
+            // that resolves each against its last rendered state
+            onValueChange={(v) =>
+              table.setPagination((p) => ({ ...p, pageSize: Number(v), pageIndex: 0 }))
+            }
           >
             <SelectTrigger size="sm" className="w-20">
               <SelectValue />

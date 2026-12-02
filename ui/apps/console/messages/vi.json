@@ -65,9 +65,11 @@
     "console": "Console",
     "home": "Trang chủ",
     "domains": "Tên miền",
+    "edges": "Edges",
     "member": "Thành viên",
     "tenant": "Tenant",
     "resource": "Tài nguyên",
+    "overview": "Tổng quan",
     "resourceSetting": "Cấu hình",
     "caCertificates": "Chứng chỉ CA",
     "delivery": "Phân phối",
@@ -1111,6 +1113,165 @@
       "pie": "Tỷ trọng của mỗi nhóm trong tổng: hãy chọn trường để nhóm.",
       "table": "Giá trị chính xác của mỗi nhóm, lớn nhất trước.",
       "stat": "Một con số cho cả khoảng thời gian, không chia nhóm."
+    }
+  },
+  "TenantOverview": {
+    "title": "Tổng quan",
+    "subtitle": "Đường đi của một request tới domain này qua edge, và các stage đang được cấu hình",
+    "passthrough": "TLS passthrough",
+    "loadFailed": "Không tải được một số cấu hình; các stage đó hiện là không rõ",
+    "moreServers": "+{count} nữa",
+    "exitsHint": "Những gì stage có thể tự trả về thay vì chuyển request đi tiếp",
+    "hooksHint": "Lua hook của stage này chỉ cấu hình trong proxy.yaml",
+    "stages": {
+      "client": {
+        "name": "Client",
+        "description": "Request từ Internet tới domain"
+      },
+      "xdp": {
+        "name": "Bộ lọc XDP",
+        "description": "Lọc gói tin trong kernel theo IP nguồn (dataplane): chưa nối với console"
+      },
+      "tls": {
+        "name": "TLS / SNI",
+        "description": "Kết thúc TLS 1.3 bằng chứng chỉ của domain, hoặc chuyển thẳng theo SNI"
+      },
+      "caching": {
+        "name": "CDN cache",
+        "description": "Trả response đã cache theo CDN rule, chỉ cấu hình trong proxy.yaml"
+      },
+      "ratelimit": {
+        "name": "Giới hạn tốc độ",
+        "description": "Cửa sổ trượt theo IP của các rate limit có điều kiện khớp"
+      },
+      "waitingroom": {
+        "name": "Phòng chờ",
+        "description": "Xếp hàng request khi quá tải: chưa được triển khai"
+      },
+      "secrule": {
+        "name": "Quy tắc",
+        "description": "Quy tắc tùy chỉnh theo độ ưu tiên: chặn, thử thách, chuyển hướng, header, tag, route"
+      },
+      "ruleset": {
+        "name": "Rulesets",
+        "description": "Bộ quy tắc của một provider, chạy trên request và response"
+      },
+      "router": {
+        "name": "Định tuyến",
+        "description": "Location khớp tiền tố dài nhất: rewrite, set header, xoay vòng upstream"
+      },
+      "upstream": {
+        "name": "Origin",
+        "description": "Upstream server của các location"
+      }
+    },
+    "descriptions": {
+      "rulesetOwasp": "Powered by OWASP CRS: chấm điểm request và response",
+      "rulesetManaged": "Bộ quy tắc managed, được Sentinez cập nhật"
+    },
+    "summary": {
+      "tlsCerts": "{count} chứng chỉ server",
+      "tlsDefaultCert": "Chứng chỉ mặc định của edge",
+      "rules": "{active}/{total} đang bật",
+      "noRuleset": "Chưa có ruleset",
+      "rulesetOff": "{name}: tắt",
+      "crsNoVersion": "Chưa chọn phiên bản CRS: edge không nạp",
+      "crsBlock": "CRS {version} · PL{paranoia} · chặn",
+      "crsDetect": "CRS {version} · PL{paranoia} · chỉ phát hiện",
+      "routes": "{count, plural, =0 {Chưa có route tới upstream} other {# location}}",
+      "noUpstream": "Chưa có upstream",
+      "managedNotRun": "Managed: edge chưa chạy provider này"
+    },
+    "links": {
+      "tls": "Chế độ TLS",
+      "certificates": "Chứng chỉ",
+      "configure": "Cấu hình",
+      "routing": "Định tuyến",
+      "logs": "Log"
+    },
+    "states": {
+      "active": "Đang bật",
+      "always": "Luôn chạy",
+      "inactive": "Tắt",
+      "warning": "Cần xem",
+      "yamlOnly": "proxy.yaml",
+      "unsupported": "Chưa nối",
+      "unknown": "Không rõ",
+      "bypassed": "Bỏ qua"
+    },
+    "legend": {
+      "active": "đã cấu hình và đang chạy",
+      "always": "chạy cho mọi request",
+      "inactive": "chưa bật gì",
+      "warning": "đã cấu hình nhưng chưa chạy được",
+      "yamlOnly": "cấu hình trong proxy.yaml của edge",
+      "unknown": "không tải được"
+    },
+    "zones": {
+      "internet": {
+        "name": "Internet",
+        "description": "Client và các request của họ"
+      },
+      "dmz": {
+        "name": "DMZ",
+        "description": "Sentinez edge: các stage mà request đi qua"
+      },
+      "origin": {
+        "name": "Origin",
+        "description": "Server của bạn phía sau edge"
+      }
+    }
+  },
+  "Edges": {
+    "title": "Edges",
+    "subtitle": "DNS điều hướng mỗi domain tới các cụm edge nào, và các cụm đó chạy ở đâu",
+    "sampleNote": "Dữ liệu mẫu: backend chưa cung cấp các cụm edge và cấu hình điều hướng",
+    "empty": "Chưa có domain nào: hãy tạo một domain để điều hướng tới các cụm edge",
+    "createDomain": "Tạo domain",
+    "domains": "Tên miền",
+    "search": "Tìm tên miền",
+    "noMatch": "Không có tên miền phù hợp",
+    "nodes": "{count} node",
+    "domainsCount": "{count} domain",
+    "anycast": "Anycast",
+    "primary": "chính",
+    "backup": "dự phòng {n}",
+    "links": {
+      "overview": "Tổng quan"
+    },
+    "regions": {
+      "na": "Bắc Mỹ",
+      "eu": "Châu Âu",
+      "apac": "Châu Á – Thái Bình Dương"
+    },
+    "policies": {
+      "geo": {
+        "name": "Geo",
+        "description": "Cụm thuộc region của client"
+      },
+      "latency": {
+        "name": "Latency",
+        "description": "Cụm khoẻ gần client nhất, theo độ trễ đo được"
+      },
+      "weighted": {
+        "name": "Weighted",
+        "description": "Các cụm chia truy vấn theo trọng số"
+      },
+      "failover": {
+        "name": "Failover",
+        "description": "Cụm chính khi còn khoẻ, nếu không thì cụm dự phòng kế tiếp"
+      }
+    },
+    "status": {
+      "healthy": "Khoẻ",
+      "degraded": "Suy giảm",
+      "down": "Ngừng"
+    },
+    "legend": {
+      "primary": "DNS trả về",
+      "backup": "Dự phòng failover",
+      "unavailable": "Cụm ngừng",
+      "focusHint": "Kéo khối tên miền hoặc một cụm; rê chuột hoặc bấm vào một tên miền hay một cụm để xem các đường của nó"
     }
   }
 }

@@ -24,6 +24,11 @@ export function withDomain(items: NavItem[], domain: string): NavItem[] {
 
 const CONSOLE_PREFIX = '/d/console/';
 
+/** The page at path (no leading slash) of a domain: `/d/console/<domain>/<path>` */
+export function domainHref(domain: string, path: string): string {
+  return `${CONSOLE_PREFIX}${encodeURIComponent(domain)}/${path}`;
+}
+
 function domainUrl(url: string, domain: string) {
   if (!url.startsWith(CONSOLE_PREFIX)) return url;
   const parts = url.split('/');

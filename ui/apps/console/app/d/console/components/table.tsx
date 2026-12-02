@@ -51,6 +51,7 @@ import axios from 'axios';
 import { PageLayoutToolbar } from '@/components/page-layout';
 import { FixedTable } from '@/components/fixed-table';
 import { LINK_CLASS } from '@/components/hover-link';
+import { domainHref } from '@/lib/nav';
 
 // "STATUS_ACTIVE" -> "active"
 const enumLabel = (v: string, prefix: string) => v.replace(prefix, '').toLowerCase();
@@ -145,7 +146,7 @@ export const getColumns = (t: DomainTranslator): ColumnDef<Payment>[] => [
       <div className="w-full lowercase truncate">
         <a
           className={`font-semibold ${LINK_CLASS}`}
-          href={`/d/console/${row.original.name}/tenant/resource`}
+          href={domainHref(row.original.name, 'tenant/resource')}
         >
           {row.getValue('name')}
         </a>

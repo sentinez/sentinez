@@ -20,6 +20,8 @@ import {
   FileBadge,
   ArrowDownToLine,
   ArrowUpFromLine,
+  Workflow,
+  Network,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -80,9 +82,9 @@ export const dashboard: {
           items: [],
         },
         {
-          titleKey: 'member',
-          url: '/d/console/member',
-          icon: Building2,
+          titleKey: 'edges',
+          url: '/d/console/edge',
+          icon: Network,
           items: [],
         },
         {
@@ -111,6 +113,12 @@ export const dashboard: {
           icon: Building2,
           items: [],
         },
+        {
+          titleKey: 'member',
+          url: '/d/setting/member',
+          icon: Users,
+          items: [],
+        },
       ],
     },
   ],
@@ -125,6 +133,11 @@ export const dashboard: {
           titleKey: 'resource',
           url: '/d/console/tenant/resource',
           icon: Server,
+        },
+        {
+          titleKey: 'overview',
+          url: '/d/console/tenant/overview',
+          icon: Workflow,
         },
         {
           titleKey: 'resourceSetting',

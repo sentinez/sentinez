@@ -220,7 +220,7 @@ export function OverviewCard({ tenant }: { tenant: Tenant }) {
             count={domains.isLoading ? undefined : (domains.data?.total ?? 0)}
           />
           <Stat
-            href="/d/console/member"
+            href="/d/setting/member"
             icon={<UsersIcon />}
             label={t('members')}
             count={members.isLoading ? undefined : (members.data?.total ?? 0)}
