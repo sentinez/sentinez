@@ -15,6 +15,7 @@ import {
   Signal,
   Globe,
   Settings,
+  House,
   BadgeCheck,
   FileBadge,
   ArrowDownToLine,
@@ -22,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
+import { CONSOLE_HOME_PATH } from '@/lib/session';
 
 export type NavTitleKey = keyof (typeof messages)['Nav'];
 
@@ -33,6 +35,8 @@ export interface NavItem {
   isActive?: boolean;
   /** Left out of the sidebar (the page stays reachable by its url) */
   hidden?: boolean;
+  /** false: left out of the recent pages of the home */
+  recent?: boolean;
   items?: NavItem[];
 }
 
@@ -58,10 +62,17 @@ export const dashboard: {
   rootNavMain: [
     {
       titleKey: 'console',
-      url: '/d/console/domain',
+      url: CONSOLE_HOME_PATH,
       icon: Gamepad2,
       isActive: true,
       items: [
+        {
+          titleKey: 'home',
+          url: CONSOLE_HOME_PATH,
+          icon: House,
+          recent: false,
+          items: [],
+        },
         {
           titleKey: 'domains',
           url: '/d/console/domain',

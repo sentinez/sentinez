@@ -36,6 +36,7 @@ import { selectTenant } from '@/hooks/use-tenant-id';
 import { createTenant } from '@/lib/api/tenant';
 import { handleStatusError } from '@/lib/error-handler';
 import { toast } from '@/lib/toast';
+import { CONSOLE_HOME_PATH } from '@/lib/session';
 
 // Mirrors the buf.validate rules of CreateTenantRequest
 const NAME_MAX_LENGTH = 64;
@@ -69,7 +70,7 @@ export function Tenant({ tenant }: { tenant: TenantModel }) {
         <Badge variant="secondary">{planLabel(tenant.plan)}</Badge>
       </CardContent>
       <CardFooter className="flex justify-between">
-        <Link href="/d/console/domain" className="w-full" onClick={() => selectTenant(tenant.id)}>
+        <Link href={CONSOLE_HOME_PATH} className="w-full" onClick={() => selectTenant(tenant.id)}>
           <Button className="w-full cursor-pointer">
             {t('go')} <MoveRight className={ARROW_HOVER} />
           </Button>

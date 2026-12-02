@@ -22,11 +22,13 @@ export function withDomain(items: NavItem[], domain: string): NavItem[] {
   }));
 }
 
+const CONSOLE_PREFIX = '/d/console/';
+
 function domainUrl(url: string, domain: string) {
-  if (!url.startsWith('/d/console/')) return url;
+  if (!url.startsWith(CONSOLE_PREFIX)) return url;
   const parts = url.split('/');
   if (parts[3] === domain) return url;
-  return `/d/console/${domain}/${parts.slice(3).join('/')}`;
+  return `${CONSOLE_PREFIX}${domain}/${parts.slice(3).join('/')}`;
 }
 
 /** A page of the navigation, with the titles of the items above it. */
@@ -38,3 +40,37 @@ export function navPages(items: NavItem[], trail: NavTitleKey[] = []): NavPage[]
     item.items?.length ? navPages(item.items, [...trail, item.titleKey]) : [{ item, trail }],
   );
 }
+
+// The flattened pages, by url: the domain ones by their `/d/console/<path>` url
+const byUrl = (pages: NavPage[]) => new Map(pages.map((page) => [page.item.url, page]));
+const _rootPages = byUrl(navPages(ROOT_NAV));
+const _domainPages = byUrl(navPages(DOMAIN_NAV));
+
+/** The tenant-level pages. */
+export const ROOT_PAGES = [..._rootPages.values()];
+
+/**
+ * The domain of a `/d/console/<domain>/<path>` url and its `/d/console/<path>`
+ * form, the inverse of `withDomain`; undefined for any other url.
+ */
+function splitDomainUrl(url: string): { domain: string; path: string } | undefined {
+  if (!url.startsWith(CONSOLE_PREFIX)) return undefined;
+  const [domain, ...rest] = url.slice(CONSOLE_PREFIX.length).split('/');
+  if (!domain || !rest.length) return undefined;
+  return { domain, path: CONSOLE_PREFIX + rest.join('/') };
+}
+
+/**
+ * The page of the navigation whose url is `url`, with the domain of a domain
+ * page; undefined for any other url (a create or detail page).
+ */
+export function navPageOf(url: string): (NavPage & { domain?: string }) | undefined {
+  const root = _rootPages.get(url);
+  if (root) return root;
+  const split = splitDomainUrl(url);
+  const page = split && _domainPages.get(split.path);
+  return page && { ...page, domain: split.domain };
+}
+
+/** The titles of a trail, as shown: `Security › Logs`. */
+export const joinTrail = (titles: string[]) => titles.join(' › ');

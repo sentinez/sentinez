@@ -206,7 +206,7 @@ export default function View() {
         </Button>
       </PageLayoutHeader>
 
-      <PageLayoutContent size="xl">
+      <PageLayoutContent size="full">
         <div className="w-full">
           <PageLayoutToolbar>
             <Input

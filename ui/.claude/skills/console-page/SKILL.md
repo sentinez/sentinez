@@ -61,11 +61,12 @@ export default function Loading() {
 ```
 
 - Layout: `PageLayout`, `PageLayoutHeader` (title, subtitle, action buttons),
-  `PageLayoutContent` from `@/components/page-layout`. The header is left-aligned and
-  `max-w-7xl`; the content is centred under the header, the full width when the page is
-  narrower, and its `size` sets the width from large to small: `xl` (`max-w-7xl`, the whole
-  header width, for the list pages and the event log pages: histogram + event table), `lg` (`max-w-5xl`, the
-  default), `md` (`max-w-3xl`) and `sm` (`max-w-xl`, for the create and update form pages `new/page.tsx`, `[id]/page.tsx`). Put the content straight in `PageLayoutContent`, never in a wrapper with its own `max-w-*`, `mx-auto` or
+  `PageLayoutContent` from `@/components/page-layout`. The header takes the whole width;
+  the content is centred under it, the full width when the page is narrower, and its
+  `size` sets the width from large to small: `full` (the whole width, for the list pages,
+  the event log pages: histogram + event table, and the dashboards),
+  `lg` (`max-w-5xl`, the default), `md` (`max-w-3xl`) and `sm` (`max-w-xl`, for the create
+  and update form pages `new/page.tsx`, `[id]/page.tsx`). Put the content straight in `PageLayoutContent`, never in a wrapper with its own `max-w-*`, `mx-auto` or
   `py-*` (`PageLayoutContent` already pads and spaces its children), and never pull a
   block out with a negative margin (`-mx-1`).
 - Forms: `<PageLayoutContent><XxxFields ... /></PageLayoutContent>`. Short fields

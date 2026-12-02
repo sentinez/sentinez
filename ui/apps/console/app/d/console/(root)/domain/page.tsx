@@ -19,7 +19,7 @@ export default async function Page() {
         </Button>
       </PageLayoutHeader>
 
-      <PageLayoutContent size="xl">
+      <PageLayoutContent size="full">
         <ResourceTable />
       </PageLayoutContent>
     </PageLayout>

@@ -2,7 +2,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Language from './language';
 import Theme from './theme';
 import { Notifications } from './notifications';
-import { NavSearch } from './nav-search';
 import { Separator } from '@sentinez/ui/components/separator';
 import { SidebarTrigger } from '@sentinez/ui/components/sidebar';
 import { BAR_HEIGHT } from '@/lib/layout-bars';
@@ -36,8 +35,7 @@ export default function PreviewHeader(props: PreviewHeaderProps) {
       {/* laid out on its own width (@container), not the window's: the
           sidebars beside it take a part of the window. The brand and the
           icons never shrink; the date and the welcome show only when they
-          fit, and truncate; the search is an icon until there is room for
-          its box */}
+          fit, and truncate */}
       <div className="@container flex min-w-0 flex-1 items-center justify-between gap-3 px-2">
         <div className="flex min-w-0 items-center gap-3">
           <span
@@ -65,10 +63,8 @@ export default function PreviewHeader(props: PreviewHeaderProps) {
           <p className="hidden truncate text-xs text-muted-foreground @5xl:block">
             {t('welcome', { name: props.username })}
           </p>
-          {/* finds a page of the console navigation; beside it, the bell,
-              the theme and the language */}
+          {/* the bell, the theme and the language */}
           <div className="flex shrink-0 items-center gap-1">
-            <NavSearch />
             <Notifications />
             <Theme />
             <Language />

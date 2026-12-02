@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 
+import { NavSearchProvider } from '@/components/nav-search';
 import { ResizableSidebarProvider } from '@/components/resizable-sidebar';
 import { RouteGuard } from '@/components/session-redirect';
 import { NotificationsProvider } from '@/hooks/use-notifications';
@@ -25,8 +26,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
       maxWidth={560}
     >
       <RouteGuard>
-        {/* above the section layouts: the stream stays open between them */}
-        <NotificationsProvider>{children}</NotificationsProvider>
+        {/* above the section layouts: the stream stays open between them,
+            and the one page search (Ctrl+K) serves them all */}
+        <NotificationsProvider>
+          <NavSearchProvider>{children}</NavSearchProvider>
+        </NotificationsProvider>
       </RouteGuard>
     </ResizableSidebarProvider>
   );

@@ -171,7 +171,7 @@ export default function View({ id }: { id: string }) {
           </>
         )}
       </PageLayoutHeader>
-      <PageLayoutContent size="xl">
+      <PageLayoutContent size="full">
         <div className="w-full">
           <PageLayoutToolbar className="flex-wrap">
             {draft && (
