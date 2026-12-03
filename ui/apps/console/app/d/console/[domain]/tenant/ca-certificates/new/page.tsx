@@ -12,7 +12,7 @@ import {
   createEmptyCaCertificateForm,
   validateCaCertificateForm,
 } from '../components';
-import { createCaCertificate } from '@/lib/api/tenant';
+import { createCaCertificate } from '@/lib/api/console';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useResourceId } from '@/hooks/use-resource-id';
 import { useState } from 'react';

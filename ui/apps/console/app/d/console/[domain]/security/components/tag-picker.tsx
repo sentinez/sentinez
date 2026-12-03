@@ -20,7 +20,8 @@ import { CRSVersion } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
 import { useDebounced } from '@/hooks/use-debounced';
 import { listCRSRuleTags } from '@/lib/api/security';
 import { toast } from '@/lib/toast';
-import { PICKER_PAGE_SIZE, PickerPager } from './rule-picker';
+import { Pager } from '@/components/pager';
+import { PICKER_PAGE_SIZE } from './rule-picker';
 
 interface Props {
   /** Catalog version, CRS_VERSION_UNSPECIFIED = latest supported */
@@ -112,7 +113,12 @@ export function TagPicker({ version, selected, onToggle, onClose }: Props) {
           )}
         </div>
 
-        <PickerPager pageIndex={pageIndex} total={total} onPageChange={setPageIndex} />
+        <Pager
+          pageIndex={pageIndex}
+          pageSize={PICKER_PAGE_SIZE}
+          total={total}
+          onPageChange={setPageIndex}
+        />
 
         <DialogFooter>
           <Button type="button" onClick={onClose}>

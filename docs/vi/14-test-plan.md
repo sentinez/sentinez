@@ -137,6 +137,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | API-08 | Upload một CA certificate cho một resource | Được lưu dạng đã seal, không đọc được PEM trong bảng. Đọc lại qua API thì được |
 | API-09 | Sửa một resource, rồi mở trang activity | Có một mục audit ghi người gọi và các trường đã thay đổi |
 | API-10 | Gọi một endpoint PORTAL/ADMIN không kèm token, rồi kèm một token đã hết hạn | `401` |
+| API-11 | `POST /console/edge/cluster` bằng `SZ_ADMIN_USERNAME`, bằng user có `ROLE_SUPER_ADMIN` trong một tenant, rồi bằng admin của tenant | Hai lần đầu tạo được cluster, lần ba nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /console/edge/clusters`) |
+| API-12 | `PUT /console/edge/route` cho một domain: target weighted tổng 90, rồi 100; sau đó `DELETE /console/edge/cluster` của một cluster đang được trỏ tới | `400` với 90, route được lưu với 100; lệnh xoá bị từ chối khi route còn trỏ tới cluster |
 
 ### EVT: event và analytics
 
@@ -166,6 +168,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | UI-03 | Dừng apiserver, rồi mở console | Đăng nhập bằng sample user vẫn được (proxy trả 502) |
 | UI-04 | Màn hình mobile (375 px) | Sidebar thu gọn, không trang nào bị cuộn ngang |
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | Trang public hiển thị đúng, các trang docs hoạt động |
+| UI-06 | `/d/console/edge` bằng `admin`, rồi bằng một member của tenant | Admin thấy "Thêm cluster" trên canvas (và ở màn hình trống) cùng nút route trên mỗi dòng domain; thêm cluster và đặt route thì canvas vẽ lại. Member không thấy cả hai |
 
 ### DPL: dataplane (Linux, quyền root)
 

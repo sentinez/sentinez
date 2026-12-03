@@ -22,21 +22,21 @@ import (
 
 	analyticfac "github.com/sentinez/controlplane/apps/analytic/v1/factory"
 	commfac "github.com/sentinez/controlplane/apps/communication/v1/factory"
+	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	consolehdl "github.com/sentinez/controlplane/apps/console/v1/handler"
+	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamfac "github.com/sentinez/controlplane/apps/iam/v1/factory"
 	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
-	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
-	tenanthdl "github.com/sentinez/controlplane/apps/tenant/v1/handler"
-	tenantsvc "github.com/sentinez/controlplane/apps/tenant/v1/service"
 	"github.com/sentinez/pkg/szlog"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -50,14 +50,14 @@ type Handlers struct {
 	Greeter       greeterpb.GreeterServiceServer
 	IAM           iampb.IdentityAccessManagementServiceServer
 	Security      securitypb.SecurityServiceServer
-	Tenant        tenantpb.TenantServiceServer
+	Console       consolepb.ConsoleServiceServer
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
-// Consul is imported into the tenant and security services.
+// Consul is imported into the console and security services.
 func NewHandlers(ctx context.Context,
 	conf *settingpb.Config) (*Handlers, error) {
-	security, tenant, err := importedServices(ctx, conf)
+	security, console, err := importedServices(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
@@ -78,28 +78,28 @@ func NewHandlers(ctx context.Context,
 		Greeter:       greeterfac.NewDefaultHandler(conf),
 		IAM:           iamfac.NewDefaultHandler(ctx, conf),
 		Security:      securityhdl.New(security),
-		Tenant:        tenanthdl.New(tenant),
+		Console:       consolehdl.New(console),
 	}, nil
 }
 
-// importedServices the security and tenant services of conf, the
+// importedServices the security and console services of conf, the
 // proxy.yaml of its Consul imported into them.
 func importedServices(ctx context.Context, conf *settingpb.Config,
-) (*securitysvc.SecurityService, *tenantsvc.Service, error) {
+) (*securitysvc.SecurityService, *consolesvc.Service, error) {
 	security, err := securityfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	tenant, err := tenantfac.NewDefaultService(ctx, conf)
+	console, err := consolefac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	// Consul down or a bad proxy.yaml must not stop the services.
-	if err := importProxy(ctx, conf, tenant, security); err != nil {
+	if err := importProxy(ctx, conf, console, security); err != nil {
 		szlog.Warnf("proxy import: %v", err)
 	}
 
-	return security, tenant, nil
+	return security, console, nil
 }

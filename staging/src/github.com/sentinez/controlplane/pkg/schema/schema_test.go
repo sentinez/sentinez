@@ -20,9 +20,9 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
@@ -56,9 +56,9 @@ func scannedColumnsTests() []scannedColumnsTest {
 	return []scannedColumnsTest{
 		{"users", IAMUsers(), iampb.UserColumns()},
 		{"accounts", IAMAccounts(), iampb.AccountColumns()},
-		{"tenants", Tenants(), tenantpb.TenantColumns()},
-		{"members", TenantMembers(), tenantpb.MemberColumns()},
-		{"resources", TenantResources(), tenantpb.ResourceColumns()},
+		{"tenants", Tenants(), consolepb.TenantColumns()},
+		{"members", ConsoleMembers(), consolepb.MemberColumns()},
+		{"resources", ConsoleResources(), consolepb.ResourceColumns()},
 		{"secrules", SecuritySecRules(), securitypb.SecRuleColumns()},
 		{
 			"ratelimits", SecuritySecRateLimits(),

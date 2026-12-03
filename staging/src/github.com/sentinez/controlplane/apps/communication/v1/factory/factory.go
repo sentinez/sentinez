@@ -21,7 +21,7 @@ import (
 
 	communicationhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
 	notificationrepo "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications"
-	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
+	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -34,7 +34,7 @@ func NewDefaultHandler(ctx context.Context,
 		return nil, fmt.Errorf("notification repo: %w", err)
 	}
 
-	az, err := tenantfac.NewAuthorizer(ctx, conf)
+	az, err := consolefac.NewAuthorizer(ctx, conf)
 	if err != nil {
 		return nil, err
 	}

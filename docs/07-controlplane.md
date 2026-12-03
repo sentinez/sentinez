@@ -80,7 +80,7 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   must match.
 
 Table names ([pkg/sztable](../staging/src/github.com/sentinez/pkg/sztable/tables.go)):
-`iam.users`, `iam.accounts`, `tenant.resources`, `analytic.activities`,
+`iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (see
@@ -188,7 +188,7 @@ conns, and deny by default:
   with `Internal` instead of stopping the process.
 
 **2. Per tenant: the roles of the caller.** The token holds no tenant and no
-role. `authz.Authorizer` reads the memberships (`tenant.members`) of the
+role. `authz.Authorizer` reads the memberships (`console.members`) of the
 caller on every call, so a change of role applies at once.
 
 | Needs | Role (or above) | Calls |
@@ -356,11 +356,11 @@ convert the column by hand. Passkeys registered before the change were
 given the email as user handle, so their authenticators only work with
 `provider_user_id` = email.
 
-## 7.4 Tenant
+## 7.4 Console
 
-Protos: [apps/tenant/v1](../api/proto/sentinez/apps/tenant/v1/). A
+Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
 `Resource` is `id, tenant_id, name, domain, locations, status, tls_mode`, stored in
-table `tenant.resources` with one column each (`locations` as JSONB, the
+table `console.resources` with one column each (`locations` as JSONB, the
 `edgepb.Location`s of the domain). `CreateResource` carries an
 `edgepb.Resource` (`resource`), turned into these fields by
 `sznormalize.TenantResource`; `UpdateResource` carries a `Resource` and an
@@ -372,20 +372,20 @@ resource without one.
 
 | RPC | REST | Notes |
 |---|---|---|
-| `ListResource` | `GET /tenant/resources` | Filters `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
-| `CreateResource` | `POST /tenant/resource` | `resource` with `domain` required |
-| `UpdateResource` | `PUT /tenant/resource` | Writes the fields of `resource` its `update_mask` names, among `name`, `domain`, `locations`, `status`, `tls_mode` |
-| `DeleteResource` | `DELETE /tenant/resource` | |
-| `GetResource` | `GET /tenant/resource` | `default=true` → the resource without its locations |
-| `GetResourceByDomain` | `GET /tenant/resource/{resource_domain}` | Returns the first record matching the domain |
-| `Status` | `GET /tenant/status` | |
+| `ListResource` | `GET /console/resources` | Filters `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
+| `CreateResource` | `POST /console/resource` | `resource` with `domain` required |
+| `UpdateResource` | `PUT /console/resource` | Writes the fields of `resource` its `update_mask` names, among `name`, `domain`, `locations`, `status`, `tls_mode` |
+| `DeleteResource` | `DELETE /console/resource` | |
+| `GetResource` | `GET /console/resource` | `default=true` → the resource without its locations |
+| `GetResourceByDomain` | `GET /console/resource/{resource_domain}` | Returns the first record matching the domain |
+| `Status` | `GET /console/status` | |
 
 These RPCs declare `control_planes: [PORTAL, ADMIN]`, and the service checks
 the role of the caller in the tenant (see 7.2).
 
 ### CA certificates
 
-Protos: [apps/tenant/v1](../api/proto/sentinez/apps/tenant/v1/). A
+Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
 `CaCertificate` is one certificate of a resource, with what is parsed from its
 PEM (`subject`, `issuer`, `provider`, `serial_number`, `fingerprint_sha256`,
 `not_before`, `not_after`, `self_signed`) and its `usage`: `UPSTREAM` (verifies
@@ -400,10 +400,10 @@ there is one). The fingerprint is unique per resource.
 
 | RPC | REST | Notes |
 |---|---|---|
-| `CreateCaCertificate` | `POST /tenant/cacertificate` | `pem` holds one or more certificates, each stored as its own record |
-| `GetCaCertificate` | `GET /tenant/cacertificate` | By `id` (`cacrt_...`) |
-| `ListCaCertificate` | `GET /tenant/cacertificates` | Paging, scoped to the resources of the caller |
-| `DeleteCaCertificate` | `DELETE /tenant/cacertificate` | |
+| `CreateCaCertificate` | `POST /console/cacertificate` | `pem` holds one or more certificates, each stored as its own record |
+| `GetCaCertificate` | `GET /console/cacertificate` | By `id` (`cacrt_...`) |
+| `ListCaCertificate` | `GET /console/cacertificates` | Paging, scoped to the resources of the caller |
+| `DeleteCaCertificate` | `DELETE /console/cacertificate` | |
 
 What `CreateCaCertificate` accepts:
 
@@ -415,6 +415,38 @@ What `CreateCaCertificate` accepts:
   it, so a full chain (leaf + intermediates) can be uploaded with the key of
   its leaf; a key that matches none, or is encrypted with a passphrase, is
   refused. The usages `SERVER` and `UPSTREAM_CLIENT` require a key.
+
+### Edge clusters and domain routes
+
+An `EdgeCluster` (`ecl_...`, table `console.edgeclusters`) is a cluster of
+edge nodes at one location: `name`, `region` (`NA`, `EU`, `APAC`), `city`,
+`country` (ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`;
+healthy when created without one), `nodes` and the `anycast` addresses DNS
+answers for it. The clusters belong to no tenant: every signed-in caller
+reads them, but only a super admin writes them, that is the admin control
+plane or a user holding `ROLE_SUPER_ADMIN` in any tenant
+(`authz.RequireSuperAdmin`).
+
+A `DomainRoute` (table `console.domainroutes`, `targets` as JSONB) is how DNS
+steers one resource to the clusters: its `policy` (`GEO`, `LATENCY`,
+`WEIGHTED`, `FAILOVER`) and its `targets`, each a cluster with a `weight`
+(weighted, summing to 100) or a `priority` (failover, 1 the primary, all
+different). There is one route per resource, whose id is the random part of
+the resource id under the `edrt_` prefix.
+
+| RPC | REST | Notes |
+|---|---|---|
+| `ListEdgeCluster` | `GET /console/edge/clusters` | Filter `region`, paging |
+| `GetEdgeCluster` | `GET /console/edge/cluster` | By `id` |
+| `CreateEdgeCluster` | `POST /console/edge/cluster` | Super admin; `name` and `region` required |
+| `UpdateEdgeCluster` | `PUT /console/edge/cluster` | Super admin; the fields of `cluster` its `update_mask` names |
+| `DeleteEdgeCluster` | `DELETE /console/edge/cluster` | Super admin; refused while a route targets the cluster |
+| `ListDomainRoute` | `GET /console/edge/routes` | Scoped to the resources of the caller, filter `resource_ids` |
+| `SetDomainRoute` | `PUT /console/edge/route` | Super admin; replaces the route of `resource_id`, each target an existing cluster, once |
+| `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
+
+The console page `/d/console/edge` draws them; with
+`NEXT_PUBLIC_USE_SAMPLE=true` it falls back to sample data when a call fails.
 
 ## 7.5 Security
 
@@ -470,7 +502,7 @@ field (`roles`, `full_name`) and take no mask.
 
 `szcentraldata` keeps the tables of `SZ_SYNC_TABLES` (default:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`tenant.resources`, `tenant.cacertificates`) in go-memdb, and the leader
+`console.resources`, `console.cacertificates`) in go-memdb, and the leader
 edge of each zone follows it for the others:
 
 ```

@@ -18,10 +18,10 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 )
 
 // Clients the RPC clients of the control plane, over the in-process conn
@@ -32,7 +32,7 @@ type Clients struct {
 	Greeter       greeterpb.GreeterServiceClient
 	IAM           iampb.IdentityAccessManagementServiceClient
 	Security      securitypb.SecurityServiceClient
-	Tenant        tenantpb.TenantServiceClient
+	Console       consolepb.ConsoleServiceClient
 }
 
 // Local returns the clients of the handlers of h over one in-process conn
@@ -47,7 +47,7 @@ func (h *Handlers) Local(
 	greeterpb.RegisterGreeterServiceServer(conn, h.Greeter)
 	iampb.RegisterIdentityAccessManagementServiceServer(conn, h.IAM)
 	securitypb.RegisterSecurityServiceServer(conn, h.Security)
-	tenantpb.RegisterTenantServiceServer(conn, h.Tenant)
+	consolepb.RegisterConsoleServiceServer(conn, h.Console)
 
 	return &Clients{
 		Analytic:      analyticpb.NewAnalyticServiceClient(conn),
@@ -55,6 +55,6 @@ func (h *Handlers) Local(
 		Greeter:       greeterpb.NewGreeterServiceClient(conn),
 		IAM:           iampb.NewIdentityAccessManagementServiceClient(conn),
 		Security:      securitypb.NewSecurityServiceClient(conn),
-		Tenant:        tenantpb.NewTenantServiceClient(conn),
+		Console:       consolepb.NewConsoleServiceClient(conn),
 	}, conn
 }

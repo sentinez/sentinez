@@ -27,7 +27,7 @@ var _validPrefix = regexp.MustCompile(`^[a-z]{2,5}$`)
 var _all = []szprefix.Prefix{
 	szprefix.User, szprefix.Account,
 	szprefix.Tenant, szprefix.Member, szprefix.TenantResource,
-	szprefix.CaCertificate,
+	szprefix.CaCertificate, szprefix.EdgeCluster, szprefix.DomainRoute,
 	szprefix.SecRule, szprefix.Condition, szprefix.SecRateLimit,
 	szprefix.SecRuleset,
 	szprefix.Activity, szprefix.Dashboard,

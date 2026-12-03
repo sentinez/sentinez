@@ -7,6 +7,7 @@ import {
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
+  type OnChangeFn,
   type PaginationState,
   type VisibilityState,
 } from '@tanstack/react-table';
@@ -75,7 +76,7 @@ interface Props<T> {
   /** No page fetched yet: skeleton rows */
   initial: boolean;
   pagination: PaginationState;
-  onPaginationChange: (p: PaginationState) => void;
+  onPaginationChange: OnChangeFn<PaginationState>;
   /** The page is full, so a next one may exist (the API has no total) */
   hasNext: boolean;
   onSelect: (e: T) => void;
@@ -137,8 +138,7 @@ export function EventTable<T>({
     // unknown: the API has no total
     pageCount: -1,
     state: { pagination, columnVisibility },
-    onPaginationChange: (updater) =>
-      onPaginationChange(typeof updater === 'function' ? updater(pagination) : updater),
+    onPaginationChange,
   });
 
   return (

@@ -23,8 +23,8 @@ import (
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szerror"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,15 +41,15 @@ const (
 
 // fakeMembers filters like the member repo: an empty filter matches all.
 type fakeMembers struct {
-	members []*tenantpb.Member
+	members []*consolepb.Member
 	calls   int
 }
 
-func (f *fakeMembers) List(_ context.Context, req *tenantpb.ListMemberRequest,
-) (*tenantpb.ListMemberResponse, error) {
+func (f *fakeMembers) List(_ context.Context, req *consolepb.ListMemberRequest,
+) (*consolepb.ListMemberResponse, error) {
 	f.calls++
 
-	var found []*tenantpb.Member
+	var found []*consolepb.Member
 	for _, m := range f.members {
 		inTenants := len(req.GetTenantIds()) == 0 ||
 			slices.Contains(req.GetTenantIds(), m.GetTenantId())
@@ -59,13 +59,13 @@ func (f *fakeMembers) List(_ context.Context, req *tenantpb.ListMemberRequest,
 		}
 	}
 
-	return &tenantpb.ListMemberResponse{Members: found}, nil
+	return &consolepb.ListMemberResponse{Members: found}, nil
 }
 
-type fakeResources struct{ resources []*tenantpb.Resource }
+type fakeResources struct{ resources []*consolepb.Resource }
 
 func (f *fakeResources) Get(_ context.Context, id string,
-) (*tenantpb.Resource, error) {
+) (*consolepb.Resource, error) {
 	for _, r := range f.resources {
 		if r.GetId() == id {
 			return r, nil
@@ -76,9 +76,9 @@ func (f *fakeResources) Get(_ context.Context, id string,
 }
 
 func (f *fakeResources) List(_ context.Context,
-	req *tenantpb.ListResourceRequest,
-) (*tenantpb.ListResourceResponse, error) {
-	var found []*tenantpb.Resource
+	req *consolepb.ListResourceRequest,
+) (*consolepb.ListResourceResponse, error) {
+	var found []*consolepb.Resource
 	for _, r := range f.resources {
 		if len(req.GetTenantIds()) == 0 ||
 			slices.Contains(req.GetTenantIds(), r.GetTenantId()) {
@@ -86,29 +86,29 @@ func (f *fakeResources) List(_ context.Context,
 		}
 	}
 
-	return &tenantpb.ListResourceResponse{Resources: found}, nil
+	return &consolepb.ListResourceResponse{Resources: found}, nil
 }
 
-func member(userId, tenantId string, role typepb.Role) *tenantpb.Member {
-	return &tenantpb.Member{
+func member(userId, tenantId string, role typepb.Role) *consolepb.Member {
+	return &consolepb.Member{
 		UserId: userId, TenantId: tenantId, Roles: []typepb.Role{role},
 	}
 }
 
-func resource(id, tenantId string) *tenantpb.Resource {
-	return &tenantpb.Resource{Id: id, TenantId: tenantId}
+func resource(id, tenantId string) *consolepb.Resource {
+	return &consolepb.Resource{Id: id, TenantId: tenantId}
 }
 
 // newAuthorizer has user_1 as leader of tnt_a and member of tnt_b, user_2
 // as admin of tnt_a, and user_3 in tnt_c.
 func newAuthorizer() (*Authorizer, *fakeMembers) {
-	members := &fakeMembers{members: []*tenantpb.Member{
+	members := &fakeMembers{members: []*consolepb.Member{
 		member("user_1", "tnt_a", _leader),
 		member("user_1", "tnt_b", _member),
 		member("user_2", "tnt_a", _tadmin),
 		member("user_3", "tnt_c", _tadmin),
 	}}
-	resources := &fakeResources{resources: []*tenantpb.Resource{
+	resources := &fakeResources{resources: []*consolepb.Resource{
 		resource("rsrc_a1", "tnt_a"),
 		resource("rsrc_a2", "tnt_a"),
 		resource("rsrc_b1", "tnt_b"),
@@ -173,6 +173,34 @@ func TestRequireTenant_AdminReadsNoMember(t *testing.T) {
 
 	require.NoError(t, az.RequireTenant(asAdmin(), "tnt_a", Manage))
 	assert.Zero(t, members.calls)
+}
+
+func TestRequireSuperAdmin(t *testing.T) {
+	tests := []struct {
+		name     string
+		giveCtx  context.Context
+		wantCode codes.Code
+	}{
+		{"super admin of a tenant", asUser("user_9"), codes.OK},
+		{"admin control plane", asAdmin(), codes.OK},
+		{"tenant admin", asUser("user_2"), codes.PermissionDenied},
+		{"leader", asUser("user_1"), codes.PermissionDenied},
+		{"no membership", asUser("user_8"), codes.PermissionDenied},
+		{"no user in the token", asUser(""), codes.Unauthenticated},
+		{"no caller", context.Background(), codes.Unauthenticated},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			az, members := newAuthorizer()
+			members.members = append(members.members,
+				member("user_9", "tnt_d", _super))
+
+			err := az.RequireSuperAdmin(tt.giveCtx)
+
+			assert.Equal(t, tt.wantCode, status.Code(err))
+		})
+	}
 }
 
 func TestRequireResource(t *testing.T) {
@@ -391,7 +419,7 @@ func TestScoped_NothingToSee(t *testing.T) {
 
 func TestScopedTenants(t *testing.T) {
 	az, _ := newAuthorizer()
-	give := &tenantpb.ListMemberRequest{TenantIds: []string{"tnt_a", "tnt_c"}}
+	give := &consolepb.ListMemberRequest{TenantIds: []string{"tnt_a", "tnt_c"}}
 
 	got, ok, err := ScopedTenants(asUser("user_1"), az, give)
 

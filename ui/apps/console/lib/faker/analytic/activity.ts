@@ -11,7 +11,7 @@ import { VISITORS_RESOLUTION } from '@/lib/api/analytic/common';
 import { SAMPLE_IPS, sampleBuckets } from '@/lib/faker/analytic/records';
 import { type SampleLevel, sampleLevel, sampleRandom } from '@/lib/faker/random';
 import { byIds, byResources } from '@/lib/faker/store';
-import { SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 
 // Deterministic visitor series (no Math.random, safe for SSR)
 const visitorSeries = (seed: number, length = 24): number[] =>

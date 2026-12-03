@@ -41,9 +41,9 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSkeletonRows } from '@/components/table-skeleton';
 import { SPARKLINE } from '@/lib/chart';
 import type { Pages } from '@/lib/api/pages';
-import type { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { statusToJSON } from '@sentinez/proto/sentinez/types/v1/known';
-import { listResources } from '@/lib/api/tenant';
+import { listResources } from '@/lib/api/console';
 import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { useTlsModes } from '@/hooks/use-tls-modes';
 import { VISITORS_RESOLUTION, getUniqueVisitorHistogram } from '@/lib/api/analytic';
@@ -51,6 +51,7 @@ import axios from 'axios';
 import { PageLayoutToolbar } from '@/components/page-layout';
 import { FixedTable } from '@/components/fixed-table';
 import { LINK_CLASS } from '@/components/hover-link';
+import { domainHref } from '@/lib/nav';
 
 // "STATUS_ACTIVE" -> "active"
 const enumLabel = (v: string, prefix: string) => v.replace(prefix, '').toLowerCase();
@@ -145,7 +146,7 @@ export const getColumns = (t: DomainTranslator): ColumnDef<Payment>[] => [
       <div className="w-full lowercase truncate">
         <a
           className={`font-semibold ${LINK_CLASS}`}
-          href={`/d/console/${row.original.name}/tenant/resource`}
+          href={domainHref(row.original.name, 'tenant/resource')}
         >
           {row.getValue('name')}
         </a>

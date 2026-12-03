@@ -20,9 +20,9 @@ import (
 
 	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"

@@ -22,7 +22,7 @@ import {
   type SampleRecord,
 } from '@/lib/faker/analytic/records';
 import { SampleStore } from '@/lib/faker/store';
-import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 
 // ---- What the charts can ask, as the API answers it ----
 

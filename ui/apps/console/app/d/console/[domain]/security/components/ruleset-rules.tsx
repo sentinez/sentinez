@@ -28,7 +28,6 @@ import {
   createEmptyExclusionTarget,
   createEmptyRuleOverride,
   isCrsRuleId,
-  splitList,
   toggleTag,
 } from './ruleset-form';
 import { QueryBuilder, QueryBuilderEditor } from './query-builder';
@@ -36,6 +35,7 @@ import { RuleCatalog, RulePicker } from './rule-picker';
 import { OptionSelect } from './sec-rule-fields';
 import { TagPicker } from './tag-picker';
 import { FieldGrid } from '@/components/field-grid';
+import { splitList } from '@/lib/utils';
 
 /** A labelled switch with a hint, laid out as one row */
 export function SwitchField({

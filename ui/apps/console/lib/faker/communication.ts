@@ -1,7 +1,7 @@
 import { Notification } from '@sentinez/proto/sentinez/apps/communication/v1/model';
 import { NotiType } from '@sentinez/proto/sentinez/types/notify/v1/notify';
 
-import { SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { SampleStore } from '@/lib/faker/store';
 
 // Fixed dates: sample data is rendered on the server too

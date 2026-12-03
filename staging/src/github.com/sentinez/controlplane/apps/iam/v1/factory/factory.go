@@ -18,13 +18,13 @@ import (
 	"context"
 	"time"
 
+	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	memberrepo "github.com/sentinez/controlplane/apps/console/v1/repos/members"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamhdl "github.com/sentinez/controlplane/apps/iam/v1/handler"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users"
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
-	tenantfac "github.com/sentinez/controlplane/apps/tenant/v1/factory"
-	memberrepo "github.com/sentinez/controlplane/apps/tenant/v1/repos/members"
 	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
 	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/pkg/szlog"
@@ -62,7 +62,7 @@ func NewDefaultService(
 		szlog.Errorf("iamfactory: init member repo err=%v", err)
 	}
 
-	az, err := tenantfac.NewAuthorizer(ctx, appConf)
+	az, err := consolefac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		szlog.Errorf("iamfactory: init authorizer err=%v", err)
 	}

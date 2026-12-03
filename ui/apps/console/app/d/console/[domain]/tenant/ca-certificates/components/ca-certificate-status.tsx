@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CaCertificateUsage } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import { CaCertificateUsage } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { Badge } from '@sentinez/ui/components/badge';
 
 /** A certificate that ends within this many days is about to expire */

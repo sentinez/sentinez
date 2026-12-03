@@ -46,11 +46,14 @@ const (
 	User    Prefix = "user" // user
 	Account Prefix = "acct" // login account of a user
 
-	// ── Tenant (tenants, tenant.members, .resources, .cacertificates) ──
+	// ── Console (tenants, console.members, .resources, .cacertificates,
+	// .edgeclusters, .domainroutes) ──
 	Tenant         Prefix = "tnt"   // tenant / organization
 	Member         Prefix = "mem"   // membership (user ↔ tenant)
 	TenantResource Prefix = "rsrc"  // resource owned by a tenant
 	CaCertificate  Prefix = "cacrt" // CA certificate of a resource
+	EdgeCluster    Prefix = "ecl"   // cluster of edge nodes
+	DomainRoute    Prefix = "edrt"  // DNS steering of a resource
 
 	// ── Security (security.secrules, .secratelimits, .secrulesets) ──
 	SecRule      Prefix = "srule" // WAF SecRule

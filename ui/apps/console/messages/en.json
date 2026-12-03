@@ -65,9 +65,11 @@
     "console": "Console",
     "home": "Home",
     "domains": "Domains",
+    "edges": "Edges",
     "member": "Member",
     "tenant": "Tenant",
     "resource": "Resource",
+    "overview": "Overview",
     "resourceSetting": "Setting",
     "caCertificates": "CA certificates",
     "delivery": "Delivery",
@@ -1111,6 +1113,227 @@
       "pie": "The share of each group in the whole: pick a field to group by.",
       "table": "The exact value of each group, the greatest first.",
       "stat": "One number over the whole range, without groups."
+    }
+  },
+  "TenantOverview": {
+    "title": "Overview",
+    "subtitle": "The way a request to this domain takes through the edge, and the stages configured for it",
+    "passthrough": "TLS passthrough",
+    "loadFailed": "Some settings could not be loaded; their stages show as unknown",
+    "moreServers": "+{count} more",
+    "exitsHint": "What the stage may answer itself instead of passing the request on",
+    "hooksHint": "Lua hooks of this stage are set in proxy.yaml only",
+    "dmz": {
+      "title": "Edge Engine",
+      "open": "Show the details",
+      "close": "Collapse",
+      "on": "{on} of {total} stages on",
+      "menuHint": "Click Edge Engine to see its stages; right-click a stage for its settings and logs"
+    },
+    "stages": {
+      "client": {
+        "name": "Client",
+        "description": "A request from the internet to the domain"
+      },
+      "xdp": {
+        "name": "XDP filter",
+        "description": "Kernel packet filter by source IP (dataplane): not wired to the console yet"
+      },
+      "tls": {
+        "name": "TLS / SNI",
+        "description": "Terminates TLS 1.3 with the domain certificate, or passes it through by SNI"
+      },
+      "caching": {
+        "name": "CDN cache",
+        "description": "Serves cached responses of the CDN rules, set in proxy.yaml only"
+      },
+      "ratelimit": {
+        "name": "Rate limit",
+        "description": "Per-IP sliding windows of the rate limits whose condition matches"
+      },
+      "waitingroom": {
+        "name": "Waiting room",
+        "description": "Queues requests under load: not implemented yet"
+      },
+      "secrule": {
+        "name": "Rules",
+        "description": "Custom rules by priority: block, challenge, redirect, headers, tags, route"
+      },
+      "ruleset": {
+        "name": "Rulesets",
+        "description": "A ruleset of a provider, run on the request and the response"
+      },
+      "router": {
+        "name": "Router",
+        "description": "Longest-prefix location: rewrite, set headers, round-robin the upstreams"
+      },
+      "upstream": {
+        "name": "Origin",
+        "description": "Upstream servers of the locations"
+      }
+    },
+    "descriptions": {
+      "rulesetOwasp": "Powered by OWASP CRS: scores the request and the response",
+      "rulesetManaged": "Managed rules, kept up to date by Sentinez"
+    },
+    "summary": {
+      "tlsCerts": "{count, plural, one {# server certificate} other {# server certificates}}",
+      "tlsDefaultCert": "Edge default certificate",
+      "rules": "{active} of {total} active",
+      "noRuleset": "No ruleset",
+      "rulesetOff": "{name}: off",
+      "crsNoVersion": "No CRS version: the edge does not load it",
+      "crsBlock": "CRS {version} · PL{paranoia} · blocking",
+      "crsDetect": "CRS {version} · PL{paranoia} · detection only",
+      "routes": "{count, plural, =0 {No route to an upstream} one {# location} other {# locations}}",
+      "noUpstream": "No upstream",
+      "managedNotRun": "Managed: the edge does not run it yet"
+    },
+    "links": {
+      "tls": "TLS mode",
+      "certificates": "Certificates",
+      "configure": "Configure",
+      "routing": "Routing",
+      "logs": "Logs"
+    },
+    "states": {
+      "active": "Active",
+      "always": "Always",
+      "inactive": "Off",
+      "warning": "Check",
+      "yamlOnly": "proxy.yaml",
+      "unsupported": "Not wired",
+      "unknown": "Unknown",
+      "bypassed": "Skipped"
+    },
+    "legend": {
+      "active": "configured and running",
+      "always": "runs for every request",
+      "inactive": "nothing enabled",
+      "warning": "configured, but not running as is",
+      "yamlOnly": "set in the edge proxy.yaml, not here",
+      "unknown": "could not be loaded"
+    },
+    "zones": {
+      "internet": {
+        "name": "Internet",
+        "description": "Clients and their requests"
+      },
+      "dmz": {
+        "name": "Sentinéz Edge",
+        "description": "Every stage a request goes through"
+      },
+      "origin": {
+        "name": "Origin",
+        "description": "Your servers behind the edge"
+      }
+    }
+  },
+  "Edges": {
+    "title": "Edges",
+    "subtitle": "How DNS steers each domain to the edge clusters, and where they run",
+    "sampleNote": "Sample mode: the edge clusters and the steering show sample data when the API fails",
+    "empty": "No domain yet: create one to steer it to the edge clusters",
+    "createDomain": "Create domain",
+    "domains": "Domains",
+    "search": "Search domains",
+    "noMatch": "No domain matches",
+    "showDomains": "Show the domains",
+    "hideDomains": "Hide the domains",
+    "nodes": "{count, plural, one {# node} other {# nodes}}",
+    "domainsCount": "{count, plural, one {# domain} other {# domains}}",
+    "anycast": "Anycast",
+    "primary": "primary",
+    "backup": "backup {n}",
+    "links": {
+      "overview": "Overview"
+    },
+    "regions": {
+      "na": "North America",
+      "eu": "Europe",
+      "apac": "Asia Pacific"
+    },
+    "policies": {
+      "geo": {
+        "name": "Geo",
+        "description": "The cluster of the client's region"
+      },
+      "latency": {
+        "name": "Latency",
+        "description": "The healthy cluster nearest to the client, by measured latency"
+      },
+      "weighted": {
+        "name": "Weighted",
+        "description": "The clusters share the queries by their weights"
+      },
+      "failover": {
+        "name": "Failover",
+        "description": "The primary while it is healthy, else the next backup"
+      }
+    },
+    "status": {
+      "healthy": "Healthy",
+      "degraded": "Degraded",
+      "down": "Down"
+    },
+    "legend": {
+      "primary": "Answered by DNS",
+      "backup": "Failover backup",
+      "unavailable": "Cluster down",
+      "focusHint": "Drag the tenant or a cluster; open the tenant to list its domains; hover or click a domain or a cluster to follow its edges"
+    },
+    "create": {
+      "button": "Add cluster",
+      "title": "Add an edge cluster",
+      "description": "A cluster of edge nodes the domains of every tenant can be steered to. Only a super admin adds one.",
+      "name": "Name",
+      "region": "Region",
+      "regionPlaceholder": "Pick a region",
+      "status": "Status",
+      "city": "City",
+      "country": "Country (ISO code)",
+      "nodes": "Nodes",
+      "anycast": "Anycast addresses",
+      "anycastHint": "The addresses DNS answers for the cluster, IPv4 or IPv6, one per line",
+      "submit": "Add cluster",
+      "created": "Cluster {name} added",
+      "nameRequired": "The name is required",
+      "regionRequired": "Pick a region",
+      "countryInvalid": "The country is a two-letter ISO code, e.g. US",
+      "nodesInvalid": "The nodes are a whole number, 0 or more",
+      "anycastTooMany": "At most {max} anycast addresses",
+      "anycastDuplicate": "An anycast address is listed twice",
+      "anycastInvalid": "Not an IP address: {address}"
+    },
+    "route": {
+      "edit": "Set the route",
+      "title": "Route of {domain}",
+      "description": "How DNS steers the domain to the edge clusters. Only a super admin sets it.",
+      "policy": "Steering policy",
+      "targets": "Clusters",
+      "cluster": "Cluster",
+      "weight": "Weight (%)",
+      "priority": "Priority",
+      "addTarget": "Add a cluster",
+      "removeTarget": "Remove the cluster",
+      "noCluster": "No edge cluster yet: add one first",
+      "hint": {
+        "geo": "DNS answers the cluster of the client's region among these",
+        "latency": "DNS answers the healthy cluster nearest to the client among these",
+        "weighted": "The weights share the queries and sum to 100",
+        "failover": "Priority 1 is the primary, then the backups in order"
+      },
+      "remove": "Remove the route",
+      "saved": "Route of {domain} saved",
+      "removed": "Route of {domain} removed",
+      "targetsRequired": "Add at least one cluster",
+      "targetsTooMany": "At most {max} clusters",
+      "clusterRequired": "Pick the cluster of every row",
+      "clusterTwice": "A cluster is listed twice",
+      "weightInvalid": "A weight is a whole number from 0 to 100",
+      "weightSum": "The weights sum to {sum}, not 100",
+      "priorityInvalid": "A priority is a whole number, 1 or more",
+      "priorityTwice": "Two clusters have the same priority"
     }
   }
 }

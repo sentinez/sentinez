@@ -12,7 +12,6 @@ import {
 import { Input } from '@sentinez/ui/components/input';
 import { cn } from '@sentinez/ui/lib/utils';
 import { Search } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
 import { ThemedLetterGlitch } from '@/components/letter-glitch/themed-letter-glitch';
@@ -22,8 +21,9 @@ import { RefreshButton } from '@/components/refresh-button';
 import { UserMenu } from '@/components/user-menu';
 import { useApi } from '@/hooks/use-api';
 import { useDebounced } from '@/hooks/use-debounced';
-import { listTenants } from '@/lib/api/tenant';
+import { listTenants } from '@/lib/api/console';
 import { withMinLoading } from '@/lib/delays';
+import { SentinezLogo } from '@/components/sentinez-logo';
 
 import { Tenant, TeamJoin, TenantSkeleton } from './components/card';
 
@@ -90,7 +90,7 @@ export default function View() {
       <div className="@container flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 font-bold font-['Phudu',sans-serif]">
           <div className="flex size-6 items-center justify-center rounded-md">
-            <Image width={600} height={600} src="/assets/sz.png" alt="" loading="eager" />
+            <SentinezLogo size={24} />
           </div>
           <span className="items-center text-xl text-(--brand)">SENTINÉZ</span>
         </div>

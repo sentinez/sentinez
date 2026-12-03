@@ -29,7 +29,7 @@ import (
 	"github.com/sentinez/pkg/szseal"
 	"github.com/sentinez/pkg/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -238,16 +238,16 @@ func TestUnloadDropsCertificate(t *testing.T) {
 func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 	m := newSyncStore()
 	sink := m.CentralSink()
-	cert := func(id string, usage tenantpb.CaCertificateUsage,
+	cert := func(id string, usage consolepb.CaCertificateUsage,
 	) *centraldatapb.Change {
 		return caCertRow(t, id, usage)
 	}
 
 	const (
-		server   = tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER
-		client   = tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_CLIENT
-		upstream = tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM
-		mtls     = tenantpb.
+		server   = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER
+		client   = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_CLIENT
+		upstream = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM
+		mtls     = consolepb.
 				CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT
 	)
 
@@ -273,12 +273,12 @@ func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 }
 
 // caCertRow the change upserting the certificate id of rsrc_1, of usage.
-func caCertRow(t *testing.T, id string, usage tenantpb.CaCertificateUsage,
+func caCertRow(t *testing.T, id string, usage consolepb.CaCertificateUsage,
 ) *centraldatapb.Change {
 	t.Helper()
 
-	return upsertOf(t, sztable.TenantCaCertificates, id,
-		&tenantpb.CaCertificate{
+	return upsertOf(t, sztable.ConsoleCaCertificates, id,
+		&consolepb.CaCertificate{
 			Id: id, Owner: &typepb.Owner{ResourceId: "rsrc_1"},
 			Usage: usage, Pem: "v1:pem-" + id, PrivateKey: "v1:key",
 		})

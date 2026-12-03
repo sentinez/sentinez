@@ -14,7 +14,7 @@ import type { SecRulesetEvent } from '@sentinez/proto/sentinez/types/ruleset/v1/
 import type { EgressEvent, IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
 import { ActionType, RuleBehavior, RuleService } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
-import { SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
   DAY_MILLIS,
   HOUR_MILLIS,

@@ -27,10 +27,10 @@ import (
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/collector/v1"
+	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -48,7 +48,7 @@ const (
 	_iam        = "/sentinez.apps.iam.v1.IdentityAccessManagementService/"
 	_login      = _iam + "Login"
 	_deleteUser = _iam + "DeleteUser"
-	_getTenant  = "/sentinez.apps.tenant.v1.TenantService/GetTenant"
+	_getTenant  = "/sentinez.apps.console.v1.ConsoleService/GetTenant"
 
 	_portal = typepb.ControlPlane_CONTROL_PLANE_PORTAL
 	_admin  = typepb.ControlPlane_CONTROL_PLANE_ADMIN

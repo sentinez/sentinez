@@ -34,7 +34,7 @@ import (
 	_ "github.com/sentinez/tools/cmd/szruleparser"
 	_ "github.com/sqlc-dev/sqlc/cmd/sqlc"
 	_ "github.com/vektra/mockery/v3"
+	_ "go.uber.org/nilaway/cmd/nilaway"
 	_ "google.golang.org/grpc/cmd/protoc-gen-go-grpc"
 	_ "google.golang.org/protobuf/cmd/protoc-gen-go"
-	_ "go.uber.org/nilaway/cmd/nilaway"
 )

@@ -18,13 +18,13 @@ import (
 	"context"
 	"testing"
 
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szerror"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -121,17 +121,17 @@ func fixtureMembers(
 
 	members := membermock.NewMockIMember(t)
 	members.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, req *tenantpb.ListMemberRequest,
-		) (*tenantpb.ListMemberResponse, error) {
+		func(_ context.Context, req *consolepb.ListMemberRequest,
+		) (*consolepb.ListMemberResponse, error) {
 			// like the repo: a filter of tenants keeps only those
 			inTenant := len(req.GetTenantIds()) == 0 ||
 				req.GetTenantIds()[0] == _tenantId
 			if req.GetUserId() != _userId || !inTenant {
-				return &tenantpb.ListMemberResponse{}, nil
+				return &consolepb.ListMemberResponse{}, nil
 			}
 
-			return &tenantpb.ListMemberResponse{
-				Members: []*tenantpb.Member{{
+			return &consolepb.ListMemberResponse{
+				Members: []*consolepb.Member{{
 					UserId: _userId, TenantId: _tenantId,
 					Roles: []typepb.Role{role},
 				}},
@@ -148,19 +148,19 @@ func fixtureResources(t *testing.T) *resourcemock.MockIResource {
 
 	resources := resourcemock.NewMockIResource(t)
 	resources.EXPECT().Get(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, id string) (*tenantpb.Resource, error) {
+		func(_ context.Context, id string) (*consolepb.Resource, error) {
 			switch id {
 			case _resourceId:
-				return &tenantpb.Resource{Id: id, TenantId: _tenantId}, nil
+				return &consolepb.Resource{Id: id, TenantId: _tenantId}, nil
 			case _foreignId:
-				return &tenantpb.Resource{Id: id, TenantId: "tnt_2"}, nil
+				return &consolepb.Resource{Id: id, TenantId: "tnt_2"}, nil
 			default:
 				return nil, szerror.ErrNotFound
 			}
 		}).Maybe()
 	resources.EXPECT().List(mock.Anything, mock.Anything).Return(
-		&tenantpb.ListResourceResponse{
-			Resources: []*tenantpb.Resource{{Id: _resourceId}},
+		&consolepb.ListResourceResponse{
+			Resources: []*consolepb.Resource{{Id: _resourceId}},
 		}, nil).Maybe()
 
 	return resources

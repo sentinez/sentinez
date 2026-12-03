@@ -1,11 +1,10 @@
 'use client';
 
 import axios from 'axios';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '@sentinez/ui/components/badge';
-import { Button } from '@sentinez/ui/components/button';
+import { Pager } from '@/components/pager';
 import {
   Dialog,
   DialogContent,
@@ -63,51 +62,6 @@ export function useCRSRuleInfos(ids: number[], version: CRSVersion): RuleCatalog
   }, [key, version]);
 
   return { infos: loaded.infos, ready: loaded.key === key };
-}
-
-/** Range and previous / next buttons under the list of a picker dialog */
-export function PickerPager({
-  pageIndex,
-  total,
-  onPageChange,
-}: {
-  pageIndex: number;
-  total: number;
-  onPageChange: (pageIndex: number) => void;
-}) {
-  const tp = useTranslations('Pagination');
-  const from = total === 0 ? 0 : pageIndex * PICKER_PAGE_SIZE + 1;
-  const to = Math.min(total, (pageIndex + 1) * PICKER_PAGE_SIZE);
-
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="text-sm text-muted-foreground tabular-nums">
-        {tp('range', { from, to, total })}
-      </div>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={tp('previous')}
-          disabled={pageIndex === 0}
-          onClick={() => onPageChange(pageIndex - 1)}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={tp('next')}
-          disabled={to >= total}
-          onClick={() => onPageChange(pageIndex + 1)}
-        >
-          <ChevronRight />
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 interface Props {
@@ -229,7 +183,12 @@ export function RulePicker({ version, onSelect, onClose }: Props) {
           )}
         </div>
 
-        <PickerPager pageIndex={pageIndex} total={total} onPageChange={setPageIndex} />
+        <Pager
+          pageIndex={pageIndex}
+          pageSize={PICKER_PAGE_SIZE}
+          total={total}
+          onPageChange={setPageIndex}
+        />
       </DialogContent>
     </Dialog>
   );

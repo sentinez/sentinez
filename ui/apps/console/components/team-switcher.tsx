@@ -23,7 +23,7 @@ import { Skeleton } from '@sentinez/ui/components/skeleton';
 import { useApi } from '@/hooks/use-api';
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { listTenants } from '@/lib/api/tenant';
+import { listTenants } from '@/lib/api/console';
 
 export function TeamSwitcher() {
   const t = useTranslations('Sidebar');

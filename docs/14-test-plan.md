@@ -138,6 +138,8 @@ because later tests reuse the state that earlier ones create.
 | API-08 | Upload a CA certificate to a resource | Stored sealed: the PEM is not readable in the table. It reads back through the API |
 | API-09 | Update a resource, then open the activity page | An audit entry shows the caller and the changed fields |
 | API-10 | Call a PORTAL/ADMIN endpoint without a token, then with an expired one | `401` |
+| API-11 | `POST /console/edge/cluster` as `SZ_ADMIN_USERNAME`, as a user with `ROLE_SUPER_ADMIN` in a tenant, then as a tenant admin | The first two create the cluster, the third gets `403`. Every signed-in user lists it (`GET /console/edge/clusters`) |
+| API-12 | `PUT /console/edge/route` for a domain: weighted targets summing to 90, then to 100; then `DELETE /console/edge/cluster` of a targeted cluster | `400` for 90, the route is stored for 100; the delete is refused while the route targets the cluster |
 
 ### EVT: events and analytics
 
@@ -167,6 +169,7 @@ because later tests reuse the state that earlier ones create.
 | UI-03 | Stop apiserver, then open the console | Sign-in with the sample user works (the proxy answers 502) |
 | UI-04 | Mobile width (375 px) | The sidebar collapses, and no page scrolls sideways |
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | The public site renders, and the docs pages work |
+| UI-06 | `/d/console/edge` as `admin`, then as a tenant member | The admin sees "Add cluster" on the canvas (and on the empty page) and the route button of each domain row; adding a cluster and setting a route redraw the canvas. The member sees neither |
 
 ### DPL: dataplane (Linux, root)
 

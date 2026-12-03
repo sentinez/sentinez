@@ -1,0 +1,17 @@
+all: false
+dir: '{{.InterfaceDir}}/members'
+filename: mock/members_mocks.go
+force-file-write: true
+formatter: goimports
+include-auto-generated: false
+log-level: info
+structname: '{{.Mock}}{{.InterfaceName}}'
+pkgname: memberrepo
+recursive: false
+require-template-schema-exists: true
+template: testify
+template-schema: '{{.Template}}.schema.json'
+packages:
+  github.com/sentinez/controlplane/apps/console/v1/repos:
+    interfaces:
+      IMember:

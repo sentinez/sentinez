@@ -78,7 +78,7 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   proto phải khớp.
 
 Tên bảng ([pkg/sztable](../../staging/src/github.com/sentinez/pkg/sztable/tables.go)):
-`iam.users`, `iam.accounts`, `tenant.resources`, `analytic.activities`,
+`iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (xem
@@ -185,7 +185,7 @@ gateway, và từ chối mặc định:
   lỗi `Internal` thay vì dừng process.
 
 **2. Theo từng tenant: vai trò của người gọi.** Token không chứa tenant hay
-vai trò. `authz.Authorizer` đọc membership (`tenant.members`) của người gọi
+vai trò. `authz.Authorizer` đọc membership (`console.members`) của người gọi
 ở mỗi call, nên đổi vai trò có hiệu lực ngay.
 
 | Cần | Vai trò (hoặc cao hơn) | Call |
@@ -348,11 +348,11 @@ lại bảng accounts (`<mode>_sentinez_iam_accounts`) hoặc tự đổi kiểu
 Passkey đăng ký trước thay đổi này được cấp email làm user handle, nên
 authenticator của chúng chỉ hoạt động khi `provider_user_id` = email.
 
-## 7.4 Tenant
+## 7.4 Console
 
-Proto: [apps/tenant/v1](../../api/proto/sentinez/apps/tenant/v1/). Một
+Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
 `Resource` gồm `id, tenant_id, name, domain, locations, status, tls_mode`, lưu
-trong bảng `tenant.resources` mỗi field một cột (`locations` dạng JSONB,
+trong bảng `console.resources` mỗi field một cột (`locations` dạng JSONB,
 các `edgepb.Location` của domain). `CreateResource` mang một
 `edgepb.Resource` (`resource`), được `sznormalize.TenantResource` tách
 thành các field này; `UpdateResource` mang một `Resource` và một
@@ -364,20 +364,20 @@ domain.
 
 | RPC | REST | Ghi chú |
 |---|---|---|
-| `ListResource` | `GET /tenant/resources` | Lọc `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
-| `CreateResource` | `POST /tenant/resource` | Bắt buộc `resource` có `domain` |
-| `UpdateResource` | `PUT /tenant/resource` | Ghi các trường của `resource` mà `update_mask` nêu, trong `name`, `domain`, `locations`, `status`, `tls_mode` |
-| `DeleteResource` | `DELETE /tenant/resource` | |
-| `GetResource` | `GET /tenant/resource` | `default=true` → resource bỏ các location |
-| `GetResourceByDomain` | `GET /tenant/resource/{resource_domain}` | Lấy bản ghi đầu tiên khớp domain |
-| `Status` | `GET /tenant/status` | |
+| `ListResource` | `GET /console/resources` | Lọc `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
+| `CreateResource` | `POST /console/resource` | Bắt buộc `resource` có `domain` |
+| `UpdateResource` | `PUT /console/resource` | Ghi các trường của `resource` mà `update_mask` nêu, trong `name`, `domain`, `locations`, `status`, `tls_mode` |
+| `DeleteResource` | `DELETE /console/resource` | |
+| `GetResource` | `GET /console/resource` | `default=true` → resource bỏ các location |
+| `GetResourceByDomain` | `GET /console/resource/{resource_domain}` | Lấy bản ghi đầu tiên khớp domain |
+| `Status` | `GET /console/status` | |
 
 Các RPC trên khai báo `control_planes: [PORTAL, ADMIN]`, và service kiểm tra
 vai trò của người gọi trong tenant (xem 7.2).
 
 ### CA certificate
 
-Proto: [apps/tenant/v1](../../api/proto/sentinez/apps/tenant/v1/). Một
+Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
 `CaCertificate` là một chứng chỉ của resource, cùng các trường được parse từ
 PEM (`subject`, `issuer`, `provider`, `serial_number`, `fingerprint_sha256`,
 `not_before`, `not_after`, `self_signed`) và `usage`: `UPSTREAM` (kiểm tra các
@@ -392,10 +392,10 @@ một resource.
 
 | RPC | REST | Ghi chú |
 |---|---|---|
-| `CreateCaCertificate` | `POST /tenant/cacertificate` | `pem` chứa một hoặc nhiều chứng chỉ, mỗi chứng chỉ lưu thành một bản ghi |
-| `GetCaCertificate` | `GET /tenant/cacertificate` | Theo `id` (`cacrt_...`) |
-| `ListCaCertificate` | `GET /tenant/cacertificates` | Phân trang, giới hạn theo các resource của người gọi |
-| `DeleteCaCertificate` | `DELETE /tenant/cacertificate` | |
+| `CreateCaCertificate` | `POST /console/cacertificate` | `pem` chứa một hoặc nhiều chứng chỉ, mỗi chứng chỉ lưu thành một bản ghi |
+| `GetCaCertificate` | `GET /console/cacertificate` | Theo `id` (`cacrt_...`) |
+| `ListCaCertificate` | `GET /console/cacertificates` | Phân trang, giới hạn theo các resource của người gọi |
+| `DeleteCaCertificate` | `DELETE /console/cacertificate` | |
 
 `CreateCaCertificate` nhận:
 
@@ -407,6 +407,37 @@ một resource.
   nên có thể tải cả chain (leaf + intermediate) kèm khoá của leaf; khoá không
   khớp chứng chỉ nào, hoặc được mã hoá bằng passphrase, bị từ chối. Usage
   `SERVER` và `UPSTREAM_CLIENT` bắt buộc có khoá.
+
+### Edge cluster và route của domain
+
+Một `EdgeCluster` (`ecl_...`, bảng `console.edgeclusters`) là một cụm edge
+node tại một nơi: `name`, `region` (`NA`, `EU`, `APAC`), `city`, `country`
+(ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`; mặc định
+healthy khi tạo), `nodes` và các địa chỉ `anycast` DNS trả về cho cụm. Cluster
+không thuộc tenant nào: mọi người gọi đã đăng nhập đều đọc được, nhưng chỉ
+super admin được ghi, tức admin control plane hoặc user có `ROLE_SUPER_ADMIN`
+ở bất kỳ tenant nào (`authz.RequireSuperAdmin`).
+
+Một `DomainRoute` (bảng `console.domainroutes`, `targets` lưu JSONB) là cách
+DNS điều hướng một resource tới các cluster: `policy` (`GEO`, `LATENCY`,
+`WEIGHTED`, `FAILOVER`) và `targets`, mỗi target là một cluster kèm `weight`
+(weighted, tổng bằng 100) hoặc `priority` (failover, 1 là chính, không trùng).
+Mỗi resource có một route, id là phần ngẫu nhiên của id resource với prefix
+`edrt_`.
+
+| RPC | REST | Ghi chú |
+|---|---|---|
+| `ListEdgeCluster` | `GET /console/edge/clusters` | Lọc `region`, phân trang |
+| `GetEdgeCluster` | `GET /console/edge/cluster` | Theo `id` |
+| `CreateEdgeCluster` | `POST /console/edge/cluster` | Super admin; bắt buộc `name` và `region` |
+| `UpdateEdgeCluster` | `PUT /console/edge/cluster` | Super admin; ghi các trường của `cluster` mà `update_mask` nêu |
+| `DeleteEdgeCluster` | `DELETE /console/edge/cluster` | Super admin; bị từ chối khi còn route trỏ tới cluster |
+| `ListDomainRoute` | `GET /console/edge/routes` | Giới hạn theo các resource của người gọi, lọc `resource_ids` |
+| `SetDomainRoute` | `PUT /console/edge/route` | Super admin; thay route của `resource_id`, mỗi target là một cluster có thật, không lặp |
+| `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
+
+Trang console `/d/console/edge` vẽ chúng; với `NEXT_PUBLIC_USE_SAMPLE=true`
+trang dùng dữ liệu mẫu khi một lời gọi lỗi.
 
 ## 7.5 Security
 
@@ -463,7 +494,7 @@ nên không nhận mask.
 
 `szcentraldata` giữ các bảng trong `SZ_SYNC_TABLES` (mặc định:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`tenant.resources`, `tenant.cacertificates`) trong go-memdb, và edge leader
+`console.resources`, `console.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
 ```

@@ -19,12 +19,12 @@ import (
 	"testing"
 
 	notificationmock "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications/mock"
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -38,14 +38,14 @@ func handlerOf(t *testing.T, tenantIds ...string,
 ) (*Communication, *notificationmock.MockINotification) {
 	t.Helper()
 
-	var members []*tenantpb.Member
+	var members []*consolepb.Member
 	for _, id := range tenantIds {
-		members = append(members, &tenantpb.Member{TenantId: id})
+		members = append(members, &consolepb.Member{TenantId: id})
 	}
 
 	memberRepo := membermock.NewMockIMember(t)
 	memberRepo.EXPECT().List(mock.Anything, mock.Anything).
-		Return(&tenantpb.ListMemberResponse{Members: members}, nil).Maybe()
+		Return(&consolepb.ListMemberResponse{Members: members}, nil).Maybe()
 
 	notifications := notificationmock.NewMockINotification(t)
 	az := authz.New(memberRepo, resourcemock.NewMockIResource(t))

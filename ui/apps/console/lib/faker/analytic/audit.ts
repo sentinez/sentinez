@@ -7,7 +7,7 @@ import {
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type { AuditLog, FieldChange } from '@sentinez/proto/sentinez/types/audit/v1/audit';
 import { ControlPlane, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
-import { SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { HOUR_MILLIS, RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
 import {
   countPoints,
@@ -68,7 +68,7 @@ const sampleCalls = (tenantId: string): SampleCall[] => [
     change: [{ field: 'time_window', before: '60s', after: '30s' }],
   },
   {
-    method: '/sentinez.apps.tenant.v1.TenantService/CreateMember',
+    method: '/sentinez.apps.console.v1.ConsoleService/CreateMember',
     request: { member: { tenantId, userId: 'user_bob', roles: ['ROLE_LEADER'] } },
   },
   {
@@ -79,7 +79,7 @@ const sampleCalls = (tenantId: string): SampleCall[] => [
     error: 'secrule not found: id=srule_missing',
   },
   {
-    method: '/sentinez.apps.tenant.v1.TenantService/UpdateResource',
+    method: '/sentinez.apps.console.v1.ConsoleService/UpdateResource',
     request: { id: 'rsrc_sample', resource: { name: 'shop' }, updateMask: 'name' },
     resourceId: 'rsrc_sample',
     change: [{ field: 'name', before: 'store', after: 'shop' }],
@@ -119,7 +119,7 @@ const sampleCalls = (tenantId: string): SampleCall[] => [
     tenantless: true,
   },
   {
-    method: '/sentinez.apps.tenant.v1.TenantService/UpdateTenant',
+    method: '/sentinez.apps.console.v1.ConsoleService/UpdateTenant',
     request: { id: tenantId, tenant: { plan: 'PLAN_PRO' } },
     code: 7,
     error: 'role ROLE_SUPER_ADMIN is required in tenant ' + tenantId,

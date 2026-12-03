@@ -21,8 +21,8 @@ import (
 
 	commhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
 	notificationmock "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications/mock"
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"

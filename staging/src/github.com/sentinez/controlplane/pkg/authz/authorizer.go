@@ -28,7 +28,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szerror"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -74,15 +74,15 @@ func RankOf(roles []typepb.Role) int {
 
 // MemberLister lists the members of the tenants.
 type MemberLister interface {
-	List(ctx context.Context, req *tenantpb.ListMemberRequest,
-	) (*tenantpb.ListMemberResponse, error)
+	List(ctx context.Context, req *consolepb.ListMemberRequest,
+	) (*consolepb.ListMemberResponse, error)
 }
 
 // ResourceReader reads the resources of the tenants.
 type ResourceReader interface {
-	Get(ctx context.Context, id string) (*tenantpb.Resource, error)
-	List(ctx context.Context, req *tenantpb.ListResourceRequest,
-	) (*tenantpb.ListResourceResponse, error)
+	Get(ctx context.Context, id string) (*consolepb.Resource, error)
+	List(ctx context.Context, req *consolepb.ListResourceRequest,
+	) (*consolepb.ListResourceResponse, error)
 }
 
 // Scope is what a list call may look at.
@@ -133,6 +133,39 @@ func (a *Authorizer) RequireTenant(ctx context.Context, tenantId string,
 	return nil
 }
 
+// RequireSuperAdmin fails unless the caller may write what belongs to no
+// tenant, as the edge clusters: the admin control plane, or a user holding
+// ROLE_SUPER_ADMIN in any tenant. Anyone else gets PermissionDenied.
+func (a *Authorizer) RequireSuperAdmin(ctx context.Context) error {
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return err
+	}
+
+	if auth.IsAdmin() {
+		return nil
+	}
+
+	userId, err := userIdOf(auth)
+	if err != nil {
+		return err
+	}
+
+	resp, err := a.members.List(ctx,
+		&consolepb.ListMemberRequest{UserId: userId})
+	if err != nil {
+		return fmt.Errorf("member.List: %w", err)
+	}
+
+	for _, member := range resp.GetMembers() {
+		if RankOf(member.GetRoles()) >= Rank(Billing) {
+			return nil
+		}
+	}
+
+	return szerror.StatusForbiddenF("role %s is required", Billing)
+}
+
 // rankIn is RequireTenant that also returns the rank of the caller in the
 // tenant; the admin control plane ranks above every role.
 func (a *Authorizer) rankIn(ctx context.Context, auth *headers.Auth,
@@ -166,7 +199,7 @@ func (a *Authorizer) rankIn(ctx context.Context, auth *headers.Auth,
 func (a *Authorizer) memberRank(ctx context.Context, tenantId,
 	userId string) (int, error) {
 
-	resp, err := a.members.List(ctx, &tenantpb.ListMemberRequest{
+	resp, err := a.members.List(ctx, &consolepb.ListMemberRequest{
 		TenantIds: []string{tenantId},
 		UserId:    userId,
 	})
@@ -190,7 +223,7 @@ func (a *Authorizer) memberRank(ctx context.Context, tenantId,
 // tenant of the resource, and returns the resource. A caller outside the
 // tenant gets NotFound.
 func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
-	least typepb.Role) (*tenantpb.Resource, error) {
+	least typepb.Role) (*consolepb.Resource, error) {
 
 	auditowner.Set(ctx, "", resourceId)
 	resource, err := a.resources.Get(ctx, resourceId)
@@ -211,7 +244,7 @@ func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
 // RequireResourceOf is RequireResource for a resource already read. The
 // error of a caller outside the tenant does not name the tenant.
 func (a *Authorizer) RequireResourceOf(ctx context.Context,
-	resource *tenantpb.Resource, least typepb.Role) error {
+	resource *consolepb.Resource, least typepb.Role) error {
 
 	auditowner.Set(ctx, "", resource.GetId())
 	auth, err := headers.GetAuth(ctx)
@@ -333,7 +366,7 @@ func (a *Authorizer) ResourceIds(ctx context.Context, requested []string,
 	}
 
 	resp, err := a.resources.List(ctx,
-		&tenantpb.ListResourceRequest{TenantIds: tenantIds})
+		&consolepb.ListResourceRequest{TenantIds: tenantIds})
 	if err != nil {
 		return Scope{}, fmt.Errorf("resource.List: %w", err)
 	}
@@ -365,7 +398,7 @@ func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
 	}
 
 	resp, err := a.members.List(ctx,
-		&tenantpb.ListMemberRequest{TenantIds: tenantIds})
+		&consolepb.ListMemberRequest{TenantIds: tenantIds})
 	if err != nil {
 		return nil, fmt.Errorf("member.List: %w", err)
 	}
@@ -386,7 +419,7 @@ func (a *Authorizer) tenantIdsOf(ctx context.Context, auth *headers.Auth,
 	}
 
 	resp, err := a.members.List(ctx,
-		&tenantpb.ListMemberRequest{UserId: userId})
+		&consolepb.ListMemberRequest{UserId: userId})
 	if err != nil {
 		return nil, fmt.Errorf("member.List: %w", err)
 	}

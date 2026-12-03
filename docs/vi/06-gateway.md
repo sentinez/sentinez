@@ -5,7 +5,7 @@
 | Đường dẫn | Vai trò |
 |---|---|
 | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Dựng `controlplane.NewHandlers` một lần, rồi chạy hai app trên đó: apiserver (`grpcgateway.NewServer`, `apiserver.New`) và các job cron (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-job-định-kỳ)) |
-| [internal/apps/controlplane/](../../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service tenant và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
+| [internal/apps/controlplane/](../../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service console và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
 | [internal/apps/apiserver/controlplane/v1/](../../internal/apps/apiserver/controlplane/v1/) | Registrar cho Analytic, Communication, Greeter, IAM, Security, Tenant |

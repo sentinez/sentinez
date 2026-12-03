@@ -1,0 +1,2025 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Console Service",
+    "version": "1.0"
+  },
+  "tags": [
+    {
+      "name": "ConsoleService"
+    }
+  ],
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/console/cacertificate": {
+      "get": {
+        "summary": "Returns a CA certificate, without its private key.",
+        "operationId": "ConsoleService_GetCaCertificate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCaCertificateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes a CA certificate.",
+        "operationId": "ConsoleService_DeleteCaCertificate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteCaCertificateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "post": {
+        "summary": "Creates the CA certificates of a PEM bundle, one per certificate. A\ncertificate is immutable: there is no update, delete and create again.",
+        "operationId": "ConsoleService_CreateCaCertificate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateCaCertificateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateCaCertificateRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/cacertificates": {
+      "get": {
+        "summary": "Lists the CA certificates of resources, without their private keys.",
+        "operationId": "ConsoleService_ListCaCertificate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCaCertificateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "resourceIds",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "usage",
+            "description": " - CA_CERTIFICATE_USAGE_UPSTREAM: Verify the certificates of upstream (origin) servers.\n - CA_CERTIFICATE_USAGE_CLIENT: Verify the client certificates of downstream connections (mTLS).\n - CA_CERTIFICATE_USAGE_SERVER: The TLS certificate the edge serves to its clients: not a CA, and always\nwith its private key.\n - CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT: The client certificate the edge presents to upstream servers (mTLS):\nnot a CA, and always with its private key.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "CA_CERTIFICATE_USAGE_UNSPECIFIED",
+              "CA_CERTIFICATE_USAGE_UPSTREAM",
+              "CA_CERTIFICATE_USAGE_CLIENT",
+              "CA_CERTIFICATE_USAGE_SERVER",
+              "CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT"
+            ],
+            "default": "CA_CERTIFICATE_USAGE_UNSPECIFIED"
+          },
+          {
+            "name": "fingerprintSha256",
+            "description": "Lowercase hex SHA-256 of the DER bytes.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/edge/cluster": {
+      "get": {
+        "summary": "Returns an edge cluster.",
+        "operationId": "ConsoleService_GetEdgeCluster",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetEdgeClusterResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes an edge cluster, unless a route targets it; super admin only.",
+        "operationId": "ConsoleService_DeleteEdgeCluster",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteEdgeClusterResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "post": {
+        "summary": "Creates an edge cluster; super admin only.",
+        "operationId": "ConsoleService_CreateEdgeCluster",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateEdgeClusterResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateEdgeClusterRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "put": {
+        "summary": "Updates the fields of an edge cluster its update_mask names; super\nadmin only.",
+        "operationId": "ConsoleService_UpdateEdgeCluster",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateEdgeClusterResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateEdgeClusterRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/edge/clusters": {
+      "get": {
+        "summary": "Lists the edge clusters.",
+        "operationId": "ConsoleService_ListEdgeCluster",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListEdgeClusterResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "region",
+            "description": " - EDGE_REGION_NA: North America.\n - EDGE_REGION_EU: Europe.\n - EDGE_REGION_APAC: Asia-Pacific.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "EDGE_REGION_UNSPECIFIED",
+              "EDGE_REGION_NA",
+              "EDGE_REGION_EU",
+              "EDGE_REGION_APAC"
+            ],
+            "default": "EDGE_REGION_UNSPECIFIED"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/edge/route": {
+      "delete": {
+        "summary": "Deletes the route of a domain; super admin only.",
+        "operationId": "ConsoleService_DeleteDomainRoute",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteDomainRouteResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "put": {
+        "summary": "Sets the route of a domain, replacing the one it has; super admin\nonly.",
+        "operationId": "ConsoleService_SetDomainRoute",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SetDomainRouteResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1SetDomainRouteRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/edge/routes": {
+      "get": {
+        "summary": "Lists the routes of the domains the caller may read.",
+        "operationId": "ConsoleService_ListDomainRoute",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDomainRouteResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "resourceIds",
+            "description": "The domains whose routes to list; without one, every domain the caller\nmay read.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/member": {
+      "get": {
+        "summary": "Returns a tenant member.",
+        "operationId": "ConsoleService_GetMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "delete": {
+        "summary": "Removes a member from its tenant.",
+        "operationId": "ConsoleService_DeleteMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "post": {
+        "summary": "Adds a user to a tenant.",
+        "operationId": "ConsoleService_CreateMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateMemberRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "put": {
+        "summary": "Updates the roles of a tenant member.",
+        "operationId": "ConsoleService_UpdateMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateMemberRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/members": {
+      "get": {
+        "summary": "Lists tenant members.",
+        "operationId": "ConsoleService_ListMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "tenantIds",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/resource": {
+      "get": {
+        "operationId": "ConsoleService_GetResource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetResourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "default",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes a tenant resource.",
+        "operationId": "ConsoleService_DeleteResource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteResourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "post": {
+        "summary": "Creates a new tenant resource.",
+        "operationId": "ConsoleService_CreateResource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateResourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateResourceRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "put": {
+        "summary": "Updates the fields of a tenant resource its update_mask names.",
+        "operationId": "ConsoleService_UpdateResource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateResourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateResourceRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/resource/{resourceDomain}": {
+      "get": {
+        "operationId": "ConsoleService_GetResourceByDomain",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetResourceByDomainResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "resourceDomain",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/resources": {
+      "get": {
+        "summary": "Lists tenant resources.",
+        "operationId": "ConsoleService_ListResource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListResourceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "status",
+            "description": " - STATUS_PENDING: Asked to be active, but waiting for what it needs to be served, as a\nresource for certificates that fit its TLS mode: served as disabled,\nand made active once it has them.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "STATUS_UNSPECIFIED",
+              "STATUS_ACTIVE",
+              "STATUS_DISABLE",
+              "STATUS_PENDING"
+            ],
+            "default": "STATUS_UNSPECIFIED"
+          },
+          {
+            "name": "resourceName",
+            "description": "resource.name",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "resourceDomain",
+            "description": "resource.domain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "tenantIds",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/status": {
+      "get": {
+        "summary": "Returns service health check status.",
+        "operationId": "ConsoleService_Status",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1StatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/tenant": {
+      "get": {
+        "summary": "Returns a tenant.",
+        "operationId": "ConsoleService_GetTenant",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetTenantResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes a tenant.",
+        "operationId": "ConsoleService_DeleteTenant",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteTenantResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "post": {
+        "summary": "Creates a new tenant.",
+        "operationId": "ConsoleService_CreateTenant",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateTenantResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateTenantRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      },
+      "put": {
+        "summary": "Updates the fields of a tenant its update_mask names.",
+        "operationId": "ConsoleService_UpdateTenant",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateTenantResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateTenantRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    },
+    "/console/tenants": {
+      "get": {
+        "summary": "Lists tenants.",
+        "operationId": "ConsoleService_ListTenant",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTenantResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "PLAN_UNSPECIFIED",
+              "PLAN_FREE",
+              "PLAN_STANDARD",
+              "PLAN_PRO"
+            ],
+            "default": "PLAN_UNSPECIFIED"
+          },
+          {
+            "name": "name",
+            "description": "Case-insensitive part of the name.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "ConsoleService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "appsconsolev1Resource": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "#/definitions/sentineztypesv1Metadata"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain the edge serves the resource at, lower case: the namespace of\nits setting. Required."
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/edgev1Location"
+          },
+          "description": "Routes of the domain to the origins, stored as JSONB."
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status",
+          "description": "Active only when the certificates of the resource fit its tls_mode,\nvalid now: none for passthrough; else a server certificate for the\ndomain with its private key and, when the edge re-encrypts\n(re-encrypt, unspecified), a valid upstream CA and upstream client\ncertificate if it has any. The service stores a resource asked active\nwithout them as pending, and settles it again whenever a certificate\nof it is uploaded (pending to active) or deleted (active to pending)."
+        },
+        "tlsMode": {
+          "$ref": "#/definitions/v1TlsMode",
+          "description": "How the edge carries the TLS of the domain to its upstreams; NULL in\nthe rows stored before it, read as unspecified."
+        }
+      },
+      "description": "Resource is a resource of a tenant: a domain the edge serves and the\nlocations it routes to the origins. Its id is the one the edge fills\ninto the events of its requests; the edge takes it as the\nsentinez.dmz.edge.v1.Resource of its setting."
+    },
+    "dmzedgev1Resource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the resource, filled into the events of its requests;\n\"rsrc_default\" when empty.\n\n@gotags: yaml:\"id\""
+        },
+        "name": {
+          "type": "string",
+          "title": "@gotags: yaml:\"name\""
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/edgev1Location"
+          },
+          "title": "@gotags: yaml:\"locations\""
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain the resource is served at, the namespace of the setting: the\nedge keys its stores by it and matches the request host against it,\nthe apiserver stores it as the domain of the resource. Required.\n\n@gotags: yaml:\"domain\""
+        },
+        "tlsMode": {
+          "$ref": "#/definitions/v1TlsMode",
+          "description": "How the edge carries the TLS of the domain to its upstreams.\n\n@gotags: yaml:\"tlsMode\""
+        }
+      },
+      "title": "Resource defines where the request goes and how the edge processes it:"
+    },
+    "edgev1Location": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "string",
+          "title": "@gotags: yaml:\"location\""
+        },
+        "proxyRewrite": {
+          "type": "string",
+          "title": "@gotags: yaml:\"proxyRewrite\""
+        },
+        "proxyPass": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Upstream"
+          },
+          "title": "@gotags: yaml:\"proxyPass\""
+        },
+        "balanceStrategy": {
+          "$ref": "#/definitions/v1BalanceStrategy",
+          "title": "@gotags: yaml:\"balanceStrategy\""
+        },
+        "proxySetHeaders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "@gotags: yaml:\"proxySetHeaders\""
+        }
+      }
+    },
+    "googlerpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "sentineztypesv1Metadata": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "typesv1Status": {
+      "type": "string",
+      "enum": [
+        "STATUS_UNSPECIFIED",
+        "STATUS_ACTIVE",
+        "STATUS_DISABLE",
+        "STATUS_PENDING"
+      ],
+      "default": "STATUS_UNSPECIFIED",
+      "description": " - STATUS_PENDING: Asked to be active, but waiting for what it needs to be served, as a\nresource for certificates that fit its TLS mode: served as disabled,\nand made active once it has them."
+    },
+    "v1BalanceStrategy": {
+      "type": "string",
+      "enum": [
+        "BALANCE_STRATEGY_UNSPECIFIED",
+        "BALANCE_STRATEGY_ROUND_ROBIN"
+      ],
+      "default": "BALANCE_STRATEGY_UNSPECIFIED"
+    },
+    "v1CaCertificate": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/definitions/v1CaCertificateUsage",
+          "description": "What the edge trusts this CA for."
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status",
+          "description": "Always STATUS_ACTIVE, set on create."
+        },
+        "pem": {
+          "type": "string",
+          "description": "PEM-encoded certificate: exactly one CERTIFICATE block, with\nBasicConstraints CA=true unless the usage is SERVER or UPSTREAM_CLIENT.\nThe source of truth; every parsed field below is set from it by the\nservice, never by the client. Stored encrypted."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject and issuer distinguished names, in RFC 2253 form."
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "serialNumber": {
+          "type": "string",
+          "description": "Serial number, as lowercase hex."
+        },
+        "fingerprintSha256": {
+          "type": "string",
+          "description": "SHA-256 of the DER bytes, as lowercase hex."
+        },
+        "notBefore": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notAfter": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "selfSigned": {
+          "type": "boolean",
+          "description": "Whether subject and issuer are the same (a root CA)."
+        },
+        "provider": {
+          "type": "string",
+          "description": "Vendor of the CA: the first organization of the issuer, else its\ncommon name."
+        },
+        "privateKey": {
+          "type": "string",
+          "description": "PEM-encoded private key of the certificate, empty without one. Stored\nencrypted and never returned by the API."
+        },
+        "hasPrivateKey": {
+          "type": "boolean",
+          "description": "Whether the record holds a private key; set on read, not stored."
+        }
+      },
+      "description": "CaCertificate is one certificate of a resource: a trusted CA, or a\ncertificate of the edge (usage SERVER or UPSTREAM_CLIENT), with its\nprivate key when one was given. A bundle without a key is split into one record per\ncertificate on import, so the parsed fields below describe exactly one\ncertificate and the fingerprint is kept unique per resource. A record is\nimmutable: it is only created, read and deleted."
+    },
+    "v1CaCertificateUsage": {
+      "type": "string",
+      "enum": [
+        "CA_CERTIFICATE_USAGE_UNSPECIFIED",
+        "CA_CERTIFICATE_USAGE_UPSTREAM",
+        "CA_CERTIFICATE_USAGE_CLIENT",
+        "CA_CERTIFICATE_USAGE_SERVER",
+        "CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT"
+      ],
+      "default": "CA_CERTIFICATE_USAGE_UNSPECIFIED",
+      "description": " - CA_CERTIFICATE_USAGE_UPSTREAM: Verify the certificates of upstream (origin) servers.\n - CA_CERTIFICATE_USAGE_CLIENT: Verify the client certificates of downstream connections (mTLS).\n - CA_CERTIFICATE_USAGE_SERVER: The TLS certificate the edge serves to its clients: not a CA, and always\nwith its private key.\n - CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT: The client certificate the edge presents to upstream servers (mTLS):\nnot a CA, and always with its private key."
+    },
+    "v1CreateCaCertificateRequest": {
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Named after the common name of each certificate when empty; numbered\n(\" #1\", \" #2\" ...) when the bundle holds several."
+        },
+        "description": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/definitions/v1CaCertificateUsage"
+        },
+        "pem": {
+          "type": "string",
+          "description": "One or more PEM CERTIFICATE blocks, each a CA; for the usages SERVER\nand UPSTREAM_CLIENT they need not be CAs. Each is stored on its own. A PEM private key block may\ncome in it too, as in a single pem file."
+        },
+        "privateKey": {
+          "type": "string",
+          "description": "PEM private key, kept with the one certificate of pem that it belongs to\n(the request is refused when it matches none, or holds more than one\nkey). Required for the usages SERVER and UPSTREAM_CLIENT, here or in\npem."
+        }
+      }
+    },
+    "v1CreateCaCertificateResponse": {
+      "type": "object",
+      "properties": {
+        "caCertificates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CaCertificate"
+          }
+        }
+      }
+    },
+    "v1CreateEdgeClusterRequest": {
+      "type": "object",
+      "properties": {
+        "cluster": {
+          "$ref": "#/definitions/v1EdgeCluster",
+          "description": "The cluster to create; its id is set by the service."
+        }
+      }
+    },
+    "v1CreateEdgeClusterResponse": {
+      "type": "object",
+      "properties": {
+        "cluster": {
+          "$ref": "#/definitions/v1EdgeCluster"
+        }
+      }
+    },
+    "v1CreateMemberRequest": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Role"
+          }
+        }
+      }
+    },
+    "v1CreateMemberResponse": {
+      "type": "object",
+      "properties": {
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      }
+    },
+    "v1CreateResourceRequest": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "$ref": "#/definitions/dmzedgev1Resource",
+          "description": "resource.domain is required."
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status"
+        },
+        "tenantId": {
+          "type": "string"
+        }
+      }
+    },
+    "v1CreateResourceResponse": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "$ref": "#/definitions/appsconsolev1Resource"
+        }
+      }
+    },
+    "v1CreateTenantRequest": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/definitions/v1Plan"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "v1CreateTenantResponse": {
+      "type": "object",
+      "properties": {
+        "tenant": {
+          "$ref": "#/definitions/v1Tenant"
+        }
+      }
+    },
+    "v1DeleteCaCertificateResponse": {
+      "type": "object"
+    },
+    "v1DeleteDomainRouteResponse": {
+      "type": "object"
+    },
+    "v1DeleteEdgeClusterResponse": {
+      "type": "object"
+    },
+    "v1DeleteMemberResponse": {
+      "type": "object"
+    },
+    "v1DeleteResourceResponse": {
+      "type": "object"
+    },
+    "v1DeleteTenantResponse": {
+      "type": "object"
+    },
+    "v1DomainRoute": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/definitions/v1SteeringPolicy"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RouteTarget"
+          },
+          "description": "The clusters of the route, stored as JSONB."
+        }
+      },
+      "description": "DomainRoute the steering of a domain (a tenant resource) to the edge\nclusters; one per resource, its id derived from the resource id."
+    },
+    "v1EdgeCluster": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "#/definitions/sentineztypesv1Metadata"
+        },
+        "id": {
+          "type": "string",
+          "description": "Set by the service on create."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the cluster, e.g. us-east-1. Required."
+        },
+        "region": {
+          "$ref": "#/definitions/v1EdgeRegion",
+          "description": "Required."
+        },
+        "city": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 code of the country of the cluster."
+        },
+        "status": {
+          "$ref": "#/definitions/v1EdgeClusterStatus",
+          "description": "The health of the cluster: a cluster down takes no traffic, DNS\nsteers around it. Healthy when created without one."
+        },
+        "nodes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The number of edge nodes of the cluster."
+        },
+        "anycast": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses DNS answers for the cluster."
+        }
+      },
+      "description": "EdgeCluster is a cluster of edge nodes at one location, which DNS steers\nthe domains of the tenants to. The clusters belong to no tenant: every\nsigned-in caller reads them, only a super admin writes them."
+    },
+    "v1EdgeClusterStatus": {
+      "type": "string",
+      "enum": [
+        "EDGE_CLUSTER_STATUS_UNSPECIFIED",
+        "EDGE_CLUSTER_STATUS_HEALTHY",
+        "EDGE_CLUSTER_STATUS_DEGRADED",
+        "EDGE_CLUSTER_STATUS_DOWN"
+      ],
+      "default": "EDGE_CLUSTER_STATUS_UNSPECIFIED",
+      "description": "EdgeClusterStatus the health of an edge cluster.\n\n - EDGE_CLUSTER_STATUS_DOWN: Takes no traffic: DNS steers around it."
+    },
+    "v1EdgeRegion": {
+      "type": "string",
+      "enum": [
+        "EDGE_REGION_UNSPECIFIED",
+        "EDGE_REGION_NA",
+        "EDGE_REGION_EU",
+        "EDGE_REGION_APAC"
+      ],
+      "default": "EDGE_REGION_UNSPECIFIED",
+      "description": "EdgeRegion the regions the edge clusters are grouped by, west to east.\n\n - EDGE_REGION_NA: North America.\n - EDGE_REGION_EU: Europe.\n - EDGE_REGION_APAC: Asia-Pacific."
+    },
+    "v1GetCaCertificateResponse": {
+      "type": "object",
+      "properties": {
+        "caCertificate": {
+          "$ref": "#/definitions/v1CaCertificate"
+        }
+      }
+    },
+    "v1GetEdgeClusterResponse": {
+      "type": "object",
+      "properties": {
+        "cluster": {
+          "$ref": "#/definitions/v1EdgeCluster"
+        }
+      }
+    },
+    "v1GetMemberResponse": {
+      "type": "object",
+      "properties": {
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      }
+    },
+    "v1GetResourceByDomainResponse": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "$ref": "#/definitions/appsconsolev1Resource"
+        }
+      }
+    },
+    "v1GetResourceResponse": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "$ref": "#/definitions/appsconsolev1Resource"
+        }
+      }
+    },
+    "v1GetTenantResponse": {
+      "type": "object",
+      "properties": {
+        "tenant": {
+          "$ref": "#/definitions/v1Tenant"
+        }
+      }
+    },
+    "v1ListCaCertificateResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "caCertificates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CaCertificate"
+          }
+        }
+      }
+    },
+    "v1ListDomainRouteResponse": {
+      "type": "object",
+      "properties": {
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DomainRoute"
+          }
+        }
+      }
+    },
+    "v1ListEdgeClusterResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1EdgeCluster"
+          }
+        }
+      }
+    },
+    "v1ListMemberResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Member"
+          }
+        }
+      }
+    },
+    "v1ListResourceResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/appsconsolev1Resource"
+          }
+        }
+      }
+    },
+    "v1ListTenantResponse": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "string",
+          "format": "int64"
+        },
+        "tenants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Tenant"
+          }
+        }
+      }
+    },
+    "v1Member": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "#/definitions/sentineztypesv1Metadata"
+        },
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Role"
+          }
+        }
+      }
+    },
+    "v1Owner": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resourceId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Pages": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "size": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1Plan": {
+      "type": "string",
+      "enum": [
+        "PLAN_UNSPECIFIED",
+        "PLAN_FREE",
+        "PLAN_STANDARD",
+        "PLAN_PRO"
+      ],
+      "default": "PLAN_UNSPECIFIED"
+    },
+    "v1ProxyProtocol": {
+      "type": "string",
+      "enum": [
+        "PROXY_PROTOCOL_UNSPECIFIED",
+        "PROXY_PROTOCOL_HTTP",
+        "PROXY_PROTOCOL_HTTPS"
+      ],
+      "default": "PROXY_PROTOCOL_UNSPECIFIED"
+    },
+    "v1Role": {
+      "type": "string",
+      "enum": [
+        "ROLE_UNSPECIFIED",
+        "ROLE_SUPER_ADMIN",
+        "ROLE_ADMIN",
+        "ROLE_LEADER",
+        "ROLE_MEMBER"
+      ],
+      "default": "ROLE_UNSPECIFIED"
+    },
+    "v1RouteTarget": {
+      "type": "object",
+      "properties": {
+        "clusterId": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Weighted: the share of the queries, in percent; the weights of a route\nsum to 100."
+        },
+        "priority": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Failover: 1 the primary, then the backups in order."
+        }
+      },
+      "description": "RouteTarget a cluster a domain may be steered to."
+    },
+    "v1SetDomainRouteRequest": {
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string"
+        },
+        "policy": {
+          "$ref": "#/definitions/v1SteeringPolicy"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RouteTarget"
+          },
+          "description": "The clusters of the route, each once: weighted, their weights sum to\n100; failover, their priorities differ."
+        }
+      }
+    },
+    "v1SetDomainRouteResponse": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "$ref": "#/definitions/v1DomainRoute"
+        }
+      }
+    },
+    "v1StatusResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "v1SteeringPolicy": {
+      "type": "string",
+      "enum": [
+        "STEERING_POLICY_UNSPECIFIED",
+        "STEERING_POLICY_GEO",
+        "STEERING_POLICY_LATENCY",
+        "STEERING_POLICY_WEIGHTED",
+        "STEERING_POLICY_FAILOVER"
+      ],
+      "default": "STEERING_POLICY_UNSPECIFIED",
+      "description": "SteeringPolicy how DNS picks the cluster of a query for a domain.\n\n - STEERING_POLICY_GEO: The cluster of the region of the client.\n - STEERING_POLICY_LATENCY: The nearest healthy cluster, by measured latency.\n - STEERING_POLICY_WEIGHTED: A cluster at random, by the weights of the targets.\n - STEERING_POLICY_FAILOVER: The healthy target of the lowest priority."
+    },
+    "v1Tenant": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "#/definitions/sentineztypesv1Metadata"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/definitions/v1Plan"
+        }
+      }
+    },
+    "v1TlsMode": {
+      "type": "string",
+      "enum": [
+        "TLS_MODE_UNSPECIFIED",
+        "TLS_MODE_TERMINATE",
+        "TLS_MODE_PASSTHROUGH",
+        "TLS_MODE_REENCRYPT"
+      ],
+      "default": "TLS_MODE_UNSPECIFIED",
+      "description": "TlsMode how the edge carries the TLS of a domain to its upstreams.\n\n - TLS_MODE_UNSPECIFIED: Each upstream as its protocol says: HTTP terminates, HTTPS\nre-encrypts.\n - TLS_MODE_TERMINATE: The edge decrypts the TLS, processes the HTTP request, and sends it\nto the upstreams in clear (HTTP), whatever their protocol.\n - TLS_MODE_PASSTHROUGH: The edge forwards the TLS untouched, by the server name (SNI) of the\nclient hello, to port 443 of the upstreams: it holds no certificate\nof the domain and sees no HTTP, so no rule, limit or cache applies.\n - TLS_MODE_REENCRYPT: The edge decrypts the TLS, processes the HTTP request, then opens a\nnew TLS connection to the upstreams (HTTPS), whatever their protocol,\nwith the upstream CAs and client certificate of the resource."
+    },
+    "v1UpdateEdgeClusterRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "cluster": {
+          "$ref": "#/definitions/v1EdgeCluster",
+          "description": "The fields to write, those update_mask names; its id is ignored."
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of cluster to update, among name, region, city, country,\nstatus, nodes and anycast (\"*\" for all of them); without one, those\nset in cluster."
+        }
+      }
+    },
+    "v1UpdateEdgeClusterResponse": {
+      "type": "object",
+      "properties": {
+        "cluster": {
+          "$ref": "#/definitions/v1EdgeCluster"
+        }
+      }
+    },
+    "v1UpdateMemberRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Role"
+          },
+          "description": "roles replaces the whole role set of the member."
+        }
+      }
+    },
+    "v1UpdateMemberResponse": {
+      "type": "object"
+    },
+    "v1UpdateResourceRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/definitions/appsconsolev1Resource",
+          "description": "The fields to write, those update_mask names; its id and tenant_id\nare ignored."
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of resource to update, among name, domain, locations, status\nand tls_mode (\"*\" for all of them); without one, those set in resource. A\nnamed field unset in resource is cleared, but the domain is required."
+        }
+      }
+    },
+    "v1UpdateResourceResponse": {
+      "type": "object"
+    },
+    "v1UpdateTenantRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "tenant": {
+          "$ref": "#/definitions/v1Tenant",
+          "description": "The fields to write, those update_mask names; its id is ignored."
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of tenant to update, among name, description and plan (\"*\"\nfor all of them); without one, those set in tenant. A named field\nunset in tenant is cleared, but the plan is required."
+        }
+      }
+    },
+    "v1UpdateTenantResponse": {
+      "type": "object"
+    },
+    "v1Upstream": {
+      "type": "object",
+      "properties": {
+        "server": {
+          "type": "string",
+          "title": "@gotags: yaml:\"server\""
+        },
+        "protocol": {
+          "$ref": "#/definitions/v1ProxyProtocol",
+          "title": "@gotags: yaml:\"protocol\""
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "ApiKeyAuth": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header"
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ]
+}

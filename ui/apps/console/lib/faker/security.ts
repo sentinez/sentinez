@@ -24,7 +24,7 @@ import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import type { Owner } from '@sentinez/proto/sentinez/types/v1/model';
 
 import { SampleStore, byIds, byResources } from '@/lib/faker/store';
-import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 
 // Sample rows belong to the first sample resources of lib/faker/tenant
 const SAMPLE_RESOURCE_IDS = SAMPLE_RESOURCES.slice(0, 2).map((r) => r.id);
