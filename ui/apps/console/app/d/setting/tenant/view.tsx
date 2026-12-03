@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useApi } from '@/hooks/use-api';
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { getTenant } from '@/lib/api/tenant';
+import { getTenant } from '@/lib/api/console';
 
 import { DangerCard, OverviewCard, ProfileCard } from './cards';
 

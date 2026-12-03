@@ -140,13 +140,13 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | POST | `/iam/passkey/register/verify` | `...PasskeyRegisterVerify` | ignore |
 | GET | `/iam/passkey/login/challenge` | `...PasskeyLoginChallenge` | ignore |
 | PUT | `/iam/passkey/login/verify` | `...PasskeyLoginVerify` | ignore |
-| GET | `/tenant/status` | `TenantService.Status` | ignore |
-| GET | `/tenant/resources` | `TenantService.ListResource` | PORTAL, ADMIN |
-| POST | `/tenant/resource` | `TenantService.CreateResource` | PORTAL, ADMIN |
-| PUT | `/tenant/resource` | `TenantService.UpdateResource` | PORTAL, ADMIN |
-| DELETE | `/tenant/resource` | `TenantService.DeleteResource` | PORTAL, ADMIN |
-| GET | `/tenant/resource` | `TenantService.GetResource` | PORTAL, ADMIN |
-| GET | `/tenant/resource/{resource_domain}` | `TenantService.GetResourceByDomain` | PORTAL, ADMIN |
+| GET | `/console/status` | `ConsoleService.Status` | ignore |
+| GET | `/console/resources` | `ConsoleService.ListResource` | PORTAL, ADMIN |
+| POST | `/console/resource` | `ConsoleService.CreateResource` | PORTAL, ADMIN |
+| PUT | `/console/resource` | `ConsoleService.UpdateResource` | PORTAL, ADMIN |
+| DELETE | `/console/resource` | `ConsoleService.DeleteResource` | PORTAL, ADMIN |
+| GET | `/console/resource` | `ConsoleService.GetResource` | PORTAL, ADMIN |
+| GET | `/console/resource/{resource_domain}` | `ConsoleService.GetResourceByDomain` | PORTAL, ADMIN |
 | POST | `/security/secrule` | `SecurityService.CreateSecRule` | — |
 | GET | `/security/secrule/{id}` | `SecurityService.GetSecRule` | — |
 | PUT | `/security/secrule/{id}` | `SecurityService.UpdateSecRule` | — |

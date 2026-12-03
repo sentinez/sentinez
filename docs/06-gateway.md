@@ -5,7 +5,7 @@
 | Path | Role |
 |---|---|
 | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Builds `controlplane.NewHandlers` once, then runs two apps on them: the apiserver (`grpcgateway.NewServer`, `apiserver.New`) and the cron jobs (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-periodic-jobs)) |
-| [internal/apps/controlplane/](../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the tenant and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
+| [internal/apps/controlplane/](../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the console and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, service registration |
 | [internal/apps/apiserver/controlplane/v1/](../internal/apps/apiserver/controlplane/v1/) | Registrars for Analytic, Communication, Greeter, IAM, Security, Tenant |

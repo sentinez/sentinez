@@ -10,6 +10,7 @@ import { CLUSTER_STATUSES, STEERING_POLICIES, type RouteTarget } from '@/lib/typ
 import {
   EDGE_STYLES,
   edgesGraphOf,
+  type EdgeLabels,
   type Focus,
   type Positions,
   type EdgesData,
@@ -17,31 +18,51 @@ import {
 } from './edges-graph';
 import { DomainsControlsContext, DomainsNode, type DomainsControls } from './domains-block';
 import { CLUSTER_COLORS, ClusterNode, PolicyBadge, RegionNode } from './edges-nodes';
+import { RouteDialog } from './route-dialog';
 
 const NODE_TYPES: NodeTypes = { domains: DomainsNode, cluster: ClusterNode, region: RegionNode };
 
-// The domains of a page of the block
+// The domains of a page of the card of the tenant
 const PAGE_SIZE = 10;
 
-// The node a hover, a click or a drag focuses: a cluster (the block of the
-// domains focuses its rows itself, the frames of the regions take none)
+// The node a hover, a click or a drag focuses: a cluster (the card of the
+// tenant focuses its rows itself, the frames of the regions take none)
 const focusOf = (node: EdgesNode): Focus => (node.type === 'cluster' ? node.id : null);
 
 // The kinds of edge the legend explains, as a sample of their stroke
 const LINES = Object.keys(EDGE_STYLES) as (keyof typeof EDGE_STYLES)[];
 
-/** Every domain of the tenant, the clusters, and the routes of the domains */
-export type EdgesTopology = Pick<EdgesData, 'resources' | 'clusters' | 'routes'>;
+/**
+ * The name of the tenant, every domain of it, the clusters, and the routes
+ * of the domains
+ */
+export type EdgesTopology = Pick<EdgesData, 'tenant' | 'resources' | 'clusters' | 'routes'>;
 
 /**
  * The domains of the tenant steered by DNS to the edge clusters, on a pan
- * and zoom canvas: the domains in one block (searched, paged) on the left,
- * the clusters on the right. Hovering a domain or a cluster highlights its
- * edges and what is at their other end; a click pins it, a second one
- * unpins it. The block and the cards drag anywhere.
+ * and zoom canvas: the card of the tenant on the left, opened as a dropdown
+ * listing its domains (searched, paged), the clusters on the right. Hovering
+ * a domain or a cluster highlights its edges and what is at their other
+ * end; a click pins it, a second one unpins it. The cards drag anywhere.
+ * actions (a super admin's button to add a cluster) float over its corner;
+ * a super admin sets the route of a domain from its row.
  */
-export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
+export function EdgesCanvas({
+  topology,
+  actions,
+  onRouteSaved,
+}: {
+  topology: EdgesTopology;
+  /** Over the canvas, in its top right corner */
+  actions?: React.ReactNode;
+  /**
+   * Called once the route of a domain is set or removed; without it (the
+   * user is no super admin) the domains offer no form of their route
+   */
+  onRouteSaved?: () => void;
+}) {
   const t = useTranslations('Edges');
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [hovered, setHovered] = useState<Focus>(null);
@@ -51,18 +72,23 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
   // the last card (or the block) dragged stays on top
   const [top, setTop] = useState<string | null>(null);
   const focus = hovered ?? pinned;
+  // the domain whose route the form edits
+  const [editing, setEditing] = useState<string | null>(null);
 
-  const labelOf = useCallback(
-    (target: RouteTarget) => {
-      if (target.weight !== undefined) return `${target.weight}%`;
-      if (target.priority !== undefined)
-        return target.priority === 1 ? t('primary') : t('backup', { n: target.priority - 1 });
-      return undefined;
-    },
+  const labels: EdgeLabels = useMemo(
+    () => ({
+      target: (target: RouteTarget) => {
+        if (target.weight !== undefined) return `${target.weight}%`;
+        if (target.priority !== undefined)
+          return target.priority === 1 ? t('primary') : t('backup', { n: target.priority - 1 });
+        return undefined;
+      },
+      domains: (count: number) => t('domainsCount', { count }),
+    }),
     [t],
   );
   // the domains the search matches (by name or domain), and those of the page
-  const { resources, clusters, routes } = topology;
+  const { tenant, resources, clusters, routes } = topology;
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return resources;
@@ -72,17 +98,25 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
   }, [resources, query]);
   const data: EdgesData = useMemo(
     () => ({
+      tenant,
+      open,
       resources: matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
-      // the block keeps its size while searching
+      // the card keeps its size while searching
       slots: Math.min(PAGE_SIZE, resources.length),
       paged: resources.length > PAGE_SIZE,
       clusters,
       routes,
     }),
-    [matches, page, resources.length, clusters, routes],
+    [tenant, open, matches, page, resources.length, clusters, routes],
   );
   const controls: DomainsControls = useMemo(
     () => ({
+      // a closed card has no row to stay focused
+      toggle: () => {
+        setOpen((o) => !o);
+        setHovered(null);
+        setPinned(null);
+      },
       query,
       setQuery: (q: string) => {
         setQuery(q);
@@ -95,15 +129,17 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
       total: resources.length,
       onHover: setHovered,
       onPin: (id: string) => setPinned((p) => (p === id ? null : id)),
+      onEditRoute: onRouteSaved && setEditing,
     }),
-    [query, page, matches.length, resources.length],
+    [query, page, matches.length, resources.length, onRouteSaved],
   );
+  const editedResource = editing ? resources.find((r) => r.id === editing) : undefined;
 
   const { nodes, edges } = useMemo(() => {
-    const graph = edgesGraphOf(data, focus, positions, labelOf);
+    const graph = edgesGraphOf(data, focus, positions, labels);
     const nodes = graph.nodes.map((n) => (n.id === top ? { ...n, zIndex: 1000 } : n));
     return { nodes, edges: graph.edges };
-  }, [data, focus, positions, labelOf, top]);
+  }, [data, focus, positions, labels, top]);
   const onDragStart: OnNodeDrag<EdgesNode> = useCallback((_, node) => setTop(node.id), []);
 
   const onEnter: NodeMouseHandler<EdgesNode> = useCallback(
@@ -112,7 +148,7 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
   );
   const onLeave: NodeMouseHandler<EdgesNode> = useCallback(() => setHovered(null), []);
   const onClick: NodeMouseHandler<EdgesNode> = useCallback(
-    // the block pins its rows itself (onPin), the frames pin nothing
+    // the card of the tenant pins its rows itself (onPin), the frames nothing
     (_, node) => {
       const id = focusOf(node);
       if (id) setPinned((p) => (p === id ? null : id));
@@ -140,6 +176,7 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}
+        actions={actions}
         nodesDraggable
         onNodesChange={onNodesChange}
         onNodeDragStart={onDragStart}
@@ -170,6 +207,15 @@ export function EdgesCanvas({ topology }: { topology: EdgesTopology }) {
           </>
         }
       />
+      {editedResource && onRouteSaved && (
+        <RouteDialog
+          resource={editedResource}
+          route={routes.find((r) => r.resourceId === editedResource.id)}
+          clusters={clusters}
+          onClose={() => setEditing(null)}
+          onSaved={onRouteSaved}
+        />
+      )}
     </DomainsControlsContext>
   );
 }

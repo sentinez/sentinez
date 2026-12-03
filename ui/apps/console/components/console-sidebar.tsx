@@ -17,7 +17,6 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@sentinez/ui/components/sidebar';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { NavItem } from '@/lib/default';
 import { DOMAIN_NAV, ROOT_NAV, withDomain } from '@/lib/nav';
@@ -44,6 +43,7 @@ import { useRecordRecentPage } from '@/hooks/use-recent-pages';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
 import { BAR_HEIGHT, PAGE_HEADER_HEIGHT } from '@/lib/layout-bars';
+import { SentinezLogo } from '@/components/sentinez-logo';
 import { ResizableSidebarRail } from './resizable-sidebar';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
@@ -160,20 +160,20 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
           collapsible="none"
           className="w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0 border-r"
         >
-          <SidebarHeader>
+          {/* p-1: the button 40px wide in the 48px column, the logo 28px in
+            its middle */}
+          <SidebarHeader className="items-center p-1">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild className="h-8 p-0">
+                {/* the logo is the button: no background on hover, its
+                  corners not clipped, and the stock 16px of its svg undone */}
+                <SidebarMenuButton
+                  size="lg"
+                  asChild
+                  className="size-10 overflow-visible p-1.5 hover:bg-transparent active:bg-transparent [&_svg]:size-7"
+                >
                   <Link href={CONSOLE_HOME_PATH} aria-label={t('home')}>
-                    <div className="text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                      <Image
-                        src="/assets/sz.png"
-                        alt="logo"
-                        width={100}
-                        height={100}
-                        loading="eager"
-                      />
-                    </div>
+                    <SentinezLogo size={28} full />
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

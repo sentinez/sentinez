@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/pkg/szconsul"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -38,9 +38,9 @@ var errNoResource = errors.New("proxy.yaml has no ingress.resource")
 // start.
 const _proxyImportTimeout = 10 * time.Second
 
-// tenantImporter stores the resource of a proxy.yaml.
-type tenantImporter interface {
-	ImportResource(ctx context.Context, tenant *tenantpb.Tenant,
+// consoleImporter stores the tenant and resource of a proxy.yaml.
+type consoleImporter interface {
+	ImportResource(ctx context.Context, tenant *consolepb.Tenant,
 		srv *edgepb.Resource) error
 }
 
@@ -51,10 +51,10 @@ type securityImporter interface {
 }
 
 // importProxy reads proxy.yaml from the Consul key of the proxy_config
-// flag and stores it into the tenant and security services. Without
+// flag and stores it into the console and security services. Without
 // SZ_CONSUL_URI or the key there is nothing to import.
 func importProxy(ctx context.Context, conf *settingpb.Config,
-	tenant tenantImporter, security securityImporter) error {
+	console consoleImporter, security securityImporter) error {
 
 	uri := conf.Get(settingpb.Sz_SZ_CONSUL_URI)
 	if uri == "" {
@@ -81,13 +81,13 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 		return err
 	}
 
-	return storeProxy(ctx, data, tenant, security)
+	return storeProxy(ctx, data, console, security)
 }
 
-// storeProxy stores the proxy.yaml data into the tenant and security
+// storeProxy stores the proxy.yaml data into the console and security
 // services.
 func storeProxy(ctx context.Context, data []byte,
-	tenant tenantImporter, security securityImporter) error {
+	console consoleImporter, security securityImporter) error {
 
 	setting, err := edgeyaml.Parse(data)
 	if err != nil {
@@ -104,7 +104,7 @@ func storeProxy(ctx context.Context, data []byte,
 	meta := setting.GetMetadata()
 	tenantId := cmp.Or(meta.GetTenantId(), defaults.TenantId)
 
-	err = tenant.ImportResource(ctx, &tenantpb.Tenant{
+	err = console.ImportResource(ctx, &consolepb.Tenant{
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),

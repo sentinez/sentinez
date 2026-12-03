@@ -21,8 +21,8 @@ import (
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	"github.com/sentinez/pkg/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -50,10 +50,10 @@ func newSyncService(t *testing.T) *CentralDataService {
 	require.NoError(t, err)
 	require.NoError(t, memory.Upsert(sztable.SecuritySecRules,
 		rule("b", "two"), rule("a", "one")))
-	require.NoError(t, memory.Upsert(sztable.TenantResources,
-		&tenantpb.Resource{Id: "r"}))
+	require.NoError(t, memory.Upsert(sztable.ConsoleResources,
+		&consolepb.Resource{Id: "r"}))
 
-	return New(nil, memory, sztable.SecuritySecRules, sztable.TenantResources)
+	return New(nil, memory, sztable.SecuritySecRules, sztable.ConsoleResources)
 }
 
 func TestSyncStreamsRowsThenSnapshot(t *testing.T) {
@@ -70,7 +70,7 @@ func TestSyncStreamsRowsThenSnapshot(t *testing.T) {
 		assert.Equal(t, centraldatapb.Change_OP_UPSERT, r.GetRow().GetOp())
 	}
 	assert.Equal(t, []string{
-		"security.secrules/a", "security.secrules/b", "tenant.resources/r",
+		"security.secrules/a", "security.secrules/b", "console.resources/r",
 	}, ids)
 
 	done := sent[3].GetDone()
@@ -97,7 +97,7 @@ func TestSyncOneTable(t *testing.T) {
 	srv := newSyncService(t)
 
 	sent, err := collect(srv, &centraldatapb.SyncRequest{
-		Tables: []string{"tenant.resources"},
+		Tables: []string{"console.resources"},
 	})
 
 	require.NoError(t, err)

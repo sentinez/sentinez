@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes';
 import {
   Background,
   Controls,
+  Panel,
   ReactFlow,
   type Edge,
   type Node,
@@ -19,6 +20,8 @@ type FlowShellProps<N extends Node, E extends Edge> = ReactFlowProps<N, E> & {
   heightClassName?: string;
   /** Under the canvas: its legend */
   legend?: React.ReactNode;
+  /** Over the canvas, in its top right corner: its actions */
+  actions?: React.ReactNode;
 };
 
 const FIT_VIEW = { padding: 0.04 };
@@ -31,6 +34,7 @@ const FIT_VIEW = { padding: 0.04 };
 export function FlowShell<N extends Node, E extends Edge>({
   heightClassName = 'h-[clamp(360px,38vw,70vh)]',
   legend,
+  actions,
   ...props
 }: FlowShellProps<N, E>) {
   const { resolvedTheme } = useTheme();
@@ -55,6 +59,7 @@ export function FlowShell<N extends Node, E extends Edge>({
         >
           <Background gap={24} />
           <Controls showInteractive={false} />
+          {actions && <Panel position="top-right">{actions}</Panel>}
         </ReactFlow>
       </div>
       {legend && <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{legend}</div>}

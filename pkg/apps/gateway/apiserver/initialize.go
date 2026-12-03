@@ -58,7 +58,7 @@ func (srv *Server) visitServices(ctx context.Context,
 		registrar.NewGreeter(h.Greeter, audit),
 		registrar.NewIAM(h.IAM, audit),
 		registrar.NewSecurity(h.Security, audit),
-		registrar.NewTenant(h.Tenant, audit),
+		registrar.NewConsole(h.Console, audit),
 	)
 }
 

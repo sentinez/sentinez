@@ -20,7 +20,7 @@ import (
 	"os"
 	"testing"
 
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -31,11 +31,11 @@ import (
 // fakeTenant records the imported resource.
 type fakeTenant struct {
 	err      error
-	tenant   *tenantpb.Tenant
+	tenant   *consolepb.Tenant
 	resource *edgepb.Resource
 }
 
-func (f *fakeTenant) ImportResource(_ context.Context, tenant *tenantpb.Tenant,
+func (f *fakeTenant) ImportResource(_ context.Context, tenant *consolepb.Tenant,
 	srv *edgepb.Resource) error {
 	f.tenant, f.resource = tenant, srv
 	return f.err
@@ -91,7 +91,7 @@ func TestStoreProxyDefaults(t *testing.T) {
 	err := storeProxy(t.Context(), data, tenant, &fakeSecurity{})
 
 	require.NoError(t, err)
-	assert.Equal(t, &tenantpb.Tenant{
+	assert.Equal(t, &consolepb.Tenant{
 		Id: defaults.TenantId, Name: defaults.TenantId,
 	}, tenant.tenant)
 	assert.Equal(t, defaults.ResourceId, tenant.resource.GetId())

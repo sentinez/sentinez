@@ -20,8 +20,8 @@ import (
 	"time"
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
@@ -29,7 +29,7 @@ import (
 	"github.com/sentinez/core/szgrpc/validate"
 	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -123,15 +123,15 @@ func newDashboards(t *testing.T,
 
 	members := membermock.NewMockIMember(t)
 	members.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, req *tenantpb.ListMemberRequest,
-		) (*tenantpb.ListMemberResponse, error) {
+		func(_ context.Context, req *consolepb.ListMemberRequest,
+		) (*consolepb.ListMemberResponse, error) {
 			ids := req.GetTenantIds()
 			if len(ids) > 0 && ids[0] != _ownTenant {
-				return &tenantpb.ListMemberResponse{}, nil
+				return &consolepb.ListMemberResponse{}, nil
 			}
 
-			return &tenantpb.ListMemberResponse{
-				Members: []*tenantpb.Member{{UserId: _dashUser,
+			return &consolepb.ListMemberResponse{
+				Members: []*consolepb.Member{{UserId: _dashUser,
 					TenantId: _ownTenant, Roles: []typepb.Role{role}}},
 			}, nil
 		}).Maybe()
@@ -156,15 +156,15 @@ func dashResources(t *testing.T) *resourcemock.MockIResource {
 
 	resources := resourcemock.NewMockIResource(t)
 	resources.EXPECT().Get(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, id string) (*tenantpb.Resource, error) {
+		func(_ context.Context, id string) (*consolepb.Resource, error) {
 			tenants := map[string]string{
 				_ownResource: _ownTenant, _foreignRsrc: _otherTenant}
 
-			return &tenantpb.Resource{Id: id, TenantId: tenants[id]}, nil
+			return &consolepb.Resource{Id: id, TenantId: tenants[id]}, nil
 		}).Maybe()
 	resources.EXPECT().List(mock.Anything, mock.Anything).Return(
-		&tenantpb.ListResourceResponse{
-			Resources: []*tenantpb.Resource{{Id: _ownResource}},
+		&consolepb.ListResourceResponse{
+			Resources: []*consolepb.Resource{{Id: _ownResource}},
 		}, nil).Maybe()
 
 	return resources

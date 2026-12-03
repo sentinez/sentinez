@@ -29,8 +29,9 @@ const (
 	IAM = "sentinez.apps.iam"
 	// Security is the security service.
 	Security = "sentinez.apps.security"
-	// Tenant is the tenant service.
-	Tenant = "sentinez.apps.tenant"
+	// Console is the console service: the tenants, their resources, members
+	// and CA certificates.
+	Console = "sentinez.apps.console"
 	// CentralData is centraldata, the server the edges follow.
 	CentralData = "sentinez.apps.centraldata"
 	// Edge is an edge; the edges of a cluster share it.

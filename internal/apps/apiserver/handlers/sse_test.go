@@ -25,14 +25,14 @@ import (
 
 	commhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
 	notificationmock "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications/mock"
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/tenant/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	notifypb "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/interceptor"
@@ -67,14 +67,14 @@ func serve(t *testing.T, hdl *commhdl.Communication,
 func handler(t *testing.T, tenantIds ...string) *commhdl.Communication {
 	t.Helper()
 
-	var members []*tenantpb.Member
+	var members []*consolepb.Member
 	for _, id := range tenantIds {
-		members = append(members, &tenantpb.Member{TenantId: id})
+		members = append(members, &consolepb.Member{TenantId: id})
 	}
 
 	memberRepo := membermock.NewMockIMember(t)
 	memberRepo.EXPECT().List(mock.Anything, mock.Anything).
-		Return(&tenantpb.ListMemberResponse{Members: members}, nil).Maybe()
+		Return(&consolepb.ListMemberResponse{Members: members}, nil).Maybe()
 
 	notifications := notificationmock.NewMockINotification(t)
 	notifications.EXPECT().Create(mock.Anything, mock.Anything).

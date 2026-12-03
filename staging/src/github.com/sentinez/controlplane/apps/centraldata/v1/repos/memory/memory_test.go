@@ -22,7 +22,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/sztable"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -52,39 +52,39 @@ func TestUpsertGet(t *testing.T) {
 	m := newMemory(t)
 
 	require.NoError(t, m.Upsert(sztable.Tenants,
-		&tenantpb.Tenant{Id: "tn-1", Name: "a"}))
+		&consolepb.Tenant{Id: "tn-1", Name: "a"}))
 	require.NoError(t, m.Upsert(sztable.Tenants,
-		&tenantpb.Tenant{Id: "tn-1", Name: "b"}))
+		&consolepb.Tenant{Id: "tn-1", Name: "b"}))
 
-	got, err := Get[tenantpb.Tenant](m, sztable.Tenants, "tn-1")
+	got, err := Get[consolepb.Tenant](m, sztable.Tenants, "tn-1")
 
 	require.NoError(t, err)
 	assert.Equal(t, "b", got.GetName())
 }
 
 func TestGetNotFound(t *testing.T) {
-	_, err := Get[tenantpb.Tenant](newMemory(t), sztable.Tenants, "x")
+	_, err := Get[consolepb.Tenant](newMemory(t), sztable.Tenants, "x")
 
 	require.ErrorIs(t, err, szerror.ErrNotFound)
 }
 
 func TestGetWrongType(t *testing.T) {
 	m := newMemory(t)
-	require.NoError(t, m.Upsert(sztable.Tenants, &tenantpb.Tenant{Id: "1"}))
+	require.NoError(t, m.Upsert(sztable.Tenants, &consolepb.Tenant{Id: "1"}))
 
-	_, err := Get[tenantpb.Member](m, sztable.Tenants, "1")
+	_, err := Get[consolepb.Member](m, sztable.Tenants, "1")
 
-	require.ErrorContains(t, err, "not *tenantpb.Member")
+	require.ErrorContains(t, err, "not *consolepb.Member")
 }
 
 func TestUpsertAllOrNone(t *testing.T) {
 	m := newMemory(t)
 
 	err := m.Upsert(sztable.Tenants,
-		&tenantpb.Tenant{Id: "1"}, &tenantpb.Tenant{})
+		&consolepb.Tenant{Id: "1"}, &consolepb.Tenant{})
 
 	require.Error(t, err)
-	rows, err := List[tenantpb.Tenant](m, sztable.Tenants)
+	rows, err := List[consolepb.Tenant](m, sztable.Tenants)
 	require.NoError(t, err)
 	assert.Empty(t, rows)
 }
@@ -92,12 +92,12 @@ func TestUpsertAllOrNone(t *testing.T) {
 func TestListDelete(t *testing.T) {
 	m := newMemory(t)
 	require.NoError(t, m.Upsert(sztable.Tenants,
-		&tenantpb.Tenant{Id: "2"}, &tenantpb.Tenant{Id: "1"}))
+		&consolepb.Tenant{Id: "2"}, &consolepb.Tenant{Id: "1"}))
 
 	require.NoError(t, m.Delete(sztable.Tenants, "2"))
 	require.ErrorIs(t, m.Delete(sztable.Tenants, "2"), szerror.ErrNotFound)
 
-	rows, err := List[tenantpb.Tenant](m, sztable.Tenants)
+	rows, err := List[consolepb.Tenant](m, sztable.Tenants)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "1", rows[0].GetId())
@@ -106,7 +106,7 @@ func TestListDelete(t *testing.T) {
 func TestWritesBumpVersion(t *testing.T) {
 	m := newMemory(t)
 
-	up, err := m.UpsertAt(sztable.Tenants, &tenantpb.Tenant{Id: "tn-1"})
+	up, err := m.UpsertAt(sztable.Tenants, &consolepb.Tenant{Id: "tn-1"})
 	require.NoError(t, err)
 	del, err := m.DeleteAt(sztable.Tenants, "tn-1")
 	require.NoError(t, err)
@@ -128,7 +128,7 @@ func TestFailedDeleteKeepsVersion(t *testing.T) {
 func TestResetChangesEpoch(t *testing.T) {
 	m := newMemory(t)
 	before := m.Epoch()
-	require.NoError(t, m.Upsert(sztable.Tenants, &tenantpb.Tenant{Id: "a"}))
+	require.NoError(t, m.Upsert(sztable.Tenants, &consolepb.Tenant{Id: "a"}))
 
 	after := m.Reset()
 
@@ -140,12 +140,12 @@ func TestResetChangesEpoch(t *testing.T) {
 func TestSnapshot(t *testing.T) {
 	m := newMemory(t)
 	require.NoError(t, m.Upsert(sztable.Tenants,
-		&tenantpb.Tenant{Id: "b"}, &tenantpb.Tenant{Id: "a"}))
+		&consolepb.Tenant{Id: "b"}, &consolepb.Tenant{Id: "a"}))
 
 	var ids []string
 	version, epoch, err := m.Snapshot([]dbx.Table{sztable.Tenants},
 		func(_ dbx.Table, row any) error {
-			ids = append(ids, row.(*tenantpb.Tenant).GetId())
+			ids = append(ids, row.(*consolepb.Tenant).GetId())
 
 			return nil
 		})

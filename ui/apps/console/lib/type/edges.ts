@@ -1,6 +1,6 @@
 // The edge topology of a tenant: its edge clusters and how DNS steers each
-// domain to them. Interim types of the console: the backend (and its proto)
-// is not written yet, lib/api/edges answers sample data until then.
+// domain to them. The view types of the page: lib/api/edges maps the proto
+// messages of the console service (EdgeCluster, DomainRoute) to them.
 
 /** The regions edge clusters are grouped by, west to east */
 export const REGIONS = ['na', 'eu', 'apac'] as const;

@@ -2,7 +2,7 @@
 
 import { ReactNode, useState } from 'react';
 
-import type { Tenant } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Tenant } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { Plan } from '@sentinez/proto/sentinez/types/v1/known';
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
@@ -37,12 +37,12 @@ import { InfoField } from '@/components/info-card';
 import { useApi } from '@/hooks/use-api';
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { selectTenant } from '@/hooks/use-tenant-id';
-import { deleteTenant, listMembers, listResources, updateTenant } from '@/lib/api/tenant';
+import { deleteTenant, listMembers, listResources, updateTenant } from '@/lib/api/console';
 import type { Pages } from '@/lib/api/pages';
 import { handleStatusError } from '@/lib/error-handler';
 import { toast } from '@/lib/toast';
 
-// The limits of apps.tenant.v1.Tenant (buf.validate)
+// The limits of apps.console.v1.Tenant (buf.validate)
 const NAME_MAX = 64;
 const DESCRIPTION_MAX = 255;
 // A list call that only reads its total

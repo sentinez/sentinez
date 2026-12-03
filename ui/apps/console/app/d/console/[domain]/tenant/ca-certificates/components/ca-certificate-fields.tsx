@@ -3,8 +3,8 @@
 import { useId, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Upload } from 'lucide-react';
-import { CaCertificateUsage } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
-import type { CreateCaCertificateRequest } from '@sentinez/proto/sentinez/apps/tenant/v1/tenant';
+import { CaCertificateUsage } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { CreateCaCertificateRequest } from '@sentinez/proto/sentinez/apps/console/v1/console';
 import { Button } from '@sentinez/ui/components/button';
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';

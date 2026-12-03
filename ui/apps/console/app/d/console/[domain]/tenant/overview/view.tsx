@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import IsLoading from '@sentinez/ui/components/common/loading';
-import { CaCertificateUsage, type Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import { CaCertificateUsage, type Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { listSecRateLimits, listSecRules, listSecRulesets } from '@/lib/api/security';
-import { listCaCertificates } from '@/lib/api/tenant';
+import { listCaCertificates } from '@/lib/api/console';
 import { toast } from '@/lib/toast';
 import { ResourceUnavailable } from '../../../components/resource-unavailable';
 import { useResource } from '../../resource-context';

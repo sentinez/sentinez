@@ -18,7 +18,7 @@ import { applyMask } from '@/lib/api/mask';
 import { paginate } from '@/lib/api/pages';
 import { dashboardStore } from '@/lib/faker/analytic/charts';
 import { byIds, byResources } from '@/lib/faker/store';
-import { SAMPLE_TENANT_ID } from '@/lib/faker/tenant';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { type ApiOptions, getJSON, withFallback } from './common';
 
 const urlOf = (id: string) => `${API_BASE_PATH}/analytic/dashboard/${encodeURIComponent(id)}`;

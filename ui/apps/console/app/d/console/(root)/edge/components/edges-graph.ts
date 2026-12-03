@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { MarkerType, type Edge, type Node, type XYPosition } from '@xyflow/react';
 
-import type { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import {
   REGIONS,
   type DomainRoute,
@@ -11,11 +11,14 @@ import {
 } from '@/lib/type/edges';
 
 /**
- * The block of the domains on the left: a header (its title, the search),
- * a row per domain of the page, a footer (the pager) when there are pages
+ * The card of the tenant on the left: its header (its name, the toggle),
+ * and once opened its domains: the search, a row per domain of the page, a
+ * footer (the pager) when there are pages
  */
-export const DOMAINS = { width: 288, header: 88, row: 36, footer: 44 } as const;
+export const DOMAINS = { width: 288, header: 52, search: 44, row: 36, footer: 44 } as const;
 const DOMAINS_ID = 'domains';
+/** The handle of the header of the card: the edges of the closed card */
+export const TENANT_HANDLE = 'tenant';
 // The clusters: cards down the right, in a frame per region
 const CLUSTER_WIDTH = 264;
 const CLUSTER_HEIGHT = 88;
@@ -34,14 +37,24 @@ type Side = 'left' | 'right';
 /** A row of the block of the domains */
 type DomainRow = { resource: Resource; route?: DomainRoute; dim: boolean };
 
-/** The block of the domains: its rows, and whether it shows its pager */
-export type DomainsNode = Node<{ rows: DomainRow[]; paged: boolean }, 'domains'>;
+/**
+ * The card of the tenant: its name, whether it is open (its domains
+ * listed), its rows, and whether it shows its pager
+ */
+export type DomainsNode = Node<
+  { tenant: string; open: boolean; rows: DomainRow[]; paged: boolean },
+  'domains'
+>;
 export type ClusterNode = Node<{ cluster: EdgeCluster; domains: number; dim: boolean }, 'cluster'>;
 export type RegionNode = Node<{ region: Region }, 'region'>;
 export type EdgesNode = DomainsNode | ClusterNode | RegionNode;
 
 export type EdgesData = {
-  /** The domains of the page of the block (searched, paged) */
+  /** The name of the tenant */
+  tenant: string;
+  /** Whether the card lists its domains, else it stands for them all */
+  open: boolean;
+  /** The domains of the page of the card (searched, paged) */
   resources: Resource[];
   /** The rows the block has room for: the size of a page, else of the list */
   slots: number;
@@ -58,57 +71,83 @@ export type Focus = string | null;
 /** The places the user dragged nodes to, by node id */
 export type Positions = ReadonlyMap<string, XYPosition>;
 
-/** The label of an edge from its target: a weight, a priority, or none */
-type TargetLabel = (target: RouteTarget) => string | undefined;
+/** The labels of the edges: of a target (a weight, a priority, or none), of a
+ * cluster from the closed card (the count of its domains) */
+export type EdgeLabels = {
+  target: (target: RouteTarget) => string | undefined;
+  domains: (count: number) => string;
+};
 
 /**
- * The stroke of each kind of edge: a cluster DNS answers with (its dashes
- * moving), a failover backup, a cluster down (taking nothing)
+ * The stroke of each kind of edge, solid: a cluster DNS answers with, a
+ * failover backup, a cluster down (taking nothing)
  */
 export const EDGE_STYLES = {
   primary: { stroke: 'var(--primary)', strokeWidth: 2 },
-  backup: {
-    stroke: 'var(--muted-foreground)',
-    strokeWidth: 1.5,
-    strokeDasharray: '6 4',
-    opacity: 0.7,
-  },
-  unavailable: { stroke: 'var(--border)', strokeWidth: 1.5, strokeDasharray: '6 4' },
+  backup: { stroke: 'var(--muted-foreground)', strokeWidth: 1.5, opacity: 0.7 },
+  unavailable: { stroke: 'var(--border)', strokeWidth: 1.5 },
 } satisfies Record<string, CSSProperties>;
 
-/** The height of the block of the domains */
-const domainsHeight = (slots: number, paged: boolean) =>
-  DOMAINS.header + slots * DOMAINS.row + (paged ? DOMAINS.footer : 0);
+type EdgeKind = keyof typeof EDGE_STYLES;
+
+/** The height of the card of the tenant, open (with its rows) or not */
+const domainsHeight = (open: boolean, slots: number, paged: boolean) =>
+  open
+    ? DOMAINS.header + DOMAINS.search + slots * DOMAINS.row + (paged ? DOMAINS.footer : 0)
+    : DOMAINS.header;
 
 /**
- * The nodes and edges of the edges page: the block of the domains on the
+ * The nodes and edges of the edges page: the card of the tenant on the
  * left, the clusters down the right in a frame per region (west to east,
  * those of a region ordered so the edges cross little), unless dragged
- * elsewhere (a frame follows its clusters). An edge per target of a domain,
- * from its row. With a focus, every row, card and edge but its own and
- * those of its neighbors is dimmed, and its edges are drawn solid.
+ * elsewhere (a frame follows its clusters). The open card draws an edge per
+ * target of a domain, from its row; the closed one an edge per cluster its
+ * domains target, from its header. With a focus, every row, card and edge
+ * but its own and those of its neighbors is dimmed.
  */
 export function edgesGraphOf(
-  { resources, slots, paged, clusters, routes }: EdgesData,
+  { tenant, open, resources, slots, paged, clusters, routes }: EdgesData,
   focus: Focus,
   positions: Positions,
-  labelOf: TargetLabel,
+  labels: EdgeLabels,
 ): { nodes: EdgesNode[]; edges: Edge[] } {
   const routeOf = new Map(routes.map((r) => [r.resourceId, r]));
   const statusOf = new Map(clusters.map((c) => [c.id, c.status]));
   const regions = orderOf(resources, clusters, routeOf);
-  const placed = layoutOf(domainsHeight(slots, paged), regions);
+  // laid out for the open card: opening it moves no cluster
+  const placed = layoutOf(domainsHeight(true, slots, paged), regions);
   const at = (id: string) => positions.get(id) ?? placed.get(id)!;
 
-  // the clusters right of the block are entered on the left, else the right
-  const blockX = at(DOMAINS_ID).x + DOMAINS.width / 2;
+  // the clusters right of the card are entered on the left, else the right
+  const cardX = at(DOMAINS_ID).x + DOMAINS.width / 2;
+  const into = (clusterId: string): Side =>
+    at(clusterId).x + CLUSTER_WIDTH / 2 > cardX ? 'left' : 'right';
+  const kindOf = (target: RouteTarget): EdgeKind =>
+    statusOf.get(target.clusterId) === 'down'
+      ? 'unavailable'
+      : (target.priority ?? 1) > 1
+        ? 'backup'
+        : 'primary';
+
   const edges: Edge[] = [];
-  for (const r of resources) {
-    for (const target of routeOf.get(r.id)?.targets ?? []) {
-      if (!statusOf.has(target.clusterId)) continue;
-      const into = at(target.clusterId).x + CLUSTER_WIDTH / 2 > blockX ? 'left' : 'right';
-      const unavailable = statusOf.get(target.clusterId) === 'down';
-      edges.push(edgeOf(r.id, target, into, unavailable, labelOf));
+  if (open) {
+    for (const r of resources) {
+      for (const target of routeOf.get(r.id)?.targets ?? []) {
+        if (!statusOf.has(target.clusterId)) continue;
+        edges.push(
+          edgeOf(
+            r.id,
+            target.clusterId,
+            into(target.clusterId),
+            kindOf(target),
+            labels.target(target),
+          ),
+        );
+      }
+    }
+  } else {
+    for (const [clusterId, { kind, count }] of tenantTargetsOf(routes, statusOf, kindOf)) {
+      edges.push(edgeOf(TENANT_HANDLE, clusterId, into(clusterId), kind, labels.domains(count)));
     }
   }
   const lit = focus ? litBy(focus, edges) : null;
@@ -133,11 +172,13 @@ export function edgesGraphOf(
       type: 'domains',
       position: at(DOMAINS_ID),
       width: DOMAINS.width,
-      height: domainsHeight(slots, paged),
+      height: domainsHeight(open, slots, paged),
       // dragged by its header only: the rows, the search and the pager take
       // the pointer
       dragHandle: '.domains-drag',
       data: {
+        tenant,
+        open,
         paged,
         rows: resources.map((resource) => ({
           resource,
@@ -163,9 +204,9 @@ export function edgesGraphOf(
     nodes,
     edges: edges.map((e) =>
       lit.has(e.id)
-        ? // the edges in focus solid, over the others
-          { ...e, animated: false, style: { ...e.style, strokeDasharray: undefined }, zIndex: 1 }
-        : { ...e, animated: false, label: undefined, style: { ...e.style, opacity: 0.12 } },
+        ? // the edges in focus over the others
+          { ...e, zIndex: 1 }
+        : { ...e, label: undefined, style: { ...e.style, opacity: 0.12 } },
     ),
   };
 }
@@ -259,26 +300,48 @@ function litBy(focus: string, edges: Edge[]): Set<string> {
   return lit;
 }
 
-// An edge from the row of a domain (its handle, by its id) to a target
-// cluster, entered on a side, of the kind of EDGE_STYLES
+// The clusters the domains of the tenant target (over every route), each
+// with the count of its domains and the kind of its edge from the closed
+// card: primary when one domain answers with it, else backup, unavailable
+// when it is down
+function tenantTargetsOf(
+  routes: DomainRoute[],
+  statusOf: Map<string, string>,
+  kindOf: (target: RouteTarget) => EdgeKind,
+): Map<string, { kind: EdgeKind; count: number }> {
+  const rank: Record<EdgeKind, number> = { primary: 2, backup: 1, unavailable: 0 };
+  const targets = new Map<string, { kind: EdgeKind; count: number }>();
+  for (const route of routes) {
+    for (const target of route.targets) {
+      if (!statusOf.has(target.clusterId)) continue;
+      const kind = kindOf(target);
+      const seen = targets.get(target.clusterId);
+      targets.set(target.clusterId, {
+        kind: seen && rank[seen.kind] > rank[kind] ? seen.kind : kind,
+        count: (seen?.count ?? 0) + 1,
+      });
+    }
+  }
+  return targets;
+}
+
+// An edge from a handle of the card (the row of a domain, by its id, or
+// its header) to a cluster, entered on a side, of a kind of EDGE_STYLES
 function edgeOf(
-  resourceId: string,
-  target: RouteTarget,
+  handle: string,
+  clusterId: string,
   into: Side,
-  unavailable: boolean,
-  labelOf: TargetLabel,
+  kind: EdgeKind,
+  label: string | undefined,
 ): Edge {
-  const backup = (target.priority ?? 1) > 1;
-  const kind = unavailable ? 'unavailable' : backup ? 'backup' : 'primary';
   return {
-    id: `${resourceId}-${target.clusterId}`,
+    id: `${handle}-${clusterId}`,
     source: DOMAINS_ID,
-    target: target.clusterId,
-    sourceHandle: resourceId,
+    target: clusterId,
+    sourceHandle: handle,
     targetHandle: into,
-    animated: kind === 'primary',
     style: EDGE_STYLES[kind],
-    label: labelOf(target),
+    label,
     labelStyle: { fill: 'var(--muted-foreground)', fontSize: 11 },
     labelBgStyle: { fill: 'var(--background)' },
     labelBgPadding: [4, 2],

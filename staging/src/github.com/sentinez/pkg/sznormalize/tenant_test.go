@@ -17,14 +17,14 @@ package sznormalize
 import (
 	"testing"
 
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/protobuf/proto"
 )
 
-func tenantResource() *tenantpb.Resource {
-	return &tenantpb.Resource{
+func tenantResource() *consolepb.Resource {
+	return &consolepb.Resource{
 		Id:       "rsrc_shop",
 		TenantId: "tnt_acme",
 		Name:     "shop",
@@ -108,7 +108,7 @@ func TestEdgeSettingKeepsBase(t *testing.T) {
 
 func TestEdgeSettingKeepsBaseTenant(t *testing.T) {
 	base := &edgepb.Setting{Metadata: &edgepb.Metadata{TenantId: "tnt_old"}}
-	res := &tenantpb.Resource{Domain: "shop.example.com"}
+	res := &consolepb.Resource{Domain: "shop.example.com"}
 
 	got := EdgeSetting(res, base)
 

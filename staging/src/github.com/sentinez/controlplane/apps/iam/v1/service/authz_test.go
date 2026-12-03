@@ -18,15 +18,15 @@ import (
 	"context"
 	"testing"
 
+	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountmock "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersmock "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
-	membermock "github.com/sentinez/controlplane/apps/tenant/v1/repos/members/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -57,7 +57,7 @@ func adminCtx(t *testing.T) context.Context {
 func tenantMembers(t *testing.T) *membermock.MockIMember {
 	t.Helper()
 
-	all := []*tenantpb.Member{
+	all := []*consolepb.Member{
 		{Id: "mem_1", UserId: _me, TenantId: "tnt_1"},
 		{Id: "mem_2", UserId: _coMember, TenantId: "tnt_1"},
 		{Id: "mem_3", UserId: _stranger, TenantId: "tnt_2"},
@@ -65,9 +65,9 @@ func tenantMembers(t *testing.T) *membermock.MockIMember {
 
 	repo := membermock.NewMockIMember(t)
 	repo.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, req *tenantpb.ListMemberRequest,
-		) (*tenantpb.ListMemberResponse, error) {
-			var found []*tenantpb.Member
+		func(_ context.Context, req *consolepb.ListMemberRequest,
+		) (*consolepb.ListMemberResponse, error) {
+			var found []*consolepb.Member
 			for _, m := range all {
 				inTenant := len(req.GetTenantIds()) == 0 ||
 					req.GetTenantIds()[0] == m.GetTenantId()
@@ -78,7 +78,7 @@ func tenantMembers(t *testing.T) *membermock.MockIMember {
 				}
 			}
 
-			return &tenantpb.ListMemberResponse{Members: found}, nil
+			return &consolepb.ListMemberResponse{Members: found}, nil
 		}).Maybe()
 
 	return repo

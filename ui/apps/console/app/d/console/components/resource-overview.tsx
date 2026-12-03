@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '@sentinez/ui/components/card';
 import { cn } from '@sentinez/ui/lib/utils';
-import type { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import BadgeStatus from '@/components/badge-status';
 import { statusLabel } from '@/lib/type/security';
 import { useTlsModes } from '@/hooks/use-tls-modes';

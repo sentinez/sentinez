@@ -12,7 +12,7 @@ import {
   memberFormOf,
   validateMemberRoles,
 } from '../components';
-import { getMember, updateMember } from '@/lib/api/tenant';
+import { getMember, updateMember } from '@/lib/api/console';
 import { GetUser } from '@/lib/api/iam/user';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useEffect, useState } from 'react';

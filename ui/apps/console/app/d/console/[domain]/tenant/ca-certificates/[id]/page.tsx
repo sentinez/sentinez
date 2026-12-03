@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Copy, Download, FileKey2, KeyRound, ShieldCheck } from 'lucide-react';
-import { CaCertificate } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import { CaCertificate } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
 import {
@@ -29,7 +29,7 @@ import { cn } from '@sentinez/ui/lib/utils';
 import { toast } from '@/lib/toast';
 import { downloadText } from '@/lib/download';
 import { handleStatusError } from '@/lib/error-handler';
-import { deleteCaCertificate, getCaCertificate } from '@/lib/api/tenant';
+import { deleteCaCertificate, getCaCertificate } from '@/lib/api/console';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { InfoCard, InfoRow } from '@/components/info-card';
 import { CodeBlock } from '@/components/code-block';

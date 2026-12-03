@@ -1,0 +1,963 @@
+// Copyright 2025 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.apps.console.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "sentinez/apps/console/v1/model.proto";
+import "sentinez/dmz/edge/v1/setting.proto";
+import "sentinez/types/v1/known.proto";
+import "sentinez/types/v1/model.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1;consolepb";
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Console Service"
+    version: "1.0"
+  }
+  schemes: HTTP
+  schemes: HTTPS
+  consumes: "application/json"
+  security_definitions: {
+    security: {
+      key: "ApiKeyAuth"
+      value: {
+        type: TYPE_API_KEY
+        in: IN_HEADER
+        name: "Authorization"
+      }
+    }
+  }
+  security: {
+    security_requirement: {
+      key: "ApiKeyAuth"
+      value: {}
+    }
+  }
+};
+option (sentinez.types.v1.x_meta) = {
+  service_name: "SENTINEZ // CONSOLE"
+  service_zone: ZONE_INTERNAL
+  service_key: "sentinez.apps.console.v1"
+};
+
+// ConsoleService handles the tenants, their resources, members and CA
+// certificates, and the edge clusters DNS steers their domains to.
+service ConsoleService {
+  // Returns service health check status.
+  rpc Status(StatusRequest) returns (StatusResponse) {
+    option (google.api.http) = {get: "/console/status"};
+    option (sentinez.types.v1.x_method) = {public: true};
+  }
+
+  // Lists tenant resources.
+  rpc ListResource(ListResourceRequest) returns (ListResourceResponse) {
+    option (google.api.http) = {get: "/console/resources"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Creates a new tenant resource.
+  rpc CreateResource(CreateResourceRequest) returns (CreateResourceResponse) {
+    option (google.api.http) = {
+      post: "/console/resource"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Updates the fields of a tenant resource its update_mask names.
+  rpc UpdateResource(UpdateResourceRequest) returns (UpdateResourceResponse) {
+    option (google.api.http) = {
+      put: "/console/resource"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Deletes a tenant resource.
+  rpc DeleteResource(DeleteResourceRequest) returns (DeleteResourceResponse) {
+    option (google.api.http) = {delete: "/console/resource"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  rpc GetResource(GetResourceRequest) returns (GetResourceResponse) {
+    option (google.api.http) = {get: "/console/resource"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  rpc GetResourceByDomain(GetResourceByDomainRequest) returns (GetResourceByDomainResponse) {
+    option (google.api.http) = {get: "/console/resource/{resource_domain}"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Lists tenant members.
+  rpc ListMember(ListMemberRequest) returns (ListMemberResponse) {
+    option (google.api.http) = {get: "/console/members"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Adds a user to a tenant.
+  rpc CreateMember(CreateMemberRequest) returns (CreateMemberResponse) {
+    option (google.api.http) = {
+      post: "/console/member"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Updates the roles of a tenant member.
+  rpc UpdateMember(UpdateMemberRequest) returns (UpdateMemberResponse) {
+    option (google.api.http) = {
+      put: "/console/member"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Removes a member from its tenant.
+  rpc DeleteMember(DeleteMemberRequest) returns (DeleteMemberResponse) {
+    option (google.api.http) = {delete: "/console/member"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Returns a tenant member.
+  rpc GetMember(GetMemberRequest) returns (GetMemberResponse) {
+    option (google.api.http) = {get: "/console/member"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Lists the CA certificates of resources, without their private keys.
+  rpc ListCaCertificate(ListCaCertificateRequest) returns (ListCaCertificateResponse) {
+    option (google.api.http) = {get: "/console/cacertificates"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Creates the CA certificates of a PEM bundle, one per certificate. A
+  // certificate is immutable: there is no update, delete and create again.
+  rpc CreateCaCertificate(CreateCaCertificateRequest) returns (CreateCaCertificateResponse) {
+    option (google.api.http) = {
+      post: "/console/cacertificate"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Returns a CA certificate, without its private key.
+  rpc GetCaCertificate(GetCaCertificateRequest) returns (GetCaCertificateResponse) {
+    option (google.api.http) = {get: "/console/cacertificate"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Deletes a CA certificate.
+  rpc DeleteCaCertificate(DeleteCaCertificateRequest) returns (DeleteCaCertificateResponse) {
+    option (google.api.http) = {delete: "/console/cacertificate"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Lists tenants.
+  rpc ListTenant(ListTenantRequest) returns (ListTenantResponse) {
+    option (google.api.http) = {get: "/console/tenants"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Creates a new tenant.
+  rpc CreateTenant(CreateTenantRequest) returns (CreateTenantResponse) {
+    option (google.api.http) = {
+      post: "/console/tenant"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Updates the fields of a tenant its update_mask names.
+  rpc UpdateTenant(UpdateTenantRequest) returns (UpdateTenantResponse) {
+    option (google.api.http) = {
+      put: "/console/tenant"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Deletes a tenant.
+  rpc DeleteTenant(DeleteTenantRequest) returns (DeleteTenantResponse) {
+    option (google.api.http) = {delete: "/console/tenant"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Returns a tenant.
+  rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {
+    option (google.api.http) = {get: "/console/tenant"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+  // Lists the edge clusters.
+  rpc ListEdgeCluster(ListEdgeClusterRequest) returns (ListEdgeClusterResponse) {
+    option (google.api.http) = {get: "/console/edge/clusters"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Returns an edge cluster.
+  rpc GetEdgeCluster(GetEdgeClusterRequest) returns (GetEdgeClusterResponse) {
+    option (google.api.http) = {get: "/console/edge/cluster"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Creates an edge cluster; super admin only.
+  rpc CreateEdgeCluster(CreateEdgeClusterRequest) returns (CreateEdgeClusterResponse) {
+    option (google.api.http) = {
+      post: "/console/edge/cluster"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Updates the fields of an edge cluster its update_mask names; super
+  // admin only.
+  rpc UpdateEdgeCluster(UpdateEdgeClusterRequest) returns (UpdateEdgeClusterResponse) {
+    option (google.api.http) = {
+      put: "/console/edge/cluster"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Deletes an edge cluster, unless a route targets it; super admin only.
+  rpc DeleteEdgeCluster(DeleteEdgeClusterRequest) returns (DeleteEdgeClusterResponse) {
+    option (google.api.http) = {delete: "/console/edge/cluster"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // Lists the routes of the domains the caller may read.
+  rpc ListDomainRoute(ListDomainRouteRequest) returns (ListDomainRouteResponse) {
+    option (google.api.http) = {get: "/console/edge/routes"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Sets the route of a domain, replacing the one it has; super admin
+  // only.
+  rpc SetDomainRoute(SetDomainRouteRequest) returns (SetDomainRouteResponse) {
+    option (google.api.http) = {
+      put: "/console/edge/route"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+
+  // Deletes the route of a domain; super admin only.
+  rpc DeleteDomainRoute(DeleteDomainRouteRequest) returns (DeleteDomainRouteResponse) {
+    option (google.api.http) = {delete: "/console/edge/route"};
+
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [
+        CONTROL_PLANE_PORTAL,
+        CONTROL_PLANE_ADMIN
+      ]
+      audit: true
+    };
+  }
+}
+
+message GetResourceRequest {
+  string id = 1 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "rsrc_"}
+  }];
+  bool default = 2;
+}
+
+message GetResourceByDomainRequest {
+  string resource_domain = 1 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"];
+}
+
+message GetResourceByDomainResponse {
+  Resource resource = 1;
+}
+
+message GetResourceResponse {
+  Resource resource = 1;
+}
+
+message DeleteResourceRequest {
+  string id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "rsrc_"}
+    }
+  ];
+}
+
+message DeleteResourceResponse {}
+
+message UpdateResourceRequest {
+  string id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "rsrc_"}
+    }
+  ];
+  // The fields to write, those update_mask names; its id and tenant_id
+  // are ignored.
+  sentinez.apps.console.v1.Resource resource = 2 [(buf.validate.field).required = true];
+  // Fields of resource to update, among name, domain, locations, status
+  // and tls_mode ("*" for all of them); without one, those set in resource. A
+  // named field unset in resource is cleared, but the domain is required.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateResourceResponse {}
+
+message CreateResourceRequest {
+  // resource.domain is required.
+  sentinez.dmz.edge.v1.Resource resource = 1 [(buf.validate.field).required = true];
+  sentinez.types.v1.Status status = 2;
+
+  string tenant_id = 3 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+}
+
+message CreateResourceResponse {
+  Resource resource = 1;
+}
+
+message ListResourceRequest {
+  sentinez.types.v1.Pages page = 1;
+  sentinez.types.v1.Status status = 2;
+
+  // resource.name
+  string resource_name = 4 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^[a-zA-Z0-9-]+"}
+  }];
+
+  // resource.domain
+  string resource_domain = 5 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"}
+  }];
+
+  repeated string tenant_ids = 6 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      items: {
+        string: {prefix: "tnt_"}
+      }
+    }
+  }];
+}
+
+message ListResourceResponse {
+  int64 total = 1;
+  repeated sentinez.apps.console.v1.Resource resources = 2;
+}
+
+message StatusResponse {
+  string message = 1;
+}
+
+message StatusRequest {}
+
+message GetMemberRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "mem_"}
+  }];
+}
+
+message GetMemberResponse {
+  sentinez.apps.console.v1.Member member = 1;
+}
+
+message DeleteMemberRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "mem_"}
+  }];
+}
+
+message DeleteMemberResponse {}
+
+message UpdateMemberRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "mem_"}
+  }];
+  // roles replaces the whole role set of the member.
+  repeated sentinez.types.v1.Role roles = 2 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      min_items: 1
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    }
+  }];
+}
+
+message UpdateMemberResponse {}
+
+message CreateMemberRequest {
+  string user_id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "user_"}
+  }];
+  string tenant_id = 2 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+  repeated sentinez.types.v1.Role roles = 3 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      min_items: 1
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    }
+  }];
+}
+
+message CreateMemberResponse {
+  sentinez.apps.console.v1.Member member = 1;
+}
+
+message ListMemberRequest {
+  sentinez.types.v1.Pages page = 1;
+  repeated string tenant_ids = 2 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      items: {
+        string: {prefix: "tnt_"}
+      }
+    }
+  }];
+
+  string user_id = 3 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "user_"}
+  }];
+}
+
+message ListMemberResponse {
+  int64 total = 1;
+  repeated sentinez.apps.console.v1.Member members = 2;
+}
+
+message GetTenantRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "tnt_"}
+  }];
+}
+
+message GetTenantResponse {
+  Tenant tenant = 1;
+}
+
+message DeleteTenantRequest {
+  string id = 1 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+}
+
+message DeleteTenantResponse {}
+
+message UpdateTenantRequest {
+  string id = 1 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+  // The fields to write, those update_mask names; its id is ignored.
+  sentinez.apps.console.v1.Tenant tenant = 2 [(buf.validate.field).required = true];
+  // Fields of tenant to update, among name, description and plan ("*"
+  // for all of them); without one, those set in tenant. A named field
+  // unset in tenant is cleared, but the plan is required.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateTenantResponse {}
+
+message CreateTenantRequest {
+  sentinez.types.v1.Plan plan = 1 [(buf.validate.field) = {
+    required: true
+    enum: {defined_only: true}
+  }];
+  string name = 2 [(buf.validate.field) = {
+    required: true
+    string: {max_len: 64}
+  }];
+  string description = 3 [(buf.validate.field).string.max_len = 255];
+}
+
+message CreateTenantResponse {
+  Tenant tenant = 1;
+}
+
+message ListTenantRequest {
+  sentinez.types.v1.Pages page = 1;
+  sentinez.types.v1.Plan plan = 2 [(buf.validate.field).enum.defined_only = true];
+  // Case-insensitive part of the name.
+  string name = 3 [(buf.validate.field).string.max_len = 64];
+
+  repeated string ids = 4 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      items: {
+        string: {prefix: "tnt_"}
+      }
+    }
+  }];
+}
+
+message ListTenantResponse {
+  int64 total = 1;
+  repeated sentinez.apps.console.v1.Tenant tenants = 2;
+}
+
+message CreateCaCertificateRequest {
+  string resource_id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "rsrc_"}
+    }
+  ];
+
+  // Named after the common name of each certificate when empty; numbered
+  // (" #1", " #2" ...) when the bundle holds several.
+  string name = 2 [(buf.validate.field).string.max_len = 120];
+  string description = 3 [(buf.validate.field).string.max_len = 255];
+
+  CaCertificateUsage usage = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // One or more PEM CERTIFICATE blocks, each a CA; for the usages SERVER
+  // and UPSTREAM_CLIENT they need not be CAs. Each is stored on its own. A PEM private key block may
+  // come in it too, as in a single pem file.
+  string pem = 5 [
+    debug_redact = true,
+    (buf.validate.field) = {
+      required: true
+      string: {
+        contains: "-----BEGIN CERTIFICATE-----"
+        max_bytes: 262144
+      }
+    }
+  ];
+
+  // PEM private key, kept with the one certificate of pem that it belongs to
+  // (the request is refused when it matches none, or holds more than one
+  // key). Required for the usages SERVER and UPSTREAM_CLIENT, here or in
+  // pem.
+  string private_key = 6 [
+    debug_redact = true,
+    (buf.validate.field) = {
+      ignore: IGNORE_IF_ZERO_VALUE
+      string: {
+        contains: "-----BEGIN "
+        max_bytes: 65536
+      }
+    }
+  ];
+}
+
+message CreateCaCertificateResponse {
+  repeated CaCertificate ca_certificates = 1;
+}
+
+message GetCaCertificateRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "cacrt_"}
+  }];
+}
+
+message GetCaCertificateResponse {
+  CaCertificate ca_certificate = 1;
+}
+
+message DeleteCaCertificateRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "cacrt_"}
+  }];
+}
+
+message DeleteCaCertificateResponse {}
+
+message ListCaCertificateRequest {
+  sentinez.types.v1.Pages page = 1;
+
+  repeated string resource_ids = 2 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      items: {
+        string: {prefix: "rsrc_"}
+      }
+    }
+  }];
+
+  CaCertificateUsage usage = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // Lowercase hex SHA-256 of the DER bytes.
+  string fingerprint_sha256 = 4 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^[0-9a-f]{64}$"}
+  }];
+
+  string provider = 5 [(buf.validate.field).string.max_len = 255];
+}
+
+message ListCaCertificateResponse {
+  int64 total = 1;
+  repeated CaCertificate ca_certificates = 2;
+}
+
+message ListEdgeClusterRequest {
+  sentinez.types.v1.Pages page = 1;
+
+  EdgeRegion region = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+message ListEdgeClusterResponse {
+  int64 total = 1;
+  repeated EdgeCluster clusters = 2;
+}
+
+message GetEdgeClusterRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "ecl_"}
+  }];
+}
+
+message GetEdgeClusterResponse {
+  EdgeCluster cluster = 1;
+}
+
+message CreateEdgeClusterRequest {
+  // The cluster to create; its id is set by the service.
+  EdgeCluster cluster = 1 [(buf.validate.field).required = true];
+}
+
+message CreateEdgeClusterResponse {
+  EdgeCluster cluster = 1;
+}
+
+message UpdateEdgeClusterRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "ecl_"}
+  }];
+  // The fields to write, those update_mask names; its id is ignored.
+  EdgeCluster cluster = 2 [(buf.validate.field).required = true];
+  // Fields of cluster to update, among name, region, city, country,
+  // status, nodes and anycast ("*" for all of them); without one, those
+  // set in cluster.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateEdgeClusterResponse {
+  EdgeCluster cluster = 1;
+}
+
+message DeleteEdgeClusterRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "ecl_"}
+  }];
+}
+
+message DeleteEdgeClusterResponse {}
+
+message ListDomainRouteRequest {
+  // The domains whose routes to list; without one, every domain the caller
+  // may read.
+  repeated string resource_ids = 1 [(buf.validate.field) = {
+    repeated: {
+      unique: true
+      max_items: 500
+      items: {
+        string: {prefix: "rsrc_"}
+      }
+    }
+  }];
+}
+
+message ListDomainRouteResponse {
+  repeated DomainRoute routes = 1;
+}
+
+message SetDomainRouteRequest {
+  string resource_id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "rsrc_"}
+    }
+  ];
+
+  SteeringPolicy policy = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // The clusters of the route, each once: weighted, their weights sum to
+  // 100; failover, their priorities differ.
+  repeated RouteTarget targets = 3 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 32
+  }];
+}
+
+message SetDomainRouteResponse {
+  DomainRoute route = 1;
+}
+
+message DeleteDomainRouteRequest {
+  string resource_id = 1 [
+    (sentinez.types.v1.x_field).audit.resource_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "rsrc_"}
+    }
+  ];
+}
+
+message DeleteDomainRouteResponse {}

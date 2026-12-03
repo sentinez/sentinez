@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { ReactNode, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LANG_SWAP } from '@/lib/motion';
@@ -8,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import Language from '@/components/language';
 import Theme from '@/components/theme';
 import { ThemedLetterGlitch } from '@/components/letter-glitch/themed-letter-glitch';
+import { SentinezLogo } from '@/components/sentinez-logo';
 
 const MULTI_LANG_TEXTS = [
   'On Your Side', // US — English
@@ -67,7 +67,7 @@ export default function View({ children }: { children: ReactNode }) {
             className="flex items-center gap-1 font-bold [font-family:'Phudu',sans-serif]"
           >
             <div className="flex size-6 items-center justify-center rounded-md text-primary-foreground">
-              <Image width={600} height={600} src="/assets/sz.png" alt="Image" loading="eager" />
+              <SentinezLogo size={24} />
             </div>
             <span className="text-(--brand) items-center text-xl">SENTINÉZ</span>
           </a>

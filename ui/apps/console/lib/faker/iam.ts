@@ -75,12 +75,25 @@ export const filterSampleUsers = (req: Partial<ListUsersRequest>): User[] =>
 // Lifetime of a sample access token
 const SAMPLE_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
+// The admin of the sample, as the IAM service signs in SZ_ADMIN_USERNAME
+// (admin in deploy/consul/shared.env.example): the admin control plane
+const SAMPLE_ADMIN_USERNAME = 'admin';
+const SAMPLE_ADMIN = User.fromPartial({
+  id: 'sentinez.admin',
+  fullName: SAMPLE_ADMIN_USERNAME,
+  controlPlane: ControlPlane.CONTROL_PLANE_ADMIN,
+});
+
 /**
- * Signs in as the sample user whose email or first name matches
- * emailOrUsername (any password), else as a new one named after it.
+ * Signs in as the admin of the control plane for "admin", else as the
+ * sample user whose email or first name matches emailOrUsername (any
+ * password), else as a new one named after it.
  */
 export function sampleLogin(emailOrUsername: string): LoginResponse {
   const key = emailOrUsername.trim().toLowerCase();
+  if (key === SAMPLE_ADMIN_USERNAME) {
+    return { user: SAMPLE_ADMIN, accessToken: sampleToken(SAMPLE_ADMIN.id) };
+  }
   const user =
     ALL_SAMPLE_USERS.find((u) => u.email === key || u.email.split('@')[0] === key) ??
     User.fromPartial({

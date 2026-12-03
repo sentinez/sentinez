@@ -11,7 +11,7 @@ import {
   createEmptyMemberForm,
   validateMemberForm,
 } from '../components';
-import { createMember } from '@/lib/api/tenant';
+import { createMember } from '@/lib/api/console';
 import { ListUsers } from '@/lib/api/iam/user';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useState } from 'react';

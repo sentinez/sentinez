@@ -4,7 +4,7 @@ import { Checkbox } from '@sentinez/ui/components/checkbox';
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { useTranslations } from 'next-intl';
-import type { Member } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Member } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { Role } from '@sentinez/proto/sentinez/types/v1/known';
 
 export interface MemberFormValue {

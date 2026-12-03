@@ -1123,6 +1123,13 @@
     "moreServers": "+{count} more",
     "exitsHint": "What the stage may answer itself instead of passing the request on",
     "hooksHint": "Lua hooks of this stage are set in proxy.yaml only",
+    "dmz": {
+      "title": "Edge Engine",
+      "open": "Show the details",
+      "close": "Collapse",
+      "on": "{on} of {total} stages on",
+      "menuHint": "Click Edge Engine to see its stages; right-click a stage for its settings and logs"
+    },
     "stages": {
       "client": {
         "name": "Client",
@@ -1213,8 +1220,8 @@
         "description": "Clients and their requests"
       },
       "dmz": {
-        "name": "DMZ",
-        "description": "Sentinez edge: every stage a request goes through"
+        "name": "Sentinéz Edge",
+        "description": "Every stage a request goes through"
       },
       "origin": {
         "name": "Origin",
@@ -1225,12 +1232,14 @@
   "Edges": {
     "title": "Edges",
     "subtitle": "How DNS steers each domain to the edge clusters, and where they run",
-    "sampleNote": "Sample data: the edge clusters and the steering are not served by the backend yet",
+    "sampleNote": "Sample mode: the edge clusters and the steering show sample data when the API fails",
     "empty": "No domain yet: create one to steer it to the edge clusters",
     "createDomain": "Create domain",
     "domains": "Domains",
     "search": "Search domains",
     "noMatch": "No domain matches",
+    "showDomains": "Show the domains",
+    "hideDomains": "Hide the domains",
     "nodes": "{count, plural, one {# node} other {# nodes}}",
     "domainsCount": "{count, plural, one {# domain} other {# domains}}",
     "anycast": "Anycast",
@@ -1271,7 +1280,60 @@
       "primary": "Answered by DNS",
       "backup": "Failover backup",
       "unavailable": "Cluster down",
-      "focusHint": "Drag the block or a cluster; hover or click a domain or a cluster to follow its edges"
+      "focusHint": "Drag the tenant or a cluster; open the tenant to list its domains; hover or click a domain or a cluster to follow its edges"
+    },
+    "create": {
+      "button": "Add cluster",
+      "title": "Add an edge cluster",
+      "description": "A cluster of edge nodes the domains of every tenant can be steered to. Only a super admin adds one.",
+      "name": "Name",
+      "region": "Region",
+      "regionPlaceholder": "Pick a region",
+      "status": "Status",
+      "city": "City",
+      "country": "Country (ISO code)",
+      "nodes": "Nodes",
+      "anycast": "Anycast addresses",
+      "anycastHint": "The addresses DNS answers for the cluster, IPv4 or IPv6, one per line",
+      "submit": "Add cluster",
+      "created": "Cluster {name} added",
+      "nameRequired": "The name is required",
+      "regionRequired": "Pick a region",
+      "countryInvalid": "The country is a two-letter ISO code, e.g. US",
+      "nodesInvalid": "The nodes are a whole number, 0 or more",
+      "anycastTooMany": "At most {max} anycast addresses",
+      "anycastDuplicate": "An anycast address is listed twice",
+      "anycastInvalid": "Not an IP address: {address}"
+    },
+    "route": {
+      "edit": "Set the route",
+      "title": "Route of {domain}",
+      "description": "How DNS steers the domain to the edge clusters. Only a super admin sets it.",
+      "policy": "Steering policy",
+      "targets": "Clusters",
+      "cluster": "Cluster",
+      "weight": "Weight (%)",
+      "priority": "Priority",
+      "addTarget": "Add a cluster",
+      "removeTarget": "Remove the cluster",
+      "noCluster": "No edge cluster yet: add one first",
+      "hint": {
+        "geo": "DNS answers the cluster of the client's region among these",
+        "latency": "DNS answers the healthy cluster nearest to the client among these",
+        "weighted": "The weights share the queries and sum to 100",
+        "failover": "Priority 1 is the primary, then the backups in order"
+      },
+      "remove": "Remove the route",
+      "saved": "Route of {domain} saved",
+      "removed": "Route of {domain} removed",
+      "targetsRequired": "Add at least one cluster",
+      "targetsTooMany": "At most {max} clusters",
+      "clusterRequired": "Pick the cluster of every row",
+      "clusterTwice": "A cluster is listed twice",
+      "weightInvalid": "A weight is a whole number from 0 to 100",
+      "weightSum": "The weights sum to {sum}, not 100",
+      "priorityInvalid": "A priority is a whole number, 1 or more",
+      "priorityTwice": "Two clusters have the same priority"
     }
   }
 }

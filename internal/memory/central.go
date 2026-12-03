@@ -28,8 +28,8 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
@@ -166,7 +166,7 @@ func diff(old, next rows) map[string]struct{} {
 // resourceOf the resource a row belongs to.
 func resourceOf(msg proto.Message) string {
 	switch row := msg.(type) {
-	case *tenantpb.Resource:
+	case *consolepb.Resource:
 		return row.GetId()
 	case *securitypb.SecRule:
 		return row.GetOwner().GetResourceId()
@@ -174,7 +174,7 @@ func resourceOf(msg proto.Message) string {
 		return row.GetOwner().GetResourceId()
 	case *securitypb.SecRuleset:
 		return row.GetOwner().GetResourceId()
-	case *tenantpb.CaCertificate:
+	case *consolepb.CaCertificate:
 		return row.GetOwner().GetResourceId()
 	}
 
@@ -222,15 +222,15 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 }
 
 // liveResource the resource id of r, when it has a domain to serve.
-func liveResource(r rows, id string) (*tenantpb.Resource, bool) {
-	res, ok := r[sztable.TenantResources][id].(*tenantpb.Resource)
+func liveResource(r rows, id string) (*consolepb.Resource, bool) {
+	res, ok := r[sztable.ConsoleResources][id].(*consolepb.Resource)
 
 	return res, ok && res.GetDomain() != ""
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,
 // with the resource, the certificates and the security of the rows.
-func (c *CentralSink) setting(res *tenantpb.Resource) *edgepb.Setting {
+func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
 	cur, _ := c.m.setting.Load(sznormalize.ResourceDomain(res.GetDomain()))
 
@@ -249,8 +249,8 @@ func (c *CentralSink) setting(res *tenantpb.Resource) *edgepb.Setting {
 func (c *CentralSink) tls(id string) *edgepb.Tls {
 	t := &edgepb.Tls{}
 	found := false
-	for _, msg := range c.sorted(sztable.TenantCaCertificates, id) {
-		row, ok := msg.(*tenantpb.CaCertificate)
+	for _, msg := range c.sorted(sztable.ConsoleCaCertificates, id) {
+		row, ok := msg.(*consolepb.CaCertificate)
 		if !ok {
 			continue
 		}
@@ -273,14 +273,14 @@ func (c *CentralSink) tls(id string) *edgepb.Tls {
 }
 
 // tlsSlot the list of t a certificate of usage goes in, nil for none.
-func tlsSlot(t *edgepb.Tls, usage tenantpb.CaCertificateUsage,
+func tlsSlot(t *edgepb.Tls, usage consolepb.CaCertificateUsage,
 ) *[]*edgepb.Certificate {
 	switch usage {
-	case tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER:
+	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER:
 		return &t.Certificates
-	case tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM:
+	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM:
 		return &t.UpstreamCas
-	case tenantpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT:
+	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT:
 		return &t.UpstreamCertificates
 	default:
 		return nil

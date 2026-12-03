@@ -2,9 +2,9 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
-import type { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { useApi } from '@/hooks/use-api';
-import { getResourceByDomain } from '@/lib/api/tenant';
+import { getResourceByDomain } from '@/lib/api/console';
 
 type ResourceState = {
   /** The `[domain]` segment, URL-encoded as in the route */

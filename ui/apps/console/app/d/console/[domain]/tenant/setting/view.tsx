@@ -15,10 +15,10 @@ import {
   CardTitle,
 } from '@sentinez/ui/components/card';
 import IsLoading from '@sentinez/ui/components/common/loading';
-import { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
+import { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
-import { edgeResourceOf, getResource, updateResource } from '@/lib/api/tenant';
+import { edgeResourceOf, getResource, updateResource } from '@/lib/api/console';
 import { FieldGrid } from '@/components/field-grid';
 import { useTlsModes } from '@/hooks/use-tls-modes';
 import { OptionSelect, statusOptions } from '@/app/d/console/(root)/domain/components';

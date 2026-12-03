@@ -11,7 +11,7 @@ import {
   resourceOf,
   validateResourceForm,
 } from '../components';
-import { createResource } from '@/lib/api/tenant';
+import { createResource } from '@/lib/api/console';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useState } from 'react';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';

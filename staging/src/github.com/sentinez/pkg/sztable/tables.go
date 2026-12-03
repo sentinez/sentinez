@@ -22,10 +22,12 @@ const (
 )
 
 const (
-	Tenants              dbx.Table = "tenants"
-	TenantResources      dbx.Table = "tenant.resources"
-	TenantMembers        dbx.Table = "tenant.members"
-	TenantCaCertificates dbx.Table = "tenant.cacertificates"
+	Tenants               dbx.Table = "tenants"
+	ConsoleResources      dbx.Table = "console.resources"
+	ConsoleMembers        dbx.Table = "console.members"
+	ConsoleCaCertificates dbx.Table = "console.cacertificates"
+	ConsoleEdgeClusters   dbx.Table = "console.edgeclusters"
+	ConsoleDomainRoutes   dbx.Table = "console.domainroutes"
 )
 
 const (

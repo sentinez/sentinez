@@ -17,7 +17,7 @@ package sznormalize
 import (
 	"cmp"
 
-	tenantpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/tenant/v1"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -26,7 +26,7 @@ import (
 // with: a copy of base, or an empty setting when nil, whose tenant and
 // ingress resource are those of res. The rest of base (certificates,
 // security, delivery) is kept; base itself is not changed.
-func EdgeSetting(res *tenantpb.Resource, base *edgepb.Setting,
+func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
 ) *edgepb.Setting {
 	st := &edgepb.Setting{}
 	if base != nil {
@@ -52,7 +52,7 @@ func EdgeSetting(res *tenantpb.Resource, base *edgepb.Setting,
 // EdgeResource is the tenant resource res as the edge takes it: the
 // resource of its setting, with copies of the locations of res; nil when
 // res is.
-func EdgeResource(res *tenantpb.Resource) *edgepb.Resource {
+func EdgeResource(res *consolepb.Resource) *edgepb.Resource {
 	if res == nil {
 		return nil
 	}
@@ -68,12 +68,12 @@ func EdgeResource(res *tenantpb.Resource) *edgepb.Resource {
 
 // TenantResource is the tenant resource of the edge resource srv: its id,
 // name, domain, TLS mode and copies of its locations; nil when srv is.
-func TenantResource(srv *edgepb.Resource) *tenantpb.Resource {
+func TenantResource(srv *edgepb.Resource) *consolepb.Resource {
 	if srv == nil {
 		return nil
 	}
 
-	return &tenantpb.Resource{
+	return &consolepb.Resource{
 		Id:        srv.GetId(),
 		Name:      srv.GetName(),
 		Domain:    srv.GetDomain(),

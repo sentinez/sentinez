@@ -1123,6 +1123,13 @@
     "moreServers": "+{count} nữa",
     "exitsHint": "Những gì stage có thể tự trả về thay vì chuyển request đi tiếp",
     "hooksHint": "Lua hook của stage này chỉ cấu hình trong proxy.yaml",
+    "dmz": {
+      "title": "Edge Engine",
+      "open": "Xem chi tiết",
+      "close": "Thu gọn",
+      "on": "{on}/{total} bước đang bật",
+      "menuHint": "Bấm vào Edge Engine để xem các bước; chuột phải vào một bước để mở cấu hình và nhật ký của nó"
+    },
     "stages": {
       "client": {
         "name": "Client",
@@ -1213,8 +1220,8 @@
         "description": "Client và các request của họ"
       },
       "dmz": {
-        "name": "DMZ",
-        "description": "Sentinez edge: các stage mà request đi qua"
+        "name": "Sentinéz Edge",
+        "description": "Các stage mà request đi qua"
       },
       "origin": {
         "name": "Origin",
@@ -1225,12 +1232,14 @@
   "Edges": {
     "title": "Edges",
     "subtitle": "DNS điều hướng mỗi domain tới các cụm edge nào, và các cụm đó chạy ở đâu",
-    "sampleNote": "Dữ liệu mẫu: backend chưa cung cấp các cụm edge và cấu hình điều hướng",
+    "sampleNote": "Chế độ mẫu: các cụm edge và cấu hình điều hướng hiện dữ liệu mẫu khi API lỗi",
     "empty": "Chưa có domain nào: hãy tạo một domain để điều hướng tới các cụm edge",
     "createDomain": "Tạo domain",
     "domains": "Tên miền",
     "search": "Tìm tên miền",
     "noMatch": "Không có tên miền phù hợp",
+    "showDomains": "Hiện các tên miền",
+    "hideDomains": "Ẩn các tên miền",
     "nodes": "{count} node",
     "domainsCount": "{count} domain",
     "anycast": "Anycast",
@@ -1271,7 +1280,60 @@
       "primary": "DNS trả về",
       "backup": "Dự phòng failover",
       "unavailable": "Cụm ngừng",
-      "focusHint": "Kéo khối tên miền hoặc một cụm; rê chuột hoặc bấm vào một tên miền hay một cụm để xem các đường của nó"
+      "focusHint": "Kéo tenant hoặc một cụm; mở tenant để xem các tên miền; rê chuột hoặc bấm vào một tên miền hay một cụm để xem các đường của nó"
+    },
+    "create": {
+      "button": "Thêm cluster",
+      "title": "Thêm edge cluster",
+      "description": "Một cụm edge node mà domain của mọi tenant có thể được điều hướng tới. Chỉ super admin được thêm.",
+      "name": "Tên",
+      "region": "Khu vực",
+      "regionPlaceholder": "Chọn khu vực",
+      "status": "Trạng thái",
+      "city": "Thành phố",
+      "country": "Quốc gia (mã ISO)",
+      "nodes": "Số node",
+      "anycast": "Địa chỉ anycast",
+      "anycastHint": "Các địa chỉ DNS trả về cho cluster, IPv4 hoặc IPv6, mỗi dòng một địa chỉ",
+      "submit": "Thêm cluster",
+      "created": "Đã thêm cluster {name}",
+      "nameRequired": "Tên là bắt buộc",
+      "regionRequired": "Hãy chọn khu vực",
+      "countryInvalid": "Quốc gia là mã ISO hai chữ cái, ví dụ US",
+      "nodesInvalid": "Số node là số nguyên, từ 0 trở lên",
+      "anycastTooMany": "Tối đa {max} địa chỉ anycast",
+      "anycastDuplicate": "Có địa chỉ anycast bị lặp",
+      "anycastInvalid": "Không phải địa chỉ IP: {address}"
+    },
+    "route": {
+      "edit": "Đặt route",
+      "title": "Route của {domain}",
+      "description": "Cách DNS điều hướng domain tới các edge cluster. Chỉ super admin được đặt.",
+      "policy": "Chính sách điều hướng",
+      "targets": "Các cluster",
+      "cluster": "Cluster",
+      "weight": "Trọng số (%)",
+      "priority": "Độ ưu tiên",
+      "addTarget": "Thêm cluster",
+      "removeTarget": "Bỏ cluster",
+      "noCluster": "Chưa có edge cluster: hãy thêm một cluster trước",
+      "hint": {
+        "geo": "DNS trả về cluster thuộc khu vực của client trong số này",
+        "latency": "DNS trả về cluster khoẻ gần client nhất trong số này",
+        "weighted": "Các trọng số chia truy vấn và có tổng bằng 100",
+        "failover": "Độ ưu tiên 1 là cluster chính, sau đó là các cluster dự phòng theo thứ tự"
+      },
+      "remove": "Xoá route",
+      "saved": "Đã lưu route của {domain}",
+      "removed": "Đã xoá route của {domain}",
+      "targetsRequired": "Thêm ít nhất một cluster",
+      "targetsTooMany": "Tối đa {max} cluster",
+      "clusterRequired": "Hãy chọn cluster cho mọi dòng",
+      "clusterTwice": "Có cluster bị lặp",
+      "weightInvalid": "Trọng số là số nguyên từ 0 đến 100",
+      "weightSum": "Tổng trọng số là {sum}, không phải 100",
+      "priorityInvalid": "Độ ưu tiên là số nguyên, từ 1 trở lên",
+      "priorityTwice": "Hai cluster có cùng độ ưu tiên"
     }
   }
 }

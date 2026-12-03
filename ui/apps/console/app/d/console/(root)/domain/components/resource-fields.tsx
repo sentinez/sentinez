@@ -12,8 +12,8 @@ import {
 } from '@sentinez/ui/components/select';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Resource } from '@sentinez/proto/sentinez/apps/tenant/v1/model';
-import type { CreateResourceRequest } from '@sentinez/proto/sentinez/apps/tenant/v1/tenant';
+import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { CreateResourceRequest } from '@sentinez/proto/sentinez/apps/console/v1/console';
 import {
   BalanceStrategy,
   ProxyProtocol,

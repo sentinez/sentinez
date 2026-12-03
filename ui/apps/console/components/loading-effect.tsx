@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { motion } from 'motion/react';
 import { ReactNode, useEffect, useState } from 'react';
 import { Progress } from '@sentinez/ui/components/progress';
@@ -9,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { Holiday, holidayById, holidayOn } from '@/components/holiday';
 import { splashMillis } from '@/lib/delays';
 import { SPLASH_GREETING, SPLASH_LOGO, SPLASH_NAME } from '@/lib/motion';
+import { SentinezLogo } from '@/components/sentinez-logo';
 
 export default function LoadingEffect({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -60,7 +60,7 @@ export function IsLoading({ holiday }: { holiday?: Holiday }) {
       <div className="relative flex flex-col items-center gap-4">
         <div className="flex items-center">
           <motion.div {...SPLASH_LOGO}>
-            <Image src="/assets/sz.png" alt="Sentinez" width={70} height={70} loading="eager" />
+            <SentinezLogo size={70} />
           </motion.div>
 
           <motion.span {...SPLASH_NAME} className="text-5xl font-bold text-(--brand)">

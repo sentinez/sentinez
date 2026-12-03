@@ -20,6 +20,7 @@ import {
   type RulesetSource,
 } from '@/lib/type/security';
 import { createEmptyExpression } from '@/lib/type/rule-expr';
+import { splitList } from '@/lib/utils';
 import type { ValidationTranslator } from './sec-rule-fields';
 
 export interface ExclusionTargetFormValue {
@@ -84,8 +85,6 @@ export const sourcePatch = (source: RulesetSource): Partial<RulesetFormValue> =>
   source === MANAGED_SOURCE
     ? { provider: Provider.PROVIDER_MANAGED }
     : { provider: Provider.PROVIDER_OWASP, version: source };
-
-export const splitList = (text: string) => text.split(/[\s,]+/).filter(Boolean);
 
 /** Adds the tag to a list typed in a text field, or removes it when present */
 export function toggleTag(text: string, tag: string) {
