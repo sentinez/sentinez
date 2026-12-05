@@ -12,7 +12,15 @@ import { Fragment } from 'react';
  * Discover › each folder of `path` › its last part. A folder links to its
  * package when there is one (`known`), else to the search of its name.
  */
-export function PathBreadcrumb({ path, known, file }: { path: string; known: Set<string>; file?: string }) {
+export function PathBreadcrumb({
+  path,
+  known,
+  file,
+}: {
+  path: string;
+  known: Set<string>;
+  file?: string;
+}) {
   const parts = path.split('/');
   return (
     <Breadcrumb>

@@ -3,18 +3,21 @@ import '@/styles/global.css';
 
 import { Logo, LogoMark } from '@/components/logo';
 import { SearchBox } from '@/components/search-box';
-import { Button } from '@sentinez/ui/components/button';
 import { MoonIcon, SunIcon } from 'lucide-react';
-
 
 interface Props {
   title?: string;
   description?: string;
-  /** the home page shows its own big search */
+  /** the page shows its own big search */
   hideSearch?: boolean;
 }
 
 const { title, description = 'Discover the packages of recept', hideSearch } = Astro.props;
+// `wide`: left out on a phone, for the header to fit
+const nav = [
+  { href: '/search', label: 'Packages' },
+  { href: '/search?sort=newest', label: 'Newest', wide: true },
+];
 ---
 
 <!doctype html>
@@ -41,35 +44,53 @@ const { title, description = 'Discover the packages of recept', hideSearch } = A
     </script>
   </head>
   <body class="flex min-h-dvh flex-col antialiased">
-    <header class="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-      <div class="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+    <header class="sticky top-0 z-40 bg-background/90 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <a href="/" class="sz-logo-trigger shrink-0" aria-label="Sentinéz recept home">
           <Logo />
         </a>
-        <div class="flex flex-1 justify-end sm:justify-center">
-          {!hideSearch && <SearchBox className="hidden max-w-md sm:block" />}
+        <div class="flex flex-1">
+          {!hideSearch && <SearchBox className="hidden max-w-xs md:block" />}
         </div>
         <nav class="flex items-center gap-1 text-sm">
-          <a href="/search" class="rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-            Packages
-          </a>
-          <Button type="button" variant="ghost" size="icon" data-theme-toggle aria-label="Toggle theme">
+          {
+            nav.map((n) => (
+              <a
+                href={n.href}
+                class:list={[
+                  'rounded-full px-3 py-1.5 text-foreground/80 transition-colors hover:bg-muted hover:text-foreground',
+                  n.wide && 'hidden sm:block',
+                ]}
+              >
+                {n.label}
+              </a>
+            ))
+          }
+          <button
+            type="button"
+            data-theme-toggle
+            aria-label="Toggle theme"
+            class="ml-1 grid size-9 place-items-center rounded-full text-foreground/80 transition-colors hover:bg-muted hover:text-foreground [&>svg]:size-4"
+          >
             <SunIcon className="dark:hidden" />
             <MoonIcon className="hidden dark:block" />
-          </Button>
+          </button>
         </nav>
       </div>
     </header>
     <main class="flex-1">
       <slot />
     </main>
-    <footer class="border-t">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:px-6">
-        <span class="flex items-center gap-2">
-          <LogoMark className="size-3.5" />
+    <footer class="mt-16">
+      <div class="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
+        <a href="/" class="sz-logo-trigger flex items-center gap-2 hover:text-foreground">
+          <LogoMark className="size-4" />
           © 2025-2026 Sentinéz Labs
-        </span>
-        <span>recept · packages of <code class="font-mono">ui/apps/recept/pkg</code></span>
+        </a>
+        <nav class="flex items-center gap-5">
+          <a href="/search" class="hover:text-foreground">Packages</a>
+          <span>Packages of <code class="font-mono text-xs">ui/apps/recept/pkg</code></span>
+        </nav>
       </div>
     </footer>
     <script>

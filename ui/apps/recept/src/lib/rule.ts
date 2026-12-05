@@ -51,7 +51,8 @@ export function fileDoc(source: string, lang: Lang): FileDoc {
   const block: string[] = [];
   let i = 0;
   for (; i < lines.length && marker.test(lines[i]); i++) block.push(lines[i].replace(marker, ''));
-  if (!block.length || (i < lines.length && lines[i].trim() !== '')) return { text: '', tags: {}, lines: 0 };
+  if (!block.length || (i < lines.length && lines[i].trim() !== ''))
+    return { text: '', tags: {}, lines: 0 };
   const tags: Record<string, string> = {};
   const text = block
     .filter((l) => {
@@ -86,7 +87,9 @@ type Group = { rules?: { condition?: Cond }[]; orCondition?: Group[]; andConditi
 
 function condText(c: Cond): string {
   // FIELD_SOURCE_HEADER + key → header("key"), FIELD_SOURCE_PATH → path
-  const field = (c.source ?? '?').replace('FIELD_SOURCE_', '').toLowerCase() + (c.key && /HEADER|QUERY/.test(c.source ?? '') ? `("${c.key}")` : '');
+  const field =
+    (c.source ?? '?').replace('FIELD_SOURCE_', '').toLowerCase() +
+    (c.key && /HEADER|QUERY/.test(c.source ?? '') ? `("${c.key}")` : '');
   const op = OPERATORS[c.operator ?? ''] ?? c.operator ?? '?';
   return `${field} ${op} ${JSON.stringify(c.value ?? '')}`;
 }
@@ -114,7 +117,17 @@ function groupText(g: Group): Text {
 const orText = (groups: Group[]): Text => join('or', groups.map(groupText));
 
 // the words of an enum value that read as acronyms
-const ACRONYMS: Record<string, string> = { owasp: 'OWASP', lfi: 'LFI', rfi: 'RFI', rce: 'RCE', xss: 'XSS', sqli: 'SQLi', php: 'PHP', iis: 'IIS', sql: 'SQL' };
+const ACRONYMS: Record<string, string> = {
+  owasp: 'OWASP',
+  lfi: 'LFI',
+  rfi: 'RFI',
+  rce: 'RCE',
+  xss: 'XSS',
+  sqli: 'SQLi',
+  php: 'PHP',
+  iis: 'IIS',
+  sql: 'SQL',
+};
 
 /**
  * An enum value as words: STATUS_ACTIVE → active; with `caps`, for a label,
@@ -139,12 +152,30 @@ function sliceLines(source: string, from: number, to: number): string {
 /** The comment above a sequence item or a map key */
 function commentOf(node: Node | null | undefined, fallback?: string | null): string | undefined {
   const c = (node as { commentBefore?: string | null } | null)?.commentBefore ?? fallback;
-  return c?.split('\n').map((l) => l.replace(/^ ?/, '')).join('\n').trim() || undefined;
+  return (
+    c
+      ?.split('\n')
+      .map((l) => l.replace(/^ ?/, ''))
+      .join('\n')
+      .trim() || undefined
+  );
 }
 
-type Ingress = { name?: string; status?: string; expr?: { orCondition?: Group[] }; script?: string };
+type Ingress = {
+  name?: string;
+  status?: string;
+  expr?: { orCondition?: Group[] };
+  script?: string;
+};
 
-function ingressRule(kind: 'secrule' | 'limiter', item: Record<string, unknown>, doc: string | undefined, code: string, file: string, index: number): Rule {
+function ingressRule(
+  kind: 'secrule' | 'limiter',
+  item: Record<string, unknown>,
+  doc: string | undefined,
+  code: string,
+  file: string,
+  index: number,
+): Rule {
   const ingress = (item.ingress ?? {}) as Ingress;
   const name = ingress.name ?? `${KINDS[kind].label} ${index + 1}`;
   const action = (item.action as { type?: string } | undefined)?.type;
@@ -159,8 +190,14 @@ function ingressRule(kind: 'secrule' | 'limiter', item: Record<string, unknown>,
     name,
     doc,
     status: enumText(ingress.status, 'STATUS_'),
-    actions: action ? [enumText(action, 'ACTION_TYPE_')!] : (script?.actions ?? (kind === 'limiter' ? ['rate limit'] : [])),
-    when: ingress.expr?.orCondition ? orText(ingress.expr.orCondition).t : ingress.script ? 'the Lua script below' : undefined,
+    actions: action
+      ? [enumText(action, 'ACTION_TYPE_')!]
+      : (script?.actions ?? (kind === 'limiter' ? ['rate limit'] : [])),
+    when: ingress.expr?.orCondition
+      ? orText(ingress.expr.orCondition).t
+      : ingress.script
+        ? 'the Lua script below'
+        : undefined,
     limit,
     stages: [],
     details: [],
@@ -170,7 +207,12 @@ function ingressRule(kind: 'secrule' | 'limiter', item: Record<string, unknown>,
   };
 }
 
-function rulesetRule(value: Record<string, unknown>, doc: string | undefined, code: string, file: string): Rule {
+function rulesetRule(
+  value: Record<string, unknown>,
+  doc: string | undefined,
+  code: string,
+  file: string,
+): Rule {
   const crs = (value.crs ?? {}) as Record<string, unknown>;
   const threshold = (crs.threshold ?? {}) as Record<string, unknown>;
   const count = (v: unknown) => (Array.isArray(v) ? String(v.length) : undefined);
@@ -182,7 +224,12 @@ function rulesetRule(value: Record<string, unknown>, doc: string | undefined, co
     { label: 'Detection paranoia', value: crs.detectionParanoiaLevel?.toString() },
     { label: 'Inbound threshold', value: threshold.inbound?.toString() },
     { label: 'Outbound threshold', value: threshold.outbound?.toString() },
-    { label: 'Categories', value: Array.isArray(crs.categories) ? (crs.categories as string[]).map((c) => enumText(c, 'CATEGORY_', true)).join(', ') : 'All' },
+    {
+      label: 'Categories',
+      value: Array.isArray(crs.categories)
+        ? (crs.categories as string[]).map((c) => enumText(c, 'CATEGORY_', true)).join(', ')
+        : 'All',
+    },
     { label: 'Exclusions', value: count(crs.exclusions) },
     { label: 'Overrides', value: count(crs.overrides) },
   ].filter((d): d is { label: string; value: string } => !!d.value);
@@ -208,7 +255,10 @@ function rulesetRule(value: Record<string, unknown>, doc: string | undefined, co
  * out, so no rule takes them for its own comment.
  */
 export function yamlRules(source: string, file: string, docLines: number): Rule[] {
-  const src = source.split('\n').map((l, i) => (i < docLines ? '' : l)).join('\n');
+  const src = source
+    .split('\n')
+    .map((l, i) => (i < docLines ? '' : l))
+    .join('\n');
   const doc = parseDocument(src);
   if (doc.errors.length) throw new Error(`${file}: ${doc.errors[0].message}`);
   let root: unknown = doc.contents;
@@ -233,7 +283,16 @@ export function yamlRules(source: string, file: string, docLines: number): Rule[
         const node = item as YAMLMap;
         const doc = commentOf(node, i === 0 ? seq.commentBefore : undefined);
         const code = sliceLines(src, node.range![0], node.range![1]);
-        rules.push(ingressRule(key === 'secrules' ? 'secrule' : 'limiter', node.toJSON(), doc, code, file, i));
+        rules.push(
+          ingressRule(
+            key === 'secrules' ? 'secrule' : 'limiter',
+            node.toJSON(),
+            doc,
+            code,
+            file,
+            i,
+          ),
+        );
       });
     }
   }
@@ -257,7 +316,9 @@ export function luaRules(source: string, file: string): Rule[] {
     while (end < lines.length - 1 && !/^end\b/.test(lines[end])) end++;
 
     const comments = lines.slice(start, i);
-    const stages = comments.map((l) => l.match(/---@stage\s+(\S+)/)?.[1]).filter((s): s is string => !!s);
+    const stages = comments
+      .map((l) => l.match(/---@stage\s+(\S+)/)?.[1])
+      .filter((s): s is string => !!s);
     const doc = comments
       .filter((l) => !/^\s*---@/.test(l))
       .map((l) => l.replace(LUA_COMMENT, ''))
@@ -265,13 +326,30 @@ export function luaRules(source: string, file: string): Rule[] {
       .trim();
     const body = lines.slice(i, end + 1).join('\n');
     const name = m[1];
-    const kind: Kind = stages.length ? 'hook' : name === 'match' ? 'secrule' : name === 'key' ? 'limiter' : 'function';
+    const kind: Kind = stages.length
+      ? 'hook'
+      : name === 'match'
+        ? 'secrule'
+        : name === 'key'
+          ? 'limiter'
+          : 'function';
     // the actions a match returns: SZ_BLOCK or {type = SZ_REDIRECT, …}
-    const actions = [...new Set([...body.matchAll(/return\s+(?:\{\s*type\s*=\s*)?SZ_([A-Z_]+)/g)].map((a) => a[1].toLowerCase().replace(/_/g, ' ')))];
+    const actions = [
+      ...new Set(
+        [...body.matchAll(/return\s+(?:\{\s*type\s*=\s*)?SZ_([A-Z_]+)/g)].map((a) =>
+          a[1].toLowerCase().replace(/_/g, ' '),
+        ),
+      ),
+    ];
     if (/ctx:respond\(/.test(body)) actions.push('respond');
     rules.push({
       kind,
-      id: slug(`${file.split('/').pop()?.replace(/\.lua$/, '')}-${name}`),
+      id: slug(
+        `${file
+          .split('/')
+          .pop()
+          ?.replace(/\.lua$/, '')}-${name}`,
+      ),
       name: `${name}(${m[2]})`,
       doc: doc || undefined,
       actions,

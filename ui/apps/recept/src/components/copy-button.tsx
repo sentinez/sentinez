@@ -6,7 +6,15 @@ import { CheckIcon, CopyIcon } from 'lucide-react';
  * check for a moment: no React in the browser, the script of Layout.astro
  * handles every [data-copy] button.
  */
-export function CopyButton({ text, from, label = 'Copy' }: { text?: string; from?: string; label?: string }) {
+export function CopyButton({
+  text,
+  from,
+  label = 'Copy',
+}: {
+  text?: string;
+  from?: string;
+  label?: string;
+}) {
   return (
     <Button
       type="button"
