@@ -2,7 +2,7 @@ import { Button } from '@sentinez/ui/components/button';
 import { MoveLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 
 export default function NotFound() {
   const t = useTranslations('NotFound');

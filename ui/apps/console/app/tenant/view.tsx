@@ -23,7 +23,7 @@ import { useApi } from '@/hooks/use-api';
 import { useDebounced } from '@/hooks/use-debounced';
 import { listTenants } from '@/lib/api/console';
 import { withMinLoading } from '@/lib/delays';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 
 import { Tenant, TeamJoin, TenantSkeleton } from './components/card';
 
@@ -88,7 +88,7 @@ export default function View() {
       <TenantBackdrop />
       {/* a @container: Language shows its name when the bar has room */}
       <div className="@container flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 font-bold font-['Phudu',sans-serif]">
+        <div className="sz-logo-trigger flex items-center gap-1 font-bold font-['Phudu',sans-serif]">
           <div className="flex size-6 items-center justify-center rounded-md">
             <SentinezLogo size={24} />
           </div>

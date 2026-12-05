@@ -43,7 +43,7 @@ import { useRecordRecentPage } from '@/hooks/use-recent-pages';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
 import { BAR_HEIGHT, PAGE_HEADER_HEIGHT } from '@/lib/layout-bars';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 import { ResizableSidebarRail } from './resizable-sidebar';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
@@ -172,8 +172,8 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                   asChild
                   className="size-10 overflow-visible p-1.5 hover:bg-transparent active:bg-transparent [&_svg]:size-7"
                 >
-                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')}>
-                    <SentinezLogo size={28} full />
+                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')} className="sz-logo-trigger">
+                    <SentinezLogo size={28} full grow={40} />
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

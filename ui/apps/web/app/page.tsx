@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LANG_SWAP } from '@/lib/motion';
 import { ArrowUpRight } from 'lucide-react';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 import SwarmCursor from '@/components/swarm-cursor/swarm-cursor';
 
 const TYPEWRITER_TEXT = 'INTELLIGENT SECURITY FOR THE MODERN WEB.';
@@ -66,13 +66,7 @@ export default function Page() {
           <div className="flex items-center justify-between w-full md:w-auto shrink-0 border-b md:border-b-0 border-black/[0.08]">
             {/* Logo */}
             <div className="flex items-center px-4 py-3 md:px-8 md:py-6 shrink-0 select-none md:border-r border-black/[0.08]">
-              <Image
-                src="/sz.png"
-                alt="Sentinez"
-                width={36}
-                height={36}
-                className="md:w-[44px] md:h-[44px]"
-              />
+              <SentinezLogo size={36} className="md:size-11" />
             </div>
 
             {/* Studio stamp — mobile top-right */}
