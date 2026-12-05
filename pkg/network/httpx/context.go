@@ -37,9 +37,7 @@ import (
 	"github.com/sentinez/pkg/szstore/ja4"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var (
@@ -52,10 +50,7 @@ var (
 		c := &Context{
 			BaseContext: szhttp.NewBaseContext(
 				defaults.TenantId, defaults.ResourceId),
-			ectx: &edgepb.Context{
-				X:       &edgepb.ContextExtra{},
-				Request: &httppb.Request{},
-			},
+			x: &edgepb.ContextExtra{},
 		}
 		c.out.ctx = c
 
@@ -90,33 +85,17 @@ func NewContext(req *http.Request, resp http.ResponseWriter) *Context {
 	hctx.req = req
 	hctx.out.reset(resp)
 
-	transport := szcontext.GetTransport(req.Context())
-	if transport != nil {
-		fingerprint := ja4.Get(transport.GetConnId())
+	if transport := szcontext.GetTransport(req.Context()); transport != nil {
+		hctx.ja4 = ja4.Get(transport.GetConnId())
 		if szlog.Enabled(szlog.LevelDebug) {
-			szlog.Debugf("context: found fingerprint: %s", fingerprint)
+			szlog.Debugf("context: found fingerprint: %s", hctx.ja4)
 		}
-		hctx.ectx.Request.Fingerprint = fingerprint
 	}
 
-	hctx.ectx.Transport = transport
-	hctx.ectx.Request.Status = http.StatusOK
-	hctx.ectx.Request.Timestamp = stamp(
-		hctx.ectx.Request.Timestamp, time.Now())
+	hctx.status = http.StatusOK
+	hctx.start = time.Now()
 
 	return hctx
-}
-
-// stamp sets ts, the timestamp Close kept from the last request of the
-// pooled context, to now; a new one when there is none.
-func stamp(ts *timestamppb.Timestamp, now time.Time) *timestamppb.Timestamp {
-	if ts == nil {
-		return timestamppb.New(now)
-	}
-
-	ts.Seconds, ts.Nanos = now.Unix(), int32(now.Nanosecond())
-
-	return ts
 }
 
 type Context struct {
@@ -134,12 +113,18 @@ type Context struct {
 	// Body of the request (reqBodyRead).
 	reqBody     []byte
 	reqBodyRead bool
-	ectx        *edgepb.Context
+	x           *edgepb.ContextExtra
+	// status the status of the response, 200 until one is written.
+	status int
+	// ja4 the JA4 fingerprint of the TLS client hello, "" without TLS.
+	ja4 string
+	// start when the request came.
+	start time.Time
 }
 
 // X implements [szhttp.Context].
 func (c *Context) X() *edgepb.ContextExtra {
-	return c.ectx.GetX()
+	return c.x
 }
 
 // The getters of the request return the bytes of its strings, not a copy:
@@ -284,7 +269,7 @@ func (c *Context) Host() []byte {
 
 // JA4 implements szhttp.Context.
 func (c *Context) JA4() string {
-	return c.ectx.GetRequest().GetFingerprint()
+	return c.ja4
 }
 
 // Protocol implements szhttp.Context.
@@ -372,9 +357,6 @@ func (c *Context) SetBody(b []byte) {
 func (c *Context) SetPath(path []byte) {
 	c.req.URL.Path = string(path)
 	c.req.URL.RawPath = string(path)
-
-	// Callers may pass pooled buffers; keep a copy.
-	c.ectx.Request.Path = bytes.Clone(path)
 }
 
 // SetHost implements szhttp.Context. host is copied: Host returns it, and
@@ -390,8 +372,6 @@ func (c *Context) setHost(host string) {
 	if c.req.URL != nil {
 		c.req.URL.Host = host
 	}
-
-	c.ectx.Request.Host = host
 }
 
 // SetQuery implements szhttp.Context.
@@ -405,29 +385,6 @@ func (c *Context) SetQuery(k []byte, v ...[]byte) {
 	}
 
 	c.req.URL.RawQuery = q.Encode()
-
-	// sync protobuf
-	var current *httppb.RequestQuery
-
-	for _, query := range c.ectx.GetRequest().GetQueries() {
-		if bytes.Equal(query.Key, []byte(k)) {
-			current = query
-			break
-		}
-	}
-
-	if current == nil {
-		current = &httppb.RequestQuery{
-			Key: []byte(k),
-		}
-		c.ectx.Request.Queries = append(c.ectx.Request.Queries, current)
-	}
-
-	current.Values = current.Values[:0]
-
-	for _, value := range v {
-		current.Values = append(current.Values, []byte(value))
-	}
 }
 
 // SetResponseHeader implements szhttp.Context.
@@ -447,34 +404,15 @@ func (c *Context) SetURI(u []byte) {
 	}
 
 	c.req.URL = pURL
-	c.ectx.Request.Uri = []byte(pURL.String())
 }
 
 func (c *Context) SetHeader(k, v []byte) {
 	c.req.Header.Set(string(k), string(v))
-
-	var current *httppb.RequestHeader
-	for _, h := range c.ectx.GetRequest().GetHeaders() {
-		if bytes.Equal(h.Key, []byte(k)) {
-			current = h
-			break
-		}
-	}
-
-	if current == nil {
-		current = &httppb.RequestHeader{
-			Key: []byte(k),
-		}
-		c.ectx.Request.Headers = append(c.ectx.Request.Headers, current)
-	}
-
-	current.Values = current.Values[:0]
-	current.Values = append(current.Values, []byte(v))
 }
 
 // StatusCode implements szhttp.Context.
 func (c *Context) StatusCode() int {
-	return int(c.ectx.GetRequest().GetStatus())
+	return c.status
 }
 
 // TLS implements szhttp.Context.
@@ -510,7 +448,7 @@ func (c *Context) Context() context.Context {
 }
 
 func (c *Context) RequestTime() time.Time {
-	return c.ectx.GetRequest().GetTimestamp().AsTime()
+	return c.start
 }
 
 func (c *Context) Method() []byte {
@@ -601,19 +539,14 @@ func (c *Context) Close() error {
 	c.req = nil
 	c.out.reset(nil)
 
-	c.ectx.Transport = nil
-	c.ectx.Metadata = nil
+	c.status, c.ja4, c.start = 0, "", time.Time{}
 
 	// The map of the headers set is kept, emptied, for the next request:
 	// Reset would drop it and every request would allocate it again.
-	setHeaders := c.ectx.X.SetHeaders
-	c.ectx.X.Reset()
+	setHeaders := c.x.SetHeaders
+	c.x.Reset()
 	clear(setHeaders)
-	c.ectx.X.SetHeaders = setHeaders
-	// the timestamp too, NewContext sets it again
-	ts := c.ectx.Request.Timestamp
-	c.ectx.Request.Reset()
-	c.ectx.Request.Timestamp = ts
+	c.x.SetHeaders = setHeaders
 	c.respBodyBuf.Reset()
 
 	c.reqBody, c.reqBodyRead = nil, false

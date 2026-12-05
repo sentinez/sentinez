@@ -6,20 +6,13 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Request } from "../../../types/net/http/v1/http";
-import { Transport } from "../../../types/net/v1/conn";
-import { Metadata } from "./setting";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
 
-/** Context helps the edge identify which user is connected */
-export interface Context {
-  metadata?: Metadata | undefined;
-  transport?: Transport | undefined;
-  request?: Request | undefined;
-  x?: ContextExtra | undefined;
-}
-
+/**
+ * ContextExtra what the stages of the edge chain learn about a request,
+ * for the ones after them and the logs.
+ */
 export interface ContextExtra {
   namespace: string;
   secruleMatchedIds: string[];
@@ -63,129 +56,6 @@ export interface ContextExtra_SetHeadersEntry {
   key: string;
   value: string;
 }
-
-function createBaseContext(): Context {
-  return { metadata: undefined, transport: undefined, request: undefined, x: undefined };
-}
-
-export const Context: MessageFns<Context> = {
-  encode(message: Context, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.metadata !== undefined) {
-      Metadata.encode(message.metadata, writer.uint32(10).fork()).join();
-    }
-    if (message.transport !== undefined) {
-      Transport.encode(message.transport, writer.uint32(18).fork()).join();
-    }
-    if (message.request !== undefined) {
-      Request.encode(message.request, writer.uint32(26).fork()).join();
-    }
-    if (message.x !== undefined) {
-      ContextExtra.encode(message.x, writer.uint32(82).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): Context {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseContext();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.metadata = Metadata.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.transport = Transport.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.request = Request.decode(reader, reader.uint32());
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.x = ContextExtra.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): Context {
-    return {
-      metadata: isSet(object.metadata) ? Metadata.fromJSON(object.metadata) : undefined,
-      transport: isSet(object.transport) ? Transport.fromJSON(object.transport) : undefined,
-      request: isSet(object.request) ? Request.fromJSON(object.request) : undefined,
-      x: isSet(object.x) ? ContextExtra.fromJSON(object.x) : undefined,
-    };
-  },
-
-  toJSON(message: Context): unknown {
-    const obj: any = {};
-    if (message.metadata !== undefined) {
-      obj.metadata = Metadata.toJSON(message.metadata);
-    }
-    if (message.transport !== undefined) {
-      obj.transport = Transport.toJSON(message.transport);
-    }
-    if (message.request !== undefined) {
-      obj.request = Request.toJSON(message.request);
-    }
-    if (message.x !== undefined) {
-      obj.x = ContextExtra.toJSON(message.x);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<Context>, I>>(base?: I): Context {
-    return Context.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<Context>, I>>(object: I): Context {
-    const message = createBaseContext();
-    message.metadata = (object.metadata !== undefined && object.metadata !== null)
-      ? Metadata.fromPartial(object.metadata)
-      : undefined;
-    message.transport = (object.transport !== undefined && object.transport !== null)
-      ? Transport.fromPartial(object.transport)
-      : undefined;
-    message.request = (object.request !== undefined && object.request !== null)
-      ? Request.fromPartial(object.request)
-      : undefined;
-    message.x = (object.x !== undefined && object.x !== null) ? ContextExtra.fromPartial(object.x) : undefined;
-    return message;
-  },
-};
 
 function createBaseContextExtra(): ContextExtra {
   return {

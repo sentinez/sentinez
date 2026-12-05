@@ -21,8 +21,6 @@
 package edgepb
 
 import (
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/net/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -37,75 +35,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Context helps the edge identify which user is connected
-type Context struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Metadata      *Metadata              `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty"`
-	Transport     *v1.Transport          `protobuf:"bytes,2,opt,name=transport,proto3" json:"transport,omitempty"`
-	Request       *v11.Request           `protobuf:"bytes,3,opt,name=request,proto3" json:"request,omitempty"`
-	X             *ContextExtra          `protobuf:"bytes,10,opt,name=x,proto3" json:"x,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Context) Reset() {
-	*x = Context{}
-	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Context) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Context) ProtoMessage() {}
-
-func (x *Context) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Context.ProtoReflect.Descriptor instead.
-func (*Context) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_context_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Context) GetMetadata() *Metadata {
-	if x != nil {
-		return x.Metadata
-	}
-	return nil
-}
-
-func (x *Context) GetTransport() *v1.Transport {
-	if x != nil {
-		return x.Transport
-	}
-	return nil
-}
-
-func (x *Context) GetRequest() *v11.Request {
-	if x != nil {
-		return x.Request
-	}
-	return nil
-}
-
-func (x *Context) GetX() *ContextExtra {
-	if x != nil {
-		return x.X
-	}
-	return nil
-}
-
+// ContextExtra what the stages of the edge chain learn about a request,
+// for the ones after them and the logs.
 type ContextExtra struct {
 	state                   protoimpl.MessageState `protogen:"open.v1"`
 	Namespace               string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
@@ -137,7 +68,7 @@ type ContextExtra struct {
 
 func (x *ContextExtra) Reset() {
 	*x = ContextExtra{}
-	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[1]
+	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -149,7 +80,7 @@ func (x *ContextExtra) String() string {
 func (*ContextExtra) ProtoMessage() {}
 
 func (x *ContextExtra) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[1]
+	mi := &file_sentinez_dmz_edge_v1_context_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -162,7 +93,7 @@ func (x *ContextExtra) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextExtra.ProtoReflect.Descriptor instead.
 func (*ContextExtra) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_context_proto_rawDescGZIP(), []int{1}
+	return file_sentinez_dmz_edge_v1_context_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ContextExtra) GetNamespace() string {
@@ -253,13 +184,7 @@ var File_sentinez_dmz_edge_v1_context_proto protoreflect.FileDescriptor
 
 const file_sentinez_dmz_edge_v1_context_proto_rawDesc = "" +
 	"\n" +
-	"\"sentinez/dmz/edge/v1/context.proto\x12\x14sentinez.dmz.edge.v1\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a%sentinez/types/net/http/v1/http.proto\x1a sentinez/types/net/v1/conn.proto\"\xf6\x01\n" +
-	"\aContext\x12:\n" +
-	"\bmetadata\x18\x01 \x01(\v2\x1e.sentinez.dmz.edge.v1.MetadataR\bmetadata\x12>\n" +
-	"\ttransport\x18\x02 \x01(\v2 .sentinez.types.net.v1.TransportR\ttransport\x12=\n" +
-	"\arequest\x18\x03 \x01(\v2#.sentinez.types.net.http.v1.RequestR\arequest\x120\n" +
-	"\x01x\x18\n" +
-	" \x01(\v2\".sentinez.dmz.edge.v1.ContextExtraR\x01x\"\xed\x05\n" +
+	"\"sentinez/dmz/edge/v1/context.proto\x12\x14sentinez.dmz.edge.v1\"\xed\x05\n" +
 	"\fContextExtra\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12.\n" +
 	"\x13secrule_matched_ids\x18\n" +
@@ -294,28 +219,20 @@ func file_sentinez_dmz_edge_v1_context_proto_rawDescGZIP() []byte {
 	return file_sentinez_dmz_edge_v1_context_proto_rawDescData
 }
 
-var file_sentinez_dmz_edge_v1_context_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_sentinez_dmz_edge_v1_context_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_sentinez_dmz_edge_v1_context_proto_goTypes = []any{
-	(*Context)(nil),      // 0: sentinez.dmz.edge.v1.Context
-	(*ContextExtra)(nil), // 1: sentinez.dmz.edge.v1.ContextExtra
-	nil,                  // 2: sentinez.dmz.edge.v1.ContextExtra.TagsEntry
-	nil,                  // 3: sentinez.dmz.edge.v1.ContextExtra.SetHeadersEntry
-	(*Metadata)(nil),     // 4: sentinez.dmz.edge.v1.Metadata
-	(*v1.Transport)(nil), // 5: sentinez.types.net.v1.Transport
-	(*v11.Request)(nil),  // 6: sentinez.types.net.http.v1.Request
+	(*ContextExtra)(nil), // 0: sentinez.dmz.edge.v1.ContextExtra
+	nil,                  // 1: sentinez.dmz.edge.v1.ContextExtra.TagsEntry
+	nil,                  // 2: sentinez.dmz.edge.v1.ContextExtra.SetHeadersEntry
 }
 var file_sentinez_dmz_edge_v1_context_proto_depIdxs = []int32{
-	4, // 0: sentinez.dmz.edge.v1.Context.metadata:type_name -> sentinez.dmz.edge.v1.Metadata
-	5, // 1: sentinez.dmz.edge.v1.Context.transport:type_name -> sentinez.types.net.v1.Transport
-	6, // 2: sentinez.dmz.edge.v1.Context.request:type_name -> sentinez.types.net.http.v1.Request
-	1, // 3: sentinez.dmz.edge.v1.Context.x:type_name -> sentinez.dmz.edge.v1.ContextExtra
-	2, // 4: sentinez.dmz.edge.v1.ContextExtra.tags:type_name -> sentinez.dmz.edge.v1.ContextExtra.TagsEntry
-	3, // 5: sentinez.dmz.edge.v1.ContextExtra.set_headers:type_name -> sentinez.dmz.edge.v1.ContextExtra.SetHeadersEntry
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	1, // 0: sentinez.dmz.edge.v1.ContextExtra.tags:type_name -> sentinez.dmz.edge.v1.ContextExtra.TagsEntry
+	2, // 1: sentinez.dmz.edge.v1.ContextExtra.set_headers:type_name -> sentinez.dmz.edge.v1.ContextExtra.SetHeadersEntry
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_dmz_edge_v1_context_proto_init() }
@@ -323,14 +240,13 @@ func file_sentinez_dmz_edge_v1_context_proto_init() {
 	if File_sentinez_dmz_edge_v1_context_proto != nil {
 		return
 	}
-	file_sentinez_dmz_edge_v1_setting_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_dmz_edge_v1_context_proto_rawDesc), len(file_sentinez_dmz_edge_v1_context_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

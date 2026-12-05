@@ -16,20 +16,10 @@ syntax = "proto3";
 
 package sentinez.dmz.edge.v1;
 
-import "sentinez/dmz/edge/v1/setting.proto";
-import "sentinez/types/net/http/v1/http.proto";
-import "sentinez/types/net/v1/conn.proto";
-
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
 
-// Context helps the edge identify which user is connected
-message Context {
-  Metadata metadata = 1;
-  sentinez.types.net.v1.Transport transport = 2;
-  sentinez.types.net.http.v1.Request request = 3;
-  ContextExtra x = 10;
-}
-
+// ContextExtra what the stages of the edge chain learn about a request,
+// for the ones after them and the logs.
 message ContextExtra {
   string namespace = 1;
 

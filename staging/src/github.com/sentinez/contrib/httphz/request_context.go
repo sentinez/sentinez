@@ -17,7 +17,6 @@ package httphz
 import (
 	"context"
 	"io"
-	"net/http"
 	"time"
 
 	"github.com/a-h/templ"
@@ -32,8 +31,6 @@ import (
 	"github.com/sentinez/pkg/szstore/ja4"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var (
@@ -43,10 +40,7 @@ var (
 	_ctxPool = szsync.NewPoolCtr(func() *Context {
 		return &Context{
 			BaseContext: &szhttp.BaseContext{},
-			ectx: &edgepb.Context{
-				X:       &edgepb.ContextExtra{},
-				Request: &httppb.Request{},
-			},
+			x:           &edgepb.ContextExtra{},
 		}
 	})
 )
@@ -57,19 +51,14 @@ func NewContext(ctx context.Context, c *app.RequestContext) *Context {
 	hctx.req = c
 	hctx.ctx = ctx
 
-	transport := szcontext.GetTransport(ctx)
-	if transport != nil {
-		fingerprint := ja4.Get(transport.GetConnId())
+	if transport := szcontext.GetTransport(ctx); transport != nil {
+		hctx.ja4 = ja4.Get(transport.GetConnId())
 		if szlog.Enabled(szlog.LevelDebug) {
-			szlog.Debugf("context: found fingerprint: %s", fingerprint)
+			szlog.Debugf("context: found fingerprint: %s", hctx.ja4)
 		}
-		hctx.ectx.Request.Fingerprint = fingerprint
 	}
 
-	hctx.ectx.Transport = transport
-
-	hctx.ectx.Request.Status = http.StatusOK
-	hctx.ectx.Request.Timestamp = timestamppb.Now()
+	hctx.start = time.Now()
 
 	return hctx
 }
@@ -79,12 +68,16 @@ type Context struct {
 	req *app.RequestContext
 	ctx context.Context
 
-	ectx *edgepb.Context
+	x *edgepb.ContextExtra
+	// ja4 the JA4 fingerprint of the TLS client hello, "" without TLS.
+	ja4 string
+	// start when the request came.
+	start time.Time
 }
 
 // X implements [szhttp.Context].
 func (c *Context) X() *edgepb.ContextExtra {
-	return c.ectx.GetX()
+	return c.x
 }
 
 func (c *Context) SetHost(h []byte) {
@@ -235,7 +228,7 @@ func (c *Context) RequestIP() []byte {
 }
 
 func (c *Context) JA4() string {
-	return c.ectx.GetRequest().GetFingerprint()
+	return c.ja4
 }
 
 func (c *Context) Method() []byte {
@@ -269,7 +262,7 @@ func (c *Context) ServerName() string {
 }
 
 func (c *Context) RequestTime() time.Time {
-	return c.ectx.GetRequest().GetTimestamp().AsTime()
+	return c.start
 }
 
 func (c *Context) Context() context.Context {
@@ -318,11 +311,8 @@ func (c *Context) Close() error {
 
 	c.req = nil
 	c.ctx = nil
-	c.ectx.Metadata = nil
-	c.ectx.Transport = nil
-
-	c.ectx.X.Reset()
-	c.ectx.Request.Reset()
+	c.ja4, c.start = "", time.Time{}
+	c.x.Reset()
 
 	_ctxPool.Put(c)
 

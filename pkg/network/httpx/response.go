@@ -67,7 +67,7 @@ func (o *outWriter) Header() http.Header {
 func (o *outWriter) WriteHeader(code int) {
 	switch o.state {
 	case outPass:
-		o.ctx.ectx.Request.Status = int32(code)
+		o.ctx.status = code
 		o.sent = true
 		o.w.WriteHeader(code)
 	case outHoldHead:
@@ -139,7 +139,7 @@ func (o *outWriter) holdHead(code int) {
 		return
 	}
 
-	o.ctx.ectx.Request.Status = int32(code)
+	o.ctx.status = code
 	o.status = code
 
 	decision := szhttp.HoldRelease
