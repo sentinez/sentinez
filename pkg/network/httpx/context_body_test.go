@@ -82,7 +82,7 @@ func TestContextBody(t *testing.T) {
 			assert.Equal(t, tt.wantBody, string(ctx.Body()))
 
 			// the upstream still gets the whole body
-			rest, err := io.ReadAll(ctx.RequestBodyStream())
+			rest, err := io.ReadAll(ctx.Request().Body)
 			require.NoError(t, err)
 			assert.Equal(t, tt.giveBody, string(rest))
 		})
@@ -132,7 +132,7 @@ func TestContextBodyCutShort(t *testing.T) {
 	assert.Equal(t, "a=attack", string(ctx.Body()))
 
 	// the upstream gets the same bytes, then the error
-	rest, err := io.ReadAll(ctx.RequestBodyStream())
+	rest, err := io.ReadAll(ctx.Request().Body)
 	require.Error(t, err)
 	assert.Equal(t, "a=attack", string(rest))
 }
@@ -149,4 +149,55 @@ func TestContextBodyPrealloc(t *testing.T) {
 	assert.Equal(t, "abc", string(body))
 	// _maxBodyPrealloc, rounded up to a size class: not the declared GiB
 	assert.Less(t, cap(body), 2*_maxBodyPrealloc)
+}
+
+func TestContextResponseBody(t *testing.T) {
+	tests := []struct {
+		name        string
+		giveCapture bool
+		giveBody    string
+		wantBody    string
+	}{
+		{name: "captured", giveCapture: true, giveBody: "ok", wantBody: "ok"},
+		{name: "not captured", giveBody: "ok"},
+		{
+			name:        "too large",
+			giveCapture: true,
+			giveBody:    strings.Repeat("x", _maxCapturedBody+1),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet,
+				"https://a.example.com/", nil)
+			ctx := NewContext(req, rec)
+			t.Cleanup(func() { _ = ctx.Close() })
+
+			if tt.giveCapture {
+				ctx.CaptureResponse()
+			}
+
+			ctx.SetBody([]byte(tt.giveBody))
+
+			assert.Equal(t, tt.wantBody, string(ctx.ResponseBody()))
+			// the client gets it either way
+			assert.Equal(t, tt.giveBody, rec.Body.String())
+		})
+	}
+}
+
+func TestContextCaptureResponseReset(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
+	ctx := NewContext(req, httptest.NewRecorder())
+	ctx.CaptureResponse()
+	require.NoError(t, ctx.Close())
+
+	// the pooled context of the next request captures nothing
+	next := NewContext(req, httptest.NewRecorder())
+	t.Cleanup(func() { _ = next.Close() })
+	next.SetBody([]byte("ok"))
+
+	assert.Nil(t, next.ResponseBody())
 }

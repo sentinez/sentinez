@@ -15,6 +15,7 @@
 package szruleset
 
 import (
+	"errors"
 	"strconv"
 	"sync"
 
@@ -27,7 +28,7 @@ import (
 var (
 	_poolWAF = sync.Pool{
 		New: func() any {
-			return &Rulesets{}
+			return newRulesets()
 		},
 	}
 )
@@ -41,41 +42,80 @@ func NewRulesets(ctx szhttp.Context, waf coraza.WAF) *Rulesets {
 
 	rule, ok := _poolWAF.Get().(*Rulesets)
 	if !ok {
-		rule = &Rulesets{}
+		rule = newRulesets()
 	}
 	rule.tx = newTransaction(waf, ctx)
+	rule.ctx = ctx
 
 	return rule
 }
 
+// newRulesets a Rulesets, its funcs bound once: it outlives the requests
+// in the pool, so binding them per request would allocate.
+func newRulesets() *Rulesets {
+	rs := &Rulesets{}
+	rs.decide = rs.decideResponse
+	rs.addResponseHeader = func(k, v []byte) {
+		rs.tx.AddResponseHeader(string(k), string(v))
+	}
+
+	return rs
+}
+
 type Rulesets struct {
-	tx types.Transaction
+	tx  types.Transaction
+	ctx szhttp.Context
+	// decide is decideResponse, the decision on the held response.
+	decide func(status int) szhttp.Hold
+	// addResponseHeader adds a response header to tx, the visitor of
+	// phase 3.
+	addResponseHeader func(k, v []byte)
+	// headersDone is set once phase 3 ran.
+	headersDone bool
 }
 
-func (rs *Rulesets) ExecIngress(ctx szhttp.Context) error {
+// ExecIngress runs phases 1 and 2 on the request, then holds its
+// response for ExecEgress. An interruption is an InterruptedError: the
+// caller answers its status, the request goes no further.
+func (rs *Rulesets) ExecIngress() error {
 	if rs == nil {
 		return nil
 	}
 
-	if err := processRequestHandler(ctx, rs.tx); err != nil {
-		debugLogger(rs.tx, err, "faild to process request")
+	if err := processRequestHandler(rs.ctx, rs.tx); err != nil {
+		debugLogger(rs.tx, err, "failed to process request")
 		return err
 	}
+
+	rs.ctx.HoldResponse(rs.decide)
 
 	return nil
 }
 
-func (rs *Rulesets) ExecEgress(ctx szhttp.Context) error {
+// ExecEgress runs phases 3 and 4 on the response, then sends it.
+// An interruption drops it and is an InterruptedError, for the caller to
+// answer its status; when the response was streamed already (a body too
+// large to hold) it is only logged, the error is nil.
+func (rs *Rulesets) ExecEgress() error {
 	if rs == nil {
 		return nil
 	}
 
-	if err := processResponseHandler(ctx, rs.tx); err != nil {
-		debugLogger(rs.tx, err, "faild to process response")
-		return err
+	it, err := rs.processResponse()
+	if err != nil {
+		debugLogger(rs.tx, err, "failed to process response")
+		return errors.Join(err, rs.ctx.ReleaseResponse())
 	}
 
-	return nil
+	if it == nil {
+		return rs.ctx.ReleaseResponse()
+	}
+
+	if !rs.ctx.DropResponse() {
+		return nil
+	}
+
+	return interrupted(it)
 }
 
 func (rs *Rulesets) Final(callback func()) {
@@ -146,7 +186,7 @@ func (rs *Rulesets) Release() {
 		return
 	}
 
-	rs.tx = nil
+	rs.tx, rs.ctx, rs.headersDone = nil, nil, false
 	_poolWAF.Put(rs)
 }
 
