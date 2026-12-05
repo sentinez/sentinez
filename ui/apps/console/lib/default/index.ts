@@ -22,6 +22,7 @@ import {
   ArrowUpFromLine,
   Workflow,
   Network,
+  ServerCog,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -82,15 +83,23 @@ export const dashboard: {
           items: [],
         },
         {
-          titleKey: 'edges',
-          url: '/d/console/edge',
-          icon: Network,
-          items: [],
-        },
-        {
           titleKey: 'activity',
           url: '/d/console/activity',
           icon: ShieldAlert,
+          items: [],
+        },
+      ],
+    },
+    {
+      titleKey: 'operations',
+      url: '/d/operations',
+      icon: ServerCog,
+      isActive: false,
+      items: [
+        {
+          titleKey: 'edges',
+          url: '/d/operations/edge',
+          icon: Network,
           items: [],
         },
       ],
