@@ -113,6 +113,7 @@ func TestCacheHitServesStoredResponse(t *testing.T) {
 
 	clear(w.h)
 	ctx.ResetResponse()
+	w.n = 0
 	called := false
 	require.NoError(t, c.Handle(ctx, chains.HandlerFunc(
 		func(szhttp.Context) error { called = true; return nil })))
@@ -120,5 +121,5 @@ func TestCacheHitServesStoredResponse(t *testing.T) {
 	assert.False(t, called)
 	assert.Equal(t, "HIT", w.h.Get("X-Cache"))
 	assert.Equal(t, "some value", w.h.Get("Etag"))
-	assert.Len(t, ctx.ResponseBody(), 16<<10)
+	assert.Equal(t, 16<<10, w.n)
 }
