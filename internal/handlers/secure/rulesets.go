@@ -15,8 +15,9 @@
 package secure
 
 import (
-	"net/http"
+	"errors"
 
+	"github.com/corazawaf/coraza/v3"
 	"github.com/corazawaf/coraza/v3/types"
 	"github.com/sentinez/core/szcrs"
 	"github.com/sentinez/core/szhttp"
@@ -51,15 +52,21 @@ func (rs *SecRuleset) Provision(env *envhandlers.Env) error {
 	return nil
 }
 
-// nolint:funlen
 func (rs *SecRuleset) Handle(ctx szhttp.Context, next chains.Handler) error {
-	// szlog.Debug("[edge] >>> visit WAF")
-
 	waf, ok := rs.store.LoadContext(ctx)
 	if !ok {
 		return next.Handle(ctx)
 	}
 
+	return rs.serve(ctx, waf, next)
+}
+
+// serve runs the request of ctx through waf: an interrupted request is
+// answered the status of the interruption, so is a response the rules
+// interrupt, the client never getting it.
+func (rs *SecRuleset) serve(
+	ctx szhttp.Context, waf coraza.WAF, next chains.Handler,
+) error {
 	ruleset := szruleset.NewRulesets(ctx, waf)
 	defer func() {
 		ruleset.Final(func() { rs.capture(ctx, ruleset) })
@@ -70,21 +77,30 @@ func (rs *SecRuleset) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	if err := ruleset.ExecIngress(ctx); err != nil {
-		if ctx.StatusCode() == http.StatusForbidden {
-			return szhttp.Forbidden(ctx)
-		}
+	// an error processing the request lets it through, as before the WAF
+	// had a say: only an interruption is answered
+	if status, ok := interruption(ruleset.ExecIngress()); ok {
+		return szhttp.ErrorPage(ctx, status)
 	}
 
 	err := next.Handle(ctx)
 
-	if err := ruleset.ExecEgress(ctx); err != nil {
-		if ctx.StatusCode() == http.StatusForbidden {
-			return szhttp.Forbidden(ctx)
-		}
+	if status, ok := interruption(ruleset.ExecEgress()); ok {
+		return szhttp.ErrorPage(ctx, status)
 	}
 
 	return err
+}
+
+// interruption the status to answer when err is an interruption of the
+// rules.
+func interruption(err error) (int, bool) {
+	var interrupted *szruleset.InterruptedError
+	if !errors.As(err, &interrupted) {
+		return 0, false
+	}
+
+	return interrupted.Status, true
 }
 
 // capture logs the rules of an interrupted request: DENY when the engine

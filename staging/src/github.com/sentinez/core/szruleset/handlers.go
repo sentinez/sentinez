@@ -17,7 +17,6 @@ package szruleset
 import (
 	"bytes"
 	"fmt"
-	"net/http"
 	"strconv"
 
 	"github.com/corazawaf/coraza/v3"
@@ -29,16 +28,16 @@ import (
 	"github.com/sentinez/core/szhttp/httpconst"
 )
 
+// processRequestHandler runs phases 1 and 2 on the request of ctx: an
+// interruption is an InterruptedError.
 func processRequestHandler(ctx szhttp.Context, tx types.Transaction) error {
-	if it, err := processRequest(ctx, tx); err != nil {
+	it, err := processRequest(ctx, tx)
+	if err != nil {
 		return err
-	} else if it != nil {
+	}
 
-		code := obtainStatusCodeFromInterruptionOrDefault(it, ctx.StatusCode())
-
-		ctx.SetStatusCode(code)
-
-		return fmt.Errorf("[interrupted][request] with code: %d", code)
+	if it != nil {
+		return interrupted(it)
 	}
 
 	return nil
@@ -114,74 +113,36 @@ func processRequestConnection(ctx szhttp.Context, tx types.Transaction) {
 func processRequestBody(ctx szhttp.Context,
 	tx types.Transaction) (*types.Interruption, error) {
 
-	if tx.IsRequestBodyAccessible() {
-		if it, err := canRequestBodyAccessible(ctx, tx); err != nil {
-			return nil, err
-		} else if it != nil {
-			return it, nil
-		}
+	if !tx.IsRequestBodyAccessible() {
+		return tx.ProcessRequestBody()
+	}
+
+	it, err := writeRequestBody(ctx, tx)
+	if err != nil || it != nil {
+		return it, err
 	}
 
 	return tx.ProcessRequestBody()
 }
 
-func canRequestBodyAccessible(ctx szhttp.Context,
+// writeRequestBody gives the WAF the body ctx.Body read, the first
+// BodyLimit bytes of it: the request body stays whole for the upstream. The
+// limit of ctx is the SecRequestBodyLimit of the WAF, so a longer body
+// still reaches it, and SecRequestBodyLimitAction applies (Reject: 413).
+func writeRequestBody(ctx szhttp.Context,
 	tx types.Transaction) (*types.Interruption, error) {
 
 	body := ctx.Body()
-
-	if len(body) != 0 {
-		it, _, err := tx.ReadRequestBodyFrom(ctx.RequestBodyStream())
-		if err != nil {
-			return nil, fmt.Errorf("append request body: %v", err)
-		}
-
-		if it != nil {
-			return it, nil
-		}
-
-		ctx.SetBody(body)
+	if len(body) == 0 {
+		return nil, nil
 	}
 
-	return nil, nil
-}
-
-func processResponseHandler(ctx szhttp.Context, tx types.Transaction) error {
-	if tx.IsInterrupted() {
-		return nil
-	}
-
-	i := interceptor{tx: tx, proto: ctx.Protocol()}
-	it, err := i.writeResponseBody(ctx)
+	it, _, err := tx.WriteRequestBody(body)
 	if err != nil {
-		return err
+		return nil, fmt.Errorf("write request body: %w", err)
 	}
 
-	if it != nil {
-		ctx.ResetResponse()
-		code := obtainStatusCodeFromInterruptionOrDefault(it, ctx.StatusCode())
-
-		ctx.SetStatusCode(code)
-
-		return fmt.Errorf("[interrupted][response] with code: %d", code)
-	}
-
-	return releaseBodyReader(ctx, tx)
-}
-
-func releaseBodyReader(ctx szhttp.Context, tx types.Transaction) error {
-
-	reader, err := tx.ResponseBodyReader()
-	if err != nil {
-		ctx.SetStatusCode(http.StatusInternalServerError)
-		return fmt.Errorf("release resp body reader: %v", err)
-	}
-
-	if err = ctx.Copy(reader); err != nil {
-		return fmt.Errorf("copy resp body: %v", err)
-	}
-
-	return nil
+	return it, nil
 }
 
 // splitAddr splits a "host:port" remote address; port is 0 if missing.

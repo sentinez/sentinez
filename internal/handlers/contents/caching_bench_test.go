@@ -36,13 +36,20 @@ import (
 
 const _benchNamespace = "bench.example.com"
 
-// discard a response writer dropping what is written: the benchmarks
-// reuse it, so it must not grow.
-type discard struct{ h http.Header }
+// discard a response writer dropping what is written, counting its bytes
+// (n): the benchmarks reuse it, so it must not grow.
+type discard struct {
+	h http.Header
+	n int
+}
 
-func (d *discard) Header() http.Header       { return d.h }
-func (*discard) Write(b []byte) (int, error) { return len(b), nil }
-func (*discard) WriteHeader(int)             {}
+func (d *discard) Header() http.Header { return d.h }
+func (*discard) WriteHeader(int)       {}
+
+func (d *discard) Write(b []byte) (int, error) {
+	d.n += len(b)
+	return len(b), nil
+}
 
 // newBenchCache a Cache whose namespace has a rule matching every request.
 func newBenchCache() *Caching {

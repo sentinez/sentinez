@@ -99,7 +99,9 @@ function Context:has_header(key) end
 ---@return boolean
 function Context:has_query(key) end
 
----The request body.
+---The request body: its first bytes, up to the body limit of the WAF of
+---the domain (`security.ruleset.crs.request.bodyLimitBytes`, 12.5 MiB by
+---default). Read once per request: calling it again costs nothing.
 ---@return string
 function Context:body() end
 

@@ -64,10 +64,9 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 	// a string, immutable: no copy
 	nctx.setHost(p.host)
 
-	p.client.ServeHTTP(&recordWriter{
-		ResponseWriter: nctx.Response(),
-		ctx:            nctx,
-	}, nctx.Request())
+	// the status and the body go through the out writer of the context:
+	// recorded, captured and held as its stages asked
+	p.client.ServeHTTP(nctx.Response(), nctx.Request())
 }
 
 // stripAltSvc drops the upstream's Alt-Svc: it describes the upstream, not
@@ -75,27 +74,4 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 func stripAltSvc(resp *http.Response) error {
 	resp.Header.Del(httpconst.HeaderAltSvc)
 	return nil
-}
-
-// recordWriter mirrors what the upstream sends into the context, so later
-// stages (logging, CDN) see the real status code and body.
-type recordWriter struct {
-	http.ResponseWriter
-	ctx *Context
-}
-
-func (w *recordWriter) WriteHeader(code int) {
-	w.ctx.ectx.Request.Status = int32(code)
-	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *recordWriter) Write(b []byte) (int, error) {
-	w.ctx.captureBody(b)
-	return w.ResponseWriter.Write(b)
-}
-
-// Unwrap lets http.ResponseController reach Flush and Hijack, which
-// httputil.ReverseProxy needs for streaming and protocol upgrades.
-func (w *recordWriter) Unwrap() http.ResponseWriter {
-	return w.ResponseWriter
 }

@@ -79,6 +79,10 @@ func (d *DomainBased) Handle(
 	// the ids the next stages fill into their logs
 	ctx.SetTenantId(st.GetMetadata().GetTenantId())
 	ctx.SetResourceId(st.GetIngress().GetResource().GetId())
+	// how much of the body ctx:body() and the BODY source of the rules
+	// read: the one of the WAF
+	ctx.SetBodyLimit(st.GetSecurity().GetRuleset().GetCrs().
+		GetRequest().GetBodyLimitBytes())
 
 	return next.Handle(ctx)
 }

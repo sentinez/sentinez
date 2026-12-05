@@ -23,6 +23,10 @@ type BaseContext struct {
 	resourceId szatomic.WriteOnce[string]
 	tenantId   szatomic.WriteOnce[string]
 
+	// bodyLimit caps the request body Body reads, 0 = the default of the
+	// implementation.
+	bodyLimit int64
+
 	// The ids until set, kept by Reset.
 	defaultResourceId string
 	defaultTenantId   string
@@ -82,10 +86,22 @@ func (b *BaseContext) TenantId() string {
 	return b.defaultTenantId
 }
 
+// BodyLimit implements [RequestContext].
+func (b *BaseContext) BodyLimit() int64 {
+	return b.bodyLimit
+}
+
+// SetBodyLimit implements [RequestContext]. A negative n is 0.
+func (b *BaseContext) SetBodyLimit(n int64) {
+	b.bodyLimit = max(n, 0)
+}
+
 func (b *BaseContext) Reset() {
 	if b == nil {
 		return
 	}
+
+	b.bodyLimit = 0
 
 	b.requestId.Reset()
 	b.tenantId.Reset()

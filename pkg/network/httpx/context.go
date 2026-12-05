@@ -18,7 +18,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -29,6 +28,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szcontext"
+	"github.com/sentinez/core/szcrs"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
@@ -49,7 +49,7 @@ var (
 
 var (
 	_ctxPool = szsync.NewPoolCtr(func() *Context {
-		return &Context{
+		c := &Context{
 			BaseContext: szhttp.NewBaseContext(
 				defaults.TenantId, defaults.ResourceId),
 			ectx: &edgepb.Context{
@@ -57,6 +57,9 @@ var (
 				Request: &httppb.Request{},
 			},
 		}
+		c.out.ctx = c
+
+		return c
 	})
 )
 
@@ -66,6 +69,11 @@ const _maxCapturedBody = 4 << 20
 
 // _maxPooledBodyBuf drops oversized buffers instead of pooling them.
 const _maxPooledBodyBuf = 64 << 10
+
+// _maxBodyPrealloc bounds what Body allocates on the word of the
+// Content-Length, before the bytes come: a client declaring a large body
+// and sending it slowly holds no more.
+const _maxBodyPrealloc = 64 << 10
 
 var _upgrade = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
@@ -80,7 +88,7 @@ func NewContext(req *http.Request, resp http.ResponseWriter) *Context {
 	hctx.SetRequestId(szrand.NewULID(szprefix.Request))
 
 	hctx.req = req
-	hctx.resp = resp
+	hctx.out.reset(resp)
 
 	transport := szcontext.GetTransport(req.Context())
 	if transport != nil {
@@ -113,28 +121,25 @@ func stamp(ts *timestamppb.Timestamp, now time.Time) *timestamppb.Timestamp {
 
 type Context struct {
 	*szhttp.BaseContext
-	req         *http.Request
-	resp        http.ResponseWriter
+	req *http.Request
+	// out the response is written through, never to the writer of the
+	// client directly.
+	out         outWriter
 	respBodyBuf bytes.Buffer
+	// capture is set by CaptureResponse: respBodyBuf keeps the body.
+	capture bool
 	// bodyOverflow is set once a captured body exceeds _maxCapturedBody.
 	bodyOverflow bool
-	ectx         *edgepb.Context
+	// reqBody the first bytes of the request body, read by the first
+	// Body of the request (reqBodyRead).
+	reqBody     []byte
+	reqBodyRead bool
+	ectx        *edgepb.Context
 }
 
 // X implements [szhttp.Context].
 func (c *Context) X() *edgepb.ContextExtra {
 	return c.ectx.GetX()
-}
-
-// Copy implements szhttp.Context.
-func (c *Context) Copy(src io.Reader) error {
-	_, err := io.Copy(c.resp, src)
-	return err
-}
-
-// RequestBodyStream implements szhttp.Context.
-func (c *Context) RequestBodyStream() io.Reader {
-	return c.req.Body
 }
 
 // The getters of the request return the bytes of its strings, not a copy:
@@ -155,7 +160,7 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 
 // VisitResponseHeaders implements szhttp.Context.
 func (c *Context) VisitResponseHeaders(visitor func(k []byte, v []byte)) {
-	for key, values := range c.resp.Header() {
+	for key, values := range c.out.Header() {
 		for _, v := range values {
 			visitor(bytesconv.S2b(key), bytesconv.S2b(v))
 		}
@@ -184,19 +189,61 @@ func (c *Context) Headers() map[string][][]byte {
 
 // AddResponseHeader implements szhttp.Context.
 func (c *Context) AddResponseHeader(key, value []byte) {
-	c.resp.Header().Add(headerKey(key), headerValue(value))
+	c.out.Header().Add(headerKey(key), headerValue(value))
 }
 
-// Body implements szhttp.Context.
+// Body implements szhttp.Context: the first BodyLimit bytes of the
+// request body (the default of the WAF when 0), read once per request. The
+// request body then gives them again before the rest, so the upstream
+// gets it whole.
 func (c *Context) Body() []byte {
-	body, err := io.ReadAll(c.req.Body)
-	if err != nil {
+	if !c.reqBodyRead {
+		c.reqBodyRead = true
+		c.reqBody = c.readBody()
+	}
+
+	return c.reqBody
+}
+
+// readBody reads the first BodyLimit bytes of the request body, and puts
+// them back in front of the rest.
+func (c *Context) readBody() []byte {
+	if c.req.Body == nil || c.req.Body == http.NoBody {
 		return nil
 	}
 
-	c.req.Body = io.NopCloser(bytes.NewBuffer(body))
+	limit := c.BodyLimit()
+	if limit == 0 {
+		limit = szcrs.DefaultBodyLimitBytes
+	}
 
-	return body
+	var buf bytes.Buffer
+	if n := c.req.ContentLength; n > 0 {
+		// MinRead more: ReadFrom grows the buffer to read the EOF
+		buf.Grow(int(min(n, limit, _maxBodyPrealloc)) + bytes.MinRead)
+	}
+
+	// A body cut short (the client left, a read timeout) gives the
+	// bytes that came: the rules still see them, the upstream gets the
+	// same error after them.
+	_, _ = buf.ReadFrom(io.LimitReader(c.req.Body, limit))
+	c.req.Body = &replayBody{
+		Reader: io.MultiReader(bytes.NewReader(buf.Bytes()), c.req.Body),
+		Closer: c.req.Body,
+	}
+
+	if buf.Len() == 0 {
+		return nil
+	}
+
+	return buf.Bytes()
+}
+
+// replayBody a request body whose first bytes were read by Body: they
+// come again, then the rest.
+type replayBody struct {
+	io.Reader
+	io.Closer
 }
 
 // RequestIP implements szhttp.Context.
@@ -221,19 +268,13 @@ func (c *Context) RequestIP() []byte {
 
 // File implements szhttp.Context.
 func (c *Context) File(path string) error {
-	http.ServeFile(c.resp, c.req, path)
+	http.ServeFile(&c.out, c.req, path)
 	return nil
 }
 
 // Flush implements szhttp.Context.
 func (c *Context) Flush() error {
-	flusher, ok := c.resp.(http.Flusher)
-	if !ok {
-		return fmt.Errorf("response writer does not support flush")
-	}
-
-	flusher.Flush()
-	return nil
+	return c.out.FlushError()
 }
 
 // Host implements szhttp.Context.
@@ -275,16 +316,37 @@ func (c *Context) RemoteAddr() []byte {
 	return bytesconv.S2b(c.req.RemoteAddr)
 }
 
-// ResetResponse implements szhttp.Context.
+// CaptureResponse implements szhttp.Context.
+func (c *Context) CaptureResponse() {
+	c.capture = true
+}
+
+// HoldResponse implements szhttp.Context.
+func (c *Context) HoldResponse(decide func(status int) szhttp.Hold) {
+	c.out.hold(decide)
+}
+
+// ReleaseResponse implements szhttp.Context.
+func (c *Context) ReleaseResponse() error {
+	return c.out.release()
+}
+
+// DropResponse implements szhttp.Context.
+func (c *Context) DropResponse() bool {
+	return c.out.drop()
+}
+
+// ResetResponse implements szhttp.Context. It drops the body kept, not
+// CaptureResponse.
 func (c *Context) ResetResponse() {
 	c.respBodyBuf.Reset()
 	c.bodyOverflow = false
 }
 
-// ResponseBody implements szhttp.Context. It returns nil when the body
-// was too large to capture.
+// ResponseBody implements szhttp.Context. It returns nil without
+// CaptureResponse, or when the body was too large to capture.
 func (c *Context) ResponseBody() []byte {
-	if c.bodyOverflow {
+	if !c.capture || c.bodyOverflow {
 		return nil
 	}
 
@@ -301,10 +363,10 @@ func (c *Context) ResponseHeader() map[string][][]byte {
 	return headers
 }
 
-// SetBody implements szhttp.Context.
+// SetBody implements szhttp.Context. b is kept for ResponseBody, after
+// CaptureResponse, as a proxied body.
 func (c *Context) SetBody(b []byte) {
-	_, _ = c.respBodyBuf.Write(b)
-	_, _ = c.resp.Write(b)
+	_, _ = c.out.Write(b)
 }
 
 func (c *Context) SetPath(path []byte) {
@@ -370,13 +432,12 @@ func (c *Context) SetQuery(k []byte, v ...[]byte) {
 
 // SetResponseHeader implements szhttp.Context.
 func (c *Context) SetResponseHeader(key []byte, value []byte) {
-	c.resp.Header().Set(headerKey(key), headerValue(value))
+	c.out.Header().Set(headerKey(key), headerValue(value))
 }
 
 // SetStatusCode implements szhttp.Context.
 func (c *Context) SetStatusCode(code int) {
-	c.ectx.Request.Status = int32(code)
-	c.resp.WriteHeader(code)
+	c.out.WriteHeader(code)
 }
 
 func (c *Context) SetURI(u []byte) {
@@ -465,7 +526,7 @@ func (c *Context) JSON(statusCode int, body []byte) error {
 	c.SetStatusCode(statusCode)
 
 	// Use a JSON encoder to write the data
-	encoder := json.NewEncoder(c.resp)
+	encoder := json.NewEncoder(&c.out)
 	return encoder.Encode(body)
 }
 
@@ -473,7 +534,7 @@ func (c *Context) String(statusCode int, msg []byte) error {
 	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextPlain)
 	c.SetStatusCode(statusCode)
 
-	_, err := c.resp.Write(msg)
+	_, err := c.out.Write(msg)
 
 	return err
 }
@@ -487,13 +548,13 @@ func (c *Context) Render(statusCode int, component templ.Component) error {
 	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextHTML)
 	c.SetStatusCode(statusCode)
 
-	_, err := c.resp.Write(buf.Bytes())
+	_, err := c.out.Write(buf.Bytes())
 	return err
-	//return component.Render(c.Context(), c.resp)
 }
 
 func (c *Context) Upgrade() (*websocket.Conn, error) {
-	conn, err := _upgrade.Upgrade(c.resp, c.req, nil)
+	// the writer of the client: the upgrader asserts http.Hijacker
+	conn, err := _upgrade.Upgrade(c.out.w, c.req, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -509,9 +570,10 @@ func (c *Context) Scheme() string {
 	return scheme
 }
 
-// captureBody keeps a copy of a proxied response body for ResponseBody.
+// captureBody keeps a copy of the response body for ResponseBody, after
+// CaptureResponse.
 func (c *Context) captureBody(b []byte) {
-	if c.bodyOverflow {
+	if !c.capture || c.bodyOverflow {
 		return
 	}
 
@@ -530,14 +592,14 @@ func (c *Context) Request() *http.Request {
 }
 
 func (c *Context) Response() http.ResponseWriter {
-	return c.resp
+	return &c.out
 }
 
 func (c *Context) Close() error {
 	c.Reset()
 
 	c.req = nil
-	c.resp = nil
+	c.out.reset(nil)
 
 	c.ectx.Transport = nil
 	c.ectx.Metadata = nil
@@ -554,7 +616,8 @@ func (c *Context) Close() error {
 	c.ectx.Request.Timestamp = ts
 	c.respBodyBuf.Reset()
 
-	c.bodyOverflow = false
+	c.reqBody, c.reqBodyRead = nil, false
+	c.capture, c.bodyOverflow = false, false
 	if c.respBodyBuf.Cap() > _maxPooledBodyBuf {
 		c.respBodyBuf = bytes.Buffer{}
 	}

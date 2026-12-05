@@ -161,7 +161,7 @@ setting:
         request:
           # Inspect request bodies (POST forms, JSON, XML).
           bodyAccess: true
-          bodyLimitBytes: 13107200  # 12.5 MiB, 0 = default
+          bodyLimitBytes: 13107200  # 12.5 MiB, 0 = default; also caps ctx:body() and the BODY source
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # Empty keeps the content types of setup.conf.
           # allowedContentTypes:

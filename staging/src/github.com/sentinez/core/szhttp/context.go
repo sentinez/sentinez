@@ -16,7 +16,6 @@ package szhttp
 
 import (
 	"context"
-	"io"
 	"time"
 
 	"github.com/a-h/templ"
@@ -62,7 +61,26 @@ type Request interface {
 
 type ResponseWriter interface {
 	ResponseHeader() map[string][][]byte
+	// ResponseBody the body written once CaptureResponse was called:
+	// proxied from the upstream or set by SetBody; nil without it, or when
+	// the body is too large to keep.
 	ResponseBody() []byte
+	// CaptureResponse makes ResponseBody keep the body written from now
+	// on, for the stages reading it (the CDN cache, the WAF). Without it
+	// the body only goes to the client: most requests never read it.
+	CaptureResponse()
+	// HoldResponse holds the response written from now on instead of
+	// sending it, for a stage to inspect it before the client gets it
+	// (the WAF): decide is called with its status once the status and the
+	// headers are written, and says what becomes of it (Hold). Only a
+	// response nothing of which was sent yet can be held.
+	HoldResponse(decide func(status int) Hold)
+	// ReleaseResponse sends what is held, and stops holding.
+	ReleaseResponse() error
+	// DropResponse drops what is held, and stops holding: the stage
+	// answers instead. It reports false when part of the response was
+	// sent already, so it cannot be dropped any more.
+	DropResponse() bool
 
 	SetResponseHeader(key, value []byte)
 	AddResponseHeader(key, value []byte)
@@ -72,8 +90,23 @@ type ResponseWriter interface {
 	JSON(statusCode int, body []byte) error
 	File(path string) error
 	Flush() error
-	Copy(src io.Reader) error
 }
+
+// Hold what becomes of a held response, once its status and headers are
+// written (ResponseWriter.HoldResponse).
+type Hold int
+
+const (
+	// HoldBody keeps holding it: its body too, until ReleaseResponse or
+	// DropResponse. A body too large to hold (as ResponseBody) is sent
+	// once it outgrows it, as HoldRelease.
+	HoldBody Hold = iota + 1
+	// HoldRelease sends its status and headers, and streams its body.
+	HoldRelease
+	// HoldDrop drops it, nothing of it is sent: the stage answers
+	// instead, once DropResponse is called.
+	HoldDrop
+)
 
 type RequestContext interface {
 	RequestId() string
@@ -84,6 +117,12 @@ type RequestContext interface {
 
 	TenantId() string
 	SetTenantId(id string)
+
+	// BodyLimit is how much of the request body Body reads, at most: the
+	// first BodyLimit bytes; 0 = the default of the implementation.
+	BodyLimit() int64
+	// SetBodyLimit sets BodyLimit, before the first Body of the request.
+	SetBodyLimit(n int64)
 }
 
 type Context interface {
@@ -94,7 +133,6 @@ type Context interface {
 	X() *edgepb.ContextExtra
 
 	Render(statusCode int, component templ.Component) error
-	RequestBodyStream() io.Reader
 	VisitRequestHeaders(visitor func(k, v []byte))
 	VisitResponseHeaders(visitor func(k, v []byte))
 }

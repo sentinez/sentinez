@@ -66,6 +66,25 @@ func TooManyRequests(ctx Context) error {
 		render.TooManyRequests, szbytestr.TooManyRequests)
 }
 
+// ErrorPage answers status with its page: the HTML page of the status
+// when there is one, else its text.
+func ErrorPage(ctx Context, status int) error {
+	switch status {
+	case http.StatusBadRequest:
+		return BadRequest(ctx)
+	case http.StatusForbidden:
+		return Forbidden(ctx)
+	case http.StatusNotFound:
+		return NotFound(ctx)
+	case http.StatusTooManyRequests:
+		return TooManyRequests(ctx)
+	case http.StatusInternalServerError:
+		return InternalServerError(ctx)
+	}
+
+	return ctx.String(status, []byte(http.StatusText(status)))
+}
+
 // Challenge writes the proof-of-work page: the client solves challenge at
 // difficulty (see szcrypto/pow) and posts the nonce to action.
 func Challenge(

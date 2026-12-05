@@ -99,6 +99,8 @@ func (c *Caching) caching(
 
 	resp, ok := c.cached.Get(bytesconv.B2s(key))
 	if !ok {
+		// the body of the response to store
+		ctx.CaptureResponse()
 		if err := next.Handle(ctx); err != nil {
 			return err
 		}

@@ -65,7 +65,7 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 | `method()`, `path()`, `host()`, `ip()` | the request |
 | `header(k)`, `query(k)` | a header or query parameter, "" if absent |
 | `has_header(k)`, `has_query(k)` | whether the request has it, even empty |
-| `body()`, `ja4()` | the request body, the JA4 fingerprint ("" without TLS) |
+| `body()`, `ja4()` | the request body (its first `bodyLimitBytes` of the ruleset, 12.5 MiB by default, read once per request), the JA4 fingerprint ("" without TLS) |
 | `tls()` | whether the request came over TLS |
 | `ip_in(cidr)` | whether the client IP is in the prefix, e.g. `"10.0.0.0/8"` |
 | `set_header(k, v)` | a header of the request sent upstream |

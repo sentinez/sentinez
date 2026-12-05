@@ -155,15 +155,6 @@ func (c *Context) SetPath(path []byte) {
 	c.req.URI().SetPath(bytesToString(path))
 }
 
-func (c *Context) Copy(src io.Reader) error {
-	_, err := io.Copy(c.req, src)
-	return err
-}
-
-func (c *Context) RequestBodyStream() io.Reader {
-	return c.req.RequestBodyStream()
-}
-
 func (c *Context) VisitResponseHeaders(visitor func(k []byte, v []byte)) {
 	c.req.Response.Header.VisitAll(func(key, value []byte) {
 		visitor(key, value)
@@ -172,6 +163,24 @@ func (c *Context) VisitResponseHeaders(visitor func(k []byte, v []byte)) {
 
 func (c *Context) Protocol() string {
 	return c.req.Request.Header.GetProtocol()
+}
+
+// CaptureResponse implements szhttp.Context: fasthttp keeps the response
+// body anyway.
+func (*Context) CaptureResponse() {}
+
+// HoldResponse implements szhttp.Context: fasthttp sends the response
+// once the handler returned, so it is held anyway; decide is never called,
+// the stage inspects the response when its handler returns.
+func (*Context) HoldResponse(func(status int) szhttp.Hold) {}
+
+// ReleaseResponse implements szhttp.Context: fasthttp sends it.
+func (*Context) ReleaseResponse() error { return nil }
+
+// DropResponse implements szhttp.Context.
+func (c *Context) DropResponse() bool {
+	c.req.Response.Reset()
+	return true
 }
 
 func (c *Context) ResetResponse() {

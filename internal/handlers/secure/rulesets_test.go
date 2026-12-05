@@ -1,0 +1,140 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package secure
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/corazawaf/coraza/v3"
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/chains"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// _responseRules deny a request to /admin (phase 1), a response with the
+// header X-Leak (phase 3) and a text body with "secret" (phase 4).
+const _responseRules = `
+SecResponseBodyAccess On
+SecResponseBodyMimeType text/plain
+SecRule REQUEST_URI "@contains /admin" "id:1,phase:1,deny"
+SecRule RESPONSE_HEADERS:X-Leak "@rx ." "id:3,phase:3,deny"
+SecRule RESPONSE_BODY "@contains secret" "id:4,phase:4,deny"
+`
+
+func newResponseWAF(t *testing.T, engine string) coraza.WAF {
+	t.Helper()
+
+	waf, err := coraza.NewWAF(coraza.NewWAFConfig().WithDirectives(
+		"SecRuleEngine " + engine + "\n" + _responseRules,
+	))
+	require.NoError(t, err)
+
+	return waf
+}
+
+// upstreamNext answers as an upstream: the header header (when not ""),
+// a text body.
+func upstreamNext(header, body string) chains.Handler {
+	return chains.HandlerFunc(func(ctx szhttp.Context) error {
+		if header != "" {
+			ctx.SetResponseHeader([]byte(header), []byte("1"))
+		}
+
+		ctx.SetResponseHeader([]byte("Content-Type"), []byte("text/plain"))
+		ctx.SetStatusCode(http.StatusCreated)
+		ctx.SetBody([]byte(body))
+
+		return nil
+	})
+}
+
+func newTestRuleset() *SecRuleset {
+	return &SecRuleset{log: benchLog(typepb.LogType_LOG_TYPE_SECRULESET)}
+}
+
+// TestSecRulesetResponseDenied a response the rules deny never reaches
+// the client: it gets the 403 page instead.
+func TestSecRulesetResponseDenied(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveHeader string
+		giveBody   string
+	}{
+		{name: "body", giveBody: "the secret is 42"},
+		{name: "header", giveHeader: "X-Leak", giveBody: "fine"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			ctx := newTestContext(http.MethodGet, "/", "", rec)
+
+			err := newTestRuleset().serve(ctx, newResponseWAF(t, "On"),
+				upstreamNext(tt.giveHeader, tt.giveBody))
+
+			require.NoError(t, err)
+			assert.Equal(t, http.StatusForbidden, rec.Code)
+			assert.NotContains(t, rec.Body.String(), tt.giveBody)
+			assert.Empty(t, rec.Header().Get("X-Leak"))
+		})
+	}
+}
+
+// TestSecRulesetResponsePassed a response the rules let through reaches
+// the client whole, once.
+func TestSecRulesetResponsePassed(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveEngine string
+		giveBody   string
+	}{
+		{name: "clean", giveEngine: "On", giveBody: "hello"},
+		{
+			name:       "detection only",
+			giveEngine: "DetectionOnly",
+			giveBody:   "the secret is 42",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			ctx := newTestContext(http.MethodGet, "/", "", rec)
+
+			err := newTestRuleset().serve(ctx,
+				newResponseWAF(t, tt.giveEngine), upstreamNext("", tt.giveBody))
+
+			require.NoError(t, err)
+			assert.Equal(t, http.StatusCreated, rec.Code)
+			assert.Equal(t, tt.giveBody, rec.Body.String())
+			assert.Equal(t, "text/plain", rec.Header().Get("Content-Type"))
+		})
+	}
+}
+
+// TestSecRulesetRequestDenied a request the rules deny goes no further.
+func TestSecRulesetRequestDenied(t *testing.T) {
+	rec := httptest.NewRecorder()
+	ctx := newTestContext(http.MethodGet, "/admin", "", rec)
+
+	err := newTestRuleset().serve(ctx, newResponseWAF(t, "On"), failNext(t))
+
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
