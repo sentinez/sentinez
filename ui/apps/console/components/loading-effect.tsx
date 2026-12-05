@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl';
 import { Holiday, holidayById, holidayOn } from '@/components/holiday';
 import { splashMillis } from '@/lib/delays';
 import { SPLASH_GREETING, SPLASH_LOGO, SPLASH_NAME } from '@/lib/motion';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 
 export default function LoadingEffect({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -60,7 +60,7 @@ export function IsLoading({ holiday }: { holiday?: Holiday }) {
       <div className="relative flex flex-col items-center gap-4">
         <div className="flex items-center">
           <motion.div {...SPLASH_LOGO}>
-            <SentinezLogo size={70} />
+            <SentinezLogo size={60} animate="loop" />
           </motion.div>
 
           <motion.span {...SPLASH_NAME} className="text-5xl font-bold text-(--brand)">

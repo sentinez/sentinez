@@ -24,5 +24,8 @@ export const KINDS: Record<Kind, { label: string; title: string }> = {
   function: { label: 'Function', title: 'Functions' },
 };
 
+/** n and word, plural unless n is 1: "1 rule", "3 rules" */
+export const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
+
 const DATE = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 export const formatDate = (d: Date | string) => DATE.format(new Date(d));

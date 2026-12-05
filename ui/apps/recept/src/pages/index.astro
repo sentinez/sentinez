@@ -1,63 +1,80 @@
 ---
-import { LogoMark } from '@/components/logo';
-import { PackageCard } from '@/components/package-card';
-import { SearchBox } from '@/components/search-box';
+import { BracesIcon, GaugeIcon, ShieldCheckIcon, ShieldIcon, WebhookIcon } from 'lucide-react';
+
 import Layout from '@/layouts/Layout.astro';
 import { getPackages, summaries } from '@/lib/pkg';
+import { KINDS, type Kind } from '@/lib/summary';
 
 const packages = summaries(getPackages());
-// the latest first
-const recent = [...packages].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 9);
+const rules = packages.reduce((n, p) => n + p.rules.length, 0);
+const files = packages.reduce((n, p) => n + p.files.length, 0);
 const stats = [
-  { label: 'Packages', value: packages.length },
-  { label: 'Rules', value: packages.reduce((n, p) => n + p.rules.length, 0) },
-  { label: 'YAML / Lua files', value: packages.reduce((n, p) => n + p.files.length, 0) },
+  { value: packages.length, label: 'packages' },
+  { value: rules, label: 'security rules' },
+  { value: files, label: 'source files' },
 ];
+
+const ICONS = {
+  ruleset: ShieldCheckIcon,
+  secrule: ShieldIcon,
+  limiter: GaugeIcon,
+  hook: WebhookIcon,
+  function: BracesIcon,
+};
+// every kind of rule, its count across the packages, for the links to the filtered search
+const kinds = (Object.keys(KINDS) as Kind[]).map((kind) => ({
+  kind,
+  Icon: ICONS[kind],
+  count: packages.reduce((n, p) => n + (p.kinds.find((k) => k.kind === kind)?.count ?? 0), 0),
+}));
 ---
 
 <Layout hideSearch>
-  <section class="relative isolate overflow-hidden border-b bg-muted/30">
-    <!-- the mark, large and faint, behind the search -->
-    <LogoMark className="absolute top-1/2 left-1/2 -z-10 size-[36rem] -translate-1/2 opacity-[0.04]" />
-    <div class="mx-auto grid max-w-3xl gap-6 px-4 py-16 text-center sm:px-6 sm:py-24">
-      <h1 class="font-brand text-4xl leading-[0.95] font-semibold tracking-[-0.03em] text-balance uppercase sm:text-6xl">
-        <span class="text-brand">Sentinéz</span> recept
-      </h1>
-      <p class="text-muted-foreground text-balance">
-        Ready-made security rules for the Sentinéz edge: secrules, rate limits, OWASP CRS rulesets and Lua
-        hooks, in YAML or Lua, documented from their source.
+  <section class="mx-auto flex max-w-xl flex-col gap-12 px-6 pt-20 pb-8 sm:pt-28">
+    <div class="flex flex-col gap-4 text-xl leading-snug">
+      <p>Sentinéz recept is the catalog of ready-made security rules for the Sentinéz edge.</p>
+      <p class="text-lg text-foreground/80">
+        Secrules, rate limits, OWASP CRS rulesets and Lua hooks, written in YAML or Lua and documented from their
+        source. Pick a package and drop it into the <code class="font-mono text-base">security</code> block
+        of your <code class="font-mono text-base">proxy.yaml</code>.
       </p>
-      <SearchBox size="lg" className="mx-auto max-w-xl" />
-      <dl class="mx-auto flex flex-wrap justify-center gap-x-10 gap-y-3 pt-2">
-        {
-          stats.map((s) => (
-            <div class="grid gap-0.5">
-              <dt class="text-xs text-muted-foreground">{s.label}</dt>
-              <dd class="text-xl font-semibold tabular-nums">{s.value}</dd>
-            </div>
-          ))
-        }
-      </dl>
     </div>
-  </section>
 
-  <section class="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-    <div class="mb-5 flex items-end justify-between gap-4">
-      <h2 class="text-lg font-semibold tracking-tight">Recently updated</h2>
-      <a href="/search" class="text-sm text-primary hover:underline">All packages →</a>
+    <div>
+      <a
+        href="/search"
+        class="inline-flex h-11 items-center rounded-full bg-foreground px-6 text-lg text-background transition-opacity hover:opacity-85"
+      >
+        Browse packages
+      </a>
     </div>
-    {
-      recent.length ? (
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {recent.map((pkg) => (
-            <PackageCard pkg={pkg} />
-          ))}
-        </div>
-      ) : (
-        <p class="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No package yet: add a folder of YAML or Lua rules under <code class="font-mono">pkg/</code>.
-        </p>
-      )
-    }
+
+    <dl class="grid grid-cols-3 gap-6 pt-6">
+      {
+        stats.map((s) => (
+          <div class="flex flex-col gap-1">
+            <dt class="text-sm text-muted-foreground">{s.label}</dt>
+            <dd class="order-first text-3xl tabular-nums">{s.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <ul class="grid grid-cols-3 gap-x-6 gap-y-6 pt-6 text-muted-foreground sm:grid-cols-5" aria-label="Kinds of rules">
+      {
+        kinds.map(({ kind, Icon, count }) => (
+          <li>
+            <a
+              href={`/search?kind=${kind}`}
+              class="flex flex-col items-center gap-2 transition-colors hover:text-foreground"
+              title={`${count} ${KINDS[kind].title.toLowerCase()}`}
+            >
+              <Icon className="size-7" strokeWidth={1.5} />
+              <span class="text-sm">{KINDS[kind].title}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 </Layout>

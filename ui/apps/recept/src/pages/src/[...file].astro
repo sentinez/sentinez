@@ -17,17 +17,17 @@ const dir = file.path.slice(0, -file.name.length - 1);
 ---
 
 <Layout title={file.path}>
-  <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6">
+  <div class="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-8 sm:px-6">
     <PathBreadcrumb path={dir} known={known} file={file.name} />
+    <h1 class="font-mono text-2xl font-medium tracking-tight break-all">{file.name}</h1>
     <div class="min-w-0 overflow-hidden rounded-xl border">
-      <div class="flex items-center justify-between gap-2 border-b bg-muted/40 px-4 py-1.5 text-sm">
-        <span class="font-mono">{file.name}</span>
-        <span class="flex items-center gap-3 text-muted-foreground">
-          {file.lines} lines
-          <CopyButton from="#source" label="Copy file" />
+      <div class="flex items-center justify-between gap-2 border-b bg-muted/40 py-1.5 pr-2 pl-4 text-sm">
+        <span class="text-muted-foreground">
+          {file.lang === 'lua' ? 'Lua' : 'YAML'} · {file.lines} lines
         </span>
+        <CopyButton from="#source" label="Copy file" />
       </div>
-      <Code id="source" code={file.content} lang={file.lang} themes={CODE_THEMES} defaultColor={false} class="p-4 text-[13px] leading-6" />
+      <Code id="source" code={file.content} lang={file.lang} themes={CODE_THEMES} defaultColor={false} class="p-5 text-[13px] leading-6" />
     </div>
   </div>
 </Layout>

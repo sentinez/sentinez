@@ -43,12 +43,12 @@ import { useRecordRecentPage } from '@/hooks/use-recent-pages';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
 import { BAR_HEIGHT, PAGE_HEADER_HEIGHT } from '@/lib/layout-bars';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 import { ResizableSidebarRail } from './resizable-sidebar';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
 
-/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/setting`). */
+/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/operations`, `/d/setting`). */
 export function RootSidebar(props: SidebarProps) {
   return <ConsoleSidebar navMain={ROOT_NAV} {...props} />;
 }
@@ -172,8 +172,8 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                   asChild
                   className="size-10 overflow-visible p-1.5 hover:bg-transparent active:bg-transparent [&_svg]:size-7"
                 >
-                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')}>
-                    <SentinezLogo size={28} full />
+                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')} className="sz-logo-trigger">
+                    <SentinezLogo size={28} full grow={40} />
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -331,5 +331,15 @@ export function ConsoleSidebarInset({ children }: { children: ReactNode }) {
       </div>
       <PreviewFooter />
     </SidebarInset>
+  );
+}
+
+/** The layout of the pages outside a domain: the root sidebar and the page */
+export function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <RootSidebar />
+      <ConsoleSidebarInset>{children}</ConsoleSidebarInset>
+    </>
   );
 }

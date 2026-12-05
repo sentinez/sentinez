@@ -6,7 +6,7 @@ import { ChevronsRightLeft, Cloud, Server, type LucideIcon } from 'lucide-react'
 
 import { Button } from '@sentinez/ui/components/button';
 import { cn } from '@sentinez/ui/lib/utils';
-import { SentinezLogo } from '@/components/sentinez-logo';
+import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 import type { ZoneId, ZoneNode as ZoneNodeType } from './flow-graph';
 
 // The icon of the zones beside the DMZ, which has the logo of Sentinez
@@ -60,7 +60,7 @@ function ZoneTitle({ zone }: { zone: ZoneId }) {
   if (zone === 'dmz') {
     return (
       <span className="flex shrink-0 items-center gap-1.5">
-        {/* pointer-events-auto: the logo waves on hover */}
+        {/* pointer-events-auto: the bars of the logo stretch on hover */}
         <SentinezLogo className="pointer-events-auto" />
         <span className="font-['Phudu',sans-serif] font-bold whitespace-nowrap text-(--brand)">
           {t('dmz.name')}
