@@ -48,7 +48,7 @@ import { ResizableSidebarRail } from './resizable-sidebar';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
 
-/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/setting`). */
+/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/operations`, `/d/setting`). */
 export function RootSidebar(props: SidebarProps) {
   return <ConsoleSidebar navMain={ROOT_NAV} {...props} />;
 }
@@ -331,5 +331,15 @@ export function ConsoleSidebarInset({ children }: { children: ReactNode }) {
       </div>
       <PreviewFooter />
     </SidebarInset>
+  );
+}
+
+/** The layout of the pages outside a domain: the root sidebar and the page */
+export function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <RootSidebar />
+      <ConsoleSidebarInset>{children}</ConsoleSidebarInset>
+    </>
   );
 }

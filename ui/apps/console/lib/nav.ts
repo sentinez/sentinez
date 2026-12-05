@@ -7,7 +7,7 @@ function visible(items: NavItem[]): NavItem[] {
     .map((item) => (item.items ? { ...item, items: visible(item.items) } : item));
 }
 
-/** The tabs of the tenant-level pages (`/d/console/(root)`, `/d/setting`). */
+/** The tabs of the tenant-level pages (`/d/console/(root)`, `/d/operations`, `/d/setting`). */
 export const ROOT_NAV = visible(dashboard.rootNavMain);
 
 /** The tabs of the domain pages, with `/d/console/<path>` urls. */
