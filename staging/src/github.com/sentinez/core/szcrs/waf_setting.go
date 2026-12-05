@@ -32,6 +32,11 @@ const (
 	_scopedRuleId  = 899001
 )
 
+// DefaultBodyLimitBytes the SecRequestBodyLimit of a setting without one
+// (12.5 MiB, the one of the ModSecurity recommended setup), and how much of
+// a request body the edge reads for the scripts and the rules.
+const DefaultBodyLimitBytes = 13107200
+
 // ErrInvalidSetting a setting value cannot be mapped to a directive.
 var ErrInvalidSetting = errors.New("invalid core ruleset setting")
 
@@ -230,9 +235,12 @@ func writeRequestPolicy(sb *strings.Builder, r *rulesetpb.RequestPolicy) {
 
 	fmt.Fprintf(sb, "SecRequestBodyAccess %s\n", access)
 
-	if limit := r.GetBodyLimitBytes(); limit > 0 {
-		fmt.Fprintf(sb, "SecRequestBodyLimit %d\n", limit)
+	limit := r.GetBodyLimitBytes()
+	if limit == 0 {
+		limit = DefaultBodyLimitBytes
 	}
+
+	fmt.Fprintf(sb, "SecRequestBodyLimit %d\n", limit)
 }
 
 // setupVars setvar actions overriding the CRS setup variables.

@@ -29,6 +29,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szcontext"
+	"github.com/sentinez/core/szcrs"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
@@ -66,6 +67,11 @@ const _maxCapturedBody = 4 << 20
 
 // _maxPooledBodyBuf drops oversized buffers instead of pooling them.
 const _maxPooledBodyBuf = 64 << 10
+
+// _maxBodyPrealloc bounds what Body allocates on the word of the
+// Content-Length, before the bytes come: a client declaring a large body
+// and sending it slowly holds no more.
+const _maxBodyPrealloc = 64 << 10
 
 var _upgrade = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
@@ -118,7 +124,11 @@ type Context struct {
 	respBodyBuf bytes.Buffer
 	// bodyOverflow is set once a captured body exceeds _maxCapturedBody.
 	bodyOverflow bool
-	ectx         *edgepb.Context
+	// reqBody the first bytes of the request body, read by the first
+	// Body of the request (reqBodyRead).
+	reqBody     []byte
+	reqBodyRead bool
+	ectx        *edgepb.Context
 }
 
 // X implements [szhttp.Context].
@@ -187,16 +197,58 @@ func (c *Context) AddResponseHeader(key, value []byte) {
 	c.resp.Header().Add(headerKey(key), headerValue(value))
 }
 
-// Body implements szhttp.Context.
+// Body implements szhttp.Context: the first BodyLimit bytes of the
+// request body (the default of the WAF when 0), read once per request. The
+// request body then gives them again before the rest, so the upstream
+// gets it whole.
 func (c *Context) Body() []byte {
-	body, err := io.ReadAll(c.req.Body)
-	if err != nil {
+	if !c.reqBodyRead {
+		c.reqBodyRead = true
+		c.reqBody = c.readBody()
+	}
+
+	return c.reqBody
+}
+
+// readBody reads the first BodyLimit bytes of the request body, and puts
+// them back in front of the rest.
+func (c *Context) readBody() []byte {
+	if c.req.Body == nil || c.req.Body == http.NoBody {
 		return nil
 	}
 
-	c.req.Body = io.NopCloser(bytes.NewBuffer(body))
+	limit := c.BodyLimit()
+	if limit == 0 {
+		limit = szcrs.DefaultBodyLimitBytes
+	}
 
-	return body
+	var buf bytes.Buffer
+	if n := c.req.ContentLength; n > 0 {
+		// MinRead more: ReadFrom grows the buffer to read the EOF
+		buf.Grow(int(min(n, limit, _maxBodyPrealloc)) + bytes.MinRead)
+	}
+
+	// A body cut short (the client left, a read timeout) gives the
+	// bytes that came: the rules still see them, the upstream gets the
+	// same error after them.
+	_, _ = buf.ReadFrom(io.LimitReader(c.req.Body, limit))
+	c.req.Body = &replayBody{
+		Reader: io.MultiReader(bytes.NewReader(buf.Bytes()), c.req.Body),
+		Closer: c.req.Body,
+	}
+
+	if buf.Len() == 0 {
+		return nil
+	}
+
+	return buf.Bytes()
+}
+
+// replayBody a request body whose first bytes were read by Body: they
+// come again, then the rest.
+type replayBody struct {
+	io.Reader
+	io.Closer
 }
 
 // RequestIP implements szhttp.Context.
@@ -554,6 +606,7 @@ func (c *Context) Close() error {
 	c.ectx.Request.Timestamp = ts
 	c.respBodyBuf.Reset()
 
+	c.reqBody, c.reqBodyRead = nil, false
 	c.bodyOverflow = false
 	if c.respBodyBuf.Cap() > _maxPooledBodyBuf {
 		c.respBodyBuf = bytes.Buffer{}

@@ -84,6 +84,12 @@ type RequestContext interface {
 
 	TenantId() string
 	SetTenantId(id string)
+
+	// BodyLimit is how much of the request body Body reads, at most: the
+	// first BodyLimit bytes; 0 = the default of the implementation.
+	BodyLimit() int64
+	// SetBodyLimit sets BodyLimit, before the first Body of the request.
+	SetBodyLimit(n int64)
 }
 
 type Context interface {

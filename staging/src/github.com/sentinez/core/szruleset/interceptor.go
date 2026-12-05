@@ -56,7 +56,7 @@ func (i *interceptor) writeResponseBody(
 	}
 
 	if i.tx.IsResponseBodyAccessible() && i.tx.IsResponseBodyProcessable() {
-		it, _, err := i.tx.WriteResponseBody(ctx.Body())
+		it, _, err := i.tx.WriteResponseBody(ctx.ResponseBody())
 		if err != nil {
 
 			return nil, err

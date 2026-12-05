@@ -115,7 +115,7 @@ func processRequestBody(ctx szhttp.Context,
 	tx types.Transaction) (*types.Interruption, error) {
 
 	if tx.IsRequestBodyAccessible() {
-		if it, err := canRequestBodyAccessible(ctx, tx); err != nil {
+		if it, err := writeRequestBody(ctx, tx); err != nil {
 			return nil, err
 		} else if it != nil {
 			return it, nil
@@ -125,25 +125,24 @@ func processRequestBody(ctx szhttp.Context,
 	return tx.ProcessRequestBody()
 }
 
-func canRequestBodyAccessible(ctx szhttp.Context,
+// writeRequestBody gives the WAF the body ctx.Body read, the first
+// BodyLimit bytes of it: the request body stays whole for the upstream. The
+// limit of ctx is the SecRequestBodyLimit of the WAF, so a longer body
+// still reaches it, and SecRequestBodyLimitAction applies (Reject: 413).
+func writeRequestBody(ctx szhttp.Context,
 	tx types.Transaction) (*types.Interruption, error) {
 
 	body := ctx.Body()
-
-	if len(body) != 0 {
-		it, _, err := tx.ReadRequestBodyFrom(ctx.RequestBodyStream())
-		if err != nil {
-			return nil, fmt.Errorf("append request body: %v", err)
-		}
-
-		if it != nil {
-			return it, nil
-		}
-
-		ctx.SetBody(body)
+	if len(body) == 0 {
+		return nil, nil
 	}
 
-	return nil, nil
+	it, _, err := tx.WriteRequestBody(body)
+	if err != nil {
+		return nil, fmt.Errorf("write request body: %w", err)
+	}
+
+	return it, nil
 }
 
 func processResponseHandler(ctx szhttp.Context, tx types.Transaction) error {
