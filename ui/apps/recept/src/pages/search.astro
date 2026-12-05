@@ -6,8 +6,9 @@ import { getPackages, summaries } from '@/lib/pkg';
 const packages = summaries(getPackages());
 ---
 
-<Layout title="Search" hideSearch>
-  <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+<Layout title="Packages" hideSearch>
+  <div class="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
+    <h1 class="mb-6 text-3xl font-medium tracking-tight">Packages</h1>
     <PackageSearch client:load packages={packages} />
   </div>
 </Layout>

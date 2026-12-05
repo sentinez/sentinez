@@ -28,7 +28,11 @@ export type Package = {
 const PKG_DIR = path.resolve('pkg');
 
 // every rule file under pkg/
-const RAW = import.meta.glob<string>('/pkg/**/*.{lua,yaml,yml}', { query: '?raw', import: 'default', eager: true });
+const RAW = import.meta.glob<string>('/pkg/**/*.{lua,yaml,yml}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/'));
 
@@ -52,7 +56,8 @@ function commitDates(): Map<string, Date> {
   for (const commit of out.split('\0').slice(1)) {
     const [date, ...files] = commit.trim().split('\n');
     for (const file of files) {
-      for (let dir = dirOf(file); dir; dir = dirOf(dir)) if (!dates.has(dir)) dates.set(dir, new Date(date));
+      for (let dir = dirOf(file); dir; dir = dirOf(dir))
+        if (!dates.has(dir)) dates.set(dir, new Date(date));
     }
   }
   return dates;
@@ -60,7 +65,11 @@ function commitDates(): Map<string, Date> {
 
 /** The first sentence of the doc */
 const synopsisOf = (text: string) =>
-  text.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? text.split('\n')[0];
+  text
+    .split(/\n\s*\n/)[0]
+    .replace(/\s+/g, ' ')
+    .match(/^.*?[.!?](\s|$)/)?.[0]
+    .trim() ?? text.split('\n')[0];
 
 function load(): Package[] {
   // sorted by path, so the folders come out in order
@@ -68,7 +77,13 @@ function load(): Package[] {
     .map(([file, content]) => {
       const p = file.replace(/^\/pkg\//, '');
       const name = p.slice(p.lastIndexOf('/') + 1);
-      return { path: p, name, content, lines: content.split('\n').length, lang: name.endsWith('.lua') ? 'lua' : 'yaml' } as const;
+      return {
+        path: p,
+        name,
+        content,
+        lines: content.split('\n').length,
+        lang: name.endsWith('.lua') ? 'lua' : 'yaml',
+      } as const;
     })
     // a file right in pkg/ belongs to no package
     .filter((f) => dirOf(f.path))
@@ -86,7 +101,10 @@ function load(): Package[] {
   return [...byDir].map(([id, files]) => {
     // the doc of the package: the file docs, in file order
     const docs = files.map((f) => fileDoc(f.content, f.lang));
-    const text = docs.map((d) => d.text).filter(Boolean).join('\n\n');
+    const text = docs
+      .map((d) => d.text)
+      .filter(Boolean)
+      .join('\n\n');
     const tags = Object.assign({}, ...docs.map((d) => d.tags)) as Record<string, string>;
     const rules = files.flatMap((f, i) =>
       f.lang === 'lua' ? luaRules(f.content, f.path) : yamlRules(f.content, f.path, docs[i].lines),
@@ -99,7 +117,9 @@ function load(): Package[] {
       license: tags.license ?? 'Apache-2.0',
       keywords: tags.keywords?.split(/[,\s]+/).filter(Boolean) ?? [],
       // uncommitted: the newest of its files on disk
-      updated: dates.get(id) ?? new Date(Math.max(...files.map((f) => statSync(path.join(PKG_DIR, f.path)).mtimeMs))),
+      updated:
+        dates.get(id) ??
+        new Date(Math.max(...files.map((f) => statSync(path.join(PKG_DIR, f.path)).mtimeMs))),
       files,
       rules,
     };
@@ -135,7 +155,11 @@ export function summaries(all: Package[]): PackageSummary[] {
     updated: p.updated.toISOString(),
     keywords: p.keywords,
     kinds: rulesByKind(p.rules).map(({ kind, rules }) => ({ kind, count: rules.length })),
-    rules: p.rules.map((r) => ({ id: r.id, name: r.name, text: [r.when, r.doc, ...r.actions].filter(Boolean).join(' ') })),
+    rules: p.rules.map((r) => ({
+      id: r.id,
+      name: r.name,
+      text: [r.when, r.doc, ...r.actions].filter(Boolean).join(' '),
+    })),
     files: p.files.map((f) => f.name),
   }));
 }
