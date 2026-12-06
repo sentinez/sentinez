@@ -38,6 +38,7 @@ func NewServer(appConf *settingpb.Config) szhttp.Server {
 
 type Server struct {
 	mdw  []func(szhttp.RequestHandler) szhttp.RequestHandler
+	fn   szhttp.RequestHandler
 	core *http.Server
 	mux  *http.ServeMux
 	opt  szhttp.Option
@@ -54,9 +55,10 @@ func (s *Server) Use(
 	s.mdw = append(s.mdw, mdw...)
 }
 
+// Handle implements [szhttp.Server]. fn is served, wrapped by the
+// middleware of Use, once ListenAndServe has the options.
 func (s *Server) Handle(fn szhttp.RequestHandler) {
-
-	s.mux.Handle("/", Convert(chain(fn, s.mdw...)))
+	s.fn = fn
 }
 
 func (s *Server) ListenAndServe(
@@ -65,6 +67,8 @@ func (s *Server) ListenAndServe(
 		opt(&s.opt)
 	}
 
+	s.mux.Handle("/",
+		Convert(chain(s.fn, s.mdw...), s.opt.TrustedProxies))
 	s.core.Addr = addr
 	s.core.Handler = s.mux
 

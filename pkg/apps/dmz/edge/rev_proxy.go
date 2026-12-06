@@ -163,6 +163,12 @@ func (s *RevProxyServer) Start() error {
 		keyFile  = s.conf.GetFlag().GetCertKeyFile()
 	)
 
+	proxies, err := szhttp.ParseTrustedProxies(
+		s.conf.Get(settingpb.Sz_SZ_TRUSTED_PROXIES))
+	if err != nil {
+		return err
+	}
+
 	tlsConf, err := newTLSConfig(certFile, keyFile,
 		s.memstore.Certificates().GetCertificate)
 	if err != nil {
@@ -180,6 +186,7 @@ func (s *RevProxyServer) Start() error {
 		szhttp.WithTLSConfig(tlsConf),
 		szhttp.WithStdListener(lis.std),
 		szhttp.WithQuicListener(lis.quic),
+		szhttp.WithTrustedProxies(proxies),
 	}
 
 	return s.server.ListenAndServe(addr, append(opts, engineOpts...)...)

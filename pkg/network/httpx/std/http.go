@@ -24,7 +24,7 @@ import (
 
 func HandlerFunc(path string, handler szhttp.RequestHandler) {
 	http.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-		ctx := httpx.NewContext(r, w)
+		ctx := httpx.NewContext(r, w, szhttp.TrustedProxies{})
 		defer func() { _ = ctx.Close() }()
 
 		_ = handler(ctx)
@@ -52,16 +52,20 @@ func Shutdown() error {
 	return nil
 }
 
-func Convert(handler szhttp.RequestHandler) http.HandlerFunc {
+// Convert handler to an http.HandlerFunc; the forward headers of proxies
+// name the client.
+func Convert(handler szhttp.RequestHandler,
+	proxies szhttp.TrustedProxies) http.HandlerFunc {
 	return func(resp http.ResponseWriter, req *http.Request) {
-		StandardConverter(handler, resp, req)
+		StandardConverter(handler, resp, req, proxies)
 	}
 }
 
 func StandardConverter(handler szhttp.RequestHandler,
-	resp http.ResponseWriter, req *http.Request) {
+	resp http.ResponseWriter, req *http.Request,
+	proxies szhttp.TrustedProxies) {
 
-	ctx := httpx.NewContext(req, resp)
+	ctx := httpx.NewContext(req, resp, proxies)
 	defer func() { _ = ctx.Close() }()
 
 	if err := handler(ctx); err != nil {

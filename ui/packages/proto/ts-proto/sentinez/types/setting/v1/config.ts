@@ -106,6 +106,12 @@ export enum Sz {
    * cluster hold the same one
    */
   SZ_GOSSIP_KEY = 28,
+  /**
+   * SZ_TRUSTED_PROXIES - proxies in front of the edge whose X-Forwarded-For / X-Real-IP name
+   * the client, comma-separated CIDRs or IPs (eg 10.0.0.0/8,192.0.2.7);
+   * unset: none, the client is the peer of the connection
+   */
+  SZ_TRUSTED_PROXIES = 29,
   UNRECOGNIZED = -1,
 }
 
@@ -198,6 +204,9 @@ export function szFromJSON(object: any): Sz {
     case 28:
     case "SZ_GOSSIP_KEY":
       return Sz.SZ_GOSSIP_KEY;
+    case 29:
+    case "SZ_TRUSTED_PROXIES":
+      return Sz.SZ_TRUSTED_PROXIES;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -265,6 +274,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_OLRIC_PASSWORD";
     case Sz.SZ_GOSSIP_KEY:
       return "SZ_GOSSIP_KEY";
+    case Sz.SZ_TRUSTED_PROXIES:
+      return "SZ_TRUSTED_PROXIES";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

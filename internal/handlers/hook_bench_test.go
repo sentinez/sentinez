@@ -52,7 +52,8 @@ function noop(ctx) end`,
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
-	ctx := httpx.NewContext(req, httptest.NewRecorder())
+	ctx := httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 	ctx.X().Namespace = _ns
 	b.ReportAllocs()
 

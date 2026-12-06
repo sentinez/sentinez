@@ -77,7 +77,7 @@ func newBenchContext(w *discard) szhttp.Context {
 		"https://"+_benchNamespace+"/app.js?v=1", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 
-	ctx := httpx.NewContext(req, w)
+	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
 	ctx.X().Namespace = _benchNamespace
 
 	return ctx

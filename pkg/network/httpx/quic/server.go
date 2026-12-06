@@ -57,6 +57,7 @@ func NewServer(appConf *settingpb.Config) szhttp.Server {
 // after seeing the Alt-Svc header, so both listeners must be served.
 type Server struct {
 	mdw []func(szhttp.RequestHandler) szhttp.RequestHandler
+	fn  szhttp.RequestHandler
 	h3  *http3.Server
 	tcp *http.Server
 	mux *http.ServeMux
@@ -76,8 +77,10 @@ func (s *Server) Use(
 	s.mdw = append(s.mdw, mdw...)
 }
 
+// Handle implements [szhttp.Server]. fn is served, wrapped by the
+// middleware of Use, once ListenAndServe has the options.
 func (s *Server) Handle(fn szhttp.RequestHandler) {
-	s.mux.Handle("/", stdhttpx.Convert(chain(fn, s.mdw...)))
+	s.fn = fn
 }
 
 func (s *Server) ListenAndServe(
@@ -91,6 +94,8 @@ func (s *Server) ListenAndServe(
 		return err
 	}
 
+	s.mux.Handle("/", stdhttpx.Convert(chain(s.fn, s.mdw...),
+		s.opt.TrustedProxies))
 	s.h3.Addr, s.h3.Handler = addr, s.mux
 	s.h3.TLSConfig = tlsConf
 	s.h3.ConnContext = s.opt.OnQuicConnect

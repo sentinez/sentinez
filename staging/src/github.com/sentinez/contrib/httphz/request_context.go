@@ -45,11 +45,15 @@ var (
 	})
 )
 
-func NewContext(ctx context.Context, c *app.RequestContext) *Context {
+// NewContext the context of the request c. Its forward headers name the
+// client only when it comes from one of proxies.
+func NewContext(ctx context.Context, c *app.RequestContext,
+	proxies szhttp.TrustedProxies) *Context {
 	hctx := _ctxPool.Get()
 	hctx.SetRequestId(szrand.NewULID(szprefix.Request))
 	hctx.req = c
 	hctx.ctx = ctx
+	hctx.proxies = proxies
 
 	if transport := szcontext.GetTransport(ctx); transport != nil {
 		hctx.ja4 = ja4.Get(transport.GetConnId())
@@ -73,6 +77,10 @@ type Context struct {
 	ja4 string
 	// start when the request came.
 	start time.Time
+	// proxies the proxies whose forward headers RequestIP reads.
+	proxies szhttp.TrustedProxies
+	// ip the client, set by the first RequestIP of the request.
+	ip []byte
 }
 
 // X implements [szhttp.Context].
@@ -223,8 +231,18 @@ func (c *Context) Host() []byte {
 	return c.req.Request.Host()
 }
 
+// RequestIP implements szhttp.Context: the peer of the connection, or,
+// when it is a trusted proxy, the client its forward headers name (see
+// szhttp.TrustedProxies.ClientIP). Not the ClientIP of hertz, which
+// trusts the headers of every peer.
 func (c *Context) RequestIP() []byte {
-	return szhttp.StripPort([]byte(c.req.ClientIP()))
+	if c.ip == nil {
+		c.ip = c.proxies.ClientIP(c.RemoteAddr(),
+			c.req.Request.Header.PeekAll(httpconst.HeaderXForwardedFor),
+			c.req.Request.Header.Peek(httpconst.HeaderXRealIP))
+	}
+
+	return c.ip
 }
 
 func (c *Context) JA4() string {
@@ -312,6 +330,7 @@ func (c *Context) Close() error {
 	c.req = nil
 	c.ctx = nil
 	c.ja4, c.start = "", time.Time{}
+	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
 	c.x.Reset()
 
 	_ctxPool.Put(c)

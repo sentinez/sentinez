@@ -234,7 +234,7 @@ func newTestContext(
 		strings.NewReader(body))
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 
-	return httpx.NewContext(req, rec)
+	return httpx.NewContext(req, rec, szhttp.TrustedProxies{})
 }
 
 func failNext(t *testing.T) chains.Handler {

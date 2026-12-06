@@ -29,7 +29,8 @@ func BenchmarkStaticAsset(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelInfo)
 
 	req := httptest.NewRequest(http.MethodGet, "/assets/app.js", nil)
-	ctx := httpx.NewContext(req, httptest.NewRecorder())
+	ctx := httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
 	plugin := &StaticAssets{}
 	b.ReportAllocs()

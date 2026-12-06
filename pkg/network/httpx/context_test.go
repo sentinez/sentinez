@@ -1,0 +1,187 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package httpx
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// newTestContext a context of a GET of target, answered to rec.
+func newTestContext(
+	t *testing.T, target string,
+) (*Context, *httptest.ResponseRecorder) {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, target, nil)
+	ctx := NewContext(req, rec, szhttp.TrustedProxies{})
+	t.Cleanup(func() { _ = ctx.Close() })
+
+	return ctx, rec
+}
+
+func TestContextHeader(t *testing.T) {
+	tests := []struct {
+		name    string
+		giveKey string
+		want    []byte
+	}{
+		{name: "canonical", giveKey: "User-Agent", want: []byte("ua")},
+		{name: "lower case", giveKey: "user-agent", want: []byte("ua")},
+		{name: "upper case", giveKey: "USER-AGENT", want: []byte("ua")},
+		{name: "missing", giveKey: "x-missing"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "https://a.example.com/")
+			ctx.req.Header.Set("User-Agent", "ua")
+
+			assert.Equal(t, tt.want, ctx.Header([]byte(tt.giveKey)))
+		})
+	}
+}
+
+func TestContextHeaders(t *testing.T) {
+	ctx, _ := newTestContext(t, "https://a.example.com/")
+	ctx.req.Header = http.Header{
+		"Accept": {"a", "b"},
+		"Cookie": {"c"},
+	}
+
+	got := ctx.Headers()
+	assert.Equal(t, map[string][][]byte{
+		"Accept": {[]byte("a"), []byte("b")},
+		"Cookie": {[]byte("c")},
+	}, got)
+
+	// the lists share an array: appending to one keeps the others
+	got["Accept"] = append(got["Accept"], []byte("x"))
+	got["Cookie"] = append(got["Cookie"], []byte("y"))
+	assert.Equal(t, [][]byte{[]byte("c"), []byte("y")}, got["Cookie"])
+	assert.Equal(t, [][]byte{[]byte("a"), []byte("b"), []byte("x")},
+		got["Accept"])
+}
+
+//nolint:funlen
+func TestQueryValue(t *testing.T) {
+	tests := []struct {
+		name    string
+		giveRaw string
+		giveKey string
+		want    string
+		wantOK  bool
+	}{
+		{name: "found", giveRaw: "a=1&b=2", giveKey: "b", want: "2",
+			wantOK: true},
+		{name: "first of several", giveRaw: "a=1&a=2", giveKey: "a",
+			want: "1", wantOK: true},
+		{name: "unescaped", giveRaw: "q=select+1%3B", giveKey: "q",
+			want: "select 1;", wantOK: true},
+		{name: "escaped key", giveRaw: "a%20b=1", giveKey: "a b",
+			want: "1", wantOK: true},
+		{name: "no value", giveRaw: "a&b=2", giveKey: "a", wantOK: true},
+		{name: "semicolon pair skipped", giveRaw: "b=1;c&b=2",
+			giveKey: "b", want: "2", wantOK: true},
+		{name: "bad escape skipped", giveRaw: "a=%zz&a=2", giveKey: "a",
+			want: "2", wantOK: true},
+		{name: "bad key skipped", giveRaw: "%zz=1&a=3", giveKey: "a",
+			want: "3", wantOK: true},
+		{name: "missing", giveRaw: "a=1", giveKey: "b"},
+		{name: "empty", giveKey: "a"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := queryValue(tt.giveRaw, tt.giveKey)
+
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.wantOK, ok)
+
+			// as url.ParseQuery reads it
+			values, _ := url.ParseQuery(tt.giveRaw)
+			assert.Equal(t, values.Get(tt.giveKey), got)
+			assert.Equal(t, values.Has(tt.giveKey), ok)
+		})
+	}
+}
+
+func TestContextQuery(t *testing.T) {
+	ctx, _ := newTestContext(t, "https://a.example.com/?a=1&q=x+y&a=2")
+
+	assert.Equal(t, []byte("x y"), ctx.Query([]byte("q")))
+	assert.Empty(t, ctx.Query([]byte("missing")))
+	assert.Equal(t, map[string][][]byte{
+		"a": {[]byte("1"), []byte("2")},
+		"q": {[]byte("x y")},
+	}, ctx.Queries())
+}
+
+func TestContextJSON(t *testing.T) {
+	ctx, rec := newTestContext(t, "https://a.example.com/")
+
+	require.NoError(t, ctx.JSON(http.StatusForbidden, []byte(`{"a":1}`)))
+
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Equal(t, httpconst.ValueAppJSON,
+		rec.Header().Get(httpconst.HeaderContentType))
+	assert.JSONEq(t, `{"a":1}`, rec.Body.String())
+}
+
+func TestContextStatusCode(t *testing.T) {
+	tests := []struct {
+		name string
+		give []int
+		want int
+	}{
+		{name: "none", want: http.StatusOK},
+		{name: "written", give: []int{http.StatusNotFound},
+			want: http.StatusNotFound},
+		{name: "superfluous",
+			give: []int{http.StatusNotFound, http.StatusInternalServerError},
+			want: http.StatusNotFound},
+		{name: "informational first",
+			give: []int{http.StatusEarlyHints, http.StatusCreated},
+			want: http.StatusCreated},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "https://a.example.com/")
+			for _, code := range tt.give {
+				ctx.SetStatusCode(code)
+			}
+
+			assert.Equal(t, tt.want, ctx.StatusCode())
+		})
+	}
+}
+
+func TestContextStatusCodeImplicit(t *testing.T) {
+	ctx, _ := newTestContext(t, "https://a.example.com/")
+
+	_, _ = ctx.Response().Write([]byte("x"))
+	ctx.SetStatusCode(http.StatusInternalServerError)
+
+	assert.Equal(t, http.StatusOK, ctx.StatusCode())
+}

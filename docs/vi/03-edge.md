@@ -146,9 +146,14 @@ Có ba cài đặt:
 Context được lấy từ `sync.Pool` và trả lại trong `Close()`, giữ lại map
 `X.SetHeaders` (đã xoá rỗng) cho request kế tiếp.
 
-`RequestIP()`: bản Hertz dùng `ClientIP()` của Hertz; bản `net/http`
-(`httpx.Context`) ưu tiên `X-Forwarded-For` (phần tử đầu) → `X-Real-IP` →
-`RemoteAddr`.
+`RequestIP()` (mọi engine) là peer của kết nối (`RemoteAddr`), trừ khi
+peer đó là một proxy tin cậy trong `SZ_TRUSTED_PROXIES`
+(`szhttp.TrustedProxies`, mặc định không có). Khi đó client là hop ngoài
+cùng bên phải của `X-Forwarded-For` không phải proxy tin cậy, các hop bên
+trái do client tự chọn; không có `X-Forwarded-For` thì lấy `X-Real-IP`.
+Không dùng `ClientIP()` của Hertz, vốn tin header của mọi peer. IP được
+tính một lần mỗi request. Engine CRS (`szruleset`) cũng lấy nó làm
+`REMOTE_ADDR`, nên CRS, secrule và rate limit thấy cùng một client.
 
 `httpx.Context.ResponseBody()` trả về đúng những gì reverse proxy nhận từ
 upstream: `httpx.ReverseProxy` bọc `ResponseWriter` bằng `recordWriter` để ghi
@@ -325,7 +330,11 @@ Ghi chú:
   `$host`, `$remote_addr`, `$scheme`, `$request_uri`,
   `$proxy_add_x_forwarded_for`. Chỉ hỗ trợ khi **toàn bộ giá trị** là một biến;
   chuỗi khác chứa `$` gây lỗi khi route. Header key không hợp lệ (RFC 7230) bị
-  bỏ qua với cảnh báo.
+  bỏ qua với cảnh báo. `$remote_addr` là `RequestIP()`.
+  `$proxy_add_x_forwarded_for` chỉ là peer của kết nối, trừ khi peer là
+  proxy tin cậy (`SZ_TRUSTED_PROXIES`): khi đó là `X-Forwarded-For` đến
+  (hoặc client của `X-Real-IP`) rồi tới peer. Chuỗi do client tự gửi không
+  bao giờ tới upstream.
 - Edge luôn set thêm `X-Forwarded-Prefix: <location>`.
 
 ## 3.6 Routing

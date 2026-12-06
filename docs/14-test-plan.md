@@ -84,7 +84,7 @@ because later tests reuse the state that earlier ones create.
 |---|---|---|
 | SEC-01 | `curl -k https://$EDGE/block` (a GET) | `403`. The rule "(Path AND Method) OR IP" matches |
 | SEC-02 | `curl -k -X POST https://$EDGE/block` | Not blocked by that rule |
-| SEC-03 | `curl -k -H 'X-Forwarded-For: 1.1.1.1' https://$EDGE/` | `403` from the IP branch. This also shows known issue S8: the client chooses its own IP |
+| SEC-03 | `curl -k -H 'X-Forwarded-For: 1.1.1.1' https://$EDGE/`, without `SZ_TRUSTED_PROXIES` | Not blocked by the IP branch: the header of a client that is no trusted proxy is ignored. With `SZ_TRUSTED_PROXIES=127.0.0.1` and the request from the loopback, `403` from the IP branch |
 | SEC-04 | Open `https://$EDGE/login` in a browser | Proof-of-work page. After the checkbox, the page loads and a `pow-pass` cookie is set. The next GET in the hour skips the challenge |
 | SEC-05 | Send 101 requests in under 5 s from one IP: `for i in $(seq 101); do curl -sk -o /dev/null -w '%{http_code}\n' https://$EDGE/local/; done \| sort \| uniq -c` | The 101st request gets `429`. The IP is limited for `timeout` (5 s), then served again |
 | SEC-06 | Keep SEC-05 going from a second IP | The second IP is not limited (the limit is per key) |
@@ -188,7 +188,6 @@ because later tests reuse the state that earlier ones create.
 
 Expected *known* results for 0.0.1:
 
-- SEC-03 succeeds in spoofing the IP (S8).
 - `:6060` answers pprof (S5).
 - A standalone edge does not get control plane changes until it restarts
   (12.3, #393).

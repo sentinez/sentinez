@@ -20,6 +20,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 
 	"github.com/sentinez/pkg/szlog"
@@ -78,7 +79,8 @@ func BenchmarkStandardConverter(b *testing.B) {
 			req := getRequest()
 			resp := getRecorder()
 
-			stdhttpx.StandardConverter(begin.Handle, resp, req)
+			stdhttpx.StandardConverter(begin.Handle, resp, req,
+				szhttp.TrustedProxies{})
 
 			putRequest(req)
 			putRecorder(resp)
@@ -90,7 +92,7 @@ func TestHandleChain(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet,
 		"https://badcheese.is.s6z.io.vn:7443/", nil)
 	w := httptest.NewRecorder()
-	ctx := httpx.NewContext(req, w)
+	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
 
 	szlog.SetLogLevel(szlog.LevelInfo)
 

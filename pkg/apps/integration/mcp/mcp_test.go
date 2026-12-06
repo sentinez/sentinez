@@ -20,6 +20,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	integrationmcp "github.com/sentinez/integration/mcp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
@@ -40,7 +41,8 @@ func post(t *testing.T, path string) *httptest.ResponseRecorder {
 	req.Header.Set("Accept", "application/json, text/event-stream")
 
 	rec := httptest.NewRecorder()
-	stdhttpx.Convert(NewServer(&settingpb.Config{}).serve)(rec, req)
+	stdhttpx.Convert(NewServer(&settingpb.Config{}).serve,
+		szhttp.TrustedProxies{})(rec, req)
 
 	return rec
 }

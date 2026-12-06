@@ -15,12 +15,13 @@
 package httpx
 
 import (
+	"bytes"
 	"net/http"
 
 	"github.com/sentinez/core/szhttp"
 )
 
-var _ http.ResponseWriter = (*outWriter)(nil)
+var _ http.ResponseWriter = (*responseWriter)(nil)
 
 // outState where the response of an outWriter goes.
 type outState int
@@ -36,12 +37,18 @@ const (
 	outDrop
 )
 
-// outWriter is what the response of a Context is written to, by the
+// _maxCapturedBody bounds how much of a proxied response is kept for
+// ResponseBody; larger responses are streamed through but not captured.
+const _maxCapturedBody = 4 << 20
+
+// _maxPooledBodyBuf drops oversized buffers instead of pooling them.
+const _maxPooledBodyBuf = 64 << 10
+
+// responseWriter is what the response of a Context is written to, by the
 // reverse proxy and by the Context itself: it records the status, keeps
 // the body for ResponseBody (CaptureResponse), and holds the response
 // (HoldResponse) until a stage releases or drops it.
-type outWriter struct {
-	ctx *Context
+type responseWriter struct {
 	// w the writer of the client.
 	w     http.ResponseWriter
 	state outState
@@ -49,12 +56,22 @@ type outWriter struct {
 	sent bool
 	// header the headers of the held response; w.Header() when passing.
 	header http.Header
+	// code the status of the response, as StatusCode gives it: 200 until
+	// one is written or held.
+	code int
+	// status the status held, 0 until one is.
 	status int
 	decide func(status int) szhttp.Hold
+	// respBuf the body captured for ResponseBody, or held.
+	respBuf bytes.Buffer
+	// capture is set by CaptureResponse: respBuf keeps the body.
+	capture bool
+	// bodyOverflow is set once a captured body exceeds _maxCapturedBody.
+	bodyOverflow bool
 }
 
 // Header implements http.ResponseWriter.
-func (o *outWriter) Header() http.Header {
+func (o *responseWriter) Header() http.Header {
 	if o.state == outPass {
 		return o.w.Header()
 	}
@@ -64,10 +81,14 @@ func (o *outWriter) Header() http.Header {
 
 // WriteHeader implements http.ResponseWriter. Held, the status and the
 // headers wait for the decision of the stage holding them.
-func (o *outWriter) WriteHeader(code int) {
+func (o *responseWriter) WriteHeader(code int) {
 	switch o.state {
 	case outPass:
-		o.ctx.status = code
+		// a status after the final one is superfluous: w ignores it
+		if !o.sent || o.code < http.StatusOK {
+			o.code = code
+		}
+
 		o.sent = true
 		o.w.WriteHeader(code)
 	case outHoldHead:
@@ -78,7 +99,7 @@ func (o *outWriter) WriteHeader(code int) {
 }
 
 // Write implements http.ResponseWriter.
-func (o *outWriter) Write(b []byte) (int, error) {
+func (o *responseWriter) Write(b []byte) (int, error) {
 	if o.state == outHoldHead {
 		o.WriteHeader(http.StatusOK)
 	}
@@ -90,7 +111,7 @@ func (o *outWriter) Write(b []byte) (int, error) {
 		return len(b), nil
 	}
 
-	o.ctx.captureBody(b)
+	o.captureBody(b)
 	o.sent = true
 
 	return o.w.Write(b)
@@ -98,7 +119,7 @@ func (o *outWriter) Write(b []byte) (int, error) {
 
 // FlushError is what http.ResponseController and Context.Flush call:
 // a held response has nothing to flush.
-func (o *outWriter) FlushError() error {
+func (o *responseWriter) FlushError() error {
 	if o.state != outPass {
 		return nil
 	}
@@ -116,12 +137,12 @@ func (o *outWriter) FlushError() error {
 
 // Unwrap lets http.ResponseController reach Hijack and the deadlines,
 // which httputil.ReverseProxy needs for protocol upgrades.
-func (o *outWriter) Unwrap() http.ResponseWriter {
+func (o *responseWriter) Unwrap() http.ResponseWriter {
 	return o.w
 }
 
 // hold holds the response from now on, unless part of it was sent.
-func (o *outWriter) hold(decide func(status int) szhttp.Hold) {
+func (o *responseWriter) hold(decide func(status int) szhttp.Hold) {
 	if o.sent || o.state != outPass {
 		return
 	}
@@ -134,13 +155,12 @@ func (o *outWriter) hold(decide func(status int) szhttp.Hold) {
 // holdHead asks the stage holding the response what becomes of it,
 // status and headers written. An informational status (1xx) is dropped,
 // a protocol switch (101) sent: its connection leaves the server.
-func (o *outWriter) holdHead(code int) {
+func (o *responseWriter) holdHead(code int) {
 	if code < http.StatusOK && code != http.StatusSwitchingProtocols {
 		return
 	}
 
-	o.ctx.status = code
-	o.status = code
+	o.code, o.status = code, code
 
 	decision := szhttp.HoldRelease
 	if code != http.StatusSwitchingProtocols {
@@ -151,7 +171,7 @@ func (o *outWriter) holdHead(code int) {
 	case szhttp.HoldBody:
 		o.state = outHoldBody
 		// the held body is ResponseBody
-		o.ctx.capture = true
+		o.capture = true
 	case szhttp.HoldDrop:
 		o.state = outDrop
 	default:
@@ -160,9 +180,9 @@ func (o *outWriter) holdHead(code int) {
 }
 
 // holdBody holds b; a body outgrowing what ResponseBody keeps is sent.
-func (o *outWriter) holdBody(b []byte) (int, error) {
-	if o.ctx.respBodyBuf.Len()+len(b) <= _maxCapturedBody {
-		o.ctx.captureBody(b)
+func (o *responseWriter) holdBody(b []byte) (int, error) {
+	if o.respBuf.Len()+len(b) <= _maxCapturedBody {
+		o.captureBody(b)
 		return len(b), nil
 	}
 
@@ -170,7 +190,7 @@ func (o *outWriter) holdBody(b []byte) (int, error) {
 		return 0, err
 	}
 
-	o.ctx.captureBody(b)
+	o.captureBody(b)
 
 	return o.w.Write(b)
 }
@@ -178,7 +198,7 @@ func (o *outWriter) holdBody(b []byte) (int, error) {
 // release sends what is held: the headers, the status once written, the
 // body once held. Nothing written yet, only the headers are set: the
 // server sends them with the status written later, or its implicit 200.
-func (o *outWriter) release() error {
+func (o *responseWriter) release() error {
 	state := o.state
 	if state == outPass {
 		return nil
@@ -194,30 +214,30 @@ func (o *outWriter) release() error {
 	o.sent = true
 	o.w.WriteHeader(o.status)
 
-	if state != outHoldBody || o.ctx.respBodyBuf.Len() == 0 {
+	if state != outHoldBody || o.respBuf.Len() == 0 {
 		return nil
 	}
 
-	_, err := o.w.Write(o.ctx.respBodyBuf.Bytes())
+	_, err := o.w.Write(o.respBuf.Bytes())
 
 	return err
 }
 
 // drop drops what is held, false when part of it was sent.
-func (o *outWriter) drop() bool {
+func (o *responseWriter) drop() bool {
 	if o.state == outPass {
 		return !o.sent
 	}
 
 	o.state = outPass
 	o.header, o.decide = nil, nil
-	o.ctx.ResetResponse()
+	o.resetBody()
 
 	return true
 }
 
 // pass sets the held headers as the ones of w, and stops holding.
-func (o *outWriter) pass() {
+func (o *responseWriter) pass() {
 	header := o.w.Header()
 	clear(header)
 
@@ -229,7 +249,47 @@ func (o *outWriter) pass() {
 	o.header, o.decide = nil, nil
 }
 
-// reset readies o for the response w of a new request.
-func (o *outWriter) reset(w http.ResponseWriter) {
-	*o = outWriter{ctx: o.ctx, w: w}
+// reset the writer for a response to w. The buffer of the body is kept,
+// emptied, for the next response, unless it grew too large to pool.
+func (o *responseWriter) reset(w http.ResponseWriter) {
+	buf := o.respBuf
+	buf.Reset()
+	if buf.Cap() > _maxPooledBodyBuf {
+		buf = bytes.Buffer{}
+	}
+
+	*o = responseWriter{w: w, code: http.StatusOK, respBuf: buf}
+}
+
+// captureBody keeps a copy of the response body for ResponseBody, after
+// CaptureResponse.
+func (o *responseWriter) captureBody(b []byte) {
+	if !o.capture || o.bodyOverflow {
+		return
+	}
+
+	if o.respBuf.Len()+len(b) > _maxCapturedBody {
+		o.bodyOverflow = true
+		o.respBuf.Reset()
+
+		return
+	}
+
+	_, _ = o.respBuf.Write(b)
+}
+
+// body the captured body: nil without CaptureResponse, or when it was too
+// large to capture.
+func (o *responseWriter) body() []byte {
+	if !o.capture || o.bodyOverflow {
+		return nil
+	}
+
+	return o.respBuf.Bytes()
+}
+
+// resetBody drops the body kept, not the capture.
+func (o *responseWriter) resetBody() {
+	o.respBuf.Reset()
+	o.bodyOverflow = false
 }
