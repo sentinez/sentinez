@@ -15,6 +15,7 @@
 package httphz
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"time"
@@ -106,6 +107,21 @@ func (c *Context) Header(k []byte) []byte {
 
 func (c *Context) Query(k []byte) []byte {
 	return []byte(c.req.Query(bytesToString(k)))
+}
+
+// HasHeader implements szhttp.Request: k as VisitAllHeaders gives it.
+func (c *Context) HasHeader(k []byte) bool {
+	found := false
+	c.req.VisitAllHeaders(func(key, _ []byte) {
+		found = found || bytes.Equal(key, k)
+	})
+
+	return found
+}
+
+// HasQuery implements szhttp.Request.
+func (c *Context) HasQuery(k []byte) bool {
+	return c.req.QueryArgs().Has(bytesToString(k))
 }
 
 func (c *Context) RemoteAddr() []byte {

@@ -137,6 +137,55 @@ func TestContextQuery(t *testing.T) {
 	}, ctx.Queries())
 }
 
+func TestContextHasHeader(t *testing.T) {
+	ctx, _ := newTestContext(t, "https://a.example.com/")
+	ctx.req.Header = http.Header{"Accept": {"a"}, "X-Empty": nil}
+
+	tests := []struct {
+		name    string
+		giveKey string
+		want    bool
+	}{
+		{name: "present", giveKey: "Accept", want: true},
+		{name: "no value", giveKey: "X-Empty", want: true},
+		{name: "not canonical", giveKey: "accept"},
+		{name: "missing", giveKey: "Cookie"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, want := ctx.Headers()[tt.giveKey]
+			assert.Equal(t, want, tt.want)
+			assert.Equal(t, tt.want, ctx.HasHeader([]byte(tt.giveKey)))
+		})
+	}
+}
+
+func TestContextHasQuery(t *testing.T) {
+	ctx, _ := newTestContext(t,
+		"https://a.example.com/?a=1&b&c%20d=2&e=%zz")
+
+	tests := []struct {
+		name    string
+		giveKey string
+		want    bool
+	}{
+		{name: "present", giveKey: "a", want: true},
+		{name: "no value", giveKey: "b", want: true},
+		{name: "escaped key", giveKey: "c d", want: true},
+		{name: "bad value", giveKey: "e"},
+		{name: "missing", giveKey: "f"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, want := ctx.Queries()[tt.giveKey]
+			assert.Equal(t, want, tt.want)
+			assert.Equal(t, tt.want, ctx.HasQuery([]byte(tt.giveKey)))
+		})
+	}
+}
+
 func TestContextJSON(t *testing.T) {
 	ctx, rec := newTestContext(t, "https://a.example.com/")
 

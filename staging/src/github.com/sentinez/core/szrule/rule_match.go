@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	chttp "github.com/sentinez/core/szhttp"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const (
@@ -116,50 +117,14 @@ func matchSourceBody(ctx chttp.Request, cond *rulepb.Condition) bool {
 	return matchBytes(cond.GetOperator(), src, des)
 }
 
-// nolint:funlen
 func matchSourceHeader(ctx chttp.Request, cond *rulepb.Condition) bool {
 	key := cond.GetKey()
 	val := cond.GetValue()
 	op := cond.GetOperator()
 
-	// If no key is provided, we check for existence of the listed keys
+	// no key: the presence of the keys listed
 	if key == "" || key == _headerPresenceKey {
-		list := val.GetListValue()
-		if list == nil {
-			// fallback to single key existence check
-			s := val.GetStringValue()
-			if s == "" {
-				return _unmatched
-			}
-			_, exist := ctx.Headers()[s]
-			return matchOperator(op, exist)
-		}
-
-		des := list.GetValues()
-		src := ctx.Headers()
-		if len(src) == 0 {
-			return _unmatched
-		}
-
-		switch op {
-		case rulepb.Operator_OPERATOR_IN:
-			for _, v := range des {
-				s := v.GetStringValue()
-				if _, ok := src[s]; !ok {
-					return _unmatched
-				}
-			}
-			return _matched
-		case rulepb.Operator_OPERATOR_NOT_IN:
-			for _, v := range des {
-				s := v.GetStringValue()
-				if _, ok := src[s]; ok {
-					return _unmatched
-				}
-			}
-			return _matched
-		}
-		return _unmatched
+		return matchPresence(op, val, ctx.HasHeader)
 	}
 
 	// If a key is provided, we check its value
@@ -190,52 +155,14 @@ func matchSourceHost(ctx chttp.Request, cond *rulepb.Condition) bool {
 	return matchBytes(cond.GetOperator(), src, des)
 }
 
-// nolint:funlen
 func matchSourceQuery(ctx chttp.Request, cond *rulepb.Condition) bool {
 	key := cond.GetKey()
 	val := cond.GetValue()
 	op := cond.GetOperator()
 
-	// If no key is provided, we check for existence of the listed keys
+	// no key: the presence of the keys listed
 	if key == "" || key == _queryPresenceKey {
-		list := val.GetListValue()
-		if list == nil {
-			// fallback to single key existence check
-			s := val.GetStringValue()
-			if s == "" {
-				return _unmatched
-			}
-			_, exist := ctx.Queries()[s]
-			return matchOperator(op, exist)
-		}
-
-		des := list.AsSlice()
-		src := ctx.Queries()
-		if len(src) == 0 {
-			return _unmatched
-		}
-
-		switch op {
-		case rulepb.Operator_OPERATOR_IN:
-			for _, d := range des {
-				if ds, ok := d.(string); ok {
-					if _, exist := src[ds]; !exist {
-						return _unmatched
-					}
-				}
-			}
-			return _matched
-		case rulepb.Operator_OPERATOR_NOT_IN:
-			for _, d := range des {
-				if ds, ok := d.(string); ok {
-					if _, exist := src[ds]; exist {
-						return _unmatched
-					}
-				}
-			}
-			return _matched
-		}
-		return _unmatched
+		return matchPresence(op, val, ctx.HasQuery)
 	}
 
 	// If a key is provided, we check its value
@@ -257,6 +184,43 @@ func matchSourceQuery(ctx chttp.Request, cond *rulepb.Condition) bool {
 	// Single value check
 	desString := val.GetStringValue()
 	return matchBytes(op, srcVal, desString)
+}
+
+// matchPresence matches the presence of the key val names, or of the keys
+// it lists: eq and in, all of them; ne and not in, none, so a request
+// without any matches. It agrees with the script rulescript writes of the
+// condition (ctx:has_header, not ctx:has_header...). has looks each key
+// up, the request building no map of its keys.
+func matchPresence(op rulepb.Operator, val *structpb.Value,
+	has func(k []byte) bool) bool {
+	list := val.GetListValue()
+	if list == nil {
+		s := val.GetStringValue()
+		if s == "" {
+			return _unmatched
+		}
+
+		return matchOperator(op, has(bytesconv.S2b(s)))
+	}
+
+	var want bool
+	switch op {
+	case rulepb.Operator_OPERATOR_EQ, rulepb.Operator_OPERATOR_IN:
+		want = true
+	case rulepb.Operator_OPERATOR_NE, rulepb.Operator_OPERATOR_NOT_IN:
+		want = false
+	default:
+		return _unmatched
+	}
+
+	for _, v := range list.GetValues() {
+		s, ok := v.GetKind().(*structpb.Value_StringValue)
+		if ok && has(bytesconv.S2b(s.StringValue)) != want {
+			return _unmatched
+		}
+	}
+
+	return _matched
 }
 
 func matchOperator(op rulepb.Operator, ok bool) bool {
