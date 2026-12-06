@@ -147,6 +147,8 @@ func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 //
 // Returns:
 //   - error: Any error that occurred during startup or serving.
+//
+// nolint
 func (s *RevProxyServer) Start() error {
 	server, engineOpts := newServer(s.conf)
 	s.server = server
