@@ -1,4 +1,4 @@
-import { cn } from '@sentinez/ui/lib/utils';
+import { Button } from '@sentinez/ui/components/button';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { PackageRow } from '@/components/package-row';
@@ -82,7 +82,7 @@ function writeParams({ q, kind, sort }: Params) {
   history.replaceState(null, '', search ? `?${search}` : location.pathname);
 }
 
-/** A rounded filter button, filled when on */
+/** A filter button of the shared Button, filled when on */
 function Chip({
   on,
   onClick,
@@ -93,19 +93,9 @@ function Chip({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        'h-8 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors',
-        on
-          ? 'border-foreground bg-foreground text-background'
-          : 'text-muted-foreground hover:border-foreground/30 hover:text-foreground',
-      )}
-    >
+    <Button type="button" variant={on ? 'default' : 'outline'} aria-pressed={on} onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -162,22 +152,18 @@ export function PackageSearch({ packages }: { packages: PackageSummary[] }) {
             </Chip>
           ))}
         </div>
-        <div className="flex items-center gap-1 text-sm" role="group" aria-label="Sort">
+        <div className="flex items-center gap-1" role="group" aria-label="Sort">
           {SORTS.map((s) => (
-            <button
+            <Button
               key={s.value}
               type="button"
+              variant={params.sort === s.value ? 'secondary' : 'ghost'}
+              size="sm"
               aria-pressed={params.sort === s.value}
               onClick={() => update({ sort: s.value })}
-              className={cn(
-                'rounded-full px-3 py-1 transition-colors',
-                params.sort === s.value
-                  ? 'bg-muted font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
             >
               {s.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
