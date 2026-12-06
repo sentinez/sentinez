@@ -9,6 +9,18 @@ pnpm dev      # http://localhost:4321
 pnpm build && pnpm preview
 ```
 
+## Styling
+
+Recept takes the theme of the console: `src/styles/global.css` imports
+`@sentinez/ui/globals.css` and `@sentinez/ui/custom.css` (`--brand`) and only
+adds the fonts, `.prose` (the README of a package) and the shiki colors.
+
+The UI is built from the shadcn components of `@sentinez/ui/components`
+(`Badge`, `Button`, `Table`, `InputGroup`, `Breadcrumb`), customized by
+classes in `src/components/`, never by editing them. An `.astro` file cannot
+pass its children to `asChild`, so its links and buttons take the classes of
+`buttonVariants` / `badgeVariants` instead.
+
 ## Adding a package
 
 A package is a folder of `pkg/` holding YAML and Lua files only; its path is
