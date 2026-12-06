@@ -164,6 +164,14 @@ func (c *Context) Headers() map[string][][]byte {
 	return byteValues(c.req.Header)
 }
 
+// HasHeader implements szhttp.Context: k as Headers gives it, its
+// canonical name for the headers net/http read.
+func (c *Context) HasHeader(k []byte) bool {
+	_, ok := c.req.Header[string(k)]
+
+	return ok
+}
+
 // AddResponseHeader implements szhttp.Context.
 func (c *Context) AddResponseHeader(key, value []byte) {
 	c.resp.Header().Add(headerKey(key), headerValue(value))
@@ -253,6 +261,14 @@ func (c *Context) Query(k []byte) []byte {
 	v, _ := queryValue(c.req.URL.RawQuery, bytesconv.B2s(k))
 
 	return bytesconv.S2b(v)
+}
+
+// HasQuery implements szhttp.Context: k as Queries gives it, found
+// without parsing the whole query.
+func (c *Context) HasQuery(k []byte) bool {
+	_, ok := queryValue(c.req.URL.RawQuery, bytesconv.B2s(k))
+
+	return ok
 }
 
 // RemoteAddr implements szhttp.Context.

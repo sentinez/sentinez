@@ -77,6 +77,28 @@ func (c *RequestContext) Query(k []byte) []byte {
 	return nil
 }
 
+// HasHeader implements szhttp.Request.
+func (c *RequestContext) HasHeader(k []byte) bool {
+	for _, header := range c.req.GetHeaders() {
+		if len(header.GetValues()) > 0 && bytes.Equal(header.GetKey(), k) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// HasQuery implements szhttp.Request.
+func (c *RequestContext) HasQuery(k []byte) bool {
+	for _, query := range c.req.GetQueries() {
+		if len(query.GetValues()) > 0 && bytes.Equal(query.GetKey(), k) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (c *RequestContext) QueryStr() []byte {
 	var builder strings.Builder
 	for _, query := range c.req.GetQueries() {

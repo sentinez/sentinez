@@ -23,6 +23,7 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -46,6 +47,13 @@ func newTestContext() szhttp.Request {
 		Scheme: "https",
 	}
 	return httpreq.NewRequestContext(context.Background(), reqCtx)
+}
+
+// newEmptyContext a request without headers nor query.
+func newEmptyContext() szhttp.Request {
+	return httpreq.NewRequestContext(context.Background(), &httppb.Request{
+		Method: "GET", Path: []byte("/"), Host: "example.com",
+	})
 }
 
 // nolint
@@ -115,7 +123,7 @@ func TestMatchSourceIPList(t *testing.T) {
 		t.Errorf("expected true for IN")
 	}
 
-	ruleNotIn := newRuleValue(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_NOT_IN, listVal)
+	ruleNotIn := newRuleValue(rulepb.FieldSource_FIELD_SOURCE_IP, _notIn, listVal)
 	if matchSourceIP(ctx, ruleNotIn.Condition) != false {
 		t.Errorf("expected false for NOT_IN")
 	}
@@ -197,6 +205,62 @@ func TestMatchNumber(t *testing.T) {
 
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.want, gotBytes)
+		})
+	}
+}
+
+//nolint:funlen
+func TestMatchSourcePresence(t *testing.T) {
+	list := func(keys ...any) *structpb.Value {
+		v, err := structpb.NewList(keys)
+		require.NoError(t, err)
+
+		return structpb.NewListValue(v)
+	}
+	one := structpb.NewStringValue
+	full, empty := newTestContext(), newEmptyContext()
+
+	tests := []struct {
+		name     string
+		giveCtx  szhttp.Request
+		giveCond *rulepb.Condition
+		want     bool
+	}{
+		{"header in", full,
+			cond(_header, "", _opIn, list("Host", "User-Agent")), true},
+		{"header in, one missing", full,
+			cond(_header, "", _opIn, list("Host", "X-A")), false},
+		{"header not in", full,
+			cond(_header, "", _notIn, list("X-A", "X-B")), true},
+		{"header not in, one present", full,
+			cond(_header, "", _notIn, list("X-A", "Host")), false},
+		{"header single", full,
+			cond(_header, "", _opIn, one("Host")), true},
+		{"header not in, no header", empty,
+			cond(_header, "", _notIn, list("X-A")), true},
+		{"query in", full,
+			cond(_srcQuery, "", _opIn, list("search", "page")), true},
+		{"query in, one missing", full,
+			cond(_srcQuery, "", _opIn, list("search", "x")), false},
+		{"query not in", full,
+			cond(_srcQuery, "", _notIn, list("x", "y")), true},
+		{"query single missing", full,
+			cond(_srcQuery, "", _opIn, one("x")), false},
+		{"query not in, no query", empty,
+			cond(_srcQuery, "", _notIn, list("x")), true},
+		{"query in, no query", empty,
+			cond(_srcQuery, "", _opIn, list("x")), false},
+		{"query eq on a list", full,
+			cond(_srcQuery, "", _eq, list("search")), true},
+		{"query ne on a list", empty,
+			cond(_srcQuery, "", _opNe, list("search")), true},
+		{"query gt on a list", full,
+			cond(_srcQuery, "", _opGt, list("search")), false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, visit(tt.giveCtx, tt.giveCond))
 		})
 	}
 }

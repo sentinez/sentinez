@@ -31,6 +31,7 @@ const (
 
 	_opGt      = rulepb.Operator_OPERATOR_GT
 	_opIn      = rulepb.Operator_OPERATOR_IN
+	_opNe      = rulepb.Operator_OPERATOR_NE
 	_opMatches = rulepb.Operator_OPERATOR_MATCHES
 	_opPrefix  = rulepb.Operator_OPERATOR_PREFIX
 )

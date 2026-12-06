@@ -32,6 +32,12 @@ type Request interface {
 	Query(k []byte) []byte
 	QueryStr() []byte
 	Header(k []byte) []byte
+	// HasHeader reports whether the request has the header k, its name
+	// as Headers gives it, without building Headers.
+	HasHeader(k []byte) bool
+	// HasQuery reports whether the request has the query parameter k, as
+	// Queries gives it, without building Queries.
+	HasQuery(k []byte) bool
 	Path() []byte
 	URI() []byte
 	Body() []byte
