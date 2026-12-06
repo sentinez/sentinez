@@ -57,11 +57,11 @@ Matchers live in
 | Source | Read from | Supported operators |
 |---|---|---|
 | `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
-| `BODY` | `ctx.Body()` | same as above |
+| `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
 | `HOST` | `ctx.Host()` | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
-| `HEADER` | empty `key` or `"header"`: header **existence**; with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
-| `QUERY` | same as HEADER, for query params | same as HEADER |
+| `HEADER` | empty `key` or `"header"`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
+| `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs) |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | TLS fingerprint | string group; no JA4 → no match |
@@ -338,11 +338,12 @@ on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 | Step | Function | Details |
 |---|---|---|
 | Create transaction | `NewRulesets(ctx, waf)` | Taken from a `sync.Pool`; uses `NewTransactionWithOptions` when the WAF supports a context |
-| Ingress | `ExecIngress` | `ProcessConnection` (IP:port), `ProcessURI`, adds all headers + `Host` + `Transfer-Encoding`, `ProcessRequestHeaders`, reads the body if allowed, `ProcessRequestBody`. On interruption sets the status (403 by default for a `deny` action) |
-| Egress | `ExecEgress` | Adds response headers, `ProcessResponseHeaders`, writes the body when processable, `ProcessResponseBody`, copies the WAF-processed body |
+| Ingress | `ExecIngress` | `ProcessConnection` (IP:port), `ProcessURI`, adds all headers + `Host` + `Transfer-Encoding`, `ProcessRequestHeaders`, writes `ctx.Body()` when the body is accessible (the first `bodyLimitBytes`, the stream left whole for the upstream; a longer body still meets `SecRequestBodyLimitAction`, `Reject` = 413), `ProcessRequestBody`. An interruption is an `InterruptedError` with its status (403 by default for a `deny` action). Then holds the response (`HoldResponse`) |
+| Response headers | `decideResponse` | Called once the upstream wrote its status and headers: phase 3 (`ProcessResponseHeaders`); an interruption drops the response, a processable body is held, otherwise it is streamed |
+| Egress | `ExecEgress` | Phase 3 if not run yet, then phase 4 on the held body (`ResponseBody()`, `ProcessResponseBody`). No interruption: `ReleaseResponse`. An interruption: `DropResponse` and an `InterruptedError`, which `secure.SecRuleset` answers the error page of its status; a body that outgrew 4 MiB was streamed already, so its interruption is only logged |
 | Finish | `Final(cb)` | `ProcessLogging`, the event-logging callback, `tx.Close()` |
 
-WAF event (`secrulepb.Event`): matched rule IDs/severities/messages (except
+WAF event (`rulesetpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
 the interrupting rule), `score` = data of the interrupting rule (anomaly
 score), IP, domain, transaction ID, request ID, time.
 

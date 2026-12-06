@@ -445,7 +445,7 @@ the resource id under the `edrt_` prefix.
 | `SetDomainRoute` | `PUT /console/edge/route` | Super admin; replaces the route of `resource_id`, each target an existing cluster, once |
 | `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
 
-The console page `/d/console/edge` draws them; with
+The console page `/d/operations/edge` draws them; with
 `NEXT_PUBLIC_USE_SAMPLE=true` it falls back to sample data when a call fails.
 
 ## 7.5 Security

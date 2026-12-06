@@ -10,6 +10,14 @@ xoá mục tương ứng.
 | # | Vị trí | Vấn đề |
 |---|---|---|
 | L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../../staging/src/github.com/sentinez/controlplane/pkg/schema/) từ `28dd2173` *(cần xác minh)* | Cột timestamp của các bảng iam, tenant, security và activities đã đổi tên (`created_at` → `metadata_created_at` / `owner_created_at`) và `security.secrules.action` đổi từ `JSONB` sang `TEXT`, nhưng sync schema không bao giờ đổi tên/đổi kiểu cột: với database tạo từ trước, scanner được sinh sẽ select cột không tồn tại. Xoá bảng (dev) hoặc migrate tay |
+| L2 ([#432](https://github.com/sentinez/sentinez/issues/432)) | [communication handler](../../staging/src/github.com/sentinez/controlplane/apps/communication/v1/handler/communication.go) | Stream notification chỉ xác định tenant của caller một lần, lúc mở: user bị xoá khỏi tenant vẫn nhận notification của nó cho tới khi stream kết nối lại, user mới thêm vào thì chưa nhận cho tới lúc đó |
+| L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` chấp nhận cả các key của `Object.prototype`: `/search?kind=constructor` làm hỏng trang tìm |
+| L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Section, nhóm kind và rule dùng chung một không gian id: rule trùng tên với section hay kind sinh ra anchor id trùng |
+| L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../../internal/handlers/contents/static_assets.go) | Ghi đè `Cache-Control` của origin bằng `public, immutable` sau khi response đã ghi, với mọi status: CDN cache lưu cả asset private (std/quic), Hertz gửi nó trên cả trang lỗi |
+| L6 ([#469](https://github.com/sentinez/sentinez/issues/469)) | [core/szlimiter](../../staging/src/github.com/sentinez/core/szlimiter/ratelimiter.go) | Record không bao giờ bị xoá (tốn bộ nhớ theo IP client), IPv6 tính theo từng địa chỉ, bộ đếm reset mỗi lần load lại namespace |
+| L7 ([#471](https://github.com/sentinez/sentinez/issues/471)) | [internal/memory/sync.go](../../internal/memory/sync.go) `load` | Các store load độc lập: một rule lỗi khiến namespace vẫn được phục vụ mà không có secrule, limiter hay WAF (lần load đầu) hoặc với bản cũ (khi reload) |
+| L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../../internal/memory/routes/routes.go) `forward` | Path được rewrite ở dạng đã decode: `%2F` tới upstream thành `/` |
+| L9 ([#473](https://github.com/sentinez/sentinez/issues/473)) | `pkg/network/httpx/std/server.go` | Engine std không có timeout với HTTP thường, và timeout đọc/ghi 15s với TLS cắt ngang response streaming và upload chậm |
 
 ## 12.2 Bảo mật
 
@@ -19,6 +27,11 @@ xoá mục tương ứng.
 | S5 ([#389](https://github.com/sentinez/sentinez/issues/389)) | [cmd/szedge/v1/server/pprof.go](../../cmd/szedge/v1/server/pprof.go) | pprof luôn mở ở `defaults.PprofAddress` (`0.0.0.0:6060`; compose cũng publish port này) |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go), WebSocket realtime | `CheckOrigin` luôn `true` |
 | S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | Image đóng gói cặp cert/key từ thư mục source |
+| S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../../ui/apps/recept/src/lib/pkg.ts) | Doc của package được `marked` render và chèn bằng `set:html`, HTML thô đi thẳng qua: comment trong một file của `pkg/` có thể đặt markup sống (script) lên trang package |
+| S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `makeKey` | Các phần của key CDN không có dấu phân cách: `/a?b=1` và `/ab=1`, hay query kết thúc bằng `gzip` và `Accept-Encoding: gzip`, dùng chung một entry (cache poisoning) |
+| S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `cacheable` | CDN lưu response của `POST`, của request có `Authorization` và response có `Vary`, với TTL cố định 1h |
+| S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../../internal/handlers/contents/caching.go) | CDN cache không giới hạn kích thước: mỗi query string một entry tới 4 MiB, giữ 1h |
+| S12 ([#470](https://github.com/sentinez/sentinez/issues/470)) | [pkg/challenge](../../pkg/challenge/challenge.go) `LocalPath` | Open redirect: `redirect=/%09/evil.example` lọt qua, trình duyệt bỏ tab và đi tới `//evil.example`; vẫn trả về cả khi nonce sai |
 
 ## 12.3 Chức năng chưa hoàn thiện
 

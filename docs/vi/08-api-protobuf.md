@@ -209,13 +209,14 @@ Helper Go `conf.Get(key)` / `conf.GetDefault(key, def)` đọc từ `env`.
 
 Cấu hình edge cho một namespace — xem [03-edge.md](03-edge.md#35-cấu-hình-proxyyaml).
 
-### `dmz.edge.v1.Context`
+### `dmz.edge.v1.ContextExtra`
 
-`{metadata, transport: net.v1.Transport, request: net.http.v1.Request, x:
-ContextExtra{namespace, ...matched ids/names, upstream,
-upstream_timestamp, upstream_latency_micros}}` — trạng thái của một request ở
-edge, gắn với `szhttp.Context`. Router (`router`) ghi ba trường `upstream` quanh
-lời gọi reverse proxy, để log egress dùng.
+`ContextExtra{namespace, ...matched ids/names, tags, route_location,
+upstream, upstream_timestamp, upstream_latency_micros, set_headers}`: trạng
+thái của một request ở edge mà `szhttp.Context.X()` trả về. Router (`router`)
+ghi ba trường `upstream` quanh lời gọi reverse proxy, để log egress dùng.
+Không còn `dmz.edge.v1.Context`: phần còn lại của trạng thái request là các
+field của context (xem [03-edge.md](03-edge.md#33-szhttpcontext)).
 
 ### Event log
 
@@ -223,7 +224,8 @@ lời gọi reverse proxy, để log egress dùng.
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Node `logging` ở edge, middleware `Logging` ở apiserver |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Node `logging` ở edge, với request được proxy tới upstream origin; cùng `id` với event ingress của nó. Trường `headers` ghi nhận các header được gửi tới upstream |
-| `secrule.v1.Event` | `LOG_TYPE_SECRULESET` | Node `WAF` khi transaction bị interrupt |
+| `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Stage `secrule` ở edge, cho các rule mà request khớp |
+| `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`) lưu metadata theo từng request của edge,
 bao gồm `set_headers` (trường 20), được điền qua `szhttp.SetUpstreamHeader` khi

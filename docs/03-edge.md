@@ -139,7 +139,14 @@ An interface that abstracts request/response
 ([core/szhttp/context.go](../staging/src/github.com/sentinez/core/szhttp/context.go)):
 `RequestContext` (read/write headers, query, path, body, IP, JA4, ...) +
 `ResponseWriter` + `X()`, which returns `edgepb.ContextExtra` (holding the
-`namespace`).
+`namespace`). The rest of the request state (status, JA4, start time) is
+plain fields of the context; no protobuf mirrors the request.
+
+`HasHeader(k)` / `HasQuery(k)` tell whether the request has a header or a
+query parameter without building `Headers()` / `Queries()` (the std context
+looks the header up in its map and the key up in the raw query). The
+presence conditions of the rules and the Lua `ctx:has_header` /
+`ctx:has_query` use them.
 
 There are three implementations:
 
@@ -162,13 +169,39 @@ used. The IP is computed once per request. The CRS engine
 (`szruleset`) takes it as `REMOTE_ADDR` too, so CRS, the secrules and the
 rate limits see the same client.
 
-`httpx.Context.ResponseBody()` returns what the reverse proxy actually
-received from the upstream: `httpx.ReverseProxy` wraps the `ResponseWriter`
-in a `recordWriter` that records the status code and copies the body (up to
-4 MiB; larger bodies are streamed through but not captured, and
-`ResponseBody()` returns `nil`). Pooled contexts drop body buffers larger
-than 64 KiB. `SetPath` copies the path, since callers may pass pooled
-buffers.
+**Request body.** `Body()` reads the request body once per request: its
+first `BodyLimit()` bytes, set by the `domain` stage to the
+`bodyLimitBytes` of the namespace's WAF setting (0 = the default,
+`szcrs.DefaultBodyLimitBytes`, 12.5 MiB, also the `SecRequestBodyLimit` of a
+setting without one). The bytes read are given again before the rest of the
+stream, so the upstream gets the body whole. `ctx:body()`, the `BODY` source
+of the rules and the WAF all read it through `Body()`. That is
+`httpx.Context`; `httphz.Context` (Hertz) returns the body fasthttp already
+buffered whole, up to the server's own request body limit.
+
+**Response writer.** Every response, proxied or written by the edge, goes
+through one writer of the context (`httpx/response.go`), which records the
+status and:
+
+- `CaptureResponse()` keeps the body written from then on for
+  `ResponseBody()` (the CDN cache on a miss, the WAF), up to 4 MiB; a larger
+  body is streamed through and `ResponseBody()` returns `nil`. Without it
+  the body only goes to the client.
+- `HoldResponse(decide)` holds the response instead of sending it, while
+  nothing of it was sent: once the status and headers are written,
+  `decide(status)` says `HoldBody` (hold the body too; one outgrowing 4 MiB
+  is sent), `HoldRelease` (send and stream) or `HoldDrop`.
+  `ReleaseResponse()` sends what is held, `DropResponse()` drops it (false
+  once part of it was sent) for the stage to answer instead. A `101`
+  is always sent, other `1xx` are dropped.
+
+On Hertz these are no-ops: fasthttp keeps the response body and sends the
+response once the handler returned, so it is held anyway; `decide` is never
+called and the WAF inspects the response after `next`, and `DropResponse`
+resets it.
+
+Pooled contexts drop body buffers larger than 64 KiB. `SetPath` copies the
+path, since callers may pass pooled buffers.
 
 **Allocations on the request path.** The `[]byte` getters of `httpx.Context`
 (`Host`, `Path`, `Method`, `QueryStr`, `URI`, `RemoteAddr`, headers) are
@@ -210,7 +243,7 @@ stage that produced them; the stage names are exported constants (e.g.
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, just forwards |
 | 6 | `staticassets` | `contents.StaticAssets` | After the rest of the chain, if the path has a static extension (`.css .js .png ...`) sets `Cache-Control: public, max-age=3600, immutable` |
 | 7 | `secrule` | `secure.SecRule` | Walks the active SecRules (an `expr` + `action`, or a `match(ctx)` script converted to them at load) by descending priority and applies the matched actions, see [04-rule-engine.md](04-rule-engine.md#43-secrule) |
-| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (headers/body) → rest of chain → `ExecEgress` (response). Blocked with status 403 → 403 page. Finally logs a `secrulepb.Event` (`LOG_TYPE_SECRULESET`) if the transaction was interrupted |
+| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phases 1–2 on the headers and the `Body()` of the request, then holds the response) → rest of chain → `ExecEgress` (phases 3–4 on the held response). An interruption of either side is answered the error page of its status, the client never getting the upstream response. Finally logs a `rulesetpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) if the transaction was interrupted, see [04-rule-engine.md](04-rule-engine.md#per-request-processing) |
 | 9 | `router` | `routing.StandardRouter` | Ends the chain: finds the route, rewrites the path, sets headers, calls `ReverseProxy.Serve` of the namespace's proxy to the upstream; none → `502` |
 
 The stages after `domain` also run the Lua hooks of the namespace: the wrap
@@ -407,7 +440,8 @@ pool lives across loads; one with `conf` belongs to its namespace.
   `http.RoundTripper` (`network.StandardTransporter(conf)`, 30s dial timeout; the `Quic` engine
   uses `network.NewAltSvcTransport(conf)`, HTTP/3 with a TLS 1.3 clone of
   `conf`).
-  The writer is wrapped so the context sees the upstream status and body;
+  It writes to the response writer of the context (3.3), which records the
+  status, captures or holds the body for the stages asking for it;
   `Unwrap` keeps `Flush`/`Hijack` reachable for streaming and upgrades.
 
 ### TLS modes
