@@ -1,11 +1,33 @@
+import { ArrowLeftIcon, ArrowRightIcon, SquarePenIcon } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { Metadata } from 'next';
-import Markdown, { type Components } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeSlug from 'rehype-slug';
 
-import { LANGS, type Lang, isLang, listDocs, readDoc, resolveHref } from '@/lib/docs';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@sentinez/ui/components/breadcrumb';
+import { Button } from '@sentinez/ui/components/button';
+
+import { DocsHeader } from '@/components/docs/docs-header';
+import { DocsMobileNav } from '@/components/docs/docs-mobile-nav';
+import { DocsNav } from '@/components/docs/docs-nav';
+import { DocMarkdown } from '@/components/docs/markdown';
+import {
+  LANGS,
+  type DocEntry,
+  type Lang,
+  docHref,
+  docSourceUrl,
+  isLang,
+  listDocs,
+  readDoc,
+  titleOf,
+} from '@/lib/docs';
 
 interface Params {
   lang: string;
@@ -28,58 +50,33 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { lang, slug } = await params;
   if (!isLang(lang)) return {};
   const src = await readDoc(lang, slug?.[0] ?? '');
-  const title = /^#\s+(.+)$/m.exec(src ?? '')?.[1];
+  const title = src && titleOf(src, '');
   return { title: title ? `${title} — Sentinéz Engineering` : 'Sentinéz Engineering' };
 }
 
 const UI = {
-  en: { title: 'Engineering', switch: 'Tiếng Việt', home: 'Home' },
-  vi: { title: 'Kỹ thuật', switch: 'English', home: 'Trang chủ' },
+  en: {
+    title: 'Engineering',
+    switch: 'Tiếng Việt',
+    pages: 'Pages',
+    previous: 'Previous',
+    next: 'Next',
+    edit: 'Edit on GitHub',
+  },
+  vi: {
+    title: 'Kỹ thuật',
+    switch: 'English',
+    pages: 'Các trang',
+    previous: 'Trước',
+    next: 'Tiếp',
+    edit: 'Sửa trên GitHub',
+  },
 } satisfies Record<Lang, object>;
 
-function makeComponents(lang: Lang): Components {
-  return {
-    h1: (p) => <h1 className="mb-6 text-3xl font-semibold tracking-tight" {...p} />,
-    h2: (p) => (
-      <h2 className="mt-10 mb-4 border-b border-black/10 pb-2 text-2xl font-semibold" {...p} />
-    ),
-    h3: (p) => <h3 className="mt-8 mb-3 text-xl font-semibold" {...p} />,
-    h4: (p) => <h4 className="mt-6 mb-2 font-semibold" {...p} />,
-    p: (p) => <p className="my-4 leading-7" {...p} />,
-    ul: (p) => <ul className="my-4 list-disc space-y-1 pl-6" {...p} />,
-    ol: (p) => <ol className="my-4 list-decimal space-y-1 pl-6" {...p} />,
-    blockquote: (p) => (
-      <blockquote className="my-4 border-l-4 border-[#0057ff]/40 pl-4 text-neutral-600" {...p} />
-    ),
-    hr: () => <hr className="my-8 border-black/10" />,
-    pre: (p) => (
-      <pre
-        className="my-4 overflow-x-auto rounded-lg bg-neutral-950 p-4 text-sm text-neutral-100 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"
-        {...p}
-      />
-    ),
-    code: (p) => (
-      <code className="rounded bg-black/[0.06] px-1.5 py-0.5 font-mono text-[0.85em]" {...p} />
-    ),
-    table: (p) => (
-      <div className="my-4 overflow-x-auto">
-        <table className="w-full border-collapse text-sm" {...p} />
-      </div>
-    ),
-    th: (p) => (
-      <th className="border border-black/10 bg-black/[0.04] px-3 py-2 text-left" {...p} />
-    ),
-    td: (p) => <td className="border border-black/10 px-3 py-2 align-top" {...p} />,
-    a: ({ href = '', ...p }) => {
-      const to = resolveHref(href, lang);
-      const cls = 'text-[#0057ff] underline-offset-2 hover:underline';
-      return to.startsWith('/') ? (
-        <Link href={to} className={cls} {...p} />
-      ) : (
-        <a href={to} className={cls} {...(to.startsWith('#') ? {} : { target: '_blank', rel: 'noreferrer' })} {...p} />
-      );
-    },
-  };
+/** The page before and after `page` in the list */
+function neighbours(docs: DocEntry[], page: string) {
+  const i = docs.findIndex((d) => d.slug === page);
+  return { prev: i > 0 ? docs[i - 1] : undefined, next: docs[i + 1] };
 }
 
 export default async function Page({ params }: { params: Promise<Params> }) {
@@ -92,47 +89,94 @@ export default async function Page({ params }: { params: Promise<Params> }) {
 
   const t = UI[lang];
   const other: Lang = lang === 'en' ? 'vi' : 'en';
+  const current = docs.find((d) => d.slug === page);
+  const { prev, next } = neighbours(docs, page);
+  const nav = <DocsNav docs={docs} lang={lang} page={page} label={t.pages} />;
 
   return (
-    <div className="min-h-svh bg-white text-[#0a0a0a]">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-black/[0.08] bg-white/90 px-4 py-3 backdrop-blur md:px-8">
-        <Link href="/" className="text-sm font-semibold tracking-wide uppercase">
-          SENTINÉZ <span className="text-[#888]">/ {t.title}</span>
-        </Link>
-        <Link
-          href={`/engineering/${other}${page ? `/${page}` : ''}`}
-          className="text-xs tracking-widest text-[#0057ff] uppercase"
-        >
-          {t.switch}
-        </Link>
-      </header>
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 md:flex-row md:px-8">
-        <nav aria-label={t.title} className="shrink-0 md:sticky md:top-20 md:w-64 md:self-start">
-          <ul className="space-y-1 text-sm">
-            {docs.map((d) => (
-              <li key={d.slug}>
-                <Link
-                  href={`/engineering/${lang}${d.slug ? `/${d.slug}` : ''}`}
-                  className={`block rounded px-2 py-1 hover:bg-black/[0.05] ${
-                    d.slug === page ? 'bg-[#0057ff]/[0.08] font-medium text-[#0057ff]' : ''
-                  }`}
-                >
-                  {d.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <article className="min-w-0 flex-1">
-          <Markdown
-            remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeSlug]}
-            components={makeComponents(lang)}
-          >
-            {src}
-          </Markdown>
-        </article>
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
+      <DocsHeader
+        title={t.title}
+        switchHref={docHref(other, page)}
+        switchLabel={t.switch}
+        nav={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
+      />
+      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-10 px-4 md:px-8">
+        <aside className="hidden w-60 shrink-0 md:block">
+          <div className="sticky top-14 max-h-[calc(100svh-3.5rem)] overflow-y-auto py-8">
+            {nav}
+          </div>
+        </aside>
+        <main className="flex min-w-0 flex-1 flex-col gap-8 py-8">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link href={docHref(lang, '')}>{t.title}</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              {page && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{current?.title}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <article className="max-w-3xl">
+            <DocMarkdown src={src} lang={lang} />
+          </article>
+          <footer className="flex max-w-3xl flex-col gap-6 border-t pt-6">
+            <Button variant="ghost" size="sm" className="self-start" asChild>
+              <a href={docSourceUrl(lang, page)} target="_blank" rel="noreferrer">
+                <SquarePenIcon data-icon="inline-start" />
+                {t.edit}
+              </a>
+            </Button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {prev && <PageLink doc={prev} lang={lang} label={t.previous} dir="prev" />}
+              {next && <PageLink doc={next} lang={lang} label={t.next} dir="next" />}
+            </div>
+          </footer>
+        </main>
       </div>
     </div>
+  );
+}
+
+/** The link to the previous or the next page */
+function PageLink({
+  doc,
+  lang,
+  label,
+  dir,
+}: {
+  doc: DocEntry;
+  lang: Lang;
+  label: string;
+  dir: 'prev' | 'next';
+}) {
+  const Icon = dir === 'prev' ? ArrowLeftIcon : ArrowRightIcon;
+  return (
+    <Button
+      variant="outline"
+      asChild
+      className={
+        dir === 'next'
+          ? 'h-auto flex-col items-end py-3 sm:col-start-2'
+          : 'h-auto flex-col items-start py-3'
+      }
+    >
+      <Link href={docHref(lang, doc.slug)} rel={dir}>
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          {dir === 'prev' && <Icon />}
+          {label}
+          {dir === 'next' && <Icon />}
+        </span>
+        <span className="max-w-full truncate">{doc.title}</span>
+      </Link>
+    </Button>
   );
 }

@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Roboto, Roboto_Mono } from 'next/font/google';
 
 import '@sentinez/ui/globals.css';
 import '@sentinez/ui/custom.css';
@@ -6,13 +6,14 @@ import '@sentinez/ui/custom.css';
 import { Providers } from '@/components/providers';
 import { Metadata } from 'next';
 
-const fontSans = Geist({
-  subsets: ['latin'],
+// the fonts of the console
+const fontSans = Roboto({
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-sans',
 });
 
-const fontMono = Geist_Mono({
-  subsets: ['latin'],
+const fontMono = Roboto_Mono({
+  subsets: ['latin', 'vietnamese'],
   variable: '--font-mono',
 });
 

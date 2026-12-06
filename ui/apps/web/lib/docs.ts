@@ -18,6 +18,16 @@ export interface DocEntry {
   title: string;
 }
 
+/** The route of a page: /engineering/<lang>[/<slug>] */
+export function docHref(lang: Lang, slug: string): string {
+  return `/engineering/${lang}${slug ? `/${slug}` : ''}`;
+}
+
+/** The file of a page on GitHub */
+export function docSourceUrl(lang: Lang, slug: string): string {
+  return `${REPO_URL}/docs/${lang === 'vi' ? 'vi/' : ''}${slug || 'README'}.md`;
+}
+
 function dir(lang: Lang) {
   return lang === 'vi' ? path.join(DOCS_ROOT, 'vi') : DOCS_ROOT;
 }
@@ -26,8 +36,14 @@ function fileOf(lang: Lang, slug: string) {
   return path.join(dir(lang), `${slug || 'README'}.md`);
 }
 
-function titleOf(src: string, fallback: string) {
-  return /^#\s+(.+)$/m.exec(src)?.[1]?.trim() ?? fallback;
+/** The text of the first heading, its inline code marks dropped */
+export function titleOf(src: string, fallback: string) {
+  return (
+    /^#\s+(.+)$/m
+      .exec(src)?.[1]
+      ?.replace(/`([^`]*)`/g, '$1')
+      .trim() ?? fallback
+  );
 }
 
 /** All pages of a language, README first, then 01-… in order. */
@@ -75,7 +91,7 @@ export function resolveHref(href: string, lang: Lang): string {
   const m = /^docs\/(vi\/)?([\w-]+)\.md$/.exec(repoPath);
   if (m) {
     const l = m[1] ? 'vi' : 'en';
-    return `/engineering/${l}${m[2] === 'README' ? '' : `/${m[2]}`}${suffix}`;
+    return `${docHref(l, m[2] === 'README' ? '' : (m[2] ?? ''))}${suffix}`;
   }
   return `${REPO_URL}/${repoPath}${suffix}`;
 }
