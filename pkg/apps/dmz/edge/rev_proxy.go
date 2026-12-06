@@ -21,6 +21,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/sentinez/core/szhttp"
@@ -137,64 +138,80 @@ func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 	return err
 }
 
-// Start begins serving incoming HTTP (or HTTPS) traffic.
-//
-// The method initializes runtime configuration from the application context,
-// prepares TLS if certificates are provided, and delegates
-// the serving process to the underlying `stdhttp.Server`.
-//
-// This method should always be invoked through the `runner` lifecycle manager.
-//
-// Returns:
-//   - error: Any error that occurred during startup or serving.
-//
-// nolint
+// Start serves the HTTP traffic of the edge, TCP and QUIC on SZ_ADDRESS,
+// until the server stops. It is called by the runner lifecycle.
 func (s *RevProxyServer) Start() error {
-	server, engineOpts := newServer(s.conf)
-	s.server = server
-
+	engineOpts := s.newEngine()
 	if err := s.initialize(); err != nil {
 		return err
 	}
 
-	var (
-		addr = s.conf.GetDefault(
-			settingpb.Sz_SZ_ADDRESS, defaults.HTTPSAddress)
+	addr := s.conf.GetDefault(settingpb.Sz_SZ_ADDRESS, defaults.HTTPSAddress)
 
-		certFile = s.conf.GetFlag().GetCertFile()
-		keyFile  = s.conf.GetFlag().GetCertKeyFile()
-	)
-
-	proxies, err := szhttp.ParseTrustedProxies(
-		s.conf.Get(settingpb.Sz_SZ_TRUSTED_PROXIES))
+	// read before listening: a bad setting fails without binding addr
+	proxyOpts, err := s.proxyOptions()
 	if err != nil {
 		return err
 	}
 
-	tlsConf, err := newTLSConfig(certFile, keyFile,
-		s.memstore.Certificates().GetCertificate)
+	tlsOpts, tlsConf, err := s.tlsOptions()
 	if err != nil {
 		return err
 	}
 
-	lis, err := listen(addr, tlsConf, s.memstore.Passthrough)
+	ln, err := listen(addr, tlsConf, s.memstore.Passthrough)
 	if err != nil {
 		return err
 	}
-	defer lis.close()
+	defer ln.close()
 
-	opts := []szhttp.ServerOption{
-		szhttp.WithCertificate(certFile, keyFile),
-		szhttp.WithTLSConfig(tlsConf),
-		szhttp.WithStdListener(lis.std),
-		szhttp.WithQuicListener(lis.quic),
-		szhttp.WithTrustedProxies(proxies),
-	}
+	opts := slices.Concat(tlsOpts, ln.options(), proxyOpts, engineOpts)
 
-	return s.server.ListenAndServe(addr, append(opts, engineOpts...)...)
+	return s.server.ListenAndServe(addr, opts...)
 }
 
-// listeners the TCP and the QUIC listener of the same address.
+// newEngine sets the server of the engine of the flags, and returns the
+// options it serves with.
+func (s *RevProxyServer) newEngine() []szhttp.ServerOption {
+	server, opts := newServer(s.conf)
+	s.server = server
+
+	return opts
+}
+
+// proxyOptions the proxies of SZ_TRUSTED_PROXIES, whose forward headers
+// name the client.
+func (s *RevProxyServer) proxyOptions() ([]szhttp.ServerOption, error) {
+	key := settingpb.Sz_SZ_TRUSTED_PROXIES
+
+	proxies, err := szhttp.ParseTrustedProxies(s.conf.Get(key))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", key, err)
+	}
+
+	return []szhttp.ServerOption{szhttp.WithTrustedProxies(proxies)}, nil
+}
+
+// tlsOptions the TLS of the edge: the certificate of the flags, else the
+// ones of the domains. The config is also the one QUIC listens with.
+func (s *RevProxyServer) tlsOptions() (
+	[]szhttp.ServerOption, *tls.Config, error) {
+	certFile := s.conf.GetFlag().GetCertFile()
+	keyFile := s.conf.GetFlag().GetCertKeyFile()
+
+	conf, err := newTLSConfig(certFile, keyFile,
+		s.memstore.Certificates().GetCertificate,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return []szhttp.ServerOption{
+		szhttp.WithCertificate(certFile, keyFile),
+		szhttp.WithTLSConfig(conf),
+	}, conf, nil
+}
+
 type listeners struct {
 	std  *network.StdListener
 	quic *network.QuicListener
@@ -218,6 +235,14 @@ func listen(addr string, tlsConf *tls.Config,
 	}
 
 	return &listeners{std: std, quic: quic}, nil
+}
+
+// options serve on the listeners.
+func (l *listeners) options() []szhttp.ServerOption {
+	return []szhttp.ServerOption{
+		szhttp.WithStdListener(l.std),
+		szhttp.WithQuicListener(l.quic),
+	}
 }
 
 func (l *listeners) close() {
