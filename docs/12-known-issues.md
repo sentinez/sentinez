@@ -11,6 +11,14 @@ Remove an entry once it is fixed.
 | # | Location | Problem |
 |---|---|---|
 | L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../staging/src/github.com/sentinez/controlplane/pkg/schema/) since `28dd2173` *(needs verification)* | The timestamp columns of the iam, tenant, security and activities tables were renamed (`created_at` → `metadata_created_at` / `owner_created_at`) and `security.secrules.action` went from `JSONB` to `TEXT`, but the schema sync never renames or retypes: on a database created before, the generated scanners select columns that do not exist. Drop the tables (dev) or migrate them by hand |
+| L2 ([#432](https://github.com/sentinez/sentinez/issues/432)) | [communication handler](../staging/src/github.com/sentinez/controlplane/apps/communication/v1/handler/communication.go) | A notification stream resolves the tenants of the caller once, when it opens: a user removed from a tenant keeps receiving its notifications until the stream reconnects, one added does not get them until then |
+| L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` also accepts the keys of `Object.prototype`: `/search?kind=constructor` crashes the search page |
+| L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Sections, kind groups and rules share one id space: a rule named like a section or a kind gets a duplicate anchor id |
+| L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../internal/handlers/contents/static_assets.go) | Overwrites the origin `Cache-Control` with `public, immutable` after the response, on any status: the CDN cache then stores private assets (std/quic), Hertz sends it on error pages |
+| L6 ([#469](https://github.com/sentinez/sentinez/issues/469)) | [core/szlimiter](../staging/src/github.com/sentinez/core/szlimiter/ratelimiter.go) | Records are never removed (memory per client IP), IPv6 is keyed per address, the counters reset on every load of the namespace |
+| L7 ([#471](https://github.com/sentinez/sentinez/issues/471)) | [internal/memory/sync.go](../internal/memory/sync.go) `load` | The stores load independently: one bad rule leaves the namespace served without its secrules, limiters or WAF (first load) or with the old ones (reload) |
+| L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../internal/memory/routes/routes.go) `forward` | The path is rewritten decoded: `%2F` reaches the upstream as `/` |
+| L9 ([#473](https://github.com/sentinez/sentinez/issues/473)) | `pkg/network/httpx/std/server.go` | The std engine has no timeouts on plain HTTP and 15s read/write timeouts on TLS, which cut streaming responses and slow uploads |
 
 ## 12.2 Security
 
@@ -20,6 +28,11 @@ Remove an entry once it is fixed.
 | S5 ([#389](https://github.com/sentinez/sentinez/issues/389)) | [cmd/szedge/v1/server/pprof.go](../cmd/szedge/v1/server/pprof.go) | pprof is always open on `defaults.PprofAddress` (`0.0.0.0:6060`; compose also publishes this port) |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go), realtime WebSocket | `CheckOrigin` always returns `true` |
 | S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | The image bakes in the cert/key pair from the source tree |
+| S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../ui/apps/recept/src/lib/pkg.ts) | The package doc is rendered by `marked` and inserted with `set:html`, raw HTML passing through: a comment of a `pkg/` file can put live markup (scripts) on the package page |
+| S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../internal/handlers/contents/caching.go) `makeKey` | The CDN key parts have no separator: `/a?b=1` and `/ab=1`, or a query ending in `gzip` and `Accept-Encoding: gzip`, share an entry (cache poisoning) |
+| S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../internal/handlers/contents/caching.go) `cacheable` | The CDN stores `POST` responses, responses to `Authorization` requests and `Vary` responses, with a fixed 1h TTL |
+| S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../internal/handlers/contents/caching.go) | The CDN cache has no size bound: one entry of up to 4 MiB per query string, for 1h |
+| S12 ([#470](https://github.com/sentinez/sentinez/issues/470)) | [pkg/challenge](../pkg/challenge/challenge.go) `LocalPath` | Open redirect: `redirect=/%09/evil.example` passes, browsers drop the tab and go to `//evil.example`; answered even when the nonce is wrong |
 
 ## 12.3 Unfinished features
 
