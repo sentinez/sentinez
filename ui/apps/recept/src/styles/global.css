@@ -1,11 +1,12 @@
 @import '@sentinez/ui/globals.css';
+@import '@sentinez/ui/custom.css';
 
 /* the classes of the Astro pages */
 @source "../**/*.{astro,ts,tsx}";
 
-/* Sentinéz: the fonts of the console (loaded by the Google Fonts link of
-   Layout.astro, Phudu for the wordmark). The pages are black and white, the
-   brand blue kept for the mark and the wordmark */
+/* the theme of the console (globals.css, custom.css: --brand); the fonts
+   are loaded by the Google Fonts link of Layout.astro, Phudu for the
+   wordmark */
 @theme inline {
   --color-brand: var(--brand);
   --font-brand: 'Phudu', sans-serif;
@@ -15,17 +16,10 @@
   color-scheme: light;
   --font-sans: 'Roboto', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
-  --brand: #0504aa;
-  --primary: var(--foreground);
-  --primary-foreground: var(--background);
-  --ring: color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
-/* #0504aa is too dark on a dark background: a lighter blue of the same hue */
 .dark {
   color-scheme: dark;
-  --brand: oklch(0.68 0.17 266);
-  --ring: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
 /* the README of a package, rendered from markdown */

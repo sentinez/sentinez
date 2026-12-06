@@ -1,8 +1,9 @@
 ---
 import { Code } from 'astro:components';
+import { badgeVariants } from '@sentinez/ui/components/badge';
 import { ClockIcon, FileCodeIcon, LayersIcon, ScaleIcon, TagIcon } from 'lucide-react';
 
-import { CopyButton } from '@/components/copy-button';
+import { CopyField } from '@/components/copy-field';
 import { LinkTable } from '@/components/link-table';
 import { Stat } from '@/components/package-row';
 import { PathBreadcrumb } from '@/components/path-breadcrumb';
@@ -57,11 +58,7 @@ const tabs = [
         <Stat icon={ScaleIcon}>{pkg.license}</Stat>
         <Stat icon={ClockIcon}>{`Updated ${formatDate(pkg.updated)}`}</Stat>
       </p>
-      <div class="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl border bg-muted/40 pr-2 pl-4">
-        <span class="text-muted-foreground select-none">$</span>
-        <code class="min-w-0 flex-1 truncate font-mono text-sm">pkg/{pkg.id}</code>
-        <CopyButton text={`pkg/${pkg.id}`} label="Copy path" />
-      </div>
+      <CopyField text={`pkg/${pkg.id}`} label="Copy path" />
     </header>
 
     <nav class="sticky top-16 z-30 -mx-4 flex gap-6 overflow-x-auto border-b bg-background/90 px-4 text-sm backdrop-blur sm:-mx-6 sm:px-6" aria-label="On this page">
@@ -69,7 +66,7 @@ const tabs = [
         tabs.map((t) => (
           <a href={`#${t.id}`} class="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-3 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground">
             {t.title}
-            {t.count !== undefined && <span class="rounded-full bg-muted px-1.5 text-xs tabular-nums">{t.count}</span>}
+            {t.count !== undefined && <span class={badgeVariants({ variant: 'secondary', className: 'tabular-nums' })}>{t.count}</span>}
           </a>
         ))
       }

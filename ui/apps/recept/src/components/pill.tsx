@@ -1,3 +1,4 @@
+import { Badge } from '@sentinez/ui/components/badge';
 import { cn } from '@sentinez/ui/lib/utils';
 import type { ReactNode } from 'react';
 
@@ -5,7 +6,7 @@ import { KINDS, type Kind } from '@/lib/summary';
 
 /** The tones of the pills: a tinted background, its text a shade darker */
 const TONES = {
-  gray: 'bg-muted text-muted-foreground',
+  gray: '',
   indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   rose: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
@@ -28,7 +29,7 @@ const KIND_TONES: Record<Kind, Tone> = {
 export const actionTone = (a: string): Tone =>
   a === 'block' ? 'rose' : a === 'challenge' || a === 'rate limit' ? 'amber' : 'gray';
 
-/** A small rounded label */
+/** The shared Badge, secondary, tinted by `tone` */
 export function Pill({
   tone = 'gray',
   className,
@@ -39,15 +40,9 @@ export function Pill({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        'inline-flex h-6 items-center rounded-md px-2 text-[13px] leading-none font-medium whitespace-nowrap',
-        TONES[tone],
-        className,
-      )}
-    >
+    <Badge variant="secondary" className={cn(TONES[tone], className)}>
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -55,7 +50,7 @@ export function Pill({
 export function KindPill({ kind, count }: { kind: Kind; count?: number }) {
   return (
     <Pill tone={KIND_TONES[kind]}>
-      {count !== undefined && <span className="mr-1 tabular-nums">{count}</span>}
+      {count !== undefined && <span className="tabular-nums">{count}</span>}
       {count === undefined || count === 1 ? KINDS[kind].label : KINDS[kind].title}
     </Pill>
   );
