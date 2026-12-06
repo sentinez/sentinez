@@ -7,3 +7,5 @@
 - https://github.com/sentinez/bpf.git
 - https://github.com/sentinez/controlplane.git
 - https://github.com/sentinez/scripting.git
+- https://github.com/sentinez/integration.git
+- https://github.com/sentinez/go-import.git
