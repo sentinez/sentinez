@@ -211,13 +211,15 @@ Go helpers `conf.Get(key)` / `conf.GetDefault(key, def)` read from `env`.
 Edge config for one namespace — see
 [03-edge.md](03-edge.md#35-proxyyaml-configuration).
 
-### `dmz.edge.v1.Context`
+### `dmz.edge.v1.ContextExtra`
 
-`{metadata, transport: net.v1.Transport, request: net.http.v1.Request, x:
-ContextExtra{namespace, ...matched ids/names, upstream,
-upstream_timestamp, upstream_latency_micros}}` — per-request edge state,
-attached to `szhttp.Context`. The router (`router`) sets the three `upstream`
-fields around the reverse proxy call, for the egress log.
+`ContextExtra{namespace, ...matched ids/names, tags, route_location,
+upstream, upstream_timestamp, upstream_latency_micros, set_headers}`: the
+per-request edge state `szhttp.Context.X()` returns. The router (`router`)
+sets the three `upstream` fields around the reverse proxy call, for the
+egress log. There is no `dmz.edge.v1.Context` any more: the rest of the
+request state is fields of the context (see
+[03-edge.md](03-edge.md#33-szhttpcontext)).
 
 ### Log events
 
@@ -225,7 +227,8 @@ fields around the reverse proxy call, for the egress log.
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Edge `logging` node, apiserver `Logging` middleware |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Edge `logging` node, for a request proxied to its upstream origin; same `id` as its ingress event. Field `headers` records the request headers set on the upstream |
-| `secrule.v1.Event` | `LOG_TYPE_SECRULESET` | Edge `WAF` node when a transaction is interrupted |
+| `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Edge `secrule` stage, for the rules a request matched |
+| `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`) records per-request edge metadata
 including `set_headers` (field 20), populated via `szhttp.SetUpstreamHeader`

@@ -436,7 +436,7 @@ Mỗi resource có một route, id là phần ngẫu nhiên của id resource v�
 | `SetDomainRoute` | `PUT /console/edge/route` | Super admin; thay route của `resource_id`, mỗi target là một cluster có thật, không lặp |
 | `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
 
-Trang console `/d/console/edge` vẽ chúng; với `NEXT_PUBLIC_USE_SAMPLE=true`
+Trang console `/d/operations/edge` vẽ chúng; với `NEXT_PUBLIC_USE_SAMPLE=true`
 trang dùng dữ liệu mẫu khi một lời gọi lỗi.
 
 ## 7.5 Security

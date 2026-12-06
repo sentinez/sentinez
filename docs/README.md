@@ -24,7 +24,7 @@ counterpart in [vi/](vi/)).
 | 7 | [Control plane](07-controlplane.md) | IAM, tenant, security, analytic, communication (notifications, `Notify`), cron jobs, greeter, centraldata, collector (Kafka event ingest); DB layer; auth |
 | 8 | [API & Protobuf](08-api-protobuf.md) | Proto layout, custom options, codegen, REST endpoint table |
 | 9 | [Framework & shared libraries](09-core-shared.md) | `core/szrunner`, `core/szhttp`, `szlog`, `config`, `szerror`, ... |
-| 10 | [Web console (UI)](10-ui.md) | pnpm/turbo workspace, console app, API calls |
+| 10 | [Web console (UI)](10-ui.md) | pnpm/turbo workspace, console app, API calls, recept |
 | 11 | [Deployment, CI & module publishing](11-deploy-ci.md) | Docker, monitoring, GitHub Actions, staging sync |
 | 12 | [Known issues](12-known-issues.md) | Bugs, unfinished parts and risks found while reading the code |
 | 13 | [Release](13-release.md) | Versions, the go.mod of the staged modules, the tagging order, the checklist |

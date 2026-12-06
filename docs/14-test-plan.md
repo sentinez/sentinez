@@ -92,6 +92,8 @@ because later tests reuse the state that earlier ones create.
 | SEC-08 | SEC-07 with `mode: ENGINE_MODE_DETECTION_ONLY` | Reaches the upstream, and the event is still logged |
 | SEC-09 | Exclude the rule that SEC-07 hit for `/local`, in `proxy.yaml`; restart the edge | SEC-07 reaches the upstream |
 | SEC-10 | Run SEC-07 with `version: CRS_VERSION_V4_16_0` | Same result as SEC-07 |
+| SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, then a clean POST of 1 MiB | The first gets the `403` page. The upstream receives the second body whole |
+| SEC-12 | With `SecResponseBodyAccess On` in the rules the WAF loads, an upstream answering a `text/html` body a response rule matches (e.g. a SQL error message, CRS 951xxx) | The client gets the error page of the interruption, never the upstream body |
 
 ### CDN: cache
 
@@ -169,7 +171,8 @@ because later tests reuse the state that earlier ones create.
 | UI-03 | Stop apiserver, then open the console | Sign-in with the sample user works (the proxy answers 502) |
 | UI-04 | Mobile width (375 px) | The sidebar collapses, and no page scrolls sideways |
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | The public site renders, and the docs pages work |
-| UI-06 | `/d/console/edge` as `admin`, then as a tenant member | The admin sees "Add cluster" on the canvas (and on the empty page) and the route button of each domain row; adding a cluster and setting a route redraw the canvas. The member sees neither |
+| UI-07 | Log in, pick a tenant | The console opens `/d/console/home`. Ctrl+K / ⌘K opens the page search; the pages opened last are listed under it |
+| UI-06 | `/d/operations/edge` as `admin`, then as a tenant member | The admin sees "Add cluster" on the canvas (and on the empty page) and the route button of each domain row; adding a cluster and setting a route redraw the canvas. The member sees neither |
 
 ### DPL: dataplane (Linux, root)
 

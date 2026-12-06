@@ -134,6 +134,13 @@ Interface trừu tượng hoá request/response
 ([core/szhttp/context.go](../../staging/src/github.com/sentinez/core/szhttp/context.go)),
 gồm `RequestContext` (đọc/ghi header, query, path, body, IP, JA4, ...) +
 `ResponseWriter` + `X()` trả về `edgepb.ContextExtra` (chứa `namespace`).
+Phần còn lại của trạng thái request (status, JA4, thời điểm bắt đầu) là các
+field thường của context; không có protobuf nào sao chép request.
+
+`HasHeader(k)` / `HasQuery(k)` cho biết request có một header hay query param
+mà không dựng `Headers()` / `Queries()` (context std tra header trong map và
+tra key trong raw query). Các điều kiện tồn tại của rule và `ctx:has_header` /
+`ctx:has_query` của Lua dùng chúng.
 
 Có ba cài đặt:
 
@@ -155,11 +162,35 @@ Không dùng `ClientIP()` của Hertz, vốn tin header của mọi peer. IP đ�
 tính một lần mỗi request. Engine CRS (`szruleset`) cũng lấy nó làm
 `REMOTE_ADDR`, nên CRS, secrule và rate limit thấy cùng một client.
 
-`httpx.Context.ResponseBody()` trả về đúng những gì reverse proxy nhận từ
-upstream: `httpx.ReverseProxy` bọc `ResponseWriter` bằng `recordWriter` để ghi
-lại status code và sao chép body (tối đa 4 MiB; body lớn hơn vẫn được stream
-qua nhưng không được giữ lại, khi đó `ResponseBody()` trả về `nil`). Context
-trong pool bỏ buffer body lớn hơn 64 KiB. `SetPath` sao chép path vì caller
+**Body của request.** `Body()` đọc body của request một lần mỗi request:
+`BodyLimit()` byte đầu tiên, do stage `domain` đặt bằng `bodyLimitBytes` trong
+setting WAF của namespace (0 = mặc định, `szcrs.DefaultBodyLimitBytes`,
+12.5 MiB, cũng là `SecRequestBodyLimit` của setting không đặt giá trị). Các
+byte đã đọc được trả lại trước phần còn lại của stream, nên upstream nhận
+nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọc qua
+`Body()`. Đó là `httpx.Context`; `httphz.Context` (Hertz) trả về body mà
+fasthttp đã buffer toàn bộ, trong giới hạn body request của chính server.
+
+**Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
+qua một writer của context (`httpx/response.go`), writer này ghi lại status
+và:
+
+- `CaptureResponse()` giữ body được ghi từ lúc đó cho `ResponseBody()`
+  (CDN cache khi miss, WAF), tối đa 4 MiB; body lớn hơn được stream qua và
+  `ResponseBody()` trả về `nil`. Không gọi thì body chỉ đi tới client.
+- `HoldResponse(decide)` giữ response lại thay vì gửi, khi chưa có phần nào
+  được gửi: khi status và header được ghi, `decide(status)` trả về `HoldBody`
+  (giữ cả body; body vượt 4 MiB thì được gửi), `HoldRelease` (gửi và stream)
+  hoặc `HoldDrop`. `ReleaseResponse()` gửi phần đang giữ, `DropResponse()`
+  bỏ nó (trả false khi đã gửi một phần) để stage tự trả lời. `101` luôn được
+  gửi, các `1xx` khác bị bỏ.
+
+Trên Hertz các hàm này không làm gì: fasthttp giữ body của response và chỉ
+gửi response khi handler đã trả về, nên response vốn đã được giữ; `decide`
+không bao giờ được gọi, WAF kiểm tra response sau `next`, và `DropResponse`
+reset nó.
+
+Context trong pool bỏ buffer body lớn hơn 64 KiB. `SetPath` sao chép path vì caller
 có thể truyền buffer lấy từ pool.
 
 ## 3.4 Chain middleware
@@ -182,12 +213,12 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `szhttp.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
 | 2 | `domain` | `secure.DomainBased` | Host (bỏ port, chữ thường) là namespace: phải là `ingress.resource.domain` của một setting đã nạp. Sai → `403`. Domain ở `TLS_MODE_PASSTHROUGH` → `421` (xem 3.6). Gán `X().Namespace` và tenant/resource id của setting |
-| 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; miss → chạy tiếp và lưu response cache được (TTL 1h, xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)) |
+| 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; miss → chạy tiếp và lưu response cache được (TTL 1h, xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, chỉ chuyển tiếp |
 | 6 | `staticassets` | `contents.StaticAssets` | Sau khi chạy tiếp, nếu path có đuôi tĩnh (`.css .js .png ...`) thì set `Cache-Control: public, max-age=3600, immutable` |
 | 7 | `secrule` | `secure.SecRule` | Duyệt các SecRule active (`expr` + `action`, hoặc script `match(ctx)` được chuyển thành chúng lúc nạp) theo priority giảm dần và áp dụng các action khớp, xem [04-rule-engine.md](04-rule-engine.md#43-secrule) |
-| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (header/body) → chạy tiếp → `ExecEgress` (response). Bị chặn với status 403 → trang 403. Cuối cùng log `secrulepb.Event` (`LOG_TYPE_SECRULESET`) nếu bị interrupt |
+| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phase 1–2 trên header và `Body()` của request, rồi giữ response) → chạy tiếp → `ExecEgress` (phase 3–4 trên response đang giữ). Interrupt ở bất kỳ phía nào được trả trang lỗi theo status của nó, client không bao giờ nhận response của upstream. Cuối cùng log `rulesetpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) nếu bị interrupt, xem [04-rule-engine.md](04-rule-engine.md#xử-lý-trong-request) |
 | 9 | `router` | `routing.StandardRouter` | Kết thúc chain: tìm route, rewrite path, set header, gọi `ReverseProxy.Serve` của proxy tới upstream thuộc namespace; không có → `502` |
 
 Các stage sau `domain` còn chạy hook Lua của namespace: wrap của chain là
@@ -378,8 +409,8 @@ giữ qua các lần nạp; proxy có `conf` thuộc riêng namespace của nó.
   `httputil.NewSingleHostReverseProxy` với `http.RoundTripper` truyền vào
   (`network.StandardTransporter(conf)`, dial timeout 30s; engine `Quic` dùng
   `network.NewAltSvcTransport(conf)`, HTTP/3 với bản clone TLS 1.3 của
-  `conf`). Writer được bọc để
-  context thấy status và body của upstream; `Unwrap` giữ `Flush`/`Hijack`
+  `conf`). Nó ghi vào response writer của context (3.3), writer này ghi
+  lại status, giữ lại hoặc giữ chờ body cho stage cần; `Unwrap` giữ `Flush`/`Hijack`
   cho streaming và upgrade.
 
 ### TLS mode

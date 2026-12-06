@@ -91,6 +91,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | SEC-08 | Lặp lại SEC-07 với `mode: ENGINE_MODE_DETECTION_ONLY` | Request tới được upstream, event vẫn được ghi log |
 | SEC-09 | Trong `proxy.yaml`, loại trừ rule mà SEC-07 dính cho `/local`; khởi động lại edge | Request của SEC-07 tới được upstream |
 | SEC-10 | Chạy SEC-07 với `version: CRS_VERSION_V4_16_0` | Kết quả giống SEC-07 |
+| SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, rồi một POST sạch 1 MiB | Request đầu nhận trang `403`. Upstream nhận nguyên vẹn body của request thứ hai |
+| SEC-12 | Với `SecResponseBodyAccess On` trong rule WAF nạp, upstream trả về body `text/html` khớp một rule response (ví dụ thông báo lỗi SQL, CRS 951xxx) | Client nhận trang lỗi của interruption, không bao giờ nhận body của upstream |
 
 ### CDN: cache
 
@@ -168,7 +170,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | UI-03 | Dừng apiserver, rồi mở console | Đăng nhập bằng sample user vẫn được (proxy trả 502) |
 | UI-04 | Màn hình mobile (375 px) | Sidebar thu gọn, không trang nào bị cuộn ngang |
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | Trang public hiển thị đúng, các trang docs hoạt động |
-| UI-06 | `/d/console/edge` bằng `admin`, rồi bằng một member của tenant | Admin thấy "Thêm cluster" trên canvas (và ở màn hình trống) cùng nút route trên mỗi dòng domain; thêm cluster và đặt route thì canvas vẽ lại. Member không thấy cả hai |
+| UI-07 | Đăng nhập, chọn một tenant | Console mở `/d/console/home`. Ctrl+K / ⌘K mở ô tìm trang; các trang mở gần nhất nằm bên dưới |
+| UI-06 | `/d/operations/edge` bằng `admin`, rồi bằng một member của tenant | Admin thấy "Thêm cluster" trên canvas (và ở màn hình trống) cùng nút route trên mỗi dòng domain; thêm cluster và đặt route thì canvas vẽ lại. Member không thấy cả hai |
 
 ### DPL: dataplane (Linux, quyền root)
 

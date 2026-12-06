@@ -57,11 +57,11 @@ Bộ so khớp ở
 | Source | Lấy từ | Toán tử hỗ trợ |
 |---|---|---|
 | `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
-| `BODY` | `ctx.Body()` | như trên |
+| `BODY` | `ctx.Body()`: `bodyLimitBytes` byte đầu của setting WAF (mặc định 12.5 MiB), xem [03-edge.md](03-edge.md#33-szhttpcontext) | như trên |
 | `HOST` | `ctx.Host()` | như trên |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + nhóm chuỗi |
-| `HEADER` | `key` rỗng/`"header"`: kiểm tra **tồn tại** header; có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
-| `QUERY` | tương tự HEADER với query param | như HEADER |
+| `HEADER` | `key` rỗng/`"header"`: kiểm tra **tồn tại** header (`ctx.HasHeader`, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
+| `QUERY` | tương tự HEADER với query param (`ctx.HasQuery`) | như HEADER |
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP hoặc CIDR), IN, NOT_IN (list IP/CIDR) |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | fingerprint TLS | nhóm chuỗi; không có JA4 → không khớp |
@@ -332,11 +332,12 @@ phỏng theo middleware HTTP của Coraza. `szcrs` giữ phần riêng của OWA
 | Bước | Hàm | Chi tiết |
 |---|---|---|
 | Tạo transaction | `NewRulesets(ctx, waf)` | Lấy từ `sync.Pool`; dùng `NewTransactionWithOptions` nếu WAF hỗ trợ context |
-| Ingress | `ExecIngress` | `ProcessConnection` (IP:port), `ProcessURI`, thêm toàn bộ header + `Host` + `Transfer-Encoding`, `ProcessRequestHeaders`, đọc body nếu được phép, `ProcessRequestBody`. Interrupt → set status (mặc định 403 nếu action `deny`) |
-| Egress | `ExecEgress` | Thêm response header, `ProcessResponseHeaders`, ghi body nếu được xử lý, `ProcessResponseBody`, copy body đã qua WAF |
+| Ingress | `ExecIngress` | `ProcessConnection` (IP:port), `ProcessURI`, thêm toàn bộ header + `Host` + `Transfer-Encoding`, `ProcessRequestHeaders`, ghi `ctx.Body()` khi body được phép đọc (`bodyLimitBytes` byte đầu, stream giữ nguyên cho upstream; body dài hơn vẫn chịu `SecRequestBodyLimitAction`, `Reject` = 413), `ProcessRequestBody`. Interrupt là một `InterruptedError` kèm status (mặc định 403 nếu action `deny`). Sau đó giữ response (`HoldResponse`) |
+| Response header | `decideResponse` | Gọi khi upstream đã ghi status và header: phase 3 (`ProcessResponseHeaders`); interrupt thì bỏ response, body xử lý được thì giữ lại, ngược lại stream |
+| Egress | `ExecEgress` | Phase 3 nếu chưa chạy, rồi phase 4 trên body đang giữ (`ResponseBody()`, `ProcessResponseBody`). Không interrupt: `ReleaseResponse`. Có interrupt: `DropResponse` và một `InterruptedError`, `secure.SecRuleset` trả trang lỗi theo status của nó; body vượt 4 MiB đã được stream nên interrupt của nó chỉ được log |
 | Kết thúc | `Final(cb)` | `ProcessLogging`, callback ghi event, `tx.Close()` |
 
-Event WAF (`secrulepb.Event`): danh sách rule ID/severity/message (trừ rule
+Event WAF (`rulesetpb.SecRulesetEvent`): danh sách rule ID/severity/message (trừ rule
 gây interrupt), `score` = data của rule interrupt (anomaly score), IP, domain,
 transaction ID, request ID, thời gian.
 
