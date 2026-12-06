@@ -17,9 +17,9 @@ package httpx
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"time"
 
@@ -47,28 +47,21 @@ var (
 
 var (
 	_ctxPool = szsync.NewPoolCtr(func() *Context {
-		c := &Context{
+		return &Context{
 			BaseContext: szhttp.NewBaseContext(
 				defaults.TenantId, defaults.ResourceId),
 			x: &edgepb.ContextExtra{},
 		}
-		c.out.ctx = c
-
-		return c
 	})
 )
 
-// _maxCapturedBody bounds how much of a proxied response is kept for
-// ResponseBody; larger responses are streamed through but not captured.
-const _maxCapturedBody = 4 << 20
-
-// _maxPooledBodyBuf drops oversized buffers instead of pooling them.
-const _maxPooledBodyBuf = 64 << 10
-
-// _maxBodyPrealloc bounds what Body allocates on the word of the
-// Content-Length, before the bytes come: a client declaring a large body
-// and sending it slowly holds no more.
-const _maxBodyPrealloc = 64 << 10
+// The forward headers as the keys of an http.Header: X-Real-IP is not,
+// and Header.Get would canonicalize it, allocating, on every request.
+var (
+	_keyXForwardedFor = textproto.CanonicalMIMEHeaderKey(
+		httpconst.HeaderXForwardedFor)
+	_keyXRealIP = textproto.CanonicalMIMEHeaderKey(httpconst.HeaderXRealIP)
+)
 
 var _upgrade = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
@@ -77,13 +70,17 @@ var _upgrade = websocket.Upgrader{
 	},
 }
 
-func NewContext(req *http.Request, resp http.ResponseWriter) *Context {
+// NewContext the context of req, answered through resp. The forward
+// headers of req name the client only when it comes from one of proxies.
+func NewContext(req *http.Request, resp http.ResponseWriter,
+	proxies szhttp.TrustedProxies) *Context {
 	szlog.Debug("http context: connection: new context")
 	hctx := _ctxPool.Get()
 	hctx.SetRequestId(szrand.NewULID(szprefix.Request))
 
-	hctx.req = req
-	hctx.out.reset(resp)
+	hctx.req.Request = req
+	hctx.proxies = proxies
+	hctx.resp.reset(resp)
 
 	if transport := szcontext.GetTransport(req.Context()); transport != nil {
 		hctx.ja4 = ja4.Get(transport.GetConnId())
@@ -92,7 +89,6 @@ func NewContext(req *http.Request, resp http.ResponseWriter) *Context {
 		}
 	}
 
-	hctx.status = http.StatusOK
 	hctx.start = time.Now()
 
 	return hctx
@@ -100,26 +96,22 @@ func NewContext(req *http.Request, resp http.ResponseWriter) *Context {
 
 type Context struct {
 	*szhttp.BaseContext
-	req *http.Request
-	// out the response is written through, never to the writer of the
+	// x the state of the request the handlers of the chain share.
+	x *edgepb.ContextExtra
+	// req the request, and its body once read.
+	req request
+	// resp the response is written through, never to the writer of the
 	// client directly.
-	out         outWriter
-	respBodyBuf bytes.Buffer
-	// capture is set by CaptureResponse: respBodyBuf keeps the body.
-	capture bool
-	// bodyOverflow is set once a captured body exceeds _maxCapturedBody.
-	bodyOverflow bool
-	// reqBody the first bytes of the request body, read by the first
-	// Body of the request (reqBodyRead).
-	reqBody     []byte
-	reqBodyRead bool
-	x           *edgepb.ContextExtra
-	// status the status of the response, 200 until one is written.
-	status int
+	resp responseWriter
+
 	// ja4 the JA4 fingerprint of the TLS client hello, "" without TLS.
 	ja4 string
 	// start when the request came.
 	start time.Time
+	// proxies the proxies whose forward headers RequestIP reads.
+	proxies szhttp.TrustedProxies
+	// ip the client, set by the first RequestIP of the request.
+	ip []byte
 }
 
 // X implements [szhttp.Context].
@@ -145,17 +137,22 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 
 // VisitResponseHeaders implements szhttp.Context.
 func (c *Context) VisitResponseHeaders(visitor func(k []byte, v []byte)) {
-	for key, values := range c.out.Header() {
+	for key, values := range c.resp.Header() {
 		for _, v := range values {
 			visitor(bytesconv.S2b(key), bytesconv.S2b(v))
 		}
 	}
 }
 
-// Header implements szhttp.Context.
+// Header implements szhttp.Context. k is case insensitive, as in hertz:
+// a canonical name is found without canonicalizing it.
 func (c *Context) Header(k []byte) []byte {
 	values, ok := c.req.Header[string(k)]
-	if !ok || len(values) == 0 {
+	if !ok {
+		values = c.req.Header.Values(string(k))
+	}
+
+	if len(values) == 0 {
 		return nil
 	}
 
@@ -164,17 +161,12 @@ func (c *Context) Header(k []byte) []byte {
 
 // Headers implements szhttp.Context.
 func (c *Context) Headers() map[string][][]byte {
-	headers := make(map[string][][]byte)
-	c.VisitRequestHeaders(func(key, value []byte) {
-		headers[string(key)] = append(headers[string(key)], value)
-	})
-
-	return headers
+	return byteValues(c.req.Header)
 }
 
 // AddResponseHeader implements szhttp.Context.
 func (c *Context) AddResponseHeader(key, value []byte) {
-	c.out.Header().Add(headerKey(key), headerValue(value))
+	c.resp.Header().Add(headerKey(key), headerValue(value))
 }
 
 // Body implements szhttp.Context: the first BodyLimit bytes of the
@@ -182,84 +174,57 @@ func (c *Context) AddResponseHeader(key, value []byte) {
 // request body then gives them again before the rest, so the upstream
 // gets it whole.
 func (c *Context) Body() []byte {
-	if !c.reqBodyRead {
-		c.reqBodyRead = true
-		c.reqBody = c.readBody()
-	}
-
-	return c.reqBody
-}
-
-// readBody reads the first BodyLimit bytes of the request body, and puts
-// them back in front of the rest.
-func (c *Context) readBody() []byte {
-	if c.req.Body == nil || c.req.Body == http.NoBody {
-		return nil
-	}
-
 	limit := c.BodyLimit()
 	if limit == 0 {
 		limit = szcrs.DefaultBodyLimitBytes
 	}
 
-	var buf bytes.Buffer
-	if n := c.req.ContentLength; n > 0 {
-		// MinRead more: ReadFrom grows the buffer to read the EOF
-		buf.Grow(int(min(n, limit, _maxBodyPrealloc)) + bytes.MinRead)
-	}
-
-	// A body cut short (the client left, a read timeout) gives the
-	// bytes that came: the rules still see them, the upstream gets the
-	// same error after them.
-	_, _ = buf.ReadFrom(io.LimitReader(c.req.Body, limit))
-	c.req.Body = &replayBody{
-		Reader: io.MultiReader(bytes.NewReader(buf.Bytes()), c.req.Body),
-		Closer: c.req.Body,
-	}
-
-	if buf.Len() == 0 {
-		return nil
-	}
-
-	return buf.Bytes()
+	return c.req.body(limit)
 }
 
-// replayBody a request body whose first bytes were read by Body: they
-// come again, then the rest.
-type replayBody struct {
-	io.Reader
-	io.Closer
-}
-
-// RequestIP implements szhttp.Context.
+// RequestIP implements szhttp.Context: the peer of the connection, or,
+// when it is a trusted proxy, the client its forward headers name (see
+// szhttp.TrustedProxies.ClientIP).
 func (c *Context) RequestIP() []byte {
-	// 1. X-Forwarded-For: the client is the first hop
-	if xff := c.Header(szbytestr.HeaderXForwardedFor); len(xff) > 0 {
-		if i := bytes.IndexByte(xff, ','); i >= 0 {
-			xff = xff[:i]
-		}
-
-		return szhttp.StripPort(bytes.TrimSpace(xff))
+	if c.ip == nil {
+		c.ip = c.clientIP()
 	}
 
-	// 2. X-Real-IP
-	if xrip := c.Header(szbytestr.HeaderXRealIP); len(xrip) > 0 {
-		return szhttp.StripPort(bytes.TrimSpace(xrip))
+	return c.ip
+}
+
+// clientIP the client of the request.
+func (c *Context) clientIP() []byte {
+	// the peer is checked first: an untrusted one builds no xff
+	peer := szhttp.StripPort(bytesconv.S2b(c.req.RemoteAddr))
+	if !c.proxies.Trusts(peer) {
+		return peer
 	}
 
-	// 3. Fallback: RemoteAddr
-	return szhttp.StripPort(bytesconv.S2b(c.req.RemoteAddr))
+	// a few lines on the stack: ClientIP keeps none
+	var buf [4][]byte
+	xff := buf[:0]
+	for _, line := range c.req.Header[_keyXForwardedFor] {
+		xff = append(xff, bytesconv.S2b(line))
+	}
+
+	var realIP []byte
+	if v := c.req.Header[_keyXRealIP]; len(v) > 0 {
+		realIP = bytesconv.S2b(v[0])
+	}
+
+	return c.proxies.ClientIP(peer, xff, realIP)
 }
 
 // File implements szhttp.Context.
 func (c *Context) File(path string) error {
-	http.ServeFile(&c.out, c.req, path)
+	http.ServeFile(&c.resp, c.req.Request, path)
 	return nil
 }
 
 // Flush implements szhttp.Context.
 func (c *Context) Flush() error {
-	return c.out.FlushError()
+	return c.resp.FlushError()
 }
 
 // Host implements szhttp.Context.
@@ -279,21 +244,15 @@ func (c *Context) Protocol() string {
 
 // Queries implements szhttp.Context.
 func (c *Context) Queries() map[string][][]byte {
-	values := c.req.URL.Query()
-	queries := make(map[string][][]byte, len(values))
-	for k, vs := range values {
-		byteValues := make([][]byte, len(vs))
-		for i, v := range vs {
-			byteValues[i] = []byte(v)
-		}
-		queries[k] = byteValues
-	}
-	return queries
+	return byteValues(c.req.URL.Query())
 }
 
-// Query implements szhttp.Context.
+// Query implements szhttp.Context: the first value of k, found without
+// parsing the whole query.
 func (c *Context) Query(k []byte) []byte {
-	return []byte(c.req.URL.Query().Get(string(k)))
+	v, _ := queryValue(c.req.URL.RawQuery, bytesconv.B2s(k))
+
+	return bytesconv.S2b(v)
 }
 
 // RemoteAddr implements szhttp.Context.
@@ -303,55 +262,45 @@ func (c *Context) RemoteAddr() []byte {
 
 // CaptureResponse implements szhttp.Context.
 func (c *Context) CaptureResponse() {
-	c.capture = true
+	c.resp.capture = true
 }
 
 // HoldResponse implements szhttp.Context.
 func (c *Context) HoldResponse(decide func(status int) szhttp.Hold) {
-	c.out.hold(decide)
+	c.resp.hold(decide)
 }
 
 // ReleaseResponse implements szhttp.Context.
 func (c *Context) ReleaseResponse() error {
-	return c.out.release()
+	return c.resp.release()
 }
 
 // DropResponse implements szhttp.Context.
 func (c *Context) DropResponse() bool {
-	return c.out.drop()
+	return c.resp.drop()
 }
 
 // ResetResponse implements szhttp.Context. It drops the body kept, not
 // CaptureResponse.
 func (c *Context) ResetResponse() {
-	c.respBodyBuf.Reset()
-	c.bodyOverflow = false
+	c.resp.resetBody()
 }
 
 // ResponseBody implements szhttp.Context. It returns nil without
 // CaptureResponse, or when the body was too large to capture.
 func (c *Context) ResponseBody() []byte {
-	if !c.capture || c.bodyOverflow {
-		return nil
-	}
-
-	return c.respBodyBuf.Bytes()
+	return c.resp.body()
 }
 
 // ResponseHeader implements szhttp.Context.
 func (c *Context) ResponseHeader() map[string][][]byte {
-	headers := make(map[string][][]byte)
-	c.VisitResponseHeaders(func(key, value []byte) {
-		headers[string(key)] = append(headers[string(key)], value)
-	})
-
-	return headers
+	return byteValues(c.resp.Header())
 }
 
 // SetBody implements szhttp.Context. b is kept for ResponseBody, after
 // CaptureResponse, as a proxied body.
 func (c *Context) SetBody(b []byte) {
-	_, _ = c.out.Write(b)
+	_, _ = c.resp.Write(b)
 }
 
 func (c *Context) SetPath(path []byte) {
@@ -389,12 +338,12 @@ func (c *Context) SetQuery(k []byte, v ...[]byte) {
 
 // SetResponseHeader implements szhttp.Context.
 func (c *Context) SetResponseHeader(key []byte, value []byte) {
-	c.out.Header().Set(headerKey(key), headerValue(value))
+	c.resp.Header().Set(headerKey(key), headerValue(value))
 }
 
 // SetStatusCode implements szhttp.Context.
 func (c *Context) SetStatusCode(code int) {
-	c.out.WriteHeader(code)
+	c.resp.WriteHeader(code)
 }
 
 func (c *Context) SetURI(u []byte) {
@@ -412,7 +361,7 @@ func (c *Context) SetHeader(k, v []byte) {
 
 // StatusCode implements szhttp.Context.
 func (c *Context) StatusCode() int {
-	return c.status
+	return c.resp.code
 }
 
 // TLS implements szhttp.Context.
@@ -459,20 +408,21 @@ func (c *Context) Path() []byte {
 	return bytesconv.S2b(c.req.URL.Path)
 }
 
+// JSON implements szhttp.Context: body, JSON already, is written as is.
 func (c *Context) JSON(statusCode int, body []byte) error {
 	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueAppJSON)
 	c.SetStatusCode(statusCode)
 
-	// Use a JSON encoder to write the data
-	encoder := json.NewEncoder(&c.out)
-	return encoder.Encode(body)
+	_, err := c.resp.Write(body)
+
+	return err
 }
 
 func (c *Context) String(statusCode int, msg []byte) error {
 	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextPlain)
 	c.SetStatusCode(statusCode)
 
-	_, err := c.out.Write(msg)
+	_, err := c.resp.Write(msg)
 
 	return err
 }
@@ -486,16 +436,20 @@ func (c *Context) Render(statusCode int, component templ.Component) error {
 	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextHTML)
 	c.SetStatusCode(statusCode)
 
-	_, err := c.out.Write(buf.Bytes())
+	_, err := c.resp.Write(buf.Bytes())
 	return err
 }
 
 func (c *Context) Upgrade() (*websocket.Conn, error) {
 	// the writer of the client: the upgrader asserts http.Hijacker
-	conn, err := _upgrade.Upgrade(c.out.w, c.req, nil)
+	conn, err := _upgrade.Upgrade(c.resp.w, c.req.Request, nil)
 	if err != nil {
 		return nil, err
 	}
+
+	// the status the upgrader wrote, past the response writer
+	c.resp.code, c.resp.sent = http.StatusSwitchingProtocols, true
+
 	return conn, nil
 }
 
@@ -508,38 +462,23 @@ func (c *Context) Scheme() string {
 	return scheme
 }
 
-// captureBody keeps a copy of the response body for ResponseBody, after
-// CaptureResponse.
-func (c *Context) captureBody(b []byte) {
-	if !c.capture || c.bodyOverflow {
-		return
-	}
-
-	if c.respBodyBuf.Len()+len(b) > _maxCapturedBody {
-		c.bodyOverflow = true
-		c.respBodyBuf.Reset()
-
-		return
-	}
-
-	_, _ = c.respBodyBuf.Write(b)
-}
-
 func (c *Context) Request() *http.Request {
-	return c.req
+	return c.req.Request
 }
 
 func (c *Context) Response() http.ResponseWriter {
-	return &c.out
+	return &c.resp
 }
 
 func (c *Context) Close() error {
 	c.Reset()
 
-	c.req = nil
-	c.out.reset(nil)
+	c.req = request{}
+	// keeps the buffer of the captured body, emptied, for the next request
+	c.resp.reset(nil)
 
-	c.status, c.ja4, c.start = 0, "", time.Time{}
+	c.ja4, c.start = "", time.Time{}
+	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
 
 	// The map of the headers set is kept, emptied, for the next request:
 	// Reset would drop it and every request would allocate it again.
@@ -547,13 +486,6 @@ func (c *Context) Close() error {
 	c.x.Reset()
 	clear(setHeaders)
 	c.x.SetHeaders = setHeaders
-	c.respBodyBuf.Reset()
-
-	c.reqBody, c.reqBodyRead = nil, false
-	c.capture, c.bodyOverflow = false, false
-	if c.respBodyBuf.Cap() > _maxPooledBodyBuf {
-		c.respBodyBuf = bytes.Buffer{}
-	}
 
 	_ctxPool.Put(c)
 

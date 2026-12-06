@@ -103,6 +103,10 @@ const (
 	// the edge cluster is encrypted and authenticated with; the edges of a
 	// cluster hold the same one
 	Sz_SZ_GOSSIP_KEY Sz = 28
+	// proxies in front of the edge whose X-Forwarded-For / X-Real-IP name
+	// the client, comma-separated CIDRs or IPs (eg 10.0.0.0/8,192.0.2.7);
+	// unset: none, the client is the peer of the connection
+	Sz_SZ_TRUSTED_PROXIES Sz = 29
 )
 
 // Enum value maps for Sz.
@@ -137,6 +141,7 @@ var (
 		26: "SZ_OLRIC_ADDRESS",
 		27: "SZ_OLRIC_PASSWORD",
 		28: "SZ_GOSSIP_KEY",
+		29: "SZ_TRUSTED_PROXIES",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":        0,
@@ -168,6 +173,7 @@ var (
 		"SZ_OLRIC_ADDRESS":      26,
 		"SZ_OLRIC_PASSWORD":     27,
 		"SZ_GOSSIP_KEY":         28,
+		"SZ_TRUSTED_PROXIES":    29,
 	}
 )
 
@@ -269,7 +275,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xcf\x04\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xe7\x04\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -302,7 +308,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\vSZ_SYNC_KEY\x10\x19\x12\x14\n" +
 	"\x10SZ_OLRIC_ADDRESS\x10\x1a\x12\x15\n" +
 	"\x11SZ_OLRIC_PASSWORD\x10\x1b\x12\x11\n" +
-	"\rSZ_GOSSIP_KEY\x10\x1cBLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\rSZ_GOSSIP_KEY\x10\x1c\x12\x16\n" +
+	"\x12SZ_TRUSTED_PROXIES\x10\x1dBLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

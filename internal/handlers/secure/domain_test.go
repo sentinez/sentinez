@@ -47,7 +47,8 @@ func TestMisdirected(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "https://x/", nil)
 			req.TLS = &tls.ConnectionState{ServerName: tt.giveSNI}
 
-			ctx := httpx.NewContext(req, httptest.NewRecorder())
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
 
 			assert.Equal(t, tt.want, misdirected(ctx, tt.giveNs))
 		})
@@ -67,7 +68,9 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	ctx := httpx.NewContext(
-		httptest.NewRequest(http.MethodGet, "https://"+ns+"/", nil), rec)
+		httptest.NewRequest(http.MethodGet, "https://"+ns+"/", nil), rec,
+		szhttp.TrustedProxies{})
+
 	next := chains.HandlerFunc(func(szhttp.Context) error {
 		t.Fatal("a passthrough domain reaches no stage")
 		return nil

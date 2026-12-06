@@ -83,7 +83,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 |---|---|---|
 | SEC-01 | `curl -k https://$EDGE/block` (GET) | `403`. Rule "(Path AND Method) OR IP" khớp |
 | SEC-02 | `curl -k -X POST https://$EDGE/block` | Rule đó không chặn |
-| SEC-03 | `curl -k -H 'X-Forwarded-For: 1.1.1.1' https://$EDGE/` | `403` từ nhánh IP. Test này cũng cho thấy vấn đề đã biết S8: client tự chọn được IP của mình |
+| SEC-03 | `curl -k -H 'X-Forwarded-For: 1.1.1.1' https://$EDGE/`, không đặt `SZ_TRUSTED_PROXIES` | Không bị nhánh IP chặn: header của client không phải proxy tin cậy bị bỏ qua. Với `SZ_TRUSTED_PROXIES=127.0.0.1` và request từ loopback: `403` từ nhánh IP |
 | SEC-04 | Mở `https://$EDGE/login` bằng trình duyệt | Trang proof-of-work. Sau khi tick checkbox, trang tải xong và cookie `pow-pass` được đặt. Các GET tiếp theo trong vòng một giờ không bị challenge nữa |
 | SEC-05 | Gửi 101 request trong dưới 5 giây từ cùng một IP: `for i in $(seq 101); do curl -sk -o /dev/null -w '%{http_code}\n' https://$EDGE/local/; done \| sort \| uniq -c` | Request thứ 101 nhận `429`. IP bị giới hạn trong `timeout` (5 giây), sau đó được phục vụ lại |
 | SEC-06 | Trong lúc SEC-05 đang chạy, gửi request từ một IP thứ hai | IP thứ hai không bị giới hạn (giới hạn tính theo từng key) |
@@ -187,7 +187,6 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 
 Các kết quả *đã biết* của 0.0.1:
 
-- SEC-03 giả mạo được IP (S8).
 - Cổng `:6060` trả về pprof (S5).
 - Edge chạy đơn lẻ không nhận thay đổi từ control plane cho tới khi restart
   (12.3, #393).

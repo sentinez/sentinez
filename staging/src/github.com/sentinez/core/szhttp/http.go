@@ -34,6 +34,10 @@ type Option struct {
 
 	OnQuicConnect func(context.Context, *quic.Conn) context.Context
 	QuicListener  http3.QUICListener
+
+	// TrustedProxies the proxies whose forward headers name the client
+	// (Context.RequestIP); none by default.
+	TrustedProxies TrustedProxies
 }
 
 func NewOption(opts ...ServerOption) *Option {
@@ -128,6 +132,18 @@ func WithQuicListener(ln http3.QUICListener) ServerOption {
 		}
 
 		opt.QuicListener = ln
+	}
+}
+
+// WithTrustedProxies sets the proxies whose X-Forwarded-For and X-Real-IP
+// headers name the client.
+func WithTrustedProxies(proxies TrustedProxies) ServerOption {
+	return func(opt *Option) {
+		if opt == nil {
+			return
+		}
+
+		opt.TrustedProxies = proxies
 	}
 }
 

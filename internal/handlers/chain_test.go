@@ -65,7 +65,8 @@ func (f *fake) Cleanup() error {
 
 func newContext() szhttp.Context {
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	return httpx.NewContext(req, httptest.NewRecorder())
+	return httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 }
 
 func newEnv() *envhandlers.Env {

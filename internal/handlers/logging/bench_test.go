@@ -44,7 +44,7 @@ func newBenchContext() szhttp.Context {
 	rec.Header().Set("Content-Length", "1024")
 	rec.Header().Set("Cache-Control", "public")
 
-	ctx := httpx.NewContext(req, rec)
+	ctx := httpx.NewContext(req, rec, szhttp.TrustedProxies{})
 	ctx.X().Upstream = "http://10.0.0.1:8080"
 	szhttp.SetUpstreamHeader(ctx, "X-Tenant", "t1")
 

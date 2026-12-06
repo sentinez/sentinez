@@ -20,6 +20,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
@@ -177,7 +178,8 @@ func TestForwardRecordsHeaders(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodGet, "http://example.com/api/a",
 		nil)
-	ctx := httpx.NewContext(req, httptest.NewRecorder())
+	ctx := httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 
 	upstream, err := forward(ctx, r)
 

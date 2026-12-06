@@ -42,7 +42,7 @@ func newFixture(t *testing.T, ns string) *fixture {
 
 	f := &fixture{rec: httptest.NewRecorder()}
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
-	f.ctx = httpx.NewContext(req, f.rec)
+	f.ctx = httpx.NewContext(req, f.rec, szhttp.TrustedProxies{})
 	f.ctx.X().Namespace = ns
 	f.next = chains.HandlerFunc(func(szhttp.Context) error {
 		f.called = true

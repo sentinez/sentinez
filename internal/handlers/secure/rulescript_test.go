@@ -133,7 +133,8 @@ func TestToScriptMatchesExpr(t *testing.T) {
 			assert.True(t, proto.Equal(action, gotAction))
 
 			for _, r := range requests() {
-				ctx := httpx.NewContext(r, httptest.NewRecorder())
+				ctx := httpx.NewContext(r, httptest.NewRecorder(),
+					szhttp.TrustedProxies{})
 				want := szrule.NewEval("a", expr)(ctx, nil)
 
 				assert.Equal(t, want, runScript(t, p, ctx), "%s %s\n%s",

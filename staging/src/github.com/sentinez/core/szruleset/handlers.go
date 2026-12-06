@@ -15,8 +15,8 @@
 package szruleset
 
 import (
-	"bytes"
 	"fmt"
+	"net"
 	"strconv"
 
 	"github.com/corazawaf/coraza/v3"
@@ -97,7 +97,7 @@ func processRequestHeader(ctx szhttp.Context,
 }
 
 func processRequestConnection(ctx szhttp.Context, tx types.Transaction) {
-	client, cport := splitAddr(ctx.RemoteAddr())
+	client, cport := clientAddr(ctx)
 
 	tx.ProcessConnection(client, cport, "", 0)
 	tx.ProcessURI(
@@ -145,16 +145,21 @@ func writeRequestBody(ctx szhttp.Context,
 	return it, nil
 }
 
-// splitAddr splits a "host:port" remote address; port is 0 if missing.
-func splitAddr(remoteAddr []byte) (string, int) {
-	idx := bytes.LastIndexByte(remoteAddr, ':')
-	if idx == -1 {
-		return bytesconv.B2s(remoteAddr), 0
+// clientAddr the client of the request, RequestIP: the peer, or the
+// client a trusted proxy names, so REMOTE_ADDR is the IP the secrules and
+// the rate limits see. Its port is the one of the peer, 0 when a proxy
+// forwarded the request.
+func clientAddr(ctx szhttp.Context) (string, int) {
+	client := bytesconv.B2s(ctx.RequestIP())
+
+	peer, port, err := net.SplitHostPort(bytesconv.B2s(ctx.RemoteAddr()))
+	if err != nil || peer != client {
+		return client, 0
 	}
 
-	port, _ := strconv.Atoi(bytesconv.B2s(remoteAddr[idx+1:]))
+	cport, _ := strconv.Atoi(port)
 
-	return bytesconv.B2s(remoteAddr[:idx]), port
+	return client, cport
 }
 
 func newTransaction(waf coraza.WAF, ctx szhttp.Request) types.Transaction {

@@ -152,9 +152,15 @@ There are three implementations:
 Contexts come from a `sync.Pool` and are returned in `Close()`, which
 keeps the emptied `X.SetHeaders` map for the next request.
 
-`RequestIP()`: the Hertz version uses Hertz's `ClientIP()`; the `net/http`
-version (`httpx.Context`) prefers `X-Forwarded-For` (first entry) → `X-Real-IP` →
-`RemoteAddr`.
+`RequestIP()` (every engine) is the peer of the connection (`RemoteAddr`),
+unless that peer is one of the trusted proxies of `SZ_TRUSTED_PROXIES`
+(`szhttp.TrustedProxies`, none by default). Then the client is the
+right-most `X-Forwarded-For` hop that is not a trusted proxy, the hops left
+of it being chosen by the client; without `X-Forwarded-For`, `X-Real-IP`.
+Hertz's own `ClientIP()`, which trusts the headers of every peer, is not
+used. The IP is computed once per request. The CRS engine
+(`szruleset`) takes it as `REMOTE_ADDR` too, so CRS, the secrules and the
+rate limits see the same client.
 
 `httpx.Context.ResponseBody()` returns what the reverse proxy actually
 received from the upstream: `httpx.ReverseProxy` wraps the `ResponseWriter`
@@ -350,7 +356,12 @@ Notes:
   `$host`, `$remote_addr`, `$scheme`, `$request_uri`,
   `$proxy_add_x_forwarded_for`. They only work when the **whole value** is
   one variable; any other string containing `$` makes routing fail. Invalid
-  header keys (RFC 7230) are dropped with a warning.
+  header keys (RFC 7230) are dropped with a warning. `$remote_addr` is
+  `RequestIP()`. `$proxy_add_x_forwarded_for` is the peer of the
+  connection alone, unless the peer is a trusted proxy
+  (`SZ_TRUSTED_PROXIES`): then the incoming `X-Forwarded-For` (or the
+  client of `X-Real-IP`) followed by the peer. A chain the client sends
+  itself never reaches the upstream.
 - The edge always adds `X-Forwarded-Prefix: <location>`.
 
 ## 3.6 Routing

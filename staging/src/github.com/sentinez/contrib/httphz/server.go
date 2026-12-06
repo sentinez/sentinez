@@ -71,15 +71,17 @@ func (s *XServer) Handle(fn szhttp.RequestHandler) {
 	s.fn = fn
 }
 
-// buildHandler wraps the request handler with the middleware chain once.
-func (s *XServer) buildHandler() app.HandlerFunc {
+// buildHandler wraps the request handler with the middleware chain once;
+// the forward headers of proxies name the client.
+func (s *XServer) buildHandler(
+	proxies szhttp.TrustedProxies) app.HandlerFunc {
 	fn := s.fn
 	for i := len(s.chains) - 1; i >= 0; i-- {
 		fn = s.chains[i](fn)
 	}
 
 	handler := func(c context.Context, ctx *app.RequestContext) {
-		inCtx := NewContext(c, ctx)
+		inCtx := NewContext(c, ctx, proxies)
 		defer func() { _ = inCtx.Close() }()
 
 		if err := fn(inCtx); err != nil {
@@ -159,7 +161,7 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 	// register http2 server factory
 	s.core.AddProtocol("h2", factory.NewServerFactory())
 
-	s.core.NoRoute(s.buildHandler())
+	s.core.NoRoute(s.buildHandler(opt.TrustedProxies))
 	s.core.Name = szcode.Name
 
 	return nil

@@ -34,7 +34,7 @@ func newHeldContext(
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, rec)
+	ctx := NewContext(req, rec, szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	ctx.SetResponseHeader([]byte("X-Edge"), []byte("1"))
@@ -153,7 +153,7 @@ func TestHoldSwitchingProtocols(t *testing.T) {
 	called := false
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, rec)
+	ctx := NewContext(req, rec, szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	ctx.HoldResponse(func(int) szhttp.Hold {
@@ -173,7 +173,7 @@ func TestHoldSwitchingProtocols(t *testing.T) {
 func TestHoldAfterSent(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, rec)
+	ctx := NewContext(req, rec, szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	ctx.SetStatusCode(http.StatusOK)
@@ -186,12 +186,12 @@ func TestHoldAfterSent(t *testing.T) {
 // TestHoldReset the pooled context of the next request holds nothing.
 func TestHoldReset(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	ctx.HoldResponse(func(int) szhttp.Hold { return szhttp.HoldDrop })
 	require.NoError(t, ctx.Close())
 
 	rec := httptest.NewRecorder()
-	next := NewContext(req, rec)
+	next := NewContext(req, rec, szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = next.Close() })
 	next.SetBody([]byte("ok"))
 

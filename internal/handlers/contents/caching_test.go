@@ -42,7 +42,8 @@ func TestCacheSkipsSystemPaths(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tt.givePath, nil)
-			ctx := httpx.NewContext(req, httptest.NewRecorder())
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
 
 			called := false
 			next := chains.HandlerFunc(func(szhttp.Context) error {
@@ -77,7 +78,8 @@ func TestMatchAny(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
-			ctx := httpx.NewContext(req, httptest.NewRecorder())
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
 
 			assert.Equal(t, tt.want, matchAny(ctx, tt.giveChain))
 		})

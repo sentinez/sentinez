@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szbytestr"
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 )
 
@@ -49,14 +50,15 @@ func BenchmarkContextLifecycle(b *testing.B) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		_ = NewContext(req, rec).Close()
+		_ = NewContext(req, rec, szhttp.TrustedProxies{}).Close()
 	}
 }
 
 func BenchmarkContextGetters(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelInfo)
 
-	ctx := NewContext(newBenchRequest(), httptest.NewRecorder())
+	ctx := NewContext(newBenchRequest(), httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -74,7 +76,8 @@ func BenchmarkContextGetters(b *testing.B) {
 func BenchmarkContextVisitRequestHeaders(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelInfo)
 
-	ctx := NewContext(newBenchRequest(), httptest.NewRecorder())
+	ctx := NewContext(newBenchRequest(), httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -85,7 +88,8 @@ func BenchmarkContextVisitRequestHeaders(b *testing.B) {
 func BenchmarkContextSetResponseHeader(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelInfo)
 
-	ctx := NewContext(newBenchRequest(), httptest.NewRecorder())
+	ctx := NewContext(newBenchRequest(), httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 	v := []byte("public, max-age=3600, immutable")
 	b.ReportAllocs()
 

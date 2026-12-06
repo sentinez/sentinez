@@ -22,6 +22,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -45,7 +46,7 @@ func newBodyContext(t *testing.T, body string) (*Context, *countingReader) {
 	src := &countingReader{r: strings.NewReader(body)}
 	req := httptest.NewRequest(http.MethodPost, "https://a.example.com/",
 		io.NopCloser(src))
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	return ctx, src
@@ -103,7 +104,7 @@ func TestContextBodyReadOnce(t *testing.T) {
 
 func TestContextBodyNone(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	assert.Nil(t, ctx.Body())
@@ -126,7 +127,7 @@ func (f *failingReader) Read(p []byte) (int, error) {
 func TestContextBodyCutShort(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "https://a.example.com/",
 		io.NopCloser(&failingReader{data: "a=attack"}))
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	assert.Equal(t, "a=attack", string(ctx.Body()))
@@ -141,7 +142,7 @@ func TestContextBodyPrealloc(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "https://a.example.com/",
 		strings.NewReader("abc"))
 	req.ContentLength = 1 << 30 // declared, never sent
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = ctx.Close() })
 
 	body := ctx.Body()
@@ -172,7 +173,7 @@ func TestContextResponseBody(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodGet,
 				"https://a.example.com/", nil)
-			ctx := NewContext(req, rec)
+			ctx := NewContext(req, rec, szhttp.TrustedProxies{})
 			t.Cleanup(func() { _ = ctx.Close() })
 
 			if tt.giveCapture {
@@ -190,12 +191,12 @@ func TestContextResponseBody(t *testing.T) {
 
 func TestContextCaptureResponseReset(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://a.example.com/", nil)
-	ctx := NewContext(req, httptest.NewRecorder())
+	ctx := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	ctx.CaptureResponse()
 	require.NoError(t, ctx.Close())
 
 	// the pooled context of the next request captures nothing
-	next := NewContext(req, httptest.NewRecorder())
+	next := NewContext(req, httptest.NewRecorder(), szhttp.TrustedProxies{})
 	t.Cleanup(func() { _ = next.Close() })
 	next.SetBody([]byte("ok"))
 

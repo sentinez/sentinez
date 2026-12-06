@@ -19,6 +19,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 )
@@ -58,7 +59,8 @@ func TestIsVerify(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(tt.giveMethod, tt.givePath, nil)
-			ctx := httpx.NewContext(req, httptest.NewRecorder())
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
 
 			assert.Equal(t, tt.want, IsVerify(ctx))
 		})

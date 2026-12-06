@@ -41,21 +41,45 @@ func ParseProxyVal(ctx szhttp.Context, val string) (string, error) {
 	case VarRequestURI:
 		return bytesconv.B2s(ctx.URI()), nil
 	case VarProxyAddXForwardedFor:
-		xff := ctx.Header(szbytestr.HeaderXForwardedFor)
-		ip := ctx.RequestIP()
-		if xff == nil {
-			return bytesconv.B2s(ip), nil
-		}
-
-		var buf bytes.Buffer
-		buf.Write(xff)
-		buf.WriteString(", ")
-		buf.Write(ip)
-
-		return buf.String(), nil
+		return proxyAddXForwardedFor(ctx), nil
 	}
 
 	return "", fmt.Errorf("unsupported variable: %s", val)
+}
+
+// proxyAddXForwardedFor the X-Forwarded-For of the request with the peer
+// of the connection added, as nginx does. The X-Forwarded-For of the
+// request is kept only when the peer is a trusted proxy, the one case
+// where RequestIP is not the peer: the chain a client sends itself is
+// dropped, the upstream gets the peer alone. A trusted proxy that names
+// the client by X-Real-IP only gives "client, peer".
+func proxyAddXForwardedFor(ctx szhttp.Context) string {
+	peer := szhttp.StripPort(ctx.RemoteAddr())
+	client := ctx.RequestIP()
+	if bytes.Equal(client, peer) {
+		return bytesconv.B2s(peer)
+	}
+
+	var buf bytes.Buffer
+	ctx.VisitRequestHeaders(func(k, v []byte) {
+		if !bytes.EqualFold(k, szbytestr.HeaderXForwardedFor) {
+			return
+		}
+
+		if buf.Len() > 0 {
+			buf.WriteString(", ")
+		}
+		buf.Write(v)
+	})
+
+	if buf.Len() == 0 {
+		buf.Write(client)
+	}
+
+	buf.WriteString(", ")
+	buf.Write(peer)
+
+	return buf.String()
 }
 
 // IsValidHeaderKey checks if a string is a
