@@ -233,6 +233,7 @@ func (m *MemStore) unload(id, ns string) bool {
 	m.route.Delete(ns)
 	m.revProxy.Delete(ns)
 	m.plainProxy.use(ns, nil)
+	m.ownProxy.swap(ns, nil)
 	m.passthrough.Delete(ns)
 	m.cdnRules.Delete(ns)
 	m.secRule.Delete(ns)

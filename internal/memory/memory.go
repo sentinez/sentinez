@@ -93,6 +93,7 @@ func newMemStore(shared *cluster.Cluster, sealer *szseal.Sealer,
 		limiter:      secratelimits.New(),
 		revProxy:     upstream.New(),
 		plainProxy:   newSharedProxies(),
+		ownProxy:     newOwnProxies(),
 		passthrough:  szsync.NewMap[string, []string](),
 		route:        routes.New(),
 		secRule:      secrules.New(),
@@ -126,6 +127,9 @@ type MemStore struct {
 	// shared by every namespace dialing that target, closed once none
 	// does
 	plainProxy *sharedProxies
+	// ownProxy the proxies with upstream TLS settings, by namespace:
+	// closed once a swap or an unload replaces them
+	ownProxy *ownProxies
 	// passthrough the upstream addresses of the namespaces in passthrough
 	// mode
 	passthrough  *szsync.Map[string, []string]
@@ -273,7 +277,10 @@ type proxySet struct {
 	proxies map[string]szhttp.ReverseProxy
 	// shared the targets of the proxies of plainProxy among proxies,
 	// each acquired: swapProxies hands them to the namespace
-	shared      []string
+	shared []string
+	// own the proxies among proxies that are the namespace's own, with
+	// its upstream TLS settings
+	own         []szhttp.ReverseProxy
 	passthrough []string
 	// isPassthrough the listener forwards the connections of the
 	// namespace, no request reaches its proxies
@@ -300,9 +307,12 @@ func (m *MemStore) buildProxies(server szhttp.Server, s *edgepb.Setting,
 }
 
 // swapProxies replaces the proxies, or passthrough addresses, of ns with
-// set, which the shared proxies ns no longer uses are released for.
+// set: the shared proxies ns no longer uses are released, its own
+// previous ones closed.
 func (m *MemStore) swapProxies(ns string, set proxySet) {
 	m.plainProxy.use(ns, set.shared)
+	// once revProxy no longer serves them
+	defer m.ownProxy.swap(ns, set.own)
 
 	if set.isPassthrough {
 		m.revProxy.Delete(ns)
@@ -347,6 +357,8 @@ func (m *MemStore) newReverseProxies(server szhttp.Server,
 
 		if conf == nil {
 			set.shared = append(set.shared, target)
+		} else {
+			set.own = append(set.own, rproxy)
 		}
 
 		set.proxies[upstream.GetServer()] = rproxy
