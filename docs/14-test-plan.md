@@ -86,8 +86,8 @@ because later tests reuse the state that earlier ones create.
 | SEC-02 | `curl -k -X POST https://$EDGE/block` | Not blocked by that rule |
 | SEC-03 | `curl -k -H 'X-Forwarded-For: 1.1.1.1' https://$EDGE/`, without `SZ_TRUSTED_PROXIES` | Not blocked by the IP branch: the header of a client that is no trusted proxy is ignored. With `SZ_TRUSTED_PROXIES=127.0.0.1` and the request from the loopback, `403` from the IP branch |
 | SEC-04 | Open `https://$EDGE/login` in a browser | Proof-of-work page. After the checkbox, the page loads and a `pow-pass` cookie is set. The next GET in the hour skips the challenge |
-| SEC-05 | Send 101 requests in under 5 s from one IP: `for i in $(seq 101); do curl -sk -o /dev/null -w '%{http_code}\n' https://$EDGE/local/; done \| sort \| uniq -c` | The 101st request gets `429`. The IP is limited for `timeout` (5 s), then served again |
-| SEC-06 | Keep SEC-05 going from a second IP | The second IP is not limited (the limit is per key) |
+| SEC-05 | Send 101 requests in under 5 s from one IP: `for i in $(seq 101); do curl -sk -o /dev/null -w '%{http_code}\n' https://$EDGE/local/; done \| sort \| uniq -c` | The 101st request gets `429`. The IP is limited for `timeout` (5 s) from the first `429`, even if it keeps sending, then served again |
+| SEC-06 | Keep SEC-05 going from a second IP | The second IP is not limited (the limit is per key). Two IPv6 addresses of the same /64 share one limit |
 | SEC-07 | `curl -k "https://$EDGE/local/?q=<script>alert(1)</script>"` with the CRS `mode: ENGINE_MODE_ON` | `403` page. A `LOG_TYPE_SECRULESET` event is logged |
 | SEC-08 | SEC-07 with `mode: ENGINE_MODE_DETECTION_ONLY` | Reaches the upstream, and the event is still logged |
 | SEC-09 | Exclude the rule that SEC-07 hit for `/local`, in `proxy.yaml`; restart the edge | SEC-07 reaches the upstream |

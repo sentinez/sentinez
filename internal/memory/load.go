@@ -51,7 +51,7 @@ func (m *MemStore) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.proxies, errProxy = m.buildProxies(m.server, st)
 	b.secrules, errRule = secrules.Build(secRules(st))
 	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
-	b.limiters, errLimiter = buildLimiters(st)
+	b.limiters, errLimiter = m.buildLimiters(st)
 	b.waf, errWAF = buildRulesets(st)
 	b.cert, errCert = m.buildCertificate(st)
 

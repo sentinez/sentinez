@@ -15,7 +15,6 @@ Remove an entry once it is fixed.
 | L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` also accepts the keys of `Object.prototype`: `/search?kind=constructor` crashes the search page |
 | L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Sections, kind groups and rules share one id space: a rule named like a section or a kind gets a duplicate anchor id |
 | L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../internal/handlers/contents/static_assets.go) | Overwrites the origin `Cache-Control` with `public, immutable` after the response, on any status: the CDN cache then stores private assets (std/quic), Hertz sends it on error pages |
-| L6 ([#469](https://github.com/sentinez/sentinez/issues/469)) | [core/szlimiter](../staging/src/github.com/sentinez/core/szlimiter/ratelimiter.go) | Records are never removed (memory per client IP), IPv6 is keyed per address, the counters reset on every load of the namespace |
 | L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../internal/memory/routes/routes.go) `forward` | The path is rewritten decoded: `%2F` reaches the upstream as `/` |
 
 ## 12.2 Security
