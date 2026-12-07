@@ -194,3 +194,62 @@ func TestForwardRecordsHeaders(t *testing.T) {
 	assert.Equal(t, "prod", req.Header.Get("X-Env"))
 	assert.Equal(t, "/api", req.Header.Get("X-Forwarded-Prefix"))
 }
+
+func TestEscapedLen(t *testing.T) {
+	tests := []struct {
+		name        string
+		giveEscaped string
+		giveN       int
+		want        int
+	}{
+		{"plain", "/api/x", 4, 4},
+		{"escape after", "/api/a%2Fb", 4, 4},
+		{"escape inside", "/%61pi/x", 4, 6},
+		{"whole", "/%61pi", 4, 6},
+		{"past end", "/a", 4, 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := escapedLen([]byte(tt.giveEscaped), tt.giveN)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestForwardKeepsEscapes(t *testing.T) {
+	tests := []struct {
+		name        string
+		giveRewrite string
+		givePath    string
+		want        string
+	}{
+		{"slash", "/", "/api/projects/group%2Fname", "/projects/group%2Fname"},
+		{"question mark", "/", "/api/a%3Fb", "/a%3Fb"},
+		{"percent", "/", "/api/100%25", "/100%25"},
+		{"prefix rewrite", "/v1", "/api/a%2Fb", "/v1/a%2Fb"},
+		{"escaped location", "/", "/%61pi/a%2Fb", "/a%2Fb"},
+		{"plain", "/v1", "/api/a/b", "/v1/a/b"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRoute(&edgepb.Location{
+				Location:     "/api",
+				ProxyRewrite: tt.giveRewrite,
+				ProxyPass: []*edgepb.Upstream{
+					{Server: "origin.example.com"},
+				},
+			})
+			req := httptest.NewRequest(http.MethodGet,
+				"http://example.com"+tt.givePath, nil)
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
+
+			_, err := forward(ctx, r)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, req.URL.RequestURI())
+		})
+	}
+}

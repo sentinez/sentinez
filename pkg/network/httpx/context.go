@@ -319,9 +319,27 @@ func (c *Context) SetBody(b []byte) {
 	_, _ = c.resp.Write(b)
 }
 
+// SetPath implements szhttp.Context. path is percent-encoded: URL.Path
+// gets its decoding, and URL.RawPath path itself when the two differ, so
+// an escape such as %2F reaches the upstream as is. A path that is not a
+// valid encoding is taken as decoded.
 func (c *Context) SetPath(path []byte) {
-	c.req.URL.Path = string(path)
-	c.req.URL.RawPath = string(path)
+	raw := string(path)
+
+	decoded, err := url.PathUnescape(raw)
+	if err != nil {
+		c.req.URL.Path = raw
+		c.req.URL.RawPath = ""
+
+		return
+	}
+
+	c.req.URL.Path = decoded
+	c.req.URL.RawPath = ""
+
+	if decoded != raw {
+		c.req.URL.RawPath = raw
+	}
 }
 
 // SetHost implements szhttp.Context. host is copied: Host returns it, and
@@ -422,6 +440,11 @@ func (c *Context) Method() []byte {
 
 func (c *Context) Path() []byte {
 	return bytesconv.S2b(c.req.URL.Path)
+}
+
+// EscapedPath implements szhttp.Context.
+func (c *Context) EscapedPath() []byte {
+	return bytesconv.S2b(c.req.URL.EscapedPath())
 }
 
 // JSON implements szhttp.Context: body, JSON already, is written as is.

@@ -234,3 +234,30 @@ func TestContextStatusCodeImplicit(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, ctx.StatusCode())
 }
+
+func TestContextSetPath(t *testing.T) {
+	tests := []struct {
+		name        string
+		givePath    string
+		wantPath    string
+		wantEscaped string
+	}{
+		{"plain", "/a/b", "/a/b", "/a/b"},
+		{"encoded slash", "/a%2Fb", "/a/b", "/a%2Fb"},
+		{"encoded question mark", "/a%3Fb", "/a?b", "/a%3Fb"},
+		{"encoded percent", "/100%25", "/100%", "/100%25"},
+		{"space", "/a b", "/a b", "/a%20b"},
+		{"invalid escape", "/a%zz", "/a%zz", "/a%25zz"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "http://example.com/x")
+
+			ctx.SetPath([]byte(tt.givePath))
+
+			assert.Equal(t, tt.wantPath, string(ctx.Path()))
+			assert.Equal(t, tt.wantEscaped, string(ctx.EscapedPath()))
+		})
+	}
+}
