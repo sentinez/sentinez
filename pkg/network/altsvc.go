@@ -114,6 +114,15 @@ func (t *AltSvcTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return t.learn(resp), nil
 }
 
+// CloseIdleConnections closes the idle connections of both transports.
+func (t *AltSvcTransport) CloseIdleConnections() {
+	for _, rt := range []http.RoundTripper{t.tcp, t.h3} {
+		if c, ok := rt.(interface{ CloseIdleConnections() }); ok {
+			c.CloseIdleConnections()
+		}
+	}
+}
+
 func (t *AltSvcTransport) h3Ready() bool {
 	now := time.Now()
 

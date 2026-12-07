@@ -92,7 +92,7 @@ func newMemStore(shared *cluster.Cluster, sealer *szseal.Sealer,
 		setting:      settings.New(),
 		limiter:      secratelimits.New(),
 		revProxy:     upstream.New(),
-		plainProxy:   szsync.NewMap[string, szhttp.ReverseProxy](),
+		plainProxy:   newSharedProxies(),
 		passthrough:  szsync.NewMap[string, []string](),
 		route:        routes.New(),
 		secRule:      secrules.New(),
@@ -123,8 +123,9 @@ type MemStore struct {
 	limiter  *secratelimits.Limiter
 	revProxy *upstream.ReverseProxy
 	// plainProxy the proxies without upstream TLS settings, by target:
-	// shared by every namespace dialing that target
-	plainProxy *szsync.Map[string, szhttp.ReverseProxy]
+	// shared by every namespace dialing that target, closed once none
+	// does
+	plainProxy *sharedProxies
 	// passthrough the upstream addresses of the namespaces in passthrough
 	// mode
 	passthrough  *szsync.Map[string, []string]
@@ -269,7 +270,10 @@ func (m *MemStore) LoadReverseProxy(
 // proxySet the proxies of the upstreams of a namespace, by server, or
 // the upstream addresses of a namespace in passthrough mode.
 type proxySet struct {
-	proxies     map[string]szhttp.ReverseProxy
+	proxies map[string]szhttp.ReverseProxy
+	// shared the targets of the proxies of plainProxy among proxies,
+	// each acquired: swapProxies hands them to the namespace
+	shared      []string
 	passthrough []string
 	// isPassthrough the listener forwards the connections of the
 	// namespace, no request reaches its proxies
@@ -292,14 +296,14 @@ func (m *MemStore) buildProxies(server szhttp.Server, s *edgepb.Setting,
 		return proxySet{}, fmt.Errorf("reverse proxy: upstream tls: %w", err)
 	}
 
-	proxies, err := m.newReverseProxies(server, res, conf)
-
-	return proxySet{proxies: proxies}, err
+	return m.newReverseProxies(server, res, conf)
 }
 
 // swapProxies replaces the proxies, or passthrough addresses, of ns with
-// set.
+// set, which the shared proxies ns no longer uses are released for.
 func (m *MemStore) swapProxies(ns string, set proxySet) {
+	m.plainProxy.use(ns, set.shared)
+
 	if set.isPassthrough {
 		m.revProxy.Delete(ns)
 		m.passthrough.Store(ns, set.passthrough)
@@ -320,54 +324,58 @@ func (m *MemStore) swapProxies(ns string, set proxySet) {
 // dialing with conf; an upstream that fails is left out.
 func (m *MemStore) newReverseProxies(server szhttp.Server,
 	res *edgepb.Resource, conf *tls.Config,
-) (map[string]szhttp.ReverseProxy, error) {
+) (proxySet, error) {
 
 	servers := upstreamServers(res)
-	proxies := make(map[string]szhttp.ReverseProxy, len(servers))
+	set := proxySet{
+		proxies: make(map[string]szhttp.ReverseProxy, len(servers)),
+	}
 
 	var errs []error
 	for _, upstream := range servers {
-		rproxy, err := m.newReverseProxy(server, upstream,
-			res.GetTlsMode(), conf)
+		target, err := targetOf(res.GetTlsMode(), upstream)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("reverse proxy: target: %w", err))
+			continue
+		}
+
+		rproxy, err := m.newReverseProxy(server, target, conf)
 		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
 
-		proxies[upstream.GetServer()] = rproxy
+		if conf == nil {
+			set.shared = append(set.shared, target)
+		}
+
+		set.proxies[upstream.GetServer()] = rproxy
 	}
 
-	return proxies, errors.Join(errs...)
+	return set, errors.Join(errs...)
 }
 
-// newReverseProxy the proxy to upstream. Without conf it is the one every
-// namespace shares for that target, so its connections are pooled once
-// and kept across loads; with conf it is the namespace's own.
-func (m *MemStore) newReverseProxy(server szhttp.Server,
-	upstream *edgepb.Upstream, mode edgepb.TlsMode, conf *tls.Config,
+// newReverseProxy the proxy to target. Without conf it is the one every
+// namespace shares for that target, acquired from plainProxy, so its
+// connections are pooled once and kept across loads; with conf it is the
+// namespace's own.
+func (m *MemStore) newReverseProxy(server szhttp.Server, target string,
+	conf *tls.Config,
 ) (szhttp.ReverseProxy, error) {
-
-	target, err := targetOf(mode, upstream)
-	if err != nil {
-		return nil, fmt.Errorf("reverse proxy: target: %w", err)
-	}
-
-	if conf == nil {
-		if rproxy, ok := m.plainProxy.Load(target); ok {
-			return rproxy, nil
+	accept := func() (szhttp.ReverseProxy, error) {
+		rproxy, err := server.AcceptReverse(target, conf)
+		if err != nil {
+			return nil, fmt.Errorf("reverse proxy: create: %w", err)
 		}
+
+		return rproxy, nil
 	}
 
-	rproxy, err := server.AcceptReverse(target, conf)
-	if err != nil {
-		return nil, fmt.Errorf("reverse proxy: create: %w", err)
+	if conf != nil {
+		return accept()
 	}
 
-	if conf == nil {
-		m.plainProxy.Store(target, rproxy)
-	}
-
-	return rproxy, nil
+	return m.plainProxy.acquire(target, accept)
 }
 
 // _modeProtocol the protocol a TLS mode dials every upstream with; a mode

@@ -91,6 +91,13 @@ type ReverseProxy struct {
 	target      string
 }
 
+// CloseIdleConnections implements szhttp.ReverseProxy. A websocket holds
+// its own connection for its life, closed with it.
+func (p *ReverseProxy) CloseIdleConnections() {
+	p.tlsClient.CloseIdleConnections()
+	p.plainClient.CloseIdleConnections()
+}
+
 func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 
 	upgrade := string(ctx.Header(szbytestr.HeaderUpgrade))

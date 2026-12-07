@@ -69,6 +69,19 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 	p.client.ServeHTTP(nctx.Response(), nctx.Request())
 }
 
+// CloseIdleConnections implements szhttp.ReverseProxy.
+func (p *ReverseProxy) CloseIdleConnections() {
+	if t, ok := p.client.Transport.(idleCloser); ok {
+		t.CloseIdleConnections()
+	}
+}
+
+// idleCloser a transport that can close its idle connections, as
+// *http.Transport.
+type idleCloser interface {
+	CloseIdleConnections()
+}
+
 // stripAltSvc drops the upstream's Alt-Svc: it describes the upstream, not
 // the proxy, so clients must only see the one the proxy itself sets.
 func stripAltSvc(resp *http.Response) error {

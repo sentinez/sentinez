@@ -48,6 +48,8 @@ type noProxy struct{}
 
 func (noProxy) Serve(szhttp.Context) {}
 
+func (noProxy) CloseIdleConnections() {}
+
 // upstreamSetting a setting of _upstreamNs proxying to _upstreamServer
 // over https, with the upstream certificates t.
 func upstreamSetting(t *edgepb.Tls) *edgepb.Setting {
