@@ -402,7 +402,9 @@ cùng target dùng chung (`MemStore.plainProxy`), nên pool kết nối của n�
 giữ qua các lần nạp; proxy có `conf` thuộc riêng namespace của nó. Proxy
 dùng chung đếm số namespace đang dùng nó: khi namespace cuối cùng bị gỡ hoặc
 thôi route tới nó, các kết nối idle của nó bị đóng
-(`ReverseProxy.CloseIdleConnections`) và nó bị xoá.
+(`ReverseProxy.CloseIdleConnections`) và nó bị xoá. Proxy riêng của một
+namespace cũng được đóng như vậy khi một lần reload hoặc gỡ namespace thay nó,
+thay vì chờ idle timeout của các kết nối.
 
 - Hertz (`proxyhz.ReverseProxy`): 2 client (TLS / plain), director viết lại
   URI bằng `JoinURLPath` và set `Host` = host upstream. Request có

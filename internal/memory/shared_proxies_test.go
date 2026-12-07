@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/pkg/szseal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -133,4 +134,48 @@ func mapKeys[V any](m map[string]V) []string {
 	}
 
 	return keys
+}
+
+// ownSetting a setting of _upstreamNs dialing _upstreamServer with its
+// own upstream CA, so its proxy is its own.
+func ownSetting(t *testing.T, sealer *szseal.Sealer) *edgepb.Setting {
+	t.Helper()
+
+	ca := issue(t, caTmpl(1, "upstream root"), nil)
+
+	return upstreamSetting(&edgepb.Tls{
+		UpstreamCas: []*edgepb.Certificate{
+			sealed(t, sealer, "cacrt_ca", ca, false),
+		},
+	})
+}
+
+func TestReloadClosesThePreviousOwnProxies(t *testing.T) {
+	const target = "https://" + _upstreamServer
+	sealer := newTestSealer(t)
+	m := upstreamStore(t, sealer)
+	srv := &closeServer{proxies: map[string]*closeProxy{}}
+	require.NoError(t, m.LoadReverseProxy(srv, ownSetting(t, sealer)))
+	first := srv.proxies[target]
+
+	require.NoError(t, m.LoadReverseProxy(srv, ownSetting(t, sealer)))
+
+	assert.Equal(t, 1, first.closed)
+	assert.Zero(t, srv.proxies[target].closed, "the one serving now")
+	assert.Empty(t, m.plainProxy.proxies, "not shared")
+}
+
+func TestUnloadClosesTheOwnProxies(t *testing.T) {
+	const target = "https://" + _upstreamServer
+	sealer := newTestSealer(t)
+	m := upstreamStore(t, sealer)
+	srv := &closeServer{proxies: map[string]*closeProxy{}}
+	m.server = srv
+	t.Cleanup(func() { m.route.Delete(_upstreamNs) })
+	m.load("rsrc_1", ownSetting(t, sealer))
+	require.True(t, loadedNs(m, _upstreamNs))
+
+	m.unload("rsrc_1", _upstreamNs)
+
+	assert.Equal(t, 1, srv.proxies[target].closed)
 }
