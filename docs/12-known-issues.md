@@ -17,7 +17,6 @@ Remove an entry once it is fixed.
 | L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../internal/handlers/contents/static_assets.go) | Overwrites the origin `Cache-Control` with `public, immutable` after the response, on any status: the CDN cache then stores private assets (std/quic), Hertz sends it on error pages |
 | L6 ([#469](https://github.com/sentinez/sentinez/issues/469)) | [core/szlimiter](../staging/src/github.com/sentinez/core/szlimiter/ratelimiter.go) | Records are never removed (memory per client IP), IPv6 is keyed per address, the counters reset on every load of the namespace |
 | L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../internal/memory/routes/routes.go) `forward` | The path is rewritten decoded: `%2F` reaches the upstream as `/` |
-| L9 ([#473](https://github.com/sentinez/sentinez/issues/473)) | `pkg/network/httpx/std/server.go` | The std engine has no timeouts on plain HTTP and 15s read/write timeouts on TLS, which cut streaming responses and slow uploads |
 
 ## 12.2 Security
 

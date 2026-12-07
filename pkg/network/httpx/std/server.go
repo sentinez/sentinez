@@ -19,7 +19,6 @@ import (
 	"crypto/tls"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -31,9 +30,18 @@ var _ szhttp.Server = (*Server)(nil)
 
 func NewServer(appConf *settingpb.Config) szhttp.Server {
 	return szhttp.DecoreServer(appConf, &Server{
-		core: &http.Server{},
+		core: newCore(),
 		mux:  http.NewServeMux(),
 	})
+}
+
+// newCore the http.Server of both schemes, with the timeouts of the edge
+// (see httpx.ReadHeaderTimeout).
+func newCore() *http.Server {
+	return &http.Server{
+		ReadHeaderTimeout: httpx.ReadHeaderTimeout,
+		IdleTimeout:       httpx.IdleTimeout,
+	}
 }
 
 type Server struct {
@@ -75,9 +83,6 @@ func (s *Server) ListenAndServe(
 	s.onAcceptConn()
 
 	if s.opt.HasCertificate() {
-		s.core.IdleTimeout = 120 * time.Second
-		s.core.ReadTimeout = 15 * time.Second
-		s.core.WriteTimeout = 15 * time.Second
 		s.core.TLSConfig = s.opt.TLSConfig
 
 		return s.listenAndServeTLS(s.opt.CertFile, s.opt.CertKeyFile)

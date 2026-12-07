@@ -782,7 +782,13 @@ The engine is picked at startup with the `--engine` flag (default `quic`);
 
 Values outside `std|hertz|quic` are rejected by protovalidate when flags are
 parsed; an empty value falls back to `Standard`. The startup log shows the
-engine in use (`https[quic] running on 0.0.0.0:7443`). The
-`stdhttpx.Server` sets 15s read/write and 120s idle timeouts when TLS is on,
-and uses `ConnContext` for `OnStdConnect`. The edge `Server.Start` always
+engine in use (`https[quic] running on 0.0.0.0:7443`). The std and quic
+servers share the timeouts of `pkg/network/httpx/timeouts.go`, on both
+schemes: 10s to read the request headers, 120s idle between keep-alive
+requests, and no whole-request read or write timeout, so uploads, downloads
+and SSE stream for as long as they last. A request body must instead make
+progress: each read waits at most 30s for the next bytes
+(`httpx.BodyReadTimeout`, a read deadline moved on per read through
+`http.ResponseController`). `stdhttpx.Server` uses `ConnContext` for
+`OnStdConnect`. The edge `Server.Start` always
 opens both the TCP and the UDP listener, whichever engine is used.
