@@ -21,7 +21,6 @@ import (
 	"net"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/quic-go/quic-go/http3"
 	"github.com/sentinez/core/szhttp"
@@ -36,17 +35,12 @@ var _ szhttp.Server = (*Server)(nil)
 
 var errNoCertificate = errors.New("quic: tls certificate required")
 
-const (
-	_idleTimeout       = 120 * time.Second
-	_readHeaderTimeout = 10 * time.Second
-)
-
 func NewServer(appConf *settingpb.Config) szhttp.Server {
 	return szhttp.DecoreServer(appConf, &Server{
-		h3: &http3.Server{IdleTimeout: _idleTimeout},
+		h3: &http3.Server{IdleTimeout: httpx.IdleTimeout},
 		tcp: &http.Server{
-			IdleTimeout:       _idleTimeout,
-			ReadHeaderTimeout: _readHeaderTimeout,
+			IdleTimeout:       httpx.IdleTimeout,
+			ReadHeaderTimeout: httpx.ReadHeaderTimeout,
 		},
 		mux: http.NewServeMux(),
 	})

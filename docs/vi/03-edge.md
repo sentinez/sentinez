@@ -736,7 +736,12 @@ Engine được chọn lúc khởi động bằng flag `--engine` (mặc định
 
 Giá trị ngoài `std|hertz|quic` bị protovalidate từ chối khi parse flag; giá
 trị rỗng sẽ fallback về `Standard`. Log khởi động hiển thị engine đang dùng
-(`https[quic] running on 0.0.0.0:7443`). Server `stdhttpx.Server`
-đặt timeout Read/Write 15s, Idle 120s khi có TLS, và dùng `ConnContext` cho
-`OnStdConnect`. `Server.Start` của edge luôn mở cả listener TCP lẫn UDP, bất
+(`https[quic] running on 0.0.0.0:7443`). Server std và quic dùng chung các
+timeout của `pkg/network/httpx/timeouts.go`, cho cả HTTP lẫn HTTPS: 10s để
+đọc header của request, idle 120s giữa các request keep-alive, và không có
+timeout đọc hay ghi cho cả request, nên upload, download và SSE chạy bao lâu
+cũng được. Thay vào đó body của request phải tiến triển: mỗi lần đọc chờ tối
+đa 30s cho các byte tiếp theo (`httpx.BodyReadTimeout`, một read deadline
+được dời lên sau mỗi lần đọc qua `http.ResponseController`).
+`stdhttpx.Server` dùng `ConnContext` cho `OnStdConnect`. `Server.Start` của edge luôn mở cả listener TCP lẫn UDP, bất
 kể dùng engine nào.
