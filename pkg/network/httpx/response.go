@@ -62,6 +62,9 @@ type responseWriter struct {
 	// status the status held, 0 until one is.
 	status int
 	decide func(status int) szhttp.Hold
+	// onHeader the functions of OnResponseHeader, called once the final
+	// status is known, right before it and the headers go to w
+	onHeader []func(status int)
 	// respBuf the body captured for ResponseBody, or held.
 	respBuf bytes.Buffer
 	// capture is set by CaptureResponse: respBuf keeps the body.
@@ -87,6 +90,7 @@ func (o *responseWriter) WriteHeader(code int) {
 		// a status after the final one is superfluous: w ignores it
 		if !o.sent || o.code < http.StatusOK {
 			o.code = code
+			o.beforeHeader(code)
 		}
 
 		o.sent = true
@@ -109,6 +113,11 @@ func (o *responseWriter) Write(b []byte) (int, error) {
 		return o.holdBody(b)
 	case outDrop:
 		return len(b), nil
+	}
+
+	if !o.sent {
+		// the implicit status of w
+		o.beforeHeader(o.code)
 	}
 
 	o.captureBody(b)
@@ -139,6 +148,32 @@ func (o *responseWriter) FlushError() error {
 // which httputil.ReverseProxy needs for protocol upgrades.
 func (o *responseWriter) Unwrap() http.ResponseWriter {
 	return o.w
+}
+
+// onResponseHeader adds fn to the functions called right before the final
+// status and the headers are sent; fn is never called when they were
+// already.
+func (o *responseWriter) onResponseHeader(fn func(status int)) {
+	if o.sent && o.code >= http.StatusOK {
+		return
+	}
+
+	o.onHeader = append(o.onHeader, fn)
+}
+
+// beforeHeader calls the functions of onResponseHeader with the status
+// code, once, if it is a final one: they may still change the headers.
+func (o *responseWriter) beforeHeader(code int) {
+	if code < http.StatusOK {
+		return
+	}
+
+	fns := o.onHeader
+	o.onHeader = nil
+
+	for _, fn := range fns {
+		fn(code)
+	}
 }
 
 // hold holds the response from now on, unless part of it was sent.
@@ -211,6 +246,7 @@ func (o *responseWriter) release() error {
 		return nil
 	}
 
+	o.beforeHeader(o.status)
 	o.sent = true
 	o.w.WriteHeader(o.status)
 

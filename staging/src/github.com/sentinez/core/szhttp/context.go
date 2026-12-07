@@ -89,6 +89,13 @@ type ResponseWriter interface {
 	// headers are written, and says what becomes of it (Hold). Only a
 	// response nothing of which was sent yet can be held.
 	HoldResponse(decide func(status int) Hold)
+	// OnResponseHeader calls fn with the final status right before it
+	// and the headers are sent, once, while fn may still change the
+	// headers (the client and a stage reading ResponseHeader afterwards
+	// then see the same ones). An engine sending the response only once
+	// the handler returned (Hertz) never calls it: the stage sets the
+	// headers after next instead, when fn did not run.
+	OnResponseHeader(fn func(status int))
 	// ReleaseResponse sends what is held, and stops holding.
 	ReleaseResponse() error
 	// DropResponse drops what is held, and stops holding: the stage

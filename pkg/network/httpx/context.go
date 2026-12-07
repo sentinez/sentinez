@@ -281,6 +281,11 @@ func (c *Context) CaptureResponse() {
 	c.resp.capture = true
 }
 
+// OnResponseHeader implements szhttp.Context.
+func (c *Context) OnResponseHeader(fn func(status int)) {
+	c.resp.onResponseHeader(fn)
+}
+
 // HoldResponse implements szhttp.Context.
 func (c *Context) HoldResponse(decide func(status int) szhttp.Hold) {
 	c.resp.hold(decide)

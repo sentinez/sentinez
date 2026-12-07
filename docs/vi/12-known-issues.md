@@ -13,7 +13,6 @@ xoá mục tương ứng.
 | L2 ([#432](https://github.com/sentinez/sentinez/issues/432)) | [communication handler](../../staging/src/github.com/sentinez/controlplane/apps/communication/v1/handler/communication.go) | Stream notification chỉ xác định tenant của caller một lần, lúc mở: user bị xoá khỏi tenant vẫn nhận notification của nó cho tới khi stream kết nối lại, user mới thêm vào thì chưa nhận cho tới lúc đó |
 | L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` chấp nhận cả các key của `Object.prototype`: `/search?kind=constructor` làm hỏng trang tìm |
 | L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Section, nhóm kind và rule dùng chung một không gian id: rule trùng tên với section hay kind sinh ra anchor id trùng |
-| L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../../internal/handlers/contents/static_assets.go) | Ghi đè `Cache-Control` của origin bằng `public, immutable` sau khi response đã ghi, với mọi status: CDN cache lưu cả asset private (std/quic), Hertz gửi nó trên cả trang lỗi |
 | L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../../internal/memory/routes/routes.go) `forward` | Path được rewrite ở dạng đã decode: `%2F` tới upstream thành `/` |
 
 ## 12.2 Bảo mật
