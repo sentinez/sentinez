@@ -47,12 +47,25 @@ type SecRule struct {
 	chains *szsync.Map[string, []Entry]
 }
 
-// Store replaces the rule chain of namespace. Inactive rules are skipped
-// and the rest are ordered by priority: a higher priority value runs
-// first, ties keep their given order. A script out of the declarative
-// form, or a rule with both an expr and a script, fails the whole call and
-// leaves the previous chain in place.
+// Store replaces the rule chain of namespace with Build of rules. A rule
+// Build rejects fails the whole call and leaves the previous chain in
+// place.
 func (sr *SecRule) Store(namespace string, rules []*secrulepb.SecRule) error {
+	chain, err := Build(rules)
+	if err != nil {
+		return err
+	}
+
+	sr.Swap(namespace, chain)
+
+	return nil
+}
+
+// Build the rule chain of rules, stored nowhere. Inactive rules are
+// skipped and the rest are ordered by priority: a higher priority value
+// runs first, ties keep their given order. A script out of the
+// declarative form, or a rule with both an expr and a script, fails it.
+func Build(rules []*secrulepb.SecRule) ([]Entry, error) {
 	chain := make([]Entry, 0, len(rules))
 
 	for _, r := range rules {
@@ -65,7 +78,7 @@ func (sr *SecRule) Store(namespace string, rules []*secrulepb.SecRule) error {
 
 		e, err := newEntry(r)
 		if err != nil {
-			return fmt.Errorf("secrule %s: %w", r.GetName(), err)
+			return nil, fmt.Errorf("secrule %s: %w", r.GetName(), err)
 		}
 
 		chain = append(chain, e)
@@ -75,14 +88,18 @@ func (sr *SecRule) Store(namespace string, rules []*secrulepb.SecRule) error {
 		return chain[i].Rule.GetPriority() > chain[j].Rule.GetPriority()
 	})
 
+	return chain, nil
+}
+
+// Swap replaces the rule chain of namespace with chain, built by Build;
+// an empty one removes it.
+func (sr *SecRule) Swap(namespace string, chain []Entry) {
 	if len(chain) == 0 {
 		sr.chains.Delete(namespace)
-		return nil
+		return
 	}
 
 	sr.chains.Store(namespace, chain)
-
-	return nil
 }
 
 // newEntry the entry of r, its script converted to its expr and action.

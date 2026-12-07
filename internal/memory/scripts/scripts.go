@@ -44,11 +44,26 @@ func New() *Scripts {
 	return &Scripts{sets: szsync.NewMap[string, []*scripting.Program]()}
 }
 
-// Store compiles the enabled scripts of namespace, in their given order,
-// and replaces what it held. A script whose name and source did not change
-// is kept as compiled, with its warm Lua states. A script that does not
-// compile fails the whole call and leaves the previous scripts in place.
+// Store replaces the scripts of namespace with Build of scripts. A script
+// that does not compile fails the whole call and leaves the previous
+// scripts in place.
 func (s *Scripts) Store(namespace string, scripts []*edgepb.Script) error {
+	programs, err := s.Build(namespace, scripts)
+	if err != nil {
+		return err
+	}
+
+	s.Swap(namespace, programs)
+
+	return nil
+}
+
+// Build compiles the enabled scripts of namespace, in their given order,
+// storing nothing. A script whose name and source did not change is kept
+// as compiled, with its warm Lua states. A script that does not compile
+// fails it.
+func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
+) ([]*scripting.Program, error) {
 	held := s.Load(namespace)
 	programs := make([]*scripting.Program, 0, len(scripts))
 
@@ -60,21 +75,24 @@ func (s *Scripts) Store(namespace string, scripts []*edgepb.Script) error {
 		p, err := compiled(held, cmp.Or(sc.GetName(), sc.GetId()),
 			sc.GetSource())
 		if err != nil {
-			return fmt.Errorf("scripts: %w", err)
+			return nil, fmt.Errorf("scripts: %w", err)
 		}
 
 		programs = append(programs, p)
 	}
 
+	return programs, nil
+}
+
+// Swap replaces the scripts of namespace with programs, built by Build;
+// none removes them.
+func (s *Scripts) Swap(namespace string, programs []*scripting.Program) {
 	if len(programs) == 0 {
 		s.sets.Delete(namespace)
-
-		return nil
+		return
 	}
 
 	s.sets.Store(namespace, programs)
-
-	return nil
 }
 
 // compiled the program of held with name and source, or a new one.

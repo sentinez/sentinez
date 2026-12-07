@@ -16,7 +16,6 @@ package memory
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/sentinez/core/szhttp"
@@ -186,7 +185,9 @@ func (m *MemStore) restore(ns string) {
 }
 
 // load normalizes a copy of s and rebuilds the stores of its namespace,
-// unless another resource holds the namespace.
+// unless another resource holds the namespace. Every store is built
+// before any is swapped in: when one fails the namespace keeps the
+// setting it runs, or is not served if it runs none.
 func (m *MemStore) load(id string, s *edgepb.Setting) {
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	sznormalize.NormalizeEdgeSetting(st)
@@ -207,21 +208,13 @@ func (m *MemStore) load(id string, s *edgepb.Setting) {
 		return
 	}
 
-	m.setting.Store(st)
-
-	err := errors.Join(
-		m.LoadRouter(st),
-		m.LoadReverseProxy(m.server, st),
-		m.LoadCDNRule(st),
-		m.LoadSecRule(st),
-		m.LoadScripts(st),
-		m.LoadRateLimiter(st),
-		m.LoadRulesets(st),
-		m.LoadCertificate(st),
-	)
+	b, err := m.build(ns, st)
 	if err != nil {
-		szlog.Errorf("edge: load '%s': %v", ns, err)
+		m.rejectLoad(id, ns, err)
+		return
 	}
+
+	m.swap(ns, st, b)
 }
 
 // unload removes namespace from the stores if resource id holds it, and

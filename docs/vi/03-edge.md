@@ -579,6 +579,11 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   (`sznormalize.NormalizeEdgeSetting`) rồi dựng lại store của namespace
   (`ingress.resource.domain`) mà request vẫn dùng để định tuyến. Namespace đổi tên hoặc
   resource bị xoá thì được gỡ trước.
+- Mọi store có thể lỗi (proxy, secrule, script, limiter, WAF, certificate)
+  đều được dựng xong trước khi thay vào, setting được thay sau cùng. Khi một
+  store lỗi (log đủ mọi lỗi), namespace giữ setting đang chạy, hoặc không
+  được phục vụ (`403` ở `DomainBased`) nếu chưa có: namespace không bao giờ
+  chạy thiếu store bảo mật hay trộn hai phiên bản.
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
   sẽ không được nạp (có log), và không gỡ được namespace đó.
 - Request vẫn chỉ đọc các `szsync.Map` local (~20 ns); Olric không bao giờ
