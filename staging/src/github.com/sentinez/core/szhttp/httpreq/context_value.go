@@ -255,6 +255,11 @@ func (c *RequestContext) Path() []byte {
 	return c.req.GetPath()
 }
 
+// EscapedPath implements szhttp.Context: the path is kept as set.
+func (c *RequestContext) EscapedPath() []byte {
+	return c.req.GetPath()
+}
+
 func (c *RequestContext) Queries() map[string][][]byte {
 	queries := make(map[string][][]byte)
 	for _, query := range c.req.GetQueries() {

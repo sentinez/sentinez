@@ -321,6 +321,12 @@ func (c *Context) Path() []byte {
 	return c.req.Request.URI().PathOriginal()
 }
 
+// EscapedPath implements szhttp.Context: the path as the client sent it,
+// as Path.
+func (c *Context) EscapedPath() []byte {
+	return c.req.Request.URI().PathOriginal()
+}
+
 func (c *Context) String(statusCode int, body []byte) error {
 	c.req.SetContentType(httpconst.ValueTextPlain)
 	c.req.SetStatusCode(statusCode)

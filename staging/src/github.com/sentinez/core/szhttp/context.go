@@ -38,7 +38,12 @@ type Request interface {
 	// HasQuery reports whether the request has the query parameter k, as
 	// Queries gives it, without building Queries.
 	HasQuery(k []byte) bool
+	// Path the path of the request, decoded on net/http: what the rules
+	// and the routes match.
 	Path() []byte
+	// EscapedPath the path of the request percent-encoded, as it is sent
+	// upstream: the form SetPath takes.
+	EscapedPath() []byte
 	URI() []byte
 	Body() []byte
 	JA4() string
@@ -56,6 +61,9 @@ type Request interface {
 	RequestTime() time.Time
 	SetHeader(key, value []byte)
 	SetQuery(key []byte, values ...[]byte)
+	// SetPath sets the path sent upstream to p, percent-encoded (as
+	// EscapedPath gives it): an escape the client sent, such as %2F,
+	// stays one.
 	SetPath(p []byte)
 	SetURI(u []byte)
 	// SetBody copies b: the caller may reuse it (e.g. a cached body)

@@ -198,8 +198,7 @@ func forward(ctx szhttp.Context, r *route) (string, error) {
 		_buffer.Put(remainingPath)
 	}()
 
-	joinRewrite(remainingPath, rewriteBytes,
-		bytes.TrimPrefix(ctx.Path(), locationBytes))
+	joinRewrite(remainingPath, rewriteBytes, trimLocation(ctx, locationBytes))
 
 	ctx.SetPath(remainingPath.Bytes())
 
@@ -212,6 +211,38 @@ func forward(ctx szhttp.Context, r *route) (string, error) {
 	}
 
 	return upstream, nil
+}
+
+// trimLocation returns the escaped path of the request (EscapedPath)
+// without location, which prefixes its decoded path (Path), if it does:
+// what follows location is sent upstream as the client encoded it, so an
+// escape such as %2F is not decoded into a / the upstream would route on.
+func trimLocation(ctx szhttp.Context, location []byte) []byte {
+	path, escaped := ctx.Path(), ctx.EscapedPath()
+	if !bytes.HasPrefix(path, location) {
+		return escaped
+	}
+
+	if bytes.Equal(path, escaped) {
+		return escaped[len(location):]
+	}
+
+	return escaped[escapedLen(escaped, len(location)):]
+}
+
+// escapedLen returns the length of the prefix of escaped that decodes to
+// n bytes, each %XX decoding to one.
+func escapedLen(escaped []byte, n int) int {
+	i := 0
+	for ; n > 0 && i < len(escaped); n-- {
+		if escaped[i] == '%' {
+			i += 2
+		}
+
+		i++
+	}
+
+	return min(i, len(escaped))
 }
 
 // setProxyHeaders sets the custom headers of loc, from its config, on the
