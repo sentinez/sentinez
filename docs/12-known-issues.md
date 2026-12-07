@@ -32,7 +32,6 @@ Remove an entry once it is fixed.
 | S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../internal/handlers/contents/caching.go) `makeKey` | The CDN key parts have no separator: `/a?b=1` and `/ab=1`, or a query ending in `gzip` and `Accept-Encoding: gzip`, share an entry (cache poisoning) |
 | S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../internal/handlers/contents/caching.go) `cacheable` | The CDN stores `POST` responses, responses to `Authorization` requests and `Vary` responses, with a fixed 1h TTL |
 | S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../internal/handlers/contents/caching.go) | The CDN cache has no size bound: one entry of up to 4 MiB per query string, for 1h |
-| S12 ([#470](https://github.com/sentinez/sentinez/issues/470)) | [pkg/challenge](../pkg/challenge/challenge.go) `LocalPath` | Open redirect: `redirect=/%09/evil.example` passes, browsers drop the tab and go to `//evil.example`; answered even when the nonce is wrong |
 
 ## 12.3 Unfinished features
 

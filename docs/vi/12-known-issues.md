@@ -31,7 +31,6 @@ xoá mục tương ứng.
 | S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `makeKey` | Các phần của key CDN không có dấu phân cách: `/a?b=1` và `/ab=1`, hay query kết thúc bằng `gzip` và `Accept-Encoding: gzip`, dùng chung một entry (cache poisoning) |
 | S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `cacheable` | CDN lưu response của `POST`, của request có `Authorization` và response có `Vary`, với TTL cố định 1h |
 | S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../../internal/handlers/contents/caching.go) | CDN cache không giới hạn kích thước: mỗi query string một entry tới 4 MiB, giữ 1h |
-| S12 ([#470](https://github.com/sentinez/sentinez/issues/470)) | [pkg/challenge](../../pkg/challenge/challenge.go) `LocalPath` | Open redirect: `redirect=/%09/evil.example` lọt qua, trình duyệt bỏ tab và đi tới `//evil.example`; vẫn trả về cả khi nonce sai |
 
 ## 12.3 Chức năng chưa hoàn thiện
 

@@ -79,6 +79,13 @@ func TestLocalPath(t *testing.T) {
 		{"//evil.example", "/"},
 		{`/\evil.example`, "/"},
 		{"/a\r\nSet-Cookie: x=1", "/"},
+		{"/\t/evil.example", "/"},
+		{"/\n/evil.example", "/"},
+		{"/\x00/evil.example", "/"},
+		{"/\x7f/evil.example", "/"},
+		{`/shop\evil`, "/"},
+		{"/%5C/evil.example", "/%5C/evil.example"},
+		{"/caf\u00e9", "/caf\u00e9"},
 	}
 
 	for _, tt := range tests {
