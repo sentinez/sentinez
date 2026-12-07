@@ -96,22 +96,47 @@ function number(v) {
     packageOf[name] = pkg
   }
   k = ++runs[name]
-  ns[name, k] = $3
-  bytes[name, k] = $5
-  allocs[name, k] = $7
+  # by unit: a benchmark setting bytes adds MB/s between them
+  for (f = 3; f < NF; f++) {
+    if ($(f + 1) == "ns/op") {
+      ns[name, k] = $f
+    } else if ($(f + 1) == "B/op") {
+      bytes[name, k] = $f
+    } else if ($(f + 1) == "allocs/op") {
+      allocs[name, k] = $f
+    }
+  }
 }
 
+function row(name,   n) {
+  n = runs[name]
+  printf "| `%s` | %s | %s | %s | %s |\n", packageOf[name], name, \
+    number(median(ns, name, n)), number(median(bytes, name, n)), \
+    number(median(allocs, name, n))
+}
+
+function header() {
+  print "| Package | Benchmark | ns/op | B/op | allocs/op |"
+  print "|---|---|--:|--:|--:|"
+}
+
+# the whole chain (BenchmarkChain*) first, then each phase of it
 END {
   printf "_%s, %s, %s; median of %d runs, %s._\n\n", \
     goversion, platform, cpu, count, date
-  print "| Package | Benchmark | ns/op | B/op | allocs/op |"
-  print "|---|---|--:|--:|--:|"
+  print "#### Full chain\n"
+  header()
   for (i = 1; i <= total; i++) {
-    name = order[i]
-    n = runs[name]
-    printf "| `%s` | %s | %s | %s | %s |\n", packageOf[name], name, \
-      number(median(ns, name, n)), number(median(bytes, name, n)), \
-      number(median(allocs, name, n))
+    if (order[i] ~ /^Chain/) {
+      row(order[i])
+    }
+  }
+  print "\n#### Per phase\n"
+  header()
+  for (i = 1; i <= total; i++) {
+    if (order[i] !~ /^Chain/) {
+      row(order[i])
+    }
   }
 }' "$raw" >"$table"
 

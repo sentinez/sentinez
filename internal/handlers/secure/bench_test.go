@@ -34,6 +34,7 @@ import (
 	"github.com/sentinez/sentinez/internal/memory/secrules"
 	"github.com/sentinez/sentinez/internal/memory/secrulesets"
 	"github.com/sentinez/sentinez/internal/memory/settings"
+	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -41,8 +42,6 @@ import (
 // BenchmarkSecLimiterAllowed a request counted by a limiter of its
 // namespace, under the limit.
 func BenchmarkSecLimiterAllowed(b *testing.B) {
-	szlog.SetLogLevel(szlog.LevelInfo)
-
 	const namespace = "bench.example.com"
 
 	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
@@ -53,7 +52,7 @@ func BenchmarkSecLimiterAllowed(b *testing.B) {
 		Limiter: szlimiter.NewRateLimiter(time.Second, time.Second, 1<<62),
 	}})
 
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	ctx.X().Namespace = namespace
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
 	plugin := &SecLimiter{store: store}
@@ -77,20 +76,17 @@ func BenchmarkSecLimiterExceeded(b *testing.B) {
 		Limiter: szlimiter.NewRateLimiter(time.Hour, time.Hour, 0),
 	}})
 
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
-	ctx.X().Namespace = namespace
 	plugin := &SecLimiter{store: store, log: benchLog(
 		typepb.LogType_LOG_TYPE_SECRATELIMIT)}
-	b.ReportAllocs()
 
-	for b.Loop() {
+	benchAnswer(b, namespace, "/", func(ctx szhttp.Context) {
 		_ = plugin.Handle(ctx, benchNext())
-	}
+	})
 }
 
 // BenchmarkSecLimiterNoRules a request of a namespace without limiters.
 func BenchmarkSecLimiterNoRules(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	ctx.X().Namespace = "bench-none.example.com"
 	plugin := &SecLimiter{store: secratelimits.New()}
 	b.ReportAllocs()
@@ -102,7 +98,7 @@ func BenchmarkSecLimiterNoRules(b *testing.B) {
 
 // BenchmarkSecRuleNoRules a request of a namespace without rules.
 func BenchmarkSecRuleNoRules(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	ctx.X().Namespace = "bench-none.example.com"
 	plugin := &SecRule{store: secrules.New()}
 	b.ReportAllocs()
@@ -120,9 +116,7 @@ func BenchmarkSecRuleNoMatch(b *testing.B) {
 // BenchmarkSecRuleBlock a matching BLOCK rule: the event is logged and
 // the 403 answered.
 func BenchmarkSecRuleBlock(b *testing.B) {
-	benchSecRule(b, "bench-block.example.com", &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{}},
-	}, _block)
+	benchSecRuleAnswer(b, "bench-block.example.com", _block)
 }
 
 // BenchmarkSecRuleActions a matching non-terminal rule: its action is
@@ -136,14 +130,45 @@ func BenchmarkSecRuleActions(b *testing.B) {
 // BenchmarkSecRuleChallenge a matching CHALLENGE rule of a client
 // without a pass: the challenge page is served.
 func BenchmarkSecRuleChallenge(b *testing.B) {
-	benchSecRule(b, "bench-challenge.example.com", &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{}},
-	}, _challenge)
+	benchSecRuleAnswer(b, "bench-challenge.example.com", _challenge)
 }
 
+// benchSecRule a rule of expr taking action typ, on a request it does not
+// answer: one context for every iteration.
 func benchSecRule(
 	b *testing.B, ns string, expr *rulepb.Expression, typ rulepb.ActionType,
 ) {
+	b.Helper()
+
+	plugin := newBenchSecRule(b, ns, expr, typ)
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
+	ctx.X().Namespace = ns
+	b.ReportAllocs()
+
+	for b.Loop() {
+		_ = plugin.Handle(ctx, benchNext())
+	}
+}
+
+// benchSecRuleAnswer a rule matching every request, answering it with
+// action typ.
+func benchSecRuleAnswer(b *testing.B, ns string, typ rulepb.ActionType) {
+	b.Helper()
+
+	plugin := newBenchSecRule(b, ns, &rulepb.Expression{
+		OrCondition: []*rulepb.AndCondition{{}},
+	}, typ)
+
+	benchAnswer(b, ns, "/", func(ctx szhttp.Context) {
+		_ = plugin.Handle(ctx, benchNext())
+	})
+}
+
+// newBenchSecRule the SecRule stage of namespace ns running one rule of
+// expr taking action typ.
+func newBenchSecRule(
+	b *testing.B, ns string, expr *rulepb.Expression, typ rulepb.ActionType,
+) *SecRule {
 	b.Helper()
 
 	store := secrules.New()
@@ -156,17 +181,10 @@ func benchSecRule(
 	require.NoError(b, err)
 	b.Cleanup(func() { store.Delete(ns) })
 
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
-	ctx.X().Namespace = ns
-	plugin := &SecRule{
+	return &SecRule{
 		store: store,
 		pow:   pow.New([]byte("bench-secret"), 1, time.Minute),
 		log:   benchLog(typepb.LogType_LOG_TYPE_SECRULE),
-	}
-	b.ReportAllocs()
-
-	for b.Loop() {
-		_ = plugin.Handle(ctx, benchNext())
 	}
 }
 
@@ -191,7 +209,7 @@ func BenchmarkDomainBased(b *testing.B) {
 	}})
 	b.Cleanup(func() { store.Delete(ns) })
 
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	plugin := &DomainBased{settings: store}
 	b.ReportAllocs()
 
@@ -202,7 +220,7 @@ func BenchmarkDomainBased(b *testing.B) {
 
 // BenchmarkMisdirected the SNI check of a request.
 func BenchmarkMisdirected(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -248,19 +266,15 @@ func BenchmarkSecRulesetNoWAF(b *testing.B) {
 
 func benchRuleset(b *testing.B, p *SecRuleset, ns, target string) {
 	b.Helper()
-	b.ReportAllocs()
 
-	for b.Loop() {
-		ctx := newTestContext(
-			http.MethodGet, target, "", &discardWriter{})
-		ctx.X().Namespace = ns
+	benchAnswer(b, ns, target, func(ctx szhttp.Context) {
 		_ = p.Handle(ctx, benchNext())
-	}
+	})
 }
 
 // BenchmarkEvaluate a chain of matching and non-matching rules.
 func BenchmarkEvaluate(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	chain := chainOf([]rule{
 		{_none, false}, {_tag, true}, {_log, true},
 		{_redirect, true}, {_challenge, true}, {_block, false},
@@ -284,7 +298,7 @@ func BenchmarkApplyActions(b *testing.B) {
 		{Type: _tag, Params: tags},
 		{Type: _routeTo, Params: route},
 	}
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -298,17 +312,15 @@ func BenchmarkRedirect(b *testing.B) {
 		_paramLocation: "https://example.com/", _paramStatus: 301,
 	})
 	action := &rulepb.Action{Type: _redirect, Params: params}
-	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
-	b.ReportAllocs()
 
-	for b.Loop() {
+	benchAnswer(b, "", "/", func(ctx szhttp.Context) {
 		_, _ = redirect(ctx, action)
-	}
+	})
 }
 
 // BenchmarkNewSecRuleEvent the event of a matched rule.
 func BenchmarkNewSecRuleEvent(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/a?b=1", "", &discardWriter{})
+	ctx := newTestContext(http.MethodGet, "/a?b=1", "", httpxtest.NewDiscard())
 	mr := &rulepb.MatchedRules{Ids: []string{"srule_1"}, Names: []string{"n"}}
 	b.ReportAllocs()
 
@@ -328,20 +340,16 @@ func benchNext() chains.Handler {
 	return chains.HandlerFunc(func(szhttp.Context) error { return nil })
 }
 
-// discardWriter keeps nothing of the responses: a recorder shared by the
-// iterations would grow with each body, and count in the benchmark.
-type discardWriter struct {
-	header http.Header
+// benchAnswer runs handle on a request of target of namespace ns, on a
+// context of its own each iteration (httpxtest.Bench), for a stage
+// answering the request: a context answered once is not a new request.
+func benchAnswer(b *testing.B, ns, target string,
+	handle func(szhttp.Context)) {
+	b.Helper()
+
+	httpxtest.Bench(b, newTestRequest(http.MethodGet, target, ""),
+		func(ctx szhttp.Context) {
+			ctx.X().Namespace = ns
+			handle(ctx)
+		})
 }
-
-func (w *discardWriter) Header() http.Header {
-	if w.header == nil {
-		w.header = make(http.Header)
-	}
-
-	return w.header
-}
-
-func (*discardWriter) Write(b []byte) (int, error) { return len(b), nil }
-
-func (*discardWriter) WriteHeader(int) {}
