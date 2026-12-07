@@ -56,10 +56,6 @@ Remove an entry once it is fixed.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.
-- [#399](https://github.com/sentinez/sentinez/issues/399) Unloading a namespace (deleted resource, changed
-  `ingress.resource.domain`) keeps its plain reverse proxies (`plainProxy`):
-  they are keyed by upstream and shared between namespaces, with no
-  reference count.
 - [#400](https://github.com/sentinez/sentinez/issues/400) The waiting room (`waitingroom`) is a pass-through and `pkg/szqueue` is
   empty.
 - [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/sztopic`, `pkg/szstorage/{cache/keyval,dbx/clickhouse,

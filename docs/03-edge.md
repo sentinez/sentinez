@@ -429,7 +429,10 @@ Examples:
 previous ones of the namespace. `conf` is the upstream TLS of the setting
 (below), nil without one. A proxy without `conf` is shared by every
 namespace dialing that target (`MemStore.plainProxy`), so its connection
-pool lives across loads; one with `conf` belongs to its namespace.
+pool lives across loads; one with `conf` belongs to its namespace. A shared
+proxy counts the namespaces using it: once the last one unloads or stops
+routing to it, its idle connections are closed
+(`ReverseProxy.CloseIdleConnections`) and it is deleted.
 
 - Hertz (`proxyhz.ReverseProxy`): two clients (TLS / plain); the director
   rewrites the URI with `JoinURLPath` and sets `Host` to the upstream host.

@@ -399,7 +399,10 @@ Ví dụ:
 cho các proxy trước đó của namespace. `conf` là upstream TLS của setting
 (bên dưới), nil nếu không có. Proxy không có `conf` được mọi namespace gọi
 cùng target dùng chung (`MemStore.plainProxy`), nên pool kết nối của nó được
-giữ qua các lần nạp; proxy có `conf` thuộc riêng namespace của nó.
+giữ qua các lần nạp; proxy có `conf` thuộc riêng namespace của nó. Proxy
+dùng chung đếm số namespace đang dùng nó: khi namespace cuối cùng bị gỡ hoặc
+thôi route tới nó, các kết nối idle của nó bị đóng
+(`ReverseProxy.CloseIdleConnections`) và nó bị xoá.
 
 - Hertz (`proxyhz.ReverseProxy`): 2 client (TLS / plain), director viết lại
   URI bằng `JoinURLPath` và set `Host` = host upstream. Request có

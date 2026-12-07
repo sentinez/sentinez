@@ -58,6 +58,8 @@ func (m *MemStore) build(ns string, st *edgepb.Setting) (*stores, error) {
 	err := errors.Join(errProxy, errRule, errScript, errLimiter, errWAF,
 		errCert)
 	if err != nil {
+		// not swapped in: the shared proxies it acquired are given back
+		m.plainProxy.release(b.proxies.shared)
 		return nil, err
 	}
 

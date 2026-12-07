@@ -160,4 +160,8 @@ type Server interface {
 
 type ReverseProxy interface {
 	Serve(ctx Context)
+	// CloseIdleConnections closes the connections of the proxy to its
+	// upstream that no request uses; one in use is not cut. A proxy
+	// nothing routes to any more is closed this way.
+	CloseIdleConnections()
 }
