@@ -1,0 +1,130 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package memory
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/sentinez/core/szlimiter"
+	"github.com/sentinez/core/szrule"
+	"github.com/sentinez/pkg/szlog"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/memory/scripts"
+	"github.com/sentinez/sentinez/internal/memory/secratelimits"
+)
+
+// errLimiterNoExpr a limiter that says nothing it counts.
+var errLimiterNoExpr = errors.New("missing ingress expr or script")
+
+// loadLimiters replaces the limiters of the namespace of s; a limiter
+// that fails leaves the previous ones in place.
+func (m *Memory) loadLimiters(s *edgepb.Setting) error {
+	ns := s.GetIngress().GetResource().GetDomain()
+	entries, err := m.buildLimiters(ns, s)
+	if err != nil {
+		return err
+	}
+
+	m.limiter.Store(ns, entries)
+
+	return nil
+}
+
+// buildLimiters the active limiters of s, the setting of namespace ns,
+// stored nowhere; a limiter ns runs with the same settings is kept, with
+// its counters.
+func (m *Memory) buildLimiters(ns string, s *edgepb.Setting,
+) ([]secratelimits.Entry, error) {
+	limiters := s.GetSecurity().GetLimiters()
+	entries := make([]secratelimits.Entry, 0, len(limiters))
+	prev := m.limiter.Load(ns)
+
+	for i, l := range limiters {
+		if err := checkLimiter(l); err != nil {
+			return nil, fmt.Errorf("rate limiter %d: %w", i, err)
+		}
+
+		if l.GetIngress().GetStatus() != typepb.Status_STATUS_ACTIVE {
+			szlog.Infof("edge:limiter: ignore '%s'", ns)
+			continue
+		}
+
+		entry, err := newLimiterEntry(l, prev)
+		if err != nil {
+			return nil, fmt.Errorf("rate limiter: parse: %w", err)
+		}
+
+		entries = append(entries, entry)
+	}
+
+	return entries, nil
+}
+
+// checkLimiter a limiter must say what it counts: an expr, a nil one would
+// match every request, or a script (scripts.KeyRule rejects both).
+func checkLimiter(l *edgepb.RateLimit) error {
+	rule := l.GetIngress()
+	if len(rule.GetExpr().GetOrCondition()) == 0 && rule.GetScript() == "" {
+		return errLimiterNoExpr
+	}
+
+	return nil
+}
+
+// newLimiterEntry builds the entry of l, keeping the counters of its
+// limiter in prev, the entries loaded before, when its settings are the
+// same: a reload of the namespace does not unblock the limited clients.
+func newLimiterEntry(l *edgepb.RateLimit,
+	prev []secratelimits.Entry) (secratelimits.Entry, error) {
+	size, err := time.ParseDuration(l.GetTimeWindow())
+	if err != nil {
+		return secratelimits.Entry{}, fmt.Errorf("time window: %w", err)
+	}
+
+	timeout, err := time.ParseDuration(l.GetTimeout())
+	if err != nil {
+		return secratelimits.Entry{}, fmt.Errorf("timeout: %w", err)
+	}
+
+	rule, err := scripts.KeyRule(l.GetIngress())
+	if err != nil {
+		return secratelimits.Entry{}, err
+	}
+
+	return secratelimits.Entry{
+		Eval: szrule.NewEval(rule.GetId(), rule.GetExpr()),
+		Rule: rule,
+		Limiter: reuseLimiter(prev, rule.GetId(), timeout, size,
+			l.GetMaxRequests()),
+	}, nil
+}
+
+// reuseLimiter returns the limiter of the rule id in prev if it has the
+// same settings, otherwise a new one.
+func reuseLimiter(prev []secratelimits.Entry, id string,
+	timeout, size time.Duration, limit int64) *szlimiter.RateLimiter {
+	for _, e := range prev {
+		lim := e.Limiter
+		if id != "" && e.Rule.GetId() == id && lim.Timeout() == timeout &&
+			lim.Size() == size && lim.Limit() == limit {
+			return lim
+		}
+	}
+
+	return szlimiter.NewRateLimiter(timeout, size, limit)
+}

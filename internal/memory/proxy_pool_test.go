@@ -15,61 +15,37 @@
 package memory
 
 import (
-	"crypto/tls"
+	"maps"
+	"slices"
 	"testing"
 
-	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szseal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// closeProxy a proxy counting its CloseIdleConnections.
-type closeProxy struct {
-	noProxy
-	closed int
-}
-
-func (p *closeProxy) CloseIdleConnections() { p.closed++ }
-
-// closeServer an szhttp.Server whose proxies are closeProxy, by target.
-type closeServer struct {
-	szhttp.Server
-	proxies map[string]*closeProxy
-}
-
-func (s *closeServer) AcceptReverse(target string,
-	_ *tls.Config) (szhttp.ReverseProxy, error) {
-	p := &closeProxy{}
-	s.proxies[target] = p
-
-	return p, nil
-}
-
 // proxySetting the setting of ns proxying to server over http.
 func proxySetting(ns, server string) *edgepb.Setting {
-	st := newSetting("", ns)
-	st.Ingress.Resource.Locations = []*edgepb.Location{{
-		Location: "/",
-		ProxyPass: []*edgepb.Upstream{{
-			Server:   server,
-			Protocol: edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP,
-		}},
-	}}
+	st := upstreamSetting(nil)
+	st.Ingress.Resource.Domain = ns
+	upstream := st.Ingress.Resource.Locations[0].ProxyPass[0]
+	upstream.Server = server
+	upstream.Protocol = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP
 
 	return st
 }
 
-func closeStore(t *testing.T, namespaces ...string) (*MemStore, *closeServer) {
+func closeStore(t *testing.T, namespaces ...string,
+) (*Memory, *acceptServer) {
 	t.Helper()
 
 	m := newSyncStore()
-	srv := &closeServer{proxies: map[string]*closeProxy{}}
-	m.server = srv
+	srv := newAcceptServer()
+	m.proxy.maker = srv
 	t.Cleanup(func() {
 		for _, ns := range namespaces {
-			m.revProxy.Delete(ns)
+			m.proxy.rev.Delete(ns)
 			m.route.Delete(ns)
 		}
 	})
@@ -88,12 +64,12 @@ func TestUnloadClosesTheSharedProxyOfItsLastNamespace(t *testing.T) {
 	m.unload("rsrc_a", "a.example")
 
 	assert.Zero(t, proxy.closed, "b.example still uses it")
-	assert.Contains(t, m.plainProxy.proxies, target)
+	assert.Contains(t, m.proxy.pool.shared, target)
 
 	m.unload("rsrc_b", "b.example")
 
 	assert.Equal(t, 1, proxy.closed)
-	assert.Empty(t, m.plainProxy.proxies)
+	assert.Empty(t, m.proxy.pool.shared)
 }
 
 func TestReloadReleasesTheSharedProxyItNoLongerUses(t *testing.T) {
@@ -109,8 +85,8 @@ func TestReloadReleasesTheSharedProxyItNoLongerUses(t *testing.T) {
 	assert.Zero(t, srv.proxies["http://new.example.com"].closed,
 		"kept across the reload")
 	assert.Equal(t, []string{"http://new.example.com"},
-		mapKeys(m.plainProxy.proxies))
-	assert.Equal(t, 1, m.plainProxy.proxies["http://new.example.com"].refs)
+		slices.Collect(maps.Keys(m.proxy.pool.shared)))
+	assert.Equal(t, 1, m.proxy.pool.shared["http://new.example.com"].refs)
 }
 
 func TestRejectedLoadReleasesItsSharedProxies(t *testing.T) {
@@ -124,16 +100,7 @@ func TestRejectedLoadReleasesItsSharedProxies(t *testing.T) {
 
 	require.False(t, loadedNs(m, ns))
 	assert.Equal(t, 1, srv.proxies["http://x.example.com"].closed)
-	assert.Empty(t, m.plainProxy.proxies)
-}
-
-func mapKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-
-	return keys
+	assert.Empty(t, m.proxy.pool.shared)
 }
 
 // ownSetting a setting of _upstreamNs dialing _upstreamServer with its
@@ -153,24 +120,21 @@ func ownSetting(t *testing.T, sealer *szseal.Sealer) *edgepb.Setting {
 func TestReloadClosesThePreviousOwnProxies(t *testing.T) {
 	const target = "https://" + _upstreamServer
 	sealer := newTestSealer(t)
-	m := upstreamStore(t, sealer)
-	srv := &closeServer{proxies: map[string]*closeProxy{}}
-	require.NoError(t, m.LoadReverseProxy(srv, ownSetting(t, sealer)))
+	m, srv := upstreamStore(t, sealer)
+	require.NoError(t, m.loadReverseProxy(ownSetting(t, sealer)))
 	first := srv.proxies[target]
 
-	require.NoError(t, m.LoadReverseProxy(srv, ownSetting(t, sealer)))
+	require.NoError(t, m.loadReverseProxy(ownSetting(t, sealer)))
 
 	assert.Equal(t, 1, first.closed)
 	assert.Zero(t, srv.proxies[target].closed, "the one serving now")
-	assert.Empty(t, m.plainProxy.proxies, "not shared")
+	assert.Empty(t, m.proxy.pool.shared, "not shared")
 }
 
 func TestUnloadClosesTheOwnProxies(t *testing.T) {
 	const target = "https://" + _upstreamServer
 	sealer := newTestSealer(t)
-	m := upstreamStore(t, sealer)
-	srv := &closeServer{proxies: map[string]*closeProxy{}}
-	m.server = srv
+	m, srv := upstreamStore(t, sealer)
 	t.Cleanup(func() { m.route.Delete(_upstreamNs) })
 	m.load("rsrc_1", ownSetting(t, sealer))
 	require.True(t, loadedNs(m, _upstreamNs))

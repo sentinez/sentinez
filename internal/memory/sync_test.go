@@ -27,10 +27,10 @@ import (
 
 // newSyncStore is a MemStore whose synced map is not started: its writes
 // apply locally, which runs the same change hook as a synced write.
-func newSyncStore() *MemStore {
-	m := newMemStore(&cluster.Cluster{}, nil)
-	m.synced.OnChange(m.applySetting)
-	m.central.OnChange(m.applyCentral)
+func newSyncStore() *Memory {
+	m := newMemory(&cluster.Cluster{}, nil)
+	m.src.synced.OnChange(m.applySetting)
+	m.src.central.OnChange(m.applyCentral)
 
 	return m
 }
@@ -44,7 +44,7 @@ func newSetting(id, ns string) *edgepb.Setting {
 	}
 }
 
-func loadedNs(m *MemStore, ns string) bool {
+func loadedNs(m *Memory, ns string) bool {
 	_, err := m.setting.Load(ns)
 	return err == nil
 }
@@ -104,7 +104,7 @@ func TestShareAppliesChanges(t *testing.T) {
 			}
 
 			// deleting a missing key changes nothing
-			require.NoError(t, m.synced.Delete(ctx, tt.giveDelete))
+			require.NoError(t, m.src.synced.Delete(ctx, tt.giveDelete))
 
 			for _, ns := range tt.wantLoaded {
 				assert.True(t, loadedNs(m, ns), ns)
@@ -114,7 +114,7 @@ func TestShareAppliesChanges(t *testing.T) {
 				assert.False(t, loadedNs(m, ns), ns)
 			}
 
-			assert.Equal(t, tt.wantOwners, m.owners)
+			assert.Equal(t, tt.wantOwners, m.owners.byNs)
 		})
 	}
 }
@@ -124,7 +124,7 @@ func TestShareSkipsUnchangedSetting(t *testing.T) {
 	m := newSyncStore()
 
 	var changes int
-	m.synced.OnChange(func(id string, prev, next *edgepb.Setting) {
+	m.src.synced.OnChange(func(id string, prev, next *edgepb.Setting) {
 		changes++
 		m.applySetting(id, prev, next)
 	})
@@ -141,7 +141,7 @@ func TestShareWithoutTenantIdStaysLocal(t *testing.T) {
 	m.share(context.Background(), newSetting("", "sync-local"))
 
 	assert.True(t, loadedNs(m, "sync-local"))
-	_, ok := m.synced.Load("")
+	_, ok := m.src.synced.Load("")
 	assert.False(t, ok)
 }
 
@@ -152,7 +152,7 @@ func TestShareDefaultTenantIdStaysLocal(t *testing.T) {
 		newSetting(defaults.TenantId, "sync-default"))
 
 	assert.True(t, loadedNs(m, "sync-default"))
-	_, ok := m.synced.Load(defaults.TenantId)
+	_, ok := m.src.synced.Load(defaults.TenantId)
 	assert.False(t, ok)
 }
 
@@ -177,18 +177,20 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 			ns := tt.giveShare.GetIngress().GetResource().GetDomain()
 			m := newSyncStore()
 			m.share(ctx, tt.giveShare)
-			require.NoError(t, m.central.Store(ctx, "rsrc_1",
+			require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
 				newSetting("tnt_1", ns)))
-			require.Equal(t, "rsrc_1", m.owners[ns], "centraldata outranks")
+			require.Equal(t, "rsrc_1", m.owners.byNs[ns],
+				"centraldata outranks")
 
 			if tt.giveNext == nil {
-				require.NoError(t, m.central.Delete(ctx, "rsrc_1"))
+				require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
 			} else {
-				require.NoError(t, m.central.Store(ctx, "rsrc_1", tt.giveNext))
+				require.NoError(t,
+					m.src.central.Store(ctx, "rsrc_1", tt.giveNext))
 			}
 
 			assert.True(t, loadedNs(m, ns))
-			assert.Equal(t, tt.wantOwner, m.owners[ns])
+			assert.Equal(t, tt.wantOwner, m.owners.byNs[ns])
 		})
 	}
 }
@@ -196,10 +198,10 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 func TestCentralReleaseWithoutFileSetting(t *testing.T) {
 	ctx := context.Background()
 	m := newSyncStore()
-	require.NoError(t, m.central.Store(ctx, "rsrc_1",
+	require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
 		newSetting("tnt_1", "rel-none")))
 
-	require.NoError(t, m.central.Delete(ctx, "rsrc_1"))
+	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
 
 	assert.False(t, loadedNs(m, "rel-none"))
 }

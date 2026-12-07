@@ -25,7 +25,7 @@ import (
 // plugin (see option.WithExporter, option.WithSecretKey). The chain is
 // closed by the caller once it stops serving.
 func NewHandler(
-	ms *memory.MemStore, opts ...option.Option) (*chains.Chain, error) {
+	ms *memory.Memory, opts ...option.Option) (*chains.Chain, error) {
 
 	return handlers.New(ms, opts...)
 }

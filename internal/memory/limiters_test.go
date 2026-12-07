@@ -29,9 +29,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
-	m := &MemStore{limiter: secratelimits.New()}
-	err := m.LoadRateLimiter(&edgepb.Setting{
+func TestLoadLimitersKeepsAllLimiters(t *testing.T) {
+	m := &Memory{limiter: secratelimits.New()}
+	err := m.loadLimiters(&edgepb.Setting{
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "multi-limiter"},
 		},
@@ -42,7 +42,7 @@ func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
 		}},
 	})
 	if err != nil {
-		t.Fatalf("LoadRateLimiter: %v", err)
+		t.Fatalf("loadLimiters: %v", err)
 	}
 
 	entries := m.Limiter().Load("multi-limiter")
@@ -64,11 +64,11 @@ func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
 	}
 }
 
-func TestLoadRateLimiterKeepsCounters(t *testing.T) {
-	m := &MemStore{limiter: secratelimits.New()}
+func TestLoadLimitersKeepsCounters(t *testing.T) {
+	m := &Memory{limiter: secratelimits.New()}
 	load := func(limits ...*edgepb.RateLimit) []secratelimits.Entry {
 		t.Helper()
-		err := m.LoadRateLimiter(&edgepb.Setting{
+		err := m.loadLimiters(&edgepb.Setting{
 			Ingress: &edgepb.Ingress{
 				Resource: &edgepb.Resource{Domain: "reload-limiter"},
 			},
@@ -94,9 +94,9 @@ func TestLoadRateLimiterKeepsCounters(t *testing.T) {
 	assert.NotSame(t, first[0].Limiter, changed[0].Limiter)
 }
 
-func TestLoadRateLimiterRequiresExpr(t *testing.T) {
-	m := &MemStore{limiter: secratelimits.New()}
-	err := m.LoadRateLimiter(&edgepb.Setting{
+func TestLoadLimitersRequiresExpr(t *testing.T) {
+	m := &Memory{limiter: secratelimits.New()}
+	err := m.loadLimiters(&edgepb.Setting{
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "no-expr-limiter"},
 		},
@@ -110,7 +110,7 @@ func TestLoadRateLimiterRequiresExpr(t *testing.T) {
 	})
 
 	if !errors.Is(err, errLimiterNoExpr) {
-		t.Fatalf("LoadRateLimiter: %v, want %v", err, errLimiterNoExpr)
+		t.Fatalf("loadLimiters: %v, want %v", err, errLimiterNoExpr)
 	}
 }
 
@@ -157,15 +157,15 @@ func limiterScriptTests() []limiterScriptTest {
 	}
 }
 
-func TestLoadRateLimiterScript(t *testing.T) {
+func TestLoadLimitersScript(t *testing.T) {
 	tests := limiterScriptTests()
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.give.Status = typepb.Status_STATUS_ACTIVE
-			m := &MemStore{limiter: secratelimits.New()}
+			m := &Memory{limiter: secratelimits.New()}
 
-			err := m.LoadRateLimiter(&edgepb.Setting{
+			err := m.loadLimiters(&edgepb.Setting{
 				Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
 					Domain: "script-" + tt.name,
 				}},
@@ -175,15 +175,15 @@ func TestLoadRateLimiterScript(t *testing.T) {
 			})
 
 			if !errors.Is(err, tt.wantErr) {
-				t.Fatalf("LoadRateLimiter: %v, want %v", err, tt.wantErr)
+				t.Fatalf("loadLimiters: %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 }
 
-func TestLoadRateLimiterScriptNoKey(t *testing.T) {
-	m := &MemStore{limiter: secratelimits.New()}
-	err := m.LoadRateLimiter(&edgepb.Setting{
+func TestLoadLimitersScriptNoKey(t *testing.T) {
+	m := &Memory{limiter: secratelimits.New()}
+	err := m.loadLimiters(&edgepb.Setting{
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "script-nokey"},
 		},
@@ -197,6 +197,6 @@ func TestLoadRateLimiterScriptNoKey(t *testing.T) {
 	})
 
 	if err == nil {
-		t.Fatal("LoadRateLimiter: want an error for a script without key")
+		t.Fatal("loadLimiters: want an error for a script without key")
 	}
 }

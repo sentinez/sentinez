@@ -153,17 +153,17 @@ func TestLoadCertificateServesChain(t *testing.T) {
 	sealer := newTestSealer(t)
 	root, inter, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
-	m.sealer = sealer
-	t.Cleanup(m.certificates.Clear)
+	m.cert.sealer = sealer
+	t.Cleanup(m.cert.byNs.Clear)
 
-	err := m.LoadCertificate(tlsSetting("tls.example.com",
+	err := m.loadCertificate(tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", root, false),
 		sealed(t, sealer, "cacrt_b", inter, false),
 		sealed(t, sealer, "cacrt_c", leaf, true),
 	))
 	require.NoError(t, err)
 
-	got, ok := m.certificates.Load("tls.example.com")
+	got, ok := m.cert.byNs.Load("tls.example.com")
 	require.True(t, ok)
 	assert.Equal(t, [][]byte{leaf.cert.Raw, inter.cert.Raw},
 		got.Certificate, "leaf then intermediate, no root")
@@ -191,15 +191,15 @@ func TestLoadCertificateDropsInvalid(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := newSyncStore()
-			m.sealer = sealer
-			t.Cleanup(m.certificates.Clear)
-			m.certificates.Store("tls.example.com", nil)
+			m.cert.sealer = sealer
+			t.Cleanup(m.cert.byNs.Clear)
+			m.cert.byNs.Store("tls.example.com", nil)
 
-			err := m.LoadCertificate(tlsSetting("tls.example.com",
+			err := m.loadCertificate(tlsSetting("tls.example.com",
 				tt.giveCert))
 
 			require.Error(t, err)
-			_, ok := m.certificates.Load("tls.example.com")
+			_, ok := m.cert.byNs.Load("tls.example.com")
 			assert.False(t, ok, "the previous certificate is dropped")
 		})
 	}
@@ -209,9 +209,9 @@ func TestLoadCertificateNeedsDataKey(t *testing.T) {
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
-	t.Cleanup(m.certificates.Clear)
+	t.Cleanup(m.cert.byNs.Clear)
 
-	err := m.LoadCertificate(tlsSetting("tls.example.com",
+	err := m.loadCertificate(tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
 
 	require.ErrorIs(t, err, szseal.ErrNoDataKey)
@@ -221,17 +221,17 @@ func TestUnloadDropsCertificate(t *testing.T) {
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
-	m.sealer = sealer
-	t.Cleanup(m.certificates.Clear)
+	m.cert.sealer = sealer
+	t.Cleanup(m.cert.byNs.Clear)
 
 	m.load("rsrc_1", tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
-	_, ok := m.certificates.Load("tls.example.com")
+	_, ok := m.cert.byNs.Load("tls.example.com")
 	require.True(t, ok)
 
 	m.unload("rsrc_1", "tls.example.com")
 
-	_, ok = m.certificates.Load("tls.example.com")
+	_, ok = m.cert.byNs.Load("tls.example.com")
 	assert.False(t, ok)
 }
 
@@ -260,7 +260,7 @@ func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 		cert("cacrt_e", mtls),
 	}))
 
-	st, ok := m.central.Load("rsrc_1")
+	st, ok := m.src.central.Load("rsrc_1")
 	require.True(t, ok)
 	tls := st.GetIngress().GetTls()
 	assert.Equal(t, []string{"cacrt_a", "cacrt_b"},

@@ -46,7 +46,7 @@ func securedSetting(ns, ruleId, limiterId string, bad bool,
 	return st
 }
 
-func storeIds(m *MemStore, ns string) (string, string) {
+func storeIds(m *Memory, ns string) (string, string) {
 	var rule, limiter string
 	if chain := m.secRule.Load(ns); len(chain) == 1 {
 		rule = chain[0].Rule.GetId()
