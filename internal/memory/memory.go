@@ -23,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szlimiter"
 	"github.com/sentinez/core/szrule"
@@ -259,28 +260,60 @@ func (m *MemStore) LoadRouter(s *edgepb.Setting) error {
 func (m *MemStore) LoadReverseProxy(
 	server szhttp.Server, s *edgepb.Setting) error {
 
+	set, err := m.buildProxies(server, s)
+	m.swapProxies(s.GetIngress().GetResource().GetDomain(), set)
+
+	return err
+}
+
+// proxySet the proxies of the upstreams of a namespace, by server, or
+// the upstream addresses of a namespace in passthrough mode.
+type proxySet struct {
+	proxies     map[string]szhttp.ReverseProxy
+	passthrough []string
+	// isPassthrough the listener forwards the connections of the
+	// namespace, no request reaches its proxies
+	isPassthrough bool
+}
+
+// buildProxies the proxySet of s, stored nowhere. When the upstream TLS
+// settings of s fail it has no proxy; an upstream that fails is left out.
+func (m *MemStore) buildProxies(server szhttp.Server, s *edgepb.Setting,
+) (proxySet, error) {
 	res := s.GetIngress().GetResource()
-	ns := res.GetDomain()
 	if res.GetTlsMode() == _passthrough {
-		// the listener forwards its connections, no request reaches here
-		m.revProxy.Delete(ns)
-		m.passthrough.Store(ns, passthroughAddrs(res))
-
-		return nil
+		return proxySet{
+			passthrough: passthroughAddrs(res), isPassthrough: true,
+		}, nil
 	}
-
-	m.passthrough.Delete(ns)
 
 	conf, err := m.upstreamTLS(s)
 	if err != nil {
-		m.revProxy.Delete(ns)
-		return fmt.Errorf("reverse proxy: upstream tls: %w", err)
+		return proxySet{}, fmt.Errorf("reverse proxy: upstream tls: %w", err)
 	}
 
 	proxies, err := m.newReverseProxies(server, res, conf)
-	m.revProxy.Store(ns, proxies)
 
-	return err
+	return proxySet{proxies: proxies}, err
+}
+
+// swapProxies replaces the proxies, or passthrough addresses, of ns with
+// set.
+func (m *MemStore) swapProxies(ns string, set proxySet) {
+	if set.isPassthrough {
+		m.revProxy.Delete(ns)
+		m.passthrough.Store(ns, set.passthrough)
+
+		return
+	}
+
+	m.passthrough.Delete(ns)
+	if set.proxies == nil {
+		m.revProxy.Delete(ns)
+		return
+	}
+
+	m.revProxy.Store(ns, set.proxies)
 }
 
 // newReverseProxies the proxies of the upstreams of res, by server,
@@ -385,14 +418,28 @@ func upstreamServers(res *edgepb.Resource) []*edgepb.Upstream {
 	return upstreams
 }
 
+// LoadRateLimiter replaces the limiters of the namespace of s; a limiter
+// that fails leaves the previous ones in place.
 func (m *MemStore) LoadRateLimiter(s *edgepb.Setting) error {
+	entries, err := buildLimiters(s)
+	if err != nil {
+		return err
+	}
+
+	m.limiter.Store(s.GetIngress().GetResource().GetDomain(), entries)
+
+	return nil
+}
+
+// buildLimiters the active limiters of s, stored nowhere.
+func buildLimiters(s *edgepb.Setting) ([]secratelimits.Entry, error) {
 	ns := s.GetIngress().GetResource().GetDomain()
 	limiters := s.GetSecurity().GetLimiters()
 	entries := make([]secratelimits.Entry, 0, len(limiters))
 
 	for i, l := range limiters {
 		if err := checkLimiter(l); err != nil {
-			return fmt.Errorf("rate limiter %d: %w", i, err)
+			return nil, fmt.Errorf("rate limiter %d: %w", i, err)
 		}
 
 		if l.GetIngress().GetStatus() != typepb.Status_STATUS_ACTIVE {
@@ -402,15 +449,13 @@ func (m *MemStore) LoadRateLimiter(s *edgepb.Setting) error {
 
 		entry, err := newLimiterEntry(l)
 		if err != nil {
-			return fmt.Errorf("rate limiter: parse: %w", err)
+			return nil, fmt.Errorf("rate limiter: parse: %w", err)
 		}
 
 		entries = append(entries, entry)
 	}
 
-	m.limiter.Store(ns, entries)
-
-	return nil
+	return entries, nil
 }
 
 // checkLimiter a limiter must say what it counts: an expr, a nil one would
@@ -425,23 +470,39 @@ func checkLimiter(l *edgepb.RateLimit) error {
 }
 
 func (m *MemStore) LoadRulesets(s *edgepb.Setting) error {
-	ns := s.GetIngress().GetResource().GetDomain()
-
-	err := m.rulesets.Store(ns, s.GetSecurity().GetRuleset())
+	waf, err := buildRulesets(s)
 	if err != nil {
-		return fmt.Errorf("rulesets: init coraza waf: %w", err)
+		return err
 	}
+
+	m.rulesets.Swap(s.GetIngress().GetResource().GetDomain(), waf)
 
 	return nil
 }
 
+// buildRulesets the WAF of s, stored nowhere; nil when it runs no CRS.
+func buildRulesets(s *edgepb.Setting) (coraza.WAF, error) {
+	waf, err := secrulesets.Build(s.GetSecurity().GetRuleset())
+	if err != nil {
+		return nil, fmt.Errorf("rulesets: init coraza waf: %w", err)
+	}
+
+	return waf, nil
+}
+
 func (m *MemStore) LoadSecRule(s *edgepb.Setting) error {
+	return m.secRule.Store(s.GetIngress().GetResource().GetDomain(),
+		secRules(s))
+}
+
+// secRules the rules of the secrules of s.
+func secRules(s *edgepb.Setting) []*secrulepb.SecRule {
 	rules := make([]*secrulepb.SecRule, 0, len(s.GetSecurity().GetSecrules()))
 	for _, rule := range s.GetSecurity().GetSecrules() {
 		rules = append(rules, rule.GetIngress())
 	}
 
-	return m.secRule.Store(s.GetIngress().GetResource().GetDomain(), rules)
+	return rules
 }
 
 // LoadScripts compiles the Lua scripts of s.

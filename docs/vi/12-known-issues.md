@@ -15,7 +15,6 @@ xoá mục tương ứng.
 | L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Section, nhóm kind và rule dùng chung một không gian id: rule trùng tên với section hay kind sinh ra anchor id trùng |
 | L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../../internal/handlers/contents/static_assets.go) | Ghi đè `Cache-Control` của origin bằng `public, immutable` sau khi response đã ghi, với mọi status: CDN cache lưu cả asset private (std/quic), Hertz gửi nó trên cả trang lỗi |
 | L6 ([#469](https://github.com/sentinez/sentinez/issues/469)) | [core/szlimiter](../../staging/src/github.com/sentinez/core/szlimiter/ratelimiter.go) | Record không bao giờ bị xoá (tốn bộ nhớ theo IP client), IPv6 tính theo từng địa chỉ, bộ đếm reset mỗi lần load lại namespace |
-| L7 ([#471](https://github.com/sentinez/sentinez/issues/471)) | [internal/memory/sync.go](../../internal/memory/sync.go) `load` | Các store load độc lập: một rule lỗi khiến namespace vẫn được phục vụ mà không có secrule, limiter hay WAF (lần load đầu) hoặc với bản cũ (khi reload) |
 | L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../../internal/memory/routes/routes.go) `forward` | Path được rewrite ở dạng đã decode: `%2F` tới upstream thành `/` |
 | L9 ([#473](https://github.com/sentinez/sentinez/issues/473)) | `pkg/network/httpx/std/server.go` | Engine std không có timeout với HTTP thường, và timeout đọc/ghi 15s với TLS cắt ngang response streaming và upload chậm |
 

@@ -615,6 +615,11 @@ stores from it ([internal/memory/sync.go](../internal/memory/sync.go)):
   (`sznormalize.NormalizeEdgeSetting`) and rebuilds the stores of its
   namespace (`ingress.resource.domain`), which requests still route by. A namespace
   that changed name, or a deleted resource, is unloaded first.
+- Every store that can fail (proxies, secrules, scripts, limiters, WAF,
+  certificate) is built before any is swapped in, the setting last. When
+  one fails (logged with every error), the namespace keeps the setting it
+  runs, or is not served (`403` at `DomainBased`) if it runs none: it never
+  runs with a security store missing or a mix of two versions.
 - A namespace belongs to one resource: a second resource claiming it is
   not loaded (logged), and cannot unload it.
 - Requests keep reading the local `szsync.Map`s (~20 ns); Olric is never on

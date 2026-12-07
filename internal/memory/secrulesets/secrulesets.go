@@ -49,8 +49,8 @@ type Rulesets struct {
 	space *szsync.Map[string, coraza.WAF]
 }
 
-// Store builds the WAF of namespace from setting. A setting without a
-// CRS to run removes it: the request then skips the WAF.
+// Store replaces the WAF of namespace with Build of setting. A WAF that
+// fails to build leaves the previous one in place.
 func (rs *Rulesets) Store(
 	namespace string, setting *rulesetpb.Setting,
 ) error {
@@ -59,22 +59,40 @@ func (rs *Rulesets) Store(
 		return nil
 	}
 
-	if !runsCrs(setting) {
-		rs.space.Delete(namespace)
-		return nil
-	}
-
-	waf, err := newWAF(setting.GetCrs())
+	waf, err := Build(setting)
 	if err != nil {
 		return err
 	}
 
-	rs.space.Store(namespace, waf)
-	if waf != nil {
-		szlog.Infof("edge: WAF initialized successfully, ns=%s", namespace)
-	}
+	rs.Swap(namespace, waf)
 
 	return nil
+}
+
+// Build the WAF of setting, stored nowhere; nil when setting runs no CRS:
+// the request then skips the WAF.
+func Build(setting *rulesetpb.Setting) (coraza.WAF, error) {
+	if !runsCrs(setting) {
+		return nil, nil
+	}
+
+	return newWAF(setting.GetCrs())
+}
+
+// Swap replaces the WAF of namespace with waf, built by Build; nil
+// removes it.
+func (rs *Rulesets) Swap(namespace string, waf coraza.WAF) {
+	if rs == nil {
+		return
+	}
+
+	if waf == nil {
+		rs.space.Delete(namespace)
+		return
+	}
+
+	rs.space.Store(namespace, waf)
+	szlog.Infof("edge: WAF initialized successfully, ns=%s", namespace)
 }
 
 func (rs *Rulesets) Load(namespace string) (coraza.WAF, bool) {
