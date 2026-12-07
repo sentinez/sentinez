@@ -186,6 +186,11 @@ func (c *Context) Protocol() string {
 // body anyway.
 func (*Context) CaptureResponse() {}
 
+// OnResponseHeader implements szhttp.Context: fasthttp sends the response
+// once the handler returned, so fn is never called; the stage sets the
+// headers after next instead.
+func (*Context) OnResponseHeader(func(status int)) {}
+
 // HoldResponse implements szhttp.Context: fasthttp sends the response
 // once the handler returned, so it is held anyway; decide is never called,
 // the stage inspects the response when its handler returns.

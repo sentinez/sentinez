@@ -197,3 +197,68 @@ func TestHoldReset(t *testing.T) {
 
 	assert.Equal(t, "ok", rec.Body.String())
 }
+
+// onHeaderTest a write of the response, and the statuses the functions
+// of OnResponseHeader are called with.
+type onHeaderTest struct {
+	name      string
+	giveWrite func(w http.ResponseWriter)
+	want      []int
+}
+
+func onHeaderTests() []onHeaderTest {
+	return []onHeaderTest{
+		{"status", func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusNotFound)
+		}, []int{http.StatusNotFound}},
+		{"implicit status", func(w http.ResponseWriter) {
+			_, _ = w.Write([]byte("x"))
+		}, []int{http.StatusOK}},
+		{"after early hints", func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusEarlyHints)
+			w.WriteHeader(http.StatusCreated)
+		}, []int{http.StatusCreated}},
+		{"once", func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusOK)
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte("x"))
+		}, []int{http.StatusOK}},
+		{"nothing written", func(http.ResponseWriter) {}, nil},
+	}
+}
+
+func TestOnResponseHeader(t *testing.T) {
+	for _, tt := range onHeaderTests() {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "http://example.com/x")
+			var got []int
+			ctx.OnResponseHeader(func(code int) { got = append(got, code) })
+
+			tt.giveWrite(ctx.Response())
+
+			assert.Equal(t, tt.want, got, "once, with the final status")
+		})
+	}
+}
+
+func TestOnResponseHeaderSetsHeaderBeforeSent(t *testing.T) {
+	ctx, rec := newTestContext(t, "http://example.com/x")
+	ctx.OnResponseHeader(func(int) {
+		ctx.SetResponseHeader([]byte("X-Hook"), []byte("1"))
+	})
+
+	ctx.Response().WriteHeader(http.StatusOK)
+
+	assert.Equal(t, "1", rec.Result().Header.Get("X-Hook"))
+}
+
+func TestOnResponseHeaderAfterSent(t *testing.T) {
+	ctx, _ := newTestContext(t, "http://example.com/x")
+	ctx.Response().WriteHeader(http.StatusOK)
+	called := false
+
+	ctx.OnResponseHeader(func(int) { called = true })
+	_, _ = ctx.Response().Write([]byte("x"))
+
+	assert.False(t, called)
+}
