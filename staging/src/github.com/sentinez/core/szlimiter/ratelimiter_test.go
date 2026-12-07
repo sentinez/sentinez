@@ -15,40 +15,144 @@
 package szlimiter
 
 import (
+	"strconv"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRateLimiter_BlockIsPerKey(t *testing.T) {
 	lim := NewRateLimiter(time.Second, _size, 2)
 
-	for _, ok := range []bool{true, true, false} {
-		if got := lim.AllowN("1.1.1.1", _t1, 1); got != ok {
-			t.Fatalf("AllowN(1.1.1.1) = %v, want: %v", got, ok)
-		}
+	for _, want := range []bool{true, true, false} {
+		assert.Equal(t, want, lim.AllowN("1.1.1.1", _t1, 1))
 	}
 
-	if !lim.AllowN("2.2.2.2", _t2, 1) {
-		t.Errorf("AllowN(2.2.2.2) = false, want: true")
+	assert.True(t, lim.AllowN("2.2.2.2", _t2, 1))
+}
+
+func TestRateLimiter_BlockForTimeout(t *testing.T) {
+	lim := NewRateLimiter(500*time.Millisecond, _size, 1)
+
+	tests := []struct {
+		give time.Time
+		want bool
+	}{
+		{give: _t1, want: true},
+		// over the limit: blocked until t7
+		{give: _t2, want: false},
+		// within the timeout; does not extend it
+		{give: _t5, want: false},
+		{give: _t6, want: false},
+		// timeout over, but the window still holds the request of t1
+		{give: _t0.Add(7 * _d), want: false},
+		// blocked again until t13, then the window has moved on
+		{give: _t13, want: true},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, lim.AllowN("k", tt.give, 1),
+			"AllowN(%v)", tt.give.Sub(_t0))
 	}
 }
 
-func TestRateLimiter_BlockUntilTimeout(t *testing.T) {
-	lim := NewRateLimiter(500*time.Millisecond, _size, 1)
+func TestRateLimiter_ExpireIdle(t *testing.T) {
+	lim := NewRateLimiter(5*time.Second, _size, 1)
 
-	cases := []caseArg{
-		{_t1, 1, true},
-		// exceeds the limit, blocked for 500ms from t2
-		{_t2, 1, false},
-		// still within the timeout of the last rejected request
-		{_t5, 1, false},
-		// timeout elapsed and the window has moved on
-		{_t15, 1, true},
+	require.True(t, lim.AllowN("a", _t1, 1))
+	require.False(t, lim.AllowN("b", _t1, 2))
+	require.Equal(t, int64(2), lim.Len())
+
+	// a is idle for two windows, b is still blocked
+	lim.AllowN("c", _t1.Add(2*_size), 1)
+	assert.Equal(t, int64(2), lim.Len())
+	assert.Zero(t, lim.Count("a"))
+}
+
+func TestRateLimiter_ExpireBlockedAfterTimeout(t *testing.T) {
+	lim := NewRateLimiter(5*time.Second, _size, 1)
+
+	require.False(t, lim.AllowN("b", _t1, 2))
+
+	// b is idle, still blocked: kept
+	lim.AllowN("c", _t1.Add(2*_size), 1)
+	require.Equal(t, int64(2), lim.Len())
+
+	// b and c are idle, b no longer blocked
+	assert.True(t, lim.AllowN("d", _t1.Add(6*_size), 1))
+	assert.Equal(t, int64(1), lim.Len())
+}
+
+func TestRateLimiter_MaxRecords(t *testing.T) {
+	lim := NewRateLimiter(time.Second, _size, 2, WithMaxRecords(1))
+
+	require.True(t, lim.AllowN("a", _t1, 1))
+
+	// b and c share the overflow record
+	assert.True(t, lim.AllowN("b", _t1, 1))
+	assert.True(t, lim.AllowN("c", _t1, 1))
+	assert.False(t, lim.AllowN("d", _t1, 1))
+	assert.Equal(t, int64(1), lim.Len())
+
+	// a is not limited by the overflow
+	assert.True(t, lim.AllowN("a", _t1, 1))
+}
+
+func TestRateLimiter_Concurrent(t *testing.T) {
+	const workers, perWorker = 8, 100
+	lim := NewRateLimiter(time.Second, time.Hour, workers*perWorker)
+
+	var wg sync.WaitGroup
+	for i := range workers {
+		wg.Go(func() {
+			for range perWorker {
+				lim.Allow("k")
+				lim.Allow(strconv.Itoa(i))
+			}
+		})
+	}
+	wg.Wait()
+
+	assert.Equal(t, int64(workers*perWorker), lim.Count("k"))
+	assert.Equal(t, int64(workers+1), lim.Len())
+}
+
+func TestRateLimiter_Nil(t *testing.T) {
+	var lim *RateLimiter
+
+	assert.True(t, lim.Allow("k"))
+	assert.Zero(t, lim.Len())
+}
+
+func TestClientKey(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want string
+	}{
+		{name: "ipv4", give: "1.2.3.4", want: "1.2.3.4"},
+		{name: "ipv6", give: "2001:db8:1:2:3:4:5:6", want: "2001:db8:1:2::/64"},
+		{name: "ipv6 same /64", give: "2001:db8:1:2::9",
+			want: "2001:db8:1:2::/64"},
+		{name: "ipv6 zone", give: "fe80::1%eth0", want: "fe80::/64"},
+		{name: "ipv4 mapped", give: "::ffff:1.2.3.4", want: "1.2.3.4"},
+		{name: "not an ip", give: "unknown", want: "unknown"},
+		{name: "empty", give: "", want: ""},
 	}
 
-	for _, c := range cases {
-		if ok := lim.AllowN("k", c.t, c.n); ok != c.ok {
-			t.Errorf("AllowN(%v) = %v, want: %v", c.t, ok, c.ok)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, ClientKey(tt.give))
+		})
+	}
+}
+
+func BenchmarkClientKey_IPv4(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = ClientKey("192.168.10.200")
 	}
 }

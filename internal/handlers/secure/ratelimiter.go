@@ -18,6 +18,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/core/szlimiter"
 	"github.com/sentinez/pkg/szlog"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -53,7 +54,8 @@ func (l *SecLimiter) Provision(env *envhandlers.Env) error {
 
 // Handle runs the limiters of the namespace in priority order, like the
 // secrules: each one whose expression matches counts the request, keyed by
-// client IP, and the first one over its limit rejects it.
+// client (its IP, the /64 of an IPv6 one), and the first one over its
+// limit rejects it.
 func (l *SecLimiter) Handle(ctx szhttp.Context, next chains.Handler) error {
 	chain := l.store.LoadContext(ctx)
 	if len(chain) == 0 {
@@ -63,8 +65,9 @@ func (l *SecLimiter) Handle(ctx szhttp.Context, next chains.Handler) error {
 	matched := matchedrule.Acquire()
 	defer func() { _ = matched.Close() }()
 
-	// not a copy: Allow copies the key it keeps
-	key := bytesconv.B2s(ctx.RequestIP())
+	// not a copy: Allow copies the key it keeps; an IPv6 client is keyed
+	// by its /64
+	key := szlimiter.ClientKey(bytesconv.B2s(ctx.RequestIP()))
 	for _, e := range chain {
 		if e.Eval(ctx, matched.MatchedRules) && !e.Limiter.Allow(key) {
 			l.logExceeded(ctx, matched.MatchedRules)

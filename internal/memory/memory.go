@@ -389,6 +389,7 @@ func (m *MemStore) LoadRateLimiter(s *edgepb.Setting) error {
 	ns := s.GetIngress().GetResource().GetDomain()
 	limiters := s.GetSecurity().GetLimiters()
 	entries := make([]secratelimits.Entry, 0, len(limiters))
+	prev := m.limiter.Load(ns)
 
 	for i, l := range limiters {
 		if err := checkLimiter(l); err != nil {
@@ -400,7 +401,7 @@ func (m *MemStore) LoadRateLimiter(s *edgepb.Setting) error {
 			continue
 		}
 
-		entry, err := newLimiterEntry(l)
+		entry, err := newLimiterEntry(l, prev)
 		if err != nil {
 			return fmt.Errorf("rate limiter: parse: %w", err)
 		}
@@ -452,7 +453,11 @@ func (m *MemStore) LoadScripts(s *edgepb.Setting) error {
 	)
 }
 
-func newLimiterEntry(l *edgepb.RateLimit) (secratelimits.Entry, error) {
+// newLimiterEntry builds the entry of l, keeping the counters of its
+// limiter in prev, the entries loaded before, when its settings are the
+// same: a reload of the namespace does not unblock the limited clients.
+func newLimiterEntry(l *edgepb.RateLimit,
+	prev []secratelimits.Entry) (secratelimits.Entry, error) {
 	size, err := time.ParseDuration(l.GetTimeWindow())
 	if err != nil {
 		return secratelimits.Entry{}, fmt.Errorf("time window: %w", err)
@@ -469,8 +474,24 @@ func newLimiterEntry(l *edgepb.RateLimit) (secratelimits.Entry, error) {
 	}
 
 	return secratelimits.Entry{
-		Eval:    szrule.NewEval(rule.GetId(), rule.GetExpr()),
-		Rule:    rule,
-		Limiter: szlimiter.NewRateLimiter(timeout, size, l.GetMaxRequests()),
+		Eval: szrule.NewEval(rule.GetId(), rule.GetExpr()),
+		Rule: rule,
+		Limiter: reuseLimiter(prev, rule.GetId(), timeout, size,
+			l.GetMaxRequests()),
 	}, nil
+}
+
+// reuseLimiter returns the limiter of the rule id in prev if it has the
+// same settings, otherwise a new one.
+func reuseLimiter(prev []secratelimits.Entry, id string,
+	timeout, size time.Duration, limit int64) *szlimiter.RateLimiter {
+	for _, e := range prev {
+		lim := e.Limiter
+		if id != "" && e.Rule.GetId() == id && lim.Timeout() == timeout &&
+			lim.Size() == size && lim.Limit() == limit {
+			return lim
+		}
+	}
+
+	return szlimiter.NewRateLimiter(timeout, size, limit)
 }

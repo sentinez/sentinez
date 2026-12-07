@@ -25,6 +25,8 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 	"github.com/sentinez/sentinez/internal/memory/secratelimits"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
@@ -60,6 +62,36 @@ func TestLoadRateLimiterKeepsAllLimiters(t *testing.T) {
 	if entries[0].Limiter == entries[1].Limiter {
 		t.Error("limiters share the same RateLimiter")
 	}
+}
+
+func TestLoadRateLimiterKeepsCounters(t *testing.T) {
+	m := &MemStore{limiter: secratelimits.New()}
+	load := func(limits ...*edgepb.RateLimit) []secratelimits.Entry {
+		t.Helper()
+		err := m.LoadRateLimiter(&edgepb.Setting{
+			Ingress: &edgepb.Ingress{
+				Resource: &edgepb.Resource{Domain: "reload-limiter"},
+			},
+			Security: &edgepb.Security{Limiters: limits},
+		})
+		require.NoError(t, err)
+
+		return m.Limiter().Load("reload-limiter")
+	}
+
+	first := load(newRateLimit("a", typepb.Status_STATUS_ACTIVE, 1))
+	require.Len(t, first, 1)
+	require.True(t, first[0].Limiter.Allow("1.1.1.1"))
+	require.False(t, first[0].Limiter.Allow("1.1.1.1"))
+
+	same := load(newRateLimit("a", typepb.Status_STATUS_ACTIVE, 1))
+	require.Len(t, same, 1)
+	assert.Same(t, first[0].Limiter, same[0].Limiter)
+	assert.False(t, same[0].Limiter.Allow("1.1.1.1"))
+
+	changed := load(newRateLimit("a", typepb.Status_STATUS_ACTIVE, 2))
+	require.Len(t, changed, 1)
+	assert.NotSame(t, first[0].Limiter, changed[0].Limiter)
 }
 
 func TestLoadRateLimiterRequiresExpr(t *testing.T) {

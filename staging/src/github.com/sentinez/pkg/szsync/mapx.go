@@ -42,6 +42,17 @@ func (m *Map[K, V]) Store(key K, value V) {
 	m.core.Store(key, value)
 }
 
+// LoadOrStore returns the value of key if present, otherwise stores and
+// returns value. loaded reports whether the value was present.
+func (m *Map[K, V]) LoadOrStore(key K, value V) (actual V, loaded bool) {
+	raw, loaded := m.core.LoadOrStore(key, value)
+	if actual, ok := raw.(V); ok {
+		return actual, loaded
+	}
+
+	return value, loaded
+}
+
 func (m *Map[K, V]) Delete(key K) {
 	m.core.Delete(key)
 }
