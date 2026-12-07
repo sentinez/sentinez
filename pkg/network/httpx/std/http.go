@@ -64,6 +64,7 @@ func Convert(handler szhttp.RequestHandler,
 func StandardConverter(handler szhttp.RequestHandler,
 	resp http.ResponseWriter, req *http.Request,
 	proxies szhttp.TrustedProxies) {
+	withBodyDeadline(resp, req, httpx.BodyReadTimeout)
 
 	ctx := httpx.NewContext(req, resp, proxies)
 	defer func() { _ = ctx.Close() }()

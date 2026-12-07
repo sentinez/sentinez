@@ -65,15 +65,20 @@ func IsVerify(ctx szhttp.Context) bool {
 		bytesconv.B2s(ctx.Path()) == ChallengePath
 }
 
-// localPath returns p when it is a path on this host, else "/", so the
-// redirect cannot send the client to another site.
+// LocalPath returns p when it is a path on this host, else "/", so the
+// redirect cannot send the client to another site. Browsers drop tabs and
+// newlines from a URL and read a backslash as a slash, so p is rejected
+// when it holds any control character or backslash: "/\t/evil.example"
+// would otherwise be followed as "//evil.example".
 func LocalPath(p string) string {
-	if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, "\r\n") {
+	if !strings.HasPrefix(p, "/") || (len(p) > 1 && p[1] == '/') {
 		return "/"
 	}
 
-	if len(p) > 1 && (p[1] == '/' || p[1] == '\\') {
-		return "/"
+	for i := range len(p) {
+		if c := p[i]; c < 0x20 || c == 0x7f || c == '\\' {
+			return "/"
+		}
 	}
 
 	return p

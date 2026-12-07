@@ -579,6 +579,11 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   (`sznormalize.NormalizeEdgeSetting`) rồi dựng lại store của namespace
   (`ingress.resource.domain`) mà request vẫn dùng để định tuyến. Namespace đổi tên hoặc
   resource bị xoá thì được gỡ trước.
+- Mọi store có thể lỗi (proxy, secrule, script, limiter, WAF, certificate)
+  đều được dựng xong trước khi thay vào, setting được thay sau cùng. Khi một
+  store lỗi (log đủ mọi lỗi), namespace giữ setting đang chạy, hoặc không
+  được phục vụ (`403` ở `DomainBased`) nếu chưa có: namespace không bao giờ
+  chạy thiếu store bảo mật hay trộn hai phiên bản.
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
   sẽ không được nạp (có log), và không gỡ được namespace đó.
 - Request vẫn chỉ đọc các `szsync.Map` local (~20 ns); Olric không bao giờ
@@ -736,7 +741,12 @@ Engine được chọn lúc khởi động bằng flag `--engine` (mặc định
 
 Giá trị ngoài `std|hertz|quic` bị protovalidate từ chối khi parse flag; giá
 trị rỗng sẽ fallback về `Standard`. Log khởi động hiển thị engine đang dùng
-(`https[quic] running on 0.0.0.0:7443`). Server `stdhttpx.Server`
-đặt timeout Read/Write 15s, Idle 120s khi có TLS, và dùng `ConnContext` cho
-`OnStdConnect`. `Server.Start` của edge luôn mở cả listener TCP lẫn UDP, bất
+(`https[quic] running on 0.0.0.0:7443`). Server std và quic dùng chung các
+timeout của `pkg/network/httpx/timeouts.go`, cho cả HTTP lẫn HTTPS: 10s để
+đọc header của request, idle 120s giữa các request keep-alive, và không có
+timeout đọc hay ghi cho cả request, nên upload, download và SSE chạy bao lâu
+cũng được. Thay vào đó body của request phải tiến triển: mỗi lần đọc chờ tối
+đa 30s cho các byte tiếp theo (`httpx.BodyReadTimeout`, một read deadline
+được dời lên sau mỗi lần đọc qua `http.ResponseController`).
+`stdhttpx.Server` dùng `ConnContext` cho `OnStdConnect`. `Server.Start` của edge luôn mở cả listener TCP lẫn UDP, bất
 kể dùng engine nào.

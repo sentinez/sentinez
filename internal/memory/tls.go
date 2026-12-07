@@ -41,23 +41,35 @@ func newSealer(conf *settingpb.Config) (*szseal.Sealer, error) {
 // LoadCertificate stores the certificate s serves for its domain; a
 // setting without one, or whose certificates fail, drops the previous one.
 func (m *MemStore) LoadCertificate(s *edgepb.Setting) error {
-	ns := s.GetIngress().GetResource().GetDomain()
+	cert, err := m.buildCertificate(s)
+	m.swapCertificate(s.GetIngress().GetResource().GetDomain(), cert)
+
+	return err
+}
+
+// buildCertificate the certificate s serves for its domain, stored
+// nowhere; nil when s has none or its certificates fail.
+func (m *MemStore) buildCertificate(s *edgepb.Setting,
+) (*tls.Certificate, error) {
 	sealed := s.GetIngress().GetTls().GetCertificates()
 	if len(sealed) == 0 {
-		m.certificates.Delete(ns)
-		return nil
+		return nil, nil
 	}
 
-	cert, err := m.openCertificate(ns, sealed)
-	if err != nil {
+	return m.openCertificate(s.GetIngress().GetResource().GetDomain(),
+		sealed)
+}
+
+// swapCertificate replaces the certificate of ns with cert; nil removes
+// it.
+func (m *MemStore) swapCertificate(ns string, cert *tls.Certificate) {
+	if cert == nil {
 		m.certificates.Delete(ns)
-		return err
+		return
 	}
 
 	m.certificates.Store(ns, cert)
 	szlog.Debugf("edge: certificate of %s loaded", ns)
-
-	return nil
 }
 
 func (m *MemStore) openCertificate(ns string, sealed []*edgepb.Certificate,

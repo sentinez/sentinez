@@ -14,9 +14,7 @@ xoá mục tương ứng.
 | L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` chấp nhận cả các key của `Object.prototype`: `/search?kind=constructor` làm hỏng trang tìm |
 | L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Section, nhóm kind và rule dùng chung một không gian id: rule trùng tên với section hay kind sinh ra anchor id trùng |
 | L5 ([#467](https://github.com/sentinez/sentinez/issues/467)) | [contents/static_assets.go](../../internal/handlers/contents/static_assets.go) | Ghi đè `Cache-Control` của origin bằng `public, immutable` sau khi response đã ghi, với mọi status: CDN cache lưu cả asset private (std/quic), Hertz gửi nó trên cả trang lỗi |
-| L7 ([#471](https://github.com/sentinez/sentinez/issues/471)) | [internal/memory/sync.go](../../internal/memory/sync.go) `load` | Các store load độc lập: một rule lỗi khiến namespace vẫn được phục vụ mà không có secrule, limiter hay WAF (lần load đầu) hoặc với bản cũ (khi reload) |
 | L8 ([#472](https://github.com/sentinez/sentinez/issues/472)) | [internal/memory/routes](../../internal/memory/routes/routes.go) `forward` | Path được rewrite ở dạng đã decode: `%2F` tới upstream thành `/` |
-| L9 ([#473](https://github.com/sentinez/sentinez/issues/473)) | `pkg/network/httpx/std/server.go` | Engine std không có timeout với HTTP thường, và timeout đọc/ghi 15s với TLS cắt ngang response streaming và upload chậm |
 
 ## 12.2 Bảo mật
 
@@ -30,7 +28,6 @@ xoá mục tương ứng.
 | S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `makeKey` | Các phần của key CDN không có dấu phân cách: `/a?b=1` và `/ab=1`, hay query kết thúc bằng `gzip` và `Accept-Encoding: gzip`, dùng chung một entry (cache poisoning) |
 | S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `cacheable` | CDN lưu response của `POST`, của request có `Authorization` và response có `Vary`, với TTL cố định 1h |
 | S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../../internal/handlers/contents/caching.go) | CDN cache không giới hạn kích thước: mỗi query string một entry tới 4 MiB, giữ 1h |
-| S12 ([#470](https://github.com/sentinez/sentinez/issues/470)) | [pkg/challenge](../../pkg/challenge/challenge.go) `LocalPath` | Open redirect: `redirect=/%09/evil.example` lọt qua, trình duyệt bỏ tab và đi tới `//evil.example`; vẫn trả về cả khi nonce sai |
 
 ## 12.3 Chức năng chưa hoàn thiện
 
