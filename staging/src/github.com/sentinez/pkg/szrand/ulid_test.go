@@ -15,6 +15,7 @@
 package szrand
 
 import (
+	"sync"
 	"testing"
 
 	"buf.build/go/protovalidate"
@@ -93,4 +94,53 @@ func TestEventIdRejectsWrongFormat(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+// TestULIDUniqueAcrossGoroutines ids made on many goroutines at once, each
+// drawing from a ChaCha8 of _entropy, never collide.
+func TestULIDUniqueAcrossGoroutines(t *testing.T) {
+	const goroutines, perGoroutine = 16, 2000
+
+	ids := make([][]string, goroutines)
+	var wg sync.WaitGroup
+	for g := range goroutines {
+		wg.Go(func() {
+			for range perGoroutine {
+				ids[g] = append(ids[g], NewULID(szprefix.Request))
+			}
+		})
+	}
+	wg.Wait()
+
+	seen := make(map[string]struct{}, goroutines*perGoroutine)
+	for _, list := range ids {
+		for _, id := range list {
+			seen[id] = struct{}{}
+		}
+	}
+	assert.Len(t, seen, goroutines*perGoroutine)
+}
+
+// TestNewChaCha8SeedsEach two generators do not draw the same stream: each
+// has a seed of its own.
+func TestNewChaCha8SeedsEach(t *testing.T) {
+	assert.NotEqual(t, newChaCha8().Uint64(), newChaCha8().Uint64())
+}
+
+func BenchmarkNewULID(b *testing.B) {
+	b.ReportAllocs()
+
+	for b.Loop() {
+		_ = NewULID(szprefix.Request)
+	}
+}
+
+func BenchmarkNewULIDParallel(b *testing.B) {
+	b.ReportAllocs()
+
+	b.RunParallel(func(pb *testing.PB) {
+		for pb.Next() {
+			_ = NewULID(szprefix.Request)
+		}
+	})
 }

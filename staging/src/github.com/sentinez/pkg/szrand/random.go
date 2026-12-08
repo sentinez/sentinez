@@ -17,6 +17,7 @@ package szrand
 import (
 	crand "crypto/rand"
 	"math/big"
+	"math/rand/v2"
 	"os"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ import (
 	gonanoid "github.com/matoous/go-nanoid/v2"
 	"github.com/oklog/ulid/v2"
 	"github.com/sentinez/pkg/szprefix"
+	"github.com/sentinez/pkg/szsync"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -61,17 +63,36 @@ func NewNanoId(p szprefix.Prefix) string {
 	return zoned(p, id)
 }
 
+// _entropy the generators the ULIDs draw their entropy from. crypto/rand
+// makes a getrandom syscall per read on a kernel without its vDSO (Linux <
+// 6.11), so ULIDs take it from a ChaCha8, cryptographically strong and
+// seeded from crypto/rand, one per goroutine at a time: no syscall nor
+// lock per id, unlike ulid.Make, whose monotonic reader takes one global
+// mutex per id.
+var _entropy = szsync.NewPoolCtr(newChaCha8)
+
 // NewULID returns a zoned, prefixed ULID, sortable by creation time to the
 // millisecond: the id of requests and the events raised while handling
-// them. Entropy comes from crypto/rand, which is lock-free and never fails,
-// unlike ulid.Make, whose monotonic reader takes one global mutex per id.
+// them.
 func NewULID(p szprefix.Prefix) string {
-	id, _ := ulid.New(ulid.Now(), crand.Reader)
+	r := _entropy.Get()
+	id, _ := ulid.New(ulid.Now(), r) // a ChaCha8 never fails a read
+	_entropy.Put(r)
+
 	return zoned(p, id.String())
 }
 
 func zoned(p szprefix.Prefix, id string) string {
 	return _zone() + p.Key() + id
+}
+
+// newChaCha8 returns a ChaCha8 of a seed of its own, from crypto/rand,
+// which never fails (it crashes the program instead).
+func newChaCha8() *rand.ChaCha8 {
+	var seed [32]byte
+	_, _ = crand.Read(seed[:])
+
+	return rand.NewChaCha8(seed)
 }
 
 func loadZone() string {
