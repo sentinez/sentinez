@@ -17,7 +17,6 @@ package memory
 import (
 	"crypto/tls"
 	"crypto/x509"
-	"errors"
 	"fmt"
 
 	"github.com/sentinez/core/szcrypto/certs"
@@ -38,47 +37,47 @@ func newSealer(conf *settingpb.Config) (*szseal.Sealer, error) {
 	return szseal.NewSealer(key)
 }
 
-// LoadCertificate stores the certificate s serves for its domain; a
+// loadCertificate stores the certificate s serves for its domain; a
 // setting without one, or whose certificates fail, drops the previous one.
-func (m *MemStore) LoadCertificate(s *edgepb.Setting) error {
-	cert, err := m.buildCertificate(s)
-	m.swapCertificate(s.GetIngress().GetResource().GetDomain(), cert)
+func (m *Memory) loadCertificate(s *edgepb.Setting) error {
+	ns := s.GetIngress().GetResource().GetDomain()
+	cert, err := m.buildCertificate(ns, s)
+	m.swapCertificate(ns, cert)
 
 	return err
 }
 
-// buildCertificate the certificate s serves for its domain, stored
-// nowhere; nil when s has none or its certificates fail.
-func (m *MemStore) buildCertificate(s *edgepb.Setting,
+// buildCertificate the certificate s, the setting of namespace ns,
+// serves, stored nowhere; nil when s has none or its certificates fail.
+func (m *Memory) buildCertificate(ns string, s *edgepb.Setting,
 ) (*tls.Certificate, error) {
 	sealed := s.GetIngress().GetTls().GetCertificates()
 	if len(sealed) == 0 {
 		return nil, nil
 	}
 
-	return m.openCertificate(s.GetIngress().GetResource().GetDomain(),
-		sealed)
+	return m.openCertificate(ns, sealed)
 }
 
 // swapCertificate replaces the certificate of ns with cert; nil removes
 // it.
-func (m *MemStore) swapCertificate(ns string, cert *tls.Certificate) {
+func (m *Memory) swapCertificate(ns string, cert *tls.Certificate) {
 	if cert == nil {
-		m.certificates.Delete(ns)
+		m.cert.byNs.Delete(ns)
 		return
 	}
 
-	m.certificates.Store(ns, cert)
+	m.cert.byNs.Store(ns, cert)
 	szlog.Debugf("edge: certificate of %s loaded", ns)
 }
 
-func (m *MemStore) openCertificate(ns string, sealed []*edgepb.Certificate,
+func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,
 ) (*tls.Certificate, error) {
-	if m.sealer == nil {
+	if m.cert.sealer == nil {
 		return nil, szseal.ErrNoDataKey
 	}
 
-	pairs, pool, err := openAll(m.sealer, sealed)
+	pairs, pool, err := openAll(m.cert.sealer, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -132,81 +131,4 @@ func openPair(sealer *szseal.Sealer, c *edgepb.Certificate, certPem string,
 	}
 
 	return pair, nil
-}
-
-// _upstreamMinVersion the oldest TLS the edge dials an upstream with.
-const _upstreamMinVersion = tls.VersionTLS12
-
-// upstreamTLS the TLS config the edge dials the HTTPS upstreams of s with:
-// its CAs in place of the system ones, and its client certificate (mTLS).
-// nil when s has neither, or dials its upstreams in plain HTTP
-// (terminate): the defaults of the transport.
-func (m *MemStore) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
-	t := s.GetIngress().GetTls()
-	cas, clients := t.GetUpstreamCas(), t.GetUpstreamCertificates()
-	if len(cas) == 0 && len(clients) == 0 || s.GetIngress().GetResource().
-		GetTlsMode() == edgepb.TlsMode_TLS_MODE_TERMINATE {
-		return nil, nil
-	}
-
-	if m.sealer == nil {
-		return nil, szseal.ErrNoDataKey
-	}
-
-	conf := &tls.Config{MinVersion: _upstreamMinVersion}
-
-	var err error
-	if len(cas) != 0 {
-		if conf.RootCAs, err = openRoots(m.sealer, cas); err != nil {
-			return nil, err
-		}
-	}
-
-	if len(clients) != 0 {
-		cert, err := openClientCertificate(m.sealer, clients)
-		if err != nil {
-			return nil, err
-		}
-
-		conf.Certificates = []tls.Certificate{*cert}
-	}
-
-	return conf, nil
-}
-
-// openRoots the pool of the CAs cas.
-func openRoots(sealer *szseal.Sealer, cas []*edgepb.Certificate,
-) (*x509.CertPool, error) {
-	pool := x509.NewCertPool()
-	for _, c := range cas {
-		certPem, err := sealer.Open(c.GetPem(), c.GetId())
-		if err != nil {
-			return nil, fmt.Errorf("%s: pem: %w", c.GetId(), err)
-		}
-
-		ca := certs.Parse(certPem)
-		if ca == nil {
-			return nil, fmt.Errorf("%s: %w", c.GetId(), errNoCertificate)
-		}
-
-		pool.AddCert(ca)
-	}
-
-	return pool, nil
-}
-
-// errNoCertificate a pem without a certificate.
-var errNoCertificate = errors.New("no certificate in pem")
-
-// openClientCertificate the client certificate out of sealed, with the
-// chain of its issuers.
-func openClientCertificate(sealer *szseal.Sealer,
-	sealed []*edgepb.Certificate) (*tls.Certificate, error) {
-
-	pairs, pool, err := openAll(sealer, sealed)
-	if err != nil {
-		return nil, err
-	}
-
-	return certs.PickClient(pairs, pool)
 }

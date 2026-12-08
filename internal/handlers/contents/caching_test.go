@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
+	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -108,20 +109,19 @@ func TestContainsFold(t *testing.T) {
 // TestCacheHitServesStoredResponse checks the body and headers of a hit:
 // the body is no longer cloned, so it must still be the stored one.
 func TestCacheHitServesStoredResponse(t *testing.T) {
-	c, w := newBenchCache(), &discard{h: http.Header{}}
+	c, w := newBenchCache(), httpxtest.NewDiscard()
 	ctx := newBenchContext(w)
 	next := upstream(http.StatusOK)
 	require.NoError(t, c.Handle(ctx, next))
 
-	clear(w.h)
+	w.Reset()
 	ctx.ResetResponse()
-	w.n = 0
 	called := false
 	require.NoError(t, c.Handle(ctx, chains.HandlerFunc(
 		func(szhttp.Context) error { called = true; return nil })))
 
 	assert.False(t, called)
-	assert.Equal(t, "HIT", w.h.Get("X-Cache"))
-	assert.Equal(t, "some value", w.h.Get("Etag"))
-	assert.Equal(t, 16<<10, w.n)
+	assert.Equal(t, "HIT", w.Header().Get("X-Cache"))
+	assert.Equal(t, "some value", w.Header().Get("Etag"))
+	assert.Equal(t, 16<<10, w.N)
 }

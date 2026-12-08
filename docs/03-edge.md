@@ -34,7 +34,7 @@ main: run() → runner.Run(ctx, NewApp(server.RevProxy), NewApp(server.GRPC), Ne
 
 edge.NewRevProxyServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml
- ├─ memory.NewMemStore(conf)                // singleton; cluster.NewCluster + settings SyncMap
+ ├─ memory.New(conf)                       // singleton; cluster.NewCluster + settings SyncMap
  └─ switch conf.Flag.Engine                 // --engine
      hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
@@ -226,7 +226,7 @@ Built in [internal/handlers/handlers.go](../internal/handlers/handlers.go) with
 plugin implements `chains.Plugin` (`ID()`, `Handle(ctx, next)`) and, when it
 needs dependencies, `Provision(*envhandlers.Env)`: the
 [Env](../internal/envhandlers/envhandlers.go) resolves the options once and hands out
-the sub-stores of `MemStore`, the secret key and event loggers
+the sub-stores of `memory.Memory`, the secret key and event loggers
 (`Env.Logger(kind)`), so plugins take no constructor arguments. Every plugin
 is wrapped by `wrapStage` ([internal/handlers/stage.go](../internal/handlers/stage.go)), which tags errors with the plugin `ID()`
 (`sztracer.StageError{Stage, Elapsed, Err}`) and logs them once, at the
@@ -424,12 +424,15 @@ Examples:
 | `/api` | `/v1/` | `/api/users` | `/v1/users` |
 | `/api` | — | `/apix` | not matched by `/api` |
 
-`MemStore.LoadReverseProxy` builds the proxies of a namespace, one per
-`upstream.server`, via `server.AcceptReverse(target, conf)`, in place of the
-previous ones of the namespace. `conf` is the upstream TLS of the setting
-(below), nil without one. A proxy without `conf` is shared by every
-namespace dialing that target (`MemStore.plainProxy`), so its connection
-pool lives across loads; one with `conf` belongs to its namespace. A shared
+Each load builds the proxies of a namespace (`Memory.buildProxies`,
+[internal/memory/proxies.go](../internal/memory/proxies.go)), one per
+`upstream.server`, via `server.AcceptReverse(target, conf)`, swapped in
+place of the previous ones with the other stores. `conf` is the upstream
+TLS of the setting (below), nil without one. A proxy without `conf` is
+shared by every namespace dialing that target (`proxyPool`,
+[internal/memory/proxy_pool.go](../internal/memory/proxy_pool.go)), so its
+connection pool lives across loads; one with `conf` belongs to its
+namespace. A shared
 proxy counts the namespaces using it: once the last one unloads or stops
 routing to it, its idle connections are closed
 (`ReverseProxy.CloseIdleConnections`) and it is deleted. The own proxies
@@ -470,8 +473,8 @@ reads the client hello of each connection in its own goroutine
 (`peekServerName`: a `tls.Server` over a tee of the conn, stopped by
 `GetConfigForClient` once it has the SNI; 10s timeout).
 
-- `fn` (`MemStore.Passthrough`) resolves the SNI to the upstream addresses
-  the namespace's load stored (`MemStore.passthrough`, each server once, in
+- `fn` (`Memory.Passthrough`) resolves the SNI to the upstream addresses
+  the namespace's load stored (`proxies.passthrough`, each server once, in
   location order). Those connections are dialed in order (first that
   answers, 10s each) and piped both ways, with half-close.
 - Any other connection (a terminated name, no SNI, not TLS) is handed to
@@ -487,7 +490,7 @@ connection coalesced from another domain) gets `421` from `domain`.
 
 ### Upstream TLS (custom CA, mTLS)
 
-`MemStore.upstreamTLS` ([internal/memory/tls.go](../internal/memory/tls.go))
+`Memory.upstreamTLS` ([internal/memory/upstream_tls.go](../internal/memory/upstream_tls.go))
 builds the `tls.Config` the namespace dials its HTTPS upstreams with, from
 `ingress.tls`:
 
@@ -499,13 +502,14 @@ builds the `tls.Config` the namespace dials its HTTPS upstreams with, from
 
 Both are opened with `SZ_DATA_KEY`. TLS 1.2 at least. Without either the
 config is nil (the system roots, no client certificate). It fails closed:
-when the key is missing or a certificate does not open, the namespace keeps
-no proxy at all, so its upstreams are never dialed without the CAs or the
-client certificate it asks for.
+when the key is missing or a certificate does not open, the setting is
+rejected (3.7): the namespace keeps the setting it runs, or is not served,
+so its upstreams are never dialed without the CAs or the client
+certificate it asks for.
 
 ## 3.7 Memory store
 
-`memory.MemStore` (a singleton) groups stores keyed by **namespace**
+`memory.Memory` (a singleton) groups stores keyed by **namespace**
 (`ingress.resource.domain`, lower case, no trailing dot):
 
 | Store | Type | Contents |
@@ -605,14 +609,14 @@ with their transports, limiters with their counters). So the edges sync
 the **source**, the raw `edgepb.Setting`, and each node compiles its own
 stores from it ([internal/memory/sync.go](../internal/memory/sync.go)):
 
-- `MemStore` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
+- `Memory` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
   `metadata.tenant_id`, the id of the `proxy.yaml`. A setting without one is
   loaded on its edge only, with a warning, and so is one with the default
   `tnt_default`. `server.resource_id` is the id of its upstream servers.
   The request context starts with `tnt_default` / `rsrc_default`
   (`szhttp.NewBaseContext`); `DomainBased` replaces them with the ids the
   setting declares, so a rejected request is logged with the defaults.
-- `MemStore.Sync(ctx, server, local...)` starts the map (waits for Olric,
+- `Memory.Sync(ctx, server, local...)` starts the map (waits for Olric,
   loads the cluster's settings), then shares `local`. `SyncMap.Store`
   skips a value equal to the one it holds (same deterministic encoding), so
   a restart does not make every edge rebuild it.

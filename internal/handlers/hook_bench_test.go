@@ -21,7 +21,6 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/scripting"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
@@ -32,7 +31,6 @@ import (
 // BenchmarkHooksOneStage a namespace whose script hooks one stage, the
 // request going through every stage scripts may hook.
 func BenchmarkHooksOneStage(b *testing.B) {
-	szlog.SetLogLevel(szlog.LevelInfo)
 
 	store := scripts.New()
 	require.NoError(b, store.Store(_ns, []*edgepb.Script{{

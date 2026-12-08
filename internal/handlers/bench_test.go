@@ -21,7 +21,6 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/pkg/szlog"
 	"github.com/stretchr/testify/require"
 )
 
@@ -47,7 +46,6 @@ func (*deny) Handle(ctx szhttp.Context, _ chains.Handler) error {
 // BenchmarkStageDenied a request answered 403 by the last of the stages
 // of a chain as long as the edge one: each stage sees the error status.
 func BenchmarkStageDenied(b *testing.B) {
-	szlog.SetLogLevel(szlog.LevelInfo)
 
 	n := len(plugins())
 	chained := make([]chains.Plugin, 0, n)

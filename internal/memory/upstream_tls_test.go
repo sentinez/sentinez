@@ -32,23 +32,37 @@ const (
 	_upstreamServer = "origin.example.com"
 )
 
-// acceptServer an szhttp.Server keeping the TLS config of each proxy.
+// acceptServer a ProxyMaker keeping the TLS config and the proxy it made
+// last for each target.
 type acceptServer struct {
-	szhttp.Server
-	confs map[string]*tls.Config
+	confs   map[string]*tls.Config
+	proxies map[string]*closeProxy
+}
+
+func newAcceptServer() *acceptServer {
+	return &acceptServer{
+		confs:   map[string]*tls.Config{},
+		proxies: map[string]*closeProxy{},
+	}
 }
 
 func (s *acceptServer) AcceptReverse(target string,
 	conf *tls.Config) (szhttp.ReverseProxy, error) {
+	p := &closeProxy{}
 	s.confs[target] = conf
-	return noProxy{}, nil
+	s.proxies[target] = p
+
+	return p, nil
 }
 
-type noProxy struct{}
+// closeProxy a proxy counting its CloseIdleConnections.
+type closeProxy struct {
+	closed int
+}
 
-func (noProxy) Serve(szhttp.Context) {}
+func (*closeProxy) Serve(szhttp.Context) {}
 
-func (noProxy) CloseIdleConnections() {}
+func (p *closeProxy) CloseIdleConnections() { p.closed++ }
 
 // upstreamSetting a setting of _upstreamNs proxying to _upstreamServer
 // over https, with the upstream certificates t.
@@ -66,26 +80,28 @@ func upstreamSetting(t *edgepb.Tls) *edgepb.Setting {
 	return st
 }
 
-func upstreamStore(t *testing.T, sealer *szseal.Sealer) *MemStore {
+func upstreamStore(t *testing.T, sealer *szseal.Sealer,
+) (*Memory, *acceptServer) {
 	t.Helper()
 
 	m := newSyncStore()
-	m.sealer = sealer
-	t.Cleanup(func() { m.revProxy.Delete(_upstreamNs) })
+	srv := newAcceptServer()
+	m.cert.sealer = sealer
+	m.proxy.maker = srv
+	t.Cleanup(func() { m.proxy.rev.Delete(_upstreamNs) })
 
-	return m
+	return m, srv
 }
 
 func TestLoadReverseProxyWithoutUpstreamTLS(t *testing.T) {
-	m := upstreamStore(t, nil)
-	srv := &acceptServer{confs: map[string]*tls.Config{}}
+	m, srv := upstreamStore(t, nil)
 
-	require.NoError(t, m.LoadReverseProxy(srv, upstreamSetting(nil)))
+	require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
 
 	conf, ok := srv.confs["https://"+_upstreamServer]
 	require.True(t, ok)
 	assert.Nil(t, conf, "the defaults of the transport")
-	_, ok = m.revProxy.Load(_upstreamNs, _upstreamServer)
+	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamServer)
 	assert.True(t, ok)
 }
 
@@ -94,10 +110,9 @@ func TestLoadReverseProxyDialsWithUpstreamTLS(t *testing.T) {
 	ca := issue(t, caTmpl(1, "upstream root"), nil)
 	root, inter, leaf := chain(t, "edge.example.com",
 		time.Now().Add(time.Hour))
-	m := upstreamStore(t, sealer)
-	srv := &acceptServer{confs: map[string]*tls.Config{}}
+	m, srv := upstreamStore(t, sealer)
 
-	err := m.LoadReverseProxy(srv, upstreamSetting(&edgepb.Tls{
+	err := m.loadReverseProxy(upstreamSetting(&edgepb.Tls{
 		UpstreamCas: []*edgepb.Certificate{
 			sealed(t, sealer, "cacrt_ca", ca, false),
 		},
@@ -157,29 +172,27 @@ func TestLoadReverseProxyFailsClosed(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := upstreamStore(t, tt.giveSealer)
-			srv := &acceptServer{confs: map[string]*tls.Config{}}
-			require.NoError(t, m.LoadReverseProxy(srv, upstreamSetting(nil)))
+			m, _ := upstreamStore(t, tt.giveSealer)
+			require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
 
-			err := m.LoadReverseProxy(srv, upstreamSetting(tt.giveTls))
+			err := m.loadReverseProxy(upstreamSetting(tt.giveTls))
 
 			require.Error(t, err)
-			_, ok := m.revProxy.Load(_upstreamNs, _upstreamServer)
+			_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamServer)
 			assert.False(t, ok, "the previous proxy is dropped")
 		})
 	}
 }
 
 func TestUnloadDropsReverseProxy(t *testing.T) {
-	m := upstreamStore(t, nil)
-	m.server = &acceptServer{confs: map[string]*tls.Config{}}
+	m, _ := upstreamStore(t, nil)
 
 	m.load("rsrc_1", upstreamSetting(nil))
-	_, ok := m.revProxy.Load(_upstreamNs, _upstreamServer)
+	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamServer)
 	require.True(t, ok)
 
 	m.unload("rsrc_1", _upstreamNs)
 
-	_, ok = m.revProxy.Load(_upstreamNs, _upstreamServer)
+	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamServer)
 	assert.False(t, ok)
 }

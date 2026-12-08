@@ -230,11 +230,17 @@ func newTestContext(
 		rec = httptest.NewRecorder()
 	}
 
+	return httpx.NewContext(newTestRequest(method, target, body), rec,
+		szhttp.TrustedProxies{})
+}
+
+// newTestRequest a request of a browser to target of a.example.com.
+func newTestRequest(method, target, body string) *http.Request {
 	req := httptest.NewRequest(method, "https://a.example.com"+target,
 		strings.NewReader(body))
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 
-	return httpx.NewContext(req, rec, szhttp.TrustedProxies{})
+	return req
 }
 
 func failNext(t *testing.T) chains.Handler {

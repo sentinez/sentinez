@@ -18,13 +18,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/cluster"
-	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -50,18 +48,18 @@ func newSettingSync(c *cluster.Cluster, name string) *settingSync {
 // metadata.tenant_id; one without, or with the default one, stays on
 // this edge only. The settings of centraldata are loaded the same way,
 // from the map the leader writes.
-func (m *MemStore) Sync(
-	ctx context.Context, server szhttp.Server, local ...*edgepb.Setting,
+func (m *Memory) Sync(
+	ctx context.Context, server ProxyMaker, local ...*edgepb.Setting,
 ) error {
-	m.server = server
-	m.synced.OnChange(m.applySetting)
-	m.central.OnChange(m.applyCentral)
+	m.proxy.maker = server
+	m.src.synced.OnChange(m.applySetting)
+	m.src.central.OnChange(m.applyCentral)
 
-	if err := m.synced.Start(ctx); err != nil {
+	if err := m.src.synced.Start(ctx); err != nil {
 		return err
 	}
 
-	if err := m.central.Start(ctx); err != nil {
+	if err := m.src.central.Start(ctx); err != nil {
 		return fmt.Errorf("centraldata: %w", err)
 	}
 
@@ -74,25 +72,25 @@ func (m *MemStore) Sync(
 
 // share stores s in the synced map; the map skips a setting it holds
 // unchanged, so a restart does not make every edge rebuild it.
-func (m *MemStore) share(ctx context.Context, s *edgepb.Setting) {
+func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	id := s.GetMetadata().GetTenantId()
 	if id == "" || id == defaults.TenantId {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", namespace(s))
-		m.locals.Store(namespace(s), s)
+		m.src.locals.Store(namespace(s), s)
 		m.load("", s)
 
 		return
 	}
 
-	if err := m.synced.Store(ctx, id, s); err != nil {
+	if err := m.src.synced.Store(ctx, id, s); err != nil {
 		szlog.Errorf("edge: share setting %s: %v", id, err)
 	}
 }
 
 // applySetting rebuilds the stores of the setting of resource id when
 // it changes: a removed or renamed namespace is unloaded first.
-func (m *MemStore) applySetting(id string, prev, next *edgepb.Setting) {
+func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
 	m.unloadMoved(id, prev, next)
 
 	if next != nil {
@@ -104,7 +102,7 @@ func (m *MemStore) applySetting(id string, prev, next *edgepb.Setting) {
 // resource id: like applySetting, but it outranks the setting of the
 // file that holds the namespace, and gives the namespace back to it once
 // centraldata releases it.
-func (m *MemStore) applyCentral(id string, prev, next *edgepb.Setting) {
+func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	if szlog.Enabled(szlog.LevelDebug) {
 		m.debugCentral(id, prev, next)
 	}
@@ -118,14 +116,14 @@ func (m *MemStore) applyCentral(id string, prev, next *edgepb.Setting) {
 	}
 
 	ns := namespace(next)
-	m.take(ns, id)
+	m.owners.take(ns, id)
 	m.load(id, next)
 	szlog.Infof("edge: resource %s loaded from centraldata (%s)", id, ns)
 }
 
 // debugCentral logs a change of the map of centraldata and the node that
 // wrote it: this edge when it leads, else the leader it synced it from.
-func (m *MemStore) debugCentral(id string, prev, next *edgepb.Setting) {
+func (m *Memory) debugCentral(id string, prev, next *edgepb.Setting) {
 	op, ns := "updated", namespace(next)
 	switch {
 	case prev == nil:
@@ -134,7 +132,7 @@ func (m *MemStore) debugCentral(id string, prev, next *edgepb.Setting) {
 		op, ns = "removed", namespace(prev)
 	}
 
-	node, local := m.central.Origin(id)
+	node, local := m.src.central.Origin(id)
 	if local {
 		szlog.Debugf("edge: centraldata: %s resource %s (%s), written "+
 			"here as the leader", op, id, ns)
@@ -148,7 +146,7 @@ func (m *MemStore) debugCentral(id string, prev, next *edgepb.Setting) {
 
 // unloadMoved unloads the namespace of prev when next removes or renames
 // it, and returns it if id held it.
-func (m *MemStore) unloadMoved(id string, prev, next *edgepb.Setting,
+func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
 ) string {
 	if prev == nil {
 		return ""
@@ -164,15 +162,15 @@ func (m *MemStore) unloadMoved(id string, prev, next *edgepb.Setting,
 
 // restore loads the setting of the file that holds namespace ns, this
 // edge's own or a synced one, if any.
-func (m *MemStore) restore(ns string) {
-	if s, ok := m.locals.Load(ns); ok {
+func (m *Memory) restore(ns string) {
+	if s, ok := m.src.locals.Load(ns); ok {
 		m.load("", s)
 		szlog.Infof("edge: %s loaded back from the local setting", ns)
 
 		return
 	}
 
-	m.synced.Range(func(id string, s *edgepb.Setting) bool {
+	m.src.synced.Range(func(id string, s *edgepb.Setting) bool {
 		if namespace(s) != ns {
 			return true
 		}
@@ -184,91 +182,8 @@ func (m *MemStore) restore(ns string) {
 	})
 }
 
-// load normalizes a copy of s and rebuilds the stores of its namespace,
-// unless another resource holds the namespace. Every store is built
-// before any is swapped in: when one fails the namespace keeps the
-// setting it runs, or is not served if it runs none.
-func (m *MemStore) load(id string, s *edgepb.Setting) {
-	st, _ := proto.Clone(s).(*edgepb.Setting)
-	sznormalize.NormalizeEdgeSetting(st)
-
-	// the stores key st by it too
-	ns := st.GetIngress().GetResource().GetDomain()
-	if ns == "" {
-		szlog.Errorf("edge: setting of %s has no "+
-			"ingress.resource.domain, not loaded", id)
-
-		return
-	}
-
-	if owner, ok := m.claim(ns, id); !ok {
-		szlog.Errorf("edge: namespace %q of %s is held by %s",
-			ns, id, owner)
-
-		return
-	}
-
-	b, err := m.build(ns, st)
-	if err != nil {
-		m.rejectLoad(id, ns, err)
-		return
-	}
-
-	m.swap(ns, st, b)
-}
-
-// unload removes namespace from the stores if resource id holds it, and
-// reports whether it did.
-func (m *MemStore) unload(id, ns string) bool {
-	m.ownersMu.Lock()
-	if m.owners[ns] != id {
-		m.ownersMu.Unlock()
-		return false
-	}
-
-	delete(m.owners, ns)
-	m.ownersMu.Unlock()
-
-	m.setting.Delete(ns)
-	m.route.Delete(ns)
-	m.revProxy.Delete(ns)
-	m.plainProxy.use(ns, nil)
-	m.ownProxy.swap(ns, nil)
-	m.passthrough.Delete(ns)
-	m.cdnRules.Delete(ns)
-	m.secRule.Delete(ns)
-	m.scripts.Delete(ns)
-	m.limiter.Delete(ns)
-	m.rulesets.Delete(ns)
-	m.certificates.Delete(ns)
-
-	return true
-}
-
 // namespace of the raw (not normalized) s: the domain of its resource,
 // as sznormalize.NormalizeEdgeSetting normalizes it.
 func namespace(s *edgepb.Setting) string {
 	return sznormalize.ResourceDomain(s.GetIngress().GetResource().GetDomain())
-}
-
-// claim gives namespace to resource id, unless another one holds it.
-func (m *MemStore) claim(ns, id string) (string, bool) {
-	m.ownersMu.Lock()
-	defer m.ownersMu.Unlock()
-
-	if owner, ok := m.owners[ns]; ok && owner != id {
-		return owner, false
-	}
-
-	m.owners[ns] = id
-
-	return id, true
-}
-
-// take gives namespace to resource id, whoever held it.
-func (m *MemStore) take(ns, id string) {
-	m.ownersMu.Lock()
-	defer m.ownersMu.Unlock()
-
-	m.owners[ns] = id
 }

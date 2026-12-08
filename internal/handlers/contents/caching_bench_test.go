@@ -32,24 +32,10 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
+	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 )
 
 const _benchNamespace = "bench.example.com"
-
-// discard a response writer dropping what is written, counting its bytes
-// (n): the benchmarks reuse it, so it must not grow.
-type discard struct {
-	h http.Header
-	n int
-}
-
-func (d *discard) Header() http.Header { return d.h }
-func (*discard) WriteHeader(int)       {}
-
-func (d *discard) Write(b []byte) (int, error) {
-	d.n += len(b)
-	return len(b), nil
-}
 
 // newBenchCache a Cache whose namespace has a rule matching every request.
 func newBenchCache() *Caching {
@@ -72,7 +58,7 @@ func newBenchCache() *Caching {
 }
 
 // newBenchContext a request of the namespace, answered into w.
-func newBenchContext(w *discard) szhttp.Context {
+func newBenchContext(w http.ResponseWriter) szhttp.Context {
 	req := httptest.NewRequest(http.MethodGet,
 		"https://"+_benchNamespace+"/app.js?v=1", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
@@ -116,7 +102,7 @@ func BenchmarkCacheMissUncacheable(b *testing.B) {
 func benchCache(b *testing.B, status int, warm bool) {
 	szlog.SetLogLevel(szlog.LevelInfo)
 
-	c, w := newBenchCache(), &discard{h: http.Header{}}
+	c, w := newBenchCache(), httpxtest.NewDiscard()
 	ctx := newBenchContext(w)
 	next := upstream(status)
 
@@ -129,7 +115,7 @@ func benchCache(b *testing.B, status int, warm bool) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		clear(w.h)
+		w.Reset()
 		ctx.ResetResponse()
 		_ = c.Handle(ctx, next)
 	}

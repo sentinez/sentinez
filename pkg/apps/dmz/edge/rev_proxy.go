@@ -68,7 +68,7 @@ func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
 		return nil, err
 	}
 
-	mem, err := memory.NewMemStore(conf)
+	mem, err := memory.New(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ type RevProxyServer struct {
 	server      szhttp.Server
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
-	memstore    *memory.MemStore
+	memstore    *memory.Memory
 	chain       *chains.Chain
 	logExporter *szsdklog.Exporter
 	elector     *leader.Elector

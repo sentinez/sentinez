@@ -34,16 +34,16 @@ var _geoip = sync.OnceValues(func() (*mmdb.DB, error) {
 // resolved once for the whole chain.
 type Env struct {
 	opts option.Options
-	mem  *memory.MemStore
+	mem  *memory.Memory
 }
 
 // NewEnv returns an Env serving mem; opts are resolved with option.New.
-func NewEnv(mem *memory.MemStore, opts ...option.Option) *Env {
+func NewEnv(mem *memory.Memory, opts ...option.Option) *Env {
 	return &Env{opts: option.New(opts...), mem: mem}
 }
 
 // Store returns the memory store the plugins read rules from.
-func (e *Env) Store() *memory.MemStore {
+func (e *Env) Store() *memory.Memory {
 	return e.mem
 }
 

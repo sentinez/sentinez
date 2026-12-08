@@ -53,14 +53,14 @@ const _centralWriteTimeout = 30 * time.Second
 // instance, is the base the rows are applied to, so what the tables do not
 // hold (the CDN) stays.
 type CentralSink struct {
-	m *MemStore
+	m *Memory
 
 	mu   sync.Mutex
 	rows rows
 }
 
 // CentralSink returns the sink of the tables of centraldata.
-func (m *MemStore) CentralSink() *CentralSink {
+func (m *Memory) CentralSink() *CentralSink {
 	return &CentralSink{m: m, rows: make(rows)}
 }
 
@@ -83,7 +83,7 @@ func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
 	dirty := diff(c.rows, next)
 	// the map may hold resources this sink never saw: those a former
 	// leader wrote and that were deleted while the zone had none
-	c.m.central.Range(func(id string, _ *edgepb.Setting) bool {
+	c.m.src.central.Range(func(id string, _ *edgepb.Setting) bool {
 		if _, live := liveResource(next, id); !live {
 			dirty[id] = struct{}{}
 		}
@@ -208,14 +208,14 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
 			"cluster", id, res.GetDomain())
 
-		return c.m.central.Store(ctx, id, c.setting(res))
+		return c.m.src.central.Store(ctx, id, c.setting(res))
 	}
 
-	if _, held := c.m.central.Load(id); held {
+	if _, held := c.m.src.central.Load(id); held {
 		szlog.Debugf("edge: centraldata: remove resource %s from the "+
 			"cluster", id)
 
-		return c.m.central.Delete(ctx, id)
+		return c.m.src.central.Delete(ctx, id)
 	}
 
 	return nil

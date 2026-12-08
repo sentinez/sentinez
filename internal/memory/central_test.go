@@ -73,7 +73,7 @@ func ruleRow(t *testing.T, id, resource string,
 	})
 }
 
-func ruleIds(m *MemStore, ns string) []string {
+func ruleIds(m *Memory, ns string) []string {
 	var ids []string
 	for _, e := range m.secRule.Load(ns) {
 		ids = append(ids, e.Rule.GetId())
@@ -99,7 +99,7 @@ func TestReplaceLoadsTheResource(t *testing.T) {
 	assert.Equal(t, "tnt_1", st.GetMetadata().GetTenantId())
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-load.example"),
 		"only the active rule of the resource")
-	assert.Equal(t, "rsrc_1", m.owners["central-load.example"])
+	assert.Equal(t, "rsrc_1", m.owners.byNs["central-load.example"])
 }
 
 func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
@@ -157,7 +157,7 @@ func TestApplyDeleteOfTheResourceUnloadsIt(t *testing.T) {
 	}))
 
 	assert.False(t, loadedNs(m, "central-gone.example"))
-	assert.NotContains(t, m.owners, "central-gone.example")
+	assert.NotContains(t, m.owners.byNs, "central-gone.example")
 }
 
 func TestReplaceRemovesWhatTheNewSnapshotLacks(t *testing.T) {
@@ -187,7 +187,7 @@ func TestReplaceRemovesWhatAFormerLeaderWrote(t *testing.T) {
 	require.NoError(t, m.CentralSink().Replace(nil))
 
 	assert.False(t, loadedNs(m, "central-former.example"))
-	_, held := m.central.Load("rsrc_1")
+	_, held := m.src.central.Load("rsrc_1")
 	assert.False(t, held, "the map no longer holds it")
 }
 
@@ -218,7 +218,7 @@ func TestCentralSinkWritesTheSyncedMap(t *testing.T) {
 		resourceRow(t, "rsrc_1", "tnt_1", "central-map.example"),
 	}))
 
-	st, held := m.central.Load("rsrc_1")
+	st, held := m.src.central.Load("rsrc_1")
 	require.True(t, held)
 	assert.Equal(t, "central-map.example",
 		st.GetIngress().GetResource().GetDomain())
@@ -244,7 +244,7 @@ func TestTakesOverTheFileAndKeepsTheCDN(t *testing.T) {
 	file := newSetting("tnt_1", "central-file.example")
 	file.Delivery = &edgepb.Delivery{Cdn: []*cdnpb.CDN{{}}}
 	m.load("tnt_1", file)
-	require.Equal(t, "tnt_1", m.owners["central-file.example"])
+	require.Equal(t, "tnt_1", m.owners.byNs["central-file.example"])
 	sink := m.CentralSink()
 
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
@@ -252,7 +252,7 @@ func TestTakesOverTheFileAndKeepsTheCDN(t *testing.T) {
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
 	}))
 
-	assert.Equal(t, "rsrc_1", m.owners["central-file.example"])
+	assert.Equal(t, "rsrc_1", m.owners.byNs["central-file.example"])
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-file.example"))
 	st, err := m.setting.Load("central-file.example")
 	require.NoError(t, err)
