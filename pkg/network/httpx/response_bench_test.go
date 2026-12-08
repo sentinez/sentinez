@@ -98,7 +98,7 @@ func BenchmarkResponse(b *testing.B) {
 			},
 			after: func(ctx *Context) {
 				_ = ctx.DropResponse()
-				_ = ctx.String(http.StatusForbidden, []byte("blocked"))
+				_ = szhttp.String(ctx, http.StatusForbidden, []byte("blocked"))
 			},
 		},
 	}
@@ -135,7 +135,7 @@ func BenchmarkContextString(b *testing.B) {
 
 	for b.Loop() {
 		ctx := NewContext(req, w, szhttp.TrustedProxies{})
-		_ = ctx.String(http.StatusForbidden, msg)
+		_ = szhttp.String(ctx, http.StatusForbidden, msg)
 		_ = ctx.Close()
 	}
 }
@@ -149,7 +149,7 @@ func BenchmarkContextJSON(b *testing.B) {
 
 	for b.Loop() {
 		ctx := NewContext(req, w, szhttp.TrustedProxies{})
-		_ = ctx.JSON(http.StatusForbidden, msg)
+		_ = szhttp.JSON(ctx, http.StatusForbidden, msg)
 		_ = ctx.Close()
 	}
 }

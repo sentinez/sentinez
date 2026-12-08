@@ -20,7 +20,37 @@ import (
 	"github.com/a-h/templ"
 	"github.com/sentinez/core/internal/render"
 	"github.com/sentinez/core/szbytestr"
+	"github.com/sentinez/pkg/szsync"
 )
+
+const (
+	// _pageBufSize fits the error pages, and the challenge page
+	_pageBufSize = 16 << 10
+	// _maxPageBufSize the largest buffer put back in _pageBufs
+	_maxPageBufSize = 64 << 10
+)
+
+// _pageBufs the buffers the pages are written from: the context copies
+// what it writes.
+var _pageBufs = szsync.NewPoolCtr(func() *[]byte {
+	buf := make([]byte, 0, _pageBufSize)
+	return &buf
+})
+
+// String answers msg as plain text.
+func String(ctx Context, statusCode int, msg []byte) error {
+	return ctx.Respond(statusCode, szbytestr.ValueTextPlain, msg)
+}
+
+// JSON answers body, JSON already, as is.
+func JSON(ctx Context, statusCode int, body []byte) error {
+	return ctx.Respond(statusCode, szbytestr.ValueAppJSON, body)
+}
+
+// HTML answers body, an HTML page, as is.
+func HTML(ctx Context, statusCode int, body []byte) error {
+	return ctx.Respond(statusCode, szbytestr.ValueTextHTML, body)
+}
 
 // ForbiddenPage returns the HTML 403 page for the request requestId.
 func ForbiddenPage(requestId string) templ.Component {
@@ -28,42 +58,39 @@ func ForbiddenPage(requestId string) templ.Component {
 }
 
 func Forbidden(ctx Context) error {
-	return renderPage(ctx, http.StatusForbidden, render.Forbidden,
-		szbytestr.AccessDenied)
+	return renderPage(ctx, http.StatusForbidden, render.AppendForbidden)
 }
 
 // MisdirectedRequest answers 421: the connection was not made for the host
 // of the request (RFC 9110, 15.5.20), so the client retries it on a new
 // one, made for that host.
 func MisdirectedRequest(ctx Context) error {
-	return ctx.String(http.StatusMisdirectedRequest,
+	return String(ctx, http.StatusMisdirectedRequest,
 		szbytestr.MisdirectedRequest)
 }
 
 // BadGateway answers 502: the edge has no way to the upstream of the
 // request.
 func BadGateway(ctx Context) error {
-	return ctx.String(http.StatusBadGateway, szbytestr.BadGateway)
+	return String(ctx, http.StatusBadGateway, szbytestr.BadGateway)
 }
 
 func BadRequest(ctx Context) error {
-	return renderPage(ctx, http.StatusBadRequest, render.BadRequest,
-		szbytestr.BadRequest)
+	return renderPage(ctx, http.StatusBadRequest, render.AppendBadRequest)
 }
 
 func InternalServerError(ctx Context) error {
 	return renderPage(ctx, http.StatusInternalServerError,
-		render.InternalError, szbytestr.InternalServerError)
+		render.AppendInternalError)
 }
 
 func NotFound(ctx Context) error {
-	return renderPage(ctx, http.StatusNotFound, render.NotFound,
-		szbytestr.NotFound)
+	return renderPage(ctx, http.StatusNotFound, render.AppendNotFound)
 }
 
 func TooManyRequests(ctx Context) error {
 	return renderPage(ctx, http.StatusTooManyRequests,
-		render.TooManyRequests, szbytestr.TooManyRequests)
+		render.AppendTooManyRequests)
 }
 
 // ErrorPage answers status with its page: the HTML page of the status
@@ -82,7 +109,7 @@ func ErrorPage(ctx Context, status int) error {
 		return InternalServerError(ctx)
 	}
 
-	return ctx.String(status, []byte(http.StatusText(status)))
+	return String(ctx, status, []byte(http.StatusText(status)))
 }
 
 // Challenge writes the proof-of-work page: the client solves challenge at
@@ -92,26 +119,35 @@ func Challenge(
 ) error {
 	ctx.SetResponseHeader(szbytestr.HeaderCacheControl, szbytestr.ValueNoStore)
 
-	page := func(requestId string) templ.Component {
-		return render.Challenge(requestId, challenge, difficulty, action)
-	}
+	buf := _pageBufs.Get()
+	defer putPageBuf(buf)
 
-	return renderPage(ctx, http.StatusForbidden, page, szbytestr.AccessDenied)
+	*buf = render.AppendChallenge((*buf)[:0], ctx.RequestId(), challenge,
+		difficulty, action)
+
+	return HTML(ctx, http.StatusForbidden, *buf)
 }
 
-// renderPage writes the HTML error page, or fallback as plain text when the
-// page cannot be rendered.
+// renderPage writes the HTML error page of the request, appended by page:
+// the pages are rendered once, a request only fills in its id.
 func renderPage(
 	ctx Context,
 	statusCode int,
-	page func(requestId string) templ.Component,
-	fallback []byte,
+	page func(dst []byte, requestId string) []byte,
 ) error {
-	err := ctx.Render(statusCode, page(ctx.RequestId()))
-	if err != nil {
-		ctx.ResetResponse()
-		return ctx.String(statusCode, fallback)
+	buf := _pageBufs.Get()
+	defer putPageBuf(buf)
+
+	*buf = page((*buf)[:0], ctx.RequestId())
+
+	return HTML(ctx, statusCode, *buf)
+}
+
+// putPageBuf puts buf back in _pageBufs, unless it grew too large to keep.
+func putPageBuf(buf *[]byte) {
+	if cap(*buf) > _maxPageBufSize {
+		return
 	}
 
-	return nil
+	_pageBufs.Put(buf)
 }

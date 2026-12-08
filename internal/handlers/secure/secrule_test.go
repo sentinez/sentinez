@@ -224,7 +224,7 @@ func newTestSecRule() *SecRule {
 // challenge made on one context verifies on another. A nil rec discards
 // the response.
 func newTestContext(
-	method, target, body string, rec *httptest.ResponseRecorder,
+	method, target, body string, rec http.ResponseWriter,
 ) szhttp.Context {
 	if rec == nil {
 		rec = httptest.NewRecorder()

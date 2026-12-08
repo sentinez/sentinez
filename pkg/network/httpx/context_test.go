@@ -189,7 +189,8 @@ func TestContextHasQuery(t *testing.T) {
 func TestContextJSON(t *testing.T) {
 	ctx, rec := newTestContext(t, "https://a.example.com/")
 
-	require.NoError(t, ctx.JSON(http.StatusForbidden, []byte(`{"a":1}`)))
+	err := szhttp.JSON(ctx, http.StatusForbidden, []byte(`{"a":1}`))
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Equal(t, httpconst.ValueAppJSON,

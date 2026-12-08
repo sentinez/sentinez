@@ -1,0 +1,90 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//	http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package render
+
+import (
+	"strconv"
+
+	"github.com/a-h/templ"
+)
+
+// The markers the pages are compiled with: text no page holds otherwise.
+const (
+	_markRequestId = "sz-mark-request-id"
+	_markChallenge = "sz-mark-challenge"
+	_markAction    = "sz-mark-action"
+	// _markDifficulty renders as the only number of its kind in the page
+	_markDifficulty = -918273645
+)
+
+// The pages rendered once, at init: a request only fills their holes.
+var (
+	_badRequest      = mustCompileError(BadRequest)
+	_forbidden       = mustCompileError(Forbidden)
+	_notFound        = mustCompileError(NotFound)
+	_tooManyRequests = mustCompileError(TooManyRequests)
+	_internalError   = mustCompileError(InternalError)
+	_challenge       = MustCompile(
+		Challenge(_markRequestId, _markChallenge, _markDifficulty,
+			_markAction),
+		_markRequestId, _markChallenge,
+		strconv.Itoa(_markDifficulty), _markAction,
+	)
+)
+
+// AppendBadRequest appends the 400 page of the request requestId to dst.
+func AppendBadRequest(dst []byte, requestId string) []byte {
+	return _badRequest.Append(dst, requestId)
+}
+
+// AppendForbidden appends the 403 page of the request requestId to dst.
+func AppendForbidden(dst []byte, requestId string) []byte {
+	return _forbidden.Append(dst, requestId)
+}
+
+// AppendNotFound appends the 404 page of the request requestId to dst.
+func AppendNotFound(dst []byte, requestId string) []byte {
+	return _notFound.Append(dst, requestId)
+}
+
+// AppendTooManyRequests appends the 429 page of the request requestId to
+// dst.
+func AppendTooManyRequests(dst []byte, requestId string) []byte {
+	return _tooManyRequests.Append(dst, requestId)
+}
+
+// AppendInternalError appends the 500 page of the request requestId to
+// dst.
+func AppendInternalError(dst []byte, requestId string) []byte {
+	return _internalError.Append(dst, requestId)
+}
+
+// AppendChallenge appends the page of Challenge to dst: the same bytes,
+// without rendering it.
+func AppendChallenge(
+	dst []byte,
+	requestId, challenge string,
+	difficulty int,
+	action string,
+) []byte {
+	return _challenge.Append(dst, requestId, challenge,
+		strconv.Itoa(difficulty), string(templ.URL(action)))
+}
+
+// mustCompileError compiles the error page of page, the request id its
+// only value.
+func mustCompileError(page func(requestId string) templ.Component) *Page {
+	return MustCompile(page(_markRequestId), _markRequestId)
+}

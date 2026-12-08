@@ -20,7 +20,6 @@ import (
 	"io"
 	"time"
 
-	"github.com/a-h/templ"
 	"github.com/cloudwego/hertz/pkg/app"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szcontext"
@@ -309,8 +308,10 @@ func (c *Context) Context() context.Context {
 	return c.ctx
 }
 
-func (c *Context) JSON(statusCode int, body []byte) error {
-	c.req.SetContentType(httpconst.ValueAppJSON)
+// Respond implements szhttp.Context: body, of contentType, is written as
+// is.
+func (c *Context) Respond(statusCode int, contentType, body []byte) error {
+	c.req.SetContentTypeBytes(contentType)
 	c.req.SetStatusCode(statusCode)
 
 	_, err := c.req.Write(body)
@@ -330,21 +331,6 @@ func (c *Context) Path() []byte {
 // as Path.
 func (c *Context) EscapedPath() []byte {
 	return c.req.Request.URI().PathOriginal()
-}
-
-func (c *Context) String(statusCode int, body []byte) error {
-	c.req.SetContentType(httpconst.ValueTextPlain)
-	c.req.SetStatusCode(statusCode)
-
-	_, err := c.req.Write(body)
-	return err
-}
-
-func (c *Context) Render(statusCode int, component templ.Component) error {
-	c.req.SetStatusCode(statusCode)
-	c.req.SetContentType(httpconst.ValueTextHTML)
-
-	return component.Render(c.Context(), c.req.Response.BodyWriter())
 }
 
 func (c *Context) Unwrap() any {

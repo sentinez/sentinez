@@ -155,7 +155,7 @@ func redirect(ctx szhttp.Context, action *rulepb.Action) (bool, error) {
 
 	ctx.SetResponseHeader(szbytestr.HeaderLocation, []byte(location))
 
-	return true, ctx.String(redirectStatus(action), nil)
+	return true, szhttp.String(ctx, redirectStatus(action), nil)
 }
 
 // redirectStatus returns the status param when it is a redirect status,

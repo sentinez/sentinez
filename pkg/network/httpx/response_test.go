@@ -76,7 +76,8 @@ func TestHoldBodyDrop(t *testing.T) {
 
 	upstreamWrite(ctx, http.StatusOK, "secret")
 	require.True(t, ctx.DropResponse())
-	require.NoError(t, ctx.String(http.StatusForbidden, []byte("denied")))
+	err := szhttp.String(ctx, http.StatusForbidden, []byte("denied"))
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 	assert.Equal(t, "denied", rec.Body.String())
@@ -143,7 +144,8 @@ func TestHoldNothingWritten(t *testing.T) {
 	ctx, rec := newHeldContext(t, szhttp.HoldBody)
 
 	require.NoError(t, ctx.ReleaseResponse())
-	require.NoError(t, ctx.String(http.StatusBadGateway, []byte("down")))
+	err := szhttp.String(ctx, http.StatusBadGateway, []byte("down"))
+	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway, rec.Code)
 	assert.Equal(t, "1", rec.Header().Get("X-Edge"))
