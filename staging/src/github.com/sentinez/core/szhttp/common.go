@@ -16,16 +16,12 @@ package szhttp
 
 import (
 	"net/http"
-	"sync"
 
 	"github.com/a-h/templ"
 	"github.com/sentinez/core/internal/render"
 	"github.com/sentinez/core/szbytestr"
+	"github.com/sentinez/pkg/szsync"
 )
-
-// _pageBufs the buffers the pages are written from: the context copies
-// what it writes.
-var _pageBufs sync.Pool
 
 const (
 	// _pageBufSize fits the error pages, and the challenge page
@@ -33,6 +29,13 @@ const (
 	// _maxPageBufSize the largest buffer put back in _pageBufs
 	_maxPageBufSize = 64 << 10
 )
+
+// _pageBufs the buffers the pages are written from: the context copies
+// what it writes.
+var _pageBufs = szsync.NewPoolCtr(func() *[]byte {
+	buf := make([]byte, 0, _pageBufSize)
+	return &buf
+})
 
 // String answers msg as plain text.
 func String(ctx Context, statusCode int, msg []byte) error {
@@ -116,7 +119,7 @@ func Challenge(
 ) error {
 	ctx.SetResponseHeader(szbytestr.HeaderCacheControl, szbytestr.ValueNoStore)
 
-	buf := getPageBuf()
+	buf := _pageBufs.Get()
 	defer putPageBuf(buf)
 
 	*buf = render.AppendChallenge((*buf)[:0], ctx.RequestId(), challenge,
@@ -132,23 +135,12 @@ func renderPage(
 	statusCode int,
 	page func(dst []byte, requestId string) []byte,
 ) error {
-	buf := getPageBuf()
+	buf := _pageBufs.Get()
 	defer putPageBuf(buf)
 
 	*buf = page((*buf)[:0], ctx.RequestId())
 
 	return HTML(ctx, statusCode, *buf)
-}
-
-// getPageBuf returns a buffer of _pageBufs, or a new one.
-func getPageBuf() *[]byte {
-	if buf, ok := _pageBufs.Get().(*[]byte); ok {
-		return buf
-	}
-
-	buf := make([]byte, 0, _pageBufSize)
-
-	return &buf
 }
 
 // putPageBuf puts buf back in _pageBufs, unless it grew too large to keep.
