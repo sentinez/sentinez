@@ -190,11 +190,11 @@ func (sr *SecRule) verify(ctx szhttp.Context) error {
 	if !sr.pow.Verify(ctx, form.Get("challenge"), nonce) {
 		szlog.Debugf("secrule: challenge rejected: request %s ja4 %s",
 			ctx.RequestId(), ctx.JA4())
-		return ctx.String(http.StatusSeeOther, nil)
+		return szhttp.String(ctx, http.StatusSeeOther, nil)
 	}
 
 	pass := sr.pow.IssuePass(ctx, challenge.PassTTL).String()
 	ctx.SetResponseHeader(szbytestr.HeaderSetCookie, []byte(pass))
 
-	return ctx.String(http.StatusSeeOther, nil)
+	return szhttp.String(ctx, http.StatusSeeOther, nil)
 }

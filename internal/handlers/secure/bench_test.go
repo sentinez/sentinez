@@ -16,7 +16,6 @@ package secure
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -54,7 +53,7 @@ func BenchmarkSecLimiterAllowed(b *testing.B) {
 		Limiter: szlimiter.NewRateLimiter(time.Second, time.Second, 1<<62),
 	}})
 
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	ctx.X().Namespace = namespace
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
 	plugin := &SecLimiter{store: store}
@@ -78,7 +77,7 @@ func BenchmarkSecLimiterExceeded(b *testing.B) {
 		Limiter: szlimiter.NewRateLimiter(time.Hour, time.Hour, 0),
 	}})
 
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	ctx.X().Namespace = namespace
 	plugin := &SecLimiter{store: store, log: benchLog(
 		typepb.LogType_LOG_TYPE_SECRATELIMIT)}
@@ -91,7 +90,7 @@ func BenchmarkSecLimiterExceeded(b *testing.B) {
 
 // BenchmarkSecLimiterNoRules a request of a namespace without limiters.
 func BenchmarkSecLimiterNoRules(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	ctx.X().Namespace = "bench-none.example.com"
 	plugin := &SecLimiter{store: secratelimits.New()}
 	b.ReportAllocs()
@@ -103,7 +102,7 @@ func BenchmarkSecLimiterNoRules(b *testing.B) {
 
 // BenchmarkSecRuleNoRules a request of a namespace without rules.
 func BenchmarkSecRuleNoRules(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	ctx.X().Namespace = "bench-none.example.com"
 	plugin := &SecRule{store: secrules.New()}
 	b.ReportAllocs()
@@ -157,7 +156,7 @@ func benchSecRule(
 	require.NoError(b, err)
 	b.Cleanup(func() { store.Delete(ns) })
 
-	ctx := newTestContext(http.MethodGet, "/", "", httptest.NewRecorder())
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	ctx.X().Namespace = ns
 	plugin := &SecRule{
 		store: store,
@@ -192,7 +191,7 @@ func BenchmarkDomainBased(b *testing.B) {
 	}})
 	b.Cleanup(func() { store.Delete(ns) })
 
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	plugin := &DomainBased{settings: store}
 	b.ReportAllocs()
 
@@ -203,7 +202,7 @@ func BenchmarkDomainBased(b *testing.B) {
 
 // BenchmarkMisdirected the SNI check of a request.
 func BenchmarkMisdirected(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -253,7 +252,7 @@ func benchRuleset(b *testing.B, p *SecRuleset, ns, target string) {
 
 	for b.Loop() {
 		ctx := newTestContext(
-			http.MethodGet, target, "", httptest.NewRecorder())
+			http.MethodGet, target, "", &discardWriter{})
 		ctx.X().Namespace = ns
 		_ = p.Handle(ctx, benchNext())
 	}
@@ -261,7 +260,7 @@ func benchRuleset(b *testing.B, p *SecRuleset, ns, target string) {
 
 // BenchmarkEvaluate a chain of matching and non-matching rules.
 func BenchmarkEvaluate(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	chain := chainOf([]rule{
 		{_none, false}, {_tag, true}, {_log, true},
 		{_redirect, true}, {_challenge, true}, {_block, false},
@@ -285,7 +284,7 @@ func BenchmarkApplyActions(b *testing.B) {
 		{Type: _tag, Params: tags},
 		{Type: _routeTo, Params: route},
 	}
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -299,7 +298,7 @@ func BenchmarkRedirect(b *testing.B) {
 		_paramLocation: "https://example.com/", _paramStatus: 301,
 	})
 	action := &rulepb.Action{Type: _redirect, Params: params}
-	ctx := newTestContext(http.MethodGet, "/", "", httptest.NewRecorder())
+	ctx := newTestContext(http.MethodGet, "/", "", &discardWriter{})
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -309,7 +308,7 @@ func BenchmarkRedirect(b *testing.B) {
 
 // BenchmarkNewSecRuleEvent the event of a matched rule.
 func BenchmarkNewSecRuleEvent(b *testing.B) {
-	ctx := newTestContext(http.MethodGet, "/a?b=1", "", nil)
+	ctx := newTestContext(http.MethodGet, "/a?b=1", "", &discardWriter{})
 	mr := &rulepb.MatchedRules{Ids: []string{"srule_1"}, Names: []string{"n"}}
 	b.ReportAllocs()
 
@@ -328,3 +327,21 @@ func benchLog(kind typepb.LogType) szlog.LogCloser {
 func benchNext() chains.Handler {
 	return chains.HandlerFunc(func(szhttp.Context) error { return nil })
 }
+
+// discardWriter keeps nothing of the responses: a recorder shared by the
+// iterations would grow with each body, and count in the benchmark.
+type discardWriter struct {
+	header http.Header
+}
+
+func (w *discardWriter) Header() http.Header {
+	if w.header == nil {
+		w.header = make(http.Header)
+	}
+
+	return w.header
+}
+
+func (*discardWriter) Write(b []byte) (int, error) { return len(b), nil }
+
+func (*discardWriter) WriteHeader(int) {}

@@ -15,7 +15,6 @@
 package httpx
 
 import (
-	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -23,7 +22,6 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/a-h/templ"
 	"github.com/gorilla/websocket"
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
@@ -452,35 +450,14 @@ func (c *Context) EscapedPath() []byte {
 	return bytesconv.S2b(c.req.URL.EscapedPath())
 }
 
-// JSON implements szhttp.Context: body, JSON already, is written as is.
-func (c *Context) JSON(statusCode int, body []byte) error {
-	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueAppJSON)
+// Respond implements szhttp.Context: body, of contentType, is written as
+// is.
+func (c *Context) Respond(statusCode int, contentType, body []byte) error {
+	c.SetResponseHeader(szbytestr.HeaderContentType, contentType)
 	c.SetStatusCode(statusCode)
 
 	_, err := c.resp.Write(body)
 
-	return err
-}
-
-func (c *Context) String(statusCode int, msg []byte) error {
-	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextPlain)
-	c.SetStatusCode(statusCode)
-
-	_, err := c.resp.Write(msg)
-
-	return err
-}
-
-func (c *Context) Render(statusCode int, component templ.Component) error {
-	var buf bytes.Buffer
-	if err := component.Render(c.Context(), &buf); err != nil {
-		return err
-	}
-
-	c.SetResponseHeader(szbytestr.HeaderContentType, szbytestr.ValueTextHTML)
-	c.SetStatusCode(statusCode)
-
-	_, err := c.resp.Write(buf.Bytes())
 	return err
 }
 

@@ -45,8 +45,8 @@ func (p *WSReverseProxy) Serve(ctx szhttp.Context) {
 
 	rctx, ok := ctx.Unwrap().(*app.RequestContext)
 	if !ok {
-		_ = ctx.String(
-			http.StatusInternalServerError, szbytestr.InternalServerError)
+		_ = szhttp.String(ctx, http.StatusInternalServerError,
+			szbytestr.InternalServerError)
 
 		szlog.Errorf("request context not supported")
 

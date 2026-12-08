@@ -86,8 +86,8 @@ func (s *XServer) buildHandler(
 
 		if err := fn(inCtx); err != nil {
 			szlog.Errorf("[httpxdmz]: internal err=%v", err)
-			_ = inCtx.String(
-				http.StatusInternalServerError, []byte("Internal server error"))
+			_ = szhttp.String(inCtx, http.StatusInternalServerError,
+				[]byte("Internal server error"))
 		}
 	}
 

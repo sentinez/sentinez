@@ -18,7 +18,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/a-h/templ"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
@@ -107,8 +106,10 @@ type ResponseWriter interface {
 	AddResponseHeader(key, value []byte)
 	ResetResponse()
 
-	String(statusCode int, msg []byte) error
-	JSON(statusCode int, body []byte) error
+	// Respond writes body, of contentType, as the response: the context
+	// copies it, so body may be reused once Respond returns. String, JSON
+	// and HTML answer with their content type.
+	Respond(statusCode int, contentType, body []byte) error
 	File(path string) error
 	Flush() error
 }
@@ -153,7 +154,6 @@ type Context interface {
 	Unwrap() any
 	X() *edgepb.ContextExtra
 
-	Render(statusCode int, component templ.Component) error
 	VisitRequestHeaders(visitor func(k, v []byte))
 	VisitResponseHeaders(visitor func(k, v []byte))
 }

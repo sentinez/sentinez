@@ -68,6 +68,11 @@ func (e *Exchange) SetHeader(k, v string) {
 	}
 }
 
+// String answers the request with body as plain text, ending it.
+func (e *Exchange) String(status int, body []byte) error {
+	return szhttp.String(e.Context, status, body)
+}
+
 // SetResponseHeader sets a header of the response.
 func (e *Exchange) SetResponseHeader(k, v string) {
 	if variable.IsValidHeaderKey(k) {
