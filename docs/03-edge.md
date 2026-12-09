@@ -237,7 +237,7 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `szhttp.SetUpstreamHeader`, sorted by name with credential headers omitted) |
-| 2 | `domain` | `secure.DomainBased` | The domain is validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`): a server name that is no `ingress.resource.domain` of a loaded setting, none, or a domain in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The stage takes the host (port stripped, lower case) as the namespace: a host other than the SNI → `421` (connection coalescing); no setting (removed since the handshake, or a plain request) → `403`; a passthrough domain without SNI → `421` (see 3.6). Sets `X().Namespace` and the tenant/resource ids of the setting |
+| 2 | `domain` | `secure.DomainBased` | The domain is validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`): a server name that is no `ingress.resource.domain` of a loaded setting, none, or a domain in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The stage takes the host (port stripped, lower case) as the namespace: a host other than the SNI → `421` (connection coalescing); no setting (removed since the handshake) → `403`; a domain switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets `X().Namespace` and the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+path+query+Accept-Encoding`; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, just forwards |
@@ -496,8 +496,9 @@ reads the client hello of each connection in its own goroutine
 Limits: no SecRule, rate limit, CDN or request log for a passthrough
 domain; TCP only (a QUIC handshake falls back to TCP); port 443 fixed. The
 edge refuses to terminate such a domain: its QUIC handshake fails with
-`unrecognized_name`, a request coalesced from another domain gets `421`
-from `domain`, as does a plain one.
+`unrecognized_name`, a request coalesced from another domain, or on a
+connection made before the switch to passthrough, gets `421` from
+`domain`.
 
 ### Upstream TLS (custom CA, mTLS)
 

@@ -249,8 +249,7 @@ func (l *listeners) close() {
 type tlsDomains struct {
 	// getCert the certificate of a domain, nil when it has none
 	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
-	// terminates reports whether the edge terminates the TLS of a server
-	// name: a domain of a setting, not passed through
+	// terminates Memory.Terminates
 	terminates func(serverName string) bool
 }
 
@@ -280,24 +279,20 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 	return conf, nil
 }
 
-// configForClient validates the domain the client names before the
-// handshake goes on: the edge terminates the TLS of the domains of its
-// settings only, so the handshake of another name (none, unknown, removed
-// or passed through) fails with unrecognized_name, before a request is
-// read and fingerprinted. A served client is fingerprinted
-// (transport.FingerprintHello); without the certificate of the files, the
-// edge refuses to resume a session for a domain getCert no longer has a
-// certificate for: a resumed handshake picks no certificate, so a client
-// holding a session ticket would still reach it.
+// configForClient fails the handshake of a name the edge does not
+// terminate with unrecognized_name, fingerprints the others
+// (transport.FingerprintHello), and resumes no session of a domain getCert
+// has no certificate for: a resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
 ) func(*tls.ClientHelloInfo) (*tls.Config, error) {
 	noResume := conf.Clone()
 	noResume.SessionTicketsDisabled = true
 
 	// no certificate to pick: the handshake fails with unrecognized_name
-	refused := noResume.Clone()
-	refused.Certificates = nil
-	refused.GetCertificate = nil
+	refused := &tls.Config{
+		MinVersion:             tls.VersionTLS13,
+		SessionTicketsDisabled: true,
+	}
 
 	return func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
 		if !d.terminates(chi.ServerName) {

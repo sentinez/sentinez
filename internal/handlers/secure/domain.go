@@ -59,22 +59,20 @@ func (d *DomainBased) Handle(
 		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
 	)
 
-	// the domain of a TLS conn was validated by its handshake
-	// (RevProxyServer: configForClient), which refuses a name the edge
-	// does not terminate; a request on it must be for that name
+	// the handshake refused a name the edge does not terminate
+	// (configForClient of pkg/apps/dmz/edge); a request on it must be for
+	// that name, whose setting may have changed since
 	if misdirected(ctx, ns) {
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	// the setting may have been removed since the handshake
 	st, err := d.settings.Load(ns)
 	if err != nil {
 		return szhttp.Forbidden(ctx)
 	}
 
-	// no handshake validated a request without SNI: the listener forwards
-	// the connections of a passthrough domain, the edge serves none of it
-	if ctx.ServerName() == "" && st.GetIngress().GetResource().GetTlsMode() ==
+	// switched to passthrough since the handshake
+	if st.GetIngress().GetResource().GetTlsMode() ==
 		edgepb.TlsMode_TLS_MODE_PASSTHROUGH {
 		return szhttp.MisdirectedRequest(ctx)
 	}

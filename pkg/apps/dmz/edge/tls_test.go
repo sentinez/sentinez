@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,15 +27,16 @@ import (
 
 const _testDomain = "tls.example.com"
 
-// issued a certificate of domain from a throwaway CA.
-func issued(t *testing.T, domain string) *tls.Certificate {
+// issued a certificate of domain from a throwaway CA, and its files.
+func issued(t *testing.T, domain string,
+) (*tls.Certificate, connection.TLS) {
 	t.Helper()
 
 	files := connectiontest.NewCA(t).Issue(t, domain)
 	cert, err := tls.LoadX509KeyPair(files.CertFile, files.KeyFile)
 	require.NoError(t, err)
 
-	return &cert
+	return &cert, files
 }
 
 // servedBy the domains of getCert, terminating the TLS of _testDomain only.
@@ -46,6 +48,13 @@ func servedBy(getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error),
 			return serverName == _testDomain
 		},
 	}
+}
+
+// servedCert servedBy the domain of cert.
+func servedCert(cert *tls.Certificate) tlsDomains {
+	return servedBy(func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+		return cert, nil
+	})
 }
 
 // serveTLS accepts connections with conf until the test ends, writing one
@@ -72,14 +81,9 @@ func serveTLS(t *testing.T, conf *tls.Config) string {
 	return ln.Addr().String()
 }
 
-// dial connects with the session cache of the client, and reports
-// whether it resumed a session.
-func dial(addr string, cache tls.ClientSessionCache) (bool, error) {
-	return dialName(addr, _testDomain, cache)
-}
-
-// dialName dial naming serverName.
-func dialName(addr, serverName string, cache tls.ClientSessionCache,
+// dial connects naming serverName, with the session cache of the client,
+// and reports whether it resumed a session.
+func dial(addr, serverName string, cache tls.ClientSessionCache,
 ) (bool, error) {
 	conn, err := tls.Dial("tcp", addr, &tls.Config{
 		ServerName:         serverName,
@@ -99,18 +103,15 @@ func dialName(addr, serverName string, cache tls.ClientSessionCache,
 }
 
 func TestTLSConfigResumesWhileServed(t *testing.T) {
-	cert := issued(t, _testDomain)
-	conf, err := newTLSConfig("", "", servedBy(
-		func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
-			return cert, nil
-		}))
+	cert, _ := issued(t, _testDomain)
+	conf, err := newTLSConfig("", "", servedCert(cert))
 	require.NoError(t, err)
 	addr := serveTLS(t, conf)
 	cache := tls.NewLRUClientSessionCache(1)
 
-	_, err = dial(addr, cache)
+	_, err = dial(addr, _testDomain, cache)
 	require.NoError(t, err)
-	resumed, err := dial(addr, cache)
+	resumed, err := dial(addr, _testDomain, cache)
 
 	require.NoError(t, err)
 	assert.True(t, resumed)
@@ -118,7 +119,8 @@ func TestTLSConfigResumesWhileServed(t *testing.T) {
 
 func TestTLSConfigRefusesResumingRemovedCertificate(t *testing.T) {
 	var served atomic.Pointer[tls.Certificate]
-	served.Store(issued(t, _testDomain))
+	cert, _ := issued(t, _testDomain)
+	served.Store(cert)
 	conf, err := newTLSConfig("", "", servedBy(
 		func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			return served.Load(), nil
@@ -126,19 +128,18 @@ func TestTLSConfigRefusesResumingRemovedCertificate(t *testing.T) {
 	require.NoError(t, err)
 	addr := serveTLS(t, conf)
 	cache := tls.NewLRUClientSessionCache(1)
-	_, err = dial(addr, cache)
+	_, err = dial(addr, _testDomain, cache)
 	require.NoError(t, err)
 
 	served.Store(nil)
-	_, err = dial(addr, cache)
+	_, err = dial(addr, _testDomain, cache)
 
 	require.ErrorContains(t, err, "unrecognized name",
 		"a full handshake, without certificate")
 }
 
 func TestTLSConfigRefusesUnservedDomains(t *testing.T) {
-	cert := issued(t, _testDomain)
-	files := connectiontest.NewCA(t).Issue(t, _testDomain)
+	cert, files := issued(t, _testDomain)
 	tests := []struct {
 		name         string
 		giveCertFile string
@@ -154,14 +155,11 @@ func TestTLSConfigRefusesUnservedDomains(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			conf, err := newTLSConfig(tt.giveCertFile, tt.giveKeyFile,
-				servedBy(func(*tls.ClientHelloInfo) (
-					*tls.Certificate, error) {
-					return cert, nil
-				}))
+				servedCert(cert))
 			require.NoError(t, err)
 			addr := serveTLS(t, conf)
 
-			_, err = dialName(addr, tt.giveName, nil)
+			_, err = dial(addr, tt.giveName, nil)
 
 			require.ErrorContains(t, err, "unrecognized name")
 		})
@@ -169,7 +167,7 @@ func TestTLSConfigRefusesUnservedDomains(t *testing.T) {
 }
 
 func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
-	files := connectiontest.NewCA(t).Issue(t, _testDomain)
+	_, files := issued(t, _testDomain)
 	var served atomic.Bool
 	served.Store(true)
 	conf, err := newTLSConfig(files.CertFile, files.KeyFile, tlsDomains{
@@ -181,11 +179,11 @@ func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
 	require.NoError(t, err)
 	addr := serveTLS(t, conf)
 	cache := tls.NewLRUClientSessionCache(1)
-	_, err = dial(addr, cache)
+	_, err = dial(addr, _testDomain, cache)
 	require.NoError(t, err)
 
 	served.Store(false)
-	_, err = dial(addr, cache)
+	_, err = dial(addr, _testDomain, cache)
 
 	require.ErrorContains(t, err, "unrecognized name",
 		"a removed domain, though the certificate of the files covers it")

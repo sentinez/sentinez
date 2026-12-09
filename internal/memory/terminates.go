@@ -18,7 +18,7 @@ import "github.com/sentinez/pkg/sznormalize"
 
 // Terminates reports whether the edge terminates the TLS of the domain
 // serverName: one it has a setting of, not passed through. The handshake
-// of any other name is refused, before a request is read.
+// of any other name (unknown, none, passed through) is refused.
 func (m *Memory) Terminates(serverName string) bool {
 	st, err := m.Setting().Load(sznormalize.ResourceDomain(serverName))
 
