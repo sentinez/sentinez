@@ -71,8 +71,8 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	_shared.Start()
 
-	_store = newMemory(shared, sealer, maxConns, cache)
-	_store.hosts = newHosts(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
+	_store = newMemory(shared, sealer, maxConns, cache,
+		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
 
 	return _store, nil
 }
@@ -100,17 +100,18 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 }
 
 // newMemory the store of shared; maxConns bounds the connections to an
-// upstream that sets no bound of its own, cache keeps the CDN responses.
+// upstream that sets no bound of its own, cache keeps the CDN responses,
+// edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
 func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
-	maxConns int, cache cdncache.Store) *Memory {
+	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
 			central: newSettingSync(shared, _centralMap),
 			locals:  szsync.NewMap[string, *edgepb.Setting](),
 		},
-		owners:   newOwners(),
-		hosts:    newHosts(""),
+		owners:   newClaims(),
+		hosts:    newHosts(edgeDomain),
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
@@ -130,10 +131,11 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 }
 
 type Memory struct {
-	src    sources
-	proxy  proxies
-	cert   certStore
-	owners *owners
+	src   sources
+	proxy proxies
+	cert  certStore
+	// owners the resource id holding each namespace
+	owners *claims
 	// hosts the namespaces of the hosts the edge serves
 	hosts *hosts
 	// cdnCache keeps the responses of the CDN rules

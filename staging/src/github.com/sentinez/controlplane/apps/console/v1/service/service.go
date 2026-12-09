@@ -120,9 +120,9 @@ func (svc *Service) GetResourceByDomain(ctx context.Context,
 // byDomainOrNamespace the request of the resource of key: a namespace
 // when it is a single label, else a custom domain.
 func byDomainOrNamespace(key string) *consolepb.ListResourceRequest {
-	key = strings.ToLower(key)
 	if !strings.Contains(key, ".") {
-		return &consolepb.ListResourceRequest{ResourceNamespace: key}
+		return &consolepb.ListResourceRequest{
+			ResourceNamespace: sznormalize.NamespaceLabel(key)}
 	}
 
 	return &consolepb.ListResourceRequest{
@@ -165,7 +165,7 @@ func resourceOf(srv *edgepb.Resource) (*consolepb.Resource, error) {
 // normalizeResource sets the namespace and the domain of rsc as the edge
 // keys and matches them, errNoNamespace without either.
 func normalizeResource(rsc *consolepb.Resource) error {
-	rsc.Namespace = strings.ToLower(rsc.GetNamespace())
+	rsc.Namespace = sznormalize.NamespaceLabel(rsc.GetNamespace())
 	rsc.Domain = sznormalize.ResourceDomain(rsc.GetDomain())
 	if rsc.GetNamespace() == "" && rsc.GetDomain() == "" {
 		return errNoNamespace

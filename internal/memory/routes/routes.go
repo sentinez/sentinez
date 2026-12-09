@@ -25,7 +25,6 @@ import (
 	"github.com/sentinez/core/szhttp/variable"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
@@ -68,7 +67,8 @@ func (r *route) upstream() (string, error) {
 
 // nolint:funlen
 func (r *Router) Store(server *edgepb.Resource) {
-	ns := sznormalize.ResourceNamespace(server)
+	// normalized: sznormalize.NormalizeEdgeSetting fills it
+	ns := server.GetNamespace()
 
 	// an update without locations drops the previous routes
 	if len(server.GetLocations()) == 0 {

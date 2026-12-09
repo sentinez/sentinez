@@ -24,15 +24,6 @@ import (
 	"github.com/sentinez/sentinez/pkg/network"
 )
 
-// FingerprintHello is RememberHello without namespace, as a
-// GetConfigForClient hook that changes nothing: the config is always nil,
-// the handshake goes on with the config of the server.
-func FingerprintHello(chi *tls.ClientHelloInfo) (*tls.Config, error) {
-	RememberHello(chi, "")
-
-	return nil, nil
-}
-
 // RememberHello stores, under the connection id of the client hello chi
 // (a hello without one is skipped), its JA4 fingerprint and the namespace
 // ns its server name resolved to: the requests of the connection read

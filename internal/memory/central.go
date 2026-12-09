@@ -225,19 +225,14 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 	res, ok := r[sztable.ConsoleResources][id].(*consolepb.Resource)
 
-	return res, ok && resourceNamespace(res) != ""
-}
-
-// resourceNamespace the namespace of the tenant resource res.
-func resourceNamespace(res *consolepb.Resource) string {
-	return sznormalize.Namespace(res.GetNamespace(), res.GetDomain())
+	return res, ok && sznormalize.TenantNamespace(res) != ""
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,
 // with the resource, the certificates and the security of the rows.
 func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
-	cur, _ := c.m.setting.Load(resourceNamespace(res))
+	cur, _ := c.m.setting.Load(sznormalize.TenantNamespace(res))
 
 	st := sznormalize.EdgeSetting(res, cur)
 	st.Ingress.Tls = c.tls(res.GetId())

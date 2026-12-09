@@ -14,52 +14,62 @@
 
 package memory
 
-import "sync"
+import (
+	"sync"
 
-// owners the resource id holding each namespace.
-type owners struct {
+	"github.com/sentinez/pkg/szsync"
+)
+
+// claims the holder of each key: the resource id of a namespace (owners),
+// the namespace of a custom domain (hosts).
+type claims struct {
+	// mu orders the writes; held is read without it
 	mu   sync.Mutex
-	byNs map[string]string
+	held *szsync.Map[string, string]
 }
 
-func newOwners() *owners {
-	return &owners{byNs: make(map[string]string)}
+func newClaims() *claims {
+	return &claims{held: szsync.NewMap[string, string]()}
 }
 
-// claim gives namespace ns to resource id, unless another one holds it:
-// it returns the holder.
-func (o *owners) claim(ns, id string) (string, bool) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
+// holder of key.
+func (c *claims) holder(key string) (string, bool) {
+	return c.held.Load(key)
+}
 
-	if owner, ok := o.byNs[ns]; ok && owner != id {
-		return owner, false
+// claim gives key to holder, unless another one holds it: it returns the
+// holder.
+func (c *claims) claim(key, holder string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if cur, ok := c.held.Load(key); ok && cur != holder {
+		return cur, false
 	}
 
-	o.byNs[ns] = id
+	c.held.Store(key, holder)
 
-	return id, true
+	return holder, true
 }
 
-// take gives namespace ns to resource id, whoever held it.
-func (o *owners) take(ns, id string) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
+// take gives key to holder, whoever held it.
+func (c *claims) take(key, holder string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
-	o.byNs[ns] = id
+	c.held.Store(key, holder)
 }
 
-// release frees namespace ns if resource id holds it, and reports whether
-// it did.
-func (o *owners) release(ns, id string) bool {
-	o.mu.Lock()
-	defer o.mu.Unlock()
+// release frees key if holder holds it, and reports whether it did.
+func (c *claims) release(key, holder string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
-	if o.byNs[ns] != id {
+	if cur, ok := c.held.Load(key); !ok || cur != holder {
 		return false
 	}
 
-	delete(o.byNs, ns)
+	c.held.Delete(key)
 
 	return true
 }

@@ -116,6 +116,13 @@ func (m *Memory) keepDomain(ns string, st *edgepb.Setting) {
 	m.hosts.release(domain, ns)
 }
 
+// dropDomain releases the custom domain of namespace ns and its
+// certificate.
+func (m *Memory) dropDomain(domain, ns string) {
+	m.hosts.release(domain, ns)
+	m.swapCertificate(domain, nil)
+}
+
 // runningDomain the custom domain of the setting namespace ns runs.
 func runningDomain(s *settings.Setting, ns string) string {
 	st, err := s.Load(ns)
@@ -133,9 +140,7 @@ func (m *Memory) unload(id, ns string) bool {
 		return false
 	}
 
-	domain := runningDomain(m.setting, ns)
-	m.hosts.release(domain, ns)
-	m.swapCertificate(domain, nil)
+	m.dropDomain(runningDomain(m.setting, ns), ns)
 	m.setting.Delete(ns)
 	m.route.Delete(ns)
 	m.proxy.swap(ns, proxySet{})
@@ -181,8 +186,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	domain := st.GetIngress().GetResource().GetDomain()
 	if prev := runningDomain(m.setting, ns); prev != domain {
-		m.hosts.release(prev, ns)
-		m.swapCertificate(prev, nil)
+		m.dropDomain(prev, ns)
 	}
 
 	m.route.Store(st.GetIngress().GetResource())

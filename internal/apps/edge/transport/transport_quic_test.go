@@ -98,8 +98,12 @@ func newServerTLSConfig(t *testing.T) *tls.Config {
 	require.NoError(t, err)
 
 	return &tls.Config{
-		GetConfigForClient: FingerprintHello,
-		MinVersion:         tls.VersionTLS13,
+		GetConfigForClient: func(chi *tls.ClientHelloInfo) (*tls.Config,
+			error) {
+			RememberHello(chi, "")
+			return nil, nil
+		},
+		MinVersion: tls.VersionTLS13,
 		Certificates: []tls.Certificate{
 			{Certificate: [][]byte{der}, PrivateKey: key},
 		},

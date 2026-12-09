@@ -15,8 +15,6 @@
 package secure
 
 import (
-	"net/http"
-
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 
@@ -62,16 +60,15 @@ func (d *DomainBased) Handle(
 		return szhttp.BadRequest(ctx)
 	}
 
-	ns, status := d.namespaceOf(ctx)
-	switch status {
-	case http.StatusMisdirectedRequest:
+	host := sznormalize.ResourceDomain(
+		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
+	)
+	if misdirected(ctx, host) {
 		return szhttp.MisdirectedRequest(ctx)
-	case http.StatusForbidden:
-		return szhttp.Forbidden(ctx)
 	}
 
 	// the setting may have changed since the handshake
-	st, err := d.settings.Load(ns)
+	st, err := d.settings.Load(d.namespaceOf(xctx, host))
 	if err != nil {
 		return szhttp.Forbidden(ctx)
 	}
@@ -82,7 +79,7 @@ func (d *DomainBased) Handle(
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	xctx.Namespace = ns
+	xctx.Namespace = st.GetIngress().GetResource().GetNamespace()
 	// the ids the next stages fill into their logs
 	ctx.SetTenantId(st.GetMetadata().GetTenantId())
 	ctx.SetResourceId(st.GetIngress().GetResource().GetId())
@@ -94,30 +91,20 @@ func (d *DomainBased) Handle(
 	return next.Handle(ctx)
 }
 
-// namespaceOf the namespace of the request, else the status refusing it.
-// The TLS handshake validated the server name and resolved its namespace
-// (configForClient of pkg/apps/dmz/edge), which the transport put in X:
-// the request must be for that name (421 otherwise). A request without
-// one (no TLS) resolves its host here, 403 when the edge serves none.
-func (d *DomainBased) namespaceOf(ctx szhttp.Context) (string, int) {
-	host := sznormalize.ResourceDomain(
-		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
-	)
-
-	if misdirected(ctx, host) {
-		return "", http.StatusMisdirectedRequest
+// namespaceOf the namespace of the request of host, "" when the edge
+// serves none. The TLS handshake validated the server name, which the
+// request is for (misdirected), and resolved its namespace
+// (configForClient of pkg/apps/dmz/edge): the transport put it in xctx.
+// A request without one (no TLS) resolves its host here.
+func (d *DomainBased) namespaceOf(xctx *edgepb.ContextExtra,
+	host string) string {
+	if ns := xctx.GetNamespace(); ns != "" {
+		return ns
 	}
 
-	if ns := ctx.X().GetNamespace(); ns != "" {
-		return ns, 0
-	}
+	ns, _ := d.namespace(host)
 
-	ns, ok := d.namespace(host)
-	if !ok {
-		return "", http.StatusForbidden
-	}
-
-	return ns, 0
+	return ns
 }
 
 // misdirected reports whether the request came on a TLS conn made for

@@ -106,6 +106,9 @@ export function resourceFormOf(r: Resource): ResourceFormValue {
   };
 }
 
+/** The namespace of the form as the API stores it: trimmed, lower case */
+const namespaceOf = (f: ResourceFormValue) => f.resourceNamespace.trim().toLowerCase();
+
 /** Form value -> CreateResourceRequest (API) for a resource of `tenantId` */
 export function resourceOf(f: ResourceFormValue, tenantId: string): CreateResourceRequest {
   const origins = f.origins.filter((o) => o.server.trim());
@@ -115,7 +118,7 @@ export function resourceOf(f: ResourceFormValue, tenantId: string): CreateResour
     resource: {
       name: f.resourceName.trim(),
       // the edge keys the resource by it, served at <namespace>.<SZ_EDGE_DOMAIN>
-      namespace: f.resourceNamespace.trim().toLowerCase(),
+      namespace: namespaceOf(f),
       // the edge also serves the requests of this domain with it
       domain: f.resourceDomain.trim().toLowerCase(),
       // assigned by the API
@@ -145,7 +148,7 @@ export function validateResourceForm(f: ResourceFormValue, t: ValidationTranslat
   if (!NAME_RE.test(f.resourceName.trim())) {
     return t('resourceName');
   }
-  if (!NAMESPACE_RE.test(f.resourceNamespace.trim().toLowerCase())) {
+  if (!NAMESPACE_RE.test(namespaceOf(f))) {
     return t('resourceNamespace');
   }
   const domain = f.resourceDomain.trim();

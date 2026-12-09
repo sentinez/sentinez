@@ -16,10 +16,8 @@ package memory
 
 import (
 	"strings"
-	"sync"
 
 	"github.com/sentinez/pkg/sznormalize"
-	"github.com/sentinez/pkg/szsync"
 )
 
 // hosts resolves the host of a request to its namespace: the internal
@@ -29,15 +27,14 @@ type hosts struct {
 	// suffix "." + SZ_EDGE_DOMAIN, normalized; "" without one
 	suffix string
 
-	// mu orders the claims; byDomain is read without it
-	mu       sync.Mutex
-	byDomain *szsync.Map[string, string]
+	// byDomain the namespace of each custom domain
+	byDomain *claims
 }
 
 // newHosts the hosts of the internal domain base (SZ_EDGE_DOMAIN); ""
 // serves the custom domains only.
 func newHosts(base string) *hosts {
-	h := &hosts{byDomain: szsync.NewMap[string, string]()}
+	h := &hosts{byDomain: newClaims()}
 	if base = sznormalize.ResourceDomain(base); base != "" {
 		h.suffix = "." + base
 	}
@@ -50,7 +47,7 @@ func newHosts(base string) *hosts {
 // which keeps its name: the custom domains are looked up first.
 func (h *hosts) namespace(host string) (string, bool) {
 	host = sznormalize.ResourceDomain(host)
-	if ns, ok := h.byDomain.Load(host); ok {
+	if ns, ok := h.byDomain.holder(host); ok {
 		return ns, true
 	}
 
@@ -86,28 +83,12 @@ func (h *hosts) claim(domain, ns string) (string, bool) {
 		return ns, true
 	}
 
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if holder, ok := h.byDomain.Load(domain); ok && holder != ns {
-		return holder, false
-	}
-
-	h.byDomain.Store(domain, ns)
-
-	return ns, true
+	return h.byDomain.claim(domain, ns)
 }
 
 // release frees the custom domain if namespace ns holds it.
 func (h *hosts) release(domain, ns string) {
-	if domain == "" {
-		return
-	}
-
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if holder, ok := h.byDomain.Load(domain); ok && holder == ns {
-		h.byDomain.Delete(domain)
+	if domain != "" {
+		h.byDomain.release(domain, ns)
 	}
 }

@@ -140,7 +140,8 @@ func TestRouteUpstreamNone(t *testing.T) {
 func TestStoreSkipsLocationWithoutUpstream(t *testing.T) {
 	router := New()
 	router.Store(&edgepb.Resource{
-		Domain: "test-no-upstream",
+		Domain:    "test-no-upstream",
+		Namespace: "test-no-upstream",
 		Locations: []*edgepb.Location{
 			{Location: "/api"},
 			{

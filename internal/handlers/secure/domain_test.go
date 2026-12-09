@@ -60,8 +60,9 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 	store := settings.New()
 	store.Store(&edgepb.Setting{Ingress: &edgepb.Ingress{
 		Resource: &edgepb.Resource{
-			Domain:  ns,
-			TlsMode: edgepb.TlsMode_TLS_MODE_PASSTHROUGH,
+			Namespace: ns,
+			Domain:    ns,
+			TlsMode:   edgepb.TlsMode_TLS_MODE_PASSTHROUGH,
 		},
 	}})
 	t.Cleanup(func() { store.Delete(ns) })

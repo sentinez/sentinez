@@ -61,34 +61,35 @@ func TestUpdateResourceSetsNamespaceOnce(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestUpdateResourceRefusesNamespace(t *testing.T) {
-	tests := []struct {
-		name       string
-		giveStored string
-		giveHeld   []string
-		wantCode   codes.Code
-	}{
-		{"changed once set", "shop", nil, codes.InvalidArgument},
-		{"held by another", "", []string{"rsrc_other"},
-			codes.AlreadyExists},
-	}
+// namespaceStored a repo holding storedResource with namespace ns.
+func namespaceStored(t *testing.T, ns string) *resourcemock.MockIResource {
+	t.Helper()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			stored := storedResource()
-			stored.Namespace = tt.giveStored
-			repo := resourcemock.NewMockIResource(t)
-			repo.EXPECT().Get(mock.Anything, _resourceId).Return(stored, nil)
-			if tt.giveHeld != nil {
-				holding(repo, "other", tt.giveHeld...)
-			}
+	stored := storedResource()
+	stored.Namespace = ns
+	repo := resourcemock.NewMockIResource(t)
+	repo.EXPECT().Get(mock.Anything, _resourceId).Return(stored, nil)
 
-			_, err := New(nil, repo, nil, nil, nil).UpdateResource(
-				asAdmin(t), namespaceUpdate("other"))
+	return repo
+}
 
-			assert.Equal(t, tt.wantCode, status.Code(err))
-		})
-	}
+func TestUpdateResourceKeepsNamespaceOnceSet(t *testing.T) {
+	repo := namespaceStored(t, "shop")
+
+	_, err := New(nil, repo, nil, nil, nil).UpdateResource(asAdmin(t),
+		namespaceUpdate("other"))
+
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestUpdateResourceRefusesTakenNamespace(t *testing.T) {
+	repo := namespaceStored(t, "")
+	holding(repo, "other", "rsrc_other")
+
+	_, err := New(nil, repo, nil, nil, nil).UpdateResource(asAdmin(t),
+		namespaceUpdate("other"))
+
+	assert.Equal(t, codes.AlreadyExists, status.Code(err))
 }
 
 func TestCreateResourceAtNamespaceOnly(t *testing.T) {

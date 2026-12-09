@@ -39,8 +39,7 @@ func nsSetting(id, ns, domain string, mode edgepb.TlsMode) *edgepb.Setting {
 func hostStore(t *testing.T, settings ...*edgepb.Setting) *Memory {
 	t.Helper()
 
-	m := newSyncStore()
-	m.hosts = newHosts(_edgeDomain)
+	m := newSyncStoreOf(_edgeDomain)
 	for _, s := range settings {
 		m.load(s.GetIngress().GetResource().GetId(), s)
 		t.Cleanup(func() {

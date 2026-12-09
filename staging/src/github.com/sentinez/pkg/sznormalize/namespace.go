@@ -17,6 +17,7 @@ package sznormalize
 import (
 	"strings"
 
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
@@ -25,13 +26,23 @@ import (
 // (the resources stored before namespace).
 func Namespace(namespace, domain string) string {
 	if namespace != "" {
-		return strings.ToLower(namespace)
+		return NamespaceLabel(namespace)
 	}
 
 	return ResourceDomain(domain)
 }
 
+// NamespaceLabel is the namespace label as the edge keys it: lower case.
+func NamespaceLabel(namespace string) string {
+	return strings.ToLower(namespace)
+}
+
 // ResourceNamespace is the Namespace of the edge resource res.
 func ResourceNamespace(res *edgepb.Resource) string {
+	return Namespace(res.GetNamespace(), res.GetDomain())
+}
+
+// TenantNamespace is the Namespace of the tenant resource res.
+func TenantNamespace(res *consolepb.Resource) string {
 	return Namespace(res.GetNamespace(), res.GetDomain())
 }
