@@ -20,6 +20,7 @@ import (
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,7 +29,8 @@ import (
 // newSyncStore is a MemStore whose synced map is not started: its writes
 // apply locally, which runs the same change hook as a synced write.
 func newSyncStore() *Memory {
-	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns)
+	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns,
+		cdncache.NewMemory(_localCDNCacheSize))
 	m.src.synced.OnChange(m.applySetting)
 	m.src.central.OnChange(m.applyCentral)
 

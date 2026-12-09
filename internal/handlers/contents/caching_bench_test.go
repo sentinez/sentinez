@@ -19,17 +19,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/cache/mem"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
@@ -52,7 +51,7 @@ func newBenchCache() *Caching {
 
 	return &Caching{
 		store:  store,
-		cached: mem.New[*CachedResponse](time.Hour, time.Hour),
+		cached: cdncache.NewMemory(64 << 20),
 		buf:    szsync.NewPool[bytes.Buffer](),
 	}
 }
@@ -75,10 +74,12 @@ func upstream(status int) chains.Handler {
 
 	return chains.HandlerFunc(func(ctx szhttp.Context) error {
 		for _, k := range [...]string{
-			"Content-Type", "Etag", "Last-Modified", "Vary", "Date", "Age",
+			"Content-Type", "Etag", "Last-Modified", "Date", "Age",
 		} {
 			ctx.SetResponseHeader([]byte(k), []byte("some value"))
 		}
+
+		ctx.SetResponseHeader([]byte("Vary"), []byte("Accept-Encoding"))
 
 		ctx.SetStatusCode(status)
 		ctx.SetBody(body)

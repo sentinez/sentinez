@@ -15,12 +15,14 @@
 package contents
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szsync"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
@@ -87,25 +89,6 @@ func TestMatchAny(t *testing.T) {
 	}
 }
 
-func TestContainsFold(t *testing.T) {
-	tests := []struct {
-		name string
-		give string
-		want bool
-	}{
-		{"exact", "no-store", true},
-		{"upper case", "Public, NO-STORE", true},
-		{"absent", "public, max-age=60", false},
-		{"shorter", "no-st", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, containsFold([]byte(tt.give), "no-store"))
-		})
-	}
-}
-
 // TestCacheHitServesStoredResponse checks the body and headers of a hit:
 // the body is no longer cloned, so it must still be the stored one.
 func TestCacheHitServesStoredResponse(t *testing.T) {
@@ -124,4 +107,66 @@ func TestCacheHitServesStoredResponse(t *testing.T) {
 	assert.Equal(t, "HIT", w.Header().Get("X-Cache"))
 	assert.Equal(t, "some value", w.Header().Get("Etag"))
 	assert.Equal(t, 16<<10, w.N)
+}
+
+// TestMakeKeySeparatesParts checks pairs of requests whose parts, written
+// back to back, would be the same key.
+func TestMakeKeySeparatesParts(t *testing.T) {
+	tests := []struct {
+		name     string
+		giveA    string
+		giveAEnc string
+		giveB    string
+		giveBEnc string
+	}{
+		{"path and query", "/a?b=1", "", "/ab=1", ""},
+		{"query and encoding", "/p?x=1", "gzip", "/p?x=1gzip", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Caching{buf: szsync.NewPool[bytes.Buffer]()}
+			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc)).String()
+			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc)).String()
+
+			assert.NotEqual(t, a, b)
+		})
+	}
+}
+
+// keyContext a GET of target on example.com, with Accept-Encoding enc if
+// set.
+func keyContext(target, enc string) szhttp.Context {
+	req := httptest.NewRequest(http.MethodGet,
+		"https://example.com"+target, nil)
+	if enc != "" {
+		req.Header.Set("Accept-Encoding", enc)
+	}
+
+	return httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
+}
+
+// TestCacheSkipsUnsafeMethods checks a POST reaches the upstream every
+// time, the first response not being replayed to the second.
+func TestCacheSkipsUnsafeMethods(t *testing.T) {
+	c, w := newBenchCache(), httpxtest.NewDiscard()
+	req := httptest.NewRequest(http.MethodPost,
+		"https://"+_benchNamespace+"/form", nil)
+	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
+	ctx.X().Namespace = _benchNamespace
+
+	calls := 0
+	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
+		calls++
+		return upstream(http.StatusOK).Handle(ctx)
+	})
+
+	for range 2 {
+		w.Reset()
+		ctx.ResetResponse()
+		require.NoError(t, c.Handle(ctx, next))
+	}
+
+	assert.Equal(t, 2, calls)
 }

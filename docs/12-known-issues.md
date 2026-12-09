@@ -24,9 +24,6 @@ Remove an entry once it is fixed.
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go), realtime WebSocket | `CheckOrigin` always returns `true` |
 | S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | The image bakes in the cert/key pair from the source tree |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../ui/apps/recept/src/lib/pkg.ts) | The package doc is rendered by `marked` and inserted with `set:html`, raw HTML passing through: a comment of a `pkg/` file can put live markup (scripts) on the package page |
-| S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../internal/handlers/contents/caching.go) `makeKey` | The CDN key parts have no separator: `/a?b=1` and `/ab=1`, or a query ending in `gzip` and `Accept-Encoding: gzip`, share an entry (cache poisoning) |
-| S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../internal/handlers/contents/caching.go) `cacheable` | The CDN stores `POST` responses, responses to `Authorization` requests and `Vary` responses, with a fixed 1h TTL |
-| S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../internal/handlers/contents/caching.go) | The CDN cache has no size bound: one entry of up to 4 MiB per query string, for 1h |
 
 ## 12.3 Unfinished features
 

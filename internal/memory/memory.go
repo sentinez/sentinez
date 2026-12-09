@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/internal/memory/certificates"
 	"github.com/sentinez/sentinez/internal/memory/routes"
@@ -60,7 +61,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
-	shared, err := cluster.NewCluster(conf)
+	shared, cache, err := newShared(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -70,15 +71,37 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	_shared.Start()
 
-	_store = newMemory(shared, sealer, maxConns)
+	_store = newMemory(shared, sealer, maxConns, cache)
 
 	return _store, nil
 }
 
+// newShared the cluster of conf, and the CDN cache store of conf, which
+// may be on the cluster.
+func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
+	error) {
+	lru, err := cdncache.OlricLRU(conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	shared, err := cluster.NewCluster(conf, lru)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	cache, err := cdncache.New(conf, shared)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return shared, cache, nil
+}
+
 // newMemory the store of shared; maxConns bounds the connections to an
-// upstream that sets no bound of its own.
+// upstream that sets no bound of its own, cache keeps the CDN responses.
 func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
-	maxConns int) *Memory {
+	maxConns int, cache cdncache.Store) *Memory {
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
@@ -89,6 +112,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
+		cdnCache: cache,
 		proxy: proxies{
 			rev:         upstream.New(),
 			pool:        newProxyPool(),
@@ -108,6 +132,8 @@ type Memory struct {
 	proxy  proxies
 	cert   certStore
 	owners *owners
+	// cdnCache keeps the responses of the CDN rules
+	cdnCache cdncache.Store
 
 	setting  *settings.Setting
 	route    *routes.Router
@@ -151,6 +177,11 @@ func (m *Memory) Shutdown(ctx context.Context) error {
 
 	if err := m.src.central.Close(); err != nil {
 		szlog.Warnf("edge: close centraldata sync: %v", err)
+	}
+
+	// before the cluster: an Olric cache writes through its node
+	if err := m.cdnCache.Close(ctx); err != nil {
+		szlog.Warnf("edge: close cdn cache: %v", err)
 	}
 
 	return _shared.Shutdown(ctx)
@@ -228,6 +259,15 @@ func (m *Memory) Certificates() *certificates.Certificates {
 	}
 
 	return m.cert.byNs
+}
+
+// CDNCache the store of the responses the CDN rules cache.
+func (m *Memory) CDNCache() cdncache.Store {
+	if m == nil {
+		return nil
+	}
+
+	return m.cdnCache
 }
 
 func (m *Memory) CDNRules() *cdnrules.Rule {

@@ -204,14 +204,39 @@ rule
 chỉ rule `STATUS_ACTIVE`, sắp xếp **priority giảm dần**, ổn định (cùng
 priority giữ thứ tự khai báo). Node `caching` cache request khi có ít nhất một
 rule khớp, thử theo thứ tự đó. Đường dẫn hệ thống (`/.sentinez/`) không bao
-giờ được cache. Cache là `patrickmn/go-cache` TTL 1h.
+giờ được cache. Entry nằm trong store của `SZ_CDN_CACHE_URI`
+([internal/memory/cdncache](../../internal/memory/cdncache/cdncache.go)),
+store nào cũng có giới hạn, để client không thể lấp đầy bộ nhớ của edge
+bằng mỗi query string một entry:
 
-- Key: `method + scheme + host + path + query + Accept-Encoding` (body được
+| `SZ_CDN_CACHE_URI` | Store | Giới hạn | Kết nối |
+|---|---|---|---|
+| không đặt, `memory://` | Bộ nhớ của edge này, một LRU chia 16 shard | `SZ_CDN_CACHE_SIZE` MiB (mặc định 256); entry lớn hơn 1/16 giới hạn không được giữ | không có |
+| `olric://` | DMap `sz.cdn` của cụm Olric các edge, dùng chung giữa các edge | `SZ_CDN_CACHE_SIZE` MiB mỗi node, LRU (`MaxInuse` của Olric); entry trên 1 MiB (một table của Olric) không được giữ | không có: đi qua node Olric mà edge đang chạy, node này tới các node khác bằng kết nối sẵn có của cụm |
+| `redis://h:p[,h:p]`, `rediss://` | Một Redis Cluster, các host là seed; key `sz:cdn:<key>` | `maxmemory` của Redis, đặt kèm một policy LRU | tối đa `pool_size` (mặc định 4) mỗi node, chỉ mở khi dùng, đóng sau 1 phút idle; không đọc replica, không retry |
+
+Store từ xa (Olric, Redis) lỗi thì bỏ qua: lookup lỗi hoặc quá 200 ms là
+miss, request đi tới upstream. Entry được ghi ở background bởi một writer
+duy nhất mỗi edge, nên miss không phải chờ store và việc ghi chỉ dùng một
+kết nối; khi hàng đợi vượt 64 MiB, entry mới bị bỏ. Trước khi node Olric
+sẵn sàng, mọi lookup đều là miss.
+
+- Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
+  kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
-- Chỉ lưu response có thể trả lại cho client khác: status đúng `200`, body
-  đã được giữ lại và khác rỗng (body trên 4 MiB không được giữ), không có
-  `Set-Cookie`, và `Cache-Control` không chứa `no-store`, `private` hay
-  `no-cache`.
+- Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
+  `PUT`, ...) luôn đi tới upstream.
+- Chỉ lưu response mà một shared cache được phép trả lại cho client khác
+  (RFC 9111): status đúng `200`, body đã được giữ lại và khác rỗng (body
+  trên 4 MiB không được giữ), không có `Set-Cookie`, `Cache-Control` không
+  có directive `no-store`, `private` hay `no-cache`, và `Vary` không nêu gì
+  ngoài `Accept-Encoding` (đã nằm trong key). Response của request có
+  `Authorization` hoặc `Cookie` chỉ được lưu khi nó có `public`,
+  `s-maxage` hoặc `must-revalidate`.
+- Entry sống chừng nào response còn fresh: `s-maxage`, nếu không có thì
+  `max-age`, nếu không có thì `Expires` trừ `Date`, tối đa 1h; 1h khi
+  response không nói gì. Response đã stale (`max-age=0`, `Expires` trong
+  quá khứ) không được lưu.
 - Không lưu `Alt-Svc`, vì server tự thêm header này vào mọi response.
 - Khi hit, status code được ghi trước body.
 

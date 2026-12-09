@@ -26,10 +26,10 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/cache/mem"
 	"github.com/sentinez/pkg/szsync"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/envhandlers"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 )
 
@@ -44,7 +44,7 @@ var (
 type Caching struct {
 	store *cdnrules.Rule
 
-	cached *mem.Cache[*CachedResponse]
+	cached cdncache.Store
 	buf    *szsync.Pool[bytes.Buffer]
 	log    szlog.LogCloser
 }
@@ -53,17 +53,22 @@ func (*Caching) ID() string { return CachingId }
 
 func (c *Caching) Provision(env *envhandlers.Env) error {
 	c.store = env.Store().CDNRules()
-	c.cached = mem.New[*CachedResponse](time.Hour, time.Hour)
+	c.cached = env.Store().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
 	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDN_RULE)
 	return nil
 }
 
-// Handle serves and stores the responses any active CDN rule of the
-// namespace matches, tried in priority order. System paths are answered
-// by the edge itself and never cached.
+// _get is the one method cached: a HEAD, which has no body to keep, and
+// the unsafe methods reach the upstream.
+var _get = []byte(http.MethodGet)
+
+// Handle serves and stores the responses to the GET requests any active
+// CDN rule of the namespace matches, tried in priority order. System
+// paths are answered by the edge itself and never cached.
 func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
-	if bytes.HasPrefix(ctx.Path(), szbytestr.PathSystemPrefix) {
+	if !bytes.Equal(ctx.Method(), _get) ||
+		bytes.HasPrefix(ctx.Path(), szbytestr.PathSystemPrefix) {
 		return next.Handle(ctx)
 	}
 
@@ -97,7 +102,7 @@ func (c *Caching) caching(
 	ctx szhttp.Context, next chains.Handler, key []byte,
 ) error {
 
-	resp, ok := c.cached.Get(bytesconv.B2s(key))
+	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
 		// the body of the response to store
 		ctx.CaptureResponse()
@@ -125,23 +130,37 @@ func (c *Caching) caching(
 	return nil
 }
 
-type CachedResponse struct {
-	StatusCode int
-	Headers    map[string][][]byte
-	Body       []byte
+// _keySep ends each part of a cache key: no part holds a NUL (a request
+// line or a header value cannot), so two requests whose parts differ
+// cannot share a key, e.g. "/a?b=1" and "/ab=1".
+const _keySep = 0
+
+// _keyHeaders are the request headers in the cache key, the only ones a
+// stored response may vary on. Accept-Encoding: the body is stored as
+// encoded by the upstream (gzip, br, ...).
+var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
+
+// makeKey the cache key of the request: its method, scheme, host, path,
+// query and _keyHeaders, each ended by _keySep.
+func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
+	key := c.buf.Get()
+	writePart(key, ctx.Method())
+	writePart(key, bytesconv.S2b(ctx.Scheme()))
+	writePart(key, ctx.Host())
+	writePart(key, ctx.Path())
+	writePart(key, ctx.QueryStr())
+
+	for _, h := range _keyHeaders {
+		writePart(key, ctx.Header(h))
+	}
+
+	return key
 }
 
-func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
-	keyBuffer := c.buf.Get()
-	_, _ = keyBuffer.Write(ctx.Method())
-	_, _ = keyBuffer.WriteString(ctx.Scheme())
-	_, _ = keyBuffer.Write(ctx.Host())
-	_, _ = keyBuffer.Write(ctx.Path())
-	_, _ = keyBuffer.Write(ctx.QueryStr())
-	// The cached body is stored as encoded by the upstream (gzip, br, ...).
-	_, _ = keyBuffer.Write(ctx.Header(szbytestr.HeaderAcceptEncoding))
-
-	return keyBuffer
+// writePart writes part to key, then _keySep.
+func writePart(key *bytes.Buffer, part []byte) {
+	_, _ = key.Write(part)
+	_ = key.WriteByte(_keySep)
 }
 
 func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
@@ -151,59 +170,43 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 	}
 
 	headers := ctx.ResponseHeader()
-	if !cacheable(headers) {
+
+	ttl := keepFor(ctx, headers, time.Now())
+	if ttl <= 0 {
 		return
 	}
 
-	cr := &CachedResponse{
-		StatusCode: ctx.StatusCode(),
-		Body:       bytes.Clone(ctx.ResponseBody()),
-		Headers:    make(map[string][][]byte),
-	}
+	// Alt-Svc describes the edge listener, not the content; the server
+	// sets it on every response, so caching it would duplicate it. The map
+	// is a copy, the values are not: the store copies them.
+	delete(headers, httpconst.HeaderAltSvc)
 
-	for k, vs := range headers {
-		// Alt-Svc describes the edge listener, not the content; the server
-		// sets it on every response, so caching it would duplicate it.
-		if k == httpconst.HeaderAltSvc {
-			continue
-		}
-
-		for _, v := range vs {
-			cr.Headers[k] = append(cr.Headers[k], bytes.Clone(v))
-		}
-	}
-
-	c.cached.Set(string(key), cr)
+	c.cached.Set(key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
+		Headers: headers, Body: ctx.ResponseBody()}, ttl)
 }
 
-// cacheable reports whether a response, with headers, can be replayed to
-// other clients: no cookie, no private or uncacheable directive. The
-// status and the body are checked by setCache.
-func cacheable(headers map[string][][]byte) bool {
-	if len(headers[httpconst.HeaderSetCookie]) > 0 {
-		return false
+// keepFor how long a shared cache may keep the response to ctx, with
+// headers, at now; 0 when it may not (RFC 9111 3): it sets a cookie, it
+// varies on a header the key lacks, its Cache-Control forbids it, or the
+// request carries credentials the response does not allow sharing.
+func keepFor(ctx szhttp.Request, headers map[string][][]byte,
+	now time.Time) time.Duration {
+	if len(headers[httpconst.HeaderSetCookie]) > 0 ||
+		!variesOnlyOnKey(headers[httpconst.HeaderVary]) {
+		return 0
 	}
 
-	for _, v := range headers[httpconst.HeaderCacheControl] {
-		if containsFold(v, "no-store") ||
-			containsFold(v, "private") ||
-			containsFold(v, "no-cache") {
-			return false
-		}
+	cc := parseCacheControl(headers[httpconst.HeaderCacheControl])
+	if !cc.shareable(credentialed(ctx)) {
+		return 0
 	}
 
-	return true
+	return freshness(cc, headers, now)
 }
 
-// containsFold reports whether s, lower case ASCII, is in v whatever its
-// case: a Cache-Control directive, matched without copying v.
-func containsFold(v []byte, s string) bool {
-	sb := bytesconv.S2b(s)
-	for i := 0; i+len(sb) <= len(v); i++ {
-		if bytes.EqualFold(v[i:i+len(sb)], sb) {
-			return true
-		}
-	}
-
-	return false
+// credentialed reports whether the request carries the credentials of a
+// user, whose response is theirs unless it says otherwise.
+func credentialed(req szhttp.Request) bool {
+	return req.HasHeader(szbytestr.HeaderAuthorization) ||
+		req.HasHeader(szbytestr.HeaderCookie)
 }

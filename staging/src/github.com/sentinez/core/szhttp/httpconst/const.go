@@ -38,6 +38,9 @@ const (
 	HeaderContentLength    = "Content-Length"
 	HeaderAllow            = "Allow"
 	HeaderXContentTypeOpts = "X-Content-Type-Options"
+	HeaderVary             = "Vary"
+	HeaderExpires          = "Expires"
+	HeaderDate             = "Date"
 
 	ValueNotFound            = "Not found"
 	ValueInternalServerError = "Internal server error"

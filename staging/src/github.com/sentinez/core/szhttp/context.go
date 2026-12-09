@@ -73,6 +73,8 @@ type Request interface {
 }
 
 type ResponseWriter interface {
+	// ResponseHeader the response headers, in a map of its own: the map
+	// may be written, the values point into the response and may not.
 	ResponseHeader() map[string][][]byte
 	// ResponseBody the body written once CaptureResponse was called:
 	// proxied from the upstream or set by SetBody; nil without it, or when

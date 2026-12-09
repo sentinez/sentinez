@@ -124,6 +124,21 @@ export enum Sz {
    * it on loopback
    */
   SZ_PPROF_ADDRESS = 31,
+  /**
+   * SZ_CDN_CACHE_URI - store of the CDN cache: unset or memory://, the memory of this edge;
+   * olric://, the Olric node every edge runs, the cache shared by the
+   * edge cluster with no client connection; redis://host:port[,host:port]
+   * or rediss:// (TLS, mTLS with SZ_TLS_*), the seeds of a Redis Cluster,
+   * user and password in the URI, ?pool_size=N connections per node
+   * (default 4)
+   */
+  SZ_CDN_CACHE_URI = 32,
+  /**
+   * SZ_CDN_CACHE_SIZE - most MiB the CDN cache holds in memory:// (the whole cache) or on an
+   * Olric node (its share), the least recently used entries evicted past
+   * it; unset: 256
+   */
+  SZ_CDN_CACHE_SIZE = 33,
   UNRECOGNIZED = -1,
 }
 
@@ -225,6 +240,12 @@ export function szFromJSON(object: any): Sz {
     case 31:
     case "SZ_PPROF_ADDRESS":
       return Sz.SZ_PPROF_ADDRESS;
+    case 32:
+    case "SZ_CDN_CACHE_URI":
+      return Sz.SZ_CDN_CACHE_URI;
+    case 33:
+    case "SZ_CDN_CACHE_SIZE":
+      return Sz.SZ_CDN_CACHE_SIZE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -298,6 +319,10 @@ export function szToJSON(object: Sz): string {
       return "SZ_UPSTREAM_MAX_CONNS";
     case Sz.SZ_PPROF_ADDRESS:
       return "SZ_PPROF_ADDRESS";
+    case Sz.SZ_CDN_CACHE_URI:
+      return "SZ_CDN_CACHE_URI";
+    case Sz.SZ_CDN_CACHE_SIZE:
+      return "SZ_CDN_CACHE_SIZE";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
