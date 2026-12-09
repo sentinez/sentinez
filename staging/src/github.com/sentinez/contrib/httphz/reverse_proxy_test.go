@@ -124,3 +124,60 @@ func TestReverseProxyFailsPastTheConnWait(t *testing.T) {
 		"the one waiting for a free connection fails")
 	assert.Equal(t, int32(1), accepted.Load())
 }
+
+// newURIOrigin an unstarted origin keeping the request URI of the last
+// request it answers, with 204.
+func newURIOrigin(t *testing.T) (*httptest.Server, *atomic.Value) {
+	t.Helper()
+
+	var uri atomic.Value
+
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			uri.Store(r.RequestURI)
+			w.WriteHeader(http.StatusNoContent)
+		}))
+	t.Cleanup(srv.Close)
+
+	return srv, &uri
+}
+
+func TestReverseProxyKeepsEscapes(t *testing.T) {
+	tests := []struct {
+		name     string
+		giveURI  string
+		givePath string
+		want     string
+	}{
+		{"slash", "/api/projects/group%2Fname", "/projects/group%2Fname",
+			"/projects/group%2Fname"},
+		{"question mark", "/api/a%3Fb", "/a%3Fb", "/a%3Fb"},
+		{"percent", "/api/100%25", "/100%25", "/100%25"},
+		{"query", "/api/a%2Fb?x=1", "/a%2Fb", "/a%2Fb?x=1"},
+		{"plain", "/api/a/b", "/a/b", "/a/b"},
+	}
+
+	srv, uri := newURIOrigin(t)
+	srv.Start()
+	proxy, err := AcceptReverse(srv.URL, szhttp.ReverseOptions{})
+	require.NoError(t, err)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rc := app.NewContext(0)
+			rc.Request.SetRequestURI(tt.giveURI)
+			rc.Request.Header.SetMethod(http.MethodGet)
+			ctx := NewContext(context.Background(), rc,
+				szhttp.TrustedProxies{})
+			defer func() { _ = ctx.Close() }()
+
+			// as the router rewrites it, location /api to /
+			ctx.SetPath([]byte(tt.givePath))
+			proxy.Serve(ctx)
+
+			require.Equal(t, http.StatusNoContent,
+				rc.Response.StatusCode())
+			assert.Equal(t, tt.want, uri.Load())
+		})
+	}
+}
