@@ -135,8 +135,13 @@ func (c *Caching) caching(
 // cannot share a key, e.g. "/a?b=1" and "/ab=1".
 const _keySep = 0
 
+// _keyHeaders are the request headers in the cache key, the only ones a
+// stored response may vary on. Accept-Encoding: the body is stored as
+// encoded by the upstream (gzip, br, ...).
+var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
+
 // makeKey the cache key of the request: its method, scheme, host, path,
-// query and Accept-Encoding, each ended by _keySep.
+// query and _keyHeaders, each ended by _keySep.
 func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
 	key := c.buf.Get()
 	writePart(key, ctx.Method())
@@ -144,8 +149,10 @@ func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
 	writePart(key, ctx.Host())
 	writePart(key, ctx.Path())
 	writePart(key, ctx.QueryStr())
-	// The cached body is stored as encoded by the upstream (gzip, br, ...).
-	writePart(key, ctx.Header(szbytestr.HeaderAcceptEncoding))
+
+	for _, h := range _keyHeaders {
+		writePart(key, ctx.Header(h))
+	}
 
 	return key
 }
@@ -169,22 +176,13 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 		return
 	}
 
-	// the store copies the entry: it may point into the response
-	e := &cdncache.Entry{
-		StatusCode: ctx.StatusCode(),
-		Body:       ctx.ResponseBody(),
-		Headers:    make(map[string][][]byte, len(headers)),
-	}
+	// Alt-Svc describes the edge listener, not the content; the server
+	// sets it on every response, so caching it would duplicate it. The map
+	// is a copy, the values are not: the store copies them.
+	delete(headers, httpconst.HeaderAltSvc)
 
-	for k, vs := range headers {
-		// Alt-Svc describes the edge listener, not the content; the server
-		// sets it on every response, so caching it would duplicate it.
-		if k != httpconst.HeaderAltSvc {
-			e.Headers[k] = vs
-		}
-	}
-
-	c.cached.Set(key, e, ttl)
+	c.cached.Set(key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
+		Headers: headers, Body: ctx.ResponseBody()}, ttl)
 }
 
 // keepFor how long a shared cache may keep the response to ctx, with
@@ -194,7 +192,7 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 func keepFor(ctx szhttp.Request, headers map[string][][]byte,
 	now time.Time) time.Duration {
 	if len(headers[httpconst.HeaderSetCookie]) > 0 ||
-		!variesOnlyOnEncoding(headers[httpconst.HeaderVary]) {
+		!variesOnlyOnKey(headers[httpconst.HeaderVary]) {
 		return 0
 	}
 

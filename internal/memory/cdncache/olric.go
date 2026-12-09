@@ -17,7 +17,6 @@ package cdncache
 import (
 	"context"
 	"errors"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -25,9 +24,21 @@ import (
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
 
-var errOlricHost = errors.New(
-	"cdn cache uri: olric:// takes no host: the cache is on the Olric " +
-		"node of this edge")
+const (
+	// _olricMap is the DMap of the cache, bounded by OlricLRU.
+	_olricMap = "sz.cdn"
+	// _olricMaxValue is the table size of an Olric node: a larger entry
+	// does not fit, so it is not sent.
+	_olricMaxValue = 1 << 20
+)
+
+var (
+	errOlricHost = errors.New(
+		"cdn cache uri: olric:// takes no host: the cache is on the " +
+			"Olric node of this edge")
+	// errNotReady is returned before the node accepts operations.
+	errNotReady = errors.New("cdn cache: olric node not ready")
+)
 
 // node is the Olric node of this edge, a *cluster.Cluster.
 type node interface {
@@ -37,33 +48,34 @@ type node interface {
 
 var _ node = (*cluster.Cluster)(nil)
 
-// olricBackend keeps the entries in cluster.CDNMap, through the node of
-// this edge: no connection of its own.
+// olricBackend keeps the entries in _olricMap, through the node of this
+// edge: no connection of its own.
 type olricBackend struct {
 	node node
-
-	mu sync.Mutex
 	// dm is set once the node is ready: Olric opens no DMap before
 	dm atomic.Pointer[olric.DMap]
 }
 
-// NewOlric a Store in the DMap cluster.CDNMap of n, shared by the edges
-// of the cluster; each node holds its share in at most CDNCacheSize
-// bytes, evicting the least recently used entries. An entry larger than
-// a table of Olric (1 MiB) is not kept. Until n is ready, a lookup is a
-// miss and an entry is not kept.
-func NewOlric(n node) Store {
-	return newRemote(SchemeOlric, &olricBackend{node: n})
+// newOlric a Store in the DMap _olricMap of n, shared by the edges of the
+// cluster, each node holding its share within OlricLRU. An entry over
+// _olricMaxValue is not kept. Until n is ready, a lookup is a miss and an
+// entry is not kept.
+func newOlric(n node) Store {
+	return newRemote(_schemeOlric, &olricBackend{node: n}, _olricMaxValue)
 }
 
-func (b *olricBackend) get(ctx context.Context, key string) ([]byte,
+func (b *olricBackend) get(ctx context.Context, key []byte) ([]byte,
 	error) {
 	dm, err := b.dmap()
+	if errors.Is(err, errNotReady) {
+		return nil, errMiss
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := dm.Get(ctx, key)
+	resp, err := dm.Get(ctx, string(key))
 	if errors.Is(err, olric.ErrKeyNotFound) {
 		return nil, errMiss
 	}
@@ -75,11 +87,10 @@ func (b *olricBackend) get(ctx context.Context, key string) ([]byte,
 	return resp.Byte()
 }
 
-func (b *olricBackend) put(ctx context.Context, key string, value []byte,
+func (b *olricBackend) put(ctx context.Context, key, value []byte,
 	ttl time.Duration) error {
 	dm, err := b.dmap()
-	if errors.Is(err, errMiss) {
-		// not ready: the entry is not kept
+	if errors.Is(err, errNotReady) {
 		return nil
 	}
 
@@ -87,9 +98,9 @@ func (b *olricBackend) put(ctx context.Context, key string, value []byte,
 		return err
 	}
 
-	err = dm.Put(ctx, key, value, olric.EX(ttl))
+	err = dm.Put(ctx, string(key), value, olric.EX(ttl))
 	if errors.Is(err, olric.ErrEntryTooLarge) {
-		// past the table size of the node (1 MiB): goes upstream
+		// the key and the metadata took it past a table: goes upstream
 		return nil
 	}
 
@@ -99,8 +110,9 @@ func (b *olricBackend) put(ctx context.Context, key string, value []byte,
 // close is a no-op: the DMap lives as long as the node.
 func (*olricBackend) close(context.Context) error { return nil }
 
-// dmap the DMap of the cache, opened once the node is ready; errMiss
-// before.
+// dmap the DMap of the cache, opened once the node is ready; errNotReady
+// before. Two first callers may both open it: the handles are the same
+// map.
 func (b *olricBackend) dmap() (olric.DMap, error) {
 	if dm := b.dm.Load(); dm != nil {
 		return *dm, nil
@@ -109,22 +121,15 @@ func (b *olricBackend) dmap() (olric.DMap, error) {
 	select {
 	case <-b.node.Ready():
 	default:
-		return nil, errMiss
+		return nil, errNotReady
 	}
 
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if dm := b.dm.Load(); dm != nil {
-		return *dm, nil
-	}
-
-	dm, err := b.node.DMap(cluster.CDNMap)
+	dm, err := b.node.DMap(_olricMap)
 	if err != nil {
 		return nil, err
 	}
 
-	b.dm.Store(&dm)
+	b.dm.CompareAndSwap(nil, &dm)
 
 	return dm, nil
 }

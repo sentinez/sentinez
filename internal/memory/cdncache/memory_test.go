@@ -91,15 +91,20 @@ func TestMemoryEvictsTheLeastRecentlyUsed(t *testing.T) {
 	var s shard
 	s.init(3 * (_entryOverhead + 100))
 
-	expires := time.Now().Add(time.Minute)
+	set := func(k string) {
+		e := entry(100 - 1 - len("Etag") - 2)
+		s.set(&item{key: k, entry: e, expires: time.Now().Add(time.Minute),
+			size: int64(len(k)) + entrySize(e)})
+	}
+
 	for _, k := range []string{"a", "b", "c"} {
-		s.set(k, entry(100-1-len("Etag")-2), expires)
+		set(k)
 	}
 
 	_, ok := s.get([]byte("a"), time.Now())
 	require.True(t, ok)
 
-	s.set("d", entry(100-1-len("Etag")-2), expires)
+	set("d")
 
 	_, ok = s.get([]byte("b"), time.Now())
 	assert.False(t, ok, "b, the least recently used, is evicted")

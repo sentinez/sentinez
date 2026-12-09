@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -81,4 +82,41 @@ func settingOf(uri, size string) *settingpb.Config {
 	}
 
 	return &settingpb.Config{Env: env}
+}
+
+func TestSize(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want int
+	}{
+		{"unset", "", 256 << 20},
+		{"set", "64", 64 << 20},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Size(settingOf("", tt.give))
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestSizeFails(t *testing.T) {
+	for _, give := range []string{"0", "-1", "1048577", "1GiB"} {
+		t.Run(give, func(t *testing.T) {
+			_, err := Size(settingOf("", give))
+
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestOlricLRU(t *testing.T) {
+	got, err := OlricLRU(settingOf("", "8"))
+	require.NoError(t, err)
+
+	assert.Equal(t, cluster.LRU{Name: _olricMap, MaxInuse: 8 << 20}, got)
 }

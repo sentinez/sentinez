@@ -563,9 +563,11 @@ All maps use `pkg/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
   writes; that goes to Consul, where the writes are fenced (see below).
 - `Cluster.Ready()` is closed once Olric accepts connections, clustered or
   not, and `Cluster.Node()` names the process (`<hostname>-<6 chars>`).
-- The DMap `sz.cdn` (`cluster.CDNMap`) holds the CDN cache when
-  `SZ_CDN_CACHE_URI=olric://`: an LRU of `SZ_CDN_CACHE_SIZE` MiB per node
-  ([dmap.go](../pkg/cluster/dmap.go), see
+- `NewCluster(conf, lrus...)` bounds the DMaps of `lrus` to `MaxInuse`
+  bytes per node, evicting the least recently used entries
+  ([dmap.go](../pkg/cluster/dmap.go)): the DMap `sz.cdn` of the CDN cache,
+  `SZ_CDN_CACHE_SIZE` MiB per node, used when `SZ_CDN_CACHE_URI=olric://`
+  (see
   [4.4](04-rule-engine.md#44-cdn-rules)).
 
 ### Syncing memory between edges

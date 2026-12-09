@@ -66,20 +66,18 @@ func newConfig(appConf *settingpb.Config, started func(),
 		return nil, err
 	}
 
-	if err := dmaps(conf, appConf); err != nil {
-		return nil, err
-	}
-
 	return conf, nil
 }
 
-func NewCluster(appConf *settingpb.Config) (*Cluster, error) {
-	_once.Do(func() { _dict, _newErr = newCluster(appConf) })
+// NewCluster the cluster of this process, created once from appConf with
+// the DMaps of lrus bounded.
+func NewCluster(appConf *settingpb.Config, lrus ...LRU) (*Cluster, error) {
+	_once.Do(func() { _dict, _newErr = newCluster(appConf, lrus) })
 
 	return _dict, _newErr
 }
 
-func newCluster(appConf *settingpb.Config) (*Cluster, error) {
+func newCluster(appConf *settingpb.Config, lrus []LRU) (*Cluster, error) {
 	node, err := NodeId()
 	if err != nil {
 		return nil, err
@@ -95,6 +93,8 @@ func newCluster(appConf *settingpb.Config) (*Cluster, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	bound(conf, lrus)
 
 	if err := c.open(conf); err != nil {
 		return nil, err

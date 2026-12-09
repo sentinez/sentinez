@@ -25,17 +25,35 @@ const _version = 1
 
 var errCorrupt = errors.New("cdn cache: corrupt entry")
 
-// encode e as a remote store keeps it: _version, the status, the headers
-// (count, then each name and its values, length-prefixed) and the body.
-func encode(e *Entry) []byte {
-	n := 1 + binary.MaxVarintLen64*2 + len(e.Body)
-	for k, vs := range e.Headers {
-		n += binary.MaxVarintLen64*2 + len(k)
+// headerSize the bytes of the names and values of h, and the count of
+// its values.
+func headerSize(h map[string][][]byte) (size, values int) {
+	for k, vs := range h {
+		size += len(k)
 		for _, v := range vs {
-			n += binary.MaxVarintLen64 + len(v)
+			size += len(v)
 		}
+
+		values += len(vs)
 	}
 
+	return size, values
+}
+
+// encodedSize bounds the bytes of encode(e): each count and length is a
+// varint of at most binary.MaxVarintLen64 bytes.
+func encodedSize(e *Entry) int {
+	const v = binary.MaxVarintLen64
+
+	size, values := headerSize(e.Headers)
+
+	return 1 + 2*v + size + len(e.Body) + 2*v*len(e.Headers) + v*values
+}
+
+// encode e as a remote store keeps it, into a buffer of n bytes,
+// encodedSize(e): _version, the status, the headers (count, then each
+// name and its values, length-prefixed) and the body.
+func encode(e *Entry, n int) []byte {
 	b := make([]byte, 0, n)
 	b = append(b, _version)
 	b = binary.AppendUvarint(b, uint64(e.StatusCode))
@@ -62,12 +80,7 @@ func decode(b []byte) (*Entry, error) {
 	r := reader{b: b[1:]}
 	e := &Entry{StatusCode: int(r.uvarint())}
 
-	count := r.uvarint()
-	// each header takes two bytes at least: a bad count fails early
-	if count > uint64(len(r.b)) {
-		return nil, errCorrupt
-	}
-
+	count := r.count()
 	e.Headers = make(map[string][][]byte, count)
 	for range count {
 		k := string(r.bytes())
@@ -93,6 +106,18 @@ func appendBytes(b, v []byte) []byte {
 type reader struct {
 	b   []byte
 	err bool
+}
+
+// count a count of items, each taking a byte at least: one past the
+// bytes left fails before anything is allocated for it.
+func (r *reader) count() uint64 {
+	n := r.uvarint()
+	if n > uint64(len(r.b)) {
+		r.err, r.b = true, nil
+		return 0
+	}
+
+	return n
 }
 
 func (r *reader) uvarint() uint64 {
@@ -123,13 +148,7 @@ func (r *reader) bytes() []byte {
 
 // values the values of a header: a count, then each length-prefixed.
 func (r *reader) values() [][]byte {
-	count := r.uvarint()
-	if count > uint64(len(r.b)) {
-		r.err, r.b = true, nil
-		return nil
-	}
-
-	vs := make([][]byte, count)
+	vs := make([][]byte, r.count())
 	for i := range vs {
 		vs[i] = r.bytes()
 	}

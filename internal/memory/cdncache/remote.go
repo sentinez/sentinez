@@ -15,6 +15,7 @@
 package cdncache
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync/atomic"
@@ -37,9 +38,8 @@ var errMiss = errors.New("cdn cache: miss")
 // backend keeps the encoded entries of a remote store.
 type backend interface {
 	// get the value of key, errMiss for none
-	get(ctx context.Context, key string) ([]byte, error)
-	put(ctx context.Context, key string, value []byte,
-		ttl time.Duration) error
+	get(ctx context.Context, key []byte) ([]byte, error)
+	put(ctx context.Context, key, value []byte, ttl time.Duration) error
 	close(ctx context.Context) error
 }
 
@@ -50,12 +50,15 @@ type remote struct {
 	b    backend
 	w    *writer
 	warn *warner
+	// maxValue bounds the encoded entries the backend takes; 0: none
+	maxValue int
 }
 
-func newRemote(name string, b backend) *remote {
+func newRemote(name string, b backend, maxValue int) *remote {
 	warn := &warner{name: name}
 
-	return &remote{b: b, w: newWriter(b.put, warn.warn), warn: warn}
+	return &remote{b: b, w: newWriter(b, warn), warn: warn,
+		maxValue: maxValue}
 }
 
 // Get implements Store.
@@ -63,7 +66,7 @@ func (r *remote) Get(ctx context.Context, key []byte) (*Entry, bool) {
 	ctx, cancel := context.WithTimeout(ctx, _getTimeout)
 	defer cancel()
 
-	v, err := r.b.get(ctx, string(key))
+	v, err := r.b.get(ctx, key)
 	if err != nil {
 		if !errors.Is(err, errMiss) {
 			r.warn.warn(err)
@@ -81,9 +84,16 @@ func (r *remote) Get(ctx context.Context, key []byte) (*Entry, bool) {
 	return e, true
 }
 
-// Set implements Store: e is encoded now, written in the background.
+// Set implements Store: e is encoded now, written in the background,
+// unless the backend or the queue has no room for it.
 func (r *remote) Set(key []byte, e *Entry, ttl time.Duration) {
-	r.w.enqueue(write{key: string(key), value: encode(e), ttl: ttl})
+	n := encodedSize(e)
+	if r.maxValue > 0 && n > r.maxValue || !r.w.hasRoom(n) {
+		return
+	}
+
+	r.w.enqueue(write{key: bytes.Clone(key), value: encode(e, n),
+		ttl: ttl})
 }
 
 // Close implements Store: the writes still queued are dropped.

@@ -55,9 +55,17 @@ func (m *Memory) Get(_ context.Context, key []byte) (*Entry, bool) {
 	return m.shard(key).get(key, time.Now())
 }
 
-// Set implements Store: e is copied.
+// Set implements Store: e is copied, unless it does not fit.
 func (m *Memory) Set(key []byte, e *Entry, ttl time.Duration) {
-	m.shard(key).set(string(key), clone(e), time.Now().Add(ttl))
+	s := m.shard(key)
+
+	size := int64(len(key)) + entrySize(e)
+	if size > s.max {
+		return
+	}
+
+	s.set(&item{key: string(key), entry: clone(e),
+		expires: time.Now().Add(ttl), size: size})
 }
 
 // Close implements Store.
@@ -112,19 +120,13 @@ func (s *shard) get(key []byte, now time.Time) (*Entry, bool) {
 	return it.entry, true
 }
 
-// set keeps e under key until expires, evicting the least recently used
+// set keeps it, no larger than s, evicting the least recently used
 // entries to make room.
-func (s *shard) set(key string, e *Entry, expires time.Time) {
-	it := &item{key: key, entry: e, expires: expires,
-		size: int64(len(key)) + entrySize(e)}
-	if it.size > s.max {
-		return
-	}
-
+func (s *shard) set(it *item) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if el, ok := s.items[key]; ok {
+	if el, ok := s.items[it.key]; ok {
 		s.remove(el)
 	}
 
@@ -132,7 +134,7 @@ func (s *shard) set(key string, e *Entry, expires time.Time) {
 		s.remove(s.lru.Back())
 	}
 
-	s.items[key] = s.lru.PushFront(it)
+	s.items[it.key] = s.lru.PushFront(it)
 	s.size += it.size
 }
 
@@ -145,15 +147,9 @@ func (s *shard) remove(el *list.Element) {
 
 // entrySize the bytes e holds, roughly.
 func entrySize(e *Entry) int64 {
-	n := _entryOverhead + len(e.Body)
-	for k, vs := range e.Headers {
-		n += len(k)
-		for _, v := range vs {
-			n += len(v)
-		}
-	}
+	size, _ := headerSize(e.Headers)
 
-	return int64(n)
+	return int64(_entryOverhead + size + len(e.Body))
 }
 
 // clone a deep copy of e.

@@ -94,7 +94,7 @@ func TestOlricStoresInTheDMap(t *testing.T) {
 	n, start := startOlric(t)
 	start()
 
-	s := NewOlric(n)
+	s := newOlric(n)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
 	_, ok := s.Get(context.Background(), []byte("k"))
@@ -117,7 +117,7 @@ func TestOlricSkipsAnEntryLargerThanATable(t *testing.T) {
 	n, start := startOlric(t)
 	start()
 
-	s := NewOlric(n)
+	s := newOlric(n)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
 	s.Set([]byte("big"), entry(4<<20), time.Minute)
@@ -137,7 +137,7 @@ func TestOlricSkipsAnEntryLargerThanATable(t *testing.T) {
 func TestOlricMissesUntilReady(t *testing.T) {
 	n, start := startOlric(t)
 
-	s := NewOlric(n)
+	s := newOlric(n)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
 	_, ok := s.Get(context.Background(), []byte("k"))

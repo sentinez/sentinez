@@ -37,10 +37,6 @@ import (
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
 
-// _localCDNCacheSize is the CDN cache of a store outside New, NewLocal's:
-// 64 MiB.
-const _localCDNCacheSize = 64 << 20
-
 var (
 	_store  *Memory
 	_lock   sync.Mutex
@@ -65,12 +61,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
-	shared, err := cluster.NewCluster(conf)
-	if err != nil {
-		return nil, err
-	}
-
-	cache, err := cdncache.New(conf, shared)
+	shared, cache, err := newShared(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -80,16 +71,37 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	_shared.Start()
 
-	_store = newMemory(shared, sealer, maxConns)
-	_store.cdnCache = cache
+	_store = newMemory(shared, sealer, maxConns, cache)
 
 	return _store, nil
 }
 
+// newShared the cluster of conf, and the CDN cache store of conf, which
+// may be on the cluster.
+func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
+	error) {
+	lru, err := cdncache.OlricLRU(conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	shared, err := cluster.NewCluster(conf, lru)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	cache, err := cdncache.New(conf, shared)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return shared, cache, nil
+}
+
 // newMemory the store of shared; maxConns bounds the connections to an
-// upstream that sets no bound of its own.
+// upstream that sets no bound of its own, cache keeps the CDN responses.
 func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
-	maxConns int) *Memory {
+	maxConns int, cache cdncache.Store) *Memory {
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
@@ -100,8 +112,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
-		// New puts the store of the config in its place
-		cdnCache: cdncache.NewMemory(_localCDNCacheSize),
+		cdnCache: cache,
 		proxy: proxies{
 			rev:         upstream.New(),
 			pool:        newProxyPool(),

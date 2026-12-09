@@ -40,7 +40,7 @@ func TestCodecRoundTrip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := decode(encode(tt.give))
+			got, err := decode(encode(tt.give, encodedSize(tt.give)))
 			require.NoError(t, err)
 
 			assert.Equal(t, tt.give, got)
@@ -49,8 +49,9 @@ func TestCodecRoundTrip(t *testing.T) {
 }
 
 func TestDecodeFailsOnCorruptEntries(t *testing.T) {
-	valid := encode(&Entry{StatusCode: 200,
-		Headers: map[string][][]byte{"A": {[]byte("b")}}})
+	e := &Entry{StatusCode: 200,
+		Headers: map[string][][]byte{"A": {[]byte("b")}}}
+	valid := encode(e, encodedSize(e))
 
 	tests := []struct {
 		name string

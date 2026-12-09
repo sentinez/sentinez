@@ -35,7 +35,7 @@ func TestRedisStoresInTheCluster(t *testing.T) {
 		sztls.Files{})
 	require.NoError(t, err)
 
-	s := NewRedis(opts)
+	s := newRedis(opts)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
 	_, ok := s.Get(context.Background(), []byte("k"))

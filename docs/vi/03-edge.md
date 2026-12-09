@@ -525,9 +525,11 @@ Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
   state đó nằm ở Consul, nơi việc ghi có fencing (xem bên dưới).
 - `Cluster.Ready()` được đóng khi Olric nhận kết nối, dù chạy cluster hay
   không, và `Cluster.Node()` là tên của process (`<hostname>-<6 ký tự>`).
-- DMap `sz.cdn` (`cluster.CDNMap`) giữ CDN cache khi
-  `SZ_CDN_CACHE_URI=olric://`: một LRU `SZ_CDN_CACHE_SIZE` MiB mỗi node
-  ([dmap.go](../../pkg/cluster/dmap.go), xem
+- `NewCluster(conf, lrus...)` giới hạn các DMap của `lrus` ở `MaxInuse`
+  byte mỗi node, evict entry ít dùng gần đây nhất
+  ([dmap.go](../../pkg/cluster/dmap.go)): DMap `sz.cdn` của CDN cache,
+  `SZ_CDN_CACHE_SIZE` MiB mỗi node, dùng khi `SZ_CDN_CACHE_URI=olric://`
+  (xem
   [4.4](04-rule-engine.md#44-cdn-rule)).
 
 ### Đồng bộ memory giữa các edge

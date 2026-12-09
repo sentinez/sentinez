@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -57,13 +56,13 @@ func newRedisOf(conf *settingpb.Config, u szuri.URI) (Store, error) {
 		return nil, err
 	}
 
-	return NewRedis(opts), nil
+	return newRedis(opts), nil
 }
 
-// NewRedis a Store in the Redis Cluster of opts.
-func NewRedis(opts *redis.ClusterOptions) Store {
-	return newRemote(SchemeRedis,
-		&redisBackend{client: redis.NewClusterClient(opts)})
+// newRedis a Store in the Redis Cluster of opts.
+func newRedis(opts *redis.ClusterOptions) Store {
+	return newRemote(_schemeRedis,
+		&redisBackend{client: redis.NewClusterClient(opts)}, 0)
 }
 
 // redisOptions the options of u: its hosts are seeds of the cluster, its
@@ -72,7 +71,7 @@ func NewRedis(opts *redis.ClusterOptions) Store {
 // none kept idle past _connMaxIdle, no replica read, no retry.
 func redisOptions(u szuri.URI, files sztls.Files) (*redis.ClusterOptions,
 	error) {
-	secure, err := u.Secure(SchemeRedis, SchemeRedisTLS)
+	secure, err := u.Secure(_schemeRedis, _schemeRedisTLS)
 	if err != nil {
 		return nil, fmt.Errorf("cdn cache uri: %w", err)
 	}
@@ -124,23 +123,13 @@ func clusterOptions(hosts []string, pool int) *redis.ClusterOptions {
 
 // poolSize the ?pool_size of u, _defaultPoolSize without.
 func poolSize(u szuri.URI) (int, error) {
-	value := u.Query.Get("pool_size")
-	if value == "" {
-		return _defaultPoolSize, nil
-	}
-
-	n, err := strconv.Atoi(value)
-	if err != nil || n < 1 || n > _maxPoolSize {
-		return 0, fmt.Errorf("cdn cache uri: pool_size %q: want 1 to %d",
-			value, _maxPoolSize)
-	}
-
-	return n, nil
+	return parseInt("cdn cache uri: pool_size", u.Query.Get("pool_size"),
+		_defaultPoolSize, _maxPoolSize)
 }
 
-func (b *redisBackend) get(ctx context.Context, key string) ([]byte,
+func (b *redisBackend) get(ctx context.Context, key []byte) ([]byte,
 	error) {
-	v, err := b.client.Get(ctx, _redisPrefix+key).Bytes()
+	v, err := b.client.Get(ctx, _redisPrefix+string(key)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, errMiss
 	}
@@ -148,9 +137,9 @@ func (b *redisBackend) get(ctx context.Context, key string) ([]byte,
 	return v, err
 }
 
-func (b *redisBackend) put(ctx context.Context, key string, value []byte,
+func (b *redisBackend) put(ctx context.Context, key, value []byte,
 	ttl time.Duration) error {
-	return b.client.Set(ctx, _redisPrefix+key, value, ttl).Err()
+	return b.client.Set(ctx, _redisPrefix+string(key), value, ttl).Err()
 }
 
 func (b *redisBackend) close(context.Context) error {

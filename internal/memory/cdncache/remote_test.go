@@ -42,7 +42,7 @@ func newMapBackend() *mapBackend {
 		ttls: map[string]time.Duration{}}
 }
 
-func (b *mapBackend) get(_ context.Context, key string) ([]byte, error) {
+func (b *mapBackend) get(_ context.Context, key []byte) ([]byte, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -50,7 +50,7 @@ func (b *mapBackend) get(_ context.Context, key string) ([]byte, error) {
 		return nil, b.err
 	}
 
-	v, ok := b.values[key]
+	v, ok := b.values[string(key)]
 	if !ok {
 		return nil, errMiss
 	}
@@ -58,7 +58,7 @@ func (b *mapBackend) get(_ context.Context, key string) ([]byte, error) {
 	return v, nil
 }
 
-func (b *mapBackend) put(ctx context.Context, key string, value []byte,
+func (b *mapBackend) put(ctx context.Context, key, value []byte,
 	ttl time.Duration) error {
 	if b.block != nil {
 		b.entered <- struct{}{}
@@ -77,7 +77,7 @@ func (b *mapBackend) put(ctx context.Context, key string, value []byte,
 		return b.err
 	}
 
-	b.values[key], b.ttls[key] = value, ttl
+	b.values[string(key)], b.ttls[string(key)] = value, ttl
 
 	return nil
 }
@@ -101,7 +101,7 @@ func (b *mapBackend) len() int {
 
 func TestRemoteWritesInTheBackground(t *testing.T) {
 	b := newMapBackend()
-	r := newRemote("test", b)
+	r := newRemote("test", b, 0)
 	t.Cleanup(func() { _ = r.Close(context.Background()) })
 
 	r.Set([]byte("k"), entry(8), time.Minute)
@@ -134,7 +134,7 @@ func TestRemoteGetMisses(t *testing.T) {
 				b.values["k"] = tt.giveVal
 			}
 
-			r := newRemote("test", b)
+			r := newRemote("test", b, 0)
 			t.Cleanup(func() { _ = r.Close(context.Background()) })
 
 			_, ok := r.Get(context.Background(), []byte("k"))
@@ -147,7 +147,7 @@ func TestRemoteGetMisses(t *testing.T) {
 // entries queued behind it are kept up to _maxPending bytes.
 func TestRemoteDropsPastMaxPending(t *testing.T) {
 	b := blockedBackend()
-	r := newRemote("test", b)
+	r := newRemote("test", b, 0)
 
 	r.Set([]byte("first"), entry(1), time.Minute)
 	<-b.entered
@@ -172,7 +172,7 @@ func TestRemoteDropsPastMaxPending(t *testing.T) {
 // Close returns, dropping it.
 func TestRemoteCloseStopsAHeldWrite(t *testing.T) {
 	b := blockedBackend()
-	r := newRemote("test", b)
+	r := newRemote("test", b, 0)
 
 	r.Set([]byte("k"), entry(1), time.Minute)
 	<-b.entered
@@ -182,4 +182,18 @@ func TestRemoteCloseStopsAHeldWrite(t *testing.T) {
 
 	r.Set([]byte("k"), entry(1), time.Minute)
 	assert.Empty(t, r.w.queue, "a closed store queues nothing")
+}
+
+func TestRemoteSkipsAnEntryOverMaxValue(t *testing.T) {
+	b := newMapBackend()
+	r := newRemote("test", b, 1024)
+
+	r.Set([]byte("big"), entry(1024), time.Minute)
+	r.Set([]byte("small"), entry(8), time.Minute)
+	require.Eventually(t, func() bool { return b.len() == 1 },
+		time.Second, time.Millisecond)
+	require.NoError(t, r.Close(context.Background()))
+
+	_, ok := b.values["big"]
+	assert.False(t, ok)
 }

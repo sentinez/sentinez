@@ -30,25 +30,20 @@ const (
 
 // write is an entry waiting to be written.
 type write struct {
-	key   string
+	key   []byte
 	value []byte
 	ttl   time.Duration
 }
 
-// putFunc writes value under key for ttl: the put of a backend.
-type putFunc func(ctx context.Context, key string, value []byte,
-	ttl time.Duration) error
-
-// writer writes the entries of a remote store one at a time, in the
-// background, until close.
+// writer writes the entries of a remote store to its backend one at a
+// time, in the background, until close.
 type writer struct {
-	put   putFunc
-	onErr func(error)
+	b    backend
+	warn *warner
 
 	mu      sync.Mutex
 	queue   []write
 	pending int
-	closed  bool
 
 	// wake is signalled when the queue fills
 	wake chan struct{}
@@ -58,9 +53,9 @@ type writer struct {
 	stopped chan struct{}
 }
 
-func newWriter(put putFunc, onErr func(error)) *writer {
+func newWriter(b backend, warn *warner) *writer {
 	ctx, cancel := context.WithCancel(context.Background())
-	w := &writer{put: put, onErr: onErr, wake: make(chan struct{}, 1),
+	w := &writer{b: b, warn: warn, wake: make(chan struct{}, 1),
 		ctx: ctx, cancel: cancel, stopped: make(chan struct{})}
 
 	go w.run()
@@ -68,10 +63,18 @@ func newWriter(put putFunc, onErr func(error)) *writer {
 	return w
 }
 
+// hasRoom reports whether n more bytes may be queued.
+func (w *writer) hasRoom(n int) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	return w.ctx.Err() == nil && w.pending+n <= _maxPending
+}
+
 // enqueue queues wr, or drops it when the queue is full or closed.
 func (w *writer) enqueue(wr write) {
 	w.mu.Lock()
-	if w.closed || w.pending+len(wr.value) > _maxPending {
+	if w.ctx.Err() != nil || w.pending+len(wr.value) > _maxPending {
 		w.mu.Unlock()
 		return
 	}
@@ -88,10 +91,6 @@ func (w *writer) enqueue(wr write) {
 
 // close stops the writer and waits for it; the queued writes are dropped.
 func (w *writer) close() {
-	w.mu.Lock()
-	w.closed = true
-	w.mu.Unlock()
-
 	w.cancel()
 	<-w.stopped
 }
@@ -131,11 +130,11 @@ func (w *writer) writeAll(batch []write) {
 		}
 
 		ctx, cancel := context.WithTimeout(w.ctx, _putTimeout)
-		err := w.put(ctx, wr.key, wr.value, wr.ttl)
+		err := w.b.put(ctx, wr.key, wr.value, wr.ttl)
 		cancel()
 
 		if err != nil {
-			w.onErr(err)
+			w.warn.warn(err)
 		}
 	}
 }

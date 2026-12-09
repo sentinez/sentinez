@@ -18,15 +18,20 @@ import (
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
+
+// _localCDNCacheSize is the CDN cache of a local store: 64 MiB.
+const _localCDNCacheSize = 64 << 20
 
 // NewLocal returns a store of this process alone, outside the cluster,
 // serving settings through the reverse proxies maker makes: for the
 // tests and benchmarks of the chain. A setting that fails to load is
 // logged and not served, as on an edge.
 func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
-	m := newMemory(&cluster.Cluster{}, nil, defaults.UpstreamMaxConns)
+	m := newMemory(&cluster.Cluster{}, nil, defaults.UpstreamMaxConns,
+		cdncache.NewMemory(_localCDNCacheSize))
 	m.proxy.maker = maker
 
 	for _, s := range settings {

@@ -16,16 +16,15 @@ package contents
 
 import (
 	"bytes"
-	"errors"
+	"iter"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp/httpconst"
 )
-
-var errNoDate = errors.New("no date")
 
 // _maxTTL is the longest a response is kept, whatever the origin says,
 // and how long one without freshness information is kept.
@@ -34,8 +33,9 @@ const _maxTTL = time.Hour
 // cacheControl the Cache-Control directives of a response the cache
 // reads (RFC 9111 5.2.2).
 type cacheControl struct {
-	noStore, noCache, private bool
-	public, mustRevalidate    bool
+	// forbidden is set by no-store, no-cache or private
+	forbidden              bool
+	public, mustRevalidate bool
 
 	// maxAge and sMaxAge are -1 when absent
 	maxAge, sMaxAge time.Duration
@@ -46,12 +46,8 @@ type cacheControl struct {
 // the bare directive: the cache does not strip the fields they name.
 func parseCacheControl(values [][]byte) cacheControl {
 	cc := cacheControl{maxAge: -1, sMaxAge: -1}
-	for _, v := range values {
-		for len(v) > 0 {
-			var d []byte
-			d, v, _ = bytes.Cut(v, []byte{','})
-			cc.set(bytes.TrimSpace(d))
-		}
+	for d := range tokens(values) {
+		cc.set(d)
 	}
 
 	return cc
@@ -63,12 +59,9 @@ func (cc *cacheControl) set(d []byte) {
 	name = bytes.TrimSpace(name)
 
 	switch {
-	case equalFold(name, "no-store"):
-		cc.noStore = true
-	case equalFold(name, "no-cache"):
-		cc.noCache = true
-	case equalFold(name, "private"):
-		cc.private = true
+	case equalFold(name, "no-store"), equalFold(name, "no-cache"),
+		equalFold(name, "private"):
+		cc.forbidden = true
 	case equalFold(name, "public"):
 		cc.public = true
 	case equalFold(name, "must-revalidate"):
@@ -84,7 +77,7 @@ func (cc *cacheControl) set(d []byte) {
 // cache, for a request with credentials (Authorization or Cookie) when
 // credentialed is set (RFC 9111 3.5).
 func (cc cacheControl) shareable(credentialed bool) bool {
-	if cc.noStore || cc.noCache || cc.private {
+	if cc.forbidden {
 		return false
 	}
 
@@ -115,25 +108,28 @@ func freshness(cc cacheControl, headers map[string][][]byte,
 // Expires; 0 for an Expires that is not a date, which means already
 // expired (RFC 9111 5.3).
 func expiresIn(headers map[string][][]byte, now time.Time) time.Duration {
-	expires, err := parseDate(headers[httpconst.HeaderExpires])
-	if err != nil {
+	expires, ok := parseDate(headers[httpconst.HeaderExpires])
+	if !ok {
 		return 0
 	}
 
-	if date, err := parseDate(headers[httpconst.HeaderDate]); err == nil {
+	if date, ok := parseDate(headers[httpconst.HeaderDate]); ok {
 		now = date
 	}
 
 	return expires.Sub(now)
 }
 
-// parseDate the first of values, an HTTP date.
-func parseDate(values [][]byte) (time.Time, error) {
+// parseDate the first of values, an HTTP date; ok is false for none, or
+// one that is not a date.
+func parseDate(values [][]byte) (t time.Time, ok bool) {
 	if len(values) == 0 {
-		return time.Time{}, errNoDate
+		return time.Time{}, false
 	}
 
-	return http.ParseTime(bytesconv.B2s(values[0]))
+	t, err := http.ParseTime(bytesconv.B2s(values[0]))
+
+	return t, err == nil
 }
 
 // parseSeconds a delta-seconds value, quoted or not; 0 (stale) for one
@@ -154,24 +150,37 @@ func parseSeconds(v []byte) time.Duration {
 	return time.Duration(n) * time.Second
 }
 
-// variesOnlyOnEncoding reports whether the Vary headers of a response
-// name nothing but Accept-Encoding, already part of the cache key: a
+// variesOnlyOnKey reports whether the Vary headers of a response name
+// nothing but headers of _keyHeaders, already part of the cache key: a
 // response that varies on anything else is not kept.
-func variesOnlyOnEncoding(values [][]byte) bool {
-	for _, v := range values {
-		for len(v) > 0 {
-			var field []byte
-			field, v, _ = bytes.Cut(v, []byte{','})
-
-			field = bytes.TrimSpace(field)
-			if len(field) > 0 &&
-				!equalFold(field, httpconst.HeaderAcceptEncoding) {
-				return false
-			}
+func variesOnlyOnKey(values [][]byte) bool {
+	for field := range tokens(values) {
+		if !slices.ContainsFunc(_keyHeaders, func(h []byte) bool {
+			return bytes.EqualFold(field, h)
+		}) {
+			return false
 		}
 	}
 
 	return true
+}
+
+// tokens the comma-separated tokens of values, trimmed, the empty ones
+// skipped.
+func tokens(values [][]byte) iter.Seq[[]byte] {
+	return func(yield func([]byte) bool) {
+		for _, v := range values {
+			for len(v) > 0 {
+				var tok []byte
+				tok, v, _ = bytes.Cut(v, []byte{','})
+
+				tok = bytes.TrimSpace(tok)
+				if len(tok) > 0 && !yield(tok) {
+					return
+				}
+			}
+		}
+	}
 }
 
 // equalFold reports whether b is s whatever its case.

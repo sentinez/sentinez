@@ -4,14 +4,13 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 // Package cdncache stores the responses the CDN rules of the edge cache:
 // in the memory of the edge, in the Olric cluster of the edges, or in a
 // Redis Cluster (SZ_CDN_CACHE_URI). Each store is bounded, and fails
@@ -22,6 +21,7 @@ package cdncache
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/sentinez/pkg/szuri"
@@ -31,11 +31,19 @@ import (
 
 // The schemes of SZ_CDN_CACHE_URI.
 const (
-	SchemeMemory = "memory"
-	SchemeOlric  = "olric"
-	SchemeRedis  = "redis"
-	// SchemeRedisTLS is SchemeRedis over TLS
-	SchemeRedisTLS = "rediss"
+	_schemeMemory = "memory"
+	_schemeOlric  = "olric"
+	_schemeRedis  = "redis"
+	// _schemeRedisTLS is _schemeRedis over TLS
+	_schemeRedisTLS = "rediss"
+)
+
+const (
+	_mib = 1 << 20
+	// _defaultSizeMiB is the size of the cache without SZ_CDN_CACHE_SIZE
+	_defaultSizeMiB = 256
+	// _maxSizeMiB bounds SZ_CDN_CACHE_SIZE: 1 TiB
+	_maxSizeMiB = 1 << 20
 )
 
 // Entry is a cached response.
@@ -59,11 +67,11 @@ type Store interface {
 }
 
 // New the store of conf (SZ_CDN_CACHE_URI): memory:// when unset, olric://
-// on the cluster c this edge runs, redis:// or rediss:// a Redis Cluster.
-func New(conf *settingpb.Config, c *cluster.Cluster) (Store, error) {
+// on the node n this edge runs, redis:// or rediss:// a Redis Cluster.
+func New(conf *settingpb.Config, n node) (Store, error) {
 	raw := conf.Get(settingpb.Sz_SZ_CDN_CACHE_URI)
 	if raw == "" {
-		return newMemoryOf(conf)
+		raw = _schemeMemory + "://"
 	}
 
 	u, err := szuri.Parse(raw)
@@ -72,28 +80,62 @@ func New(conf *settingpb.Config, c *cluster.Cluster) (Store, error) {
 	}
 
 	switch u.Scheme {
-	case SchemeMemory:
-		return newMemoryOf(conf)
-	case SchemeOlric:
+	case _schemeMemory:
+		size, err := Size(conf)
+		if err != nil {
+			return nil, err
+		}
+
+		return NewMemory(size), nil
+	case _schemeOlric:
 		if len(u.Hosts) > 0 {
 			return nil, errOlricHost
 		}
 
-		return NewOlric(c), nil
-	case SchemeRedis, SchemeRedisTLS:
+		return newOlric(n), nil
+	case _schemeRedis, _schemeRedisTLS:
 		return newRedisOf(conf, u)
 	}
 
-	return nil, fmt.Errorf("cdn cache uri: %w", u.Want(SchemeMemory,
-		SchemeOlric, SchemeRedis, SchemeRedisTLS))
+	return nil, fmt.Errorf("cdn cache uri: %w", u.Want(_schemeMemory,
+		_schemeOlric, _schemeRedis, _schemeRedisTLS))
 }
 
-// newMemoryOf the memory store of SZ_CDN_CACHE_SIZE.
-func newMemoryOf(conf *settingpb.Config) (Store, error) {
-	size, err := cluster.CDNCacheSize(conf)
+// Size is the most bytes the cache holds, SZ_CDN_CACHE_SIZE in MiB: the
+// whole cache in memory://, the share of each node in olric://.
+func Size(conf *settingpb.Config) (int, error) {
+	key := settingpb.Sz_SZ_CDN_CACHE_SIZE
+
+	n, err := parseInt(key.String(), conf.Get(key), _defaultSizeMiB,
+		_maxSizeMiB)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
-	return NewMemory(size), nil
+	return n * _mib, nil
+}
+
+// OlricLRU the bound of the DMap of olric:// on each node, Size: the
+// cluster sets it when it starts.
+func OlricLRU(conf *settingpb.Config) (cluster.LRU, error) {
+	size, err := Size(conf)
+	if err != nil {
+		return cluster.LRU{}, err
+	}
+
+	return cluster.LRU{Name: _olricMap, MaxInuse: size}, nil
+}
+
+// parseInt value, an int of 1 to maxN named name; def when empty.
+func parseInt(name, value string, def, maxN int) (int, error) {
+	if value == "" {
+		return def, nil
+	}
+
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > maxN {
+		return 0, fmt.Errorf("%s: %q: want 1 to %d", name, value, maxN)
+	}
+
+	return n, nil
 }
