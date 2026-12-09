@@ -212,7 +212,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `szhttp.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
-| 2 | `domain` | `secure.DomainBased` | Host (bỏ port, chữ thường) là namespace: phải là `ingress.resource.domain` của một setting đã nạp. Sai → `403`. Domain ở `TLS_MODE_PASSTHROUGH` → `421` (xem 3.6). Gán `X().Namespace` và tenant/resource id của setting |
+| 2 | `domain` | `secure.DomainBased` | Domain được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`): server name không phải `ingress.resource.domain` của setting đã nạp, không có SNI, hoặc domain ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Stage lấy host (bỏ port, chữ thường) làm namespace: host khác SNI → `421` (connection coalescing); không có setting (vừa bị xoá sau handshake, hoặc request không TLS) → `403`; domain passthrough không có SNI → `421` (xem 3.6). Gán `X().Namespace` và tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, chỉ chuyển tiếp |
@@ -461,8 +461,9 @@ SNI; timeout 10s).
 
 Giới hạn: domain passthrough không có SecRule, rate limit, CDN hay log
 request; chỉ TCP (handshake QUIC thất bại, client quay về TCP); cổng 443 cố
-định. Request vẫn tới tầng HTTP của domain đó (không SNI, QUIC, hoặc kết nối
-dùng chung từ domain khác) nhận `421` từ `domain`.
+định. Edge không terminate domain đó: handshake QUIC của nó lỗi
+`unrecognized_name`, request dùng chung kết nối từ domain khác nhận `421` từ
+`domain`, request không TLS cũng vậy.
 
 ### Upstream TLS (CA riêng, mTLS)
 

@@ -55,7 +55,9 @@ func TestMisdirected(t *testing.T) {
 	}
 }
 
-func TestDomainRefusesPassthroughRequest(t *testing.T) {
+// A TLS request of a passthrough domain is refused by its handshake
+// (pkg/apps/dmz/edge configForClient); one without SNI reaches the stage.
+func TestDomainRefusesPassthroughRequestWithoutSNI(t *testing.T) {
 	const ns = "pass.example.com"
 	store := settings.New()
 	store.Store(&edgepb.Setting{Ingress: &edgepb.Ingress{
@@ -68,7 +70,7 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	ctx := httpx.NewContext(
-		httptest.NewRequest(http.MethodGet, "https://"+ns+"/", nil), rec,
+		httptest.NewRequest(http.MethodGet, "http://"+ns+"/", nil), rec,
 		szhttp.TrustedProxies{})
 
 	next := chains.HandlerFunc(func(szhttp.Context) error {

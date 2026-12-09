@@ -57,6 +57,9 @@ web console at one version.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including
   passthrough.
+- The domain is validated in the TLS handshake: a server name with no
+  terminated setting (unknown, none, or passthrough) fails with
+  `unrecognized_name` before any request is read.
 - The `sentinez/edge` image holds no certificate: the default one is mounted
   at run time (`SZ_EDGE_CERT`, `SZ_EDGE_KEY`), and `.dockerignore` keeps keys,
   certificates and `.env` files out of the build context.
