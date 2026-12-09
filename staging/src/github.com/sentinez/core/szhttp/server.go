@@ -40,12 +40,6 @@ type server struct {
 	engine string
 }
 
-// AcceptReverse implements [Server].
-func (s *server) AcceptReverse(target string,
-	opts ReverseOptions) (ReverseProxy, error) {
-	return s.s.AcceptReverse(target, opts)
-}
-
 // Handle implements [Server].
 func (s *server) Handle(fn RequestHandler) {
 	s.s.Handle(fn)

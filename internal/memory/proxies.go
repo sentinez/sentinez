@@ -32,13 +32,6 @@ import (
 // Upstream.max_conns validates it.
 const _maxConnsLimit = 65535
 
-// ProxyMaker makes the reverse proxies of the upstreams: the
-// szhttp.Server the edge serves on.
-type ProxyMaker interface {
-	AcceptReverse(target string,
-		opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error)
-}
-
 // upstreamMaxConns the bound on the connections to an upstream of
 // SZ_UPSTREAM_MAX_CONNS; unset: defaults.UpstreamMaxConns.
 func upstreamMaxConns(conf *settingpb.Config) (int, error) {
@@ -61,7 +54,9 @@ func upstreamMaxConns(conf *settingpb.Config) (int, error) {
 // proxies the reverse proxies of the namespaces, or their upstream
 // addresses in passthrough mode.
 type proxies struct {
-	maker ProxyMaker
+	// maker makes the reverse proxies of the upstreams: the AcceptReverse
+	// of the engine the edge serves on
+	maker szhttp.ReverseMaker
 	rev   *upstream.ReverseProxy
 	// pool the proxies of rev, closed once no namespace holds them
 	pool *proxyPool
@@ -200,7 +195,7 @@ func (p *proxies) newProxy(h *heldProxies, target string,
 		return rproxy, nil
 	}
 
-	rproxy, err := p.maker.AcceptReverse(target, opts)
+	rproxy, err := p.maker(target, opts)
 	if err != nil {
 		return nil, err
 	}

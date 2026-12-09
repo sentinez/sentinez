@@ -25,8 +25,10 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/gorilla/websocket"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -74,13 +76,20 @@ func burst(proxy szhttp.ReverseProxy, n int) []int {
 
 // serve a GET / through proxy, and returns the status of its response.
 func serve(proxy szhttp.ReverseProxy) int {
+	return serveRewritten(proxy, "/", "/")
+}
+
+// serveRewritten a GET of uri through proxy, its path set to path as the
+// router rewrites it, and returns the status of its response.
+func serveRewritten(proxy szhttp.ReverseProxy, uri, path string) int {
 	rc := app.NewContext(0)
-	rc.Request.SetRequestURI("/")
+	rc.Request.SetRequestURI(uri)
 	rc.Request.Header.SetMethod(http.MethodGet)
 
 	ctx := NewContext(context.Background(), rc, szhttp.TrustedProxies{})
 	defer func() { _ = ctx.Close() }()
 
+	ctx.SetPath([]byte(path))
 	proxy.Serve(ctx)
 
 	return rc.Response.StatusCode()
@@ -93,7 +102,7 @@ func TestReverseProxyBoundsAndReusesConnections(t *testing.T) {
 	)
 
 	srv, accepted := countingOrigin(t, 10*time.Millisecond)
-	proxy, err := (&XServer{}).AcceptReverse(srv.URL,
+	proxy, err := AcceptReverse(srv.URL,
 		szhttp.ReverseOptions{MaxConns: maxConns})
 	require.NoError(t, err)
 
@@ -123,4 +132,65 @@ func TestReverseProxyFailsPastTheConnWait(t *testing.T) {
 		[]int{http.StatusNoContent, http.StatusBadGateway}, statuses,
 		"the one waiting for a free connection fails")
 	assert.Equal(t, int32(1), accepted.Load())
+}
+
+// newURIOrigin an unstarted origin keeping the request URI of the last
+// request it answers: a websocket handshake gets the upgrade, any other
+// request 204.
+func newURIOrigin(t *testing.T) (*httptest.Server, *atomic.Value) {
+	t.Helper()
+
+	var (
+		uri      atomic.Value
+		upgrader websocket.Upgrader
+	)
+
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			uri.Store(r.RequestURI)
+			if r.Header.Get(httpconst.HeaderUpgrade) == "" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			conn, err := upgrader.Upgrade(w, r, nil)
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
+		}))
+	t.Cleanup(srv.Close)
+
+	return srv, &uri
+}
+
+func TestReverseProxyKeepsEscapes(t *testing.T) {
+	tests := []struct {
+		name     string
+		giveURI  string
+		givePath string
+		want     string
+	}{
+		{"slash", "/api/projects/group%2Fname", "/projects/group%2Fname",
+			"/projects/group%2Fname"},
+		{"question mark", "/api/a%3Fb", "/a%3Fb", "/a%3Fb"},
+		{"percent", "/api/100%25", "/100%25", "/100%25"},
+		{"query", "/api/a%2Fb?x=1", "/a%2Fb", "/a%2Fb?x=1"},
+		{"plain", "/api/a/b", "/a/b", "/a/b"},
+	}
+
+	srv, uri := newURIOrigin(t)
+	srv.Start()
+	proxy, err := AcceptReverse(srv.URL, szhttp.ReverseOptions{})
+	require.NoError(t, err)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// location /api rewritten to /
+			status := serveRewritten(proxy, tt.giveURI, tt.givePath)
+
+			require.Equal(t, http.StatusNoContent, status)
+			assert.Equal(t, tt.want, uri.Load())
+		})
+	}
 }

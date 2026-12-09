@@ -38,10 +38,10 @@ const (
 	_maxConnWait = 5 * time.Second
 )
 
-func NewReverseProxyDefault(target string) (szhttp.ReverseProxy, error) {
-	return NewReverseProxy(target)
-}
-
+// NewReverseProxy a proxy to target. Its clients send the path as
+// JoinURLPath builds it, escaped (path normalizing off): an escape such as
+// %2F reaches the upstream as is.
+//
 // nolint
 func NewReverseProxy(target string,
 	options ...Option) (szhttp.ReverseProxy, error) {
@@ -54,7 +54,7 @@ func NewReverseProxy(target string,
 	tlsClient, err := client.NewClient(
 		client.WithDialer(standard.NewDialer()),
 		client.WithName(_hzHostClientName),
-		client.WithDisablePathNormalizing(option.disablePathNormalizing),
+		client.WithDisablePathNormalizing(true),
 		client.WithTLSConfig(option.tlsConfig),
 		client.WithMaxConnDuration(option.maxConnDuration),
 		client.WithResponseBodyStream(option.streamResponseBody),
@@ -69,6 +69,7 @@ func NewReverseProxy(target string,
 	plainClient, err := client.NewClient(
 		client.WithDialer(standard.NewDialer()),
 		client.WithName(_hzHostClientName),
+		client.WithDisablePathNormalizing(true),
 		client.WithDialTimeout(option.timeout),
 		client.WithMaxConnsPerHost(option.maxConns),
 		client.WithMaxConnWaitTimeout(option.maxConnWait),
@@ -77,13 +78,11 @@ func NewReverseProxy(target string,
 		return nil, fmt.Errorf("httpxdmz: new reverse proxy failed: %v", err)
 	}
 
-	ws, _ := NewWSReverseProxy(target)
-
 	proxy := &ReverseProxy{
 		tlsClient:   tlsClient,
 		plainClient: plainClient,
 		rPrxPool:    szsync.NewPool[reverseproxy.ReverseProxy](),
-		ws:          ws,
+		ws:          NewWSReverseProxy(target, option.tlsConfig),
 		target:      target,
 	}
 

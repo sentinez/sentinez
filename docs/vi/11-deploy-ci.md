@@ -30,7 +30,7 @@ Mẫu chung: stage `golang:1.27.1-alpine` (CGO tắt, `go mod tidy`, `go build
 | `sentinez.postgres` | `postgres:16` | 5432 | user/pass `root/root`, DB `sentinez`, volume `.volume/postgres` |
 | `sentinez.consul` | `hashicorp/consul` | 8500, 8600/udp | `agent -dev` |
 | `sentinez.gateway.apiserver` | `sentinez/apiserver` | 8080 | `env_file: cmd/szapiserver/.env`, ghi đè `SZ_POSTGRES_URI` |
-| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3), 6060 (pprof) | `env_file: cmd/szedge/v1/.env` |
+| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3) | `env_file: cmd/szedge/v1/.env` |
 
 Redis, TimescaleDB, NATS có sẵn nhưng đang comment. Ngoài ra còn
 `deploy/docker/{cluster,mesh}/docker-compose.yaml` cho các kịch bản nhiều node.
@@ -98,5 +98,8 @@ bash hack/gitlab_sync.sh  # push --all và --tags lên gitlab
 - `hack/benchmark/greeter_say.sh`: `bombardier -c 100 -n 10000` vào edge.
 - `hack/benchmark/gobench.sh`: `go test -bench . -benchmem` kèm CPU/mem
   profile.
-- Edge luôn mở `net/http/pprof` ở `:6060`:
-  `go tool pprof http://localhost:6060/debug/pprof/profile`.
+- Edge mở `net/http/pprof` ở `SZ_PPROF_ADDRESS`, tắt khi không đặt. Nó
+  không có auth và dump của nó chứa bộ nhớ của edge, nên chỉ để ở loopback:
+  `SZ_PPROF_ADDRESS=127.0.0.1:6060`, rồi
+  `go tool pprof http://127.0.0.1:6060/debug/pprof/profile`. Trong container
+  đặt `0.0.0.0:6060` và publish `127.0.0.1:6060:6060`.

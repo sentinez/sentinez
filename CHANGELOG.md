@@ -102,7 +102,6 @@ and `integration`.
 See [docs/12-known-issues.md](docs/12-known-issues.md). The ones that matter
 for a deployment are:
 
-- pprof is always open on `0.0.0.0:6060`.
 - The edge trusts `X-Forwarded-For` and `X-Real-IP` from any client.
 - The edge Docker image bakes in the source tree's certificate.
 - The schema sync never renames or retypes columns, so a database created

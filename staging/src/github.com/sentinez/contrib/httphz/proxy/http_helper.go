@@ -27,9 +27,13 @@ func b2s(b []byte) string {
 	return *(*string)(unsafe.Pointer(&b))
 }
 
+// JoinURLPath the URI of req on target: its path is the one the client
+// sent, escaped (PathOriginal), so an escape such as %2F stays one.
+//
 // nolint:funlen
 func JoinURLPath(req *protocol.Request, target string) (path []byte) {
-	aslash := req.URI().Path()[0] == '/'
+	reqPath := req.URI().PathOriginal()
+	aslash := len(reqPath) > 0 && reqPath[0] == '/'
 	var bslash bool
 	if strings.HasPrefix(target, "http") {
 		// absolute path
@@ -50,12 +54,12 @@ func JoinURLPath(req *protocol.Request, target string) (path []byte) {
 	buffer.WriteString(targetQuery[0])
 	switch {
 	case aslash && bslash:
-		buffer.Write(req.URI().Path()[1:])
+		buffer.Write(reqPath[1:])
 	case !aslash && !bslash:
 		buffer.Write([]byte{'/'})
-		buffer.Write(req.URI().Path())
+		buffer.Write(reqPath)
 	default:
-		buffer.Write(req.URI().Path())
+		buffer.Write(reqPath)
 	}
 	if len(targetQuery) > 1 {
 		buffer.Write([]byte{'?'})

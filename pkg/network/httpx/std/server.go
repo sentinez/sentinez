@@ -25,7 +25,10 @@ import (
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 )
 
-var _ szhttp.Server = (*Server)(nil)
+var (
+	_ szhttp.Server       = (*Server)(nil)
+	_ szhttp.ReverseMaker = AcceptReverse
+)
 
 func NewServer(appConf *settingpb.Config) szhttp.Server {
 	return szhttp.DecoreServer(appConf, &Server{
@@ -51,8 +54,8 @@ type Server struct {
 	opt  szhttp.Option
 }
 
-// AcceptReverse implements [szhttp.Server].
-func (s *Server) AcceptReverse(target string,
+// AcceptReverse is a [szhttp.ReverseMaker].
+func AcceptReverse(target string,
 	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
 	return httpx.NewReverseProxy(target, network.StandardTransporter(opts))
 }

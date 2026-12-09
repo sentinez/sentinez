@@ -23,23 +23,41 @@ import (
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
 )
 
-func Hertz(conf *settingpb.Config) (szhttp.Server, []szhttp.ServerOption) {
-	return httphz.NewServer(conf), []szhttp.ServerOption{
-		szhttp.WithOnStdConnect(transport.OnHertzConnect),
+// Engine the server of an HTTP engine, the options it serves with and
+// the maker of its reverse proxies to the upstreams.
+type Engine struct {
+	Server  szhttp.Server
+	Options []szhttp.ServerOption
+	Reverse szhttp.ReverseMaker
+}
+
+func Hertz(conf *settingpb.Config) Engine {
+	return Engine{
+		Server: httphz.NewServer(conf),
+		Options: []szhttp.ServerOption{
+			szhttp.WithOnStdConnect(transport.OnHertzConnect),
+		},
+		Reverse: httphz.AcceptReverse,
 	}
 }
 
-func Standard(
-	conf *settingpb.Config) (szhttp.Server, []szhttp.ServerOption) {
-
-	return stdhttpx.NewServer(conf), []szhttp.ServerOption{
-		szhttp.WithOnStdConnect(transport.OnStandardConnect),
+func Standard(conf *settingpb.Config) Engine {
+	return Engine{
+		Server: stdhttpx.NewServer(conf),
+		Options: []szhttp.ServerOption{
+			szhttp.WithOnStdConnect(transport.OnStandardConnect),
+		},
+		Reverse: stdhttpx.AcceptReverse,
 	}
 }
 
-func Quic(conf *settingpb.Config) (szhttp.Server, []szhttp.ServerOption) {
-	return quichttpx.NewServer(conf), []szhttp.ServerOption{
-		szhttp.WithOnStdConnect(transport.OnStandardConnect),
-		szhttp.WithOnQuicConnect(transport.OnQuicConnect),
+func Quic(conf *settingpb.Config) Engine {
+	return Engine{
+		Server: quichttpx.NewServer(conf),
+		Options: []szhttp.ServerOption{
+			szhttp.WithOnStdConnect(transport.OnStandardConnect),
+			szhttp.WithOnQuicConnect(transport.OnQuicConnect),
+		},
+		Reverse: quichttpx.AcceptReverse,
 	}
 }

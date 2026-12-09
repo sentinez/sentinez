@@ -111,6 +111,10 @@ const (
 	// included, unless the upstream sets its own (Upstream.max_conns);
 	// unset: 256. A request waits for a free connection past it
 	Sz_SZ_UPSTREAM_MAX_CONNS Sz = 30
+	// net/http/pprof of the edge, host:port (eg 127.0.0.1:6060); unset:
+	// off. It has no auth and its dumps hold the memory of the edge: keep
+	// it on loopback
+	Sz_SZ_PPROF_ADDRESS Sz = 31
 )
 
 // Enum value maps for Sz.
@@ -147,6 +151,7 @@ var (
 		28: "SZ_GOSSIP_KEY",
 		29: "SZ_TRUSTED_PROXIES",
 		30: "SZ_UPSTREAM_MAX_CONNS",
+		31: "SZ_PPROF_ADDRESS",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":        0,
@@ -180,6 +185,7 @@ var (
 		"SZ_GOSSIP_KEY":         28,
 		"SZ_TRUSTED_PROXIES":    29,
 		"SZ_UPSTREAM_MAX_CONNS": 30,
+		"SZ_PPROF_ADDRESS":      31,
 	}
 )
 
@@ -281,7 +287,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x82\x05\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x98\x05\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -316,7 +322,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x11SZ_OLRIC_PASSWORD\x10\x1b\x12\x11\n" +
 	"\rSZ_GOSSIP_KEY\x10\x1c\x12\x16\n" +
 	"\x12SZ_TRUSTED_PROXIES\x10\x1d\x12\x19\n" +
-	"\x15SZ_UPSTREAM_MAX_CONNS\x10\x1eBLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x15SZ_UPSTREAM_MAX_CONNS\x10\x1e\x12\x14\n" +
+	"\x10SZ_PPROF_ADDRESS\x10\x1fBLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

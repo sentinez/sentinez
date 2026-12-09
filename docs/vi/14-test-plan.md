@@ -93,6 +93,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | SEC-10 | Chạy SEC-07 với `version: CRS_VERSION_V4_16_0` | Kết quả giống SEC-07 |
 | SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, rồi một POST sạch 1 MiB | Request đầu nhận trang `403`. Upstream nhận nguyên vẹn body của request thứ hai |
 | SEC-12 | Với `SecResponseBodyAccess On` trong rule WAF nạp, upstream trả về body `text/html` khớp một rule response (ví dụ thông báo lỗi SQL, CRS 951xxx) | Client nhận trang lỗi của interruption, không bao giờ nhận body của upstream |
+| SEC-13 | `curl http://127.0.0.1:6060/debug/pprof/` trên máy chạy edge, không đặt `SZ_PPROF_ADDRESS` | Kết nối bị từ chối: pprof tắt. Với `SZ_PPROF_ADDRESS=127.0.0.1:6060`: trang index của pprof, còn từ máy khác vẫn bị từ chối |
 
 ### CDN: cache
 
@@ -190,7 +191,6 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 
 Các kết quả *đã biết* của 0.0.1:
 
-- Cổng `:6060` trả về pprof (S5).
 - Edge chạy đơn lẻ không nhận thay đổi từ control plane cho tới khi restart
   (12.3, #393).
 

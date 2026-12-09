@@ -41,9 +41,6 @@ type buildOption struct {
 	// timeout specify the timeout context with each request.
 	timeout time.Duration
 
-	// disablePathNormalizing disable path normalizing.
-	disablePathNormalizing bool
-
 	// disableVirtualHost disable virtual host.
 	disableVirtualHost bool
 
@@ -66,14 +63,13 @@ type buildOption struct {
 
 func defaultBuildOption() *buildOption {
 	return &buildOption{
-		debug:                  false,
-		openBalance:            false,
-		tlsConfig:              nil,
-		timeout:                0,
-		disablePathNormalizing: false,
-		disableVirtualHost:     false,
-		maxConnDuration:        0,
-		maxConnWait:            _maxConnWait,
+		debug:              false,
+		openBalance:        false,
+		tlsConfig:          nil,
+		timeout:            0,
+		disableVirtualHost: false,
+		maxConnDuration:    0,
+		maxConnWait:        _maxConnWait,
 	}
 }
 
@@ -116,13 +112,6 @@ func WithDebug() Option {
 func WithTimeout(d time.Duration) Option {
 	return newFuncBuildOption(func(o *buildOption) {
 		o.timeout = d
-	})
-}
-
-// WithDisablePathNormalizing sets whether disable path normalizing.
-func WithDisablePathNormalizing(isDisablePathNormalizing bool) Option {
-	return newFuncBuildOption(func(o *buildOption) {
-		o.disablePathNormalizing = isDisablePathNormalizing
 	})
 }
 

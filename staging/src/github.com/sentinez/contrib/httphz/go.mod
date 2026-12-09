@@ -12,6 +12,7 @@ replace (
 require (
 	github.com/cloudwego/gopkg v0.2.0
 	github.com/cloudwego/hertz v0.10.5
+	github.com/gorilla/websocket v1.5.3
 	github.com/hertz-contrib/http2 v0.1.8
 	github.com/hertz-contrib/reverseproxy v1.0.6
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
@@ -35,7 +36,6 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0 // indirect
 	github.com/hertz-contrib/websocket v0.2.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
