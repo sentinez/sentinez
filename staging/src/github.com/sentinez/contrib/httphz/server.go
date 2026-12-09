@@ -36,7 +36,8 @@ import (
 )
 
 var (
-	_ szhttp.Server = (*XServer)(nil)
+	_ szhttp.Server       = (*XServer)(nil)
+	_ szhttp.ReverseMaker = AcceptReverse
 )
 
 // NewServer creates a new hertz server instance.
@@ -52,8 +53,8 @@ type XServer struct {
 	core   *server.Hertz
 }
 
-// AcceptReverse implements [szhttp.Server].
-func (s *XServer) AcceptReverse(target string,
+// AcceptReverse is a [szhttp.ReverseMaker].
+func AcceptReverse(target string,
 	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
 	return proxyhz.NewReverseProxy(target,
 		proxyhz.WithTLSConfig(opts.TLS),

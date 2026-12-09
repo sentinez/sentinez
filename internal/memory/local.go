@@ -15,6 +15,7 @@
 package memory
 
 import (
+	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/cluster"
@@ -24,7 +25,7 @@ import (
 // serving settings through the reverse proxies maker makes: for the
 // tests and benchmarks of the chain. A setting that fails to load is
 // logged and not served, as on an edge.
-func NewLocal(maker ProxyMaker, settings ...*edgepb.Setting) *Memory {
+func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 	m := newMemory(&cluster.Cluster{}, nil, defaults.UpstreamMaxConns)
 	m.proxy.maker = maker
 

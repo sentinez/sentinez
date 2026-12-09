@@ -48,7 +48,7 @@ func closeStore(t *testing.T, namespaces ...string,
 
 	m := newSyncStore()
 	srv := newAcceptServer()
-	m.proxy.maker = srv
+	m.proxy.maker = srv.AcceptReverse
 	t.Cleanup(func() {
 		for _, ns := range namespaces {
 			m.proxy.rev.Delete(ns)

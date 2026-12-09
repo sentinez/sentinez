@@ -178,7 +178,7 @@ func BenchmarkChainParallel(b *testing.B) {
 func newBenchChain(b *testing.B) *chains.Chain {
 	b.Helper()
 
-	mem := memory.NewLocal(origin{}, benchSettings()...)
+	mem := memory.NewLocal(origin{}.AcceptReverse, benchSettings()...)
 	chain, err := New(mem, option.WithSecretKey(_benchKey),
 		option.WithLevel(szlog.LevelFatal))
 	require.NoError(b, err)

@@ -63,7 +63,7 @@ func newProxyPool() *proxyPool {
 
 // acquire returns the shared proxy of key, made by maker when there is
 // none, and takes a reference on it, given back by swap or release.
-func (p *proxyPool) acquire(maker ProxyMaker, key sharedKey,
+func (p *proxyPool) acquire(maker szhttp.ReverseMaker, key sharedKey,
 ) (szhttp.ReverseProxy, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -73,7 +73,7 @@ func (p *proxyPool) acquire(maker ProxyMaker, key sharedKey,
 		return sp.proxy, nil
 	}
 
-	proxy, err := maker.AcceptReverse(key.target,
+	proxy, err := maker(key.target,
 		szhttp.ReverseOptions{MaxConns: key.maxConns})
 	if err != nil {
 		return nil, err

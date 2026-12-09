@@ -93,7 +93,7 @@ func TestReverseProxyBoundsAndReusesConnections(t *testing.T) {
 	)
 
 	srv, accepted := countingOrigin(t, 10*time.Millisecond)
-	proxy, err := (&XServer{}).AcceptReverse(srv.URL,
+	proxy, err := AcceptReverse(srv.URL,
 		szhttp.ReverseOptions{MaxConns: maxConns})
 	require.NoError(t, err)
 

@@ -95,7 +95,9 @@ func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
 // The RevProxyServer is the main handler of the edge service —
 // all ingress traffic is processed and dispatched here.
 type RevProxyServer struct {
-	server      szhttp.Server
+	// engine the HTTP server of the flags and the maker of its reverse
+	// proxies, set by Start
+	engine      engine.Engine
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
 	memstore    *memory.Memory
@@ -127,7 +129,7 @@ func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 	// stop serving first, so the logs of the last requests are flushed
 	err = errors.Join(err,
 		s.logExporter.Shutdown(ctx),
-		s.server.Shutdown(ctx),
+		s.engine.Server.Shutdown(ctx),
 	)
 
 	// the chain is unused once the server stopped; nil if never started
@@ -141,7 +143,7 @@ func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 // Start serves the HTTP traffic of the edge, TCP and QUIC on SZ_ADDRESS,
 // until the server stops. It is called by the runner lifecycle.
 func (s *RevProxyServer) Start() error {
-	engineOpts := s.newEngine()
+	s.engine = newEngine(s.conf)
 	if err := s.initialize(); err != nil {
 		return err
 	}
@@ -165,18 +167,10 @@ func (s *RevProxyServer) Start() error {
 	}
 	defer ln.close()
 
-	opts := slices.Concat(tlsOpts, ln.options(), proxyOpts, engineOpts)
+	opts := slices.Concat(tlsOpts, ln.options(), proxyOpts,
+		s.engine.Options)
 
-	return s.server.ListenAndServe(addr, opts...)
-}
-
-// newEngine sets the server of the engine of the flags, and returns the
-// options it serves with.
-func (s *RevProxyServer) newEngine() []szhttp.ServerOption {
-	server, opts := newServer(s.conf)
-	s.server = server
-
-	return opts
+	return s.engine.Server.ListenAndServe(addr, opts...)
 }
 
 // proxyOptions the proxies of SZ_TRUSTED_PROXIES, whose forward headers
@@ -304,8 +298,7 @@ func configForClient(conf *tls.Config,
 	}
 }
 
-func newServer(
-	conf *settingpb.Config) (szhttp.Server, []szhttp.ServerOption) {
+func newEngine(conf *settingpb.Config) engine.Engine {
 
 	// set engine for edge server
 	switch conf.GetFlag().GetEngine() {

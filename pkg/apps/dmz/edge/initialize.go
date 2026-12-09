@@ -34,7 +34,7 @@ func (s *RevProxyServer) initialize() error {
 	defer cancel()
 
 	// load the settings of the cluster, share this edge's
-	if err := s.memstore.Sync(ctx, s.server, s.setting); err != nil {
+	if err := s.memstore.Sync(ctx, s.engine.Reverse, s.setting); err != nil {
 		return fmt.Errorf("sync settings: %w", err)
 	}
 
@@ -50,7 +50,7 @@ func (s *RevProxyServer) initialize() error {
 	}
 
 	s.chain = chain
-	s.server.Handle(chain.Handle)
+	s.engine.Server.Handle(chain.Handle)
 
 	return nil
 }

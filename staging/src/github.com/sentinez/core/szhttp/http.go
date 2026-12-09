@@ -152,10 +152,12 @@ type Server interface {
 	ListenAndServe(addr string, opts ...ServerOption) error
 	Use(mdw ...func(next RequestHandler) RequestHandler)
 	Handle(fn RequestHandler)
-	// AcceptReverse a proxy to the upstream target ("http://host" or
-	// "https://host"), dialing it as opts says.
-	AcceptReverse(target string, opts ReverseOptions) (ReverseProxy, error)
 }
+
+// ReverseMaker makes a proxy to the upstream target ("http://host" or
+// "https://host"), dialing it as opts says: the AcceptReverse of an
+// engine.
+type ReverseMaker func(target string, opts ReverseOptions) (ReverseProxy, error)
 
 // ReverseOptions how a reverse proxy dials its upstream.
 type ReverseOptions struct {

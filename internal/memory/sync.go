@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -47,11 +48,12 @@ func newSettingSync(c *cluster.Cluster, name string) *settingSync {
 // or on another edge, is rebuilt here. A setting is synced by its
 // metadata.tenant_id; one without, or with the default one, stays on
 // this edge only. The settings of centraldata are loaded the same way,
-// from the map the leader writes.
-func (m *Memory) Sync(
-	ctx context.Context, server ProxyMaker, local ...*edgepb.Setting,
+// from the map the leader writes. maker makes the reverse proxies of the
+// upstreams.
+func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
+	local ...*edgepb.Setting,
 ) error {
-	m.proxy.maker = server
+	m.proxy.maker = maker
 	m.src.synced.OnChange(m.applySetting)
 	m.src.central.OnChange(m.applyCentral)
 

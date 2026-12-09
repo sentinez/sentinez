@@ -36,8 +36,9 @@ const (
 // the stores of the tests.
 const _testMaxConns = 64
 
-// acceptServer a ProxyMaker keeping the TLS config, the bound on the
-// connections and the proxy it made last for each target.
+// acceptServer a szhttp.ReverseMaker, by AcceptReverse, keeping the TLS
+// config, the bound on the connections and the proxy it made last for
+// each target.
 type acceptServer struct {
 	confs    map[string]*tls.Config
 	maxConns map[string]int
@@ -94,7 +95,7 @@ func upstreamStore(t *testing.T, sealer *szseal.Sealer,
 	m := newSyncStore()
 	srv := newAcceptServer()
 	m.cert.sealer = sealer
-	m.proxy.maker = srv
+	m.proxy.maker = srv.AcceptReverse
 	t.Cleanup(func() { m.proxy.rev.Delete(_upstreamNs) })
 
 	return m, srv
