@@ -76,13 +76,20 @@ func burst(proxy szhttp.ReverseProxy, n int) []int {
 
 // serve a GET / through proxy, and returns the status of its response.
 func serve(proxy szhttp.ReverseProxy) int {
+	return serveRewritten(proxy, "/", "/")
+}
+
+// serveRewritten a GET of uri through proxy, its path set to path as the
+// router rewrites it, and returns the status of its response.
+func serveRewritten(proxy szhttp.ReverseProxy, uri, path string) int {
 	rc := app.NewContext(0)
-	rc.Request.SetRequestURI("/")
+	rc.Request.SetRequestURI(uri)
 	rc.Request.Header.SetMethod(http.MethodGet)
 
 	ctx := NewContext(context.Background(), rc, szhttp.TrustedProxies{})
 	defer func() { _ = ctx.Close() }()
 
+	ctx.SetPath([]byte(path))
 	proxy.Serve(ctx)
 
 	return rc.Response.StatusCode()
@@ -179,19 +186,10 @@ func TestReverseProxyKeepsEscapes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rc := app.NewContext(0)
-			rc.Request.SetRequestURI(tt.giveURI)
-			rc.Request.Header.SetMethod(http.MethodGet)
-			ctx := NewContext(context.Background(), rc,
-				szhttp.TrustedProxies{})
-			defer func() { _ = ctx.Close() }()
+			// location /api rewritten to /
+			status := serveRewritten(proxy, tt.giveURI, tt.givePath)
 
-			// as the router rewrites it, location /api to /
-			ctx.SetPath([]byte(tt.givePath))
-			proxy.Serve(ctx)
-
-			require.Equal(t, http.StatusNoContent,
-				rc.Response.StatusCode())
+			require.Equal(t, http.StatusNoContent, status)
 			assert.Equal(t, tt.want, uri.Load())
 		})
 	}
