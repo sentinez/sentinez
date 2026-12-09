@@ -109,6 +109,10 @@ enum Sz {
   // Olric node (its share), the least recently used entries evicted past
   // it; unset: 256
   SZ_CDN_CACHE_SIZE = 33;
+  // internal domain of the edge: a resource of namespace abc is served at
+  // abc.<SZ_EDGE_DOMAIN> (e.g. sentinez.com), with the certificate of
+  // --cert_file (a wildcard *.<SZ_EDGE_DOMAIN>); unset: custom domains only
+  SZ_EDGE_DOMAIN = 34;
 }
 
 message Config {

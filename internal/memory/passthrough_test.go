@@ -17,16 +17,21 @@ package memory
 import (
 	"testing"
 
+	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// loadMode loads st into a fresh store through loadReverseProxy.
+// loadMode loads st into a fresh store through loadReverseProxy, its
+// domain resolving to its namespace.
 func loadMode(t *testing.T, st *edgepb.Setting) *Memory {
 	t.Helper()
 
 	m, _ := upstreamStore(t, nil)
+	domain := sznormalize.ResourceDomain(
+		st.GetIngress().GetResource().GetDomain())
+	m.hosts.claim(domain, domain)
 	require.NoError(t, m.loadReverseProxy(st))
 
 	return m

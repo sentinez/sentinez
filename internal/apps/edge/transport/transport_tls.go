@@ -20,28 +20,35 @@ import (
 
 	"github.com/exaring/ja4plus"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstore/ja4"
+	"github.com/sentinez/pkg/szstore/hello"
 	"github.com/sentinez/sentinez/pkg/network"
 )
 
-// FingerprintHello stores the JA4 fingerprint of the client hello chi under
-// its connection id (a hello without one is skipped). It is a
+// FingerprintHello is RememberHello without namespace, as a
 // GetConfigForClient hook that changes nothing: the config is always nil,
 // the handshake goes on with the config of the server.
 func FingerprintHello(chi *tls.ClientHelloInfo) (*tls.Config, error) {
+	RememberHello(chi, "")
+
+	return nil, nil
+}
+
+// RememberHello stores, under the connection id of the client hello chi
+// (a hello without one is skipped), its JA4 fingerprint and the namespace
+// ns its server name resolved to: the requests of the connection read
+// them (hello.Get).
+func RememberHello(chi *tls.ClientHelloInfo, ns string) {
 	szlog.Debugf("SNI: %s", chi.ServerName)
 
 	connId := network.HelloConnId(chi)
 	if connId == "" {
-		return nil, nil
+		return
 	}
 
 	fingerprint := ja4plus.JA4(ja4Hello(chi))
 	szlog.Debugf("transport: generate fingerprint %s", fingerprint)
 
-	ja4.Set(connId, fingerprint)
-
-	return nil, nil
+	hello.Set(connId, hello.Hello{JA4: fingerprint, Namespace: ns})
 }
 
 // ja4Hello relabels QUIC handshakes for ja4plus, which reads the protocol

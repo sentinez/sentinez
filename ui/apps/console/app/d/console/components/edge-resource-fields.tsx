@@ -95,14 +95,15 @@ function locationOf(f: LocationFormValue): Location {
 }
 
 /**
- * Form value -> edge Resource (API). The ids and the domain are the stored
- * resource's: they are not edited here.
+ * Form value -> edge Resource (API). The ids, the namespace and the domain
+ * are the stored resource's: they are not edited here.
  */
 export function edgeResourceOfForm(f: EdgeResourceFormValue, stored?: EdgeResource): EdgeResource {
   return {
     name: f.name.trim(),
     id: stored?.id ?? '',
     domain: stored?.domain ?? '',
+    namespace: stored?.namespace ?? '',
     locations: f.locations.map(locationOf),
     // not edited here: the TLS mode has a card of its own
     tlsMode: stored?.tlsMode ?? TlsMode.TLS_MODE_UNSPECIFIED,

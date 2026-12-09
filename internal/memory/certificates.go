@@ -21,6 +21,7 @@ import (
 
 	"github.com/sentinez/core/szcrypto/certs"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szseal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -37,12 +38,13 @@ func newSealer(conf *settingpb.Config) (*szseal.Sealer, error) {
 	return szseal.NewSealer(key)
 }
 
-// loadCertificate stores the certificate s serves for its domain; a
-// setting without one, or whose certificates fail, drops the previous one.
+// loadCertificate stores the certificate s serves for its custom domain;
+// a setting without one, or whose certificates fail, drops the previous
+// one.
 func (m *Memory) loadCertificate(s *edgepb.Setting) error {
-	ns := s.GetIngress().GetResource().GetDomain()
-	cert, err := m.buildCertificate(ns, s)
-	m.swapCertificate(ns, cert)
+	res := s.GetIngress().GetResource()
+	cert, err := m.buildCertificate(sznormalize.ResourceNamespace(res), s)
+	m.swapCertificate(res.GetDomain(), cert)
 
 	return err
 }
@@ -59,16 +61,21 @@ func (m *Memory) buildCertificate(ns string, s *edgepb.Setting,
 	return m.openCertificate(ns, sealed)
 }
 
-// swapCertificate replaces the certificate of ns with cert; nil removes
-// it.
-func (m *Memory) swapCertificate(ns string, cert *tls.Certificate) {
-	if cert == nil {
-		m.cert.byNs.Delete(ns)
+// swapCertificate replaces the certificate of the custom domain with
+// cert; nil removes it. The internal domains are served the certificate
+// of the flags: without a custom domain, cert is stored nowhere.
+func (m *Memory) swapCertificate(domain string, cert *tls.Certificate) {
+	if domain == "" {
 		return
 	}
 
-	m.cert.byNs.Store(ns, cert)
-	szlog.Debugf("edge: certificate of %s loaded", ns)
+	if cert == nil {
+		m.cert.byDomain.Delete(domain)
+		return
+	}
+
+	m.cert.byDomain.Store(domain, cert)
+	szlog.Debugf("edge: certificate of %s loaded", domain)
 }
 
 func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,

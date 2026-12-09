@@ -1,0 +1,134 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package consolesvc
+
+import (
+	"testing"
+
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+// holding a repo whose namespace ns is held by the resources of ids.
+func holding(repo *resourcemock.MockIResource, ns string, ids ...string) {
+	held := make([]*consolepb.Resource, 0, len(ids))
+	for _, id := range ids {
+		held = append(held, &consolepb.Resource{Id: id, Namespace: ns})
+	}
+
+	repo.EXPECT().List(mock.Anything, &consolepb.ListResourceRequest{
+		ResourceNamespace: ns,
+	}).Return(&consolepb.ListResourceResponse{Resources: held}, nil)
+}
+
+// namespaceUpdate the update of the namespace of _resourceId to ns.
+func namespaceUpdate(ns string) *consolepb.UpdateResourceRequest {
+	return &consolepb.UpdateResourceRequest{
+		Id:         _resourceId,
+		Resource:   &consolepb.Resource{Namespace: ns},
+		UpdateMask: maskOf(consolepb.Resource_Namespace),
+	}
+}
+
+func TestUpdateResourceSetsNamespaceOnce(t *testing.T) {
+	want := storedResource()
+	want.Namespace = "shop"
+	repo := resourcesWith(t, want, []string{consolepb.Resource_Namespace})
+	holding(repo, "shop")
+
+	_, err := New(nil, repo, nil, nil, nil).UpdateResource(asAdmin(t),
+		namespaceUpdate("Shop"))
+
+	require.NoError(t, err)
+}
+
+func TestUpdateResourceRefusesNamespace(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveStored string
+		giveHeld   []string
+		wantCode   codes.Code
+	}{
+		{"changed once set", "shop", nil, codes.InvalidArgument},
+		{"held by another", "", []string{"rsrc_other"},
+			codes.AlreadyExists},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stored := storedResource()
+			stored.Namespace = tt.giveStored
+			repo := resourcemock.NewMockIResource(t)
+			repo.EXPECT().Get(mock.Anything, _resourceId).Return(stored, nil)
+			if tt.giveHeld != nil {
+				holding(repo, "other", tt.giveHeld...)
+			}
+
+			_, err := New(nil, repo, nil, nil, nil).UpdateResource(
+				asAdmin(t), namespaceUpdate("other"))
+
+			assert.Equal(t, tt.wantCode, status.Code(err))
+		})
+	}
+}
+
+func TestCreateResourceAtNamespaceOnly(t *testing.T) {
+	repo := resourcemock.NewMockIResource(t)
+	holding(repo, "shop")
+	repo.EXPECT().Create(mock.Anything, mock.MatchedBy(
+		func(rsc *consolepb.Resource) bool {
+			// the internal domain needs no certificate of the resource
+			return rsc.GetNamespace() == "shop" && rsc.GetDomain() == "" &&
+				rsc.GetStatus() == typepb.Status_STATUS_ACTIVE
+		})).Return(&consolepb.Resource{Id: _resourceId}, nil)
+
+	_, err := New(nil, repo, nil, nil, nil).CreateResource(asAdmin(t),
+		&consolepb.CreateResourceRequest{
+			TenantId: _tenantId,
+			Status:   typepb.Status_STATUS_ACTIVE,
+			Resource: &edgepb.Resource{
+				Name: "shop", Namespace: "shop",
+				TlsMode: edgepb.TlsMode_TLS_MODE_TERMINATE,
+			},
+		})
+
+	require.NoError(t, err)
+}
+
+func TestByDomainOrNamespace(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want *consolepb.ListResourceRequest
+	}{
+		{"namespace", "Shop", &consolepb.ListResourceRequest{
+			ResourceNamespace: "shop"}},
+		{"domain", "Shop.Example.com", &consolepb.ListResourceRequest{
+			ResourceDomain: "shop.example.com"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, byDomainOrNamespace(tt.give))
+		})
+	}
+}

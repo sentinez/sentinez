@@ -63,11 +63,13 @@ func EdgeResource(res *consolepb.Resource) *edgepb.Resource {
 		Domain:    res.GetDomain(),
 		Locations: cloneLocations(res.GetLocations()),
 		TlsMode:   res.GetTlsMode(),
+		Namespace: res.GetNamespace(),
 	}
 }
 
 // TenantResource is the tenant resource of the edge resource srv: its id,
-// name, domain, TLS mode and copies of its locations; nil when srv is.
+// name, namespace, domain, TLS mode and copies of its locations; nil when
+// srv is.
 func TenantResource(srv *edgepb.Resource) *consolepb.Resource {
 	if srv == nil {
 		return nil
@@ -79,6 +81,7 @@ func TenantResource(srv *edgepb.Resource) *consolepb.Resource {
 		Domain:    srv.GetDomain(),
 		Locations: cloneLocations(srv.GetLocations()),
 		TlsMode:   srv.GetTlsMode(),
+		Namespace: srv.GetNamespace(),
 	}
 }
 

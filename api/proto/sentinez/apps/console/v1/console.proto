@@ -479,7 +479,8 @@ message GetResourceRequest {
 }
 
 message GetResourceByDomainRequest {
-  string resource_domain = 1 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"];
+  // The custom domain of the resource, or its namespace (a single label).
+  string resource_domain = 1 [(buf.validate.field).string.pattern = "^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$"];
 }
 
 message GetResourceByDomainResponse {
@@ -553,6 +554,12 @@ message ListResourceRequest {
   string resource_domain = 5 [(buf.validate.field) = {
     ignore: IGNORE_IF_ZERO_VALUE
     string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"}
+  }];
+
+  // resource.namespace
+  string resource_namespace = 7 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"}
   }];
 
   repeated string tenant_ids = 6 [(buf.validate.field) = {

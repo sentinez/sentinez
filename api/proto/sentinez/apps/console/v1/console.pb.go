@@ -94,8 +94,9 @@ func (x *GetResourceRequest) GetDefault() bool {
 }
 
 type GetResourceByDomainRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ResourceDomain string                 `protobuf:"bytes,1,opt,name=resource_domain,json=resourceDomain,proto3" json:"resource_domain,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The custom domain of the resource, or its namespace (a single label).
+	ResourceDomain string `protobuf:"bytes,1,opt,name=resource_domain,json=resourceDomain,proto3" json:"resource_domain,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -518,10 +519,12 @@ type ListResourceRequest struct {
 	// resource.name
 	ResourceName string `protobuf:"bytes,4,opt,name=resource_name,json=resourceName,proto3" json:"resource_name,omitempty"`
 	// resource.domain
-	ResourceDomain string   `protobuf:"bytes,5,opt,name=resource_domain,json=resourceDomain,proto3" json:"resource_domain,omitempty"`
-	TenantIds      []string `protobuf:"bytes,6,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	ResourceDomain string `protobuf:"bytes,5,opt,name=resource_domain,json=resourceDomain,proto3" json:"resource_domain,omitempty"`
+	// resource.namespace
+	ResourceNamespace string   `protobuf:"bytes,7,opt,name=resource_namespace,json=resourceNamespace,proto3" json:"resource_namespace,omitempty"`
+	TenantIds         []string `protobuf:"bytes,6,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ListResourceRequest) Reset() {
@@ -578,6 +581,13 @@ func (x *ListResourceRequest) GetResourceName() string {
 func (x *ListResourceRequest) GetResourceDomain() string {
 	if x != nil {
 		return x.ResourceDomain
+	}
+	return ""
+}
+
+func (x *ListResourceRequest) GetResourceNamespace() string {
+	if x != nil {
+		return x.ResourceNamespace
 	}
 	return ""
 }
@@ -2873,9 +2883,9 @@ const file_sentinez_apps_console_v1_console_proto_rawDesc = "" +
 	"&sentinez/apps/console/v1/console.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a$sentinez/apps/console/v1/model.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"O\n" +
 	"\x12GetResourceRequest\x12\x1f\n" +
 	"\x02id\x18\x01 \x01(\tB\x0f\xbaH\f\xd8\x01\x01r\a:\x05rsrc_R\x02id\x12\x18\n" +
-	"\adefault\x18\x02 \x01(\bR\adefault\"\x8e\x01\n" +
-	"\x1aGetResourceByDomainRequest\x12p\n" +
-	"\x0fresource_domain\x18\x01 \x01(\tBG\xbaHDrB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x0eresourceDomain\"]\n" +
+	"\adefault\x18\x02 \x01(\bR\adefault\"\xac\x01\n" +
+	"\x1aGetResourceByDomainRequest\x12\x8d\x01\n" +
+	"\x0fresource_domain\x18\x01 \x01(\tBd\xbaHar_2]^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$R\x0eresourceDomain\"]\n" +
 	"\x1bGetResourceByDomainResponse\x12>\n" +
 	"\bresource\x18\x01 \x01(\v2\".sentinez.apps.console.v1.ResourceR\bresource\"U\n" +
 	"\x13GetResourceResponse\x12>\n" +
@@ -2894,12 +2904,13 @@ const file_sentinez_apps_console_v1_console_proto_rawDesc = "" +
 	"\x06status\x18\x02 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x123\n" +
 	"\ttenant_id\x18\x03 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\"X\n" +
 	"\x16CreateResourceResponse\x12>\n" +
-	"\bresource\x18\x01 \x01(\v2\".sentinez.apps.console.v1.ResourceR\bresource\"\xdd\x02\n" +
+	"\bresource\x18\x01 \x01(\v2\".sentinez.apps.console.v1.ResourceR\bresource\"\xbc\x03\n" +
 	"\x13ListResourceRequest\x12,\n" +
 	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x121\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12=\n" +
 	"\rresource_name\x18\x04 \x01(\tB\x18\xbaH\x15\xd8\x01\x01r\x102\x0e^[a-zA-Z0-9-]+R\fresourceName\x12s\n" +
-	"\x0fresource_domain\x18\x05 \x01(\tBJ\xbaHG\xd8\x01\x01rB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x0eresourceDomain\x121\n" +
+	"\x0fresource_domain\x18\x05 \x01(\tBJ\xbaHG\xd8\x01\x01rB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x0eresourceDomain\x12]\n" +
+	"\x12resource_namespace\x18\a \x01(\tB.\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$R\x11resourceNamespace\x121\n" +
 	"\n" +
 	"tenant_ids\x18\x06 \x03(\tB\x12\xbaH\x0f\x92\x01\f\x18\x01\"\br\x06:\x04tnt_R\ttenantIds\"n\n" +
 	"\x14ListResourceResponse\x12\x14\n" +

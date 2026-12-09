@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/pkg/sznormalize"
+
 	"github.com/sentinez/core/szlimiter"
 	"github.com/sentinez/core/szrule"
 	"github.com/sentinez/pkg/szlog"
@@ -34,7 +36,7 @@ var errLimiterNoExpr = errors.New("missing ingress expr or script")
 // loadLimiters replaces the limiters of the namespace of s; a limiter
 // that fails leaves the previous ones in place.
 func (m *Memory) loadLimiters(s *edgepb.Setting) error {
-	ns := s.GetIngress().GetResource().GetDomain()
+	ns := sznormalize.ResourceNamespace(s.GetIngress().GetResource())
 	entries, err := m.buildLimiters(ns, s)
 	if err != nil {
 		return err

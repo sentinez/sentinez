@@ -15,6 +15,8 @@
 package secure
 
 import (
+	"net/http"
+
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 
@@ -33,17 +35,22 @@ var (
 	_ chains.Provisioner[*envhandlers.Env] = (*DomainBased)(nil)
 )
 
-// DomainBased resolves the namespace of the request: its host, the
-// resource domain of the server of a setting
+// DomainBased resolves the namespace of the request from its host: the
+// first label of the internal domain <namespace>.<SZ_EDGE_DOMAIN>, else
+// the namespace whose setting has it as custom domain
 // (ingress.resource.domain).
 type DomainBased struct {
 	settings *settings.Setting
+	// namespace of a host (memory.Memory.Namespace)
+	namespace func(host string) (string, bool)
 }
 
 func (*DomainBased) ID() string { return DomainBasedId }
 
 func (d *DomainBased) Provision(env *envhandlers.Env) error {
 	d.settings = env.Store().Setting()
+	d.namespace = env.Store().Namespace
+
 	return nil
 }
 
@@ -55,17 +62,15 @@ func (d *DomainBased) Handle(
 		return szhttp.BadRequest(ctx)
 	}
 
-	ns := sznormalize.ResourceDomain(
-		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
-	)
-
-	// the handshake refused a name the edge does not terminate
-	// (configForClient of pkg/apps/dmz/edge); a request on it must be for
-	// that name, whose setting may have changed since
-	if misdirected(ctx, ns) {
+	ns, status := d.namespaceOf(ctx)
+	switch status {
+	case http.StatusMisdirectedRequest:
 		return szhttp.MisdirectedRequest(ctx)
+	case http.StatusForbidden:
+		return szhttp.Forbidden(ctx)
 	}
 
+	// the setting may have changed since the handshake
 	st, err := d.settings.Load(ns)
 	if err != nil {
 		return szhttp.Forbidden(ctx)
@@ -89,13 +94,40 @@ func (d *DomainBased) Handle(
 	return next.Handle(ctx)
 }
 
+// namespaceOf the namespace of the request, else the status refusing it.
+// The TLS handshake validated the server name and resolved its namespace
+// (configForClient of pkg/apps/dmz/edge), which the transport put in X:
+// the request must be for that name (421 otherwise). A request without
+// one (no TLS) resolves its host here, 403 when the edge serves none.
+func (d *DomainBased) namespaceOf(ctx szhttp.Context) (string, int) {
+	host := sznormalize.ResourceDomain(
+		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
+	)
+
+	if misdirected(ctx, host) {
+		return "", http.StatusMisdirectedRequest
+	}
+
+	if ns := ctx.X().GetNamespace(); ns != "" {
+		return ns, 0
+	}
+
+	ns, ok := d.namespace(host)
+	if !ok {
+		return "", http.StatusForbidden
+	}
+
+	return ns, 0
+}
+
 // misdirected reports whether the request came on a TLS conn made for
-// another domain than its host ns. A browser reuses the conn of a domain
+// another domain than its host. A browser reuses the conn of a domain
 // for any other its certificate covers (HTTP/2 and HTTP/3 connection
 // coalescing): a wildcard certificate of one domain would then serve the
-// domains without one, or with another. 421 makes it open a conn for ns.
-func misdirected(ctx szhttp.Context, ns string) bool {
+// domains without one, or with another. 421 makes it open a conn for
+// host.
+func misdirected(ctx szhttp.Context, host string) bool {
 	sni := ctx.ServerName()
 
-	return sni != "" && sznormalize.ResourceDomain(sni) != ns
+	return sni != "" && sznormalize.ResourceDomain(sni) != host
 }

@@ -206,7 +206,7 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 	if res, live := liveResource(c.rows, id); live {
 		// the map skips it when unchanged: no edge logs it then
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
-			"cluster", id, res.GetDomain())
+			"cluster", id, res.GetNamespace())
 
 		return c.m.src.central.Store(ctx, id, c.setting(res))
 	}
@@ -221,18 +221,23 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 	return nil
 }
 
-// liveResource the resource id of r, when it has a domain to serve.
+// liveResource the resource id of r, when it has a namespace to serve.
 func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 	res, ok := r[sztable.ConsoleResources][id].(*consolepb.Resource)
 
-	return res, ok && res.GetDomain() != ""
+	return res, ok && resourceNamespace(res) != ""
+}
+
+// resourceNamespace the namespace of the tenant resource res.
+func resourceNamespace(res *consolepb.Resource) string {
+	return sznormalize.Namespace(res.GetNamespace(), res.GetDomain())
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,
 // with the resource, the certificates and the security of the rows.
 func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
-	cur, _ := c.m.setting.Load(sznormalize.ResourceDomain(res.GetDomain()))
+	cur, _ := c.m.setting.Load(resourceNamespace(res))
 
 	st := sznormalize.EdgeSetting(res, cur)
 	st.Ingress.Tls = c.tls(res.GetId())

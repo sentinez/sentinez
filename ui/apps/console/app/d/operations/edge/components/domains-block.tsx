@@ -10,7 +10,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@sentinez/ui/compo
 import { cn } from '@sentinez/ui/lib/utils';
 import { FlowCard, HIDDEN_HANDLE } from '@/app/d/console/components/flow/flow-card';
 import { Pager } from '@/components/pager';
-import { domainHref } from '@/lib/nav';
+import { domainHref, resourceKey } from '@/lib/nav';
 import { DOMAINS, TENANT_HANDLE, type DomainsNode as DomainsNodeType } from './edges-graph';
 import { PolicyBadge } from './edges-nodes';
 
@@ -148,8 +148,8 @@ function DomainsList({ rows, paged }: Pick<DomainsNodeType['data'], 'rows' | 'pa
           onClick={() => c.onPin(resource.id)}
         >
           <Link
-            href={domainHref(resource.domain, 'tenant/overview')}
-            title={`${resource.domain} · ${t('links.overview')}`}
+            href={domainHref(resourceKey(resource), 'tenant/overview')}
+            title={`${resourceKey(resource)} · ${t('links.overview')}`}
             className="nodrag truncate text-sm font-medium underline-offset-4 hover:text-primary hover:underline"
             onClick={(e) => e.stopPropagation()}
           >

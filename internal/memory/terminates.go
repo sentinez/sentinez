@@ -14,14 +14,28 @@
 
 package memory
 
-import "github.com/sentinez/pkg/sznormalize"
+// Namespace of host, a domain the edge serves: the first label of its
+// internal domain <namespace>.<SZ_EDGE_DOMAIN>, else the namespace of the
+// loaded setting whose custom domain it is.
+func (m *Memory) Namespace(host string) (string, bool) {
+	return m.hosts.namespace(host)
+}
 
-// Terminates reports whether the edge terminates the TLS of the domain
-// serverName: one it has a setting of, not passed through. The handshake
-// of any other name (unknown, none, passed through) is refused.
-func (m *Memory) Terminates(serverName string) bool {
-	st, err := m.Setting().Load(sznormalize.ResourceDomain(serverName))
+// Terminates the namespace of the domain serverName, when the edge
+// terminates its TLS: a namespace it has a setting of, not passed
+// through. The handshake of any other name (unknown, none, passed
+// through) is refused; the requests of the others take the namespace.
+func (m *Memory) Terminates(serverName string) (string, bool) {
+	ns, ok := m.Namespace(serverName)
+	if !ok {
+		return "", false
+	}
 
-	return err == nil &&
-		st.GetIngress().GetResource().GetTlsMode() != _passthrough
+	st, err := m.Setting().Load(ns)
+	if err != nil ||
+		st.GetIngress().GetResource().GetTlsMode() == _passthrough {
+		return "", false
+	}
+
+	return ns, true
 }

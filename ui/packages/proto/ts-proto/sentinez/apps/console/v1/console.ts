@@ -47,6 +47,7 @@ export interface GetResourceRequest {
 }
 
 export interface GetResourceByDomainRequest {
+  /** The custom domain of the resource, or its namespace (a single label). */
   resourceDomain: string;
 }
 
@@ -103,6 +104,8 @@ export interface ListResourceRequest {
   resourceName: string;
   /** resource.domain */
   resourceDomain: string;
+  /** resource.namespace */
+  resourceNamespace: string;
   tenantIds: string[];
 }
 
@@ -1111,7 +1114,7 @@ export const CreateResourceResponse: MessageFns<CreateResourceResponse> = {
 };
 
 function createBaseListResourceRequest(): ListResourceRequest {
-  return { page: undefined, status: 0, resourceName: "", resourceDomain: "", tenantIds: [] };
+  return { page: undefined, status: 0, resourceName: "", resourceDomain: "", resourceNamespace: "", tenantIds: [] };
 }
 
 export const ListResourceRequest: MessageFns<ListResourceRequest> = {
@@ -1127,6 +1130,9 @@ export const ListResourceRequest: MessageFns<ListResourceRequest> = {
     }
     if (message.resourceDomain !== "") {
       writer.uint32(42).string(message.resourceDomain);
+    }
+    if (message.resourceNamespace !== "") {
+      writer.uint32(58).string(message.resourceNamespace);
     }
     for (const v of message.tenantIds) {
       writer.uint32(50).string(v!);
@@ -1179,6 +1185,14 @@ export const ListResourceRequest: MessageFns<ListResourceRequest> = {
             message.resourceDomain = reader.string();
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.resourceNamespace = reader.string();
+            continue;
+          }
           case 6: {
             if (tag !== 50) {
               break;
@@ -1213,6 +1227,11 @@ export const ListResourceRequest: MessageFns<ListResourceRequest> = {
         : isSet(object.resource_domain)
         ? globalThis.String(object.resource_domain)
         : "",
+      resourceNamespace: isSet(object.resourceNamespace)
+        ? globalThis.String(object.resourceNamespace)
+        : isSet(object.resource_namespace)
+        ? globalThis.String(object.resource_namespace)
+        : "",
       tenantIds: globalThis.Array.isArray(object?.tenantIds)
         ? object.tenantIds.map((e: any) => globalThis.String(e))
         : globalThis.Array.isArray(object?.tenant_ids)
@@ -1235,6 +1254,9 @@ export const ListResourceRequest: MessageFns<ListResourceRequest> = {
     if (message.resourceDomain !== "") {
       obj.resourceDomain = message.resourceDomain;
     }
+    if (message.resourceNamespace !== "") {
+      obj.resourceNamespace = message.resourceNamespace;
+    }
     if (message.tenantIds?.length) {
       obj.tenantIds = message.tenantIds;
     }
@@ -1250,6 +1272,7 @@ export const ListResourceRequest: MessageFns<ListResourceRequest> = {
     message.status = object.status ?? 0;
     message.resourceName = object.resourceName ?? "";
     message.resourceDomain = object.resourceDomain ?? "";
+    message.resourceNamespace = object.resourceNamespace ?? "";
     message.tenantIds = object.tenantIds?.map((e) => e) || [];
     return message;
   },

@@ -13,7 +13,8 @@
 // limitations under the License.
 
 // Package certificates keeps the TLS certificates the edge serves, keyed by
-// namespace (the resource domain, as sznormalize.ResourceDomain gives it).
+// the custom domain of their resource (as sznormalize.ResourceDomain gives
+// it); the internal domains are served the certificate of the flags.
 package certificates
 
 import (
@@ -32,24 +33,24 @@ func New() *Certificates {
 	return _inst
 }
 
-// Certificates is a concurrent map of namespace to certificate.
+// Certificates is a concurrent map of domain to certificate.
 type Certificates struct {
 	space *szsync.Map[string, *tls.Certificate]
 }
 
-// Store sets the certificate of namespace ns.
-func (c *Certificates) Store(ns string, cert *tls.Certificate) {
-	c.space.Store(ns, cert)
+// Store sets the certificate of domain.
+func (c *Certificates) Store(domain string, cert *tls.Certificate) {
+	c.space.Store(domain, cert)
 }
 
-// Load returns the certificate of namespace ns.
-func (c *Certificates) Load(ns string) (*tls.Certificate, bool) {
-	return c.space.Load(ns)
+// Load returns the certificate of domain.
+func (c *Certificates) Load(domain string) (*tls.Certificate, bool) {
+	return c.space.Load(domain)
 }
 
-// Delete drops the certificate of namespace ns.
-func (c *Certificates) Delete(ns string) {
-	c.space.Delete(ns)
+// Delete drops the certificate of domain.
+func (c *Certificates) Delete(domain string) {
+	c.space.Delete(domain)
 }
 
 // Clear drops every certificate.

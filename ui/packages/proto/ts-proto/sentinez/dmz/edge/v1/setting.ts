@@ -279,13 +279,20 @@ export interface Resource {
   /** @gotags: yaml:"locations" */
   locations: Location[];
   /**
-   * Domain the resource is served at, the namespace of the setting: the
-   * edge keys its stores by it and matches the request host against it,
-   * the apiserver stores it as the domain of the resource. Required.
+   * Custom domain the resource is also served at, besides its internal
+   * domain <namespace>.<SZ_EDGE_DOMAIN>: the edge resolves it to the
+   * namespace. Optional when namespace is set; without a namespace it is
+   * the namespace (the settings stored before namespace).
    */
   domain: string;
   /** How the edge carries the TLS of the domain to its upstreams. */
   tlsMode: TlsMode;
+  /**
+   * Namespace of the setting, a DNS label: the edge keys its stores by it
+   * and serves the resource at <namespace>.<SZ_EDGE_DOMAIN>. Unique among
+   * the resources, never changed once stored. Empty: the domain.
+   */
+  namespace: string;
 }
 
 export interface Location {
@@ -1151,7 +1158,7 @@ export const Metadata: MessageFns<Metadata> = {
 };
 
 function createBaseResource(): Resource {
-  return { id: "", name: "", locations: [], domain: "", tlsMode: 0 };
+  return { id: "", name: "", locations: [], domain: "", tlsMode: 0, namespace: "" };
 }
 
 export const Resource: MessageFns<Resource> = {
@@ -1170,6 +1177,9 @@ export const Resource: MessageFns<Resource> = {
     }
     if (message.tlsMode !== 0) {
       writer.uint32(40).int32(message.tlsMode);
+    }
+    if (message.namespace !== "") {
+      writer.uint32(50).string(message.namespace);
     }
     return writer;
   },
@@ -1227,6 +1237,14 @@ export const Resource: MessageFns<Resource> = {
             message.tlsMode = reader.int32() as any;
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.namespace = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1252,6 +1270,7 @@ export const Resource: MessageFns<Resource> = {
         : isSet(object.tls_mode)
         ? tlsModeFromJSON(object.tls_mode)
         : 0,
+      namespace: isSet(object.namespace) ? globalThis.String(object.namespace) : "",
     };
   },
 
@@ -1272,6 +1291,9 @@ export const Resource: MessageFns<Resource> = {
     if (message.tlsMode !== 0) {
       obj.tlsMode = tlsModeToJSON(message.tlsMode);
     }
+    if (message.namespace !== "") {
+      obj.namespace = message.namespace;
+    }
     return obj;
   },
 
@@ -1285,6 +1307,7 @@ export const Resource: MessageFns<Resource> = {
     message.locations = object.locations?.map((e) => Location.fromPartial(e)) || [];
     message.domain = object.domain ?? "";
     message.tlsMode = object.tlsMode ?? 0;
+    message.namespace = object.namespace ?? "";
     return message;
   },
 };

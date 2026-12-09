@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/core/szhttp/variable"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
@@ -67,9 +68,11 @@ func (r *route) upstream() (string, error) {
 
 // nolint:funlen
 func (r *Router) Store(server *edgepb.Resource) {
+	ns := sznormalize.ResourceNamespace(server)
+
 	// an update without locations drops the previous routes
 	if len(server.GetLocations()) == 0 {
-		r.Delete(server.GetDomain())
+		r.Delete(ns)
 		return
 	}
 
@@ -77,13 +80,13 @@ func (r *Router) Store(server *edgepb.Resource) {
 	for _, routeConfig := range server.GetLocations() {
 		if len(routeConfig.GetProxyPass()) == 0 {
 			szlog.Warnf("no proxyPass in ns=%q location=%q, ignoring",
-				server.GetDomain(), routeConfig.GetLocation())
+				ns, routeConfig.GetLocation())
 			continue
 		}
 
 		szlog.Debugf(
 			"edge: ns=%s %s -> %s (rewrite: %s)",
-			server.GetDomain(), routeConfig.GetLocation(),
+			ns, routeConfig.GetLocation(),
 			routeConfig.GetProxyPass(), routeConfig.GetProxyRewrite(),
 		)
 
@@ -101,7 +104,7 @@ func (r *Router) Store(server *edgepb.Resource) {
 			} else {
 				szlog.Warnf(
 					"invalid proxy header %q in ns=%q location=%q, ignoring",
-					k, server.GetDomain(), routeConfig.GetLocation(),
+					k, ns, routeConfig.GetLocation(),
 				)
 			}
 		}
@@ -114,7 +117,7 @@ func (r *Router) Store(server *edgepb.Resource) {
 	}
 
 	if len(validRoutes) == 0 {
-		r.Delete(server.GetDomain())
+		r.Delete(ns)
 		return
 	}
 
@@ -125,7 +128,7 @@ func (r *Router) Store(server *edgepb.Resource) {
 			len(validRoutes[j].loc.GetLocation())
 	})
 
-	r.routes.Store(server.GetDomain(), validRoutes)
+	r.routes.Store(ns, validRoutes)
 }
 
 // nolint:funlen

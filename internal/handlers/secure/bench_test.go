@@ -210,7 +210,7 @@ func BenchmarkDomainBased(b *testing.B) {
 	b.Cleanup(func() { store.Delete(ns) })
 
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	plugin := &DomainBased{settings: store}
+	plugin := &DomainBased{settings: store, namespace: byDomain}
 	b.ReportAllocs()
 
 	for b.Loop() {

@@ -30,11 +30,13 @@ const _defaultLimiterDuration = "5s"
 
 // NormalizeEdgeSetting fills the defaults of edge in place: the ids its
 // rules and conditions lack (proxy.yaml sets none), the durations of its
-// limiters, the scalar values of its conditions as strings, and its
-// resource domain as ResourceDomain gives it.
+// limiters, the scalar values of its conditions as strings, its resource
+// domain as ResourceDomain gives it and its namespace as
+// ResourceNamespace does.
 func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	if srv := edge.GetIngress().GetResource(); srv != nil {
 		srv.Domain = ResourceDomain(srv.GetDomain())
+		srv.Namespace = ResourceNamespace(srv)
 	}
 
 	for _, cdn := range edge.GetDelivery().GetCdn() {

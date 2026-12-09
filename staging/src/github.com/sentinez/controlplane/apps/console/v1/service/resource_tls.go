@@ -103,13 +103,16 @@ func (svc *Service) settleUpdate(ctx context.Context,
 // tlsReady reports whether the certificates of rsc are what its TLS mode
 // needs, valid now:
 //   - passthrough: none, the edge forwards the TLS untouched;
-//   - terminate: a server certificate for the domain, with its key;
+//   - terminate: a server certificate for the custom domain, with its
+//     key; none without a custom domain, the internal one is served with
+//     the certificate of the edge;
 //   - re-encrypt, and unspecified (an HTTPS upstream re-encrypts): the
-//     server certificate, then, when the resource has upstream CAs or
-//     upstream client certificates, one of each still valid (the client
-//     one with its key), as the edge dials the upstreams with them.
+//     server certificate as for terminate, then, when the resource has
+//     upstream CAs or upstream client certificates, one of each still
+//     valid (the client one with its key), as the edge dials the
+//     upstreams with them.
 //
-// A resource not stored yet has no certificate.
+// A resource not stored yet has no certificate: ready when it needs none.
 func (svc *Service) tlsReady(ctx context.Context,
 	rsc *consolepb.Resource) (bool, error) {
 	mode := rsc.GetTlsMode()
@@ -118,7 +121,7 @@ func (svc *Service) tlsReady(ctx context.Context,
 	}
 
 	if rsc.GetId() == "" {
-		return false, nil
+		return rsc.GetDomain() == "", nil
 	}
 
 	resp, err := svc.cacert.List(ctx, &consolepb.ListCaCertificateRequest{
@@ -131,7 +134,8 @@ func (svc *Service) tlsReady(ctx context.Context,
 	byUsage := certificatesByUsage(resp.GetCaCertificates())
 	now := svc.now()
 
-	if !anyValid(byUsage[_usageServer], now, serves(rsc.GetDomain())) {
+	if rsc.GetDomain() != "" &&
+		!anyValid(byUsage[_usageServer], now, serves(rsc.GetDomain())) {
 		return false, nil
 	}
 

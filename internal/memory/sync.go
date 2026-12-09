@@ -184,8 +184,8 @@ func (m *Memory) restore(ns string) {
 	})
 }
 
-// namespace of the raw (not normalized) s: the domain of its resource,
-// as sznormalize.NormalizeEdgeSetting normalizes it.
+// namespace of the raw (not normalized) s, as
+// sznormalize.NormalizeEdgeSetting normalizes it.
 func namespace(s *edgepb.Setting) string {
-	return sznormalize.ResourceDomain(s.GetIngress().GetResource().GetDomain())
+	return sznormalize.ResourceNamespace(s.GetIngress().GetResource())
 }

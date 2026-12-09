@@ -59,8 +59,8 @@ message Resource {
     string: {pattern: "^[a-zA-Z0-9-]+"}
   }];
 
-  // Domain the edge serves the resource at, lower case: the namespace of
-  // its setting. Required.
+  // Custom domain the edge also serves the resource at, lower case.
+  // Optional when namespace is set; without one it is the namespace.
   string domain = 5 [(buf.validate.field) = {
     ignore: IGNORE_IF_ZERO_VALUE
     string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"}
@@ -82,6 +82,18 @@ message Resource {
   // the rows stored before it, read as unspecified.
   sentinez.dmz.edge.v1.TlsMode tls_mode = 8 [
     (buf.validate.field).enum.defined_only = true,
+    (sentinez.types.v1.x_field).nullable = true
+  ];
+
+  // Namespace of the resource on the edge, a DNS label: its internal
+  // domain is <namespace>.<SZ_EDGE_DOMAIN>. Unique, set at creation and
+  // never changed; NULL in the rows stored before it, which the edge keys
+  // by their domain.
+  string namespace = 9 [
+    (buf.validate.field) = {
+      ignore: IGNORE_IF_ZERO_VALUE
+      string: {pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"}
+    },
     (sentinez.types.v1.x_field).nullable = true
   ];
 }

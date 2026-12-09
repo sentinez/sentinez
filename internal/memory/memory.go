@@ -72,6 +72,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 	_shared.Start()
 
 	_store = newMemory(shared, sealer, maxConns, cache)
+	_store.hosts = newHosts(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
 
 	return _store, nil
 }
@@ -109,6 +110,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 			locals:  szsync.NewMap[string, *edgepb.Setting](),
 		},
 		owners:   newOwners(),
+		hosts:    newHosts(""),
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
@@ -123,7 +125,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		scripts:  scripts.New(),
 		limiter:  secratelimits.New(),
 		rulesets: secrulesets.New(),
-		cert:     certStore{byNs: certificates.New(), sealer: sealer},
+		cert:     certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
 
@@ -132,6 +134,8 @@ type Memory struct {
 	proxy  proxies
 	cert   certStore
 	owners *owners
+	// hosts the namespaces of the hosts the edge serves
+	hosts *hosts
 	// cdnCache keeps the responses of the CDN rules
 	cdnCache cdncache.Store
 
@@ -157,10 +161,10 @@ type sources struct {
 	locals *szsync.Map[string, *edgepb.Setting]
 }
 
-// certStore the certificates of the namespaces and the key that opens
-// the sealed ones.
+// certStore the certificates of the custom domains and the key that
+// opens the sealed ones.
 type certStore struct {
-	byNs *certificates.Certificates
+	byDomain *certificates.Certificates
 	// sealer opens the certificates of the settings; nil without
 	// SZ_DATA_KEY
 	sealer *szseal.Sealer
@@ -258,7 +262,7 @@ func (m *Memory) Certificates() *certificates.Certificates {
 		return nil
 	}
 
-	return m.cert.byNs
+	return m.cert.byDomain
 }
 
 // CDNCache the store of the responses the CDN rules cache.

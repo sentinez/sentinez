@@ -27,9 +27,10 @@ export const SAMPLE_TENANT_ID = 'tnt_console-sample';
 /** The name, domain, locations and TLS mode of a resource from the edge resource of a request */
 export function tenantFieldsOf(
   srv?: EdgeResource,
-): Pick<Resource, 'name' | 'domain' | 'locations' | 'tlsMode'> {
+): Pick<Resource, 'name' | 'namespace' | 'domain' | 'locations' | 'tlsMode'> {
   return {
     name: srv?.name ?? '',
+    namespace: srv?.namespace ?? '',
     domain: srv?.domain ?? '',
     locations: srv?.locations ?? [],
     tlsMode: srv?.tlsMode ?? TlsMode.TLS_MODE_UNSPECIFIED,
@@ -104,6 +105,7 @@ const generatedResources: Resource[] = Array.from({ length: 20 }, (_, i): Resour
     id,
     tenantId: SAMPLE_TENANT_ID,
     name: `site${n}`,
+    namespace: `site${n}`,
     domain: `site${n}.example.com`,
     locations: [],
     status: n % 4 === 0 ? Status.STATUS_DISABLE : Status.STATUS_ACTIVE,
@@ -197,6 +199,7 @@ export function filterSample(req: Partial<ListResourceRequest>): Resource[] {
     .filter(
       (r) =>
         (!req.resourceDomain || r.domain === req.resourceDomain) &&
+        (!req.resourceNamespace || r.namespace === req.resourceNamespace) &&
         (!req.resourceName || r.name === req.resourceName) &&
         (!req.status || r.status === req.status),
     );

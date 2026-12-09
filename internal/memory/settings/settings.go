@@ -16,6 +16,7 @@ package settings
 
 import (
 	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
@@ -36,7 +37,8 @@ type Setting struct {
 
 // Store sets the setting of its namespace, replacing the previous one.
 func (s *Setting) Store(st *edgepb.Setting) {
-	s.setting.Store(st.GetIngress().GetResource().GetDomain(), st)
+	s.setting.Store(
+		sznormalize.ResourceNamespace(st.GetIngress().GetResource()), st)
 }
 
 // Delete removes the setting of namespace.

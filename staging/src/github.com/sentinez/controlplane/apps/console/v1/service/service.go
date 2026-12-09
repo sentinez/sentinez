@@ -17,6 +17,7 @@ package consolesvc
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
@@ -98,9 +99,8 @@ func (svc *Service) GetResourceByDomain(ctx context.Context,
 	req *consolepb.GetResourceByDomainRequest,
 ) (*consolepb.GetResourceByDomainResponse, error) {
 
-	rsrc, err := svc.resource.List(ctx, &consolepb.ListResourceRequest{
-		ResourceDomain: req.GetResourceDomain(),
-	})
+	rsrc, err := svc.resource.List(ctx, byDomainOrNamespace(
+		req.GetResourceDomain()))
 	if err != nil {
 		return nil, err
 	}
@@ -117,38 +117,83 @@ func (svc *Service) GetResourceByDomain(ctx context.Context,
 	return &consolepb.GetResourceByDomainResponse{Resource: found}, nil
 }
 
-// errNoDomain a resource stored without the domain the edge serves it at.
-var errNoDomain = szerror.StatusInvalidArgumentF(
-	"resource.domain is required")
+// byDomainOrNamespace the request of the resource of key: a namespace
+// when it is a single label, else a custom domain.
+func byDomainOrNamespace(key string) *consolepb.ListResourceRequest {
+	key = strings.ToLower(key)
+	if !strings.Contains(key, ".") {
+		return &consolepb.ListResourceRequest{ResourceNamespace: key}
+	}
 
-// _resourceUpdatable the fields of a resource UpdateResource writes.
+	return &consolepb.ListResourceRequest{
+		ResourceDomain: sznormalize.ResourceDomain(key)}
+}
+
+var (
+	// errNoNamespace a resource stored with nothing the edge keys it by.
+	errNoNamespace = szerror.StatusInvalidArgumentF(
+		"resource.namespace or resource.domain is required")
+	// errNamespaceFixed an update changing the namespace of a resource.
+	errNamespaceFixed = szerror.StatusInvalidArgumentF(
+		"resource.namespace cannot change once set")
+)
+
+// _resourceUpdatable the fields of a resource UpdateResource writes; the
+// namespace only while it is unset (errNamespaceFixed).
 var _resourceUpdatable = []string{
 	consolepb.Resource_Name, consolepb.Resource_Domain,
 	consolepb.Resource_Locations, consolepb.Resource_Status,
-	consolepb.Resource_TlsMode,
+	consolepb.Resource_TlsMode, consolepb.Resource_Namespace,
 }
 
-// resourceOf is the tenant resource of the edge resource srv, its domain
-// normalized as the edge matches it; errNoDomain without one.
+// resourceOf is the tenant resource of the edge resource srv, normalized
+// as the edge keys and matches it; errNoNamespace without a namespace or
+// a domain.
 func resourceOf(srv *edgepb.Resource) (*consolepb.Resource, error) {
 	rsc := sznormalize.TenantResource(srv)
 	if rsc == nil {
-		return nil, errNoDomain
+		return nil, errNoNamespace
 	}
 
-	if err := normalizeDomain(rsc); err != nil {
+	if err := normalizeResource(rsc); err != nil {
 		return nil, err
 	}
 
 	return rsc, nil
 }
 
-// normalizeDomain sets the domain of rsc as the edge matches it,
-// errNoDomain without one.
-func normalizeDomain(rsc *consolepb.Resource) error {
+// normalizeResource sets the namespace and the domain of rsc as the edge
+// keys and matches them, errNoNamespace without either.
+func normalizeResource(rsc *consolepb.Resource) error {
+	rsc.Namespace = strings.ToLower(rsc.GetNamespace())
 	rsc.Domain = sznormalize.ResourceDomain(rsc.GetDomain())
-	if rsc.GetDomain() == "" {
-		return errNoDomain
+	if rsc.GetNamespace() == "" && rsc.GetDomain() == "" {
+		return errNoNamespace
+	}
+
+	return nil
+}
+
+// claimNamespace fails when another resource than rsc holds its
+// namespace: the edge serves one resource per namespace.
+func (svc *Service) claimNamespace(ctx context.Context,
+	rsc *consolepb.Resource) error {
+	if rsc.GetNamespace() == "" {
+		return nil
+	}
+
+	held, err := svc.resource.List(ctx, &consolepb.ListResourceRequest{
+		ResourceNamespace: rsc.GetNamespace(),
+	})
+	if err != nil {
+		return fmt.Errorf("resource.List: %w", err)
+	}
+
+	for _, other := range held.GetResources() {
+		if other.GetId() != rsc.GetId() {
+			return szerror.StatusAlreadyExistsF(
+				"resource.namespace %q is taken", rsc.GetNamespace())
+		}
 	}
 
 	return nil
@@ -181,6 +226,10 @@ func (svc *Service) CreateResource(ctx context.Context,
 
 	rsc, err := resourceOf(req.GetResource())
 	if err != nil {
+		return nil, err
+	}
+
+	if err = svc.claimNamespace(ctx, rsc); err != nil {
 		return nil, err
 	}
 
@@ -233,7 +282,7 @@ func (svc *Service) UpdateResource(ctx context.Context,
 		return nil, err
 	}
 
-	if err = normalizeDomain(rsc); err != nil {
+	if err = svc.checkNamespace(ctx, before, rsc); err != nil {
 		return nil, err
 	}
 
@@ -249,6 +298,25 @@ func (svc *Service) UpdateResource(ctx context.Context,
 	auditchange.Set(ctx, before, rsc, paths)
 
 	return &consolepb.UpdateResourceResponse{}, nil
+}
+
+// checkNamespace normalizes rsc, the update of before, and fails when it
+// changes a namespace already set or takes one another resource holds.
+func (svc *Service) checkNamespace(ctx context.Context,
+	before, rsc *consolepb.Resource) error {
+	if err := normalizeResource(rsc); err != nil {
+		return err
+	}
+
+	if rsc.GetNamespace() == before.GetNamespace() {
+		return nil
+	}
+
+	if before.GetNamespace() != "" {
+		return errNamespaceFixed
+	}
+
+	return svc.claimNamespace(ctx, rsc)
 }
 
 func (svc *Service) Status(_ context.Context,

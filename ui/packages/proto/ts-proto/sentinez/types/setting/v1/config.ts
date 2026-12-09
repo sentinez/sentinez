@@ -139,6 +139,12 @@ export enum Sz {
    * it; unset: 256
    */
   SZ_CDN_CACHE_SIZE = 33,
+  /**
+   * SZ_EDGE_DOMAIN - internal domain of the edge: a resource of namespace abc is served at
+   * abc.<SZ_EDGE_DOMAIN> (e.g. sentinez.com), with the certificate of
+   * --cert_file (a wildcard *.<SZ_EDGE_DOMAIN>); unset: custom domains only
+   */
+  SZ_EDGE_DOMAIN = 34,
   UNRECOGNIZED = -1,
 }
 
@@ -246,6 +252,9 @@ export function szFromJSON(object: any): Sz {
     case 33:
     case "SZ_CDN_CACHE_SIZE":
       return Sz.SZ_CDN_CACHE_SIZE;
+    case 34:
+    case "SZ_EDGE_DOMAIN":
+      return Sz.SZ_EDGE_DOMAIN;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -323,6 +332,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_CDN_CACHE_URI";
     case Sz.SZ_CDN_CACHE_SIZE:
       return "SZ_CDN_CACHE_SIZE";
+    case Sz.SZ_EDGE_DOMAIN:
+      return "SZ_EDGE_DOMAIN";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

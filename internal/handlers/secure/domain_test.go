@@ -31,10 +31,10 @@ import (
 
 func TestMisdirected(t *testing.T) {
 	tests := []struct {
-		name    string
-		giveSNI string // none: a plain conn, or no SNI
-		giveNs  string
-		want    bool
+		name     string
+		giveSNI  string // none: a plain conn, or no SNI
+		giveHost string
+		want     bool
 	}{
 		{"plain", "", "news.example.com", false},
 		{"same domain", "news.example.com", "news.example.com", false},
@@ -50,7 +50,7 @@ func TestMisdirected(t *testing.T) {
 			ctx := httpx.NewContext(req, httptest.NewRecorder(),
 				szhttp.TrustedProxies{})
 
-			assert.Equal(t, tt.want, misdirected(ctx, tt.giveNs))
+			assert.Equal(t, tt.want, misdirected(ctx, tt.giveHost))
 		})
 	}
 }
@@ -76,6 +76,44 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 		return nil
 	})
 
-	require.NoError(t, (&DomainBased{settings: store}).Handle(ctx, next))
+	plugin := &DomainBased{settings: store, namespace: byDomain}
+	require.NoError(t, plugin.Handle(ctx, next))
 	assert.Equal(t, http.StatusMisdirectedRequest, rec.Code)
+}
+
+// byDomain the namespace of a host as before SZ_EDGE_DOMAIN: the host.
+func byDomain(host string) (string, bool) {
+	return host, true
+}
+
+func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
+	const ns = "hello-ns"
+	store := settings.New()
+	store.Store(&edgepb.Setting{
+		Metadata: &edgepb.Metadata{TenantId: "tnt_hello"},
+		Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
+			Namespace: ns, Domain: "shop.example.com",
+		}},
+	})
+	t.Cleanup(func() { store.Delete(ns) })
+
+	// https: the TLS of the request names its host
+	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+		"https://shop.example.com/", nil), httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
+	ctx.X().Namespace = ns
+
+	plugin := &DomainBased{settings: store,
+		namespace: func(string) (string, bool) {
+			t.Fatal("the handshake resolved the namespace")
+			return "", false
+		}}
+	var got string
+	next := chains.HandlerFunc(func(c szhttp.Context) error {
+		got = c.X().GetNamespace()
+		return nil
+	})
+
+	require.NoError(t, plugin.Handle(ctx, next))
+	assert.Equal(t, ns, got)
 }
