@@ -17,7 +17,7 @@ Mẫu chung: stage `golang:1.27.1-alpine` (CGO tắt, `go mod tidy`, `go build
 | Image | Lệnh chạy |
 |---|---|
 | apiserver | `docker-entrypoint.sh`: `--log_level info --mode prod --env_file ""` (biến môi trường lấy từ container) |
-| edge | `docker-entrypoint.sh`: thêm `--proxy_config ./proxy.yaml`, `--engine quic`, cert ở `/etc/sz/ssl/{certs,private}`. Image **đóng gói sẵn** `proxy.yaml` và cặp cert/key trong `cmd/szedge/v1` |
+| edge | `docker-entrypoint.sh`: thêm `--proxy_config ./proxy.yaml`, `--engine quic`, và `--cert_file`/`--cert_key_file` khi cả `SZ_EDGE_CERT` (mặc định `/etc/sz/ssl/certs/edge.crt`) lẫn `SZ_EDGE_KEY` (mặc định `/etc/sz/ssl/private/edge.key`) tồn tại. Image đóng gói sẵn `proxy.yaml` nhưng không có certificate: mount cặp cert/key lúc chạy (volume hoặc secret); `.dockerignore` loại `*.key`, `*.pem`, `*.crt`, `*.cert` và `.env` khỏi build context |
 | greeter, centraldata | Chạy `/bin/main` |
 
 ## 11.2 Docker Compose

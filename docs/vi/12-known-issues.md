@@ -21,7 +21,6 @@ xoá mục tương ứng.
 |---|---|---|
 | S4 ([#388](https://github.com/sentinez/sentinez/issues/388)) | Middleware `Logging` (apiserver) | Đọc toàn bộ body và log ở mức debug khi lỗi — có thể ghi mật khẩu từ `/iam/login` vào log. Body còn được đọc mà không giới hạn kích thước, trước cả bước xác thực (có thể làm cạn bộ nhớ); `middleware/injection.go` cũng vậy |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go), WebSocket realtime | `CheckOrigin` luôn `true` |
-| S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | Image đóng gói cặp cert/key từ thư mục source |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../../ui/apps/recept/src/lib/pkg.ts) | Doc của package được `marked` render và chèn bằng `set:html`, HTML thô đi thẳng qua: comment trong một file của `pkg/` có thể đặt markup sống (script) lên trang package |
 
 ## 12.3 Chức năng chưa hoàn thiện

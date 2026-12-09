@@ -16,11 +16,22 @@
 
 
 # LOG_LEVEL: debug, info (default), warn or error
-./sz \
+# SZ_EDGE_CERT, SZ_EDGE_KEY: the certificate and key the edge serves when no
+# domain has its own, mounted at run time (the image holds none). Passed only
+# when both files exist; without them the edge serves only the certificates
+# of centraldata.
+cert="${SZ_EDGE_CERT:-/etc/sz/ssl/certs/edge.crt}"
+key="${SZ_EDGE_KEY:-/etc/sz/ssl/private/edge.key}"
+
+set --
+if [ -f "$cert" ] && [ -f "$key" ]; then
+    set -- --cert_file "$cert" --cert_key_file "$key"
+fi
+
+exec ./sz \
     --log_level "${LOG_LEVEL:-info}" \
     --mode prod \
     --proxy_config ./proxy.yaml \
     --env_file "" \
-    --engine quic
-	# --cert_file /etc/sz/ssl/certs/is.s6z.io.vn.cert \
-    # --cert_key_file /etc/sz/ssl/private/is.s6z.io.vn.key \
+    --engine quic \
+    "$@"
