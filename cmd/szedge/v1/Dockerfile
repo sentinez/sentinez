@@ -41,9 +41,6 @@ RUN go clean -modcache
 COPY cmd/szedge/v1/proxy.yaml /sentinez/edge/v1/proxy.yaml
 COPY cmd/szedge/v1/docker-entrypoint.sh /sentinez/edge/v1/docker-entrypoint.sh
 
-COPY cmd/szedge/v1/is.s6z.io.vn.cert /etc/sz/ssl/certs/
-COPY cmd/szedge/v1/is.s6z.io.vn.key /etc/sz/ssl/private/
-
 
 # Stage run
 FROM alpine AS runner
@@ -57,8 +54,8 @@ COPY --from=builder /bin/main ./sz
 COPY --from=builder /sentinez/edge/v1/proxy.yaml ./proxy.yaml
 COPY --from=builder /sentinez/edge/v1/docker-entrypoint.sh ./docker-entrypoint.sh
 
-COPY --from=builder /etc/sz/ssl /etc/sz/ssl
-
+# No certificate in the image: mount the pair at run time (a volume or a
+# secret) at $SZ_EDGE_CERT and $SZ_EDGE_KEY, see docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh
 
 CMD [ "./docker-entrypoint.sh" ]

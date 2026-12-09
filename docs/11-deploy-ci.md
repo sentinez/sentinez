@@ -18,7 +18,7 @@ Common pattern: a `golang:1.27.1-alpine` stage (CGO off, `go mod tidy`,
 | Image | Run command |
 |---|---|
 | apiserver | `docker-entrypoint.sh`: `--log_level info --mode prod --env_file ""` (variables come from the container environment) |
-| edge | `docker-entrypoint.sh`: adds `--proxy_config ./proxy.yaml`, `--engine quic`, certs in `/etc/sz/ssl/{certs,private}`. The image **bakes in** `proxy.yaml` and the cert/key pair from `cmd/szedge/v1` |
+| edge | `docker-entrypoint.sh`: adds `--proxy_config ./proxy.yaml`, `--engine quic`, and `--cert_file`/`--cert_key_file` when both `SZ_EDGE_CERT` (default `/etc/sz/ssl/certs/edge.crt`) and `SZ_EDGE_KEY` (default `/etc/sz/ssl/private/edge.key`) exist. The image bakes in `proxy.yaml` but no certificate: mount the pair at run time (a volume or a secret); `.dockerignore` keeps `*.key`, `*.pem`, `*.crt`, `*.cert` and `.env` out of the build context |
 | greeter, centraldata | Run `/bin/main` |
 
 ## 11.2 Docker Compose

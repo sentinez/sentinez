@@ -114,6 +114,10 @@ services:
       - ../certs/internal/ca.pem:/etc/sz/internal/ca.pem:ro
       - ../certs/internal/sentinez.dmz.edge.pem:/etc/sz/internal/sentinez.dmz.edge.pem:ro
       - ../certs/internal/sentinez.dmz.edge-key.pem:/etc/sz/internal/sentinez.dmz.edge-key.pem:ro
+      # the certificate served when no domain has its own: the image holds
+      # none, mount the pair at SZ_EDGE_CERT / SZ_EDGE_KEY (these defaults)
+      # - ./edge.crt:/etc/sz/ssl/certs/edge.crt:ro
+      # - ./edge.key:/etc/sz/ssl/private/edge.key:ro
     depends_on:
       sentinez.kafka-init:
         condition: service_completed_successfully

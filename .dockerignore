@@ -30,3 +30,11 @@ node_modules
 
 
 *.example
+# secrets never enter the build context: TLS keys and certificates are
+# mounted at run time, the env comes from env_file/environment
+**/*.key
+**/*.pem
+**/*.cert
+**/*.crt
+**/.env
+**/.env.*

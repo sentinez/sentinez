@@ -69,9 +69,7 @@ version a module requires already exists when it is fetched:
 3. **Test plan.** Run [14-test-plan.md](14-test-plan.md) on a fresh
    environment and record the results in its table.
 4. **Known issues.** Review [12-known-issues.md](12-known-issues.md). Either
-   fix each security entry (S4 to S8) or list it in the release notes. Do
-   not publish the edge image while it still bakes in the certificate of the
-   source tree (S7).
+   fix each security entry (S4 to S8) or list it in the release notes.
 5. **Version.** Update the go.mod files as described in 13.2. Build the
    images after tagging, or with `SZ_VERSION=v0.0.1`, so the banners show
    the release (`core.Version`). In [CHANGELOG.md](../CHANGELOG.md), replace

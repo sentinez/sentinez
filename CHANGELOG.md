@@ -57,6 +57,9 @@ web console at one version.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including
   passthrough.
+- The `sentinez/edge` image holds no certificate: the default one is mounted
+  at run time (`SZ_EDGE_CERT`, `SZ_EDGE_KEY`), and `.dockerignore` keeps keys,
+  certificates and `.env` files out of the build context.
 
 ### Dataplane (`szdataplane`)
 
@@ -106,7 +109,6 @@ See [docs/12-known-issues.md](docs/12-known-issues.md). The ones that matter
 for a deployment are:
 
 - The edge trusts `X-Forwarded-For` and `X-Real-IP` from any client.
-- The edge Docker image bakes in the source tree's certificate.
 - The schema sync never renames or retypes columns, so a database created
   before `28dd2173` must be recreated.
 - A standalone (not clustered) edge gets no control plane changes, and the

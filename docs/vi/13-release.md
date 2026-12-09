@@ -68,9 +68,7 @@ require đều đã tồn tại khi module đó được tải:
 3. **Test plan.** Chạy [14-test-plan.md](14-test-plan.md) trên một môi trường
    mới và ghi kết quả vào bảng của nó.
 4. **Vấn đề đã biết.** Rà lại [12-known-issues.md](12-known-issues.md). Với
-   mỗi mục bảo mật (S4 đến S8), hoặc sửa, hoặc ghi vào release notes. Không
-   publish image edge khi nó vẫn còn đóng gói sẵn certificate của source tree
-   (S7).
+   mỗi mục bảo mật (S4 đến S8), hoặc sửa, hoặc ghi vào release notes.
 5. **Version.** Sửa go.mod như mục 13.2. Build image sau khi gắn tag, hoặc
    với `SZ_VERSION=v0.0.1`, để banner in đúng version release
    (`core.Version`).
