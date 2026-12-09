@@ -28,7 +28,7 @@ import (
 // newSyncStore is a MemStore whose synced map is not started: its writes
 // apply locally, which runs the same change hook as a synced write.
 func newSyncStore() *Memory {
-	m := newMemory(&cluster.Cluster{}, nil)
+	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns)
 	m.src.synced.OnChange(m.applySetting)
 	m.src.central.OnChange(m.applyCentral)
 

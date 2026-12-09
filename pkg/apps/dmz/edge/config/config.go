@@ -32,6 +32,7 @@ var _provider = appconfig.New(appconfig.Spec{
 	Keys: []settingpb.Sz{
 		settingpb.Sz_SZ_ADDRESS,
 		settingpb.Sz_SZ_TRUSTED_PROXIES,
+		settingpb.Sz_SZ_UPSTREAM_MAX_CONNS,
 		settingpb.Sz_SZ_SECRET_KEY,
 		settingpb.Sz_SZ_MEMBERSHIP_ADDRESS,
 		settingpb.Sz_SZ_DISCOVERY_ADDRESS,

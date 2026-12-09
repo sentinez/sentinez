@@ -54,8 +54,11 @@ type XServer struct {
 
 // AcceptReverse implements [szhttp.Server].
 func (s *XServer) AcceptReverse(target string,
-	conf *tls.Config) (szhttp.ReverseProxy, error) {
-	return proxyhz.NewReverseProxy(target, proxyhz.WithTLSConfig(conf))
+	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
+	return proxyhz.NewReverseProxy(target,
+		proxyhz.WithTLSConfig(opts.TLS),
+		proxyhz.WithMaxConns(opts.MaxConns),
+	)
 }
 
 // Use implements Server.

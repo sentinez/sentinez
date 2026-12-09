@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/client"
@@ -33,6 +34,8 @@ var _ szhttp.ReverseProxy = (*ReverseProxy)(nil)
 
 const (
 	_hzHostClientName = "sentinez-edge-reverse-proxy"
+	// _maxConnWait the default of WithMaxConnWait
+	_maxConnWait = 5 * time.Second
 )
 
 func NewReverseProxyDefault(target string) (szhttp.ReverseProxy, error) {
@@ -56,6 +59,8 @@ func NewReverseProxy(target string,
 		client.WithMaxConnDuration(option.maxConnDuration),
 		client.WithResponseBodyStream(option.streamResponseBody),
 		client.WithDialTimeout(option.timeout),
+		client.WithMaxConnsPerHost(option.maxConns),
+		client.WithMaxConnWaitTimeout(option.maxConnWait),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("httpxdmz: new reverse proxy failed: %v", err)
@@ -65,6 +70,8 @@ func NewReverseProxy(target string,
 		client.WithDialer(standard.NewDialer()),
 		client.WithName(_hzHostClientName),
 		client.WithDialTimeout(option.timeout),
+		client.WithMaxConnsPerHost(option.maxConns),
+		client.WithMaxConnWaitTimeout(option.maxConnWait),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("httpxdmz: new reverse proxy failed: %v", err)

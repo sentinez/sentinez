@@ -55,6 +55,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
+	maxConns, err := upstreamMaxConns(conf)
+	if err != nil {
+		return nil, err
+	}
+
 	shared, err := cluster.NewCluster(conf)
 	if err != nil {
 		return nil, err
@@ -65,13 +70,15 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	_shared.Start()
 
-	_store = newMemory(shared, sealer)
+	_store = newMemory(shared, sealer, maxConns)
 
 	return _store, nil
 }
 
+// newMemory the store of shared; maxConns bounds the connections to an
+// upstream that sets no bound of its own.
 func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
-) *Memory {
+	maxConns int) *Memory {
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
@@ -85,6 +92,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		proxy: proxies{
 			rev:         upstream.New(),
 			pool:        newProxyPool(),
+			maxConns:    maxConns,
 			passthrough: szsync.NewMap[string, []string](),
 		},
 		secRule:  secrules.New(),

@@ -199,6 +199,10 @@ message Upstream {
   }]; // @gotags: yaml:"server"
 
   ProxyProtocol protocol = 2; // @gotags: yaml:"protocol"
+
+  // most connections the edge opens to the upstream, the idle ones kept
+  // included; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)
+  uint32 max_conns = 3 [(buf.validate.field).uint32 = {lte: 65535}]; // @gotags: yaml:"max_conns"
 }
 
 enum BalanceStrategy {

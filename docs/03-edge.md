@@ -77,7 +77,7 @@ Both servers run in an `errgroup`; when either exits, the other is closed.
 `Shutdown` shuts both down. Requests on both protocols go through the same
 `http.ServeMux` and the same middleware chain, using the shared
 `httpx.Context`. QUIC is only terminated at the edge: `AcceptReverse` uses
-`network.StandardTransporter(conf)`, so upstreams are reached over TCP
+`network.StandardTransporter(opts)`, so upstreams are reached over TCP
 (HTTP/1.1 or HTTP/2). `network.QuicTransporter` (an `http3.Transport`)
 exists but is not used.
 
@@ -288,6 +288,7 @@ setting:
           proxyPass:
             - server: api.example.com
               protocol: PROXY_PROTOCOL_HTTPS   # or PROXY_PROTOCOL_HTTP
+              maxConns: 128                    # connections at most (default SZ_UPSTREAM_MAX_CONNS)
           balanceStrategy: BALANCE_STRATEGY_ROUND_ROBIN
           proxySetHeaders:
             X-Real-IP: $remote_addr
@@ -426,28 +427,37 @@ Examples:
 
 Each load builds the proxies of a namespace (`Memory.buildProxies`,
 [internal/memory/proxies.go](../internal/memory/proxies.go)), one per
-`upstream.server`, via `server.AcceptReverse(target, conf)`, swapped in
-place of the previous ones with the other stores. `conf` is the upstream
-TLS of the setting (below), nil without one. A proxy without `conf` is
-shared by every namespace dialing that target (`proxyPool`,
+`upstream.server`, via `server.AcceptReverse(target, opts)`, swapped in
+place of the previous ones with the other stores. `opts.TLS` is the
+upstream TLS of the setting (below), nil without one; `opts.MaxConns`
+bounds the connections to the upstream, the idle ones kept included: the
+`max_conns` of the upstream (the first one of its server), else
+`SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
+every namespace dialing that target with that bound (`proxyPool`,
 [internal/memory/proxy_pool.go](../internal/memory/proxy_pool.go)), so its
-connection pool lives across loads; one with `conf` belongs to its
-namespace. A shared
+connection pool lives across loads; one with TLS belongs to its
+namespace. The bound is per proxy: the namespaces of different bounds, or
+with their own TLS, each open up to theirs to the same origin. A shared
 proxy counts the namespaces using it: once the last one unloads or stops
 routing to it, its idle connections are closed
 (`ReverseProxy.CloseIdleConnections`) and it is deleted. The own proxies
 of a namespace are closed that way once a reload or an unload replaces
 them, rather than left to the idle timeout of their connections.
 
-- Hertz (`proxyhz.ReverseProxy`): two clients (TLS / plain); the director
+- Hertz (`proxyhz.ReverseProxy`): two clients (TLS / plain), each bounded
+  to `MaxConns` (`WithMaxConns`): a request waits 5s for a free connection
+  (`WithMaxConnWait`), then fails with `502`; the director
   rewrites the URI with `JoinURLPath` and sets `Host` to the upstream host.
   Requests with `Upgrade: websocket` go to `WSReverseProxy`, which builds
   the target (`upstream + URI`) per request.
 - `net/http` (`httpx.ReverseProxy`, used by the `Quic` and `Standard`
   engines): `httputil.NewSingleHostReverseProxy` with the given
-  `http.RoundTripper` (`network.StandardTransporter(conf)`, 30s dial timeout; the `Quic` engine
-  uses `network.NewAltSvcTransport(conf)`, HTTP/3 with a TLS 1.3 clone of
-  `conf`).
+  `http.RoundTripper` (`network.StandardTransporter(opts)`, 30s dial
+  timeout, `MaxConnsPerHost` the bound and as many idle connections kept,
+  so a burst reuses the ones of the last; past the bound a request waits
+  until its context is done. The `Quic` engine uses
+  `network.NewAltSvcTransport(opts)`: that transport over TCP, HTTP/3
+  with a TLS 1.3 clone of `opts.TLS`, multiplexed on one connection).
   It writes to the response writer of the context (3.3), which records the
   status, captures or holds the body for the stages asking for it;
   `Unwrap` keeps `Flush`/`Hijack` reachable for streaming and upgrades.

@@ -16,7 +16,6 @@ package stdhttpx
 
 import (
 	"context"
-	"crypto/tls"
 	"net/http"
 	"slices"
 
@@ -54,8 +53,8 @@ type Server struct {
 
 // AcceptReverse implements [szhttp.Server].
 func (s *Server) AcceptReverse(target string,
-	conf *tls.Config) (szhttp.ReverseProxy, error) {
-	return httpx.NewReverseProxy(target, network.StandardTransporter(conf))
+	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
+	return httpx.NewReverseProxy(target, network.StandardTransporter(opts))
 }
 
 func (s *Server) Use(

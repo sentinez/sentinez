@@ -18,18 +18,44 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/memory/upstream"
 )
+
+// _maxConnsLimit the highest bound on the connections to an upstream, as
+// Upstream.max_conns validates it.
+const _maxConnsLimit = 65535
 
 // ProxyMaker makes the reverse proxies of the upstreams: the
 // szhttp.Server the edge serves on.
 type ProxyMaker interface {
 	AcceptReverse(target string,
-		conf *tls.Config) (szhttp.ReverseProxy, error)
+		opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error)
+}
+
+// upstreamMaxConns the bound on the connections to an upstream of
+// SZ_UPSTREAM_MAX_CONNS; unset: defaults.UpstreamMaxConns.
+func upstreamMaxConns(conf *settingpb.Config) (int, error) {
+	key := settingpb.Sz_SZ_UPSTREAM_MAX_CONNS
+
+	value := conf.Get(key)
+	if value == "" {
+		return defaults.UpstreamMaxConns, nil
+	}
+
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > _maxConnsLimit {
+		return 0, fmt.Errorf("%s: %q: want 1 to %d", key, value,
+			_maxConnsLimit)
+	}
+
+	return n, nil
 }
 
 // proxies the reverse proxies of the namespaces, or their upstream
@@ -42,6 +68,9 @@ type proxies struct {
 	// passthrough the upstream addresses of the namespaces in passthrough
 	// mode
 	passthrough *szsync.Map[string, []string]
+	// maxConns bounds the connections to an upstream that sets no bound
+	// of its own (SZ_UPSTREAM_MAX_CONNS)
+	maxConns int
 }
 
 // proxySet the proxies of the upstreams of a namespace, by server, or
@@ -128,7 +157,9 @@ func (p *proxies) build(res *edgepb.Resource,
 			continue
 		}
 
-		rproxy, err := p.newProxy(&set.held, target, conf)
+		rproxy, err := p.newProxy(&set.held, target, szhttp.ReverseOptions{
+			TLS: conf, MaxConns: p.maxConnsOf(upstream),
+		})
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reverse proxy: create: %w", err))
 			continue
@@ -140,24 +171,36 @@ func (p *proxies) build(res *edgepb.Resource,
 	return set, errors.Join(errs...)
 }
 
-// newProxy the proxy to target, added to h. Without conf it is the one
-// every namespace shares for that target, acquired from the pool, so its
-// connections are pooled once and kept across loads; with conf it is the
-// namespace's own.
+// maxConnsOf the bound on the connections to upstream: its own, else the
+// edge-wide one.
+func (p *proxies) maxConnsOf(upstream *edgepb.Upstream) int {
+	if n := upstream.GetMaxConns(); n > 0 {
+		return int(n)
+	}
+
+	return p.maxConns
+}
+
+// newProxy the proxy to target, added to h. Without opts.TLS it is the
+// one every namespace shares for that target and bound, acquired from the
+// pool, so its connections are pooled (and bounded) once and kept across
+// loads; with opts.TLS it is the namespace's own.
 func (p *proxies) newProxy(h *heldProxies, target string,
-	conf *tls.Config) (szhttp.ReverseProxy, error) {
-	if conf == nil {
-		rproxy, err := p.pool.acquire(p.maker, target)
+	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
+	if opts.TLS == nil {
+		key := sharedKey{target: target, maxConns: opts.MaxConns}
+
+		rproxy, err := p.pool.acquire(p.maker, key)
 		if err != nil {
 			return nil, err
 		}
 
-		h.shared = append(h.shared, target)
+		h.shared = append(h.shared, key)
 
 		return rproxy, nil
 	}
 
-	rproxy, err := p.maker.AcceptReverse(target, conf)
+	rproxy, err := p.maker.AcceptReverse(target, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -186,6 +229,7 @@ func targetOf(mode edgepb.TlsMode, upstream *edgepb.Upstream,
 	if protocol, ok := _modeProtocol[mode]; ok {
 		upstream = &edgepb.Upstream{
 			Server: upstream.GetServer(), Protocol: protocol,
+			MaxConns: upstream.GetMaxConns(),
 		}
 	}
 
@@ -193,7 +237,7 @@ func targetOf(mode edgepb.TlsMode, upstream *edgepb.Upstream,
 }
 
 // upstreamServers the upstreams of res with a server, each server once, in
-// the order of its locations.
+// the order of its locations: the first one of a server gives its bound.
 func upstreamServers(res *edgepb.Resource) []*edgepb.Upstream {
 	var (
 		upstreams []*edgepb.Upstream

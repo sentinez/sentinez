@@ -55,6 +55,13 @@ type buildOption struct {
 
 	// maxConnDuration of hostClient
 	maxConnDuration time.Duration
+
+	// maxConns bounds the connections to the upstream; 0: unbounded
+	maxConns int
+
+	// maxConnWait a request waits for a free connection past maxConns,
+	// before it fails
+	maxConnWait time.Duration
 }
 
 func defaultBuildOption() *buildOption {
@@ -66,6 +73,7 @@ func defaultBuildOption() *buildOption {
 		disablePathNormalizing: false,
 		disableVirtualHost:     false,
 		maxConnDuration:        0,
+		maxConnWait:            _maxConnWait,
 	}
 }
 
@@ -138,5 +146,22 @@ func WithStreamResponseBody(size int) Option {
 func WithMaxConnDuration(d time.Duration) Option {
 	return newFuncBuildOption(func(o *buildOption) {
 		o.maxConnDuration = d
+	})
+}
+
+// WithMaxConns bounds the connections to the upstream, the idle ones kept
+// included; past it a request waits up to the wait of WithMaxConnWait for
+// a free one, then fails (502). n of 0 leaves them unbounded.
+func WithMaxConns(n int) Option {
+	return newFuncBuildOption(func(o *buildOption) {
+		o.maxConns = n
+	})
+}
+
+// WithMaxConnWait sets how long a request waits for a free connection
+// once the connections reach the bound of WithMaxConns; 5s by default.
+func WithMaxConnWait(d time.Duration) Option {
+	return newFuncBuildOption(func(o *buildOption) {
+		o.maxConnWait = d
 	})
 }

@@ -15,15 +15,24 @@
 package network
 
 import (
-	"crypto/tls"
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/sentinez/core/szhttp"
 )
 
-// StandardTransporter the transport of a reverse proxy over TCP; conf,
-// when not nil, is the TLS config it dials https with, else the default.
-func StandardTransporter(conf *tls.Config) http.RoundTripper {
+// _idleConnsUnbounded the idle connections kept to an upstream whose
+// connections are not bounded.
+const _idleConnsUnbounded = 256
+
+// StandardTransporter the transport of a reverse proxy to one upstream
+// over TCP. opts.TLS, when not nil, is the TLS config it dials https with,
+// else the default. It opens at most opts.MaxConns connections, and keeps
+// them all idle (until the idle timeout), so a burst reuses the ones of
+// the last one instead of dialing again: past the bound, a request waits
+// for a free connection until its context is done.
+func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	base, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {
 		base = &http.Transport{}
@@ -35,11 +44,22 @@ func StandardTransporter(conf *tls.Config) http.RoundTripper {
 		KeepAlive: 30 * time.Second,
 	}).DialContext
 
-	if conf != nil {
+	idle := _idleConnsUnbounded
+	if opts.MaxConns > 0 {
+		idle = opts.MaxConns
+	}
+
+	// the transport serves one upstream: its idle connections are the
+	// ones of that host
+	transport.MaxConnsPerHost = opts.MaxConns
+	transport.MaxIdleConnsPerHost = idle
+	transport.MaxIdleConns = idle
+
+	if opts.TLS != nil {
 		// ForceAttemptHTTP2 of the clone keeps h2 with a custom config,
 		// which the transport then changes (it adds h2 to NextProtos):
 		// a clone keeps conf, shared by several transports, as it is
-		transport.TLSClientConfig = conf.Clone()
+		transport.TLSClientConfig = opts.TLS.Clone()
 	}
 
 	return transport

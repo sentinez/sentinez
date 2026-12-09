@@ -32,24 +32,31 @@ const (
 	_upstreamServer = "origin.example.com"
 )
 
-// acceptServer a ProxyMaker keeping the TLS config and the proxy it made
-// last for each target.
+// _testMaxConns the edge-wide bound on the connections to an upstream of
+// the stores of the tests.
+const _testMaxConns = 64
+
+// acceptServer a ProxyMaker keeping the TLS config, the bound on the
+// connections and the proxy it made last for each target.
 type acceptServer struct {
-	confs   map[string]*tls.Config
-	proxies map[string]*closeProxy
+	confs    map[string]*tls.Config
+	maxConns map[string]int
+	proxies  map[string]*closeProxy
 }
 
 func newAcceptServer() *acceptServer {
 	return &acceptServer{
-		confs:   map[string]*tls.Config{},
-		proxies: map[string]*closeProxy{},
+		confs:    map[string]*tls.Config{},
+		maxConns: map[string]int{},
+		proxies:  map[string]*closeProxy{},
 	}
 }
 
 func (s *acceptServer) AcceptReverse(target string,
-	conf *tls.Config) (szhttp.ReverseProxy, error) {
+	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
 	p := &closeProxy{}
-	s.confs[target] = conf
+	s.confs[target] = opts.TLS
+	s.maxConns[target] = opts.MaxConns
 	s.proxies[target] = p
 
 	return p, nil

@@ -16,7 +16,6 @@ package szhttp
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"net"
 
@@ -43,8 +42,8 @@ type server struct {
 
 // AcceptReverse implements [Server].
 func (s *server) AcceptReverse(target string,
-	conf *tls.Config) (ReverseProxy, error) {
-	return s.s.AcceptReverse(target, conf)
+	opts ReverseOptions) (ReverseProxy, error) {
+	return s.s.AcceptReverse(target, opts)
 }
 
 // Handle implements [Server].

@@ -153,9 +153,18 @@ type Server interface {
 	Use(mdw ...func(next RequestHandler) RequestHandler)
 	Handle(fn RequestHandler)
 	// AcceptReverse a proxy to the upstream target ("http://host" or
-	// "https://host"); conf, when not nil, is the TLS config it dials an
-	// https target with (CAs, client certificate), else the defaults.
-	AcceptReverse(target string, conf *tls.Config) (ReverseProxy, error)
+	// "https://host"), dialing it as opts says.
+	AcceptReverse(target string, opts ReverseOptions) (ReverseProxy, error)
+}
+
+// ReverseOptions how a reverse proxy dials its upstream.
+type ReverseOptions struct {
+	// TLS, when not nil, is the TLS config an https target is dialed with
+	// (CAs, client certificate), else the defaults.
+	TLS *tls.Config
+	// MaxConns bounds the connections to the upstream, the idle ones kept
+	// included: past it a request waits for a free one. 0: unbounded.
+	MaxConns int
 }
 
 type ReverseProxy interface {

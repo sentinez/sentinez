@@ -76,7 +76,7 @@ cấu hình certificate.
 Hai server chạy trong một `errgroup`; khi một bên dừng thì bên kia bị đóng.
 `Shutdown` tắt cả hai. Request ở cả hai giao thức đi qua cùng `http.ServeMux`
 và cùng chain middleware, dùng `httpx.Context` chung. QUIC chỉ được terminate
-ở edge: `AcceptReverse` dùng `network.StandardTransporter(conf)`, nên upstream
+ở edge: `AcceptReverse` dùng `network.StandardTransporter(opts)`, nên upstream
 được gọi qua TCP (HTTP/1.1 hoặc HTTP/2). `network.QuicTransporter` (một
 `http3.Transport`) có sẵn nhưng chưa được dùng.
 
@@ -261,6 +261,7 @@ setting:
           proxyPass:
             - server: api.example.com
               protocol: PROXY_PROTOCOL_HTTPS   # hoặc PROXY_PROTOCOL_HTTP
+              maxConns: 128                    # số kết nối tối đa (mặc định SZ_UPSTREAM_MAX_CONNS)
           balanceStrategy: BALANCE_STRATEGY_ROUND_ROBIN
           proxySetHeaders:
             X-Real-IP: $remote_addr
@@ -395,26 +396,36 @@ Ví dụ:
 | `/api` | — | `/apix` | không khớp `/api` |
 
 `MemStore.LoadReverseProxy` dựng các proxy của một namespace, mỗi
-`upstream.server` một proxy, qua `server.AcceptReverse(target, conf)`, thay
-cho các proxy trước đó của namespace. `conf` là upstream TLS của setting
-(bên dưới), nil nếu không có. Proxy không có `conf` được mọi namespace gọi
-cùng target dùng chung (`MemStore.plainProxy`), nên pool kết nối của nó được
-giữ qua các lần nạp; proxy có `conf` thuộc riêng namespace của nó. Proxy
+`upstream.server` một proxy, qua `server.AcceptReverse(target, opts)`, thay
+cho các proxy trước đó của namespace. `opts.TLS` là upstream TLS của setting
+(bên dưới), nil nếu không có; `opts.MaxConns` giới hạn số kết nối tới
+upstream, tính cả kết nối idle: `max_conns` của upstream (upstream đầu tiên
+của server đó), nếu không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
+Proxy không có TLS được mọi namespace gọi cùng target với cùng giới hạn dùng
+chung (`proxyPool`), nên pool kết nối của nó được giữ qua các lần nạp; proxy
+có TLS thuộc riêng namespace của nó. Giới hạn tính theo proxy: các namespace
+khác giới hạn, hoặc có TLS riêng, mỗi cái mở tối đa theo giới hạn của mình
+tới cùng một origin. Proxy
 dùng chung đếm số namespace đang dùng nó: khi namespace cuối cùng bị gỡ hoặc
 thôi route tới nó, các kết nối idle của nó bị đóng
 (`ReverseProxy.CloseIdleConnections`) và nó bị xoá. Proxy riêng của một
 namespace cũng được đóng như vậy khi một lần reload hoặc gỡ namespace thay nó,
 thay vì chờ idle timeout của các kết nối.
 
-- Hertz (`proxyhz.ReverseProxy`): 2 client (TLS / plain), director viết lại
+- Hertz (`proxyhz.ReverseProxy`): 2 client (TLS / plain), mỗi client giới
+  hạn `MaxConns` kết nối (`WithMaxConns`): request chờ 5s một kết nối rảnh
+  (`WithMaxConnWait`), rồi lỗi `502`; director viết lại
   URI bằng `JoinURLPath` và set `Host` = host upstream. Request có
   `Upgrade: websocket` chuyển sang `WSReverseProxy`, target
   (`upstream + URI`) được dựng riêng cho từng request.
 - `net/http` (`httpx.ReverseProxy`, dùng cho engine `Quic` và `Standard`):
   `httputil.NewSingleHostReverseProxy` với `http.RoundTripper` truyền vào
-  (`network.StandardTransporter(conf)`, dial timeout 30s; engine `Quic` dùng
-  `network.NewAltSvcTransport(conf)`, HTTP/3 với bản clone TLS 1.3 của
-  `conf`). Nó ghi vào response writer của context (3.3), writer này ghi
+  (`network.StandardTransporter(opts)`, dial timeout 30s, `MaxConnsPerHost`
+  bằng giới hạn và giữ idle chừng ấy kết nối, nên đợt request sau dùng lại
+  kết nối của đợt trước; vượt giới hạn, request chờ tới khi context của nó
+  kết thúc. Engine `Quic` dùng `network.NewAltSvcTransport(opts)`: transport
+  đó qua TCP, HTTP/3 với bản clone TLS 1.3 của `opts.TLS`, multiplex trên
+  một kết nối). Nó ghi vào response writer của context (3.3), writer này ghi
   lại status, giữ lại hoặc giữ chờ body cho stage cần; `Unwrap` giữ `Flush`/`Hijack`
   cho streaming và upgrade.
 

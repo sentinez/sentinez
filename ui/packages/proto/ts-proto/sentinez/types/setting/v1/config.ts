@@ -112,6 +112,12 @@ export enum Sz {
    * unset: none, the client is the peer of the connection
    */
   SZ_TRUSTED_PROXIES = 29,
+  /**
+   * SZ_UPSTREAM_MAX_CONNS - most connections the edge opens to one upstream, the idle ones kept
+   * included, unless the upstream sets its own (Upstream.max_conns);
+   * unset: 256. A request waits for a free connection past it
+   */
+  SZ_UPSTREAM_MAX_CONNS = 30,
   UNRECOGNIZED = -1,
 }
 
@@ -207,6 +213,9 @@ export function szFromJSON(object: any): Sz {
     case 29:
     case "SZ_TRUSTED_PROXIES":
       return Sz.SZ_TRUSTED_PROXIES;
+    case 30:
+    case "SZ_UPSTREAM_MAX_CONNS":
+      return Sz.SZ_UPSTREAM_MAX_CONNS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -276,6 +285,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_GOSSIP_KEY";
     case Sz.SZ_TRUSTED_PROXIES:
       return "SZ_TRUSTED_PROXIES";
+    case Sz.SZ_UPSTREAM_MAX_CONNS:
+      return "SZ_UPSTREAM_MAX_CONNS";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
