@@ -50,3 +50,7 @@ const (
 const (
 	SSEPath = "/communication/notifications/stream"
 )
+
+// UpstreamMaxConns the bound on the connections of the edge to one
+// upstream when SZ_UPSTREAM_MAX_CONNS is unset.
+const UpstreamMaxConns = 256

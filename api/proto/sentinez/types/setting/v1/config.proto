@@ -90,6 +90,10 @@ enum Sz {
   // the client, comma-separated CIDRs or IPs (eg 10.0.0.0/8,192.0.2.7);
   // unset: none, the client is the peer of the connection
   SZ_TRUSTED_PROXIES = 29;
+  // most connections the edge opens to one upstream, the idle ones kept
+  // included, unless the upstream sets its own (Upstream.max_conns);
+  // unset: 256. A request waits for a free connection past it
+  SZ_UPSTREAM_MAX_CONNS = 30;
 }
 
 message Config {

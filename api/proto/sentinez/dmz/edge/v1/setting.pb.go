@@ -1114,9 +1114,12 @@ func (*Personal) Descriptor() ([]byte, []int) {
 }
 
 type Upstream struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Server        string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty" yaml:"server"`                                                // @gotags: yaml:"server"
-	Protocol      ProxyProtocol          `protobuf:"varint,2,opt,name=protocol,proto3,enum=sentinez.dmz.edge.v1.ProxyProtocol" json:"protocol,omitempty" yaml:"protocol"` // @gotags: yaml:"protocol"
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Server   string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty" yaml:"server"`                                                // @gotags: yaml:"server"
+	Protocol ProxyProtocol          `protobuf:"varint,2,opt,name=protocol,proto3,enum=sentinez.dmz.edge.v1.ProxyProtocol" json:"protocol,omitempty" yaml:"protocol"` // @gotags: yaml:"protocol"
+	// most connections the edge opens to the upstream, the idle ones kept
+	// included; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)
+	MaxConns      uint32 `protobuf:"varint,3,opt,name=max_conns,json=maxConns,proto3" json:"max_conns,omitempty" yaml:"max_conns"` // @gotags: yaml:"max_conns"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1163,6 +1166,13 @@ func (x *Upstream) GetProtocol() ProxyProtocol {
 		return x.Protocol
 	}
 	return ProxyProtocol_PROXY_PROTOCOL_UNSPECIFIED
+}
+
+func (x *Upstream) GetMaxConns() uint32 {
+	if x != nil {
+		return x.MaxConns
+	}
+	return 0
 }
 
 var File_sentinez_dmz_edge_v1_setting_proto protoreflect.FileDescriptor
@@ -1234,10 +1244,11 @@ const file_sentinez_dmz_edge_v1_setting_proto_rawDesc = "" +
 	"\bDelivery\x12,\n" +
 	"\x03cdn\x18\x01 \x03(\v2\x1a.sentinez.types.cdn.v1.CDNR\x03cdn\"\n" +
 	"\n" +
-	"\bPersonal\"\xe8\x01\n" +
+	"\bPersonal\"\x90\x02\n" +
 	"\bUpstream\x12\x9a\x01\n" +
 	"\x06server\x18\x01 \x01(\tB\x81\x01\xbaH~r|2z^(((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3})|(([a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}))$R\x06server\x12?\n" +
-	"\bprotocol\x18\x02 \x01(\x0e2#.sentinez.dmz.edge.v1.ProxyProtocolR\bprotocol*m\n" +
+	"\bprotocol\x18\x02 \x01(\x0e2#.sentinez.dmz.edge.v1.ProxyProtocolR\bprotocol\x12&\n" +
+	"\tmax_conns\x18\x03 \x01(\rB\t\xbaH\x06*\x04\x18\xff\xff\x03R\bmaxConns*m\n" +
 	"\aTlsMode\x12\x18\n" +
 	"\x14TLS_MODE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12TLS_MODE_TERMINATE\x10\x01\x12\x18\n" +

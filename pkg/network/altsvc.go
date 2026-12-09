@@ -28,6 +28,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 )
 
@@ -60,12 +61,13 @@ type AltSvcTransport struct {
 }
 
 // NewAltSvcTransport returns an [AltSvcTransport] dialing TCP with
-// [StandardTransporter]; conf, when not nil, is the TLS config of both TCP
-// and HTTP/3 (which needs TLS 1.3 at least).
-func NewAltSvcTransport(conf *tls.Config) *AltSvcTransport {
-	t := &AltSvcTransport{tcp: StandardTransporter(conf)}
+// [StandardTransporter], which bounds the TCP connections; opts.TLS, when
+// not nil, is the TLS config of both TCP and HTTP/3 (which needs TLS 1.3
+// at least). HTTP/3 multiplexes the requests on one QUIC connection.
+func NewAltSvcTransport(opts szhttp.ReverseOptions) *AltSvcTransport {
+	t := &AltSvcTransport{tcp: StandardTransporter(opts)}
 	t.h3 = &http3.Transport{
-		TLSClientConfig: h3TLSConfig(conf),
+		TLSClientConfig: h3TLSConfig(opts.TLS),
 		QUICConfig: &quic.Config{
 			HandshakeIdleTimeout: _h3HandshakeTimeout,
 		},

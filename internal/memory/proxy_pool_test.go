@@ -36,6 +36,12 @@ func proxySetting(ns, server string) *edgepb.Setting {
 	return st
 }
 
+// sharedOf the key of the shared proxy to target under the edge-wide
+// bound.
+func sharedOf(target string) sharedKey {
+	return sharedKey{target: target, maxConns: _testMaxConns}
+}
+
 func closeStore(t *testing.T, namespaces ...string,
 ) (*Memory, *acceptServer) {
 	t.Helper()
@@ -64,7 +70,7 @@ func TestUnloadClosesTheSharedProxyOfItsLastNamespace(t *testing.T) {
 	m.unload("rsrc_a", "a.example")
 
 	assert.Zero(t, proxy.closed, "b.example still uses it")
-	assert.Contains(t, m.proxy.pool.shared, target)
+	assert.Contains(t, m.proxy.pool.shared, sharedOf(target))
 
 	m.unload("rsrc_b", "b.example")
 
@@ -84,9 +90,10 @@ func TestReloadReleasesTheSharedProxyItNoLongerUses(t *testing.T) {
 	assert.Equal(t, 1, old.closed)
 	assert.Zero(t, srv.proxies["http://new.example.com"].closed,
 		"kept across the reload")
-	assert.Equal(t, []string{"http://new.example.com"},
+	key := sharedOf("http://new.example.com")
+	assert.Equal(t, []sharedKey{key},
 		slices.Collect(maps.Keys(m.proxy.pool.shared)))
-	assert.Equal(t, 1, m.proxy.pool.shared["http://new.example.com"].refs)
+	assert.Equal(t, 1, m.proxy.pool.shared[key].refs)
 }
 
 func TestRejectedLoadReleasesItsSharedProxies(t *testing.T) {

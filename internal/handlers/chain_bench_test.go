@@ -15,7 +15,6 @@
 package handlers
 
 import (
-	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -51,8 +50,8 @@ const (
 // benchmarks measure the edge, not the network.
 type origin struct{}
 
-func (origin) AcceptReverse(string, *tls.Config) (szhttp.ReverseProxy,
-	error) {
+func (origin) AcceptReverse(string, szhttp.ReverseOptions) (
+	szhttp.ReverseProxy, error) {
 	return origin{}, nil
 }
 

@@ -21,15 +21,28 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"errors"
 	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// _transports the transports of the reverse proxies of the engines.
+var _transports = map[string]func(szhttp.ReverseOptions) http.RoundTripper{
+	"standard": StandardTransporter,
+	"alt-svc": func(opts szhttp.ReverseOptions) http.RoundTripper {
+		return NewAltSvcTransport(opts)
+	},
+}
 
 // clientCert a self-signed client certificate, and the pool trusting it.
 func clientCert(t *testing.T) (tls.Certificate, *x509.CertPool) {
@@ -99,17 +112,12 @@ func TestTransportDialsUpstreamWithMTLS(t *testing.T) {
 		}, true},
 	}
 
-	transports := map[string]func(*tls.Config) http.RoundTripper{
-		"standard": StandardTransporter,
-		"alt-svc": func(c *tls.Config) http.RoundTripper {
-			return NewAltSvcTransport(c)
-		},
-	}
-
-	for kind, newTransport := range transports {
+	for kind, newTransport := range _transports {
 		for _, tt := range tests {
 			t.Run(kind+"/"+tt.name, func(t *testing.T) {
-				err := get(newTransport(tt.giveConf), srv.URL)
+				err := get(newTransport(szhttp.ReverseOptions{
+					TLS: tt.giveConf,
+				}), srv.URL)
 
 				assert.Equal(t, tt.wantOk, err == nil, "err: %v", err)
 			})
@@ -125,4 +133,67 @@ func get(tr http.RoundTripper, url string) error {
 	}
 
 	return resp.Body.Close()
+}
+
+// countingOrigin an http origin answering after hold, so the requests sent
+// together are in flight together, and counting the connections it
+// accepts.
+func countingOrigin(t *testing.T, hold time.Duration,
+) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+
+	var accepted atomic.Int32
+
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			time.Sleep(hold)
+			w.WriteHeader(http.StatusNoContent)
+		}))
+	srv.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			accepted.Add(1)
+		}
+	}
+	srv.Start()
+	t.Cleanup(srv.Close)
+
+	return srv, &accepted
+}
+
+// burst sends n GETs to url with tr at once, and returns once they are
+// answered; the errors are joined.
+func burst(tr http.RoundTripper, url string, n int) error {
+	var (
+		wg   sync.WaitGroup
+		errs = make([]error, n)
+	)
+
+	for i := range n {
+		wg.Go(func() { errs[i] = get(tr, url) })
+	}
+	wg.Wait()
+
+	return errors.Join(errs...)
+}
+
+func TestTransportBoundsAndReusesConnections(t *testing.T) {
+	const (
+		maxConns = 4
+		requests = 32
+	)
+
+	for kind, newTransport := range _transports {
+		t.Run(kind, func(t *testing.T) {
+			srv, accepted := countingOrigin(t, 10*time.Millisecond)
+			tr := newTransport(szhttp.ReverseOptions{MaxConns: maxConns})
+
+			require.NoError(t, burst(tr, srv.URL, requests))
+			first := accepted.Load()
+			require.NoError(t, burst(tr, srv.URL, requests))
+
+			assert.LessOrEqual(t, first, int32(maxConns), "bounded")
+			assert.Equal(t, first, accepted.Load(),
+				"the next burst reuses the idle connections")
+		})
+	}
 }

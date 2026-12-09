@@ -1307,6 +1307,8 @@ func (m *Upstream) Validate() error {
 
 	// no validation rules for Protocol
 
+	// no validation rules for MaxConns
+
 	return nil
 }
 

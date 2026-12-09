@@ -60,10 +60,10 @@ type Server struct {
 
 // AcceptReverse implements [szhttp.Server].
 func (s *Server) AcceptReverse(target string,
-	conf *tls.Config) (szhttp.ReverseProxy, error) {
+	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
 	// Dialing HTTP/3 blindly hangs on TCP-only upstreams, so start on TCP
 	// and switch only once the upstream advertises h3 via Alt-Svc.
-	return httpx.NewReverseProxy(target, network.NewAltSvcTransport(conf))
+	return httpx.NewReverseProxy(target, network.NewAltSvcTransport(opts))
 }
 
 func (s *Server) Use(

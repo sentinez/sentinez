@@ -354,6 +354,11 @@ export interface Upstream {
   server: string;
   /** @gotags: yaml:"protocol" */
   protocol: ProxyProtocol;
+  /**
+   * most connections the edge opens to the upstream, the idle ones kept
+   * included; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)
+   */
+  maxConns: number;
 }
 
 function createBaseSetting(): Setting {
@@ -2032,7 +2037,7 @@ export const Personal: MessageFns<Personal> = {
 };
 
 function createBaseUpstream(): Upstream {
-  return { server: "", protocol: 0 };
+  return { server: "", protocol: 0, maxConns: 0 };
 }
 
 export const Upstream: MessageFns<Upstream> = {
@@ -2042,6 +2047,9 @@ export const Upstream: MessageFns<Upstream> = {
     }
     if (message.protocol !== 0) {
       writer.uint32(16).int32(message.protocol);
+    }
+    if (message.maxConns !== 0) {
+      writer.uint32(24).uint32(message.maxConns);
     }
     return writer;
   },
@@ -2075,6 +2083,14 @@ export const Upstream: MessageFns<Upstream> = {
             message.protocol = reader.int32() as any;
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.maxConns = reader.uint32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2091,6 +2107,11 @@ export const Upstream: MessageFns<Upstream> = {
     return {
       server: isSet(object.server) ? globalThis.String(object.server) : "",
       protocol: isSet(object.protocol) ? proxyProtocolFromJSON(object.protocol) : 0,
+      maxConns: isSet(object.maxConns)
+        ? globalThis.Number(object.maxConns)
+        : isSet(object.max_conns)
+        ? globalThis.Number(object.max_conns)
+        : 0,
     };
   },
 
@@ -2102,6 +2123,9 @@ export const Upstream: MessageFns<Upstream> = {
     if (message.protocol !== 0) {
       obj.protocol = proxyProtocolToJSON(message.protocol);
     }
+    if (message.maxConns !== 0) {
+      obj.maxConns = Math.round(message.maxConns);
+    }
     return obj;
   },
 
@@ -2112,6 +2136,7 @@ export const Upstream: MessageFns<Upstream> = {
     const message = createBaseUpstream();
     message.server = object.server ?? "";
     message.protocol = object.protocol ?? 0;
+    message.maxConns = object.maxConns ?? 0;
     return message;
   },
 };
