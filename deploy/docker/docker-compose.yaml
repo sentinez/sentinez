@@ -91,7 +91,9 @@ services:
     ports:
       - "7443:7443" # HTTPS connection
       - "7443:7443/udp"
-      - "6060:6060" # pprof profile
+      # pprof: off unless SZ_PPROF_ADDRESS is set; in a container it takes
+      # 0.0.0.0:6060, then publish it on the loopback of the host only
+      # - "127.0.0.1:6060:6060"
       # - "8443:8443" # gRPC connection
     # public resolvers for the upstreams: the daemon's internal DNS is
     # unreachable off the VPN (container names still resolve via Docker)

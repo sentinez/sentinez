@@ -94,6 +94,10 @@ enum Sz {
   // included, unless the upstream sets its own (Upstream.max_conns);
   // unset: 256. A request waits for a free connection past it
   SZ_UPSTREAM_MAX_CONNS = 30;
+  // net/http/pprof of the edge, host:port (eg 127.0.0.1:6060); unset:
+  // off. It has no auth and its dumps hold the memory of the edge: keep
+  // it on loopback
+  SZ_PPROF_ADDRESS = 31;
 }
 
 message Config {

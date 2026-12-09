@@ -7,7 +7,7 @@ Mã nguồn liên quan:
 
 | Đường dẫn | Vai trò |
 |---|---|
-| [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point, bật pprof `:6060` |
+| [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point; pprof ở `SZ_PPROF_ADDRESS`, tắt khi không đặt |
 | [pkg/apps/dmz/edge/](../../pkg/apps/dmz/edge/) | `RevProxyServer` (Start/Lead/Shutdown), `RevProxyService` (gRPC), config, flags, nạp YAML |
 | [internal/apps/edge/engine/](../../internal/apps/edge/engine/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
 | [internal/handlers/](../../internal/handlers/) | Các plugin của chain middleware |
@@ -30,7 +30,7 @@ main: run() → runner.Run(ctx, NewApp(server.RevProxy), NewApp(server.GRPC), Ne
  ├─ server.GRPC
  │   ├─ Inject(edge.NewRevProxyService)
  │   └─ Serve(service.Start)   // gRPC trên defaults.EdgeAddress
- └─ server.Pprof                // :6060
+ └─ server.Pprof                // SZ_PPROF_ADDRESS, tắt khi không đặt
 
 edge.NewRevProxyServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml

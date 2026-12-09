@@ -21,7 +21,6 @@ Remove an entry once it is fixed.
 | # | Location | Problem |
 |---|---|---|
 | S4 ([#388](https://github.com/sentinez/sentinez/issues/388)) | apiserver `Logging` middleware | Reads the whole body and debug-logs it on error — can write passwords from `/iam/login` to the logs. The body is also read with no size limit, before auth (memory exhaustion); `middleware/injection.go` does the same |
-| S5 ([#389](https://github.com/sentinez/sentinez/issues/389)) | [cmd/szedge/v1/server/pprof.go](../cmd/szedge/v1/server/pprof.go) | pprof is always open on `defaults.PprofAddress` (`0.0.0.0:6060`; compose also publishes this port) |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go), realtime WebSocket | `CheckOrigin` always returns `true` |
 | S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | The image bakes in the cert/key pair from the source tree |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../ui/apps/recept/src/lib/pkg.ts) | The package doc is rendered by `marked` and inserted with `set:html`, raw HTML passing through: a comment of a `pkg/` file can put live markup (scripts) on the package page |

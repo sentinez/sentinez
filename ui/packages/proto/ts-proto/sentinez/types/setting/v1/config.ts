@@ -118,6 +118,12 @@ export enum Sz {
    * unset: 256. A request waits for a free connection past it
    */
   SZ_UPSTREAM_MAX_CONNS = 30,
+  /**
+   * SZ_PPROF_ADDRESS - net/http/pprof of the edge, host:port (eg 127.0.0.1:6060); unset:
+   * off. It has no auth and its dumps hold the memory of the edge: keep
+   * it on loopback
+   */
+  SZ_PPROF_ADDRESS = 31,
   UNRECOGNIZED = -1,
 }
 
@@ -216,6 +222,9 @@ export function szFromJSON(object: any): Sz {
     case 30:
     case "SZ_UPSTREAM_MAX_CONNS":
       return Sz.SZ_UPSTREAM_MAX_CONNS;
+    case 31:
+    case "SZ_PPROF_ADDRESS":
+      return Sz.SZ_PPROF_ADDRESS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -287,6 +296,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_TRUSTED_PROXIES";
     case Sz.SZ_UPSTREAM_MAX_CONNS:
       return "SZ_UPSTREAM_MAX_CONNS";
+    case Sz.SZ_PPROF_ADDRESS:
+      return "SZ_PPROF_ADDRESS";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

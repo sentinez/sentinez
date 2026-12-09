@@ -7,7 +7,7 @@ Relevant source:
 
 | Path | Role |
 |---|---|
-| [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point, enables pprof on `:6060` |
+| [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point; pprof on `SZ_PPROF_ADDRESS`, off when unset |
 | [pkg/apps/dmz/edge/](../pkg/apps/dmz/edge/) | `RevProxyServer` (Start/Lead/Shutdown), `RevProxyService` (gRPC), config, flags, YAML loading |
 | [internal/apps/edge/engine/](../internal/apps/edge/engine/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
 | [internal/handlers/](../internal/handlers/) | Middleware chain plugins |
@@ -30,7 +30,7 @@ main: run() → runner.Run(ctx, NewApp(server.RevProxy), NewApp(server.GRPC), Ne
  ├─ server.GRPC
  │   ├─ Inject(edge.NewRevProxyService)
  │   └─ Serve(service.Start)   // gRPC on defaults.EdgeAddress
- └─ server.Pprof                // :6060
+ └─ server.Pprof                // SZ_PPROF_ADDRESS, off when unset
 
 edge.NewRevProxyServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml

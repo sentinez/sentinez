@@ -26,7 +26,6 @@ const (
 	EdgeAddress        = "0.0.0.0:8443"
 	APIServerAddress   = "0.0.0.0:9000"
 	RealtimeAddress    = "0.0.0.0:7778"
-	PprofAddress       = "0.0.0.0:6060"
 	DataplaneAddress   = "0.0.0.0:9001"
 	GreeterAddress     = "0.0.0.0:9001"
 	CollectorAddress   = "0.0.0.0:9002"

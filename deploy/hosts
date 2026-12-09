@@ -32,7 +32,7 @@
 127.0.0.1 sentinez.apps.greeter              # gRPC :9001
 127.0.0.1 sentinez.apps.collector            # gRPC :9002
 127.0.0.1 sentinez.apps.centraldata          # gRPC, mTLS :9003
-127.0.0.1 sentinez.dmz.edge                  # HTTPS :7443, pprof :6060
+127.0.0.1 sentinez.dmz.edge                  # HTTPS :7443
 
 # Edge: the upstream of the /local example of cmd/szedge/v1/proxy.yaml, and
 # the domains it serves.
