@@ -209,10 +209,19 @@ giờ được cache. Cache là `patrickmn/go-cache` TTL 1h.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
   kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
-- Chỉ lưu response có thể trả lại cho client khác: status đúng `200`, body
-  đã được giữ lại và khác rỗng (body trên 4 MiB không được giữ), không có
-  `Set-Cookie`, và `Cache-Control` không chứa `no-store`, `private` hay
-  `no-cache`.
+- Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
+  `PUT`, ...) luôn đi tới upstream.
+- Chỉ lưu response mà một shared cache được phép trả lại cho client khác
+  (RFC 9111): status đúng `200`, body đã được giữ lại và khác rỗng (body
+  trên 4 MiB không được giữ), không có `Set-Cookie`, `Cache-Control` không
+  có directive `no-store`, `private` hay `no-cache`, và `Vary` không nêu gì
+  ngoài `Accept-Encoding` (đã nằm trong key). Response của request có
+  `Authorization` hoặc `Cookie` chỉ được lưu khi nó có `public`,
+  `s-maxage` hoặc `must-revalidate`.
+- Entry sống chừng nào response còn fresh: `s-maxage`, nếu không có thì
+  `max-age`, nếu không có thì `Expires` trừ `Date`, tối đa 1h; 1h khi
+  response không nói gì. Response đã stale (`max-age=0`, `Expires` trong
+  quá khứ) không được lưu.
 - Không lưu `Alt-Svc`, vì server tự thêm header này vào mọi response.
 - Khi hit, status code được ghi trước body.
 

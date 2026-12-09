@@ -102,6 +102,9 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CDN-01 | GET cùng một URL cache được hai lần | Response thứ hai có `X-Cache: HIT`, upstream chỉ nhận một request |
 | CDN-02 | GET `/login` hai lần | Không có `X-Cache: HIT`. Challenge ở SEC-04 vẫn áp dụng |
 | CDN-03 | Cùng URL nhưng khác `Accept-Encoding` | Miss (cache key khác) |
+| CDN-04 | `POST` hai lần vào cùng một URL được cache | Không có `X-Cache: HIT`: upstream nhận cả hai request |
+| CDN-05 | GET một URL được cache với `Authorization: Bearer x`, rồi không có, origin không gửi `public` | Response thứ hai không phải `HIT` của response đầu |
+| CDN-06 | GET một URL mà origin trả `Cache-Control: max-age=5`, lại sau 6 s | Response thứ hai là miss |
 
 ### LUA: hook scripting
 

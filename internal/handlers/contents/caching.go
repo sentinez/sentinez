@@ -59,11 +59,16 @@ func (c *Caching) Provision(env *envhandlers.Env) error {
 	return nil
 }
 
-// Handle serves and stores the responses any active CDN rule of the
-// namespace matches, tried in priority order. System paths are answered
-// by the edge itself and never cached.
+// _get is the one method cached: a HEAD, which has no body to keep, and
+// the unsafe methods reach the upstream.
+var _get = []byte(http.MethodGet)
+
+// Handle serves and stores the responses to the GET requests any active
+// CDN rule of the namespace matches, tried in priority order. System
+// paths are answered by the edge itself and never cached.
 func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
-	if bytes.HasPrefix(ctx.Path(), szbytestr.PathSystemPrefix) {
+	if !bytes.Equal(ctx.Method(), _get) ||
+		bytes.HasPrefix(ctx.Path(), szbytestr.PathSystemPrefix) {
 		return next.Handle(ctx)
 	}
 
@@ -164,7 +169,9 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 	}
 
 	headers := ctx.ResponseHeader()
-	if !cacheable(headers) {
+
+	ttl := keepFor(ctx, headers, time.Now())
+	if ttl <= 0 {
 		return
 	}
 
@@ -186,37 +193,31 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 		}
 	}
 
-	c.cached.Set(string(key), cr)
+	c.cached.SetWithTTL(string(key), cr, ttl)
 }
 
-// cacheable reports whether a response, with headers, can be replayed to
-// other clients: no cookie, no private or uncacheable directive. The
-// status and the body are checked by setCache.
-func cacheable(headers map[string][][]byte) bool {
-	if len(headers[httpconst.HeaderSetCookie]) > 0 {
-		return false
+// keepFor how long a shared cache may keep the response to ctx, with
+// headers, at now; 0 when it may not (RFC 9111 3): it sets a cookie, it
+// varies on a header the key lacks, its Cache-Control forbids it, or the
+// request carries credentials the response does not allow sharing.
+func keepFor(ctx szhttp.Request, headers map[string][][]byte,
+	now time.Time) time.Duration {
+	if len(headers[httpconst.HeaderSetCookie]) > 0 ||
+		!variesOnlyOnEncoding(headers[httpconst.HeaderVary]) {
+		return 0
 	}
 
-	for _, v := range headers[httpconst.HeaderCacheControl] {
-		if containsFold(v, "no-store") ||
-			containsFold(v, "private") ||
-			containsFold(v, "no-cache") {
-			return false
-		}
+	cc := parseCacheControl(headers[httpconst.HeaderCacheControl])
+	if !cc.shareable(credentialed(ctx)) {
+		return 0
 	}
 
-	return true
+	return freshness(cc, headers, now)
 }
 
-// containsFold reports whether s, lower case ASCII, is in v whatever its
-// case: a Cache-Control directive, matched without copying v.
-func containsFold(v []byte, s string) bool {
-	sb := bytesconv.S2b(s)
-	for i := 0; i+len(sb) <= len(v); i++ {
-		if bytes.EqualFold(v[i:i+len(sb)], sb) {
-			return true
-		}
-	}
-
-	return false
+// credentialed reports whether the request carries the credentials of a
+// user, whose response is theirs unless it says otherwise.
+func credentialed(req szhttp.Request) bool {
+	return req.HasHeader(szbytestr.HeaderAuthorization) ||
+		req.HasHeader(szbytestr.HeaderCookie)
 }

@@ -89,25 +89,6 @@ func TestMatchAny(t *testing.T) {
 	}
 }
 
-func TestContainsFold(t *testing.T) {
-	tests := []struct {
-		name string
-		give string
-		want bool
-	}{
-		{"exact", "no-store", true},
-		{"upper case", "Public, NO-STORE", true},
-		{"absent", "public, max-age=60", false},
-		{"shorter", "no-st", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, containsFold([]byte(tt.give), "no-store"))
-		})
-	}
-}
-
 // TestCacheHitServesStoredResponse checks the body and headers of a hit:
 // the body is no longer cloned, so it must still be the stored one.
 func TestCacheHitServesStoredResponse(t *testing.T) {
@@ -164,4 +145,28 @@ func keyContext(target, enc string) szhttp.Context {
 
 	return httpx.NewContext(req, httptest.NewRecorder(),
 		szhttp.TrustedProxies{})
+}
+
+// TestCacheSkipsUnsafeMethods checks a POST reaches the upstream every
+// time, the first response not being replayed to the second.
+func TestCacheSkipsUnsafeMethods(t *testing.T) {
+	c, w := newBenchCache(), httpxtest.NewDiscard()
+	req := httptest.NewRequest(http.MethodPost,
+		"https://"+_benchNamespace+"/form", nil)
+	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
+	ctx.X().Namespace = _benchNamespace
+
+	calls := 0
+	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
+		calls++
+		return upstream(http.StatusOK).Handle(ctx)
+	})
+
+	for range 2 {
+		w.Reset()
+		ctx.ResetResponse()
+		require.NoError(t, c.Handle(ctx, next))
+	}
+
+	assert.Equal(t, 2, calls)
 }

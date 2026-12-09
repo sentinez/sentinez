@@ -75,10 +75,12 @@ func upstream(status int) chains.Handler {
 
 	return chains.HandlerFunc(func(ctx szhttp.Context) error {
 		for _, k := range [...]string{
-			"Content-Type", "Etag", "Last-Modified", "Vary", "Date", "Age",
+			"Content-Type", "Etag", "Last-Modified", "Date", "Age",
 		} {
 			ctx.SetResponseHeader([]byte(k), []byte("some value"))
 		}
+
+		ctx.SetResponseHeader([]byte("Vary"), []byte("Accept-Encoding"))
 
 		ctx.SetStatusCode(status)
 		ctx.SetBody(body)

@@ -103,6 +103,9 @@ because later tests reuse the state that earlier ones create.
 | CDN-01 | GET the same cacheable URL twice | The second response has `X-Cache: HIT`, and the upstream sees one request |
 | CDN-02 | GET `/login` twice | No `X-Cache: HIT`. The challenge of SEC-04 still applies |
 | CDN-03 | The same URL with another `Accept-Encoding` | A miss (a separate cache key) |
+| CDN-04 | `POST` the same cached URL twice | No `X-Cache: HIT`: the upstream sees both requests |
+| CDN-05 | GET a cached URL with `Authorization: Bearer x`, then without, the origin sending no `public` | The second response is no `HIT` of the first |
+| CDN-06 | GET a URL the origin answers with `Cache-Control: max-age=5`, again after 6 s | The second response is a miss |
 
 ### LUA: scripting hooks
 

@@ -211,10 +211,19 @@ are never cached. The cache is `patrickmn/go-cache` with a 1h TTL.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
   stored as encoded by the upstream, e.g. gzip or br).
-- Only responses that can be replayed to other clients are stored: status
-  exactly `200`, a non-empty captured body (bodies over 4 MiB are not
-  captured), no `Set-Cookie`, and no `Cache-Control` containing `no-store`,
-  `private` or `no-cache`.
+- Only `GET` requests are cached; `HEAD` and the unsafe methods (`POST`,
+  `PUT`, ...) always reach the upstream.
+- Only responses a shared cache may replay to other clients are stored
+  (RFC 9111): status exactly `200`, a non-empty captured body (bodies over
+  4 MiB are not captured), no `Set-Cookie`, no `Cache-Control` directive
+  `no-store`, `private` or `no-cache`, and no `Vary` but on
+  `Accept-Encoding` (already in the key). The response to a request with
+  `Authorization` or `Cookie` is stored only when it says `public`,
+  `s-maxage` or `must-revalidate`.
+- The entry lives as long as the response is fresh: its `s-maxage`, else
+  its `max-age`, else its `Expires` less its `Date`, capped at 1h; 1h when
+  it says nothing. A stale one (`max-age=0`, a past `Expires`) is not
+  stored.
 - `Alt-Svc` is not stored, since the server adds it to every response.
 - On a hit the status code is written before the body.
 
