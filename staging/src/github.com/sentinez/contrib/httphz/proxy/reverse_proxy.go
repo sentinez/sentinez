@@ -78,13 +78,11 @@ func NewReverseProxy(target string,
 		return nil, fmt.Errorf("httpxdmz: new reverse proxy failed: %v", err)
 	}
 
-	ws, _ := NewWSReverseProxy(target)
-
 	proxy := &ReverseProxy{
 		tlsClient:   tlsClient,
 		plainClient: plainClient,
 		rPrxPool:    szsync.NewPool[reverseproxy.ReverseProxy](),
-		ws:          ws,
+		ws:          NewWSReverseProxy(target, option.tlsConfig),
 		target:      target,
 	}
 

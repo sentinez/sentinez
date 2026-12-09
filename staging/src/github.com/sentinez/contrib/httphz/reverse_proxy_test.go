@@ -25,8 +25,10 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/gorilla/websocket"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -126,16 +128,29 @@ func TestReverseProxyFailsPastTheConnWait(t *testing.T) {
 }
 
 // newURIOrigin an unstarted origin keeping the request URI of the last
-// request it answers, with 204.
+// request it answers: a websocket handshake gets the upgrade, any other
+// request 204.
 func newURIOrigin(t *testing.T) (*httptest.Server, *atomic.Value) {
 	t.Helper()
 
-	var uri atomic.Value
+	var (
+		uri      atomic.Value
+		upgrader websocket.Upgrader
+	)
 
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			uri.Store(r.RequestURI)
-			w.WriteHeader(http.StatusNoContent)
+			if r.Header.Get(httpconst.HeaderUpgrade) == "" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			conn, err := upgrader.Upgrade(w, r, nil)
+			if err != nil {
+				return
+			}
+			_ = conn.Close()
 		}))
 	t.Cleanup(srv.Close)
 

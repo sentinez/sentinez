@@ -15,32 +15,44 @@
 package proxyhz
 
 import (
+	"crypto/tls"
 	"net/http"
+	"strings"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/gorilla/websocket"
 	"github.com/hertz-contrib/reverseproxy"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
 )
 
-func NewWSReverseProxy(target string) (*WSReverseProxy, error) {
-	proxy := &WSReverseProxy{
-		target: target,
-	}
-	return proxy, nil
+// the prefixes of the targets wsURL maps to ws schemes
+const (
+	_https = httpconst.SchemeSecure + "://"
+	_http  = httpconst.SchemeInsecure + "://"
+)
+
+// NewWSReverseProxy a proxy of the websockets to target ("http://host" or
+// "https://host"), dialing as websocket.DefaultDialer does, an https one
+// with tlsConfig (nil: the defaults).
+func NewWSReverseProxy(target string,
+	tlsConfig *tls.Config) *WSReverseProxy {
+	dialer := *websocket.DefaultDialer
+	dialer.TLSClientConfig = tlsConfig
+
+	return &WSReverseProxy{target: target, dialer: &dialer}
 }
 
 type WSReverseProxy struct {
 	target string
+	dialer *websocket.Dialer
 }
 
+// Serve dials the upstream with the request URI the HTTP proxy sends:
+// the path as the client escaped it, and the query.
 func (p *WSReverseProxy) Serve(ctx szhttp.Context) {
-	target := p.target
-	if uri := ctx.URI(); len(uri) != 0 {
-		target += string(uri)
-	}
-
 	// TODO: forward custom header of sentine-edge
 
 	rctx, ok := ctx.Unwrap().(*app.RequestContext)
@@ -53,6 +65,22 @@ func (p *WSReverseProxy) Serve(ctx szhttp.Context) {
 		return
 	}
 
-	wsReverseProxy := reverseproxy.NewWSReverseProxy(target)
+	target := wsURL(b2s(JoinURLPath(&rctx.Request, p.target)))
+	wsReverseProxy := reverseproxy.NewWSReverseProxy(target,
+		reverseproxy.WithDialer(p.dialer))
 	wsReverseProxy.ServeHTTP(ctx.Context(), rctx)
+}
+
+// wsURL the websocket URL of the http(s) URL u: ws for http, wss for
+// https, the schemes the dialer takes.
+func wsURL(u string) string {
+	if rest, ok := strings.CutPrefix(u, _https); ok {
+		return "wss://" + rest
+	}
+
+	if rest, ok := strings.CutPrefix(u, _http); ok {
+		return "ws://" + rest
+	}
+
+	return u
 }
