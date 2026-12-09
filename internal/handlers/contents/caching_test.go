@@ -15,12 +15,14 @@
 package contents
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szsync"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
@@ -124,4 +126,42 @@ func TestCacheHitServesStoredResponse(t *testing.T) {
 	assert.Equal(t, "HIT", w.Header().Get("X-Cache"))
 	assert.Equal(t, "some value", w.Header().Get("Etag"))
 	assert.Equal(t, 16<<10, w.N)
+}
+
+// TestMakeKeySeparatesParts checks pairs of requests whose parts, written
+// back to back, would be the same key.
+func TestMakeKeySeparatesParts(t *testing.T) {
+	tests := []struct {
+		name     string
+		giveA    string
+		giveAEnc string
+		giveB    string
+		giveBEnc string
+	}{
+		{"path and query", "/a?b=1", "", "/ab=1", ""},
+		{"query and encoding", "/p?x=1", "gzip", "/p?x=1gzip", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Caching{buf: szsync.NewPool[bytes.Buffer]()}
+			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc)).String()
+			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc)).String()
+
+			assert.NotEqual(t, a, b)
+		})
+	}
+}
+
+// keyContext a GET of target on example.com, with Accept-Encoding enc if
+// set.
+func keyContext(target, enc string) szhttp.Context {
+	req := httptest.NewRequest(http.MethodGet,
+		"https://example.com"+target, nil)
+	if enc != "" {
+		req.Header.Set("Accept-Encoding", enc)
+	}
+
+	return httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
 }

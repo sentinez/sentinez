@@ -206,7 +206,8 @@ priority giữ thứ tự khai báo). Node `caching` cache request khi có ít n
 rule khớp, thử theo thứ tự đó. Đường dẫn hệ thống (`/.sentinez/`) không bao
 giờ được cache. Cache là `patrickmn/go-cache` TTL 1h.
 
-- Key: `method + scheme + host + path + query + Accept-Encoding` (body được
+- Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
+  kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
 - Chỉ lưu response có thể trả lại cho client khác: status đúng `200`, body
   đã được giữ lại và khác rỗng (body trên 4 MiB không được giữ), không có

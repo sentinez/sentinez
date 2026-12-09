@@ -23,7 +23,6 @@ xoá mục tương ứng.
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go), WebSocket realtime | `CheckOrigin` luôn `true` |
 | S7 ([#391](https://github.com/sentinez/sentinez/issues/391)) | `cmd/szedge/v1/Dockerfile` | Image đóng gói cặp cert/key từ thư mục source |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../../ui/apps/recept/src/lib/pkg.ts) | Doc của package được `marked` render và chèn bằng `set:html`, HTML thô đi thẳng qua: comment trong một file của `pkg/` có thể đặt markup sống (script) lên trang package |
-| S9 ([#465](https://github.com/sentinez/sentinez/issues/465)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `makeKey` | Các phần của key CDN không có dấu phân cách: `/a?b=1` và `/ab=1`, hay query kết thúc bằng `gzip` và `Accept-Encoding: gzip`, dùng chung một entry (cache poisoning) |
 | S10 ([#466](https://github.com/sentinez/sentinez/issues/466)) | [contents/caching.go](../../internal/handlers/contents/caching.go) `cacheable` | CDN lưu response của `POST`, của request có `Authorization` và response có `Vary`, với TTL cố định 1h |
 | S11 ([#468](https://github.com/sentinez/sentinez/issues/468)) | [contents/caching.go](../../internal/handlers/contents/caching.go) | CDN cache không giới hạn kích thước: mỗi query string một entry tới 4 MiB, giữ 1h |
 

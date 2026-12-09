@@ -208,8 +208,9 @@ priorities keep declaration order). The `caching` node caches a request when at
 least one rule matches, tried in that order. System paths (`/.sentinez/`)
 are never cached. The cache is `patrickmn/go-cache` with a 1h TTL.
 
-- Key: `method + scheme + host + path + query + Accept-Encoding` (the body
-  is stored as encoded by the upstream, e.g. gzip or br).
+- Key: `method + scheme + host + path + query + Accept-Encoding`, each part
+  ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
+  stored as encoded by the upstream, e.g. gzip or br).
 - Only responses that can be replayed to other clients are stored: status
   exactly `200`, a non-empty captured body (bodies over 4 MiB are not
   captured), no `Set-Cookie`, and no `Cache-Control` containing `no-store`,

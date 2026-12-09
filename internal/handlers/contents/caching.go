@@ -131,17 +131,30 @@ type CachedResponse struct {
 	Body       []byte
 }
 
-func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
-	keyBuffer := c.buf.Get()
-	_, _ = keyBuffer.Write(ctx.Method())
-	_, _ = keyBuffer.WriteString(ctx.Scheme())
-	_, _ = keyBuffer.Write(ctx.Host())
-	_, _ = keyBuffer.Write(ctx.Path())
-	_, _ = keyBuffer.Write(ctx.QueryStr())
-	// The cached body is stored as encoded by the upstream (gzip, br, ...).
-	_, _ = keyBuffer.Write(ctx.Header(szbytestr.HeaderAcceptEncoding))
+// _keySep ends each part of a cache key: no part holds a NUL (a request
+// line or a header value cannot), so two requests whose parts differ
+// cannot share a key, e.g. "/a?b=1" and "/ab=1".
+const _keySep = 0
 
-	return keyBuffer
+// makeKey the cache key of the request: its method, scheme, host, path,
+// query and Accept-Encoding, each ended by _keySep.
+func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
+	key := c.buf.Get()
+	writePart(key, ctx.Method())
+	writePart(key, bytesconv.S2b(ctx.Scheme()))
+	writePart(key, ctx.Host())
+	writePart(key, ctx.Path())
+	writePart(key, ctx.QueryStr())
+	// The cached body is stored as encoded by the upstream (gzip, br, ...).
+	writePart(key, ctx.Header(szbytestr.HeaderAcceptEncoding))
+
+	return key
+}
+
+// writePart writes part to key, then _keySep.
+func writePart(key *bytes.Buffer, part []byte) {
+	_, _ = key.Write(part)
+	_ = key.WriteByte(_keySep)
 }
 
 func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
