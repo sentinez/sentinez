@@ -182,6 +182,24 @@ func TestAltSvcTransportClearDropsH3(t *testing.T) {
 	assert.Equal(t, 1, h3.calls)
 }
 
+func TestAltSvcTransportKeepsUpgradesOnTCP(t *testing.T) {
+	tcp := &fakeTransport{altSvc: `h3=":443"; ma=60`}
+	h3 := &fakeTransport{}
+	tr := newTestTransport(tcp, h3)
+	roundTrip(t, tr, "https://up.example/")
+
+	req, err := http.NewRequest(http.MethodGet, "https://up.example/ws", nil)
+	require.NoError(t, err)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set(httpconst.HeaderUpgrade, "websocket")
+
+	_, err = tr.RoundTrip(req)
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, tcp.calls, "HTTP/3 has no Upgrade")
+	assert.Zero(t, h3.calls)
+}
+
 func newTestTransport(tcp, h3 http.RoundTripper) *AltSvcTransport {
 	return &AltSvcTransport{tcp: tcp, h3: h3}
 }

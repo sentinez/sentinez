@@ -91,9 +91,10 @@ func h3TLSConfig(conf *tls.Config) *tls.Config {
 	return h3
 }
 
-// RoundTrip implements [http.RoundTripper].
+// RoundTrip implements [http.RoundTripper]. An upgrade (a websocket)
+// stays on TCP: HTTP/3 has no Upgrade, its transport drops the header.
 func (t *AltSvcTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	if req.URL.Scheme == httpconst.SchemeSecure && t.h3Ready() {
+	if t.overH3(req) {
 		h3req, body := trackBody(req)
 		resp, err := t.h3.RoundTrip(h3req)
 		if err == nil {
@@ -123,6 +124,13 @@ func (t *AltSvcTransport) CloseIdleConnections() {
 			c.CloseIdleConnections()
 		}
 	}
+}
+
+// overH3 reports whether req goes over HTTP/3: an https request, not an
+// upgrade, once the upstream advertised HTTP/3.
+func (t *AltSvcTransport) overH3(req *http.Request) bool {
+	return req.URL.Scheme == httpconst.SchemeSecure &&
+		req.Header.Get(httpconst.HeaderUpgrade) == "" && t.h3Ready()
 }
 
 func (t *AltSvcTransport) h3Ready() bool {
