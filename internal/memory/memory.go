@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/internal/memory/certificates"
 	"github.com/sentinez/sentinez/internal/memory/routes"
@@ -35,6 +36,10 @@ import (
 	"github.com/sentinez/sentinez/internal/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
+
+// _localCDNCacheSize is the CDN cache of a store outside New, NewLocal's:
+// 64 MiB.
+const _localCDNCacheSize = 64 << 20
 
 var (
 	_store  *Memory
@@ -65,12 +70,18 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
+	cache, err := cdncache.New(conf, shared)
+	if err != nil {
+		return nil, err
+	}
+
 	// assigned, not declared: Shutdown stops the global cluster
 	_shared = shared
 
 	_shared.Start()
 
 	_store = newMemory(shared, sealer, maxConns)
+	_store.cdnCache = cache
 
 	return _store, nil
 }
@@ -89,6 +100,8 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
+		// New puts the store of the config in its place
+		cdnCache: cdncache.NewMemory(_localCDNCacheSize),
 		proxy: proxies{
 			rev:         upstream.New(),
 			pool:        newProxyPool(),
@@ -108,6 +121,8 @@ type Memory struct {
 	proxy  proxies
 	cert   certStore
 	owners *owners
+	// cdnCache keeps the responses of the CDN rules
+	cdnCache cdncache.Store
 
 	setting  *settings.Setting
 	route    *routes.Router
@@ -151,6 +166,11 @@ func (m *Memory) Shutdown(ctx context.Context) error {
 
 	if err := m.src.central.Close(); err != nil {
 		szlog.Warnf("edge: close centraldata sync: %v", err)
+	}
+
+	// before the cluster: an Olric cache writes through its node
+	if err := m.cdnCache.Close(ctx); err != nil {
+		szlog.Warnf("edge: close cdn cache: %v", err)
 	}
 
 	return _shared.Shutdown(ctx)
@@ -228,6 +248,15 @@ func (m *Memory) Certificates() *certificates.Certificates {
 	}
 
 	return m.cert.byNs
+}
+
+// CDNCache the store of the responses the CDN rules cache.
+func (m *Memory) CDNCache() cdncache.Store {
+	if m == nil {
+		return nil
+	}
+
+	return m.cdnCache
 }
 
 func (m *Memory) CDNRules() *cdnrules.Rule {

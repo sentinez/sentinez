@@ -206,7 +206,22 @@ of CDN rules
 `STATUS_ACTIVE` rules, sorted by **descending priority**, stable (equal
 priorities keep declaration order). The `caching` node caches a request when at
 least one rule matches, tried in that order. System paths (`/.sentinez/`)
-are never cached. The cache is `patrickmn/go-cache` with a 1h TTL.
+are never cached. The entries live in the store of `SZ_CDN_CACHE_URI`
+([internal/memory/cdncache](../internal/memory/cdncache/cdncache.go)),
+each bounded so that a client cannot fill the memory of the edge with one
+entry per query string:
+
+| `SZ_CDN_CACHE_URI` | Store | Bound | Connections |
+|---|---|---|---|
+| unset, `memory://` | The memory of this edge, an LRU in 16 shards | `SZ_CDN_CACHE_SIZE` MiB (default 256); an entry over 1/16 of it is not kept | none |
+| `olric://` | The DMap `sz.cdn` of the Olric cluster of the edges, shared by them | `SZ_CDN_CACHE_SIZE` MiB per node, LRU (Olric `MaxInuse`); an entry over 1 MiB (an Olric table) is not kept | none: through the Olric node the edge runs, which reaches the other nodes over the connections of the cluster |
+| `redis://h:p[,h:p]`, `rediss://` | A Redis Cluster, the hosts its seeds; keys `sz:cdn:<key>` | the `maxmemory` of Redis, set it with an LRU policy | at most `pool_size` (default 4) per node, opened on use, closed after 1 min idle; no replica read, no retry |
+
+A remote store (Olric, Redis) fails open: a lookup that errs or takes over
+200 ms is a miss, the request goes upstream. Entries are written in the
+background by one writer per edge, so a miss does not wait for the store
+and the writes take one connection; past 64 MiB queued, new entries are
+dropped. Before the Olric node is ready, every lookup is a miss.
 
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is

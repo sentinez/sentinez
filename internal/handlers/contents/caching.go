@@ -26,10 +26,10 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/cache/mem"
 	"github.com/sentinez/pkg/szsync"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/envhandlers"
+	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 )
 
@@ -44,7 +44,7 @@ var (
 type Caching struct {
 	store *cdnrules.Rule
 
-	cached *mem.Cache[*CachedResponse]
+	cached cdncache.Store
 	buf    *szsync.Pool[bytes.Buffer]
 	log    szlog.LogCloser
 }
@@ -53,7 +53,7 @@ func (*Caching) ID() string { return CachingId }
 
 func (c *Caching) Provision(env *envhandlers.Env) error {
 	c.store = env.Store().CDNRules()
-	c.cached = mem.New[*CachedResponse](time.Hour, time.Hour)
+	c.cached = env.Store().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
 	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDN_RULE)
 	return nil
@@ -102,7 +102,7 @@ func (c *Caching) caching(
 	ctx szhttp.Context, next chains.Handler, key []byte,
 ) error {
 
-	resp, ok := c.cached.Get(bytesconv.B2s(key))
+	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
 		// the body of the response to store
 		ctx.CaptureResponse()
@@ -128,12 +128,6 @@ func (c *Caching) caching(
 	ctx.SetBody(resp.Body)
 
 	return nil
-}
-
-type CachedResponse struct {
-	StatusCode int
-	Headers    map[string][][]byte
-	Body       []byte
 }
 
 // _keySep ends each part of a cache key: no part holds a NUL (a request
@@ -175,25 +169,22 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 		return
 	}
 
-	cr := &CachedResponse{
+	// the store copies the entry: it may point into the response
+	e := &cdncache.Entry{
 		StatusCode: ctx.StatusCode(),
-		Body:       bytes.Clone(ctx.ResponseBody()),
-		Headers:    make(map[string][][]byte),
+		Body:       ctx.ResponseBody(),
+		Headers:    make(map[string][][]byte, len(headers)),
 	}
 
 	for k, vs := range headers {
 		// Alt-Svc describes the edge listener, not the content; the server
 		// sets it on every response, so caching it would duplicate it.
-		if k == httpconst.HeaderAltSvc {
-			continue
-		}
-
-		for _, v := range vs {
-			cr.Headers[k] = append(cr.Headers[k], bytes.Clone(v))
+		if k != httpconst.HeaderAltSvc {
+			e.Headers[k] = vs
 		}
 	}
 
-	c.cached.SetWithTTL(string(key), cr, ttl)
+	c.cached.Set(key, e, ttl)
 }
 
 // keepFor how long a shared cache may keep the response to ctx, with

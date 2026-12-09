@@ -66,6 +66,10 @@ func newConfig(appConf *settingpb.Config, started func(),
 		return nil, err
 	}
 
+	if err := dmaps(conf, appConf); err != nil {
+		return nil, err
+	}
+
 	return conf, nil
 }
 

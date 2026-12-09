@@ -1,0 +1,138 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package cdncache
+
+import (
+	"encoding/binary"
+	"errors"
+)
+
+// _version is the first byte of an encoded entry: a store shared by edges
+// of other versions skips what it cannot read.
+const _version = 1
+
+var errCorrupt = errors.New("cdn cache: corrupt entry")
+
+// encode e as a remote store keeps it: _version, the status, the headers
+// (count, then each name and its values, length-prefixed) and the body.
+func encode(e *Entry) []byte {
+	n := 1 + binary.MaxVarintLen64*2 + len(e.Body)
+	for k, vs := range e.Headers {
+		n += binary.MaxVarintLen64*2 + len(k)
+		for _, v := range vs {
+			n += binary.MaxVarintLen64 + len(v)
+		}
+	}
+
+	b := make([]byte, 0, n)
+	b = append(b, _version)
+	b = binary.AppendUvarint(b, uint64(e.StatusCode))
+	b = binary.AppendUvarint(b, uint64(len(e.Headers)))
+
+	for k, vs := range e.Headers {
+		b = appendBytes(b, []byte(k))
+		b = binary.AppendUvarint(b, uint64(len(vs)))
+
+		for _, v := range vs {
+			b = appendBytes(b, v)
+		}
+	}
+
+	return append(b, e.Body...)
+}
+
+// decode an entry of encode; its slices share b.
+func decode(b []byte) (*Entry, error) {
+	if len(b) == 0 || b[0] != _version {
+		return nil, errCorrupt
+	}
+
+	r := reader{b: b[1:]}
+	e := &Entry{StatusCode: int(r.uvarint())}
+
+	count := r.uvarint()
+	// each header takes two bytes at least: a bad count fails early
+	if count > uint64(len(r.b)) {
+		return nil, errCorrupt
+	}
+
+	e.Headers = make(map[string][][]byte, count)
+	for range count {
+		k := string(r.bytes())
+		e.Headers[k] = r.values()
+	}
+
+	if r.err {
+		return nil, errCorrupt
+	}
+
+	e.Body = r.b
+
+	return e, nil
+}
+
+// appendBytes appends v to b, length-prefixed.
+func appendBytes(b, v []byte) []byte {
+	return append(binary.AppendUvarint(b, uint64(len(v))), v...)
+}
+
+// reader reads an encoded entry; err is set at the first bad read, which
+// then reads zeros.
+type reader struct {
+	b   []byte
+	err bool
+}
+
+func (r *reader) uvarint() uint64 {
+	v, n := binary.Uvarint(r.b)
+	if n <= 0 {
+		r.err, r.b = true, nil
+		return 0
+	}
+
+	r.b = r.b[n:]
+
+	return v
+}
+
+// bytes a length-prefixed slice.
+func (r *reader) bytes() []byte {
+	n := r.uvarint()
+	if n > uint64(len(r.b)) {
+		r.err, r.b = true, nil
+		return nil
+	}
+
+	v := r.b[:n:n]
+	r.b = r.b[n:]
+
+	return v
+}
+
+// values the values of a header: a count, then each length-prefixed.
+func (r *reader) values() [][]byte {
+	count := r.uvarint()
+	if count > uint64(len(r.b)) {
+		r.err, r.b = true, nil
+		return nil
+	}
+
+	vs := make([][]byte, count)
+	for i := range vs {
+		vs[i] = r.bytes()
+	}
+
+	return vs
+}

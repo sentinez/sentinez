@@ -15,6 +15,7 @@ replace (
 )
 
 require (
+	github.com/alicebob/miniredis/v2 v2.35.0
 	github.com/cilium/ebpf v0.22.0
 	github.com/corazawaf/coraza/v3 v3.8.1
 	github.com/corazawaf/libinjection-go v0.3.3

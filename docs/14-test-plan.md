@@ -106,6 +106,9 @@ because later tests reuse the state that earlier ones create.
 | CDN-04 | `POST` the same cached URL twice | No `X-Cache: HIT`: the upstream sees both requests |
 | CDN-05 | GET a cached URL with `Authorization: Bearer x`, then without, the origin sending no `public` | The second response is no `HIT` of the first |
 | CDN-06 | GET a URL the origin answers with `Cache-Control: max-age=5`, again after 6 s | The second response is a miss |
+| CDN-07 | GET a cached URL with 10,000 different queries (`?r=1`, `?r=2`, ...) | The memory of the edge stays under `SZ_CDN_CACHE_SIZE` plus its baseline; the first queries are evicted |
+| CDN-08 | Two edges with `SZ_CDN_CACHE_URI=olric://` (or the same `redis://`): GET a cached URL on the first, then on the second | The second edge answers `X-Cache: HIT`, the upstream sees one request |
+| CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, stop Redis, GET a cached URL | The response comes from the upstream, no error; one warning per minute in the edge log |
 
 ### LUA: scripting hooks
 

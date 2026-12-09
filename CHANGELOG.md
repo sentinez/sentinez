@@ -43,7 +43,10 @@ web console at one version.
   An edge older than the field ignores it: deploy the edges first.
 - OWASP CRS 4.16.0 and 4.17.0 on Coraza. Paranoia and detection levels,
   anomaly thresholds, rule exclusions scoped by expressions.
-- CDN cache with `X-Cache: HIT`.
+- CDN cache with `X-Cache: HIT`, keeping what RFC 9111 lets a shared cache
+  keep (GET only, `Vary`, credentials, freshness capped at 1h), in a bounded
+  store: the memory of the edge, the Olric cluster of the edges or a Redis
+  Cluster (`SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`).
 - Lua hooks around the chain stages, declared with
   `---@stage http.request|response/<stage>`. The stages are `caching`,
   `secratelimit`, `waitingroom`, `staticassets`, `secrule`, `secruleset` and
