@@ -44,8 +44,8 @@ func servedBy(getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error),
 ) tlsDomains {
 	return tlsDomains{
 		getCert: getCert,
-		terminates: func(serverName string) bool {
-			return serverName == _testDomain
+		terminates: func(serverName string) (string, bool) {
+			return serverName, serverName == _testDomain
 		},
 	}
 }
@@ -174,7 +174,9 @@ func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
 		getCert: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			return nil, nil
 		},
-		terminates: func(string) bool { return served.Load() },
+		terminates: func(name string) (string, bool) {
+			return name, served.Load()
+		},
 	})
 	require.NoError(t, err)
 	addr := serveTLS(t, conf)

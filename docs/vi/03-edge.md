@@ -212,7 +212,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `szhttp.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
-| 2 | `domain` | `secure.DomainBased` | Domain được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`): server name không phải `ingress.resource.domain` của setting đã nạp, không có SNI, hoặc domain ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Stage lấy host (bỏ port, chữ thường) làm namespace: host khác SNI → `421` (connection coalescing); không có setting (bị xoá sau handshake) → `403`; domain chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán `X().Namespace` và tenant/resource id của setting |
+| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake lưu namespace theo connection (`szstore/hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, chỉ chuyển tiếp |
@@ -253,7 +253,8 @@ setting:
   ingress:
     resource:
       name: badcheese              # tên hiển thị
-      domain: badcheese.is.s6z.io.vn # namespace = host của request (bắt buộc)
+      namespace: badcheese         # phục vụ tại badcheese.<SZ_EDGE_DOMAIN>
+      domain: badcheese.is.s6z.io.vn # tên miền riêng (tùy chọn khi có namespace)
       id: rsrc_shop                # id của resource (mặc định rsrc_default)
       locations:
         - location: /api           # prefix khớp
@@ -484,7 +485,22 @@ upstream không bao giờ bị gọi khi thiếu CA hay chứng chỉ client mà
 ## 3.7 Memory store
 
 `memory.MemStore` (singleton) gom các kho theo **namespace**
-(`ingress.resource.domain`, chữ thường, bỏ dấu chấm cuối):
+(`ingress.resource.namespace`, một DNS label; setting không có, lưu trước
+khi có field này, thì theo `ingress.resource.domain`, chữ thường, bỏ dấu
+chấm cuối).
+
+Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
+
+- tên miền riêng của một setting đã nạp (`ingress.resource.domain`) →
+  namespace của nó. Mỗi domain thuộc một namespace: setting thứ hai nhận
+  cùng domain không được nạp (có log); setting đổi domain thì nhả domain
+  cũ;
+- không thì `<namespace>.<SZ_EDGE_DOMAIN>` (một label trước domain của
+  edge) → `<namespace>`. Các tên này thuộc về namespace: tên miền riêng nằm
+  dưới `SZ_EDGE_DOMAIN` không được nạp. Chúng được phục vụ bằng certificate
+  của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`); certificate của
+  resource được lưu theo tên miền riêng (`certificates.Certificates`).
+
 
 | Kho | Kiểu | Nội dung |
 |---|---|---|

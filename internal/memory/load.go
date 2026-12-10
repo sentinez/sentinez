@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/sentinez/internal/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/memory/secrules"
 	"github.com/sentinez/sentinez/internal/memory/secrulesets"
+	"github.com/sentinez/sentinez/internal/memory/settings"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -45,36 +46,91 @@ type stores struct {
 }
 
 // load normalizes a copy of s and rebuilds the stores of its namespace,
-// unless another resource holds the namespace. Every store is built
-// before any is swapped in: when one fails the namespace keeps the
-// setting it runs, or is not served if it runs none.
+// unless another resource holds the namespace or its custom domain. Every
+// store is built before any is swapped in: when one fails the namespace
+// keeps the setting it runs, or is not served if it runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	sznormalize.NormalizeEdgeSetting(st)
 
 	// the stores key st by it too
-	ns := st.GetIngress().GetResource().GetDomain()
-	if ns == "" {
-		szlog.Errorf("edge: setting of %s has no "+
-			"ingress.resource.domain, not loaded", id)
-
-		return
-	}
-
-	if owner, ok := m.owners.claim(ns, id); !ok {
-		szlog.Errorf("edge: namespace %q of %s is held by %s",
-			ns, id, owner)
-
+	ns := st.GetIngress().GetResource().GetNamespace()
+	if !m.claim(id, ns, st.GetIngress().GetResource().GetDomain()) {
 		return
 	}
 
 	b, err := m.build(ns, st)
 	if err != nil {
 		m.rejectLoad(id, ns, err)
+		m.keepDomain(ns, st)
+
 		return
 	}
 
 	m.swap(ns, st, b)
+}
+
+// claim namespace ns and its custom domain for resource id, logging why
+// it cannot: neither is set, the domain is under SZ_EDGE_DOMAIN, or
+// another resource holds one of them.
+func (m *Memory) claim(id, ns, domain string) bool {
+	if ns == "" {
+		szlog.Errorf("edge: setting of %s has no ingress.resource."+
+			"namespace or domain, not loaded", id)
+
+		return false
+	}
+
+	if domain != ns && m.hosts.internal(domain) {
+		szlog.Errorf("edge: domain %q of %s is under the internal domain, "+
+			"not loaded", domain, id)
+
+		return false
+	}
+
+	if owner, ok := m.owners.claim(ns, id); !ok {
+		szlog.Errorf("edge: namespace %q of %s is held by %s",
+			ns, id, owner)
+
+		return false
+	}
+
+	if holder, ok := m.hosts.claim(domain, ns); !ok {
+		szlog.Errorf("edge: domain %q of %s is held by namespace %q",
+			domain, id, holder)
+
+		return false
+	}
+
+	return true
+}
+
+// keepDomain releases the custom domain of st, a setting of ns not
+// swapped in, unless the setting ns runs has it.
+func (m *Memory) keepDomain(ns string, st *edgepb.Setting) {
+	domain := st.GetIngress().GetResource().GetDomain()
+	if domain == runningDomain(m.setting, ns) {
+		return
+	}
+
+	m.hosts.release(domain, ns)
+}
+
+// dropDomain releases the custom domain of namespace ns and its
+// certificate.
+func (m *Memory) dropDomain(domain, ns string) {
+	m.hosts.release(domain, ns)
+	m.swapCertificate(domain, nil)
+}
+
+// runningDomain the custom domain of the setting namespace ns runs.
+func runningDomain(s *settings.Setting, ns string) string {
+	st, err := s.Load(ns)
+	if err != nil {
+		return ""
+	}
+
+	return st.GetIngress().GetResource().GetDomain()
 }
 
 // unload removes namespace from the stores if resource id holds it, and
@@ -84,6 +140,7 @@ func (m *Memory) unload(id, ns string) bool {
 		return false
 	}
 
+	m.dropDomain(runningDomain(m.setting, ns), ns)
 	m.setting.Delete(ns)
 	m.route.Delete(ns)
 	m.proxy.swap(ns, proxySet{})
@@ -92,7 +149,6 @@ func (m *Memory) unload(id, ns string) bool {
 	m.scripts.Delete(ns)
 	m.limiter.Delete(ns)
 	m.rulesets.Delete(ns)
-	m.swapCertificate(ns, nil)
 
 	return true
 }
@@ -128,6 +184,11 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 // namespace ns. The setting goes last: the domain stage serves a new
 // namespace only once all its stores are in.
 func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
+	domain := st.GetIngress().GetResource().GetDomain()
+	if prev := runningDomain(m.setting, ns); prev != domain {
+		m.dropDomain(prev, ns)
+	}
+
 	m.route.Store(st.GetIngress().GetResource())
 	m.cdnRules.Store(ns, st.GetDelivery())
 	m.proxy.swap(ns, b.proxies)
@@ -135,7 +196,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.scripts.Swap(ns, b.scripts)
 	m.limiter.Store(ns, b.limiters)
 	m.rulesets.Swap(ns, b.waf)
-	m.swapCertificate(ns, b.cert)
+	m.swapCertificate(domain, b.cert)
 	m.setting.Store(st)
 }
 

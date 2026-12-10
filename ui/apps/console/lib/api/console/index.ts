@@ -49,6 +49,7 @@ import type { ApiOptions } from '@/lib/api/options';
 import { USE_SAMPLE, fallbackOf } from '@/lib/api/fallback';
 import { applyMask } from '@/lib/api/mask';
 import { paginate, toQuery } from '@/lib/api/pages';
+import { resourceKey } from '@/lib/nav';
 import {
   SAMPLE_TENANT_ID,
   alreadyExists,
@@ -70,6 +71,7 @@ export function edgeResourceOf(r: Resource): EdgeResource {
     id: r.id,
     name: r.name,
     domain: r.domain,
+    namespace: r.namespace,
     locations: r.locations,
     tlsMode: r.tlsMode,
   });
@@ -109,7 +111,7 @@ export async function getResource(req: Partial<GetResourceRequest>, options?: Ap
 export async function getResourceByDomain(req: GetResourceByDomainRequest, options?: ApiOptions) {
   return orNull('fetching resource by domain', () =>
     withFallback<GetResourceByDomainResponse>('getResourceByDomain', () => ({
-      resource: resourceStore.all().find((r) => r.domain === req.resourceDomain),
+      resource: resourceStore.all().find((r) => resourceKey(r) === req.resourceDomain),
     }))(async () => {
       const domain = encodeURIComponent(req.resourceDomain);
       const resp = await axios.get(`${API_BASE_PATH}/console/resource/${domain}`, {

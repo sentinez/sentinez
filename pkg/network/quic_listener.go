@@ -22,7 +22,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/pkg/szstore/ja4"
+	"github.com/sentinez/pkg/szstore/hello"
 )
 
 func QuicListen(addr string, opts ...NetworkOption) (*QuicListener, error) {
@@ -78,7 +78,7 @@ func onQuicConnContext(
 
 	id := newConnId()
 	// quic-go cancels ctx when the connection closes or the handshake fails.
-	context.AfterFunc(ctx, func() { ja4.Delete(id) })
+	context.AfterFunc(ctx, func() { hello.Delete(id) })
 
 	return withConnId(ctx, id), nil
 }

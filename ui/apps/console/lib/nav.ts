@@ -24,6 +24,14 @@ export function withDomain(items: NavItem[], domain: string): NavItem[] {
 
 const CONSOLE_PREFIX = '/d/console/';
 
+/**
+ * The `[domain]` segment of a resource: its custom domain, else its namespace
+ * (the API looks a single label up as a namespace)
+ */
+export function resourceKey(r: { domain?: string; namespace?: string }): string {
+  return r.domain || r.namespace || '';
+}
+
 /** The page at path (no leading slash) of a domain: `/d/console/<domain>/<path>` */
 export function domainHref(domain: string, path: string): string {
   return `${CONSOLE_PREFIX}${encodeURIComponent(domain)}/${path}`;

@@ -64,7 +64,13 @@ func ConsoleResources() dbx.Schema {
 			{Name: consolepb.Resource_TenantId, Type: dbx.Text},
 			{Name: consolepb.Resource_Status, Type: dbx.Int4},
 			{Name: consolepb.Resource_TlsMode, Type: dbx.Int4},
+			{Name: consolepb.Resource_Namespace, Type: dbx.Text},
 		},
+		// a namespace is looked up when claimed and by GetResourceByDomain
+		Indexes: []dbx.Index{{
+			Column: consolepb.Resource_Namespace,
+			Method: dbx.BTree,
+		}},
 	}
 }
 

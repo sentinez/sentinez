@@ -60,6 +60,12 @@ web console at one version.
 - The domain is validated in the TLS handshake: a server name with no
   terminated setting (unknown, none, or passthrough) fails with
   `unrecognized_name` before any request is read.
+- Namespaces: a resource has a `namespace` (a DNS label, unique, fixed once
+  set) the edge keys its stores by, and is served at
+  `<namespace>.<SZ_EDGE_DOMAIN>` with the `--cert_file` wildcard; its
+  `domain` becomes an optional custom domain resolved to the namespace. The
+  handshake resolves the namespace once per connection. Resources stored
+  before it keep their domain as namespace.
 - The `sentinez/edge` image holds no certificate: the default one is mounted
   at run time (`SZ_EDGE_CERT`, `SZ_EDGE_KEY`), and `.dockerignore` keeps keys,
   certificates and `.env` files out of the build context.

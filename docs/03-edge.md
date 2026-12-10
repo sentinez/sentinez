@@ -237,7 +237,7 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `szhttp.SetUpstreamHeader`, sorted by name with credential headers omitted) |
-| 2 | `domain` | `secure.DomainBased` | The domain is validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`): a server name that is no `ingress.resource.domain` of a loaded setting, none, or a domain in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The stage takes the host (port stripped, lower case) as the namespace: a host other than the SNI → `421` (connection coalescing); no setting (removed since the handshake) → `403`; a domain switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets `X().Namespace` and the tenant/resource ids of the setting |
+| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake stores the namespace by connection (`szstore/hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+path+query+Accept-Encoding`; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, just forwards |
@@ -280,7 +280,8 @@ setting:
   ingress:
     resource:
       name: badcheese              # display name
-      domain: badcheese.is.s6z.io.vn # namespace = request host (required)
+      namespace: badcheese         # served at badcheese.<SZ_EDGE_DOMAIN>
+      domain: badcheese.is.s6z.io.vn # custom domain (optional with a namespace)
       id: rsrc_shop                # id of the resource (default rsrc_default)
       locations:
         - location: /api           # prefix to match
@@ -522,7 +523,22 @@ certificate it asks for.
 ## 3.7 Memory store
 
 `memory.Memory` (a singleton) groups stores keyed by **namespace**
-(`ingress.resource.domain`, lower case, no trailing dot):
+(`ingress.resource.namespace`, a DNS label; a setting without one, stored
+before it, is keyed by its `ingress.resource.domain`, lower case, no
+trailing dot).
+
+A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
+
+- the custom domain of a loaded setting (`ingress.resource.domain`) →
+  its namespace. A domain belongs to one namespace: a second setting
+  claiming it is not loaded (logged); a setting that changes its domain
+  releases the old one;
+- else `<namespace>.<SZ_EDGE_DOMAIN>` (one label before the edge domain)
+  → `<namespace>`. Those names are the namespaces': a custom domain under
+  `SZ_EDGE_DOMAIN` is not loaded. They are served with the certificate of
+  `--cert_file` (a wildcard `*.<SZ_EDGE_DOMAIN>`); the certificates of a
+  resource are stored by its custom domain (`certificates.Certificates`).
+
 
 | Store | Type | Contents |
 |---|---|---|
@@ -640,7 +656,7 @@ stores from it ([internal/memory/sync.go](../internal/memory/sync.go)):
   a restart does not make every edge rebuild it.
 - On each change (`OnChange`), the node normalizes a copy
   (`sznormalize.NormalizeEdgeSetting`) and rebuilds the stores of its
-  namespace (`ingress.resource.domain`), which requests still route by. A namespace
+  namespace (`ingress.resource.namespace`, else `domain`), which requests still route by. A namespace
   that changed name, or a deleted resource, is unloaded first.
 - Every store that can fail (proxies, secrules, scripts, limiters, WAF,
   certificate) is built before any is swapped in, the setting last. When

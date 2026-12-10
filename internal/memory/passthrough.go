@@ -17,7 +17,6 @@ package memory
 import (
 	"net"
 
-	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/pkg/network"
 )
@@ -36,7 +35,11 @@ var _ network.PassthroughFunc = (*Memory)(nil).Passthrough
 // domain without upstreams is not passed through: the edge refuses its
 // handshake (Terminates).
 func (m *Memory) Passthrough(serverName string) ([]string, bool) {
-	ns := sznormalize.ResourceDomain(serverName)
+	ns, ok := m.Namespace(serverName)
+	if !ok {
+		return nil, false
+	}
+
 	addrs, ok := m.proxy.passthrough.Load(ns)
 
 	return addrs, ok && len(addrs) != 0

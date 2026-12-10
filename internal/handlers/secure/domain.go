@@ -33,17 +33,22 @@ var (
 	_ chains.Provisioner[*envhandlers.Env] = (*DomainBased)(nil)
 )
 
-// DomainBased resolves the namespace of the request: its host, the
-// resource domain of the server of a setting
+// DomainBased resolves the namespace of the request from its host: the
+// first label of the internal domain <namespace>.<SZ_EDGE_DOMAIN>, else
+// the namespace whose setting has it as custom domain
 // (ingress.resource.domain).
 type DomainBased struct {
 	settings *settings.Setting
+	// namespace of a host (memory.Memory.Namespace)
+	namespace func(host string) (string, bool)
 }
 
 func (*DomainBased) ID() string { return DomainBasedId }
 
 func (d *DomainBased) Provision(env *envhandlers.Env) error {
 	d.settings = env.Store().Setting()
+	d.namespace = env.Store().Namespace
+
 	return nil
 }
 
@@ -55,18 +60,15 @@ func (d *DomainBased) Handle(
 		return szhttp.BadRequest(ctx)
 	}
 
-	ns := sznormalize.ResourceDomain(
+	host := sznormalize.ResourceDomain(
 		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
 	)
-
-	// the handshake refused a name the edge does not terminate
-	// (configForClient of pkg/apps/dmz/edge); a request on it must be for
-	// that name, whose setting may have changed since
-	if misdirected(ctx, ns) {
+	if misdirected(ctx, host) {
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	st, err := d.settings.Load(ns)
+	// the setting may have changed since the handshake
+	st, err := d.settings.Load(d.namespaceOf(xctx, host))
 	if err != nil {
 		return szhttp.Forbidden(ctx)
 	}
@@ -77,7 +79,7 @@ func (d *DomainBased) Handle(
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	xctx.Namespace = ns
+	xctx.Namespace = st.GetIngress().GetResource().GetNamespace()
 	// the ids the next stages fill into their logs
 	ctx.SetTenantId(st.GetMetadata().GetTenantId())
 	ctx.SetResourceId(st.GetIngress().GetResource().GetId())
@@ -89,13 +91,30 @@ func (d *DomainBased) Handle(
 	return next.Handle(ctx)
 }
 
+// namespaceOf the namespace of the request of host, "" when the edge
+// serves none. The TLS handshake validated the server name, which the
+// request is for (misdirected), and resolved its namespace
+// (configForClient of pkg/apps/dmz/edge): the transport put it in xctx.
+// A request without one (no TLS) resolves its host here.
+func (d *DomainBased) namespaceOf(xctx *edgepb.ContextExtra,
+	host string) string {
+	if ns := xctx.GetNamespace(); ns != "" {
+		return ns
+	}
+
+	ns, _ := d.namespace(host)
+
+	return ns
+}
+
 // misdirected reports whether the request came on a TLS conn made for
-// another domain than its host ns. A browser reuses the conn of a domain
+// another domain than its host. A browser reuses the conn of a domain
 // for any other its certificate covers (HTTP/2 and HTTP/3 connection
 // coalescing): a wildcard certificate of one domain would then serve the
-// domains without one, or with another. 421 makes it open a conn for ns.
-func misdirected(ctx szhttp.Context, ns string) bool {
+// domains without one, or with another. 421 makes it open a conn for
+// host.
+func misdirected(ctx szhttp.Context, host string) bool {
 	sni := ctx.ServerName()
 
-	return sni != "" && sznormalize.ResourceDomain(sni) != ns
+	return sni != "" && sznormalize.ResourceDomain(sni) != host
 }

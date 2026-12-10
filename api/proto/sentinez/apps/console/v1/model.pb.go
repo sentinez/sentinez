@@ -280,8 +280,8 @@ type Resource struct {
 	Id       string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	TenantId string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	Name     string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	// Domain the edge serves the resource at, lower case: the namespace of
-	// its setting. Required.
+	// Custom domain the edge also serves the resource at, lower case.
+	// Optional when namespace is set; without one it is the namespace.
 	Domain string `protobuf:"bytes,5,opt,name=domain,proto3" json:"domain,omitempty"`
 	// Routes of the domain to the origins, stored as JSONB.
 	Locations []*v11.Location `protobuf:"bytes,6,rep,name=locations,proto3" json:"locations,omitempty"`
@@ -295,7 +295,12 @@ type Resource struct {
 	Status v1.Status `protobuf:"varint,7,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
 	// How the edge carries the TLS of the domain to its upstreams; NULL in
 	// the rows stored before it, read as unspecified.
-	TlsMode       v11.TlsMode `protobuf:"varint,8,opt,name=tls_mode,json=tlsMode,proto3,enum=sentinez.dmz.edge.v1.TlsMode" json:"tls_mode,omitempty"`
+	TlsMode v11.TlsMode `protobuf:"varint,8,opt,name=tls_mode,json=tlsMode,proto3,enum=sentinez.dmz.edge.v1.TlsMode" json:"tls_mode,omitempty"`
+	// Namespace of the resource on the edge, a DNS label: its internal
+	// domain is <namespace>.<SZ_EDGE_DOMAIN>. Unique, set at creation and
+	// never changed; NULL in the rows stored before it, which the edge keys
+	// by their domain.
+	Namespace     string `protobuf:"bytes,9,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -384,6 +389,13 @@ func (x *Resource) GetTlsMode() v11.TlsMode {
 		return x.TlsMode
 	}
 	return v11.TlsMode(0)
+}
+
+func (x *Resource) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
 }
 
 type Tenant struct {
@@ -989,7 +1001,7 @@ var File_sentinez_apps_console_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x82\x04\n" +
+	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xd6\x04\n" +
 	"\bResource\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12'\n" +
 	"\x02id\x18\x02 \x01(\tB\x17\xbaH\f\xc8\x01\x01r\a:\x05rsrc_\xca\xf0\x19\x04*\x02\x10\x01R\x02id\x125\n" +
@@ -998,7 +1010,8 @@ const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\x06domain\x18\x05 \x01(\tBJ\xbaHG\xd8\x01\x01rB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x06domain\x12<\n" +
 	"\tlocations\x18\x06 \x03(\v2\x1e.sentinez.dmz.edge.v1.LocationR\tlocations\x121\n" +
 	"\x06status\x18\a \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12H\n" +
-	"\btls_mode\x18\b \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\x0e\xbaH\x05\x82\x01\x02\x10\x01\xca\xf0\x19\x02 \x01R\atlsMode:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
+	"\btls_mode\x18\b \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\x0e\xbaH\x05\x82\x01\x02\x10\x01\xca\xf0\x19\x02 \x01R\atlsMode\x12R\n" +
+	"\tnamespace\x18\t \x01(\tB4\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$\xca\xf0\x19\x02 \x01R\tnamespace:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
 	"\x06Tenant\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12&\n" +
 	"\x02id\x18\x02 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\x02id\x12!\n" +

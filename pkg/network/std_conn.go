@@ -17,7 +17,7 @@ package network
 import (
 	"net"
 
-	"github.com/sentinez/pkg/szstore/ja4"
+	"github.com/sentinez/pkg/szstore/hello"
 )
 
 func newStdConn(conn net.Conn) *StdConn {
@@ -62,7 +62,7 @@ func (c *StdConn) Close() error {
 		return err
 	}
 
-	ja4.Delete(c.Id)
+	hello.Delete(c.Id)
 
 	return nil
 }

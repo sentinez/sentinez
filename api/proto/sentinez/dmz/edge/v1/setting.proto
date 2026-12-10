@@ -114,9 +114,10 @@ message Resource {
 
   repeated Location locations = 3; // @gotags: yaml:"locations"
 
-  // Domain the resource is served at, the namespace of the setting: the
-  // edge keys its stores by it and matches the request host against it,
-  // the apiserver stores it as the domain of the resource. Required.
+  // Custom domain the resource is also served at, besides its internal
+  // domain <namespace>.<SZ_EDGE_DOMAIN>: the edge resolves it to the
+  // namespace. Optional when namespace is set; without a namespace it is
+  // the namespace (the settings stored before namespace).
   string domain = 4 [(buf.validate.field) = {
     ignore: IGNORE_IF_ZERO_VALUE
     string: {pattern: "^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$"}
@@ -124,6 +125,14 @@ message Resource {
 
   // How the edge carries the TLS of the domain to its upstreams.
   TlsMode tls_mode = 5 [(buf.validate.field).enum.defined_only = true]; // @gotags: yaml:"tlsMode"
+
+  // Namespace of the setting, a DNS label: the edge keys its stores by it
+  // and serves the resource at <namespace>.<SZ_EDGE_DOMAIN>. Unique among
+  // the resources, never changed once stored. Empty: the domain.
+  string namespace = 6 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"}
+  }]; // @gotags: yaml:"namespace"
 }
 
 // TlsMode how the edge carries the TLS of a domain to its upstreams.

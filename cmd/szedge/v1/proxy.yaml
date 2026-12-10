@@ -46,9 +46,12 @@ setting:
   ingress:
     resource:
       name: badcheese # Display name of the resource
-      # Domain the resource is served at (required): the namespace of this
-      # setting, the edge serves the requests whose Host is this domain
-      # with it. szapiserver stores it as the domain of the resource.
+      # Namespace of this setting, a DNS label: the edge serves the
+      # requests of <namespace>.<SZ_EDGE_DOMAIN> with it. Unique, fixed once
+      # stored. Empty: the domain is the namespace.
+      namespace: badcheese
+      # Custom domain the resource is also served at (optional with a
+      # namespace). szapiserver stores it as the domain of the resource.
       domain: badcheese.is.s6z.io.vn
       # Id of the resource, filled into the logs of its requests as
       # resource_id. Default: rsrc_default

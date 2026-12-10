@@ -104,6 +104,7 @@ func resourceRow(rs *consolepb.Resource) postgres.M {
 		consolepb.Resource_Locations: rs.GetLocations(),
 		consolepb.Resource_Status:    rs.GetStatus(),
 		consolepb.Resource_TlsMode:   rs.GetTlsMode(),
+		consolepb.Resource_Namespace: rs.GetNamespace(),
 	}
 }
 
@@ -143,6 +144,11 @@ func (rsc *Resources) listQ(
 	if len(req.GetResourceDomain()) != 0 {
 		q = q.Where(
 			sq.Eq{consolepb.Resource_Domain: req.GetResourceDomain()})
+	}
+
+	if len(req.GetResourceNamespace()) != 0 {
+		q = q.Where(sq.Eq{
+			consolepb.Resource_Namespace: req.GetResourceNamespace()})
 	}
 
 	if len(req.GetResourceName()) != 0 {

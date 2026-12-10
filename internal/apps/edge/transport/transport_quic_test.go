@@ -31,7 +31,7 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"github.com/sentinez/core/szcontext"
-	"github.com/sentinez/pkg/szstore/ja4"
+	"github.com/sentinez/pkg/szstore/hello"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,12 +44,12 @@ func TestQuicStoresJA4(t *testing.T) {
 	require.NotNil(t, tr)
 	assert.Equal(t, "localhost", tr.GetServerName())
 
-	fingerprint := ja4.Get(tr.GetConnId())
+	fingerprint := hello.Get(tr.GetConnId()).JA4
 	assert.True(t, strings.HasPrefix(fingerprint, "q13"), fingerprint)
 
 	require.NoError(t, client.CloseWithError(0, ""))
 	assert.Eventually(t, func() bool {
-		return ja4.Get(tr.GetConnId()) == ""
+		return hello.Get(tr.GetConnId()).JA4 == ""
 	}, time.Second, 10*time.Millisecond)
 }
 
@@ -98,8 +98,12 @@ func newServerTLSConfig(t *testing.T) *tls.Config {
 	require.NoError(t, err)
 
 	return &tls.Config{
-		GetConfigForClient: FingerprintHello,
-		MinVersion:         tls.VersionTLS13,
+		GetConfigForClient: func(chi *tls.ClientHelloInfo) (*tls.Config,
+			error) {
+			RememberHello(chi, "")
+			return nil, nil
+		},
+		MinVersion: tls.VersionTLS13,
 		Certificates: []tls.Certificate{
 			{Certificate: [][]byte{der}, PrivateKey: key},
 		},

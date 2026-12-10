@@ -51,7 +51,7 @@ import axios from 'axios';
 import { PageLayoutToolbar } from '@/components/page-layout';
 import { FixedTable } from '@/components/fixed-table';
 import { LINK_CLASS } from '@/components/hover-link';
-import { domainHref } from '@/lib/nav';
+import { domainHref, resourceKey } from '@/lib/nav';
 
 // "STATUS_ACTIVE" -> "active"
 const enumLabel = (v: string, prefix: string) => v.replace(prefix, '').toLowerCase();
@@ -61,7 +61,7 @@ function rowOf(r: Resource, visitors: Map<string, VisitorBucket[]> | undefined):
   return {
     id: r.id,
     status: enumLabel(statusToJSON(r.status), 'STATUS_') as Payment['status'],
-    name: r.domain ?? '',
+    name: resourceKey(r),
     tlsMode: r.tlsMode,
     visitors: visitors?.get(r.id),
   };

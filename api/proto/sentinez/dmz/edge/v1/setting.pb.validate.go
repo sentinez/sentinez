@@ -686,6 +686,8 @@ func (m *Resource) Validate() error {
 
 	// no validation rules for TlsMode
 
+	// no validation rules for Namespace
+
 	return nil
 }
 

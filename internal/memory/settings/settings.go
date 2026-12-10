@@ -34,9 +34,10 @@ type Setting struct {
 	setting *szsync.Map[string, *edgepb.Setting]
 }
 
-// Store sets the setting of its namespace, replacing the previous one.
+// Store sets the setting of its namespace, replacing the previous one: st
+// is normalized (sznormalize.NormalizeEdgeSetting fills the namespace).
 func (s *Setting) Store(st *edgepb.Setting) {
-	s.setting.Store(st.GetIngress().GetResource().GetDomain(), st)
+	s.setting.Store(st.GetIngress().GetResource().GetNamespace(), st)
 }
 
 // Delete removes the setting of namespace.

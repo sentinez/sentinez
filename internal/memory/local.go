@@ -31,7 +31,7 @@ const _localCDNCacheSize = 64 << 20
 // logged and not served, as on an edge.
 func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 	m := newMemory(&cluster.Cluster{}, nil, defaults.UpstreamMaxConns,
-		cdncache.NewMemory(_localCDNCacheSize))
+		cdncache.NewMemory(_localCDNCacheSize), "")
 	m.proxy.maker = maker
 
 	for _, s := range settings {

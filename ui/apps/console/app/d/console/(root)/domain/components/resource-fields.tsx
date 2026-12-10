@@ -22,6 +22,7 @@ import {
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   DOMAIN_RE,
+  NAMESPACE_RE,
   LOCATION_RE,
   NAME_RE,
   PROTOCOL_LABEL,
@@ -39,6 +40,9 @@ export interface OriginRow {
 
 export interface ResourceFormValue {
   resourceName: string;
+  /** The edge serves the resource at <namespace>.<SZ_EDGE_DOMAIN>; fixed once stored */
+  resourceNamespace: string;
+  /** Optional custom domain, served besides the internal one */
   resourceDomain: string;
   status: Status;
   /** Kept active only when the certificates of the domain fit it (see the backend) */
@@ -76,6 +80,7 @@ export const statusOptions = (t: FieldsTranslator, ts: StatusTranslator): Option
 export function createEmptyResourceForm(): ResourceFormValue {
   return {
     resourceName: '',
+    resourceNamespace: '',
     resourceDomain: '',
     status: Status.STATUS_ACTIVE,
     tlsMode: TlsMode.TLS_MODE_UNSPECIFIED,
@@ -89,6 +94,7 @@ export function resourceFormOf(r: Resource): ResourceFormValue {
   const loc = r.locations?.[0];
   return {
     resourceName: r.name ?? '',
+    resourceNamespace: r.namespace ?? '',
     resourceDomain: r.domain ?? '',
     status: r.status || Status.STATUS_ACTIVE,
     tlsMode: r.tlsMode,
@@ -100,6 +106,9 @@ export function resourceFormOf(r: Resource): ResourceFormValue {
   };
 }
 
+/** The namespace of the form as the API stores it: trimmed, lower case */
+const namespaceOf = (f: ResourceFormValue) => f.resourceNamespace.trim().toLowerCase();
+
 /** Form value -> CreateResourceRequest (API) for a resource of `tenantId` */
 export function resourceOf(f: ResourceFormValue, tenantId: string): CreateResourceRequest {
   const origins = f.origins.filter((o) => o.server.trim());
@@ -108,7 +117,9 @@ export function resourceOf(f: ResourceFormValue, tenantId: string): CreateResour
     tenantId,
     resource: {
       name: f.resourceName.trim(),
-      // the edge serves the requests of this domain with it
+      // the edge keys the resource by it, served at <namespace>.<SZ_EDGE_DOMAIN>
+      namespace: namespaceOf(f),
+      // the edge also serves the requests of this domain with it
       domain: f.resourceDomain.trim().toLowerCase(),
       // assigned by the API
       id: '',
@@ -137,7 +148,11 @@ export function validateResourceForm(f: ResourceFormValue, t: ValidationTranslat
   if (!NAME_RE.test(f.resourceName.trim())) {
     return t('resourceName');
   }
-  if (!DOMAIN_RE.test(f.resourceDomain.trim())) {
+  if (!NAMESPACE_RE.test(namespaceOf(f))) {
+    return t('resourceNamespace');
+  }
+  const domain = f.resourceDomain.trim();
+  if (domain && !DOMAIN_RE.test(domain)) {
     return t('resourceDomain');
   }
   const origins = f.origins.filter((o) => o.server.trim());
@@ -254,18 +269,6 @@ export function OriginRows({
   );
 }
 
-/**
- * The name a domain suggests: its labels joined by "-", the characters
- * NAME_RE allows ("shop.example.com" -> "shop-example-com")
- */
-function nameOfDomain(domain: string): string {
-  return domain
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
 interface Props {
   value: ResourceFormValue;
   onChange: (patch: Partial<ResourceFormValue>) => void;
@@ -279,12 +282,12 @@ export function ResourceFields({ value, onChange, idPrefix = 'resource' }: Props
   const { options: tlsModes } = useTlsModes();
   const hasOrigins = value.origins.length > 0;
 
-  // the name follows the domain until it is typed in
-  const changeDomain = (resourceDomain: string) =>
+  // the name follows the namespace until it is typed in
+  const changeNamespace = (resourceNamespace: string) =>
     onChange(
-      value.resourceName === nameOfDomain(value.resourceDomain)
-        ? { resourceDomain, resourceName: nameOfDomain(resourceDomain) }
-        : { resourceDomain },
+      value.resourceName === value.resourceNamespace
+        ? { resourceNamespace, resourceName: resourceNamespace }
+        : { resourceNamespace },
     );
   const addOrigin = () =>
     onChange({
@@ -296,16 +299,29 @@ export function ResourceFields({ value, onChange, idPrefix = 'resource' }: Props
       <FormSection title={t('generalTitle')} hint={t('generalHint')}>
         <FieldGrid>
           <div className="grid grid-cols-1 content-start gap-2">
-            <Label htmlFor={`${idPrefix}-domain`}>{t('domain')}</Label>
+            <Label htmlFor={`${idPrefix}-namespace`}>{t('namespace')}</Label>
             <Input
-              id={`${idPrefix}-domain`}
-              placeholder="example.com"
+              id={`${idPrefix}-namespace`}
+              placeholder="shop"
               spellCheck={false}
               autoComplete="off"
               autoFocus
-              value={value.resourceDomain}
-              onChange={(e) => changeDomain(e.target.value)}
+              value={value.resourceNamespace}
+              onChange={(e) => changeNamespace(e.target.value)}
             />
+            <p className="text-sm text-muted-foreground">{t('namespaceHint')}</p>
+          </div>
+          <div className="grid grid-cols-1 content-start gap-2">
+            <Label htmlFor={`${idPrefix}-domain`}>{t('domain')}</Label>
+            <Input
+              id={`${idPrefix}-domain`}
+              placeholder="shop.example.com"
+              spellCheck={false}
+              autoComplete="off"
+              value={value.resourceDomain}
+              onChange={(e) => onChange({ resourceDomain: e.target.value })}
+            />
+            <p className="text-sm text-muted-foreground">{t('domainHint')}</p>
           </div>
           <div className="grid grid-cols-1 content-start gap-2">
             <Label htmlFor={`${idPrefix}-name`}>{t('name')}</Label>

@@ -21,6 +21,7 @@ import (
 	"strconv"
 
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/pkg/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -89,7 +90,8 @@ type proxySet struct {
 // instead, for the listener (see Passthrough).
 func (m *Memory) loadReverseProxy(s *edgepb.Setting) error {
 	set, err := m.buildProxies(s)
-	m.proxy.swap(s.GetIngress().GetResource().GetDomain(), set)
+	m.proxy.swap(
+		sznormalize.ResourceNamespace(s.GetIngress().GetResource()), set)
 
 	return err
 }

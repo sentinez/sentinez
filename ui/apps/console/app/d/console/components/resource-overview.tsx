@@ -30,7 +30,8 @@ export function ResourceOverview({ resource }: { resource: Resource }) {
   return (
     <OverviewCard>
       <OverviewField label={t('name')}>{resource.name}</OverviewField>
-      <OverviewField label={t('domain')}>{resource.domain}</OverviewField>
+      <OverviewField label={t('namespace')}>{resource.namespace || '—'}</OverviewField>
+      <OverviewField label={t('domain')}>{resource.domain || '—'}</OverviewField>
       <OverviewField label={t('status')}>
         <BadgeStatus status={status} value={status} />
       </OverviewField>

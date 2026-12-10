@@ -205,12 +205,12 @@ func BenchmarkDomainBased(b *testing.B) {
 
 	store := settings.New()
 	store.Store(&edgepb.Setting{Ingress: &edgepb.Ingress{
-		Resource: &edgepb.Resource{Domain: ns},
+		Resource: &edgepb.Resource{Namespace: ns, Domain: ns},
 	}})
 	b.Cleanup(func() { store.Delete(ns) })
 
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	plugin := &DomainBased{settings: store}
+	plugin := &DomainBased{settings: store, namespace: byDomain}
 	b.ReportAllocs()
 
 	for b.Loop() {

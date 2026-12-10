@@ -154,7 +154,7 @@ func TestLoadCertificateServesChain(t *testing.T) {
 	root, inter, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
 	m.cert.sealer = sealer
-	t.Cleanup(m.cert.byNs.Clear)
+	t.Cleanup(m.cert.byDomain.Clear)
 
 	err := m.loadCertificate(tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", root, false),
@@ -163,7 +163,7 @@ func TestLoadCertificateServesChain(t *testing.T) {
 	))
 	require.NoError(t, err)
 
-	got, ok := m.cert.byNs.Load("tls.example.com")
+	got, ok := m.cert.byDomain.Load("tls.example.com")
 	require.True(t, ok)
 	assert.Equal(t, [][]byte{leaf.cert.Raw, inter.cert.Raw},
 		got.Certificate, "leaf then intermediate, no root")
@@ -192,14 +192,14 @@ func TestLoadCertificateDropsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			m := newSyncStore()
 			m.cert.sealer = sealer
-			t.Cleanup(m.cert.byNs.Clear)
-			m.cert.byNs.Store("tls.example.com", nil)
+			t.Cleanup(m.cert.byDomain.Clear)
+			m.cert.byDomain.Store("tls.example.com", nil)
 
 			err := m.loadCertificate(tlsSetting("tls.example.com",
 				tt.giveCert))
 
 			require.Error(t, err)
-			_, ok := m.cert.byNs.Load("tls.example.com")
+			_, ok := m.cert.byDomain.Load("tls.example.com")
 			assert.False(t, ok, "the previous certificate is dropped")
 		})
 	}
@@ -209,7 +209,7 @@ func TestLoadCertificateNeedsDataKey(t *testing.T) {
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
-	t.Cleanup(m.cert.byNs.Clear)
+	t.Cleanup(m.cert.byDomain.Clear)
 
 	err := m.loadCertificate(tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
@@ -222,16 +222,16 @@ func TestUnloadDropsCertificate(t *testing.T) {
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
 	m := newSyncStore()
 	m.cert.sealer = sealer
-	t.Cleanup(m.cert.byNs.Clear)
+	t.Cleanup(m.cert.byDomain.Clear)
 
 	m.load("rsrc_1", tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
-	_, ok := m.cert.byNs.Load("tls.example.com")
+	_, ok := m.cert.byDomain.Load("tls.example.com")
 	require.True(t, ok)
 
 	m.unload("rsrc_1", "tls.example.com")
 
-	_, ok = m.cert.byNs.Load("tls.example.com")
+	_, ok = m.cert.byDomain.Load("tls.example.com")
 	assert.False(t, ok)
 }
 

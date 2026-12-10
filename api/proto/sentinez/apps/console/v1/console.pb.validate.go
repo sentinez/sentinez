@@ -812,6 +812,8 @@ func (m *ListResourceRequest) Validate() error {
 
 	// no validation rules for ResourceDomain
 
+	// no validation rules for ResourceNamespace
+
 	return nil
 }
 

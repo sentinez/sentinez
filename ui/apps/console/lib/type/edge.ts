@@ -79,8 +79,10 @@ export function headerLinesOf(text: string): HeaderLine[] {
 }
 
 // Patterns from setting.proto (buf.validate): resource.name,
-// resource.domain, location.location / proxy_rewrite, upstream.server
+// resource.namespace, resource.domain, location.location / proxy_rewrite,
+// upstream.server
 export const NAME_RE = /^[a-zA-Z0-9-]+$/;
+export const NAMESPACE_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 export const DOMAIN_RE = /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 export const LOCATION_RE = /^\/.*$/;
 export const UPSTREAM_RE =

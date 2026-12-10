@@ -81,11 +81,11 @@ func TestImportResourceRollsBackWhenResourceFails(t *testing.T) {
 	assert.Equal(t, 1, tx.RolledBack)
 }
 
-func TestImportResourceWithoutDomain(t *testing.T) {
+func TestImportResourceWithoutNamespace(t *testing.T) {
 	srv := &edgepb.Resource{Name: "badcheese", Id: "rsrc_shop"}
 
 	err := New(nil, nil, nil, nil, nil).ImportResource(
 		t.Context(), _importTenant, srv)
 
-	assert.ErrorIs(t, err, errNoDomain)
+	assert.ErrorIs(t, err, errNoNamespace)
 }

@@ -803,6 +803,7 @@
         "parameters": [
           {
             "name": "resourceDomain",
+            "description": "The custom domain of the resource, or its namespace (a single label).",
             "in": "path",
             "required": true,
             "type": "string"
@@ -876,6 +877,13 @@
           {
             "name": "resourceDomain",
             "description": "resource.domain",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "resourceNamespace",
+            "description": "resource.namespace",
             "in": "query",
             "required": false,
             "type": "string"
@@ -1135,7 +1143,7 @@
         },
         "domain": {
           "type": "string",
-          "description": "Domain the edge serves the resource at, lower case: the namespace of\nits setting. Required."
+          "description": "Custom domain the edge also serves the resource at, lower case.\nOptional when namespace is set; without one it is the namespace."
         },
         "locations": {
           "type": "array",
@@ -1152,6 +1160,10 @@
         "tlsMode": {
           "$ref": "#/definitions/v1TlsMode",
           "description": "How the edge carries the TLS of the domain to its upstreams; NULL in\nthe rows stored before it, read as unspecified."
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Namespace of the resource on the edge, a DNS label: its internal\ndomain is \u003cnamespace\u003e.\u003cSZ_EDGE_DOMAIN\u003e. Unique, set at creation and\nnever changed; NULL in the rows stored before it, which the edge keys\nby their domain."
         }
       },
       "description": "Resource is a resource of a tenant: a domain the edge serves and the\nlocations it routes to the origins. Its id is the one the edge fills\ninto the events of its requests; the edge takes it as the\nsentinez.dmz.edge.v1.Resource of its setting."
@@ -1177,11 +1189,15 @@
         },
         "domain": {
           "type": "string",
-          "description": "Domain the resource is served at, the namespace of the setting: the\nedge keys its stores by it and matches the request host against it,\nthe apiserver stores it as the domain of the resource. Required.\n\n@gotags: yaml:\"domain\""
+          "description": "Custom domain the resource is also served at, besides its internal\ndomain \u003cnamespace\u003e.\u003cSZ_EDGE_DOMAIN\u003e: the edge resolves it to the\nnamespace. Optional when namespace is set; without a namespace it is\nthe namespace (the settings stored before namespace).\n\n@gotags: yaml:\"domain\""
         },
         "tlsMode": {
           "$ref": "#/definitions/v1TlsMode",
           "description": "How the edge carries the TLS of the domain to its upstreams.\n\n@gotags: yaml:\"tlsMode\""
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Namespace of the setting, a DNS label: the edge keys its stores by it\nand serves the resource at \u003cnamespace\u003e.\u003cSZ_EDGE_DOMAIN\u003e. Unique among\nthe resources, never changed once stored. Empty: the domain.\n\n@gotags: yaml:\"namespace\""
         }
       },
       "title": "Resource defines where the request goes and how the edge processes it:"
@@ -2006,6 +2022,12 @@
         "protocol": {
           "$ref": "#/definitions/v1ProxyProtocol",
           "title": "@gotags: yaml:\"protocol\""
+        },
+        "maxConns": {
+          "type": "integer",
+          "format": "int64",
+          "description": "@gotags: yaml:\"max_conns\"",
+          "title": "most connections the edge opens to the upstream, the idle ones kept\nincluded; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)"
         }
       }
     }

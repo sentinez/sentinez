@@ -20,6 +20,7 @@ const (
 	Resource_Locations         = "locations"
 	Resource_Status            = "status"
 	Resource_TlsMode           = "tls_mode"
+	Resource_Namespace         = "namespace"
 )
 
 const (
@@ -98,6 +99,7 @@ func ResourceColumns() []string {
 		Resource_Locations,
 		Resource_Status,
 		Resource_TlsMode,
+		Resource_Namespace,
 	}
 }
 
@@ -121,6 +123,7 @@ func ResourceValues(m *Resource) ([]any, error) {
 		m.GetLocations(),
 		m.GetStatus(),
 		m.GetTlsMode(),
+		m.GetNamespace(),
 	}, nil
 }
 
@@ -132,6 +135,7 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		colMetadataUpdatedAt time.Time
 		colTenantId          *string
 		colTlsMode           *v11.TlsMode
+		colNamespace         *string
 	)
 	if err := row.Scan(
 		&colMetadataCreatedAt,
@@ -143,6 +147,7 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		&m.Locations,
 		&m.Status,
 		&colTlsMode,
+		&colNamespace,
 	); err != nil {
 		return nil, err
 	}
@@ -153,6 +158,9 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 	}
 	if colTlsMode != nil {
 		m.TlsMode = *colTlsMode
+	}
+	if colNamespace != nil {
+		m.Namespace = *colNamespace
 	}
 	return m, nil
 }

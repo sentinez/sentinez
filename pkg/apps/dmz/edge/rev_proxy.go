@@ -250,7 +250,7 @@ type tlsDomains struct {
 	// getCert the certificate of a domain, nil when it has none
 	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
 	// terminates Memory.Terminates
-	terminates func(serverName string) bool
+	terminates func(serverName string) (string, bool)
 }
 
 // newTLSConfig serves the certificate getCert gives for the domain the
@@ -280,9 +280,10 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 }
 
 // configForClient fails the handshake of a name the edge does not
-// terminate with unrecognized_name, fingerprints the others
-// (transport.FingerprintHello), and resumes no session of a domain getCert
-// has no certificate for: a resumed handshake picks no certificate.
+// terminate with unrecognized_name, remembers the fingerprint and the
+// namespace of the others for their requests (transport.RememberHello),
+// and resumes no session of a domain getCert has no certificate for: a
+// resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
 ) func(*tls.ClientHelloInfo) (*tls.Config, error) {
 	noResume := conf.Clone()
@@ -295,13 +296,12 @@ func configForClient(conf *tls.Config, d tlsDomains,
 	}
 
 	return func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
-		if !d.terminates(chi.ServerName) {
+		ns, ok := d.terminates(chi.ServerName)
+		if !ok {
 			return refused, nil
 		}
 
-		if _, err := transport.FingerprintHello(chi); err != nil {
-			return nil, err
-		}
+		transport.RememberHello(chi, ns)
 
 		if len(conf.Certificates) != 0 {
 			return nil, nil

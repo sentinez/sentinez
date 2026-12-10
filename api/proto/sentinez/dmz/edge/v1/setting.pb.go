@@ -201,13 +201,13 @@ func (ProxyProtocol) EnumDescriptor() ([]byte, []int) {
 // Setting edge setting per user
 type Setting struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
-	Metadata       *Metadata              `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty" yaml:"metadata"`                                          // @gotags: yaml:"metadata"
-	Ingress        *Ingress               `protobuf:"bytes,2,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                             // @gotags: yaml:"ingress"
-	Security       *Security              `protobuf:"bytes,3,opt,name=security,proto3" json:"security,omitempty" yaml:"security"`                                          // @gotags: yaml:"security"
+	Metadata       *Metadata              `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty" yaml:"metadata"`                                   // @gotags: yaml:"metadata"
+	Ingress        *Ingress               `protobuf:"bytes,2,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                     // @gotags: yaml:"ingress"
+	Security       *Security              `protobuf:"bytes,3,opt,name=security,proto3" json:"security,omitempty" yaml:"security"`                                   // @gotags: yaml:"security"
 	TrafficControl *TrafficControl        `protobuf:"bytes,4,opt,name=traffic_control,json=trafficControl,proto3" json:"traffic_control,omitempty" yaml:"traffic_control"` // @gotags: yaml:"traffic_control"
-	Personal       *Personal              `protobuf:"bytes,5,opt,name=personal,proto3" json:"personal,omitempty" yaml:"personal"`                                          // @gotags: yaml:"personal"
-	Delivery       *Delivery              `protobuf:"bytes,6,opt,name=delivery,proto3" json:"delivery,omitempty" yaml:"delivery"`                                          // @gotags: yaml:"delivery"
-	Scripting      *Scripting             `protobuf:"bytes,7,opt,name=scripting,proto3" json:"scripting,omitempty" yaml:"scripting"`                                       // @gotags: yaml:"scripting"
+	Personal       *Personal              `protobuf:"bytes,5,opt,name=personal,proto3" json:"personal,omitempty" yaml:"personal"`                                   // @gotags: yaml:"personal"
+	Delivery       *Delivery              `protobuf:"bytes,6,opt,name=delivery,proto3" json:"delivery,omitempty" yaml:"delivery"`                                   // @gotags: yaml:"delivery"
+	Scripting      *Scripting             `protobuf:"bytes,7,opt,name=scripting,proto3" json:"scripting,omitempty" yaml:"scripting"`                                 // @gotags: yaml:"scripting"
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -342,9 +342,9 @@ func (x *Scripting) GetScripts() []*Script {
 // Script a Lua source run in the sandbox of the edge.
 type Script struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" yaml:"id"`                    // @gotags: yaml:"id"
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" yaml:"name"`              // @gotags: yaml:"name"
-	Source        string                 `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty" yaml:"source"`        // @gotags: yaml:"source"
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" yaml:"id"`              // @gotags: yaml:"id"
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" yaml:"name"`          // @gotags: yaml:"name"
+	Source        string                 `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty" yaml:"source"`      // @gotags: yaml:"source"
 	Disabled      bool                   `protobuf:"varint,4,opt,name=disabled,proto3" json:"disabled,omitempty" yaml:"disabled"` // @gotags: yaml:"disabled"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -668,15 +668,20 @@ type Resource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Id of the resource, filled into the events of its requests;
 	// "rsrc_default" when empty.
-	Id        string      `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" yaml:"id"`                      // @gotags: yaml:"id"
-	Name      string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" yaml:"name"`                // @gotags: yaml:"name"
+	Id        string      `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" yaml:"id"`               // @gotags: yaml:"id"
+	Name      string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" yaml:"name"`           // @gotags: yaml:"name"
 	Locations []*Location `protobuf:"bytes,3,rep,name=locations,proto3" json:"locations,omitempty" yaml:"locations"` // @gotags: yaml:"locations"
-	// Domain the resource is served at, the namespace of the setting: the
-	// edge keys its stores by it and matches the request host against it,
-	// the apiserver stores it as the domain of the resource. Required.
+	// Custom domain the resource is also served at, besides its internal
+	// domain <namespace>.<SZ_EDGE_DOMAIN>: the edge resolves it to the
+	// namespace. Optional when namespace is set; without a namespace it is
+	// the namespace (the settings stored before namespace).
 	Domain string `protobuf:"bytes,4,opt,name=domain,proto3" json:"domain,omitempty" yaml:"domain"` // @gotags: yaml:"domain"
 	// How the edge carries the TLS of the domain to its upstreams.
-	TlsMode       TlsMode `protobuf:"varint,5,opt,name=tls_mode,json=tlsMode,proto3,enum=sentinez.dmz.edge.v1.TlsMode" json:"tls_mode,omitempty" yaml:"tlsMode"` // @gotags: yaml:"tlsMode"
+	TlsMode TlsMode `protobuf:"varint,5,opt,name=tls_mode,json=tlsMode,proto3,enum=sentinez.dmz.edge.v1.TlsMode" json:"tls_mode,omitempty" yaml:"tlsMode"` // @gotags: yaml:"tlsMode"
+	// Namespace of the setting, a DNS label: the edge keys its stores by it
+	// and serves the resource at <namespace>.<SZ_EDGE_DOMAIN>. Unique among
+	// the resources, never changed once stored. Empty: the domain.
+	Namespace     string `protobuf:"bytes,6,opt,name=namespace,proto3" json:"namespace,omitempty" yaml:"namespace"` // @gotags: yaml:"namespace"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -746,11 +751,18 @@ func (x *Resource) GetTlsMode() TlsMode {
 	return TlsMode_TLS_MODE_UNSPECIFIED
 }
 
+func (x *Resource) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
 type Location struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	Location        string                 `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty" yaml:"location"`                                                                                                                         // @gotags: yaml:"location"
-	ProxyRewrite    string                 `protobuf:"bytes,2,opt,name=proxy_rewrite,json=proxyRewrite,proto3" json:"proxy_rewrite,omitempty" yaml:"proxyRewrite"`                                                                                         // @gotags: yaml:"proxyRewrite"
-	ProxyPass       []*Upstream            `protobuf:"bytes,3,rep,name=proxy_pass,json=proxyPass,proto3" json:"proxy_pass,omitempty" yaml:"proxyPass"`                                                                                                     // @gotags: yaml:"proxyPass"
+	Location        string                 `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty" yaml:"location"`                                                                                                                  // @gotags: yaml:"location"
+	ProxyRewrite    string                 `protobuf:"bytes,2,opt,name=proxy_rewrite,json=proxyRewrite,proto3" json:"proxy_rewrite,omitempty" yaml:"proxyRewrite"`                                                                                      // @gotags: yaml:"proxyRewrite"
+	ProxyPass       []*Upstream            `protobuf:"bytes,3,rep,name=proxy_pass,json=proxyPass,proto3" json:"proxy_pass,omitempty" yaml:"proxyPass"`                                                                                               // @gotags: yaml:"proxyPass"
 	BalanceStrategy BalanceStrategy        `protobuf:"varint,4,opt,name=balance_strategy,json=balanceStrategy,proto3,enum=sentinez.dmz.edge.v1.BalanceStrategy" json:"balance_strategy,omitempty" yaml:"balanceStrategy"`                                  // @gotags: yaml:"balanceStrategy"
 	ProxySetHeaders map[string]string      `protobuf:"bytes,5,rep,name=proxy_set_headers,json=proxySetHeaders,proto3" json:"proxy_set_headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" yaml:"proxySetHeaders"` // @gotags: yaml:"proxySetHeaders"
 	unknownFields   protoimpl.UnknownFields
@@ -825,7 +837,7 @@ func (x *Location) GetProxySetHeaders() map[string]string {
 // Security user-specific WAF, rate limiting, or bot protection rules
 type Security struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ruleset       *v11.Setting           `protobuf:"bytes,1,opt,name=ruleset,proto3" json:"ruleset,omitempty" yaml:"ruleset"`    // @gotags: yaml:"ruleset"
+	Ruleset       *v11.Setting           `protobuf:"bytes,1,opt,name=ruleset,proto3" json:"ruleset,omitempty" yaml:"ruleset"`   // @gotags: yaml:"ruleset"
 	Secrules      []*SecRule             `protobuf:"bytes,2,rep,name=secrules,proto3" json:"secrules,omitempty" yaml:"secrules"` // @gotags: yaml:"secrules"
 	Limiters      []*RateLimit           `protobuf:"bytes,3,rep,name=limiters,proto3" json:"limiters,omitempty" yaml:"limiters"` // @gotags: yaml:"limiters"
 	unknownFields protoimpl.UnknownFields
@@ -929,10 +941,10 @@ func (x *SecRule) GetIngress() *v12.SecRule {
 
 type RateLimit struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ingress       *v12.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                  // @gotags: yaml:"ingress"
-	TimeWindow    string                 `protobuf:"bytes,11,opt,name=time_window,json=timeWindow,proto3" json:"time_window,omitempty" yaml:"timeWindow"`      //@gotags: yaml:"timeWindow"
+	Ingress       *v12.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                              // @gotags: yaml:"ingress"
+	TimeWindow    string                 `protobuf:"bytes,11,opt,name=time_window,json=timeWindow,proto3" json:"time_window,omitempty" yaml:"timeWindow"`     //@gotags: yaml:"timeWindow"
 	MaxRequests   int64                  `protobuf:"varint,12,opt,name=max_requests,json=maxRequests,proto3" json:"max_requests,omitempty" yaml:"maxRequests"` //@gotags: yaml:"maxRequests"
-	Timeout       string                 `protobuf:"bytes,13,opt,name=timeout,proto3" json:"timeout,omitempty" yaml:"timeout"`                                 //@gotags: yaml:"timeout"
+	Timeout       string                 `protobuf:"bytes,13,opt,name=timeout,proto3" json:"timeout,omitempty" yaml:"timeout"`                             //@gotags: yaml:"timeout"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1115,7 +1127,7 @@ func (*Personal) Descriptor() ([]byte, []int) {
 
 type Upstream struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Server   string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty" yaml:"server"`                                                // @gotags: yaml:"server"
+	Server   string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty" yaml:"server"`                                              // @gotags: yaml:"server"
 	Protocol ProxyProtocol          `protobuf:"varint,2,opt,name=protocol,proto3,enum=sentinez.dmz.edge.v1.ProxyProtocol" json:"protocol,omitempty" yaml:"protocol"` // @gotags: yaml:"protocol"
 	// most connections the edge opens to the upstream, the idle ones kept
 	// included; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)
@@ -1211,13 +1223,14 @@ const file_sentinez_dmz_edge_v1_setting_proto_rawDesc = "" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vtenant_name\x18\x03 \x01(\tR\n" +
 	"tenantName\x12+\n" +
-	"\x04plan\x18\x04 \x01(\x0e2\x17.sentinez.types.v1.PlanR\x04plan\"\xab\x02\n" +
+	"\x04plan\x18\x04 \x01(\x0e2\x17.sentinez.types.v1.PlanR\x04plan\"\xf9\x02\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\x04name\x18\x02 \x01(\tB\x15\xbaH\x12r\x102\x0e^[a-zA-Z0-9-]+R\x04name\x12<\n" +
 	"\tlocations\x18\x03 \x03(\v2\x1e.sentinez.dmz.edge.v1.LocationR\tlocations\x12b\n" +
 	"\x06domain\x18\x04 \x01(\tBJ\xbaHG\xd8\x01\x01rB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x06domain\x12B\n" +
-	"\btls_mode\x18\x05 \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\b\xbaH\x05\x82\x01\x02\x10\x01R\atlsMode\"\x9d\x03\n" +
+	"\btls_mode\x18\x05 \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\b\xbaH\x05\x82\x01\x02\x10\x01R\atlsMode\x12L\n" +
+	"\tnamespace\x18\x06 \x01(\tB.\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$R\tnamespace\"\x9d\x03\n" +
 	"\bLocation\x12(\n" +
 	"\blocation\x18\x01 \x01(\tB\f\xbaH\tr\a2\x05^/.*$R\blocation\x121\n" +
 	"\rproxy_rewrite\x18\x02 \x01(\tB\f\xbaH\tr\a2\x05^/.*$R\fproxyRewrite\x12=\n" +

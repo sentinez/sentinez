@@ -29,8 +29,13 @@ import (
 // newSyncStore is a MemStore whose synced map is not started: its writes
 // apply locally, which runs the same change hook as a synced write.
 func newSyncStore() *Memory {
+	return newSyncStoreOf("")
+}
+
+// newSyncStoreOf newSyncStore with the internal domain edgeDomain.
+func newSyncStoreOf(edgeDomain string) *Memory {
 	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns,
-		cdncache.NewMemory(_localCDNCacheSize))
+		cdncache.NewMemory(_localCDNCacheSize), edgeDomain)
 	m.src.synced.OnChange(m.applySetting)
 	m.src.central.OnChange(m.applyCentral)
 
@@ -116,7 +121,7 @@ func TestShareAppliesChanges(t *testing.T) {
 				assert.False(t, loadedNs(m, ns), ns)
 			}
 
-			assert.Equal(t, tt.wantOwners, m.owners.byNs)
+			assert.Equal(t, tt.wantOwners, allHeld(m.owners))
 		})
 	}
 }
@@ -181,7 +186,7 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 			m.share(ctx, tt.giveShare)
 			require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
 				newSetting("tnt_1", ns)))
-			require.Equal(t, "rsrc_1", m.owners.byNs[ns],
+			require.Equal(t, "rsrc_1", heldBy(m.owners, ns),
 				"centraldata outranks")
 
 			if tt.giveNext == nil {
@@ -192,7 +197,7 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 			}
 
 			assert.True(t, loadedNs(m, ns))
-			assert.Equal(t, tt.wantOwner, m.owners.byNs[ns])
+			assert.Equal(t, tt.wantOwner, heldBy(m.owners, ns))
 		})
 	}
 }
@@ -206,4 +211,22 @@ func TestCentralReleaseWithoutFileSetting(t *testing.T) {
 	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
 
 	assert.False(t, loadedNs(m, "rel-none"))
+}
+
+// heldBy the holder of key in c, "" when none.
+func heldBy(c *claims, key string) string {
+	holder, _ := c.holder(key)
+
+	return holder
+}
+
+// allHeld the holders of c, by key.
+func allHeld(c *claims) map[string]string {
+	all := make(map[string]string)
+	c.held.Range(func(key, holder string) bool {
+		all[key] = holder
+		return true
+	})
+
+	return all
 }
