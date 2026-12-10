@@ -22,7 +22,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/pkg/szstore/hello"
+	"github.com/sentinez/core/szcontext"
 )
 
 func QuicListen(addr string, opts ...NetworkOption) (*QuicListener, error) {
@@ -56,8 +56,8 @@ func QuicListen(addr string, opts ...NetworkOption) (*QuicListener, error) {
 	return ql, nil
 }
 
-// QuicListener owns its quic.Transport so that every connection gets an id
-// (see ConnId) before the TLS handshake starts.
+// QuicListener owns its quic.Transport so that every connection gets its
+// Hello before the TLS handshake starts.
 type QuicListener struct {
 	http3.QUICListener
 	tr  *quic.Transport
@@ -70,15 +70,11 @@ func (l *QuicListener) Close() error {
 	return errors.Join(l.tr.Close(), l.tr.Conn.Close())
 }
 
-// onQuicConnContext tags the connection context with a fresh id. The same
-// context reaches tls.ClientHelloInfo.Context and quic.Conn.Context, so the
-// JA4 fingerprint stored during the handshake can be found again per request.
+// onQuicConnContext puts the Hello of the connection on its context. The
+// same context reaches tls.ClientHelloInfo.Context, where the handshake
+// fills it (ConnHello), and quic.Conn.Context, which http3 derives the
+// context of the requests from.
 func onQuicConnContext(
 	ctx context.Context, _ *quic.ClientInfo) (context.Context, error) {
-
-	id := newConnId()
-	// quic-go cancels ctx when the connection closes or the handshake fails.
-	context.AfterFunc(ctx, func() { hello.Delete(id) })
-
-	return withConnId(ctx, id), nil
+	return szcontext.WithHello(ctx, &szcontext.Hello{}), nil
 }

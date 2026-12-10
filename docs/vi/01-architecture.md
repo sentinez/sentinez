@@ -128,13 +128,14 @@ Thư mục cấp root:
 
 1. Edge lắng nghe trên cùng một địa chỉ qua TCP (HTTP/1.1, HTTP/2) và UDP
    (HTTP/3 / QUIC). Response TCP có `Alt-Svc` để client chuyển sang HTTP/3 ở
-   các request sau. Mỗi kết nối có một ID ngẫu nhiên 8 byte (hex): TCP accept
-   được bọc thành `network.StdConn{Id}`, kết nối QUIC nhận ID trên context
-   từ `quic.Transport.ConnContext`.
-2. TLS ClientHello → `transport.TLSConfig` tính JA4 fingerprint (`t…` với
-   TCP, `q…` với QUIC) và lưu vào `pkg/szstore/ja4` theo ID đó.
-3. `OnStdConnect` (TCP) hoặc `OnQuicConnect` (HTTP/3) gắn
-   `netpb.Transport{ConnId, ServerName}` vào `context` (xem
+   các request sau. TCP accept được bọc thành `network.StdConn{Id}` (socket
+   cookie, dùng cho log); kết nối QUIC nhận một `szcontext.Hello` rỗng trên
+   context từ `quic.Transport.ConnContext`.
+2. TLS ClientHello → `transport.RememberHello` tính JA4 fingerprint (`t…`
+   với TCP, `q…` với QUIC) và giữ nó, cùng namespace của server name, trên
+   chính kết nối (`szcontext.Hello`).
+3. `OnStandardConnect` (TCP) gắn `Hello` đó vào `context` của request;
+   HTTP/3 không cần hook, request của nó dẫn xuất từ context kết nối (xem
    [03-edge.md](03-edge.md#32-fingerprint--context-kết-nối)).
 4. Server (mặc định `quichttpx`) gọi handler → tạo `httpx.Context` (lấy từ
    pool), gán fingerprint.

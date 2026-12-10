@@ -26,7 +26,6 @@ api/proto/sentinez/
     ├── secrule/v1/          # SecRule runtime, Event WAF
     ├── cdn/v1/              # CDN rule
     ├── ruleset/v1/          # Rulesets (đầu ra rule parser)
-    ├── net/v1/              # Transport (conn_id, SNI)
     ├── net/http/v1/         # Request, RequestEvent, Event
     └── notify/v1/           # Notification (title, type, message), NotiType
 ```

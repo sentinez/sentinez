@@ -70,7 +70,7 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 | Package | Contents |
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
-| `core/szcontext` | `WithTransportValue` / `GetTransport` for `netpb.Transport` |
+| `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
 | `core/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
@@ -102,7 +102,6 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 | `szprotobuf` | Timestamp/Duration conversion, `Compare` for go-cmp, `Validate` |
 | `szprotobuf/protox` | Binary `Marshal`/`Unmarshal`, `Struct(any)` → `structpb.Struct` |
 | `szcron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `internal/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
-| `szstore/ja4` | JA4 fingerprint cache keyed by connection ID (24h TTL) |
 | `szcolor` | ANSI colors for console logs |
 | `sztopic` | `Topic` type and the topic names of the edge traffic events (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `szuri` | `Parse(s)` of the `SZ_*_URI` values, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: lowercased `Scheme`, `User`, `Hosts`, unescaped `Path`, `Query`. No scheme: `ErrNoScheme`. On a `URI`: `Want(schemes...)` (`*SchemeError` for any other scheme), `Secure(plain, secure)` tells TLS from the scheme, `Host()` the one host, `Require()` fails without a host (`ErrNoHost`). `ParsePort(s)` checks 1 to 65535. It exists because `net/url` takes one host only |
@@ -192,7 +191,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta`; its `appconfig.Spec` declares the flags of the service and the default of `--env_file` |
 | `pkg/apps/integration/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: the client location (country, city, ASN) of the logs that ask for it, from the MaxMind GeoLite2 `.mmdb` files of `fsys` (those the enterprise build compiles in, `scale.GeoIP`); without them the lookups are no-ops |
-| `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that gives each connection an ID read with `ConnId(ctx)`), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)`, `QuicTransporter` (HTTP/3 client, unused), `GetInterface` |
+| `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that puts the `szcontext.Hello` of each connection on its context; `ConnHello(chi)` finds the one of a handshake), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)`, `QuicTransporter` (HTTP/3 client, unused), `GetInterface` |
 | `pkg/network/httpx` | `szhttp.Context` and `ReverseProxy` implemented with `net/http`, shared by both servers below |
 | `pkg/network/httpx/std` | `szhttp.Server` on `net/http` (TCP) |
 | `pkg/network/httpx/quic` | `szhttp.Server` serving HTTP/3 (UDP) and HTTP/1.1/2 (TCP) on one address, with `Alt-Svc` |

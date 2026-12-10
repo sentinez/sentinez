@@ -56,7 +56,6 @@ func Quic(conf *settingpb.Config) Engine {
 		Server: quichttpx.NewServer(conf),
 		Options: []szhttp.ServerOption{
 			szhttp.WithOnStdConnect(transport.OnStandardConnect),
-			szhttp.WithOnQuicConnect(transport.OnQuicConnect),
 		},
 		Reverse: quichttpx.AcceptReverse,
 	}

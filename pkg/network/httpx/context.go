@@ -32,7 +32,6 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szstore/hello"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -80,10 +79,9 @@ func NewContext(req *http.Request, resp http.ResponseWriter,
 	hctx.proxies = proxies
 	hctx.resp.reset(resp)
 
-	if transport := szcontext.GetTransport(req.Context()); transport != nil {
+	if h := szcontext.GetHello(req.Context()); h != nil {
 		// what the handshake found: the namespace its server name
 		// resolved to is the one of the request (secure.DomainBased)
-		h := hello.Get(transport.GetConnId())
 		hctx.ja4, hctx.x.Namespace = h.JA4, h.Namespace
 		if szlog.Enabled(szlog.LevelDebug) {
 			szlog.Debugf("context: found fingerprint: %s", hctx.ja4)
