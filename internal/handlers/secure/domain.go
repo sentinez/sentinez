@@ -59,6 +59,9 @@ func (d *DomainBased) Handle(
 		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
 	)
 
+	// the handshake refused a name the edge does not terminate
+	// (configForClient of pkg/apps/dmz/edge); a request on it must be for
+	// that name, whose setting may have changed since
 	if misdirected(ctx, ns) {
 		return szhttp.MisdirectedRequest(ctx)
 	}
@@ -68,8 +71,7 @@ func (d *DomainBased) Handle(
 		return szhttp.Forbidden(ctx)
 	}
 
-	// the listener forwards the connections of a passthrough domain: a
-	// request of it came on a connection made for another name
+	// switched to passthrough since the handshake
 	if st.GetIngress().GetResource().GetTlsMode() ==
 		edgepb.TlsMode_TLS_MODE_PASSTHROUGH {
 		return szhttp.MisdirectedRequest(ctx)

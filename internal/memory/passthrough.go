@@ -33,8 +33,8 @@ var _ network.PassthroughFunc = (*Memory)(nil).Passthrough
 
 // Passthrough implements network.PassthroughFunc: the upstreams of the
 // domain serverName, on port 443, when its TLS mode is passthrough. A
-// domain without upstreams is not passed through: its handshake fails at
-// the edge, which holds no certificate of it.
+// domain without upstreams is not passed through: the edge refuses its
+// handshake (Terminates).
 func (m *Memory) Passthrough(serverName string) ([]string, bool) {
 	ns := sznormalize.ResourceDomain(serverName)
 	addrs, ok := m.proxy.passthrough.Load(ns)

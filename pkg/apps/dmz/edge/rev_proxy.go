@@ -193,9 +193,10 @@ func (s *RevProxyServer) tlsOptions() (
 	certFile := s.conf.GetFlag().GetCertFile()
 	keyFile := s.conf.GetFlag().GetCertKeyFile()
 
-	conf, err := newTLSConfig(certFile, keyFile,
-		s.memstore.Certificates().GetCertificate,
-	)
+	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
+		getCert:    s.memstore.Certificates().GetCertificate,
+		terminates: s.memstore.Terminates,
+	})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -244,53 +245,69 @@ func (l *listeners) close() {
 	_ = l.quic.Close()
 }
 
+// tlsDomains the domains the edge terminates the TLS of.
+type tlsDomains struct {
+	// getCert the certificate of a domain, nil when it has none
+	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
+	// terminates Memory.Terminates
+	terminates func(serverName string) bool
+}
+
 // newTLSConfig serves the certificate getCert gives for the domain the
 // client names, else the one of the files. The files are loaded up front:
 // the QUIC listener clones the config when it is created, so only getCert,
 // called on each handshake, can serve certificates added later.
-func newTLSConfig(certFile, keyFile string,
-	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error),
+func newTLSConfig(certFile, keyFile string, d tlsDomains,
 ) (*tls.Config, error) {
 	conf := &tls.Config{
-		GetCertificate: getCert,
+		GetCertificate: d.getCert,
 		MinVersion:     tls.VersionTLS13,
 	}
 
-	if certFile == "" || keyFile == "" {
-		conf.GetConfigForClient = configForClient(conf, getCert)
+	if certFile != "" && keyFile != "" {
+		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+		if err != nil {
+			return nil, fmt.Errorf("load certificate: %w", err)
+		}
 
-		return conf, nil
+		// every domain has a certificate then, the one of the files
+		conf.Certificates = []tls.Certificate{cert}
 	}
 
-	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
-	if err != nil {
-		return nil, fmt.Errorf("load certificate: %w", err)
-	}
-
-	// every domain has a certificate then, the one of the files
-	conf.Certificates = []tls.Certificate{cert}
-	conf.GetConfigForClient = transport.FingerprintHello
+	conf.GetConfigForClient = configForClient(conf, d)
 
 	return conf, nil
 }
 
-// configForClient fingerprints the client (transport.FingerprintHello), and
-// refuses to resume a session for a domain getCert no longer has a
-// certificate for: a resumed handshake picks no certificate, so a client
-// holding a session ticket would still reach a domain whose certificate
-// was removed. Its full handshake then fails with unrecognized_name.
-func configForClient(conf *tls.Config,
-	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error),
+// configForClient fails the handshake of a name the edge does not
+// terminate with unrecognized_name, fingerprints the others
+// (transport.FingerprintHello), and resumes no session of a domain getCert
+// has no certificate for: a resumed handshake picks no certificate.
+func configForClient(conf *tls.Config, d tlsDomains,
 ) func(*tls.ClientHelloInfo) (*tls.Config, error) {
 	noResume := conf.Clone()
 	noResume.SessionTicketsDisabled = true
 
+	// no certificate to pick: the handshake fails with unrecognized_name
+	refused := &tls.Config{
+		MinVersion:             tls.VersionTLS13,
+		SessionTicketsDisabled: true,
+	}
+
 	return func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
+		if !d.terminates(chi.ServerName) {
+			return refused, nil
+		}
+
 		if _, err := transport.FingerprintHello(chi); err != nil {
 			return nil, err
 		}
 
-		if cert, err := getCert(chi); err == nil && cert != nil {
+		if len(conf.Certificates) != 0 {
+			return nil, nil
+		}
+
+		if cert, err := d.getCert(chi); err == nil && cert != nil {
 			return nil, nil
 		}
 
