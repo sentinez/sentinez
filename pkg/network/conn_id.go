@@ -15,7 +15,6 @@
 package network
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/binary"
@@ -23,37 +22,23 @@ import (
 	"errors"
 	"net"
 
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/pkg/szlog"
 )
 
-type connIdKey struct{}
-
-// ConnId returns the connection id that the QUIC listener put on the
-// connection context, or "" when ctx has none.
-func ConnId(ctx context.Context) string {
-	id, _ := ctx.Value(connIdKey{}).(string)
-
-	return id
-}
-
-// HelloConnId returns the id of the connection a TLS handshake runs on:
-// StdConn.Id (the socket cookie) for TCP, the context id for QUIC, or ""
-// for neither.
-func HelloConnId(chi *tls.ClientHelloInfo) string {
+// ConnHello returns the Hello of the connection a TLS handshake runs on:
+// the one of the StdConn for TCP, of the connection context for QUIC, or
+// nil for neither.
+func ConnHello(chi *tls.ClientHelloInfo) *szcontext.Hello {
 	if conn, ok := chi.Conn.(*StdConn); ok {
-		return conn.Id
+		return conn.Hello()
 	}
 
-	return ConnId(chi.Context())
-}
-
-func withConnId(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, connIdKey{}, id)
+	return szcontext.GetHello(chi.Context())
 }
 
 // stdConnId returns the kernel socket cookie of a TCP conn as 16 hex
-// characters, or a random id when the cookie is unavailable. QUIC keeps
-// random ids: all its connections share one UDP socket, hence one cookie.
+// characters, or a random id when the cookie is unavailable.
 func stdConnId(conn net.Conn) string {
 	cookie, err := sockCookie(conn)
 	if err != nil {

@@ -19,14 +19,13 @@ import (
 	"crypto/tls"
 	"net"
 
-	"github.com/quic-go/quic-go"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/pkg/szlog"
-	netpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/v1"
 	"github.com/sentinez/sentinez/pkg/network"
 )
 
+// OnHertzConnect OnStandardConnect for the TLS conn of hertz.
 func OnHertzConnect(ctx context.Context, conn net.Conn) context.Context {
 	netTlsConn, ok := conn.(*netstd.TLSConn)
 	if !ok {
@@ -34,26 +33,13 @@ func OnHertzConnect(ctx context.Context, conn net.Conn) context.Context {
 		return ctx
 	}
 
-	tlsConn, ok := netTlsConn.Unwrap().(*tls.Conn)
-	if !ok {
-		szlog.Debugf("transport: type: %T", netTlsConn.Unwrap())
-		return ctx
-	}
-
-	netConn, ok := tlsConn.NetConn().(*network.StdConn)
-	if !ok {
-		szlog.Debugf("transport: type: %T", tlsConn.NetConn())
-		return ctx
-	}
-
-	szlog.Debugf("transport: connection id: %s", netConn.Id)
-
-	return szcontext.WithTransportValue(ctx, &netpb.Transport{
-		ConnId:     netConn.Id,
-		ServerName: tlsConn.ConnectionState().ServerName,
-	})
+	return OnStandardConnect(ctx, netTlsConn.Unwrap())
 }
 
+// OnStandardConnect ctx with the Hello of the TLS conn, which the
+// handshake fills on its network.StdConn (RememberHello). A QUIC
+// connection needs no hook: http3 derives the context of its requests
+// from the connection context, which has its Hello.
 func OnStandardConnect(ctx context.Context, conn net.Conn) context.Context {
 	tlsConn, ok := conn.(*tls.Conn)
 	if !ok {
@@ -69,23 +55,5 @@ func OnStandardConnect(ctx context.Context, conn net.Conn) context.Context {
 
 	szlog.Debugf("transport: connection id: %s", netConn.Id)
 
-	return szcontext.WithTransportValue(ctx, &netpb.Transport{
-		ConnId:     netConn.Id,
-		ServerName: tlsConn.ConnectionState().ServerName,
-	})
-}
-
-func OnQuicConnect(ctx context.Context, conn *quic.Conn) context.Context {
-	connId := network.ConnId(conn.Context())
-	if connId == "" {
-		szlog.Debug("transport: quic connection without id")
-		return ctx
-	}
-
-	szlog.Debugf("transport: connection id: %s", connId)
-
-	return szcontext.WithTransportValue(ctx, &netpb.Transport{
-		ConnId:     connId,
-		ServerName: conn.ConnectionState().TLS.ServerName,
-	})
+	return szcontext.WithHello(ctx, netConn.Hello())
 }

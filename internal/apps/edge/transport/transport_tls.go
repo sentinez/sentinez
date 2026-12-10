@@ -19,27 +19,27 @@ import (
 	"net"
 
 	"github.com/exaring/ja4plus"
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstore/hello"
 	"github.com/sentinez/sentinez/pkg/network"
 )
 
-// RememberHello stores, under the connection id of the client hello chi
-// (a hello without one is skipped), its JA4 fingerprint and the namespace
-// ns its server name resolved to: the requests of the connection read
-// them (hello.Get).
+// RememberHello stores on the connection of the client hello chi (a hello
+// without one is skipped) its JA4 fingerprint and the namespace ns its
+// server name resolved to: the requests of the connection read them
+// (szcontext.GetHello, put in their context by the connect hooks).
 func RememberHello(chi *tls.ClientHelloInfo, ns string) {
 	szlog.Debugf("SNI: %s", chi.ServerName)
 
-	connId := network.HelloConnId(chi)
-	if connId == "" {
+	h := network.ConnHello(chi)
+	if h == nil {
 		return
 	}
 
 	fingerprint := ja4plus.JA4(ja4Hello(chi))
 	szlog.Debugf("transport: generate fingerprint %s", fingerprint)
 
-	hello.Set(connId, hello.Hello{JA4: fingerprint, Namespace: ns})
+	*h = szcontext.Hello{JA4: fingerprint, Namespace: ns}
 }
 
 // ja4Hello relabels QUIC handshakes for ja4plus, which reads the protocol

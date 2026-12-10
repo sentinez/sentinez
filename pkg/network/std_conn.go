@@ -17,7 +17,7 @@ package network
 import (
 	"net"
 
-	"github.com/sentinez/pkg/szstore/hello"
+	"github.com/sentinez/core/szcontext"
 )
 
 func newStdConn(conn net.Conn) *StdConn {
@@ -34,6 +34,14 @@ type StdConn struct {
 	// pending what was read off Conn before (the client hello the
 	// passthrough router peeked), served first by Read.
 	pending []byte
+	// hello what the TLS handshake of the conn found.
+	hello szcontext.Hello
+}
+
+// Hello what the TLS handshake of the conn found, filled by the handshake
+// (ConnHello).
+func (c *StdConn) Hello() *szcontext.Hello {
+	return &c.hello
 }
 
 // Read implements net.Conn: the pending bytes, then the conn.
@@ -58,11 +66,5 @@ func (c *StdConn) Close() error {
 		return nil
 	}
 
-	if err := c.Conn.Close(); err != nil {
-		return err
-	}
-
-	hello.Delete(c.Id)
-
-	return nil
+	return c.Conn.Close()
 }

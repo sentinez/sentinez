@@ -46,7 +46,7 @@ RevProxyServer.Start()
  │   │                                  // chia sẻ setting này; mỗi thay đổi dựng lại route,
  │   │                                  // reverse proxy, CDN, SecRule, limiter, WAF
  │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: transport.FingerprintHello, MinVersion: TLS1.3, Certificates}
+ ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello), MinVersion: TLS1.3, Certificates}
  ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
  │       WithPassthrough(mem.Passthrough))        // TCP, xem 3.6 (TLS mode)
  ├─ network.QuicListen(cùng addr, WithTLSConfig)    // UDP
@@ -89,23 +89,20 @@ handler duy nhất cho mọi path. Chỉ dùng listener TCP (`opt.StdListener`).
 
 ## 3.2 Fingerprint & context kết nối
 
-Mỗi kết nối TLS được cấp một ID trước khi handshake. `transport.FingerprintHello`
-(callback `GetConfigForClient`) lưu JA4 fingerprint theo ID đó vào
-`pkg/szstore/ja4` (in-memory, TTL 24h). Hook connect đưa cùng ID đó vào
-context của request dưới dạng `netpb.Transport{ConnId, ServerName(SNI)}`, và
-`httpx.NewContext` / `httphz.NewContext` gán
-`Request.Fingerprint = ja4.Get(connId)`. TCP và QUIC chỉ khác nhau ở chỗ giữ
-ID:
+Mỗi kết nối TLS được cấp một `szcontext.Hello` rỗng trước khi handshake.
+`transport.RememberHello` (callback `GetConfigForClient` gọi) điền vào đó JA4
+fingerprint và namespace của server name: nó nằm trên chính kết nối, nên không
+có cache toàn cục, lock hay TTL, và mất theo kết nối. Nó đi vào context của
+request (`szcontext.WithHello`), và `httpx.NewContext` / `httphz.NewContext`
+lấy JA4 và `X().Namespace` từ `szcontext.GetHello`. TCP và QUIC chỉ khác nhau
+ở chỗ giữ `Hello`:
 
 | | TCP (HTTP/1.1, HTTP/2) | QUIC (HTTP/3) |
 |---|---|---|
-| Tạo ID | `network.StdListener.Accept`, dạng `*network.StdConn{Id}` | `quic.Transport.ConnContext` trong `network.QuicListen`, gắn vào context của kết nối |
-| `FingerprintHello` đọc ID bằng `network.HelloConnId(chi)`, từ | `chi.Conn.(*network.StdConn).Id` | `network.ConnId(chi.Context())` |
-| Hook connect | `OnStandardConnect` / `OnHertzConnect` (`WithOnStdConnect`) bóc lớp `TLSConn → tls.Conn → network.StdConn` | `OnQuicConnect` (`WithOnQuicConnect`) đọc `network.ConnId(conn.Context())` |
+| Giữ `Hello` ở | một field của `*network.StdConn` do `network.StdListener.Accept` tạo (`StdConn.Hello()`) | một value của context kết nối, do `quic.Transport.ConnContext` trong `network.QuicListen` đặt |
+| `RememberHello` tìm nó bằng `network.ConnHello(chi)`, từ | `chi.Conn.(*network.StdConn)` | `szcontext.GetHello(chi.Context())` |
+| Vào context của request | `OnStandardConnect` / `OnHertzConnect` (`WithOnStdConnect`) bóc lớp `TLSConn → tls.Conn → network.StdConn` | không cần hook: http3 tạo context của request từ `conn.Context()` |
 | Ký tự đầu JA4 | `t` | `q` |
-| Xoá khỏi cache | `network.StdConn.Close` | `context.AfterFunc` khi quic-go huỷ context của kết nối (đóng kết nối hoặc handshake lỗi) |
-
-ID là 8 byte ngẫu nhiên dạng hex (`network.newConnId`).
 
 **Chi tiết QUIC**
 
@@ -113,20 +110,19 @@ ID là 8 byte ngẫu nhiên dạng hex (`network.newConnId`).
   `quic.ListenAddr`) để đặt được `ConnContext`. quic-go dẫn xuất context
   truyền cho `crypto/tls` (`tls.ClientHelloInfo.Context`) và context trả về
   từ `quic.Conn.Context` từ context mà `ConnContext` trả về, nên handshake và
-  các request thấy cùng một ID. `QuicListener.Close` đóng transport (kéo theo
+  các request thấy cùng một `Hello`. `QuicListener.Close` đóng transport (kéo theo
   listener) và UDP socket, vì quic-go không đóng socket mà nó không tự tạo.
-- ID do server sinh, không phải QUIC Connection ID. quic-go chỉ đưa Destination
-  Connection ID gốc (do client chọn) cho `Tracer` của qlog, mà callback này
-  không sửa được context. Client cũng có thể cố tình dùng lại một DCID để ghi
-  đè mục của kết nối khác. ID tự sinh không phụ thuộc địa chỉ client, nên vẫn
-  giữ nguyên khi kết nối migrate.
+- `Hello` không gắn theo QUIC Connection ID: client tự chọn ID này, và có thể
+  dùng lại để chạm tới `Hello` của kết nối khác. Là một value của context kết
+  nối, nó không phụ thuộc địa chỉ client, nên vẫn giữ nguyên khi kết nối
+  migrate.
 - `ja4plus` (v0.0.3) chọn ký tự giao thức theo `LocalAddr().Network()`; với
   QUIC giá trị này là `"udp"` nên nó ghi `d` (DTLS). Với handshake `"udp"`,
-  `FingerprintHello` đưa cho `ja4plus` một bản sao `ClientHelloInfo` có conn báo
+  `RememberHello` đưa cho `ja4plus` một bản sao `ClientHelloInfo` có conn báo
   `"quic"`, nên nó ghi `q` như spec JA4 yêu cầu. Edge không phục vụ DTLS.
 - Test: [transport_quic_test.go](../../internal/apps/edge/transport/transport_quic_test.go)
-  chạy handshake QUIC thật và kiểm tra fingerprint `q13…`, SNI và việc xoá
-  mục sau khi đóng kết nối.
+  chạy handshake QUIC thật và kiểm tra fingerprint `q13…` trên `Hello` của
+  context kết nối.
 
 ## 3.3 `szhttp.Context`
 
@@ -212,7 +208,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `szhttp.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
-| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake lưu namespace theo connection (`szstore/hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
+| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, chỉ chuyển tiếp |

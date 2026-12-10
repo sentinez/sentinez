@@ -129,14 +129,14 @@ Top-level directories:
 
 1. The edge listens on the same address over TCP (HTTP/1.1, HTTP/2) and UDP
    (HTTP/3 / QUIC). TCP responses carry `Alt-Svc`, so clients move to HTTP/3
-   on later requests. Each connection gets a random 8-byte hex ID: a TCP
-   accept is wrapped as a `network.StdConn{Id}`, a QUIC connection gets the
-   ID on its context from `quic.Transport.ConnContext`.
-2. TLS ClientHello → `transport.TLSConfig` computes the JA4 fingerprint
-   (`t…` for TCP, `q…` for QUIC) and stores it in `pkg/szstore/ja4` keyed
-   by that ID.
-3. `OnStdConnect` (TCP) or `OnQuicConnect` (HTTP/3) puts
-   `netpb.Transport{ConnId, ServerName}` into the `context` (see
+   on later requests. A TCP accept is wrapped as a `network.StdConn{Id}`
+   (the socket cookie, for the logs); a QUIC connection gets an empty
+   `szcontext.Hello` on its context from `quic.Transport.ConnContext`.
+2. TLS ClientHello → `transport.RememberHello` computes the JA4 fingerprint
+   (`t…` for TCP, `q…` for QUIC) and keeps it, with the namespace of the
+   server name, on the connection (`szcontext.Hello`).
+3. `OnStandardConnect` (TCP) puts that `Hello` into the request `context`;
+   HTTP/3 needs no hook, its requests derive from the connection context (see
    [03-edge.md](03-edge.md#32-fingerprints--connection-context)).
 4. The server (`quichttpx` by default) calls the handler → an `httpx.Context`
    is taken from a pool and given the fingerprint.

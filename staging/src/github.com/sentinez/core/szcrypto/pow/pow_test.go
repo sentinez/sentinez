@@ -22,12 +22,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/core/szhttp/httpreq"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	netpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,7 +46,6 @@ type fixture struct {
 	ip        string
 	ua        string
 	ja4       string
-	connId    string
 	cookie    string
 }
 
@@ -58,15 +55,11 @@ func newFixture() *fixture {
 		ip:        "203.0.113.7",
 		ua:        "Mozilla/5.0",
 		ja4:       _testJA4,
-		connId:    "abc123",
 	}
 }
 
 func (f *fixture) request() szhttp.Request {
-	ctx := szcontext.WithTransportValue(
-		context.Background(), &netpb.Transport{ConnId: f.connId})
-
-	return httpreq.NewRequestContext(ctx, &httppb.Request{
+	return httpreq.NewRequestContext(context.Background(), &httppb.Request{
 		ClientIp:    f.ip,
 		Fingerprint: f.ja4,
 		Headers: []*httppb.RequestHeader{
@@ -293,11 +286,6 @@ func bindingTests() []bindingTest {
 		{name: "unchanged", giveMutate: func(*fixture) {}, wantSame: true},
 		{name: "ip", giveMutate: func(f *fixture) { f.ip = "198.51.100.1" }},
 		{name: "user agent", giveMutate: func(f *fixture) { f.ua = "curl" }},
-		{
-			name:       "conn id",
-			giveMutate: func(f *fixture) { f.connId = "other" },
-			wantSame:   true,
-		},
 		{"ja4 transport", ja4Of("q" + _testJA4[1:]), true},
 		{"ja4 alpn", ja4Of(_testJA4[:8] + "h1" + _testJA4[10:]), true},
 		{"ja4 tls version", ja4Of("t12" + _testJA4[3:]), false},

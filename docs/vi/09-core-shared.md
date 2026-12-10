@@ -68,7 +68,7 @@ giá trị khác thì service không khởi động.
 | Gói | Nội dung |
 |---|---|
 | `core` | Hằng `Name` (`sentinez/1.0`, dùng làm header `Server`), `Code` (`SZ`), `Version`, prefix request ID, `EnvPattern` |
-| `core/szcontext` | `WithTransportValue` / `GetTransport` cho `netpb.Transport` |
+| `core/szcontext` | `WithHello` / `GetHello` cho `Hello` (JA4, namespace) mà TLS handshake giữ trên kết nối |
 | `core/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/szcrypto/pow` | Thử thách proof-of-work |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: flag chung `--mode`, `--log_level`, `--env_file` và các `Flag` service thêm vào (`ProxyConfig`, `TLS`, `Engine`), validate bằng protovalidate; usage in banner |
@@ -100,7 +100,6 @@ giá trị khác thì service không khởi động.
 | `szprotobuf` | Chuyển đổi Timestamp/Duration, `Compare` cho go-cmp, `Validate` |
 | `szprotobuf/protox` | `Marshal`/`Unmarshal` nhị phân, `Struct(any)` → `structpb.Struct` |
 | `szcron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ; bộ lập lịch của `internal/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
-| `szstore/ja4` | Cache fingerprint JA4 theo connection ID (TTL 24h) |
 | `szcolor` | Màu ANSI cho log console |
 | `sztopic` | Kiểu `Topic` và tên topic của event traffic edge (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `szuri` | `Parse(s)` cho giá trị của các biến `SZ_*_URI`, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: `Scheme` viết thường, `User`, `Hosts`, `Path` đã unescape, `Query`. Thiếu scheme: `ErrNoScheme`. Trên `URI`: `Want(schemes...)` (scheme khác: `*SchemeError`), `Secure(plain, secure)` cho biết scheme có TLS không, `Host()` trả về host duy nhất, `Require()` báo lỗi khi không có host (`ErrNoHost`). `ParsePort(s)` kiểm tra cổng từ 1 tới 65535. Cần package này vì `net/url` chỉ nhận một host |
@@ -188,7 +187,7 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | `pkg/apps/**/config` | `Config()` singleton: parse flag + nạp env + gắn `XMeta`; `appconfig.Spec` khai báo flag của service và giá trị mặc định của `--env_file` |
 | `pkg/apps/integration/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: vị trí client (quốc gia, thành phố, ASN) cho các log cần, từ các file MaxMind GeoLite2 `.mmdb` của `fsys` (bản enterprise biên dịch sẵn, `scale.GeoIP`); không có file thì tra cứu không làm gì |
-| `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` cấp ID cho mỗi kết nối, đọc bằng `ConnId(ctx)`), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)`, `QuicTransporter` (client HTTP/3, chưa dùng), `GetInterface` |
+| `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` gắn `szcontext.Hello` của mỗi kết nối vào context của nó; `ConnHello(chi)` tìm `Hello` của một handshake), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)`, `QuicTransporter` (client HTTP/3, chưa dùng), `GetInterface` |
 | `pkg/network/httpx` | Cài đặt `szhttp.Context` và `ReverseProxy` bằng `net/http`, dùng chung cho hai server bên dưới |
 | `pkg/network/httpx/std` | `szhttp.Server` trên `net/http` (TCP) |
 | `pkg/network/httpx/quic` | `szhttp.Server` phục vụ HTTP/3 (UDP) và HTTP/1.1/2 (TCP) trên cùng địa chỉ, kèm `Alt-Svc` |

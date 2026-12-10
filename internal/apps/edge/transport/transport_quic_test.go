@@ -31,26 +31,18 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"github.com/sentinez/core/szcontext"
-	"github.com/sentinez/pkg/szstore/hello"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestQuicStoresJA4(t *testing.T) {
-	conn, client := dialQuic(t)
+func TestQuicKeepsHelloOnConn(t *testing.T) {
+	conn, _ := dialQuic(t)
 
-	tr := szcontext.GetTransport(OnQuicConnect(context.Background(), conn))
-	require.NotNil(t, tr)
-	assert.Equal(t, "localhost", tr.GetServerName())
-
-	fingerprint := hello.Get(tr.GetConnId()).JA4
-	assert.True(t, strings.HasPrefix(fingerprint, "q13"), fingerprint)
-
-	require.NoError(t, client.CloseWithError(0, ""))
-	assert.Eventually(t, func() bool {
-		return hello.Get(tr.GetConnId()).JA4 == ""
-	}, time.Second, 10*time.Millisecond)
+	// http3 derives the context of the requests from the conn context
+	h := szcontext.GetHello(conn.Context())
+	require.NotNil(t, h)
+	assert.True(t, strings.HasPrefix(h.JA4, "q13"), h.JA4)
 }
 
 // dialQuic returns the server and client sides of one QUIC connection.
