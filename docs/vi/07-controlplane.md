@@ -362,6 +362,15 @@ edge nhận lại setting qua `sznormalize.EdgeSetting` / `EdgeResource`, với
 đổi domain về chữ thường như edge so khớp, và từ chối resource không có
 domain.
 
+`CreateResource`, `UpdateResource` và `ImportResource` cũng từ chối những
+gì edge sẽ không nạp, thay vì lưu một resource không bao giờ được phục vụ
+(edge vẫn giữ kiểm tra của nó, `Memory.claim`): namespace hoặc tên miền
+riêng mà resource khác đang giữ (`AlreadyExists`), và tên miền riêng nằm
+dưới domain nội bộ của edge, `SZ_EDGE_DOMAIN` của apiserver, nơi các tên
+thuộc về namespace (`InvalidArgument`; trừ resource không có namespace,
+được khoá theo domain của nó). Update chỉ kiểm tra khi đổi namespace hoặc
+domain.
+
 | RPC | REST | Ghi chú |
 |---|---|---|
 | `ListResource` | `GET /console/resources` | Lọc `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |

@@ -41,3 +41,27 @@ func TestNamespace(t *testing.T) {
 		})
 	}
 }
+
+func TestUnderEdgeDomain(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveDomain string
+		giveBase   string
+		want       bool
+	}{
+		{"namespace domain", "shop.sentinez.test", "sentinez.test", true},
+		{"nested", "a.shop.sentinez.test", "sentinez.test", true},
+		{"base itself", "sentinez.test", "sentinez.test", true},
+		{"case and root dot", "Shop.Sentinez.TEST.", "sentinez.test.", true},
+		{"custom domain", "shop.example.com", "sentinez.test", false},
+		{"suffix, no dot", "shopsentinez.test", "sentinez.test", false},
+		{"no base", "shop.sentinez.test", "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want,
+				UnderEdgeDomain(tt.giveDomain, tt.giveBase))
+		})
+	}
+}

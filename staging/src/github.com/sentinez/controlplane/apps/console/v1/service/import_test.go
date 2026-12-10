@@ -58,6 +58,7 @@ func TestImportResource(t *testing.T) {
 		Status: typepb.Status_STATUS_ACTIVE,
 	}
 	resources := resourcemock.NewMockIResource(t)
+	domainHeld(resources, want.GetDomain(), want.GetId())
 	resources.EXPECT().Upsert(_inTx, want).Return(nil)
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
@@ -71,6 +72,7 @@ func TestImportResourceRollsBackWhenResourceFails(t *testing.T) {
 	tx := &dbxtest.Recorder{}
 
 	resources := resourcemock.NewMockIResource(t)
+	domainHeld(resources, _importServer.GetDomain())
 	resources.EXPECT().Upsert(_inTx, mock.Anything).
 		Return(errors.New("insert resource"))
 

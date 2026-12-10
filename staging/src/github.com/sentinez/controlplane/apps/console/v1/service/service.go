@@ -81,6 +81,18 @@ func WithEdge(cluster consolerepos.IEdgeCluster,
 	return edgeOption{cluster: cluster, route: route}
 }
 
+type edgeDomainOption string
+
+func (o edgeDomainOption) apply(svc *Service) {
+	svc.edgeDomain = string(o)
+}
+
+// WithEdgeDomain refuses the custom domains under base, the internal
+// domain of the edges (SZ_EDGE_DOMAIN), whose names are the namespaces.
+func WithEdgeDomain(base string) Option {
+	return edgeDomainOption(base)
+}
+
 type Service struct {
 	tx       dbx.Transactor
 	resource consolerepos.IResource
@@ -90,6 +102,9 @@ type Service struct {
 	cluster  consolerepos.IEdgeCluster
 	route    consolerepos.IDomainRoute
 	authz    *authz.Authorizer
+	// edgeDomain the internal domain of the edges (SZ_EDGE_DOMAIN), no
+	// custom domain is under it; "" when the edges have none
+	edgeDomain string
 	// now is the clock the certificates are checked against
 	now func() time.Time
 }
@@ -174,6 +189,18 @@ func normalizeResource(rsc *consolepb.Resource) error {
 	return nil
 }
 
+// claim fails when the edge would not serve rsc: another resource holds
+// its namespace or its custom domain, or the domain is under the internal
+// one.
+func (svc *Service) claim(ctx context.Context,
+	rsc *consolepb.Resource) error {
+	if err := svc.claimNamespace(ctx, rsc); err != nil {
+		return err
+	}
+
+	return svc.claimDomain(ctx, rsc)
+}
+
 // claimNamespace fails when another resource than rsc holds its
 // namespace: the edge serves one resource per namespace.
 func (svc *Service) claimNamespace(ctx context.Context,
@@ -193,6 +220,41 @@ func (svc *Service) claimNamespace(ctx context.Context,
 		if other.GetId() != rsc.GetId() {
 			return szerror.StatusAlreadyExistsF(
 				"resource.namespace %q is taken", rsc.GetNamespace())
+		}
+	}
+
+	return nil
+}
+
+// claimDomain fails when the edge would refuse the custom domain of rsc:
+// under the internal domain, whose names are the namespaces, or held by
+// another resource than rsc.
+func (svc *Service) claimDomain(ctx context.Context,
+	rsc *consolepb.Resource) error {
+	domain := rsc.GetDomain()
+	if domain == "" {
+		return nil
+	}
+
+	// a resource without a namespace is keyed by its domain, which may be
+	// anything (sznormalize.Namespace)
+	if rsc.GetNamespace() != "" &&
+		sznormalize.UnderEdgeDomain(domain, svc.edgeDomain) {
+		return szerror.StatusInvalidArgumentF("resource.domain %q is under "+
+			"the edge domain %q, of the namespaces", domain, svc.edgeDomain)
+	}
+
+	held, err := svc.resource.List(ctx, &consolepb.ListResourceRequest{
+		ResourceDomain: domain,
+	})
+	if err != nil {
+		return fmt.Errorf("resource.List: %w", err)
+	}
+
+	for _, other := range held.GetResources() {
+		if other.GetId() != rsc.GetId() {
+			return szerror.StatusAlreadyExistsF(
+				"resource.domain %q is taken", domain)
 		}
 	}
 
@@ -229,7 +291,7 @@ func (svc *Service) CreateResource(ctx context.Context,
 		return nil, err
 	}
 
-	if err = svc.claimNamespace(ctx, rsc); err != nil {
+	if err = svc.claim(ctx, rsc); err != nil {
 		return nil, err
 	}
 
@@ -282,7 +344,7 @@ func (svc *Service) UpdateResource(ctx context.Context,
 		return nil, err
 	}
 
-	if err = svc.checkNamespace(ctx, before, rsc); err != nil {
+	if err = svc.checkUpdate(ctx, before, rsc); err != nil {
 		return nil, err
 	}
 
@@ -300,23 +362,29 @@ func (svc *Service) UpdateResource(ctx context.Context,
 	return &consolepb.UpdateResourceResponse{}, nil
 }
 
-// checkNamespace normalizes rsc, the update of before, and fails when it
-// changes a namespace already set or takes one another resource holds.
-func (svc *Service) checkNamespace(ctx context.Context,
+// checkUpdate normalizes rsc, the update of before, and fails when it
+// changes a namespace already set, or the edge would not serve its new
+// namespace or custom domain (claim).
+func (svc *Service) checkUpdate(ctx context.Context,
 	before, rsc *consolepb.Resource) error {
 	if err := normalizeResource(rsc); err != nil {
 		return err
 	}
 
-	if rsc.GetNamespace() == before.GetNamespace() {
+	if rsc.GetNamespace() == before.GetNamespace() &&
+		rsc.GetDomain() == before.GetDomain() {
 		return nil
+	}
+
+	if rsc.GetNamespace() == before.GetNamespace() {
+		return svc.claimDomain(ctx, rsc)
 	}
 
 	if before.GetNamespace() != "" {
 		return errNamespaceFixed
 	}
 
-	return svc.claimNamespace(ctx, rsc)
+	return svc.claim(ctx, rsc)
 }
 
 func (svc *Service) Status(_ context.Context,

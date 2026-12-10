@@ -1,0 +1,101 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package consolesvc
+
+import (
+	"testing"
+
+	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+const _edgeDomain = "sentinez.test"
+
+// domainHeld a repo whose custom domain is held by the resources of ids.
+func domainHeld(repo *resourcemock.MockIResource, domain string,
+	ids ...string) {
+	held := make([]*consolepb.Resource, 0, len(ids))
+	for _, id := range ids {
+		held = append(held, &consolepb.Resource{Id: id, Domain: domain})
+	}
+
+	repo.EXPECT().List(mock.Anything, &consolepb.ListResourceRequest{
+		ResourceDomain: domain,
+	}).Return(&consolepb.ListResourceResponse{Resources: held}, nil)
+}
+
+// createAt the creation of a resource at namespace ns and domain.
+func createAt(ns, domain string) *consolepb.CreateResourceRequest {
+	return &consolepb.CreateResourceRequest{
+		TenantId: _tenantId,
+		Resource: &edgepb.Resource{
+			Name: "shop", Namespace: ns, Domain: domain,
+		},
+	}
+}
+
+func TestCreateResourceRefusesTakenDomain(t *testing.T) {
+	repo := resourcemock.NewMockIResource(t)
+	holding(repo, "shop")
+	domainHeld(repo, "shop.example.com", "rsrc_other")
+
+	_, err := New(nil, repo, nil, nil, nil).CreateResource(asAdmin(t),
+		createAt("shop", "Shop.Example.com"))
+
+	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+}
+
+func TestCreateResourceRefusesDomainUnderEdgeDomain(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveDomain string
+	}{
+		{"under it", "other." + _edgeDomain},
+		{"nested", "a.other." + _edgeDomain},
+		{"itself", _edgeDomain},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := resourcemock.NewMockIResource(t)
+			holding(repo, "shop")
+
+			_, err := New(nil, repo, nil, nil, nil,
+				WithEdgeDomain(_edgeDomain)).CreateResource(asAdmin(t),
+				createAt("shop", tt.giveDomain))
+
+			assert.Equal(t, codes.InvalidArgument, status.Code(err))
+		})
+	}
+}
+
+func TestUpdateResourceRefusesTakenDomain(t *testing.T) {
+	repo := resourcesWith(t, nil, nil)
+	domainHeld(repo, "new.example.com", "rsrc_other")
+
+	_, err := New(nil, repo, nil, nil, nil).UpdateResource(asAdmin(t),
+		&consolepb.UpdateResourceRequest{
+			Id:         _resourceId,
+			Resource:   &consolepb.Resource{Domain: "new.example.com"},
+			UpdateMask: maskOf(consolepb.Resource_Domain),
+		})
+
+	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+}

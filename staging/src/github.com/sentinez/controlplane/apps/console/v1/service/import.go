@@ -36,7 +36,7 @@ func (svc *Service) ImportResource(ctx context.Context,
 		return err
 	}
 
-	if err = svc.claimNamespace(ctx, rsrc); err != nil {
+	if err = svc.claim(ctx, rsrc); err != nil {
 		return err
 	}
 

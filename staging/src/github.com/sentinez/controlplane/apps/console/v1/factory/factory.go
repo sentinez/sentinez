@@ -78,7 +78,8 @@ func NewDefaultService(ctx context.Context,
 	}
 
 	tx := postgres.NewTX(conf)
-	return consolesvc.New(tx, rscrepo, mbrrepo, tntrepo, cacrepo, edge), nil
+	return consolesvc.New(tx, rscrepo, mbrrepo, tntrepo, cacrepo, edge,
+		consolesvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))), nil
 }
 
 // newEdge the option of the service storing the edge clusters and the

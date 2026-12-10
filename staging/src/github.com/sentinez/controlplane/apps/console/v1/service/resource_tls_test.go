@@ -173,6 +173,7 @@ func TestCreateResourceIsActiveOnlyInPassthrough(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := resourcemock.NewMockIResource(t)
+			domainHeld(repo, _shopDomain)
 			repo.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(
 				func(_ context.Context, r *consolepb.Resource,
 				) (*consolepb.Resource, error) {

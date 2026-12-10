@@ -54,6 +54,7 @@ func TestUpdateResourceSetsNamespaceOnce(t *testing.T) {
 	want.Namespace = "shop"
 	repo := resourcesWith(t, want, []string{consolepb.Resource_Namespace})
 	holding(repo, "shop")
+	domainHeld(repo, want.GetDomain(), want.GetId())
 
 	_, err := New(nil, repo, nil, nil, nil).UpdateResource(asAdmin(t),
 		namespaceUpdate("Shop"))

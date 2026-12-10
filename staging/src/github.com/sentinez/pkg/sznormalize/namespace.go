@@ -37,6 +37,20 @@ func NamespaceLabel(namespace string) string {
 	return strings.ToLower(namespace)
 }
 
+// UnderEdgeDomain reports whether domain is the internal domain base
+// (SZ_EDGE_DOMAIN) or under it, where the names belong to the namespaces
+// (<namespace>.<SZ_EDGE_DOMAIN>): never without a base.
+func UnderEdgeDomain(domain, base string) bool {
+	base = ResourceDomain(base)
+	if base == "" {
+		return false
+	}
+
+	domain = ResourceDomain(domain)
+
+	return domain == base || strings.HasSuffix(domain, "."+base)
+}
+
 // ResourceNamespace is the Namespace of the edge resource res.
 func ResourceNamespace(res *edgepb.Resource) string {
 	return Namespace(res.GetNamespace(), res.GetDomain())
