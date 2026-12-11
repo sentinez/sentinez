@@ -87,8 +87,9 @@ func TestUpdateResourceImpliedMask(t *testing.T) {
 	want := storedResource()
 	want.Domain = "new.example.com"
 
-	svc := New(nil, resourcesWith(t, want,
-		[]string{consolepb.Resource_Domain}), nil, nil,
+	repo := resourcesWith(t, want, []string{consolepb.Resource_Domain})
+	domainHeld(repo, want.GetDomain())
+	svc := New(nil, repo, nil, nil,
 		certsOf(t, serverFor(t, want.GetDomain())))
 	svc.now = func() time.Time { return _now }
 	_, err := svc.UpdateResource(asAdmin(t), &consolepb.UpdateResourceRequest{

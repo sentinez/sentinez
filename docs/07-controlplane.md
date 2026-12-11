@@ -370,6 +370,15 @@ the edge gets its setting back with `sznormalize.EdgeSetting` /
 service lower-cases the domain as the edge matches it, and refuses a
 resource without one.
 
+`CreateResource`, `UpdateResource` and `ImportResource` also refuse what
+the edge would not load, rather than store a resource it never serves
+(the edge keeps its own checks, `Memory.claim`): a namespace or a custom
+domain another resource holds (`AlreadyExists`), and a custom domain
+under the internal domain of the edges, `SZ_EDGE_DOMAIN` of the apiserver,
+whose names are the namespaces (`InvalidArgument`; not for a resource
+without a namespace, keyed by its domain). An update checks them only
+when it changes the namespace or the domain.
+
 | RPC | REST | Notes |
 |---|---|---|
 | `ListResource` | `GET /console/resources` | Filters `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |

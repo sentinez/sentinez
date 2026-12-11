@@ -155,7 +155,7 @@ Có hai dạng, theo loại biến:
 | `SZ_UPSTREAM_MAX_CONNS` | edge | Số kết nối tối đa edge mở tới một upstream, tính cả kết nối idle được giữ lại (1 đến 65535); một upstream ghi đè bằng `max_conns` của nó. Vượt ngưỡng, request chờ một kết nối rảnh: tới khi request kết thúc với engine `std` / `quic`, 5s rồi `502` với `hertz`. Không đặt: `256` |
 | `SZ_CDN_CACHE_URI` | edge | Store của CDN cache: không đặt hoặc `memory://`, bộ nhớ của edge; `olric://`, cụm Olric của các edge (dùng chung, không mở kết nối client); `redis://host:port[,host:port]` hoặc `rediss://` (TLS, mTLS với `SZ_TLS_*`), các seed của một Redis Cluster, `user:password@` để xác thực, `?pool_size=N` kết nối mỗi node (mặc định 4). Xem [4.4](04-rule-engine.md#44-cdn-rule) |
 | `SZ_CDN_CACHE_SIZE` | edge | Số MiB tối đa CDN cache giữ: cả cache với `memory://`, phần của mỗi node với `olric://` (1 đến 1048576). Không đặt: `256` |
-| `SZ_EDGE_DOMAIN` | edge | Domain nội bộ của edge: resource có namespace `abc` được phục vụ tại `abc.<SZ_EDGE_DOMAIN>` bằng certificate của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`). Không đặt: chỉ tên miền riêng |
+| `SZ_EDGE_DOMAIN` | edge, apiserver | Domain nội bộ của edge: resource có namespace `abc` được phục vụ tại `abc.<SZ_EDGE_DOMAIN>` bằng certificate của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`). Không đặt: chỉ tên miền riêng. Apiserver nhận cùng giá trị và từ chối tên miền riêng nằm dưới nó |
 | `SZ_PPROF_ADDRESS` | edge | `net/http/pprof`, `host:port`. Không có auth và các dump (heap, goroutine, command line) chứa bộ nhớ của edge: chỉ để ở loopback (`127.0.0.1:6060`); địa chỉ ngoài loopback vẫn được mở nhưng kèm cảnh báo. Không đặt: tắt |
 | `SZ_SYNC_TABLES` | centraldata | Các bảng (cách nhau bằng dấu phẩy) centraldata đồng bộ tới edge; để trống thì dùng bộ mặc định |
 | `SZ_SYNC_KEY` | centraldata, edge | Khoá HMAC (base64, tối thiểu 32 byte) ký các thay đổi centraldata publish; edge kiểm tra bằng cùng giá trị |
@@ -172,7 +172,7 @@ luôn được đọc.
 
 | Service | Đọc |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
