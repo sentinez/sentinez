@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/settings"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
@@ -102,7 +103,7 @@ func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
 	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
 		"https://shop.example.com/", nil), httptest.NewRecorder(),
 		szhttp.TrustedProxies{})
-	ctx.X().Namespace = ns
+	edgectx.Extra(ctx).Namespace = ns
 
 	plugin := &DomainBased{settings: store,
 		namespace: func(string) (string, bool) {
@@ -111,7 +112,7 @@ func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
 		}}
 	var got string
 	next := chains.HandlerFunc(func(c szhttp.Context) error {
-		got = c.X().GetNamespace()
+		got = edgectx.Extra(c).GetNamespace()
 		return nil
 	})
 

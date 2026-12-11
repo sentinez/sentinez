@@ -114,7 +114,7 @@ type Context struct {
 }
 
 // X implements [szhttp.Context].
-func (c *Context) X() *edgepb.ContextExtra {
+func (c *Context) X() any {
 	return c.x
 }
 

@@ -22,6 +22,7 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -191,7 +192,7 @@ func TestForwardRecordsHeaders(t *testing.T) {
 		"X-Env":              "prod",
 		"X-Host":             "example.com",
 	}
-	assert.Equal(t, want, ctx.X().GetSetHeaders())
+	assert.Equal(t, want, edgectx.Extra(ctx).GetSetHeaders())
 	assert.Equal(t, "prod", req.Header.Get("X-Env"))
 	assert.Equal(t, "/api", req.Header.Get("X-Forwarded-Prefix"))
 }

@@ -29,6 +29,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/envhandlers"
 	"github.com/sentinez/sentinez/internal/memory/secrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
@@ -120,7 +121,7 @@ func (sr *SecRule) logMatched(
 ) {
 	event := newSecRuleEvent(ctx,
 		rulepb.RuleService_RULE_SERVICE_SECRULE, action, mr)
-	event.Tags = maps.Clone(ctx.X().GetTags())
+	event.Tags = maps.Clone(edgectx.Extra(ctx).GetTags())
 
 	// Info releases the event back to the pool.
 	sr.log.Info("secrule: matched", event, event)

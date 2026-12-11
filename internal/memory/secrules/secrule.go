@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/pkg/szsync"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 )
 
@@ -124,7 +125,7 @@ func (sr *SecRule) LoadContext(ctx szhttp.Context) []Entry {
 		return nil
 	}
 
-	return sr.Load(ctx.X().GetNamespace())
+	return sr.Load(edgectx.Extra(ctx).GetNamespace())
 }
 
 // Delete removes what namespace holds.

@@ -32,16 +32,16 @@ import (
 // Content-Length, e.g. a streamed one.
 const _unknownLength = -1
 
-// proxied reports whether the egress of the request of x, its ctx.X(),
-// is to be logged: the router set the upstream it proxied the request to,
-// and the egress logger is enabled.
+// proxied reports whether the egress of the request whose edge data is x
+// is to be logged: the router set the upstream it proxied the request
+// to, and the egress logger is enabled.
 func (l *Logging) proxied(x *edgepb.ContextExtra) bool {
 	return x.GetUpstream() != "" && l.egress.V(szlog.LevelInfo.Int())
 }
 
 // newEgressEvent returns the event of the leg from the reverse proxy to
-// the upstream of ctx, recorded in x, ctx.X(), by the router: the request
-// once proxied, and the answer of the origin.
+// the upstream of ctx, recorded by the router in x, the edge data of ctx:
+// the request once proxied, and the answer of the origin.
 func newEgressEvent(ctx szhttp.Context,
 	x *edgepb.ContextExtra) *egress.EgressEvent {
 

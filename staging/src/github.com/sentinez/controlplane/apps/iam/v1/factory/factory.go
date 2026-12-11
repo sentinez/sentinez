@@ -25,8 +25,8 @@ import (
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users"
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
+	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
-	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -39,7 +39,7 @@ func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
 
 	service := NewDefaultService(ctx, appConf)
 
-	geeterCli := client.NewLocalGreeter(
+	geeterCli := clients.NewLocalGreeter(
 		greeterfac.NewDefaultHandler(appConf))
 
 	return iamhdl.New(service, geeterCli)

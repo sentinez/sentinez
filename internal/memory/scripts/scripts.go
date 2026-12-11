@@ -27,6 +27,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -122,7 +123,7 @@ func (s *Scripts) LoadContext(ctx szhttp.Context) []*scripting.Program {
 		return nil
 	}
 
-	return s.Load(ctx.X().GetNamespace())
+	return s.Load(edgectx.Extra(ctx).GetNamespace())
 }
 
 // Delete removes what namespace holds.

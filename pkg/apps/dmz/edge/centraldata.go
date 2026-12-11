@@ -19,7 +19,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/sentinez/core/szgrpc/client"
+	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/discovery"
 	"github.com/sentinez/pkg/szlog"
@@ -133,7 +133,7 @@ func (s *RevProxyServer) dialCentralData(context.Context,
 	consul := discovery.WithConsulURL(
 		s.conf.Get(settingpb.Sz_SZ_CONSUL_URI))
 
-	cl, conn, err := client.NewCentralData(tls,
+	cl, conn, err := clients.NewCentralData(tls,
 		s.conf.Get(settingpb.Sz_SZ_SERVICE_TOKEN), consul)
 	if err != nil {
 		return nil, nil, err

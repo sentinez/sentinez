@@ -22,13 +22,15 @@ import (
 
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
-	"github.com/sentinez/core/szgrpc/client/identity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
+
+// _serverName the CN of the server certificate of the tests.
+const _serverName = "sentinez.test.server"
 
 // serve starts a health server requiring client certificates of server's
 // CA and returns its address.
@@ -73,13 +75,13 @@ func check(addr string, client connection.TLS) error {
 
 func TestMutualTLS(t *testing.T) {
 	ca := connectiontest.NewCA(t)
-	addr := serve(t, ca.Issue(t, identity.CentralData))
+	addr := serve(t, ca.Issue(t, _serverName))
 
 	require.NoError(t, check(addr, ca.Issue(t, "edge-1")))
 }
 
 func TestMutualTLS_ClientOfAnotherCA(t *testing.T) {
-	addr := serve(t, connectiontest.NewCA(t).Issue(t, identity.CentralData))
+	addr := serve(t, connectiontest.NewCA(t).Issue(t, _serverName))
 	other := connectiontest.NewCA(t).Issue(t, "edge-1")
 
 	// The server certificate is also unknown to the client's CA.
@@ -88,14 +90,14 @@ func TestMutualTLS_ClientOfAnotherCA(t *testing.T) {
 
 func TestMutualTLS_ServerOfAnotherCA(t *testing.T) {
 	ca := connectiontest.NewCA(t)
-	addr := serve(t, connectiontest.NewCA(t).Issue(t, identity.CentralData))
+	addr := serve(t, connectiontest.NewCA(t).Issue(t, _serverName))
 
 	assert.Error(t, check(addr, ca.Issue(t, "edge-1")))
 }
 
 func TestMutualTLS_PlaintextClient(t *testing.T) {
 	ca := connectiontest.NewCA(t)
-	addr := serve(t, ca.Issue(t, identity.CentralData))
+	addr := serve(t, ca.Issue(t, _serverName))
 
 	assert.Error(t, check(addr, connection.TLS{}))
 }

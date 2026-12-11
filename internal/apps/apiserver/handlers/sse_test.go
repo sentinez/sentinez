@@ -28,8 +28,8 @@ import (
 	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
@@ -49,7 +49,7 @@ func serve(t *testing.T, hdl *commhdl.Communication,
 	opts ...grpcgateway.LocalOption) string {
 	t.Helper()
 
-	cli, conn := client.NewLocalCommunication(hdl, opts...)
+	cli, conn := clients.NewLocalCommunication(hdl, opts...)
 	t.Cleanup(func() { _ = conn.Close() })
 
 	mux := http.NewServeMux()

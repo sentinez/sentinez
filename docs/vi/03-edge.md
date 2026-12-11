@@ -207,7 +207,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | Thứ tự | Stage (plugin id) | Plugin | Hành vi |
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
-| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `szhttp.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
+| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `edgectx.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
@@ -433,12 +433,13 @@ quy định cách edge mang TLS của một domain tới origin:
 
 | Mode | Edge | Upstream |
 |---|---|---|
-| `UNSPECIFIED` (mặc định) | Terminate TLS, chạy chain | Theo `protocol` của từng upstream (`szhttp.Upstream2Target`) |
+| `UNSPECIFIED` (mặc định) | Terminate TLS, chạy chain | Theo `protocol` của từng upstream |
 | `TERMINATE` | Terminate TLS, chạy chain | `http://` cho mọi upstream; không dựng upstream TLS |
 | `REENCRYPT` | Terminate TLS, chạy chain | `https://` cho mọi upstream, với upstream TLS bên dưới |
 | `PASSTHROUGH` | Chuyển nguyên luồng TCP, không xử lý HTTP | Các upstream server ở cổng `443` |
 
-`targetOf` đổi mode thành protocol rồi gọi `Upstream2Target`.
+`targetOf` đổi mode (không có thì lấy protocol của upstream) thành protocol
+rồi dựng URL target.
 
 **Passthrough** được quyết định ở listener TCP, trước mọi handshake
 ([pkg/network/passthrough.go](../../pkg/network/passthrough.go)). Với

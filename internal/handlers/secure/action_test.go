@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -40,7 +41,7 @@ func TestApplyActionsHeaders(t *testing.T) {
 	assert.Equal(t, "7", string(ctx.Header([]byte("X-Score"))))
 	assert.Empty(t, ctx.Header([]byte("Bad Key")))
 	assert.Equal(t, map[string]string{"X-Tier": "gold", "X-Score": "7"},
-		ctx.X().GetSetHeaders(), "the egress log records them")
+		edgectx.Extra(ctx).GetSetHeaders(), "the egress log records them")
 }
 
 func TestApplyActionsTags(t *testing.T) {
@@ -52,7 +53,7 @@ func TestApplyActionsTags(t *testing.T) {
 	})
 
 	want := map[string]string{"risk": "high", "bot": "true", "team": "a"}
-	assert.Equal(t, want, ctx.X().GetTags())
+	assert.Equal(t, want, edgectx.Extra(ctx).GetTags())
 }
 
 func TestApplyActionsRoute(t *testing.T) {
@@ -64,7 +65,7 @@ func TestApplyActionsRoute(t *testing.T) {
 		newAction(t, _routeTo, nil),
 	})
 
-	assert.Equal(t, "/api", ctx.X().GetRouteLocation())
+	assert.Equal(t, "/api", edgectx.Extra(ctx).GetRouteLocation())
 }
 
 func TestRedirect(t *testing.T) {

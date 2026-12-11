@@ -64,9 +64,9 @@ func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
 	service := NewDefaultService(ctx, appConf)
 
 	// 2. Initialize any external gRPC Clients via their respective factories
-	// In-process client over bufconn; `client` is
-	// github.com/sentinez/core/szgrpc/client (NewLocalGreeter, NewLocalIAM...).
-	// greeterCli, err := client.NewLocalGreeter(
+	// In-process client over bufconn; `clients` is
+	// github.com/sentinez/controlplane/pkg/clients (NewLocalGreeter...).
+	// greeterCli, err := clients.NewLocalGreeter(
 	// 	greeterfac.NewDefaultHandler(appConf),
 	// )
 	// if err != nil {

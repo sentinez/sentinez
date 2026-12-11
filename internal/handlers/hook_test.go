@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
@@ -43,7 +44,7 @@ func newFixture(t *testing.T, ns string) *fixture {
 	f := &fixture{rec: httptest.NewRecorder()}
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
 	f.ctx = httpx.NewContext(req, f.rec, szhttp.TrustedProxies{})
-	f.ctx.X().Namespace = ns
+	edgectx.Extra(f.ctx).Namespace = ns
 	f.next = chains.HandlerFunc(func(szhttp.Context) error {
 		f.called = true
 
@@ -102,7 +103,7 @@ function tag(ctx) ctx:set_header("X-Edge", "sz") end
 	require.NoError(t, err)
 	assert.True(t, f.called)
 	assert.Equal(t, "sz", string(f.ctx.Header([]byte("X-Edge"))))
-	assert.Equal(t, "sz", f.ctx.X().GetSetHeaders()["X-Edge"])
+	assert.Equal(t, "sz", edgectx.Extra(f.ctx).GetSetHeaders()["X-Edge"])
 }
 
 func TestHookOfAnotherStageDoesNotRun(t *testing.T) {

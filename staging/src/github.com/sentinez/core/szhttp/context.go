@@ -17,8 +17,6 @@ package szhttp
 import (
 	"context"
 	"time"
-
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
 // Request the request of a context. The []byte its getters return (Host,
@@ -154,7 +152,9 @@ type Context interface {
 	Request
 	ResponseWriter
 	Unwrap() any
-	X() *edgepb.ContextExtra
+	// X the data the host keeps with the request, of a type only the host
+	// knows; nil for none.
+	X() any
 
 	VisitRequestHeaders(visitor func(k, v []byte))
 	VisitResponseHeaders(visitor func(k, v []byte))

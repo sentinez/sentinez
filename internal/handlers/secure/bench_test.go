@@ -30,6 +30,7 @@ import (
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/memory/secrules"
 	"github.com/sentinez/sentinez/internal/memory/secrulesets"
@@ -53,7 +54,7 @@ func BenchmarkSecLimiterAllowed(b *testing.B) {
 	}})
 
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	ctx.X().Namespace = namespace
+	edgectx.Extra(ctx).Namespace = namespace
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
 	plugin := &SecLimiter{store: store}
 	b.ReportAllocs()
@@ -87,7 +88,7 @@ func BenchmarkSecLimiterExceeded(b *testing.B) {
 // BenchmarkSecLimiterNoRules a request of a namespace without limiters.
 func BenchmarkSecLimiterNoRules(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	ctx.X().Namespace = "bench-none.example.com"
+	edgectx.Extra(ctx).Namespace = "bench-none.example.com"
 	plugin := &SecLimiter{store: secratelimits.New()}
 	b.ReportAllocs()
 
@@ -99,7 +100,7 @@ func BenchmarkSecLimiterNoRules(b *testing.B) {
 // BenchmarkSecRuleNoRules a request of a namespace without rules.
 func BenchmarkSecRuleNoRules(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	ctx.X().Namespace = "bench-none.example.com"
+	edgectx.Extra(ctx).Namespace = "bench-none.example.com"
 	plugin := &SecRule{store: secrules.New()}
 	b.ReportAllocs()
 
@@ -142,7 +143,7 @@ func benchSecRule(
 
 	plugin := newBenchSecRule(b, ns, expr, typ)
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	ctx.X().Namespace = ns
+	edgectx.Extra(ctx).Namespace = ns
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -349,7 +350,7 @@ func benchAnswer(b *testing.B, ns, target string,
 
 	httpxtest.Bench(b, newTestRequest(http.MethodGet, target, ""),
 		func(ctx szhttp.Context) {
-			ctx.X().Namespace = ns
+			edgectx.Extra(ctx).Namespace = ns
 			handle(ctx)
 		})
 }

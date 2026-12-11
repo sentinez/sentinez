@@ -27,6 +27,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 )
 
 var (
@@ -136,15 +137,15 @@ func (r *Router) Store(server *edgepb.Resource) {
 // the location a SecRule ROUTE_TO action chose (ContextExtra.route_location)
 // when the namespace has it, else the longest location prefixing the path.
 func (r *Router) Match(ctx szhttp.Context) (string, error) {
-	namespace := ctx.X().GetNamespace()
+	x := edgectx.Extra(ctx)
 	path := ctx.Path()
 
-	routes, ok := r.routes.Load(namespace)
+	routes, ok := r.routes.Load(x.GetNamespace())
 	if !ok {
 		return "", szerror.F("not found: %s", path)
 	}
 
-	route := pick(routes, ctx.X().GetRouteLocation(), path)
+	route := pick(routes, x.GetRouteLocation(), path)
 	if route == nil {
 		return "", szerror.F("not found: %s", path)
 	}
@@ -153,7 +154,7 @@ func (r *Router) Match(ctx szhttp.Context) (string, error) {
 	if szlog.Enabled(szlog.LevelDebug) {
 		szlog.Debugf(
 			"edge: routing match: ns=%s prefix=%s -> %s (prefix: %s)",
-			namespace, route.loc.GetProxyRewrite(),
+			x.GetNamespace(), route.loc.GetProxyRewrite(),
 			route.loc.GetProxyPass(), route.loc.GetLocation(),
 		)
 	}
@@ -206,7 +207,7 @@ func forward(ctx szhttp.Context, r *route) (string, error) {
 	ctx.SetPath(remainingPath.Bytes())
 
 	// Set default proxy routing headers
-	szhttp.SetUpstreamHeader(ctx,
+	edgectx.SetUpstreamHeader(ctx,
 		bytesconv.B2s(szbytestr.HeaderXForwardedPrefix), route.GetLocation())
 
 	if err := setProxyHeaders(ctx, route); err != nil {
@@ -257,7 +258,7 @@ func setProxyHeaders(ctx szhttp.Context, loc *edgepb.Location) error {
 			return err
 		}
 
-		szhttp.SetUpstreamHeader(ctx, hk, val)
+		edgectx.SetUpstreamHeader(ctx, hk, val)
 	}
 
 	return nil

@@ -28,6 +28,7 @@ import (
 	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
@@ -63,7 +64,7 @@ func newBenchContext(w http.ResponseWriter) szhttp.Context {
 	req.Header.Set("Accept-Encoding", "gzip")
 
 	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-	ctx.X().Namespace = _benchNamespace
+	edgectx.Extra(ctx).Namespace = _benchNamespace
 
 	return ctx
 }

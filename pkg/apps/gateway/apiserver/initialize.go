@@ -17,8 +17,8 @@ package apiserver
 import (
 	"context"
 
+	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/passkey"
-	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	registrar "github.com/sentinez/sentinez/internal/apps/apiserver/controlplane/v1"
@@ -65,7 +65,7 @@ func (srv *Server) visitServices(ctx context.Context,
 // useNotifications serves the notification stream of the communication
 // handler as server-sent events, authorized as on the network.
 func (srv *Server) useNotifications() {
-	notifications, conn := client.NewLocalCommunication(
+	notifications, conn := clients.NewLocalCommunication(
 		srv.handlers.Communication, interceptor.LocalOptions()...)
 	srv.notifications = conn
 

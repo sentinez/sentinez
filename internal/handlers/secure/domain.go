@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/envhandlers"
 	"github.com/sentinez/sentinez/internal/memory/settings"
 )
@@ -55,7 +56,7 @@ func (d *DomainBased) Provision(env *envhandlers.Env) error {
 func (d *DomainBased) Handle(
 	ctx szhttp.Context, next chains.Handler) error {
 
-	xctx := ctx.X()
+	xctx := edgectx.Extra(ctx)
 	if xctx == nil {
 		return szhttp.BadRequest(ctx)
 	}

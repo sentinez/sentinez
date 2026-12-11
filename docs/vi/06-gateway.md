@@ -147,8 +147,15 @@ chấp nhận mọi origin) → `Manager.AddClient(id, conn)` → mỗi tin nh�
 | `resolver` | Cache instance 10s/tên, chọn round-robin; tạo circuit breaker theo key |
 | `discovery` | Singleton `GetDiscovery(opt)` (lỗi khi `SZ_CONSUL_URI` sai): `Register` (ID = UUID, TTL), `Heartbeat`, `Discover` → một `host:port`, `Instances` → tất cả, không cache. `Builder` là gRPC resolver của `consul:///<service key>` (`Target`): tra instance mỗi 10s và khi `ResolveNow` |
 | `connection` | `Conn(addr)` gRPC insecure; `ConnWith`, `TLS` (mTLS nội bộ của `SZ_TLS_*`) |
+
+Client của các domain service, vốn biết proto và tên của chúng, nằm trong
+module control plane:
+[controlplane/pkg/](../../staging/src/github.com/sentinez/controlplane/pkg/):
+
+| Package | Vai trò |
+|---|---|
 | `identity` | Tên trong mTLS nội bộ: CN cert của từng service (`sentinez.apps.<domain>`, không có version như service key) |
-| [client.go](../../staging/src/github.com/sentinez/core/szgrpc/client/client.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (qua Consul), `NewLocalGreeter`, `NewLocalCommunication` (qua một `grpcgateway.LocalConn`; `NewLocalCommunication` nhận option của conn, ví dụ `interceptor.LocalOptions()`, và trả conn để đóng) |
+| [clients](../../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (qua Consul), `NewLocalGreeter`, `NewLocalCommunication` (qua một `grpcgateway.LocalConn`; `NewLocalCommunication` nhận option của conn, ví dụ `interceptor.LocalOptions()`, và trả conn để đóng) |
 
 Phía server, `szgrpc.Server.Serve` sẽ gọi `Register` (đăng ký TTL 15s, retry
 qua circuit breaker, heartbeat mỗi 10s) **nếu** tạo server với
