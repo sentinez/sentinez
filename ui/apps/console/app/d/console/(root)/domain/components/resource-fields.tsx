@@ -18,6 +18,7 @@ import {
   BalanceStrategy,
   ProxyProtocol,
   TlsMode,
+  type Upstream,
 } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import {
@@ -36,7 +37,30 @@ import { useTlsModes } from '@/hooks/use-tls-modes';
 export interface OriginRow {
   server: string;
   protocol: ProxyProtocol;
+  /** Connections the edge opens to it at most, 0 for the edge default (SZ_UPSTREAM_MAX_CONNS) */
+  maxConns: number;
 }
+
+/** An origin to fill in: HTTPS, the edge default connection bound */
+export const newOriginRow = (): OriginRow => ({
+  server: '',
+  protocol: ProxyProtocol.PROXY_PROTOCOL_HTTPS,
+  maxConns: 0,
+});
+
+/** API upstream -> origin row, its connection bound kept */
+export const originRowOf = (u: Upstream): OriginRow => ({
+  server: u.server,
+  protocol: protocolOf(u.protocol),
+  maxConns: u.maxConns,
+});
+
+/** Origin row -> API upstream */
+export const upstreamOf = (o: OriginRow): Upstream => ({
+  server: o.server.trim(),
+  protocol: o.protocol,
+  maxConns: o.maxConns,
+});
 
 export interface ResourceFormValue {
   resourceName: string;
@@ -99,10 +123,7 @@ export function resourceFormOf(r: Resource): ResourceFormValue {
     status: r.status || Status.STATUS_ACTIVE,
     tlsMode: r.tlsMode,
     location: loc?.location || '/',
-    origins: (loc?.proxyPass ?? []).map((u) => ({
-      server: u.server,
-      protocol: protocolOf(u.protocol),
-    })),
+    origins: (loc?.proxyPass ?? []).map(originRowOf),
   };
 }
 
@@ -131,10 +152,7 @@ export function resourceOf(f: ResourceFormValue, tenantId: string): CreateResour
               {
                 location: f.location.trim(),
                 proxyRewrite: '/',
-                proxyPass: origins.map((o) => ({
-                  server: o.server.trim(),
-                  protocol: o.protocol,
-                })),
+                proxyPass: origins.map(upstreamOf),
                 balanceStrategy: BalanceStrategy.BALANCE_STRATEGY_ROUND_ROBIN,
                 proxySetHeaders: {},
               },
@@ -258,9 +276,7 @@ export function OriginRows({
         variant="outline"
         size="sm"
         className="w-fit"
-        onClick={() =>
-          onChange([...rows, { server: '', protocol: ProxyProtocol.PROXY_PROTOCOL_HTTPS }])
-        }
+        onClick={() => onChange([...rows, newOriginRow()])}
       >
         <PlusIcon className="w-4 h-4" />
         {t('addOrigin')}
@@ -289,10 +305,7 @@ export function ResourceFields({ value, onChange, idPrefix = 'resource' }: Props
         ? { resourceNamespace, resourceName: resourceNamespace }
         : { resourceNamespace },
     );
-  const addOrigin = () =>
-    onChange({
-      origins: [...value.origins, { server: '', protocol: ProxyProtocol.PROXY_PROTOCOL_HTTPS }],
-    });
+  const addOrigin = () => onChange({ origins: [...value.origins, newOriginRow()] });
 
   return (
     <div className="flex flex-col gap-4">

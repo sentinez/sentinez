@@ -9,12 +9,18 @@ import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
 import {
   BalanceStrategy,
-  ProxyProtocol,
   TlsMode,
   type Location,
   type Resource as EdgeResource,
 } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
-import { OptionSelect, OriginRows, type OriginRow } from '@/app/d/console/(root)/domain/components';
+import {
+  OptionSelect,
+  OriginRows,
+  newOriginRow,
+  originRowOf,
+  upstreamOf,
+  type OriginRow,
+} from '@/app/d/console/(root)/domain/components';
 import {
   BALANCE_STRATEGIES,
   HEADER_NAME_RE,
@@ -23,7 +29,6 @@ import {
   UPSTREAM_RE,
   balanceLabelKey,
   headerLinesOf,
-  protocolOf,
 } from '@/lib/type/edge';
 import { FieldGrid } from '@/components/field-grid';
 
@@ -51,7 +56,7 @@ function createEmptyLocation(): LocationFormValue {
     location: '/',
     proxyRewrite: '',
     balanceStrategy: BalanceStrategy.BALANCE_STRATEGY_ROUND_ROBIN,
-    upstreams: [{ server: '', protocol: ProxyProtocol.PROXY_PROTOCOL_HTTPS }],
+    upstreams: [newOriginRow()],
     headers: '',
   };
 }
@@ -61,7 +66,7 @@ function locationFormOf(l: Location): LocationFormValue {
     location: l.location,
     proxyRewrite: l.proxyRewrite === l.location ? '' : l.proxyRewrite,
     balanceStrategy: l.balanceStrategy,
-    upstreams: l.proxyPass.map((u) => ({ server: u.server, protocol: protocolOf(u.protocol) })),
+    upstreams: l.proxyPass.map(originRowOf),
     headers: Object.entries(l.proxySetHeaders)
       .map(([name, value]) => `${name}: ${value}`)
       .join('\n'),
@@ -81,9 +86,7 @@ export function edgeResourceFormOf(resource?: EdgeResource): EdgeResourceFormVal
 // requires one), the balancing is the default for a single upstream.
 function locationOf(f: LocationFormValue): Location {
   const location = f.location.trim();
-  const proxyPass = f.upstreams
-    .filter((u) => u.server.trim())
-    .map((u) => ({ server: u.server.trim(), protocol: u.protocol }));
+  const proxyPass = f.upstreams.filter((u) => u.server.trim()).map(upstreamOf);
   return {
     location,
     proxyRewrite: f.proxyRewrite.trim() || location,
