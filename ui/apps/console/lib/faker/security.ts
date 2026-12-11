@@ -625,7 +625,7 @@ export const sampleCRSRuleTags = (req: Partial<ListCRSRuleTagsRequest>) => {
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 };
 
-// ---- Sample condition schema: what core/szrule/rule_schema.go serves ----
+// ---- Sample condition schema: what core/modules/szrule/rule_schema.go serves ----
 
 const spec = (
   operator: Operator,

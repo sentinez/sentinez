@@ -19,8 +19,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sentinez/core/szlimiter"
-	"github.com/sentinez/core/szrule"
+	"github.com/sentinez/core/modules/szlimiter"
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"

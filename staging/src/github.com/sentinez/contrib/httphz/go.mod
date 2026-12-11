@@ -5,6 +5,7 @@ go 1.27.1
 replace (
 	github.com/sentinez/contrib/pkg => ../pkg
 	github.com/sentinez/core => ../../core
+	github.com/sentinez/core/modules => ../../core/modules
 	github.com/sentinez/pkg => ../../pkg
 	github.com/sentinez/sentinez/api => ../../../../../../api
 )
@@ -17,6 +18,7 @@ require (
 	github.com/hertz-contrib/reverseproxy v1.0.6
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
+	github.com/sentinez/core/modules v0.0.0-00010101000000-000000000000
 	github.com/sentinez/pkg v0.0.0-00010101000000-000000000000
 	github.com/sentinez/sentinez/api v0.0.0
 	github.com/stretchr/testify v1.12.1
@@ -41,7 +43,6 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/matoous/go-nanoid/v2 v2.1.0 // indirect
 	github.com/oklog/ulid/v2 v2.1.2 // indirect
-	github.com/patrickmn/go-cache v2.1.0+incompatible // indirect
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.63.0 // indirect

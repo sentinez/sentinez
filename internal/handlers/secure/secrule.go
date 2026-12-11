@@ -22,8 +22,8 @@ import (
 	"strconv"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
+	"github.com/sentinez/core/modules/szcrypto/pow"
 	"github.com/sentinez/core/szbytestr"
-	"github.com/sentinez/core/szcrypto/pow"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"

@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sentinez/core/szmodsec/ruleparser"
+	"github.com/sentinez/core/modules/szmodsec/ruleparser"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 )
 

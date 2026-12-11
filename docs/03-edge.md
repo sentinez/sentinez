@@ -150,7 +150,7 @@ There are three implementations:
 |---|---|---|
 | `httphz.Context` | `contrib/httphz/request_context.go` | Edge (Hertz) |
 | `httpx.Context` | `pkg/network/httpx/context.go` | Edge in `Quic` (HTTP/3 and TCP) and `Standard` modes, realtime |
-| `httpreq.RequestContext` | `core/szhttp/httpreq/context_value.go` | Evaluating rules against an `httppb.Request` (only tests use it now) |
+| `httpreq.RequestContext` | `core/modules/internal/httpreq/context_value.go` | Evaluating rules against an `httppb.Request` (only tests use it now) |
 
 Contexts come from a `sync.Pool` and are returned in `Close()`, which
 keeps the emptied `X.SetHeaders` map for the next request.
@@ -253,7 +253,7 @@ function before or after a stage with `---@stage http.request/<stage>` or
 `staticassets`, `secrule`, `secruleset` and `router`. A before hook may answer
 the request, which skips the stage; an after hook runs once the stage and
 the ones after it returned. A failing script is logged and skipped. See
-the [scripting README](../staging/src/github.com/sentinez/scripting/README.md).
+the [szscript README](../staging/src/github.com/sentinez/core/modules/szscript/README.md).
 
 Error responses (`400/403/404/429/500`) are rendered with `templ` templates
 ([core/internal/render](../staging/src/github.com/sentinez/core/internal/render/))

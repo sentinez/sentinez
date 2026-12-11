@@ -22,7 +22,7 @@ import (
 	"errors"
 	"net"
 
-	"github.com/sentinez/core/szcontext"
+	"github.com/sentinez/core/modules/szcontext"
 	"github.com/sentinez/pkg/szlog"
 )
 

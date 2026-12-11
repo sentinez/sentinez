@@ -20,10 +20,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/core/modules/szrule/rulescript"
+	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/core/szrule"
-	"github.com/sentinez/core/szrule/rulescript"
-	"github.com/sentinez/scripting"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"
@@ -125,7 +125,7 @@ func TestToScriptMatchesExpr(t *testing.T) {
 			src, err := rulescript.ToScript(expr, action)
 			require.NoError(t, err)
 
-			p, err := scripting.Compile(name, src)
+			p, err := szscript.Compile(name, src)
 			require.NoError(t, err, src)
 
 			back, gotAction, err := rulescript.FromScript(src)
@@ -145,15 +145,15 @@ func TestToScriptMatchesExpr(t *testing.T) {
 	}
 }
 
-func runScript(t *testing.T, p *scripting.Program, ctx szhttp.Context,
+func runScript(t *testing.T, p *szscript.Program, ctx szhttp.Context,
 ) bool {
 	t.Helper()
 
 	ex := exchange.Acquire(ctx)
 	defer exchange.Release(ex)
 
-	v, err := p.Invoke(context.Background(), scripting.MatchFunc, ex)
+	v, err := p.Invoke(context.Background(), szscript.MatchFunc, ex)
 	require.NoError(t, err)
 
-	return v.Kind == scripting.KindString || v.Kind == scripting.KindTable
+	return v.Kind == szscript.KindString || v.Kind == szscript.KindTable
 }

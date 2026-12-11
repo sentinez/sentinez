@@ -13,4 +13,3 @@ rules:
   - destination: bpf
   - destination: integration
   - destination: go-import
-  - destination: scripting

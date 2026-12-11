@@ -19,11 +19,11 @@ package exchange
 import (
 	"io"
 
+	scriptex "github.com/sentinez/core/modules/szscript/exchange"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
-	scriptex "github.com/sentinez/scripting/exchange"
 	"github.com/sentinez/sentinez/internal/edgectx"
 )
 

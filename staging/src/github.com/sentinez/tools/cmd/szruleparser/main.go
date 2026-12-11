@@ -28,7 +28,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/sentinez/core/szmodsec/ruleparser"
+	"github.com/sentinez/core/modules/szmodsec/ruleparser"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	templatez "github.com/sentinez/tools/internal/template"
 	"golang.org/x/text/cases"

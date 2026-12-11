@@ -18,8 +18,8 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/core/szrule"
 	"github.com/sentinez/pkg/szjson"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"

@@ -289,7 +289,7 @@ make lint                  # golangci-lint for root, core, pkg, controlplane, ht
 make fmt.proto             # buf format -w
 ```
 
-Existing tests cover: `core/szlimiter`, `core/szrule`, `core/szmodsec/ruleparser`,
+Existing tests cover: `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service with mocks),
 `pkg/{szconfig,szerror,szperms,szprotobuf,szlog,sztoken,szseal}`, `pkg/apps/dmz/edge`,
 `pkg/apps/gateway/apiserver`.

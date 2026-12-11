@@ -5,6 +5,7 @@ go 1.27.1
 replace (
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
+	github.com/sentinez/core/modules => ../core/modules
 	github.com/sentinez/pkg => ../pkg
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
@@ -20,7 +21,7 @@ require (
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
-	github.com/sentinez/core v0.0.0-00010101000000-000000000000
+	github.com/sentinez/core/modules v0.0.0-00010101000000-000000000000
 	github.com/sentinez/pkg v0.0.0-00010101000000-000000000000
 	github.com/sentinez/sentinez/api v0.0.0
 	github.com/sqlc-dev/sqlc v1.31.1

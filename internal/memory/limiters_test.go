@@ -18,7 +18,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sentinez/scripting"
+	"github.com/sentinez/core/modules/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
@@ -146,7 +146,7 @@ func limiterScriptTests() []limiterScriptTest {
 		{"script", &secrulepb.SecRule{Script: _keySrc}, nil},
 		{"not declarative", &secrulepb.SecRule{
 			Script: `function key(ctx) return ctx:header("K") end`,
-		}, scripting.ErrNotDeclarative},
+		}, szscript.ErrNotDeclarative},
 		{"both", &secrulepb.SecRule{
 			Script: _keySrc,
 			Expr: &rulepb.Expression{

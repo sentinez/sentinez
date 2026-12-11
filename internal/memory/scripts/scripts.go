@@ -20,10 +20,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sentinez/core/modules/szrule/rulescript"
+	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/core/szrule/rulescript"
 	"github.com/sentinez/pkg/szsync"
-	"github.com/sentinez/scripting"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
@@ -38,11 +38,11 @@ var (
 
 // Scripts the compiled scripts by namespace.
 type Scripts struct {
-	sets *szsync.Map[string, []*scripting.Program]
+	sets *szsync.Map[string, []*szscript.Program]
 }
 
 func New() *Scripts {
-	return &Scripts{sets: szsync.NewMap[string, []*scripting.Program]()}
+	return &Scripts{sets: szsync.NewMap[string, []*szscript.Program]()}
 }
 
 // Store replaces the scripts of namespace with Build of scripts. A script
@@ -64,9 +64,9 @@ func (s *Scripts) Store(namespace string, scripts []*edgepb.Script) error {
 // as compiled, with its warm Lua states. A script that does not compile
 // fails it.
 func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
-) ([]*scripting.Program, error) {
+) ([]*szscript.Program, error) {
 	held := s.Load(namespace)
-	programs := make([]*scripting.Program, 0, len(scripts))
+	programs := make([]*szscript.Program, 0, len(scripts))
 
 	for _, sc := range scripts {
 		if sc.GetDisabled() {
@@ -87,7 +87,7 @@ func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
 
 // Swap replaces the scripts of namespace with programs, built by Build;
 // none removes them.
-func (s *Scripts) Swap(namespace string, programs []*scripting.Program) {
+func (s *Scripts) Swap(namespace string, programs []*szscript.Program) {
 	if len(programs) == 0 {
 		s.sets.Delete(namespace)
 		return
@@ -97,8 +97,8 @@ func (s *Scripts) Swap(namespace string, programs []*scripting.Program) {
 }
 
 // compiled the program of held with name and source, or a new one.
-func compiled(held []*scripting.Program, name,
-	source string) (*scripting.Program, error) {
+func compiled(held []*szscript.Program, name,
+	source string) (*szscript.Program, error) {
 
 	for _, p := range held {
 		if p.Name() == name && p.Source() == source {
@@ -106,19 +106,19 @@ func compiled(held []*scripting.Program, name,
 		}
 	}
 
-	return scripting.Compile(name, source)
+	return szscript.Compile(name, source)
 }
 
 // Load returns the scripts of namespace. The result is shared and must not
 // be modified.
-func (s *Scripts) Load(namespace string) []*scripting.Program {
+func (s *Scripts) Load(namespace string) []*szscript.Program {
 	programs, _ := s.sets.Load(namespace)
 
 	return programs
 }
 
 // LoadContext returns the scripts of the namespace of the request.
-func (s *Scripts) LoadContext(ctx szhttp.Context) []*scripting.Program {
+func (s *Scripts) LoadContext(ctx szhttp.Context) []*szscript.Program {
 	if s == nil || ctx == nil {
 		return nil
 	}
@@ -135,7 +135,7 @@ func (s *Scripts) Delete(namespace string) {
 // expr and action it declares: the runtime evaluates every rule by szrule
 // and runs no Lua. r itself when it has no script. A rule with an expr too
 // fails with ErrExprAndScript, a script outside of the declarative form
-// with an error wrapping scripting.ErrNotDeclarative.
+// with an error wrapping szscript.ErrNotDeclarative.
 func Rule(r *secrulepb.SecRule) (*secrulepb.SecRule, error) {
 	if err := checkScript(r); err != nil {
 		return nil, err

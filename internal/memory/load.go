@@ -20,9 +20,9 @@ import (
 	"fmt"
 
 	"github.com/corazawaf/coraza/v3"
+	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
-	"github.com/sentinez/scripting"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	"github.com/sentinez/sentinez/internal/memory/secratelimits"
@@ -39,7 +39,7 @@ import (
 type stores struct {
 	proxies  proxySet
 	secrules []secrules.Entry
-	scripts  []*scripting.Program
+	scripts  []*szscript.Program
 	limiters []secratelimits.Entry
 	waf      coraza.WAF
 	cert     *tls.Certificate

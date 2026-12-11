@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sentinez/core/szmodsec/catalog"
+	"github.com/sentinez/core/modules/szmodsec/catalog"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx/query"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"

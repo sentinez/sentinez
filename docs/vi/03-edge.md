@@ -144,7 +144,7 @@ Có ba cài đặt:
 |---|---|---|
 | `httphz.Context` | `contrib/httphz/request_context.go` | Edge (Hertz) |
 | `httpx.Context` | `pkg/network/httpx/context.go` | Edge chế độ `Quic` (HTTP/3 và TCP) và `Standard`, realtime |
-| `httpreq.RequestContext` | `core/szhttp/httpreq/context_value.go` | Đánh giá rule trên `httppb.Request` (hiện chỉ test dùng) |
+| `httpreq.RequestContext` | `core/modules/internal/httpreq/context_value.go` | Đánh giá rule trên `httppb.Request` (hiện chỉ test dùng) |
 
 Context được lấy từ `sync.Pool` và trả lại trong `Close()`, giữ lại map
 `X.SetHeaders` (đã xoá rỗng) cho request kế tiếp.
@@ -228,7 +228,7 @@ global vào trước hoặc sau một stage bằng `---@stage http.request/<stag
 `staticassets`, `secrule`, `secruleset` và `router`. Hook `before` có thể trả
 lời request, khi đó stage bị bỏ qua; hook `after` chạy khi stage và các
 stage sau nó đã trả về. Script lỗi được log rồi bỏ qua. Xem
-[README của scripting](../../staging/src/github.com/sentinez/scripting/README.md).
+[README của szscript](../../staging/src/github.com/sentinez/core/modules/szscript/README.md).
 
 Response lỗi (`400/403/404/429/500`) được render bằng template `templ`
 ([core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/))
