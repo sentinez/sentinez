@@ -21,6 +21,7 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/pools/egress"
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
@@ -45,8 +46,8 @@ func newBenchContext() szhttp.Context {
 	rec.Header().Set("Cache-Control", "public")
 
 	ctx := httpx.NewContext(req, rec, szhttp.TrustedProxies{})
-	ctx.X().Upstream = "http://10.0.0.1:8080"
-	szhttp.SetUpstreamHeader(ctx, "X-Tenant", "t1")
+	edgectx.Extra(ctx).Upstream = "http://10.0.0.1:8080"
+	edgectx.SetUpstreamHeader(ctx, "X-Tenant", "t1")
 
 	return ctx
 }
@@ -69,6 +70,6 @@ func BenchmarkNewEgressEvent(b *testing.B) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		egress.Release(newEgressEvent(ctx, ctx.X()))
+		egress.Release(newEgressEvent(ctx, edgectx.Extra(ctx)))
 	}
 }

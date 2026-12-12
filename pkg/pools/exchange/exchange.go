@@ -19,11 +19,12 @@ package exchange
 import (
 	"io"
 
+	scriptex "github.com/sentinez/core/modules/szscript/exchange"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
-	scriptex "github.com/sentinez/scripting/exchange"
+	"github.com/sentinez/sentinez/internal/edgectx"
 )
 
 var (
@@ -64,7 +65,7 @@ func (e *Exchange) Close() error {
 // SetHeader sets a header of the request sent upstream.
 func (e *Exchange) SetHeader(k, v string) {
 	if variable.IsValidHeaderKey(k) {
-		szhttp.SetUpstreamHeader(e.Context, k, v)
+		edgectx.SetUpstreamHeader(e.Context, k, v)
 	}
 }
 

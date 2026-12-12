@@ -34,7 +34,7 @@ files, as pkg.go.dev reads Go: no README.
   settings of the ruleset.
 - **Lua**: a rule script (`match(ctx)` for a secrule, `key(ctx)` for a rate
   limiter) or hooks (`---@stage http.request/<stage>`), see
-  `staging/src/github.com/sentinez/scripting/README.md`. Each global function
+  `staging/src/github.com/sentinez/core/modules/szscript/README.md`. Each global function
   is documented by its `---` comment lines.
 
 The package doc is the first comment block of a file, when a blank line

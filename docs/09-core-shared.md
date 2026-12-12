@@ -67,12 +67,16 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 
 ## 9.4 Other `core` packages
 
+The security engines and the helpers of the edge live in `core/modules`,
+a module of their own (`github.com/sentinez/core/modules`) that requires
+`core`; `core` itself, the framework, never imports them.
+
 | Package | Contents |
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
-| `core/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
-| `core/szcrypto/pow` | Proof-of-work challenges |
+| `core/modules/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `core/modules/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
@@ -82,7 +86,7 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 | `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |
 | `pkg/szstorage/dbx/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
 | `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Empty packages (planned) |
-| `core/szlimiter`, `core/szrule`, `core/szcrs`, `core/szruleset`, `core/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
+| `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
 | `pkg/szqueue` | Empty `Queue{}` (for the waiting room) |
 | `pkg/szsdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`szkafka.ConfigOption`) configure the producer |
@@ -197,7 +201,6 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | `pkg/network/httpx/quic` | `szhttp.Server` serving HTTP/3 (UDP) and HTTP/1.1/2 (TCP) on one address, with `Alt-Svc` |
 | `pkg/network/wsz` | WebSocket server + client manager |
 | `pkg/pools/{ingress,egress,secrule,secruleset,matchedrule}` | Pools of the edge events (`httppb.IngressEvent`, `httppb.EgressEvent`, `secrulepb.SecRuleEvent`, `rulesetpb.SecRulesetEvent`, `rulepb.MatchedRules`), reset with `ResetVT` |
-| `pkg/protocol` | `Upstream2Target`: `PROXY_PROTOCOL_HTTP(S)` + server → URL |
 | `pkg/cluster` | Embedded Olric; `SyncMap[T]` syncs a local map between edges; the Olric and memberlist binds (`SZ_OLRIC_ADDRESS`, `SZ_DISCOVERY_ADDRESS`: loopback alone, a private IP in a cluster, never a public one picked by Olric), the Olric password and gossip key (`SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`), and the `Publisher` of centraldata (seeds, failover to the next seed); see [03-edge.md](03-edge.md#38-cluster-olric) |
 | `pkg/cluster/leader` | Zone leader election through a Consul session lock; the leader keeps the zone status in Consul KV with fenced writes (`pkg/szconsul` `PutFenced`), see [03-edge.md](03-edge.md#zone-leader-election) |
 

@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/envhandlers"
 	"github.com/sentinez/sentinez/pkg/mmdb"
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
@@ -97,7 +98,7 @@ func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 		l.log.Info("http: request", event, event)
 	}
 
-	if x := ctx.X(); l.proxied(x) {
+	if x := edgectx.Extra(ctx); l.proxied(x) {
 		upstream := newEgressEvent(ctx, x)
 		l.egress.Info("http: upstream", upstream, upstream)
 	}

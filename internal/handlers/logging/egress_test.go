@@ -34,15 +34,15 @@ type fakeContext struct {
 	headers [][2]string
 }
 
-func (c *fakeContext) X() *edgepb.ContextExtra { return c.x }
-func (*fakeContext) RequestId() string         { return "req_1" }
-func (*fakeContext) Method() []byte            { return []byte("GET") }
-func (*fakeContext) Protocol() string          { return "HTTP/2.0" }
-func (*fakeContext) Path() []byte              { return []byte("/a") }
-func (*fakeContext) QueryStr() []byte          { return []byte("q=1") }
-func (*fakeContext) StatusCode() int           { return 201 }
-func (*fakeContext) ResourceId() string        { return "res_1" }
-func (*fakeContext) TenantId() string          { return "ten_1" }
+func (c *fakeContext) X() any           { return c.x }
+func (*fakeContext) RequestId() string  { return "req_1" }
+func (*fakeContext) Method() []byte     { return []byte("GET") }
+func (*fakeContext) Protocol() string   { return "HTTP/2.0" }
+func (*fakeContext) Path() []byte       { return []byte("/a") }
+func (*fakeContext) QueryStr() []byte   { return []byte("q=1") }
+func (*fakeContext) StatusCode() int    { return 201 }
+func (*fakeContext) ResourceId() string { return "res_1" }
+func (*fakeContext) TenantId() string   { return "ten_1" }
 
 func (c *fakeContext) VisitResponseHeaders(visitor func(k, v []byte)) {
 	for _, h := range c.headers {

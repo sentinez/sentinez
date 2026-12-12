@@ -26,11 +26,11 @@ import (
 	centraldatahdl "github.com/sentinez/controlplane/apps/centraldata/v1/handler"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
+	"github.com/sentinez/controlplane/pkg/clients"
+	"github.com/sentinez/controlplane/pkg/identity"
 	"github.com/sentinez/core/szgrpc"
-	"github.com/sentinez/core/szgrpc/client"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
-	"github.com/sentinez/core/szgrpc/client/identity"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szsign"
 	"github.com/sentinez/pkg/sztable"
@@ -104,7 +104,7 @@ func (c *central) dialer(tls connection.TLS, token string) centralsync.Dialer {
 	return func(context.Context) (centraldatapb.CentralDataServiceClient,
 		io.Closer, error) {
 
-		cl, conn, err := client.DialCentralData(c.addr, tls, token)
+		cl, conn, err := clients.DialCentralData(c.addr, tls, token)
 
 		return cl, conn, err
 	}

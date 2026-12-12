@@ -147,13 +147,20 @@ and `Shutdown` is currently a no-op.
 | `resolver` | Caches instances for 10s per name, round-robin selection; per-key circuit breakers |
 | `discovery` | Singleton `GetDiscovery(opt)` (an error when `SZ_CONSUL_URI` is invalid): `Register` (ID = UUID, TTL), `Heartbeat`, `Discover` → one `host:port`, `Instances` → all of them, uncached. `Builder` is the gRPC resolver of `consul:///<service key>` (`Target`): it looks the instances up every 10s and on `ResolveNow` |
 | `connection` | `Conn(addr)` insecure gRPC; `ConnWith`, `TLS` (internal mTLS of `SZ_TLS_*`) |
+
+The clients of the domain services, which know their protos and names,
+live in the control plane module:
+[controlplane/pkg/](../staging/src/github.com/sentinez/controlplane/pkg/):
+
+| Package | Role |
+|---|---|
 | `identity` | Names of the internal mTLS: the CN of each service certificate (`sentinez.apps.<domain>`, without the version of the service key) |
-| [client.go](../staging/src/github.com/sentinez/core/szgrpc/client/client.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (via Consul), `NewLocalGreeter`, `NewLocalCommunication` (over a `grpcgateway.LocalConn`; `NewLocalCommunication` takes its options, e.g. `interceptor.LocalOptions()`, and returns the conn to close) |
+| [clients](../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (via Consul), `NewLocalGreeter`, `NewLocalCommunication` (over a `grpcgateway.LocalConn`; `NewLocalCommunication` takes its options, e.g. `interceptor.LocalOptions()`, and returns the conn to close) |
 
 On the server side, `szgrpc.Server.Serve` calls `Register` (TTL 15s,
 retries through a circuit breaker, heartbeat every 10s) **only if** the
 server was built with `szgrpc.WithDiscorvery(true)`, as collector,
 centraldata and the `Start` of the control plane modules do.
 
-IAM uses `client.NewLocalGreeter` to call Greeter in process in its
+IAM uses `clients.NewLocalGreeter` to call Greeter in process in its
 `Status` RPC.

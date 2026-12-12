@@ -3,9 +3,9 @@
 Sentinéz có hai cơ chế lọc request độc lập:
 
 1. **SecRule / CDN rule** — expression do người dùng định nghĩa, đánh giá bởi
-   `core/szrule` (nhanh, không phụ thuộc thư viện ngoài).
+   `core/modules/szrule` (nhanh, không phụ thuộc thư viện ngoài).
 2. **Rulesets (WAF)** — OWASP Core Rule Set chạy trên Coraza, nạp từ code Go
-   sinh sẵn trong `core/szmodsec/gen`.
+   sinh sẵn trong `core/modules/szmodsec/gen`.
 
 ## 4.1 Mô hình expression
 
@@ -21,7 +21,7 @@ Expression
       └─ and_condition: []AndCondition   // AND(từng phần tử), mỗi phần tử có nhóm riêng
 ```
 
-Ngữ nghĩa ([core/szrule/rule_expr.go](../../staging/src/github.com/sentinez/core/szrule/rule_expr.go)):
+Ngữ nghĩa ([core/modules/szrule/rule_expr.go](../../staging/src/github.com/sentinez/core/modules/szrule/rule_expr.go)):
 
 - `execOrCond(nil) == true` — expression rỗng **luôn khớp**.
 - Một `AndCondition` khớp khi mọi `rules` khớp **và** `or_condition` con (nếu
@@ -52,7 +52,7 @@ ok := eval(ctx szhttp.RequestContext, matched *rulepb.MatchedRules)
 ## 4.2 Nguồn dữ liệu (`FieldSource`) và toán tử
 
 Bộ so khớp ở
-[core/szrule/rule_match.go](../../staging/src/github.com/sentinez/core/szrule/rule_match.go).
+[core/modules/szrule/rule_match.go](../../staging/src/github.com/sentinez/core/modules/szrule/rule_match.go).
 
 | Source | Lấy từ | Toán tử hỗ trợ |
 |---|---|---|
@@ -167,20 +167,20 @@ secrules:
   bảng trên.
 
 Edge không chạy Lua cho rule. Lúc nạp setting,
-[szrule/rulescript](../../staging/src/github.com/sentinez/core/szrule/rulescript/rulescript.go)
+[szrule/rulescript](../../staging/src/github.com/sentinez/core/modules/szrule/rulescript/rulescript.go)
 chuyển script thành `expr` + `action` nó khai báo
 ([scripts.Rule](../../internal/memory/scripts/scripts.go)), rồi `szrule` đánh
 giá như mọi rule `expr` (priority, xếp hạng action terminal, event
 `secrule: matched`, liệt kê các điều kiện). Script phải ở dạng khai báo của
-`scripting.ParseMatch`: các nhánh `if <điều kiện> then return <action> end`
+`szscript.ParseMatch`: các nhánh `if <điều kiện> then return <action> end`
 trên `ctx:path()`, `ctx:header(k)`, `ctx:body()`, `ctx:ja4()`... Mọi điều
 kiện của `expr` đều có dạng Lua: `MATCHES` là `re.match(ctx:path(), "^/a")`,
 CIDR của IP là `ctx:ip_in("10.0.0.0/8")`, TLS là `ctx:tls()`, kiểm tra có
 header hoặc query là `ctx:has_header("X-A")` (`not` cho NE, NOT_IN), list IN
 thành một `or` của các giá trị. `not`, `and`, `or` và ngoặc lồng bao sâu
-tùy biểu thức, tối đa 256 điều kiện (`scripting.MaxConditions`): không nhóm
+tùy biểu thức, tối đa 256 điều kiện (`szscript.MaxConditions`): không nhóm
 nào bị nhân ra thành nhiều nhánh. Script ngoài dạng đó (biến local, vòng
-lặp...) làm việc nạp thất bại với lỗi bọc `scripting.ErrNotDeclarative`,
+lặp...) làm việc nạp thất bại với lỗi bọc `szscript.ErrNotDeclarative`,
 chain cũ được giữ.
 `ToScript`/`FromScript` (`ToKeyScript`/`FromKeyScript` cho limiter) chuyển
 hai chiều. Hook `---@stage` vẫn chạy bằng Lua.
@@ -256,7 +256,7 @@ delivery:
 
 ## 4.5 Rate limiter
 
-[core/szlimiter](../../staging/src/github.com/sentinez/core/szlimiter/) cài đặt
+[core/modules/szlimiter](../../staging/src/github.com/sentinez/core/modules/szlimiter/) cài đặt
 thuật toán **sliding window counter**:
 
 ```
@@ -305,20 +305,20 @@ CRS gốc (`.conf`) nằm ở [deploy/ruleroot](../../deploy/ruleroot/). Công c
 ([tools/cmd/szruleparser](../../staging/src/github.com/sentinez/tools/cmd/szruleparser/main.go)):
 
 1. Parse SecLang bằng parser ANTLR
-   ([core/szmodsec/ruleparser](../../staging/src/github.com/sentinez/core/szmodsec/ruleparser/)):
+   ([core/modules/szmodsec/ruleparser](../../staging/src/github.com/sentinez/core/modules/szmodsec/ruleparser/)):
    mỗi statement là một rule; rule kết thúc bằng `chain"` được nối với
    statement sau; trích `ver`, `paranoia-level`, các action field.
 2. Đổ vào `ruleset.v1.Rulesets` rồi render template Go: mỗi rule thành
    một hàm trả về `*Rule` với `Configuration` mã hoá base64, cùng slice
    `XxxOrder` giữ thứ tự.
-3. Ghi ra `core/szmodsec/gen[/v4-16-0|/v4-17-0]/*.sentinez_rules.gen.go`.
+3. Ghi ra `core/modules/szmodsec/gen[/v4-16-0|/v4-17-0]/*.sentinez_rules.gen.go`.
 
 Chạy lại toàn bộ: `bash hack/ruleparser.sh`.
 
 ### Ghép directive
 
 `szcrs.GenerateRulesets(crs)`
-([waf_loader.go](../../staging/src/github.com/sentinez/core/szcrs/waf_loader.go))
+([waf_loader.go](../../staging/src/github.com/sentinez/core/modules/szcrs/waf_loader.go))
 chuyển setting CRS (`ruleset.v1.Crs`) thành directive SecLang: engine tắt →
 `SecRuleEngine Off`; version lạ → `ErrUnsupportedVersion`; setting được
 validate, rồi `szruleset.Loader` nối theo thứ tự:
@@ -349,7 +349,7 @@ hàm này tạo `coraza.WAF` với `RootFS` là các file `*.data` nhúng trong
 
 ### Xử lý trong request
 
-[core/szruleset](../../staging/src/github.com/sentinez/core/szruleset/) —
+[core/modules/szruleset](../../staging/src/github.com/sentinez/core/modules/szruleset/) —
 runtime Coraza không phụ thuộc provider (`Loader`, `NewWAF`, `Rulesets`),
 phỏng theo middleware HTTP của Coraza. `szcrs` giữ phần riêng của OWASP CRS
 (flag, paranoia level, setting, `AnomalyScore`, `IsFrameworkRule`):

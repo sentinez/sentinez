@@ -287,7 +287,7 @@ make lint                  # golangci-lint cho root, core, pkg, controlplane, ht
 make fmt.proto             # buf format -w
 ```
 
-Test hiện có tập trung ở: `core/szlimiter`, `core/szrule`, `core/szmodsec/ruleparser`,
+Test hiện có tập trung ở: `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service với mock),
 `pkg/{szconfig,szerror,szperms,szprotobuf,szlog,sztoken,szseal}`, `pkg/apps/dmz/edge`,
 `pkg/apps/gateway/apiserver`.

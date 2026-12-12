@@ -15,29 +15,29 @@
 # limitations under the License.
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen \
     -file deploy/ruleroot/setup.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen \
     -file deploy/ruleroot/default.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen \
     -file deploy/ruleroot/REQUEST-901-INITIALIZATION.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen \
     -file deploy/ruleroot/REQUEST-949-BLOCKING-EVALUATION.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen \
     -file deploy/ruleroot/audit.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen/v4-16-0 \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen/v4-16-0 \
     -file deploy/ruleroot/v4-16-0/*.conf
 
 szruleparser \
-    -out staging/src/github.com/sentinez/core/szmodsec/gen/v4-17-0 \
+    -out staging/src/github.com/sentinez/core/modules/szmodsec/gen/v4-17-0 \
     -file deploy/ruleroot/v4-17-0/*.conf

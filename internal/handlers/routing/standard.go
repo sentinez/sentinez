@@ -20,6 +20,8 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/envhandlers"
 	"github.com/sentinez/sentinez/internal/memory/routes"
 	"github.com/sentinez/sentinez/internal/memory/upstream"
@@ -34,8 +36,8 @@ var (
 )
 
 // StandardRouter proxies the request to the upstream of its route,
-// recording the upstream and its latency in ctx.X() for the egress log
-// (logging.Logging). It ends the chain: next is never called.
+// recording the upstream and its latency in edgectx.Extra(ctx) for the
+// egress log (logging.Logging). It ends the chain: next is never called.
 type StandardRouter struct {
 	route *routes.Router
 	proxy *upstream.ReverseProxy
@@ -56,20 +58,24 @@ func (r *StandardRouter) Handle(ctx szhttp.Context, _ chains.Handler) error {
 		return szhttp.NotFound(ctx)
 	}
 
-	rprx, ok := r.proxy.Load(ctx.X().GetNamespace(), target)
+	x := edgectx.Extra(ctx)
+
+	rprx, ok := r.proxy.Load(x.GetNamespace(), target)
 	if !ok {
 		szlog.Errorf("[edge] no reverse proxy to %s", target)
 		return szhttp.BadGateway(ctx)
 	}
 
-	serve(ctx, target, rprx)
+	serve(ctx, x, target, rprx)
 
 	return nil
 }
 
-// serve proxies ctx to the upstream target with rprx, recording the leg.
-func serve(ctx szhttp.Context, target string, rprx szhttp.ReverseProxy) {
-	x := ctx.X()
+// serve proxies ctx to the upstream target with rprx, recording the leg in
+// x, the edge data of ctx.
+func serve(ctx szhttp.Context, x *edgepb.ContextExtra, target string,
+	rprx szhttp.ReverseProxy,
+) {
 	start := time.Now()
 	x.Upstream = target
 	x.UpstreamTimestamp = start.UnixMilli()

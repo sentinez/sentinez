@@ -223,14 +223,19 @@ const (
 // for.
 func targetOf(mode edgepb.TlsMode, upstream *edgepb.Upstream,
 ) (string, error) {
-	if protocol, ok := _modeProtocol[mode]; ok {
-		upstream = &edgepb.Upstream{
-			Server: upstream.GetServer(), Protocol: protocol,
-			MaxConns: upstream.GetMaxConns(),
-		}
+	protocol, ok := _modeProtocol[mode]
+	if !ok {
+		protocol = upstream.GetProtocol()
 	}
 
-	return szhttp.Upstream2Target(upstream)
+	switch protocol {
+	case _protocolHTTP:
+		return "http://" + upstream.GetServer(), nil
+	case _protocolHTTPS:
+		return "https://" + upstream.GetServer(), nil
+	default:
+		return "", fmt.Errorf("unsupported protocol: %v", protocol)
+	}
 }
 
 // upstreamServers the upstreams of res with a server, each server once, in

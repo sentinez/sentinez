@@ -22,7 +22,8 @@ kiểm thử nằm trong [14-test-plan.md](14-test-plan.md).
 |---|---|---|
 | Module root `github.com/sentinez/sentinez` | repo này | `v0.0.1` |
 | `github.com/sentinez/sentinez/api` | repo này, `api/` | `api/v0.0.1` |
-| `core`, `pkg`, `controlplane`, `tools`, `scripting`, `bpf`, `integration` | repo tách `github.com/sentinez/<name>` | `v0.0.1` |
+| `core`, `pkg`, `controlplane`, `tools`, `bpf`, `integration` | repo tách `github.com/sentinez/<name>` | `v0.0.1` |
+| `core/modules` (các engine bảo mật và runtime Lua `szscript`) | repo tách `github.com/sentinez/core`, `modules/` | `modules/v0.0.1` |
 | `contrib/pkg`, `contrib/httphz` | repo tách `github.com/sentinez/contrib` | `pkg/v0.0.1`, `httphz/v0.0.1` |
 | `go-import` | repo tách | không gắn tag (đây là server vanity import, không phải thư viện) |
 | Image | `sentinez/{apiserver,edge,greeter,centraldata,collector}` | `v0.0.1` |
@@ -39,9 +40,11 @@ riêng, các dòng `require` của nó được resolve đúng như đang ghi:
 | `core` | `contrib/pkg v0.0.0-00010101000000-…`, `pkg v0.0.0-00010101000000-…`, `sentinez/api v0.0.0` |
 | `pkg` | `sentinez/api v0.0.0` |
 | `controlplane` | pseudo-version của `core` và `pkg` trỏ vào commit mà repo tách có thể không có, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
-| `contrib/httphz`, `tools` | giống `core` |
+| `core/modules` | giống `core`, thêm `core v0.0.0-00010101000000-…` |
+| `contrib/httphz` | giống `core` |
+| `tools` | giống `core`, thêm `core/modules` |
 
-`contrib/pkg`, `scripting`, `bpf` và `integration` không phụ thuộc module
+`contrib/pkg`, `bpf` và `integration` không phụ thuộc module
 Sentinéz nào nên dùng được ngay.
 
 Trước khi gắn tag, đặt các require này về `v0.0.1`. Giữ nguyên `replace`,
@@ -49,10 +52,10 @@ nên build local không thay đổi. Sau đó chạy `go mod tidy` trong từng 
 và ở root. Gắn tag theo thứ tự phụ thuộc, để mọi version mà một module
 require đều đã tồn tại khi module đó được tải:
 
-1. `api/v0.0.1` (repo này), `pkg/v0.0.1` (repo `contrib`), `scripting`,
-   `bpf`, `integration`
+1. `api/v0.0.1` (repo này), `pkg/v0.0.1` (repo `contrib`), `bpf`,
+   `integration`
 2. `pkg`
-3. `core`
+3. `core`, rồi `modules/v0.0.1` (repo `core`)
 4. `httphz/v0.0.1` (repo `contrib`), `tools`, `controlplane`
 5. root `v0.0.1`
 

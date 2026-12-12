@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szsync"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
@@ -154,7 +155,7 @@ func TestCacheSkipsUnsafeMethods(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost,
 		"https://"+_benchNamespace+"/form", nil)
 	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-	ctx.X().Namespace = _benchNamespace
+	edgectx.Extra(ctx).Namespace = _benchNamespace
 
 	calls := 0
 	next := chains.HandlerFunc(func(ctx szhttp.Context) error {

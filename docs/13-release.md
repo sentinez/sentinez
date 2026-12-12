@@ -23,7 +23,8 @@ release; later releases follow the same steps. What changed goes into
 |---|---|---|
 | Root module `github.com/sentinez/sentinez` | this repo | `v0.0.1` |
 | `github.com/sentinez/sentinez/api` | this repo, `api/` | `api/v0.0.1` |
-| `core`, `pkg`, `controlplane`, `tools`, `scripting`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
+| `core`, `pkg`, `controlplane`, `tools`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
+| `core/modules` (the security engines and the Lua runtime `szscript`) | split repo `github.com/sentinez/core`, `modules/` | `modules/v0.0.1` |
 | `contrib/pkg`, `contrib/httphz` | split repo `github.com/sentinez/contrib` | `pkg/v0.0.1`, `httphz/v0.0.1` |
 | `go-import` | split repo | not tagged (it is the vanity import server, not a library) |
 | Images | `sentinez/{apiserver,edge,greeter,centraldata,collector}` | `v0.0.1` |
@@ -40,9 +41,11 @@ staged module fetched by itself resolves its `require` lines as written:
 | `core` | `contrib/pkg v0.0.0-00010101000000-…`, `pkg v0.0.0-00010101000000-…`, `sentinez/api v0.0.0` |
 | `pkg` | `sentinez/api v0.0.0` |
 | `controlplane` | `core`, `pkg` pseudo-versions of commits the split repos may not have, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
-| `contrib/httphz`, `tools` | the same as `core` |
+| `core/modules` | the same as `core`, plus `core v0.0.0-00010101000000-…` |
+| `contrib/httphz` | the same as `core` |
+| `tools` | the same as `core`, plus `core/modules` |
 
-`contrib/pkg`, `scripting`, `bpf` and `integration` have no Sentinéz
+`contrib/pkg`, `bpf` and `integration` have no Sentinéz
 dependency and work as they are.
 
 Before tagging, set each of these requires to `v0.0.1`. The `replace`
@@ -50,10 +53,10 @@ directives stay, so the local build does not change. Then run `go mod tidy`
 in each module and at the root. Tag in dependency order, so that every
 version a module requires already exists when it is fetched:
 
-1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo),
-   `scripting`, `bpf`, `integration`
+1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo), `bpf`,
+   `integration`
 2. `pkg`
-3. `core`
+3. `core`, then `modules/v0.0.1` (the `core` repo)
 4. `httphz/v0.0.1` (the `contrib` repo), `tools`, `controlplane`
 5. root `v0.0.1`
 

@@ -18,7 +18,7 @@ starts where this one stopped. The ledger is `_audit/edge/PROGRESS.md`
    Done when you know the last commit and the next areas.
 2. **Diff.** `git log --oneline <last commit>..HEAD -- internal/handlers
    internal/memory internal/apps/edge pkg/network pkg/apps/dmz pkg/challenge
-   staging/src/github.com/sentinez/{core,contrib/httphz,scripting}`. Every
+   staging/src/github.com/sentinez/{core,contrib/httphz}`. Every
    `done` file that changed goes back to `partial`, and the changed code is
    audited first.
    Done when each changed file has a status again.

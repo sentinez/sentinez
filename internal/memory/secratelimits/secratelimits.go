@@ -17,12 +17,13 @@ package secratelimits
 import (
 	"sort"
 
+	"github.com/sentinez/core/modules/szlimiter"
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/core/szlimiter"
-	"github.com/sentinez/core/szrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 )
 
 var _limiterInst = &Limiter{
@@ -76,7 +77,7 @@ func (lim *Limiter) LoadContext(ctx szhttp.Context) []Entry {
 		return nil
 	}
 
-	ns := ctx.X().GetNamespace()
+	ns := edgectx.Extra(ctx).GetNamespace()
 	// checked first: boxing ns allocates, logged or not
 	if szlog.Enabled(szlog.LevelDebug) {
 		szlog.Debugf("edge: hit limiter cached %s", ns)

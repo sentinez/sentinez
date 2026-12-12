@@ -8,9 +8,9 @@ replace (
 	github.com/sentinez/contrib/pkg => ./staging/src/github.com/sentinez/contrib/pkg
 	github.com/sentinez/controlplane => ./staging/src/github.com/sentinez/controlplane
 	github.com/sentinez/core => ./staging/src/github.com/sentinez/core
+	github.com/sentinez/core/modules => ./staging/src/github.com/sentinez/core/modules
 	github.com/sentinez/integration => ./staging/src/github.com/sentinez/integration
 	github.com/sentinez/pkg => ./staging/src/github.com/sentinez/pkg
-	github.com/sentinez/scripting => ./staging/src/github.com/sentinez/scripting
 	github.com/sentinez/sentinez/api => ./api
 )
 
@@ -34,9 +34,9 @@ require (
 	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000
 	github.com/sentinez/controlplane v0.0.0-00010101000000-000000000000
 	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
+	github.com/sentinez/core/modules v0.0.0-00010101000000-000000000000
 	github.com/sentinez/integration v0.0.0-00010101000000-000000000000
 	github.com/sentinez/pkg v0.0.0-20260320080007-e18dc9bbf0a7
-	github.com/sentinez/scripting v0.0.0-00010101000000-000000000000
 	github.com/sentinez/sentinez/api v0.0.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.23.0

@@ -17,7 +17,7 @@ package scripts
 import (
 	"testing"
 
-	"github.com/sentinez/scripting"
+	"github.com/sentinez/core/modules/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
@@ -78,7 +78,7 @@ func TestRule(t *testing.T) {
 		{"match", &secrulepb.SecRule{Script: _matchSrc}, nil, _block},
 		{"no script", &secrulepb.SecRule{}, nil, _none},
 		{"lua", &secrulepb.SecRule{Script: _luaSrc},
-			scripting.ErrNotDeclarative, _none},
+			szscript.ErrNotDeclarative, _none},
 		{"expr too", &secrulepb.SecRule{Script: _matchSrc,
 			Expr: &rulepb.Expression{
 				OrCondition: []*rulepb.AndCondition{{}},
@@ -114,5 +114,5 @@ func TestKeyRule(t *testing.T) {
 	_, err = KeyRule(&secrulepb.SecRule{
 		Script: `function key(ctx) return ctx:header("K") end`,
 	})
-	require.ErrorIs(t, err, scripting.ErrNotDeclarative)
+	require.ErrorIs(t, err, szscript.ErrNotDeclarative)
 }

@@ -6,7 +6,6 @@ replace (
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
 	github.com/sentinez/pkg => ../pkg
-	github.com/sentinez/scripting => ../scripting
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
 

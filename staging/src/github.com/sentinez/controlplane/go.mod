@@ -5,8 +5,8 @@ go 1.27.1
 replace (
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
+	github.com/sentinez/core/modules => ../core/modules
 	github.com/sentinez/pkg => ../pkg
-	github.com/sentinez/scripting => ../scripting
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
 
@@ -18,6 +18,7 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
+	github.com/sentinez/core/modules v0.0.0-00010101000000-000000000000
 	github.com/sentinez/pkg v0.0.0-20260320080007-e18dc9bbf0a7
 	github.com/sentinez/sentinez/api v0.0.0
 	github.com/stretchr/testify v1.12.1
@@ -83,7 +84,6 @@ require (
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.63.0 // indirect
 	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/sentinez/scripting v0.0.0-00010101000000-000000000000 // indirect
 	github.com/sony/gobreaker v1.0.0 // indirect
 	github.com/stretchr/objx v0.5.3 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect

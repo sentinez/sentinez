@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/szcrypto/pow"
+	"github.com/sentinez/core/modules/szcrypto/pow"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"

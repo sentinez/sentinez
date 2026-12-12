@@ -65,12 +65,16 @@ giá trị khác thì service không khởi động.
 
 ## 9.4 Các gói `core` khác
 
+Các engine bảo mật và helper của edge nằm trong `core/modules`, một module
+riêng (`github.com/sentinez/core/modules`) phụ thuộc vào `core`; bản thân
+`core`, phần framework, không bao giờ import chúng.
+
 | Gói | Nội dung |
 |---|---|
 | `core` | Hằng `Name` (`sentinez/1.0`, dùng làm header `Server`), `Code` (`SZ`), `Version`, prefix request ID, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` cho `Hello` (JA4, namespace) mà TLS handshake giữ trên kết nối |
-| `core/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
-| `core/szcrypto/pow` | Thử thách proof-of-work |
+| `core/modules/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `core/modules/szcrypto/pow` | Thử thách proof-of-work |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: flag chung `--mode`, `--log_level`, `--env_file` và các `Flag` service thêm vào (`ProxyConfig`, `TLS`, `Engine`), validate bằng protovalidate; usage in banner |
 | `core/szmcp` | Model Context Protocol trên `mark3labs/mcp-go`: một tool implement `Handler[In, Out]` (`Spec`: tên, tiêu đề, mô tả, gợi ý `Effect`; `Handle` trên struct tham số / kết quả có kiểu, tag `json` / `jsonschema` của chúng cho ra schema), `NewTool` chuyển đổi nó, `New(name, version, tools...)` phục vụ các tool, `Server.Handler()` qua streamable HTTP. Business logic không bao giờ import mcp-go; xem [15-mcp.md](15-mcp.md) |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
@@ -80,7 +84,7 @@ giá trị khác thì service không khởi động.
 | `pkg/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-pkgszstoragedbx) |
 | `pkg/szstorage/dbx/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
 | `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Package rỗng (dự kiến) |
-| `core/szlimiter`, `core/szrule`, `core/szcrs`, `core/szruleset`, `core/szmodsec` | Xem [04-rule-engine.md](04-rule-engine.md) |
+| `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | Xem [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
 | `pkg/szqueue` | `Queue{}` rỗng (cho waiting room) |
 | `pkg/szsdklog` | `New(conf, opts...)`: `Exporter` cho log traffic của edge: Kafka trên `SZ_KAFKA_URI`, không thì OTLP trên `SZ_OTLP_EXTERNAL_URI`, nil khi không đặt biến nào; `opts` (`szkafka.ConfigOption`) cấu hình producer |
@@ -193,7 +197,6 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | `pkg/network/httpx/quic` | `szhttp.Server` phục vụ HTTP/3 (UDP) và HTTP/1.1/2 (TCP) trên cùng địa chỉ, kèm `Alt-Svc` |
 | `pkg/network/wsz` | WebSocket server + client manager |
 | `pkg/pools/{ingress,egress,secrule,secruleset,matchedrule}` | Pool cho các event của edge (`httppb.IngressEvent`, `httppb.EgressEvent`, `secrulepb.SecRuleEvent`, `rulesetpb.SecRulesetEvent`, `rulepb.MatchedRules`), reset bằng `ResetVT` |
-| `pkg/protocol` | `Upstream2Target`: `PROXY_PROTOCOL_HTTP(S)` + server → URL |
 | `pkg/cluster` | Olric embedded; `SyncMap[T]` đồng bộ map local giữa các edge; địa chỉ bind của Olric và memberlist (`SZ_OLRIC_ADDRESS`, `SZ_DISCOVERY_ADDRESS`: loopback khi chạy một mình, IP private khi chạy cụm, không bao giờ để Olric tự chọn IP public), mật khẩu Olric và khoá gossip (`SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`), và `Publisher` của centraldata (seed, chuyển sang seed kế tiếp khi lỗi); xem [03-edge.md](03-edge.md#38-cluster-olric) |
 | `pkg/cluster/leader` | Bầu leader theo zone qua session lock của Consul; leader ghi zone status vào Consul KV có fencing (`pkg/szconsul` `PutFenced`), xem [03-edge.md](03-edge.md#bầu-leader-theo-zone) |
 

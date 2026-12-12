@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/secrules"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -99,7 +100,7 @@ func applyActions(ctx szhttp.Context, acts []*rulepb.Action) {
 			setTags(ctx, act.GetParams())
 		case rulepb.ActionType_ACTION_TYPE_ROUTE_TO:
 			if loc := paramString(act, _paramLocation); loc != "" {
-				ctx.X().RouteLocation = loc
+				edgectx.Extra(ctx).RouteLocation = loc
 			}
 		}
 	}
@@ -124,7 +125,7 @@ func modifyHeaders(ctx szhttp.Context, params *structpb.Struct) {
 			continue
 		}
 
-		szhttp.SetUpstreamHeader(ctx, k, valueString(v))
+		edgectx.SetUpstreamHeader(ctx, k, valueString(v))
 	}
 }
 
@@ -135,7 +136,7 @@ func setTags(ctx szhttp.Context, params *structpb.Struct) {
 		return
 	}
 
-	x := ctx.X()
+	x := edgectx.Extra(ctx)
 	if x.Tags == nil {
 		x.Tags = make(map[string]string, len(fields))
 	}

@@ -23,6 +23,7 @@ lint.tools:
 lint.core:
 	@echo "[LINT] core is linting ..."
 	@cd $(SZ_STAGING)/core && golangci-lint run
+	@cd $(SZ_STAGING)/core/modules && golangci-lint run
 
 lint.pkg:
 	@echo "[LINT] pkg is linting ..."

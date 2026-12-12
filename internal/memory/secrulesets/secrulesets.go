@@ -20,13 +20,14 @@ import (
 	"sync"
 
 	"github.com/corazawaf/coraza/v3"
-	"github.com/sentinez/core/szcrs"
+	"github.com/sentinez/core/modules/szcrs"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 )
 
 var (
@@ -113,7 +114,7 @@ func (rs *Rulesets) LoadContext(ctx szhttp.Context) (coraza.WAF, bool) {
 		return nil, false
 	}
 
-	ns := ctx.X().GetNamespace()
+	ns := edgectx.Extra(ctx).GetNamespace()
 	// checked first: boxing ns allocates, logged or not
 	if szlog.Enabled(szlog.LevelDebug) {
 		szlog.Debugf("edge: namespace: hit WAF cached %s", ns)

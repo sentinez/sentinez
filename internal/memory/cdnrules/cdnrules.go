@@ -17,14 +17,15 @@ package cdnrules
 import (
 	"sort"
 
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/core/szrule"
 	"github.com/sentinez/pkg/szjson"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 )
 
 var _inst = &Rule{
@@ -88,7 +89,7 @@ func (rc *Rule) LoadContext(ctx szhttp.Context) []Entry {
 		return nil
 	}
 
-	return rc.Load(ctx.X().GetNamespace())
+	return rc.Load(edgectx.Extra(ctx).GetNamespace())
 }
 
 // Delete removes what namespace holds.

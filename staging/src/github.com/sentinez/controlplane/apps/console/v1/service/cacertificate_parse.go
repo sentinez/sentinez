@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sentinez/core/szcrypto/certs"
+	"github.com/sentinez/core/modules/szcrypto/certs"
 	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"

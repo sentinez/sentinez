@@ -17,11 +17,11 @@ package handlers
 import (
 	"slices"
 
+	"github.com/sentinez/core/modules/szscript"
+	"github.com/sentinez/core/modules/szscript/phase"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/scripting"
-	"github.com/sentinez/scripting/phase"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"
 )
@@ -39,7 +39,7 @@ func newScriptHooks(store *scripts.Scripts) *scriptHooks {
 }
 
 // wrap returns h, the handler running the plugin id, with the hooks of
-// the stage id around it. A stage scripts may not hook (scripting.Stages) is
+// the stage id around it. A stage scripts may not hook (szscript.Stages) is
 // returned as is.
 //
 // The hooks of ---@stage http.request/<stage> run before the plugin: a
@@ -47,7 +47,7 @@ func newScriptHooks(store *scripts.Scripts) *scriptHooks {
 // http.response/<stage> run when the plugin, and the ones after it,
 // returned: the response is written, they only observe.
 func (h *scriptHooks) wrap(id string, next chains.Handler) chains.Handler {
-	if !slices.Contains(scripting.Stages(), id) {
+	if !slices.Contains(szscript.Stages(), id) {
 		return next
 	}
 
@@ -81,7 +81,7 @@ func (h *hooked) Handle(ctx szhttp.Context) error {
 
 // hooks reports whether a script of programs hooks the stage, at either
 // phase: the exchange of the hooks is only acquired then.
-func (h *hooked) hooks(programs []*scripting.Program) bool {
+func (h *hooked) hooks(programs []*szscript.Program) bool {
 	for _, p := range programs {
 		if p.Has(phase.Request, h.stage) || p.Has(phase.Response, h.stage) {
 			return true
@@ -94,7 +94,7 @@ func (h *hooked) hooks(programs []*scripting.Program) bool {
 // run calls the hooks of each script at phase, and reports whether one
 // answered the request. A script that fails is skipped: the request goes
 // on.
-func (h *hooked) run(ctx szhttp.Context, programs []*scripting.Program,
+func (h *hooked) run(ctx szhttp.Context, programs []*szscript.Program,
 	at phase.Phase, ex *exchange.Exchange) bool {
 
 	for _, p := range programs {

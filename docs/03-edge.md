@@ -150,7 +150,7 @@ There are three implementations:
 |---|---|---|
 | `httphz.Context` | `contrib/httphz/request_context.go` | Edge (Hertz) |
 | `httpx.Context` | `pkg/network/httpx/context.go` | Edge in `Quic` (HTTP/3 and TCP) and `Standard` modes, realtime |
-| `httpreq.RequestContext` | `core/szhttp/httpreq/context_value.go` | Evaluating rules against an `httppb.Request` (only tests use it now) |
+| `httpreq.RequestContext` | `core/modules/internal/httpreq/context_value.go` | Evaluating rules against an `httppb.Request` (only tests use it now) |
 
 Contexts come from a `sync.Pool` and are returned in `Close()`, which
 keeps the emptied `X.SetHeaders` map for the next request.
@@ -232,7 +232,7 @@ stage that produced them; the stage names are exported constants (e.g.
 | Order | Stage (plugin id) | Plugin | Behavior |
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
-| 1 | `logging` | `logging.Logging` | Calls `next` first, then logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `szhttp.SetUpstreamHeader`, sorted by name with credential headers omitted) |
+| 1 | `logging` | `logging.Logging` | Calls `next` first, then logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `edgectx.SetUpstreamHeader`, sorted by name with credential headers omitted) |
 | 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+path+query+Accept-Encoding`; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
@@ -253,7 +253,7 @@ function before or after a stage with `---@stage http.request/<stage>` or
 `staticassets`, `secrule`, `secruleset` and `router`. A before hook may answer
 the request, which skips the stage; an after hook runs once the stage and
 the ones after it returned. A failing script is logged and skipped. See
-the [scripting README](../staging/src/github.com/sentinez/scripting/README.md).
+the [szscript README](../staging/src/github.com/sentinez/core/modules/szscript/README.md).
 
 Error responses (`400/403/404/429/500`) are rendered with `templ` templates
 ([core/internal/render](../staging/src/github.com/sentinez/core/internal/render/))
@@ -466,12 +466,13 @@ says how the edge carries the TLS of a domain to its origin:
 
 | Mode | Edge | Upstream |
 |---|---|---|
-| `UNSPECIFIED` (default) | Terminates TLS, runs the chain | The `protocol` of each upstream (`szhttp.Upstream2Target`) |
+| `UNSPECIFIED` (default) | Terminates TLS, runs the chain | The `protocol` of each upstream |
 | `TERMINATE` | Terminates TLS, runs the chain | `http://` for every upstream; no upstream TLS is built |
 | `REENCRYPT` | Terminates TLS, runs the chain | `https://` for every upstream, with the upstream TLS below |
 | `PASSTHROUGH` | Forwards the TCP stream untouched, no HTTP | The upstream servers on port `443` |
 
-`targetOf` maps the mode to a protocol and calls `Upstream2Target`.
+`targetOf` maps the mode, or else the upstream, to a protocol and builds
+the target URL.
 
 **Passthrough** is decided on the TCP listener, before any handshake
 ([pkg/network/passthrough.go](../pkg/network/passthrough.go)). With

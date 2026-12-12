@@ -19,10 +19,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/scripting"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/edgectx"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/require"
@@ -44,7 +45,7 @@ function noop(ctx) end`,
 	var h chains.Handler = chains.HandlerFunc(
 		func(szhttp.Context) error { return nil })
 
-	stages := scripting.Stages()
+	stages := szscript.Stages()
 	for i := len(stages) - 1; i >= 0; i-- {
 		h = hooks.wrap(stages[i], h)
 	}
@@ -52,7 +53,7 @@ function noop(ctx) end`,
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
 	ctx := httpx.NewContext(req, httptest.NewRecorder(),
 		szhttp.TrustedProxies{})
-	ctx.X().Namespace = _ns
+	edgectx.Extra(ctx).Namespace = _ns
 	b.ReportAllocs()
 
 	for b.Loop() {
