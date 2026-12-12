@@ -24,9 +24,9 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/sentinez/contrib/pkg/bytesconv"
-	"github.com/sentinez/core/modules/szcontext"
 	"github.com/sentinez/core/modules/szcrs"
 	"github.com/sentinez/core/szbytestr"
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"

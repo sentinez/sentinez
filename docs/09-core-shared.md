@@ -74,7 +74,7 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | Package | Contents |
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
-| `core/modules/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
+| `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
 | `core/modules/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/modules/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |

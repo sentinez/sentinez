@@ -42,7 +42,8 @@ staged module fetched by itself resolves its `require` lines as written:
 | `pkg` | `sentinez/api v0.0.0` |
 | `controlplane` | `core`, `pkg` pseudo-versions of commits the split repos may not have, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
 | `core/modules` | the same as `core`, plus `core v0.0.0-00010101000000-…` |
-| `contrib/httphz`, `tools` | the same as `core`, plus `core/modules` |
+| `contrib/httphz` | the same as `core` |
+| `tools` | the same as `core`, plus `core/modules` |
 
 `contrib/pkg`, `bpf` and `integration` have no Sentinéz
 dependency and work as they are.

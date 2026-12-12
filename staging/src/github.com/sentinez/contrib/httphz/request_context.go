@@ -22,7 +22,7 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
-	"github.com/sentinez/core/modules/szcontext"
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"

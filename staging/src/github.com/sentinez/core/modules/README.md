@@ -34,7 +34,6 @@ go get github.com/sentinez/core/modules
 | `szscript` | The Lua runtime of the edge (gopher-lua, sandboxed): hooks on the stages of the chain, and the declarative rule scripts. See its [README](szscript/README.md) |
 | `szcrypto/certs` | TLS certificates: `Parse`, `Pick` the key pair of a host and its chain without the root, `PickClient`, `ChainOf`, `IsSelfSigned` |
 | `szcrypto/pow` | Proof-of-work challenges: `New(secret, difficulty, window)`, then `Make` a challenge bound to the request, `Check` / `Verify` its nonce, `IssuePass` and `ValidPass` the signed pass |
-| `szcontext` | `WithHello` / `GetHello`: the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
 
 Inside the module, `szcrs` builds on `szmodsec`, `szrule` and `szruleset`,
 and `szrule` (with `rulescript`) on `szscript`. The rest stand alone on
@@ -45,8 +44,8 @@ of `github.com/sentinez/sentinez/api`.
 
 Inside the Sentinez repository the module reaches `core`, `pkg`,
 `contrib/pkg` and `api` through `replace` directives with relative paths;
-every module that imports it (the root, `controlplane`, `tools`,
-`contrib/httphz`) replaces it the same way.
+every module that imports it (the root, `controlplane`, `tools`)
+replaces it the same way.
 
 ```sh
 cd staging/src/github.com/sentinez/core/modules

@@ -17,7 +17,7 @@ package network
 import (
 	"net"
 
-	"github.com/sentinez/core/modules/szcontext"
+	"github.com/sentinez/core/szcontext"
 )
 
 func newStdConn(conn net.Conn) *StdConn {

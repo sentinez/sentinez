@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sentinez/core/modules/szcontext"
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

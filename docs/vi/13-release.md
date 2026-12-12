@@ -41,7 +41,8 @@ riêng, các dòng `require` của nó được resolve đúng như đang ghi:
 | `pkg` | `sentinez/api v0.0.0` |
 | `controlplane` | pseudo-version của `core` và `pkg` trỏ vào commit mà repo tách có thể không có, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
 | `core/modules` | giống `core`, thêm `core v0.0.0-00010101000000-…` |
-| `contrib/httphz`, `tools` | giống `core`, thêm `core/modules` |
+| `contrib/httphz` | giống `core` |
+| `tools` | giống `core`, thêm `core/modules` |
 
 `contrib/pkg`, `bpf` và `integration` không phụ thuộc module
 Sentinéz nào nên dùng được ngay.

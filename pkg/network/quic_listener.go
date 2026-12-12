@@ -22,7 +22,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/core/modules/szcontext"
+	"github.com/sentinez/core/szcontext"
 )
 
 func QuicListen(addr string, opts ...NetworkOption) (*QuicListener, error) {

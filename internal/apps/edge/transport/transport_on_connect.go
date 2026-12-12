@@ -20,7 +20,7 @@ import (
 	"net"
 
 	netstd "github.com/sentinez/contrib/httphz/net/std"
-	"github.com/sentinez/core/modules/szcontext"
+	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/network"
 )

@@ -72,7 +72,7 @@ riêng (`github.com/sentinez/core/modules`) phụ thuộc vào `core`; bản th�
 | Gói | Nội dung |
 |---|---|
 | `core` | Hằng `Name` (`sentinez/1.0`, dùng làm header `Server`), `Code` (`SZ`), `Version`, prefix request ID, `EnvPattern` |
-| `core/modules/szcontext` | `WithHello` / `GetHello` cho `Hello` (JA4, namespace) mà TLS handshake giữ trên kết nối |
+| `core/szcontext` | `WithHello` / `GetHello` cho `Hello` (JA4, namespace) mà TLS handshake giữ trên kết nối |
 | `core/modules/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `core/modules/szcrypto/pow` | Thử thách proof-of-work |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: flag chung `--mode`, `--log_level`, `--env_file` và các `Flag` service thêm vào (`ProxyConfig`, `TLS`, `Engine`), validate bằng protovalidate; usage in banner |
