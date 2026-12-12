@@ -16,6 +16,7 @@ package memory
 
 import (
 	"errors"
+	"net/netip"
 	"testing"
 
 	"github.com/sentinez/core/modules/szscript"
@@ -23,10 +24,12 @@ import (
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/memory/blocklist"
 	"github.com/sentinez/sentinez/internal/memory/scripts"
 	"github.com/sentinez/sentinez/internal/memory/secratelimits"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 func TestLoadLimitersKeepsAllLimiters(t *testing.T) {
@@ -198,5 +201,61 @@ func TestLoadLimitersScriptNoKey(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("loadLimiters: want an error for a script without key")
+	}
+}
+
+func TestLoadLimitersBlocksInHandshake(t *testing.T) {
+	const ns = "transport-limiter"
+	addr := netip.MustParseAddr("192.0.2.1")
+	m := &Memory{limiter: secratelimits.New(), blocklist: blocklist.New()}
+	load := func(limit *edgepb.RateLimit) []secratelimits.Entry {
+		t.Helper()
+		err := m.loadLimiters(&edgepb.Setting{
+			Ingress: &edgepb.Ingress{
+				Resource: &edgepb.Resource{Domain: ns},
+			},
+			Security: &edgepb.Security{
+				Limiters: []*edgepb.RateLimit{limit},
+			},
+		})
+		require.NoError(t, err)
+
+		return m.Limiter().Load(ns)
+	}
+
+	all := load(newRateLimit("a", typepb.Status_STATUS_ACTIVE, 1))
+	require.True(t, all[0].Transport)
+	require.True(t, all[0].Limiter.Allow("192.0.2.1"))
+	require.False(t, all[0].Limiter.Allow("192.0.2.1"))
+	assert.True(t, m.Blocked(ns, addr))
+
+	// the same limiter, scoped to a path: no longer in the handshake
+	path := load(loginRateLimit("a", 1))
+	assert.False(t, path[0].Transport)
+	assert.NotSame(t, all[0].Limiter, path[0].Limiter)
+	assert.False(t, m.Blocked(ns, addr))
+}
+
+// loginRateLimit newRateLimit of the requests of /login only.
+func loginRateLimit(id string, limit int64) *edgepb.RateLimit {
+	l := newRateLimit(id, typepb.Status_STATUS_ACTIVE, limit)
+	l.Ingress.Expr = exprOf(condRule(rulepb.FieldSource_FIELD_SOURCE_PATH,
+		rulepb.Operator_OPERATOR_PREFIX, "/login"))
+
+	return l
+}
+
+// condRule the rule of a condition on source with a string value.
+func condRule(source rulepb.FieldSource, op rulepb.Operator, value string,
+) *rulepb.Rule {
+	return &rulepb.Rule{Condition: &rulepb.Condition{
+		Source: source, Operator: op, Value: structpb.NewStringValue(value),
+	}}
+}
+
+// exprOf the expression of one group of rules.
+func exprOf(rules ...*rulepb.Rule) *rulepb.Expression {
+	return &rulepb.Expression{
+		OrCondition: []*rulepb.AndCondition{{Rules: rules}},
 	}
 }

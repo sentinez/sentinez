@@ -17,6 +17,7 @@ package memory
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"time"
 
 	"github.com/sentinez/core/modules/szlimiter"
@@ -41,9 +42,30 @@ func (m *Memory) loadLimiters(s *edgepb.Setting) error {
 		return err
 	}
 
-	m.limiter.Store(ns, entries)
+	m.storeLimiters(ns, entries)
 
 	return nil
+}
+
+// storeLimiters puts entries in place of the limiters of namespace ns,
+// and unblocks its clients in the handshake if none of entries blocks
+// them there.
+func (m *Memory) storeLimiters(ns string, entries []secratelimits.Entry) {
+	m.limiter.Store(ns, entries)
+
+	for _, e := range entries {
+		if e.Transport {
+			return
+		}
+	}
+
+	m.blocklist.UnblockClients(ns)
+}
+
+// Blocked reports whether a limiter of namespace ns blocks the client at
+// addr, the peer of a TLS handshake.
+func (m *Memory) Blocked(ns string, addr netip.Addr) bool {
+	return m.blocklist.Blocked(ns, addr, time.Now())
 }
 
 // buildLimiters the active limiters of s, the setting of namespace ns,
@@ -65,7 +87,7 @@ func (m *Memory) buildLimiters(ns string, s *edgepb.Setting,
 			continue
 		}
 
-		entry, err := newLimiterEntry(l, prev)
+		entry, err := m.newLimiterEntry(ns, l, prev)
 		if err != nil {
 			return nil, fmt.Errorf("rate limiter: parse: %w", err)
 		}
@@ -87,10 +109,12 @@ func checkLimiter(l *edgepb.RateLimit) error {
 	return nil
 }
 
-// newLimiterEntry builds the entry of l, keeping the counters of its
-// limiter in prev, the entries loaded before, when its settings are the
-// same: a reload of the namespace does not unblock the limited clients.
-func newLimiterEntry(l *edgepb.RateLimit,
+// newLimiterEntry builds the entry of l, a limiter of namespace ns,
+// keeping the counters of its limiter in prev, the entries loaded before,
+// when its settings are the same: a reload of the namespace does not
+// unblock the limited clients. A limiter of every request blocks its
+// clients in the TLS handshake too.
+func (m *Memory) newLimiterEntry(ns string, l *edgepb.RateLimit,
 	prev []secratelimits.Entry) (secratelimits.Entry, error) {
 	size, err := time.ParseDuration(l.GetTimeWindow())
 	if err != nil {
@@ -107,25 +131,47 @@ func newLimiterEntry(l *edgepb.RateLimit,
 		return secratelimits.Entry{}, err
 	}
 
-	return secratelimits.Entry{
-		Eval: szrule.NewEval(rule.GetId(), rule.GetExpr()),
-		Rule: rule,
-		Limiter: reuseLimiter(prev, rule.GetId(), timeout, size,
-			l.GetMaxRequests()),
-	}, nil
+	want := secratelimits.Entry{
+		Eval:      szrule.NewEval(rule.GetId(), rule.GetExpr()),
+		Rule:      rule,
+		Transport: szrule.MatchesAll(rule.GetExpr()),
+	}
+	want.Limiter = reuseLimiter(prev, want, timeout, size,
+		l.GetMaxRequests())
+	if want.Limiter == nil {
+		want.Limiter = szlimiter.NewRateLimiter(timeout, size,
+			l.GetMaxRequests(), m.blockOption(ns, want.Transport)...)
+	}
+
+	return want, nil
 }
 
-// reuseLimiter returns the limiter of the rule id in prev if it has the
-// same settings, otherwise a new one.
-func reuseLimiter(prev []secratelimits.Entry, id string,
+// blockOption the options of a limiter of namespace ns: one blocking in
+// the handshake when transport.
+func (m *Memory) blockOption(ns string, transport bool) []szlimiter.Option {
+	if !transport {
+		return nil
+	}
+
+	return []szlimiter.Option{szlimiter.WithOnBlock(
+		func(key string, until time.Time) {
+			m.blocklist.Block(ns, key, until)
+		})}
+}
+
+// reuseLimiter returns the limiter of the rule of want in prev if it has
+// the same settings, otherwise nil.
+func reuseLimiter(prev []secratelimits.Entry, want secratelimits.Entry,
 	timeout, size time.Duration, limit int64) *szlimiter.RateLimiter {
+	id := want.Rule.GetId()
 	for _, e := range prev {
 		lim := e.Limiter
-		if id != "" && e.Rule.GetId() == id && lim.Timeout() == timeout &&
+		if id != "" && e.Rule.GetId() == id &&
+			e.Transport == want.Transport && lim.Timeout() == timeout &&
 			lim.Size() == size && lim.Limit() == limit {
 			return lim
 		}
 	}
 
-	return szlimiter.NewRateLimiter(timeout, size, limit)
+	return nil
 }

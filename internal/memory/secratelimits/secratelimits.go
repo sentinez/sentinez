@@ -40,6 +40,9 @@ type Entry struct {
 	Eval    szrule.EvalFunc
 	Rule    *secrulepb.SecRule
 	Limiter *szlimiter.RateLimiter
+	// Transport the limiter counts every request: the clients it blocks
+	// are turned away in the TLS handshake too
+	Transport bool
 }
 
 type Limiter struct {
