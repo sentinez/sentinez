@@ -15,6 +15,8 @@
 package szlimiter
 
 import (
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -100,4 +102,37 @@ func TestLimiter_LocalWindow_AllowN(t *testing.T) {
 				"lim.AllowN(%v, %v)", tt.t, tt.n)
 		})
 	}
+}
+
+func TestSlidingWindow_ConcurrentExact(t *testing.T) {
+	const workers, perWorker = 16, 500
+	sw := NewSlidingWindow(time.Hour, workers*perWorker)
+
+	var allowed atomic.Int64
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			// one more than the limit in all
+			for range perWorker + 1 {
+				if sw.Allow() {
+					allowed.Add(1)
+				}
+			}
+		})
+	}
+	wg.Wait()
+
+	assert.Equal(t, int64(workers*perWorker), allowed.Load())
+	assert.Equal(t, int64(workers*perWorker), sw.Count())
+}
+
+func TestSlidingWindow_SetLimitConcurrent(t *testing.T) {
+	sw := NewSlidingWindow(time.Hour, 1)
+
+	var wg sync.WaitGroup
+	wg.Go(func() { sw.SetLimit(100) })
+	wg.Go(func() { sw.Allow() })
+	wg.Wait()
+
+	assert.Equal(t, int64(100), sw.Limit())
 }

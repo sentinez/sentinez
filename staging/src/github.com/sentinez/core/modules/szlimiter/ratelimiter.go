@@ -106,7 +106,7 @@ const (
 // record is the per-key state, so that one key exceeding the limit does
 // not block the others.
 type record struct {
-	window       *window
+	window       *SlidingWindow
 	blockedUntil atomic.Int64 // unix millis
 	lastSeen     atomic.Int64 // unix millis
 	// removed is set once swept: the key is counted on a new record
@@ -188,7 +188,7 @@ func (r *RateLimiter) Count(key string) int64 {
 		return 0
 	}
 
-	return rec.window.count()
+	return rec.window.Count()
 }
 
 // Len returns the number of keys tracked.
@@ -305,7 +305,7 @@ func overflowShard(key string) int {
 }
 
 func newRecord(windowSize time.Duration, limit int64) *record {
-	return &record{window: newWindow(windowSize, limit)}
+	return &record{window: NewSlidingWindow(windowSize, limit)}
 }
 
 // allowN counts n requests at now. Nothing is counted if the record was
@@ -323,7 +323,7 @@ func (rec *record) allowN(now time.Time, nowMillis, n int64,
 		return _rejected
 	}
 
-	if rec.window.allowN(now, n) {
+	if rec.window.AllowN(now, n) {
 		return _allowed
 	}
 
