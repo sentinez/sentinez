@@ -15,6 +15,7 @@
 package memory
 
 import (
+	"net/netip"
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -92,4 +93,23 @@ func TestLoadSwapsEveryStore(t *testing.T) {
 	rule, limiter := storeIds(m, ns)
 	assert.Equal(t, "srule_2", rule)
 	assert.Equal(t, "srlim_2", limiter)
+}
+
+func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
+	const ns = "load-ranges.example"
+	addr := netip.MustParseAddr("10.1.2.3")
+	m := newSyncStore()
+	blocking := securedSetting(ns, "srule_1", "srlim_1", false)
+	blocking.Security.Secrules[0].Ingress.Action = &rulepb.Action{
+		Type: rulepb.ActionType_ACTION_TYPE_BLOCK,
+	}
+	blocking.Security.Secrules[0].Ingress.Expr = exprOf(condRule(
+		rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ,
+		"10.0.0.0/8"))
+
+	m.load("", blocking)
+	require.True(t, m.Blocked(ns, addr))
+
+	m.load("", securedSetting(ns, "srule_2", "srlim_2", false))
+	assert.False(t, m.Blocked(ns, addr))
 }

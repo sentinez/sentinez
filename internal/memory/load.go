@@ -18,6 +18,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net/netip"
 
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/modules/szscript"
@@ -41,8 +42,10 @@ type stores struct {
 	secrules []secrules.Entry
 	scripts  []*szscript.Program
 	limiters []secratelimits.Entry
-	waf      coraza.WAF
-	cert     *tls.Certificate
+	// ranges the IP ranges the secrules block in the TLS handshake
+	ranges []netip.Prefix
+	waf    coraza.WAF
+	cert   *tls.Certificate
 }
 
 // load normalizes a copy of s and rebuilds the stores of its namespace,
@@ -148,6 +151,8 @@ func (m *Memory) unload(id, ns string) bool {
 	m.secRule.Delete(ns)
 	m.scripts.Delete(ns)
 	m.limiter.Delete(ns)
+	m.blocklist.UnblockClients(ns)
+	m.blocklist.StoreRanges(ns, nil)
 	m.rulesets.Delete(ns)
 
 	return true
@@ -164,6 +169,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 
 	b.proxies, errProxy = m.buildProxies(st)
 	b.secrules, errRule = secrules.Build(secRules(st))
+	b.ranges = secrules.BlockedPrefixes(b.secrules)
 	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
@@ -193,8 +199,9 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.cdnRules.Store(ns, st.GetDelivery())
 	m.proxy.swap(ns, b.proxies)
 	m.secRule.Swap(ns, b.secrules)
+	m.blocklist.StoreRanges(ns, b.ranges)
 	m.scripts.Swap(ns, b.scripts)
-	m.limiter.Store(ns, b.limiters)
+	m.storeLimiters(ns, b.limiters)
 	m.rulesets.Swap(ns, b.waf)
 	m.swapCertificate(domain, b.cert)
 	m.setting.Store(st)

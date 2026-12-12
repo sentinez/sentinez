@@ -15,6 +15,7 @@
 package szhttp
 
 import (
+	"net/netip"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -213,4 +214,33 @@ func TestTrustedProxiesZero(t *testing.T) {
 		[][]byte{[]byte("1.1.1.1")}, []byte("1.1.1.1"))
 
 	assert.Equal(t, "127.0.0.1", string(got))
+}
+
+func TestTrustedProxiesTrustsAddr(t *testing.T) {
+	proxies, err := ParseTrustedProxies("10.0.0.0/8, 2001:db8::1")
+	require.NoError(t, err)
+
+	tests := []struct {
+		name string
+		give string
+		want bool
+	}{
+		{name: "in prefix", give: "10.1.2.3", want: true},
+		{name: "ipv4 mapped", give: "::ffff:10.1.2.3", want: true},
+		{name: "ipv6", give: "2001:db8::1", want: true},
+		{name: "not trusted", give: "192.0.2.1"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			addr := netip.MustParseAddr(tt.give)
+			assert.Equal(t, tt.want, proxies.TrustsAddr(addr))
+		})
+	}
+}
+
+func TestTrustedProxiesZeroTrustsNoAddr(t *testing.T) {
+	var proxies TrustedProxies
+
+	assert.False(t, proxies.TrustsAddr(netip.MustParseAddr("10.1.2.3")))
 }

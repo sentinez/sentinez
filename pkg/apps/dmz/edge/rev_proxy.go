@@ -21,6 +21,8 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"slices"
 	"sync"
 
@@ -85,6 +87,7 @@ func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
 		logExporter: logExporter,
 		elector:     elector,
 		synced:      make(chan struct{}),
+		refused:     newRefusals(),
 	}, nil
 }
 
@@ -106,6 +109,8 @@ type RevProxyServer struct {
 	elector     *leader.Elector
 	// synced is closed once the memstore synced with the cluster
 	synced chan struct{}
+	// refused counts the handshakes refused to blocked clients
+	refused *refusals
 
 	// leading counts the running Lead; leadClosed stops new ones
 	leadMu     sync.Mutex
@@ -123,6 +128,7 @@ type RevProxyServer struct {
 func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 	szlog.Debugf("application is shutting down")
 	s.endLead()
+	s.refused.close()
 
 	err := s.memstore.Shutdown(ctx)
 
@@ -151,12 +157,12 @@ func (s *RevProxyServer) Start() error {
 	addr := s.conf.GetDefault(settingpb.Sz_SZ_ADDRESS, defaults.HTTPSAddress)
 
 	// read before listening: a bad setting fails without binding addr
-	proxyOpts, err := s.proxyOptions()
+	proxies, err := s.trustedProxies()
 	if err != nil {
 		return err
 	}
 
-	tlsOpts, tlsConf, err := s.tlsOptions()
+	tlsOpts, tlsConf, err := s.tlsOptions(proxies)
 	if err != nil {
 		return err
 	}
@@ -167,28 +173,32 @@ func (s *RevProxyServer) Start() error {
 	}
 	defer ln.close()
 
-	opts := slices.Concat(tlsOpts, ln.options(), proxyOpts,
+	opts := slices.Concat(tlsOpts, ln.options(),
+		[]szhttp.ServerOption{szhttp.WithTrustedProxies(proxies)},
 		s.engine.Options)
 
 	return s.engine.Server.ListenAndServe(addr, opts...)
 }
 
-// proxyOptions the proxies of SZ_TRUSTED_PROXIES, whose forward headers
-// name the client.
-func (s *RevProxyServer) proxyOptions() ([]szhttp.ServerOption, error) {
+// trustedProxies the proxies of SZ_TRUSTED_PROXIES, whose forward
+// headers name the client.
+func (s *RevProxyServer) trustedProxies() (szhttp.TrustedProxies, error) {
 	key := settingpb.Sz_SZ_TRUSTED_PROXIES
 
 	proxies, err := szhttp.ParseTrustedProxies(s.conf.Get(key))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", key, err)
+		return proxies, fmt.Errorf("%s: %w", key, err)
 	}
 
-	return []szhttp.ServerOption{szhttp.WithTrustedProxies(proxies)}, nil
+	return proxies, nil
 }
 
 // tlsOptions the TLS of the edge: the certificate of the flags, else the
-// ones of the domains. The config is also the one QUIC listens with.
-func (s *RevProxyServer) tlsOptions() (
+// ones of the domains. The config is also the one QUIC listens with. The
+// clients a namespace blocks (Memory.Blocked: its limiters, the IP ranges
+// of its secrules) are refused and counted, unless their peer is one of
+// proxies.
+func (s *RevProxyServer) tlsOptions(proxies szhttp.TrustedProxies) (
 	[]szhttp.ServerOption, *tls.Config, error) {
 	certFile := s.conf.GetFlag().GetCertFile()
 	keyFile := s.conf.GetFlag().GetCertKeyFile()
@@ -196,6 +206,8 @@ func (s *RevProxyServer) tlsOptions() (
 	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
 		getCert:    s.memstore.Certificates().GetCertificate,
 		terminates: s.memstore.Terminates,
+		blocked: blockedPeer(proxies, s.memstore.Blocked,
+			s.refused.add),
 	})
 	if err != nil {
 		return nil, nil, err
@@ -251,6 +263,45 @@ type tlsDomains struct {
 	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
 	// terminates Memory.Terminates
 	terminates func(serverName string) (string, bool)
+	// blocked whether the client at remote is blocked in namespace ns;
+	// nil blocks none
+	blocked func(ns string, remote net.Addr) bool
+}
+
+// errBlocked the handshake of a client a limiter of the namespace blocks.
+var errBlocked = errors.New("client blocked")
+
+// blockedPeer reports whether blocked (Memory.Blocked) blocks the peer of
+// a connection in a namespace, unless the peer is one of proxies: its
+// address is not the one of the client then. Each peer it blocks is told
+// to refused.
+func blockedPeer(proxies szhttp.TrustedProxies,
+	blocked func(ns string, addr netip.Addr) bool, refused func(ns string),
+) func(string, net.Addr) bool {
+	return func(ns string, remote net.Addr) bool {
+		addr, ok := peerAddr(remote)
+		// blocked first: nearly always false, it spares the proxies scan
+		if !ok || !blocked(ns, addr) || proxies.TrustsAddr(addr) {
+			return false
+		}
+
+		refused(ns)
+
+		return true
+	}
+}
+
+// peerAddr the IP address of remote, the peer of a TCP or QUIC
+// connection.
+func peerAddr(remote net.Addr) (netip.Addr, bool) {
+	switch a := remote.(type) {
+	case *net.TCPAddr:
+		return a.AddrPort().Addr(), true
+	case *net.UDPAddr:
+		return a.AddrPort().Addr(), true
+	default:
+		return netip.Addr{}, false
+	}
 }
 
 // newTLSConfig serves the certificate getCert gives for the domain the
@@ -280,7 +331,8 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 }
 
 // configForClient fails the handshake of a name the edge does not
-// terminate with unrecognized_name, remembers the fingerprint and the
+// terminate with unrecognized_name, and the one of a client a limiter of
+// the namespace blocks (errBlocked), remembers the fingerprint and the
 // namespace of the others for their requests (transport.RememberHello),
 // and resumes no session of a domain getCert has no certificate for: a
 // resumed handshake picks no certificate.
@@ -301,6 +353,10 @@ func configForClient(conf *tls.Config, d tlsDomains,
 			return refused, nil
 		}
 
+		if d.isBlocked(ns, chi) {
+			return nil, errBlocked
+		}
+
 		transport.RememberHello(chi, ns)
 
 		if len(conf.Certificates) != 0 {
@@ -313,6 +369,12 @@ func configForClient(conf *tls.Config, d tlsDomains,
 
 		return noResume, nil
 	}
+}
+
+// isBlocked reports whether the client of chi is blocked in namespace ns.
+func (d tlsDomains) isBlocked(ns string, chi *tls.ClientHelloInfo) bool {
+	return d.blocked != nil && chi.Conn != nil &&
+		d.blocked(ns, chi.Conn.RemoteAddr())
 }
 
 func newEngine(conf *settingpb.Config) engine.Engine {

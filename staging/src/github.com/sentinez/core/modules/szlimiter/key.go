@@ -30,14 +30,27 @@ func ClientKey(ip string) string {
 		return ip
 	}
 
-	if addr.Is4In6() {
-		return addr.Unmap().String()
+	client := ClientAddr(addr)
+	if client.Is4() {
+		return client.String()
 	}
 
-	prefix, err := addr.WithZone("").Prefix(IPv6PrefixBits)
+	return netip.PrefixFrom(client, IPv6PrefixBits).String()
+}
+
+// ClientAddr the client of addr, as ClientKey keys it: addr for IPv4 (an
+// IPv4-mapped IPv6 address included), the first address of its /64,
+// without zone, for IPv6.
+func ClientAddr(addr netip.Addr) netip.Addr {
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr
+	}
+
+	p, err := addr.WithZone("").Prefix(IPv6PrefixBits)
 	if err != nil {
-		return ip
+		return addr
 	}
 
-	return prefix.String()
+	return p.Addr()
 }
