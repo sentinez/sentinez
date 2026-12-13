@@ -15,7 +15,6 @@
 package sznormalize
 
 import (
-	"strings"
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -73,8 +72,7 @@ func TestResourceId(t *testing.T) {
 
 	assert.Equal(t, a, ResourceId("a"))
 	assert.NotEqual(t, a, b)
-	assert.True(t, strings.HasPrefix(a, "rsrc_"))
-	assert.Len(t, a, len("rsrc_")+32)
+	assert.Regexp(t, `^rsrc_[0-9a-f]{32}$`, a)
 }
 
 func TestNormalizeEdgeSettingLimiterNoIngress(t *testing.T) {

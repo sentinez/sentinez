@@ -99,8 +99,8 @@ func storeProxy(ctx context.Context, data []byte,
 		return errNoResource
 	}
 
-	// the ids the edge gives the requests of a setting without them: a
-	// resource with a namespace has one now (sznormalize.ResourceId)
+	// the ids the edge gives the requests of a setting without them; a
+	// resource without a namespace has no derived id
 	srv.Id = cmp.Or(srv.GetId(), defaults.ResourceId)
 	meta := setting.GetMetadata()
 	tenantId := cmp.Or(meta.GetTenantId(), defaults.TenantId)

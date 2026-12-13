@@ -109,11 +109,17 @@ func TestReplaceKeepsTheActionParams(t *testing.T) {
 		"location": "https://example.com/blocked",
 	})
 	require.NoError(t, err)
-	rule := ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE)
-	row := &securitypb.SecRule{}
-	require.NoError(t, rule.GetRow().UnmarshalTo(row))
-	row.Action, row.ActionParams = "ACTION_TYPE_REDIRECT", params
-	rule = upsertOf(t, sztable.SecuritySecRules, "srule_1", row)
+	rule := upsertOf(t, sztable.SecuritySecRules, "srule_1",
+		&securitypb.SecRule{
+			Id:           "srule_1",
+			Owner:        &typepb.Owner{ResourceId: "rsrc_1"},
+			Action:       "ACTION_TYPE_REDIRECT",
+			ActionParams: params,
+			Status:       typepb.Status_STATUS_ACTIVE,
+			Expr: &rulepb.Expression{
+				OrCondition: []*rulepb.AndCondition{{}},
+			},
+		})
 
 	err = m.CentralSink().Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-params.example"),
