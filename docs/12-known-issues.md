@@ -30,10 +30,6 @@ Remove an entry once it is fixed.
   edge only through `szcentraldata`, which the zone leader of a clustered
   edge follows (Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Otherwise the
   edge reads `proxy.yaml` once at startup and never reloads it.
-- [#394](https://github.com/sentinez/sentinez/issues/394) Settings that do not declare `metadata.tenantId` /
-  `ingress.resource.id` share the ids `tnt_default` / `rsrc_default`, so
-  their events are grouped together in the event tables; a setting with the
-  default tenant id is not synced between the edges.
 - [#395](https://github.com/sentinez/sentinez/issues/395) Old DBs keep the redundant single `resource_id` index: the
   composite index `(resource_id, <time>)` was added to every event table, but
   schema sync never drops indexes (same cause as L1: no migrations).

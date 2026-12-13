@@ -15,6 +15,7 @@
 package sznormalize
 
 import (
+	"strings"
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -40,6 +41,40 @@ func TestNormalizeEdgeSettingRuleIdKept(t *testing.T) {
 	normalizeSecRule(rule)
 
 	assert.Equal(t, "srule_1", rule.GetId())
+}
+
+func TestNormalizeEdgeSettingResourceId(t *testing.T) {
+	tests := []struct {
+		name   string
+		giveId string
+		giveNs string
+		wantId string
+	}{
+		{"kept", "rsrc_shop", "shop", "rsrc_shop"},
+		{"derived", "", "Shop", ResourceId("shop")},
+		{"no namespace", "", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := &edgepb.Resource{Id: tt.giveId, Namespace: tt.giveNs}
+			st := &edgepb.Setting{
+				Ingress: &edgepb.Ingress{Resource: srv},
+			}
+			NormalizeEdgeSetting(st)
+
+			assert.Equal(t, tt.wantId, st.GetIngress().GetResource().GetId())
+		})
+	}
+}
+
+func TestResourceId(t *testing.T) {
+	a, b := ResourceId("a"), ResourceId("b")
+
+	assert.Equal(t, a, ResourceId("a"))
+	assert.NotEqual(t, a, b)
+	assert.True(t, strings.HasPrefix(a, "rsrc_"))
+	assert.Len(t, a, len("rsrc_")+32)
 }
 
 func TestNormalizeEdgeSettingLimiterNoIngress(t *testing.T) {

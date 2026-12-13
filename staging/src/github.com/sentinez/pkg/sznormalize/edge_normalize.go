@@ -15,6 +15,8 @@
 package sznormalize
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strconv"
 	"strings"
 
@@ -31,12 +33,15 @@ const _defaultLimiterDuration = "5s"
 // NormalizeEdgeSetting fills the defaults of edge in place: the ids its
 // rules and conditions lack (proxy.yaml sets none), the durations of its
 // limiters, the scalar values of its conditions as strings, its resource
-// domain as ResourceDomain gives it and its namespace as
-// ResourceNamespace does.
+// domain as ResourceDomain gives it, its namespace as ResourceNamespace
+// does and, when it declares none, its id as ResourceId derives it.
 func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	if srv := edge.GetIngress().GetResource(); srv != nil {
 		srv.Domain = ResourceDomain(srv.GetDomain())
 		srv.Namespace = ResourceNamespace(srv)
+		if srv.GetId() == "" {
+			srv.Id = ResourceId(srv.GetNamespace())
+		}
 	}
 
 	for _, cdn := range edge.GetDelivery().GetCdn() {
@@ -50,6 +55,20 @@ func NormalizeEdgeSetting(edge *edgepb.Setting) {
 // request host against: lower case, without the trailing dot.
 func ResourceDomain(domain string) string {
 	return strings.ToLower(strings.TrimSuffix(domain, "."))
+}
+
+// ResourceId is the id of the resource of namespace when its setting
+// declares none: derived from namespace, so every edge and every load of
+// the setting give it the same, and two resources do not share one, nor
+// their events. "" without a namespace.
+func ResourceId(namespace string) string {
+	if namespace == "" {
+		return ""
+	}
+
+	sum := sha256.Sum256([]byte(namespace))
+
+	return szprefix.TenantResource.Key() + hex.EncodeToString(sum[:16])
 }
 
 func normalizeEdgeSecurity(edgeSec *edgepb.Security) {

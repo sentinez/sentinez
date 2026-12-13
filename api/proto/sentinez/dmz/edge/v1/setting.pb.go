@@ -601,7 +601,7 @@ func (x *Certificate) GetPrivateKey() string {
 type Metadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Id of this setting (proxy.yaml), filled into the events of its
-	// requests; "tnt_default" when empty.
+	// requests; "tnt_default" when empty: for local use, not synced.
 	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty" yaml:"tenantId"` // @gotags: yaml:"tenantId"
 	// Display name of the tenant, the apiserver names the tenant it
 	// imports this setting under with it; tenant_id when empty.
@@ -667,7 +667,7 @@ func (x *Metadata) GetPlan() v1.Plan {
 type Resource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Id of the resource, filled into the events of its requests;
-	// "rsrc_default" when empty.
+	// derived from its namespace when empty (sznormalize.ResourceId).
 	Id        string      `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" yaml:"id"`                      // @gotags: yaml:"id"
 	Name      string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty" yaml:"name"`                // @gotags: yaml:"name"
 	Locations []*Location `protobuf:"bytes,3,rep,name=locations,proto3" json:"locations,omitempty" yaml:"locations"` // @gotags: yaml:"locations"

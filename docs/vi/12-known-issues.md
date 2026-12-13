@@ -29,10 +29,6 @@ xoá mục tương ứng.
   đổi chỉ tới edge qua `szcentraldata`, do zone leader của edge chạy cluster
   theo dõi (cần Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Ngoài trường hợp
   đó, edge chỉ đọc `proxy.yaml` một lần lúc khởi động và không reload.
-- [#394](https://github.com/sentinez/sentinez/issues/394) Setting không khai báo `metadata.tenantId` /
-  `ingress.resource.id` dùng chung id `tnt_default` / `rsrc_default`, nên
-  event của chúng bị gộp chung trong các bảng event; setting dùng tenant id
-  mặc định không được sync giữa các edge.
 - [#395](https://github.com/sentinez/sentinez/issues/395) Database cũ vẫn giữ index đơn `resource_id` dư thừa: index phức hợp
   `(resource_id, <time>)` đã được thêm cho mọi bảng event, nhưng sync schema
   không bao giờ xoá index (cùng nguyên nhân với L1: không có migration).
