@@ -1341,5 +1341,13 @@
       "priorityInvalid": "Độ ưu tiên là số nguyên, từ 1 trở lên",
       "priorityTwice": "Hai cluster có cùng độ ưu tiên"
     }
+  },
+  "Footer": {
+    "taglineTop": "Luôn cảnh giác.",
+    "taglineBottom": "Thấy rõ những gì chạm tới origin.",
+    "description": "Một phòng thí nghiệm nhỏ cho một edge an toàn hơn.",
+    "source": "Mã nguồn",
+    "rights": "Bảo lưu mọi quyền",
+    "gophers": "Gophers của Egon Elbre · CC0"
   }
 }

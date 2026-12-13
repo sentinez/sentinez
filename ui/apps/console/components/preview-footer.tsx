@@ -1,23 +1,40 @@
-export default function PreviewFooter() {
+'use client';
+
+import { memo } from 'react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { SiteFooter } from '@sentinez/ui/core/site-footer';
+import { ROOT_NAV } from '@/lib/nav';
+
+/**
+ * The shared footer, with the console's tabs (those of the sidebar, without
+ * each section's own page: the home) and texts. Memoized: it has no props,
+ * the page around it re-renders on every navigation.
+ */
+function PreviewFooter() {
+  const t = useTranslations('Footer');
+  const nav = useTranslations('Nav');
+
+  const columns = ROOT_NAV.map((section) => ({
+    title: nav(section.titleKey),
+    links: (section.items ?? [])
+      .filter((item) => item.url !== section.url)
+      .map((item) => ({ href: item.url, label: nav(item.titleKey) })),
+  }));
+
   return (
-    <footer className="relative z-1 w-full shrink-0 border-t bg-background text-foreground">
-      <div className="w-full px-6 py-3">
-        <div className="flex justify-center w-full flex-wrap items-center gap-4">
-          <div className="flex flex-col items-center gap-3 w-full">
-            {/* <p className="hidden sm:text-[64px] lg:text-[256px] md:text-[128px] sm:block font-bold font-['Phudu',sans-serif]">
-              CONSOLE
-            </p> */}
-            <div className="flex gap-2 justify-center w-2/3">
-              <span className="hidden text-sm sm:block items-center font-['Phudu',sans-serif] font-semibold">
-                SENTINÉZ LABS
-              </span>
-              <span className="hidden text-sm text-muted-foreground sm:block items-center">
-                &#169; 2025-2026.
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </footer>
+    <SiteFooter
+      columns={columns}
+      tagline={[t('taglineTop'), t('taglineBottom')]}
+      description={t('description')}
+      sourceTitle={t('source')}
+      rights={t('rights')}
+      gophersCredit={t('gophers')}
+      linkComponent={Link}
+      // over the page above it, as the old footer
+      className="z-1"
+    />
   );
 }
+
+export default memo(PreviewFooter);

@@ -1341,5 +1341,13 @@
       "priorityInvalid": "A priority is a whole number, 1 or more",
       "priorityTwice": "Two clusters have the same priority"
     }
+  },
+  "Footer": {
+    "taglineTop": "Stay vigilant.",
+    "taglineBottom": "See what reaches your origin.",
+    "description": "A small laboratory for a safer edge.",
+    "source": "Source",
+    "rights": "All Rights Reserved",
+    "gophers": "Gophers by Egon Elbre · CC0"
   }
 }

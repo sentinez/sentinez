@@ -38,7 +38,7 @@ export default function PreviewHeader(props: PreviewHeaderProps) {
           fit, and truncate */}
       <div className="@container flex min-w-0 flex-1 items-center justify-between gap-3 px-2">
         <div className="flex min-w-0 items-center gap-3">
-          <span
+          {/* <span
             className="[font-family:'Phudu',sans-serif]
               font-bold
               text-xs 
@@ -53,7 +53,7 @@ export default function PreviewHeader(props: PreviewHeaderProps) {
               shrink-0"
           >
             SENTINÉZ
-          </span>
+          </span> */}
           <span className="hidden truncate text-xs text-muted-foreground transition-colors hover:text-foreground @3xl:inline">
             {format.dateTime(new Date(), { dateStyle: 'full' })}
           </span>

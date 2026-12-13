@@ -6,6 +6,7 @@ import { LANG_SWAP } from '@/lib/motion';
 import { ArrowUpRight } from 'lucide-react';
 import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 import SwarmCursor from '@/components/swarm-cursor/swarm-cursor';
+import { Footer } from '@/components/footer';
 
 const TYPEWRITER_TEXT = 'INTELLIGENT SECURITY FOR THE MODERN WEB.';
 
@@ -45,8 +46,8 @@ const CARDS = [
 ];
 
 export default function Page() {
-  // Root: the swarm follows the cursor behind the page and pours around the
-  // nav cards while one is hovered.
+  // Root: the swarm follows the cursor over the page, its text included, and
+  // pours around the nav cards while one is hovered.
   return (
     <SwarmCursor
       lightMode
@@ -122,6 +123,10 @@ export default function Page() {
           <Typewriter />
         </main>
       </div>
+      {/* under the fold, on the gradient of the page: its theme variables
+          set to the page's own colors, which stay light in dark mode, so
+          every text and line of the footer follows */}
+      <Footer className="[--background:transparent] [--border:rgb(0_0_0/0.08)] [--foreground:#0a0a0a] [--muted-foreground:#888]" />
     </SwarmCursor>
   );
 }
