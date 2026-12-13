@@ -16,11 +16,15 @@ package edge
 
 import (
 	"crypto/tls"
+	"net/netip"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/sentinez/internal/memory/blocklist"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -189,4 +193,83 @@ func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
 
 	require.ErrorContains(t, err, "unrecognized name",
 		"a removed domain, though the certificate of the files covers it")
+}
+
+func TestTLSConfigRefusesBlockedClient(t *testing.T) {
+	cert, _ := issued(t, _testDomain)
+	conf, err := newTLSConfig("", "", blockedIn(t, cert, _testDomain,
+		szhttp.TrustedProxies{}, time.Minute))
+	require.NoError(t, err)
+
+	_, err = dial(serveTLS(t, conf), _testDomain, nil)
+
+	require.ErrorContains(t, err, "internal error")
+}
+
+func TestTLSConfigServesUnblockedClients(t *testing.T) {
+	cert, _ := issued(t, _testDomain)
+	trusted, err := szhttp.ParseTrustedProxies("127.0.0.1")
+	require.NoError(t, err)
+
+	tests := []struct {
+		name        string
+		giveNs      string
+		giveProxies szhttp.TrustedProxies
+		giveUntil   time.Duration
+	}{
+		{name: "block over", giveNs: _testDomain, giveUntil: -time.Second},
+		{name: "other namespace", giveNs: "other.example.com",
+			giveUntil: time.Minute},
+		{name: "trusted proxy", giveNs: _testDomain,
+			giveProxies: trusted, giveUntil: time.Minute},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			conf, err := newTLSConfig("", "", blockedIn(t, cert, tt.giveNs,
+				tt.giveProxies, tt.giveUntil))
+			require.NoError(t, err)
+
+			_, err = dial(serveTLS(t, conf), _testDomain, nil)
+
+			require.NoError(t, err)
+		})
+	}
+}
+
+// blockedIn servedCert of cert, blocking 127.0.0.1 in namespace ns for
+// until from now, unless it is one of proxies.
+func blockedIn(t *testing.T, cert *tls.Certificate, ns string,
+	proxies szhttp.TrustedProxies, until time.Duration) tlsDomains {
+	t.Helper()
+
+	list := blocklist.New()
+	list.Block(ns, "127.0.0.1", time.Now().Add(until))
+
+	d := servedCert(cert)
+	d.blocked = blockedPeer(proxies, func(ns string, addr netip.Addr) bool {
+		return list.Blocked(ns, addr, time.Now())
+	}, func(string) {})
+
+	return d
+}
+
+func TestTLSConfigRefusesBlockedRange(t *testing.T) {
+	cert, _ := issued(t, _testDomain)
+	list := blocklist.New()
+	list.StoreRanges(_testDomain,
+		[]netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")})
+	var refused []string
+	d := servedCert(cert)
+	d.blocked = blockedPeer(szhttp.TrustedProxies{},
+		func(ns string, addr netip.Addr) bool {
+			return list.Blocked(ns, addr, time.Now())
+		}, func(ns string) { refused = append(refused, ns) })
+	conf, err := newTLSConfig("", "", d)
+	require.NoError(t, err)
+
+	_, err = dial(serveTLS(t, conf), _testDomain, nil)
+
+	require.ErrorContains(t, err, "internal error")
+	assert.Equal(t, []string{_testDomain}, refused)
 }

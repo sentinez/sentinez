@@ -16,7 +16,6 @@ package szlimiter
 
 import (
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -31,6 +30,11 @@ const DefaultMaxRecords = 1 << 20
 // full limiter does not sweep on every new key.
 const _minSweepInterval = time.Second
 
+// _overflowShards the records the keys met while the limiter is full are
+// counted on, picked by a hash of the key: a full limiter does not funnel
+// every new client into one record.
+const _overflowShards = 16
+
 // Option configures a RateLimiter.
 type Option interface {
 	apply(*options)
@@ -38,6 +42,7 @@ type Option interface {
 
 type options struct {
 	maxRecords int64
+	onBlock    func(key string, until time.Time)
 }
 
 type maxRecordsOption int64
@@ -47,19 +52,34 @@ func (o maxRecordsOption) apply(opts *options) {
 }
 
 // WithMaxRecords sets the number of keys tracked at most. Once reached,
-// and the idle keys swept, the new keys are counted together, as one.
+// and the idle keys swept, the new keys are counted together, by shards
+// of a hash of the key.
 func WithMaxRecords(n int64) Option {
 	return maxRecordsOption(n)
+}
+
+type onBlockOption func(key string, until time.Time)
+
+func (o onBlockOption) apply(opts *options) {
+	opts.onBlock = o
+}
+
+// WithOnBlock calls f each time a key starts to be rejected, once per
+// timeout, with a copy of the key f may keep. It is not called for the
+// keys counted together once the limiter is full.
+func WithOnBlock(f func(key string, until time.Time)) Option {
+	return onBlockOption(f)
 }
 
 // RateLimiter limits the requests of each key with a sliding window: a key
 // over the limit is rejected for timeout. A key idle for two windows (and
 // no longer blocked) is forgotten, at the next sweep, which a request runs
-// at most once per two windows.
+// at most once per two windows. A request takes no lock.
 type RateLimiter struct {
 	records *szsync.Map[string, *record]
 	// overflow counts the keys met while records is full
-	overflow *record
+	overflow [_overflowShards]*record
+	onBlock  func(key string, until time.Time)
 
 	count     atomic.Int64
 	lastSweep atomic.Int64 // unix millis
@@ -71,15 +91,28 @@ type RateLimiter struct {
 	maxRecords int64
 }
 
+// verdict what a record says of a request.
+type verdict int
+
+const (
+	_allowed verdict = iota + 1
+	_rejected
+	// _blocked rejected, and the key starts to be blocked
+	_blocked
+	// _removed the record was swept: nothing is counted
+	_removed
+)
+
 // record is the per-key state, so that one key exceeding the limit does
 // not block the others.
 type record struct {
-	mu           sync.Mutex
 	window       *SlidingWindow
-	blockedUntil int64 // unix millis
-	lastSeen     int64 // unix millis
+	blockedUntil atomic.Int64 // unix millis
+	lastSeen     atomic.Int64 // unix millis
 	// removed is set once swept: the key is counted on a new record
-	removed bool
+	removed atomic.Bool
+	// overflow the record counts the keys met while the limiter is full
+	overflow bool
 }
 
 func NewRateLimiter(timeout time.Duration, windowSize time.Duration,
@@ -89,14 +122,20 @@ func NewRateLimiter(timeout time.Duration, windowSize time.Duration,
 		opt.apply(&o)
 	}
 
-	return &RateLimiter{
+	r := &RateLimiter{
 		records:    szsync.NewMap[string, *record](),
-		overflow:   newRecord(windowSize, limit),
+		onBlock:    o.onBlock,
 		windowSize: windowSize,
 		limit:      limit,
 		timeout:    timeout,
 		maxRecords: o.maxRecords,
 	}
+	for i := range r.overflow {
+		r.overflow[i] = newRecord(windowSize, limit)
+		r.overflow[i].overflow = true
+	}
+
+	return r
 }
 
 // Allow counts a request of key and reports whether it is under the
@@ -122,10 +161,18 @@ func (r *RateLimiter) AllowN(key string, now time.Time, n int64) bool {
 	r.sweepEvery(nowMillis, r.idle())
 
 	for {
-		allowed, live := r.load(key, nowMillis).allowN(now, n, r.timeout)
-		// a record swept meanwhile is not counted: count on its successor
-		if live {
-			return allowed
+		rec := r.load(key, nowMillis)
+		switch rec.allowN(now, nowMillis, n, r.timeout) {
+		case _allowed:
+			return true
+		case _rejected:
+			return false
+		case _blocked:
+			r.blocked(key, rec)
+			return false
+		case _removed:
+			// a record swept meanwhile is not counted: count on its
+			// successor
 		}
 	}
 }
@@ -177,7 +224,7 @@ func (r *RateLimiter) Timeout() time.Duration {
 	return r.timeout
 }
 
-// load returns the record of key, created if missing, or the overflow
+// load returns the record of key, created if missing, or an overflow
 // record once the limiter is full.
 func (r *RateLimiter) load(key string, nowMillis int64) *record {
 	if rec, ok := r.records.Load(key); ok {
@@ -187,18 +234,31 @@ func (r *RateLimiter) load(key string, nowMillis int64) *record {
 	if r.count.Load() >= r.maxRecords {
 		r.sweepEvery(nowMillis, _minSweepInterval)
 		if r.count.Load() >= r.maxRecords {
-			return r.overflow
+			return r.overflow[overflowShard(key)]
 		}
 	}
 
 	// key may alias a buffer of the caller (see Allow)
-	rec, loaded := r.records.LoadOrStore(strings.Clone(key),
-		newRecord(r.windowSize, r.limit))
-	if !loaded {
-		r.count.Add(1)
+	created := newRecord(r.windowSize, r.limit)
+	if rec, loaded := r.records.LoadOrStore(strings.Clone(key),
+		created); loaded {
+		return rec
 	}
 
-	return rec
+	r.count.Add(1)
+
+	return created
+}
+
+// blocked tells onBlock that key, counted on rec, starts to be blocked.
+func (r *RateLimiter) blocked(key string, rec *record) {
+	if r.onBlock == nil || rec.overflow {
+		return
+	}
+
+	// key may alias a buffer of the caller (see Allow)
+	r.onBlock(strings.Clone(key),
+		time.UnixMilli(rec.blockedUntil.Load()))
 }
 
 // idle is how long a key goes unseen before it is forgotten: after two
@@ -232,45 +292,95 @@ func (r *RateLimiter) sweepEvery(nowMillis int64, interval time.Duration) {
 	})
 }
 
+// overflowShard the overflow record of key: FNV-1a, which needs no seed,
+// so that the shard of a key is the same in every process.
+func overflowShard(key string) int {
+	h := uint32(2166136261)
+	for i := range len(key) {
+		h ^= uint32(key[i])
+		h *= 16777619
+	}
+
+	return int(h % _overflowShards)
+}
+
 func newRecord(windowSize time.Duration, limit int64) *record {
 	return &record{window: NewSlidingWindow(windowSize, limit)}
 }
 
-// allowN counts n requests at now. live is false if the record was swept,
-// in which case nothing is counted.
-func (rec *record) allowN(now time.Time, n int64,
-	timeout time.Duration) (allowed, live bool) {
-	rec.mu.Lock()
-	defer rec.mu.Unlock()
-
-	if rec.removed {
-		return false, false
+// allowN counts n requests at now. Nothing is counted if the record was
+// swept (_removed) or the key is blocked.
+func (rec *record) allowN(now time.Time, nowMillis, n int64,
+	timeout time.Duration) verdict {
+	// seen before removed is read, as expire sets removed before it
+	// reads lastSeen again: one of the two sees the other
+	rec.see(nowMillis)
+	if rec.removed.Load() {
+		return _removed
 	}
 
-	nowMillis := now.UnixMilli()
-	rec.lastSeen = max(rec.lastSeen, nowMillis)
-	if nowMillis < rec.blockedUntil {
-		return false, true
+	if nowMillis < rec.blockedUntil.Load() {
+		return _rejected
 	}
 
-	if !rec.window.AllowN(now, n) {
-		rec.blockedUntil = nowMillis + timeout.Milliseconds()
-		return false, true
+	if rec.window.AllowN(now, n) {
+		return _allowed
 	}
 
-	return true, true
+	if rec.block(nowMillis, timeout.Milliseconds()) {
+		return _blocked
+	}
+
+	return _rejected
+}
+
+// see moves lastSeen to nowMillis, if later: a hot key writes it once per
+// millisecond, not once per request.
+func (rec *record) see(nowMillis int64) {
+	for {
+		seen := rec.lastSeen.Load()
+		if nowMillis <= seen ||
+			rec.lastSeen.CompareAndSwap(seen, nowMillis) {
+			return
+		}
+	}
+}
+
+// block blocks the key for timeoutMillis from nowMillis, unless a request
+// blocked it meanwhile: a block runs from the first rejection. It reports
+// whether it blocked.
+func (rec *record) block(nowMillis, timeoutMillis int64) bool {
+	for {
+		until := rec.blockedUntil.Load()
+		if nowMillis < until {
+			return false
+		}
+
+		if rec.blockedUntil.CompareAndSwap(until,
+			nowMillis+timeoutMillis) {
+			return true
+		}
+	}
 }
 
 // expire marks the record removed if it went unseen for idleMillis and is
 // no longer blocked.
 func (rec *record) expire(nowMillis, idleMillis int64) bool {
-	rec.mu.Lock()
-	defer rec.mu.Unlock()
-
-	if nowMillis-rec.lastSeen < idleMillis || nowMillis < rec.blockedUntil {
+	if !rec.expired(nowMillis, idleMillis) {
 		return false
 	}
 
-	rec.removed = true
+	rec.removed.Store(true)
+	// a request seen meanwhile may have missed removed: keep the record
+	if !rec.expired(nowMillis, idleMillis) {
+		rec.removed.Store(false)
+		return false
+	}
+
 	return true
+}
+
+func (rec *record) expired(nowMillis, idleMillis int64) bool {
+	return nowMillis-rec.lastSeen.Load() >= idleMillis &&
+		nowMillis >= rec.blockedUntil.Load()
 }

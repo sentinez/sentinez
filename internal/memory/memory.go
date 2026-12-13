@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/memory/blocklist"
 	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/memory/cdnrules"
 	"github.com/sentinez/sentinez/internal/memory/certificates"
@@ -122,11 +123,12 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 			maxConns:    maxConns,
 			passthrough: szsync.NewMap[string, []string](),
 		},
-		secRule:  secrules.New(),
-		scripts:  scripts.New(),
-		limiter:  secratelimits.New(),
-		rulesets: secrulesets.New(),
-		cert:     certStore{byDomain: certificates.New(), sealer: sealer},
+		secRule:   secrules.New(),
+		scripts:   scripts.New(),
+		limiter:   secratelimits.New(),
+		blocklist: blocklist.New(),
+		rulesets:  secrulesets.New(),
+		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
 
@@ -147,7 +149,9 @@ type Memory struct {
 	secRule  *secrules.SecRule
 	scripts  *scripts.Scripts
 	limiter  *secratelimits.Limiter
-	rulesets *secrulesets.Rulesets
+	// blocklist the clients the limiters block in the TLS handshake
+	blocklist *blocklist.Blocklist
+	rulesets  *secrulesets.Rulesets
 }
 
 // sources the settings the stores are built from.

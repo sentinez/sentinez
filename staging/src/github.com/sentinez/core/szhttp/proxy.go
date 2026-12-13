@@ -44,7 +44,7 @@ func ParseTrustedProxies(s string) (TrustedProxies, error) {
 			continue
 		}
 
-		p, err := parsePrefix(v)
+		p, err := ParsePrefix(v)
 		if err != nil {
 			return TrustedProxies{}, fmt.Errorf("trusted proxy %q: %w", v, err)
 		}
@@ -65,6 +65,12 @@ func (t TrustedProxies) Trusts(addr []byte) bool {
 	ip, ok := parseIP(addr)
 
 	return ok && t.contains(ip)
+}
+
+// TrustsAddr reports whether ip, the peer of a connection, is a trusted
+// proxy. It parses nothing, for the TLS handshake.
+func (t TrustedProxies) TrustsAddr(ip netip.Addr) bool {
+	return len(t.prefixes) != 0 && t.contains(ip.Unmap())
 }
 
 // ClientIP returns the IP address of the client of a request whose peer
@@ -157,8 +163,10 @@ func parseIP(addr []byte) (netip.Addr, bool) {
 	return ip.Unmap(), true
 }
 
-// parsePrefix parses a CIDR, or an IP address as the prefix of itself.
-func parsePrefix(s string) (netip.Prefix, error) {
+// ParsePrefix parses a CIDR, or an IP address as the prefix of itself:
+// masked, an IPv4-mapped one as IPv4 (an error when shorter than /96),
+// without zone.
+func ParsePrefix(s string) (netip.Prefix, error) {
 	if strings.Contains(s, "/") {
 		p, err := netip.ParsePrefix(s)
 		if err != nil {

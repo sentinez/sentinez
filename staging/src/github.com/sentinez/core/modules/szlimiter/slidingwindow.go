@@ -43,7 +43,7 @@
 package szlimiter
 
 import (
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -61,25 +61,37 @@ type Limiter interface {
 var _ Limiter = (*SlidingWindow)(nil)
 
 func NewSlidingWindow(size time.Duration, limit int64) *SlidingWindow {
-	return &SlidingWindow{
-		size:  size,
-		limit: limit,
-		curr:  NewLocalWindow(),
-		prev:  NewLocalWindow(),
-	}
+	sw := &SlidingWindow{size: size}
+	sw.limit.Store(limit)
+	sw.state.Store(&windowState{})
+
+	return sw
 }
 
+// SlidingWindow counts the requests of a sliding window without a lock:
+// the requests of the current window are counted with a compare and
+// swap, and the state is swapped once per window. It is safe for
+// concurrent use.
 type SlidingWindow struct {
 	size  time.Duration
-	limit int64
-	mu    sync.Mutex
-
-	curr Window
-	prev Window
+	limit atomic.Int64
+	state atomic.Pointer[windowState]
 }
 
+// windowState the counts of a sliding window during one window. It is
+// replaced, not changed, when the window moves on: a request counts on
+// the state it read, and a state moved past counts nothing more.
+type windowState struct {
+	// start of the current window, unix nanos of now.Truncate(size)
+	start int64
+	// prev the count of the previous window when this one started
+	prev int64
+	curr atomic.Int64
+}
+
+// Count the requests of the current window.
 func (sw *SlidingWindow) Count() int64 {
-	return sw.curr.Count()
+	return sw.state.Load().curr.Load()
 }
 
 func (sw *SlidingWindow) Size() time.Duration {
@@ -87,71 +99,63 @@ func (sw *SlidingWindow) Size() time.Duration {
 }
 
 func (sw *SlidingWindow) Limit() int64 {
-	sw.mu.Lock()
-	defer sw.mu.Unlock()
-	return sw.limit
+	return sw.limit.Load()
 }
 
 func (sw *SlidingWindow) SetLimit(limit int64) {
-	sw.mu.Lock()
-	defer sw.mu.Unlock()
-	sw.limit = limit
+	sw.limit.Store(limit)
 }
 
 func (sw *SlidingWindow) Allow() bool {
 	return sw.AllowN(time.Now(), 1)
 }
 
+// AllowN counts n requests at now unless, with the previous window
+// weighted by its share of the sliding window, they exceed the limit.
 func (sw *SlidingWindow) AllowN(now time.Time, n int64) bool {
 	if sw == nil {
 		return true
 	}
 
-	sw.mu.Lock()
-	defer sw.mu.Unlock()
+	s := sw.at(now)
 
-	sw.advance(now)
+	elapsed := now.UnixNano() - s.start
+	weight := float64(int64(sw.size)-elapsed) / float64(sw.size)
+	prev := int64(weight * float64(s.prev))
+	limit := sw.limit.Load()
 
-	elapsed := now.Sub(sw.curr.Start())
-	weight := float64(sw.size-elapsed) / float64(sw.size)
-	count := int64(weight*float64(sw.prev.Count())) + sw.curr.Count()
+	for {
+		c := s.curr.Load()
+		if prev+c+n > limit {
+			return false
+		}
 
-	// Trigger the possible sync behaviour.
-	defer sw.curr.Sync(now)
-
-	if count+n > sw.limit {
-		return false
+		if s.curr.CompareAndSwap(c, c+n) {
+			return true
+		}
 	}
-
-	sw.curr.AddCount(n)
-	return true
 }
 
-// advance updates the current/previous
-// windows resulting from the passage of time.
-func (sw *SlidingWindow) advance(now time.Time) {
-	// Calculate the start boundary of the expected current-window.
-	newCurrStart := now.Truncate(sw.size)
-
-	diffSize := newCurrStart.Sub(sw.curr.Start()) / sw.size
-	if diffSize >= 1 {
-		// The current-window is at least one-window-windowSize
-		// behind the expected one.
-
-		newPrevCount := int64(0)
-		if diffSize == 1 {
-			// The new previous-window will overlap with the old current-window,
-			// so it inherits the count.
-			//
-			// Note that the count here may be not accurate, since it is only a
-			// SNAPSHOT of the current-window's count, which in itself tends to
-			// be inaccurate due to the asynchronous
-			// nature of the sync behaviour.
-			newPrevCount = sw.curr.Count()
+// at the state of the window of now, moved on first when now is past it:
+// the previous window inherits the count of the current one if it is
+// the one just before. The count inherited is a snapshot: a request
+// counting on the old state meanwhile is not carried over.
+func (sw *SlidingWindow) at(now time.Time) *windowState {
+	start := now.Truncate(sw.size).UnixNano()
+	for {
+		s := sw.state.Load()
+		diff := (start - s.start) / int64(sw.size)
+		if diff < 1 {
+			return s
 		}
-		sw.prev.Reset(newCurrStart.Add(-sw.size), newPrevCount)
 
-		// The new current-window always has zero count.
-		sw.curr.Reset(newCurrStart, 0)
+		next := &windowState{start: start}
+		if diff == 1 {
+			next.prev = s.curr.Load()
+		}
+
+		if sw.state.CompareAndSwap(s, next) {
+			return next
+		}
 	}
 }
