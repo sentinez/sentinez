@@ -28,6 +28,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 var _owner = &typepb.Owner{TenantId: "tnt_a", ResourceId: "rsrc_a"}
@@ -143,6 +144,26 @@ func TestImportSecurityCreates(t *testing.T) {
 	assert.Equal(t, _owner, rules.created[1].GetOwner())
 	require.Len(t, limits.created, 1)
 	assert.Equal(t, int64(100), limits.created[0].GetMaxRequests())
+}
+
+func TestImportSecurityKeepsTheActionParams(t *testing.T) {
+	rules := &fakeRepo[*securitypb.SecRule]{}
+	params, err := structpb.NewStruct(map[string]any{"location": "/"})
+	require.NoError(t, err)
+	sec := importSecurity()
+	sec.Secrules[0].Ingress.Action = &rulepb.Action{
+		Type:   rulepb.ActionType_ACTION_TYPE_REDIRECT,
+		Params: params,
+	}
+
+	err = newImportService(rules, &fakeRepo[*securitypb.SecRateLimit]{},
+		&fakeRepo[*securitypb.SecRuleset]{}).
+		ImportSecurity(t.Context(), _owner, "shop", sec)
+
+	require.NoError(t, err)
+	require.Len(t, rules.created, 2)
+	assert.Equal(t, "ACTION_TYPE_REDIRECT", rules.created[0].GetAction())
+	assert.Same(t, params, rules.created[0].GetActionParams())
 }
 
 func TestImportSecurityUpdatesByName(t *testing.T) {

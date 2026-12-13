@@ -7,6 +7,7 @@ import (
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protojson "google.golang.org/protobuf/encoding/protojson"
+	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -25,6 +26,7 @@ const (
 	SecRule_Status          = "status"
 	SecRule_Priority        = "priority"
 	SecRule_ExprPreview     = "expr_preview"
+	SecRule_ActionParams    = "action_params"
 )
 
 const (
@@ -44,6 +46,7 @@ const (
 	SecRateLimit_MaxRequests     = "max_requests"
 	SecRateLimit_Timeout         = "timeout"
 	SecRateLimit_ExprPreview     = "expr_preview"
+	SecRateLimit_ActionParams    = "action_params"
 )
 
 const (
@@ -71,6 +74,7 @@ func SecRuleColumns() []string {
 		SecRule_Action,
 		SecRule_Status,
 		SecRule_Priority,
+		SecRule_ActionParams,
 	}
 }
 
@@ -84,6 +88,14 @@ func SecRuleValues(m *SecRule) ([]any, error) {
 	if v := m.GetOwner().GetUpdatedAt(); v != nil {
 		colOwnerUpdatedAt = v.AsTime()
 	}
+	var colActionParams []byte
+	if v := m.GetActionParams(); v != nil {
+		b, err := protojson.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		colActionParams = b
+	}
 	return []any{
 		colOwnerCreatedAt,
 		colOwnerUpdatedAt,
@@ -96,6 +108,7 @@ func SecRuleValues(m *SecRule) ([]any, error) {
 		m.GetAction(),
 		m.GetStatus(),
 		m.GetPriority(),
+		colActionParams,
 	}, nil
 }
 
@@ -107,6 +120,7 @@ func ScanOneSecRule[R interface{ Scan(dest ...any) error }](row R) (*SecRule, er
 		colOwnerUpdatedAt  time.Time
 		colOwnerResourceId *string
 		colOwnerTenantId   *string
+		colActionParams    []byte
 	)
 	if err := row.Scan(
 		&colOwnerCreatedAt,
@@ -120,6 +134,7 @@ func ScanOneSecRule[R interface{ Scan(dest ...any) error }](row R) (*SecRule, er
 		&m.Action,
 		&m.Status,
 		&m.Priority,
+		&colActionParams,
 	); err != nil {
 		return nil, err
 	}
@@ -130,6 +145,12 @@ func ScanOneSecRule[R interface{ Scan(dest ...any) error }](row R) (*SecRule, er
 	}
 	if colOwnerTenantId != nil {
 		m.Owner.TenantId = *colOwnerTenantId
+	}
+	if len(colActionParams) != 0 {
+		m.ActionParams = &structpb.Struct{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colActionParams, m.ActionParams); err != nil {
+			return nil, err
+		}
 	}
 	return m, nil
 }
@@ -168,6 +189,7 @@ func SecRateLimitColumns() []string {
 		SecRateLimit_TimeWindow,
 		SecRateLimit_MaxRequests,
 		SecRateLimit_Timeout,
+		SecRateLimit_ActionParams,
 	}
 }
 
@@ -180,6 +202,14 @@ func SecRateLimitValues(m *SecRateLimit) ([]any, error) {
 	var colOwnerUpdatedAt any
 	if v := m.GetOwner().GetUpdatedAt(); v != nil {
 		colOwnerUpdatedAt = v.AsTime()
+	}
+	var colActionParams []byte
+	if v := m.GetActionParams(); v != nil {
+		b, err := protojson.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		colActionParams = b
 	}
 	return []any{
 		colOwnerCreatedAt,
@@ -196,6 +226,7 @@ func SecRateLimitValues(m *SecRateLimit) ([]any, error) {
 		m.GetTimeWindow(),
 		m.GetMaxRequests(),
 		m.GetTimeout(),
+		colActionParams,
 	}, nil
 }
 
@@ -207,6 +238,7 @@ func ScanOneSecRateLimit[R interface{ Scan(dest ...any) error }](row R) (*SecRat
 		colOwnerUpdatedAt  time.Time
 		colOwnerResourceId *string
 		colOwnerTenantId   *string
+		colActionParams    []byte
 	)
 	if err := row.Scan(
 		&colOwnerCreatedAt,
@@ -223,6 +255,7 @@ func ScanOneSecRateLimit[R interface{ Scan(dest ...any) error }](row R) (*SecRat
 		&m.TimeWindow,
 		&m.MaxRequests,
 		&m.Timeout,
+		&colActionParams,
 	); err != nil {
 		return nil, err
 	}
@@ -233,6 +266,12 @@ func ScanOneSecRateLimit[R interface{ Scan(dest ...any) error }](row R) (*SecRat
 	}
 	if colOwnerTenantId != nil {
 		m.Owner.TenantId = *colOwnerTenantId
+	}
+	if len(colActionParams) != 0 {
+		m.ActionParams = &structpb.Struct{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colActionParams, m.ActionParams); err != nil {
+			return nil, err
+		}
 	}
 	return m, nil
 }

@@ -105,7 +105,12 @@ func (r *SecRule) total(
 func (r *SecRule) Create(ctx context.Context,
 	model *securitypb.SecRule) (*securitypb.SecRule, error) {
 	model.Id = szrand.NewUUID(szprefix.SecRule)
-	query := postgres.InsertBuilder(r.storage, secRuleRow(model))
+	values, err := secRuleRow(model)
+	if err != nil {
+		return nil, err
+	}
+
+	query := postgres.InsertBuilder(r.storage, values)
 
 	if _, err := r.storage.Insert(ctx, query); err != nil {
 		return nil, err
@@ -131,15 +136,25 @@ func (r *SecRule) Get(
 func (r *SecRule) Update(ctx context.Context, model *securitypb.SecRule,
 	paths []string) error {
 
-	query := postgres.UpdateBuilder(r.storage, model.GetId()).
-		SetMap(secRuleRow(model).Only(paths))
+	values, err := secRuleRow(model)
+	if err != nil {
+		return err
+	}
 
-	_, err := r.storage.Exec(ctx, query)
+	query := postgres.UpdateBuilder(r.storage, model.GetId()).
+		SetMap(values.Only(paths))
+
+	_, err = r.storage.Exec(ctx, query)
 	return err
 }
 
 // secRuleRow the stored columns of model.
-func secRuleRow(model *securitypb.SecRule) postgres.M {
+func secRuleRow(model *securitypb.SecRule) (postgres.M, error) {
+	params, err := postgres.ProtoJSON(model.GetActionParams())
+	if err != nil {
+		return nil, err
+	}
+
 	return postgres.M{
 		securitypb.SecRule_Id:              model.GetId(),
 		securitypb.SecRule_Name:            model.GetName(),
@@ -148,9 +163,10 @@ func secRuleRow(model *securitypb.SecRule) postgres.M {
 		securitypb.SecRule_Status:          model.GetStatus(),
 		securitypb.SecRule_Priority:        model.GetPriority(),
 		securitypb.SecRule_Action:          model.GetAction(),
+		securitypb.SecRule_ActionParams:    params,
 		securitypb.SecRule_OwnerResourceId: model.GetOwner().GetResourceId(),
 		securitypb.SecRule_OwnerTenantId:   model.GetOwner().GetTenantId(),
-	}
+	}, nil
 }
 
 func (r *SecRule) selectQuery(page *typepb.Pages) sq.SelectBuilder {

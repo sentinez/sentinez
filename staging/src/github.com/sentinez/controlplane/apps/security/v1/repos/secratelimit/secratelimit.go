@@ -110,7 +110,12 @@ func (r *SecRateLimit) total(
 func (r *SecRateLimit) Create(ctx context.Context,
 	model *securitypb.SecRateLimit) (*securitypb.SecRateLimit, error) {
 	model.Id = szrand.NewUUID(szprefix.SecRateLimit)
-	query := postgres.InsertBuilder(r.storage, rateLimitRow(model))
+	values, err := rateLimitRow(model)
+	if err != nil {
+		return nil, err
+	}
+
+	query := postgres.InsertBuilder(r.storage, values)
 
 	if _, err := r.storage.Insert(ctx, query); err != nil {
 		return nil, err
@@ -137,15 +142,25 @@ func (r *SecRateLimit) Get(
 func (r *SecRateLimit) Update(ctx context.Context,
 	model *securitypb.SecRateLimit, paths []string) error {
 
-	query := postgres.UpdateBuilder(r.storage, model.GetId()).
-		SetMap(rateLimitRow(model).Only(paths))
+	values, err := rateLimitRow(model)
+	if err != nil {
+		return err
+	}
 
-	_, err := r.storage.Exec(ctx, query)
+	query := postgres.UpdateBuilder(r.storage, model.GetId()).
+		SetMap(values.Only(paths))
+
+	_, err = r.storage.Exec(ctx, query)
 	return err
 }
 
 // rateLimitRow the stored columns of model.
-func rateLimitRow(model *securitypb.SecRateLimit) postgres.M {
+func rateLimitRow(model *securitypb.SecRateLimit) (postgres.M, error) {
+	params, err := postgres.ProtoJSON(model.GetActionParams())
+	if err != nil {
+		return nil, err
+	}
+
 	owner := model.GetOwner()
 
 	return postgres.M{
@@ -156,12 +171,13 @@ func rateLimitRow(model *securitypb.SecRateLimit) postgres.M {
 		securitypb.SecRateLimit_Status:          model.GetStatus(),
 		securitypb.SecRateLimit_Priority:        model.GetPriority(),
 		securitypb.SecRateLimit_Action:          model.GetAction(),
+		securitypb.SecRateLimit_ActionParams:    params,
 		securitypb.SecRateLimit_TimeWindow:      model.GetTimeWindow(),
 		securitypb.SecRateLimit_MaxRequests:     model.GetMaxRequests(),
 		securitypb.SecRateLimit_Timeout:         model.GetTimeout(),
 		securitypb.SecRateLimit_OwnerResourceId: owner.GetResourceId(),
 		securitypb.SecRateLimit_OwnerTenantId:   owner.GetTenantId(),
-	}
+	}, nil
 }
 
 func (r *SecRateLimit) selectQuery(page *typepb.Pages) sq.SelectBuilder {

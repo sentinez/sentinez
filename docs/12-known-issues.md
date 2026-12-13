@@ -41,12 +41,9 @@ Remove an entry once it is fixed.
   creates the event topics with 3 partitions and disables topic auto-create,
   so the producer's `DefaultTopicPartitions` (6) never applies in that
   setup.
-- [#397](https://github.com/sentinez/sentinez/issues/397) `szcentraldata` sync: the edge loads the tables as
-  `edgepb.Setting`s rebuilt from the rows, which keep only the type of a rule
-  action (not its `params`) and nothing of the CDN: the CDN of the file
-  stays. The CA certificates reach the edge (sealed) but nothing on the edge
-  uses them yet. The edge takes a namespace from the setting of the file when
-  the tables hold the same domain.
+- [#397](https://github.com/sentinez/sentinez/issues/397) `szcentraldata` sync: the tables hold no CDN, so a
+  resource the tables load keeps the CDN of the setting of the file that held
+  its namespace, and has none without one.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.

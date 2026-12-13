@@ -40,11 +40,9 @@ xoá mục tương ứng.
   tạo các topic event với 3 partition và tắt tự tạo topic, nên
   `DefaultTopicPartitions` (6) của producer không bao giờ có tác dụng trong
   môi trường đó.
-- [#397](https://github.com/sentinez/sentinez/issues/397) Đồng bộ `szcentraldata`: edge nạp các bảng thành `edgepb.Setting`
-  dựng lại từ row, chỉ giữ loại action của rule (không giữ `params`) và không
-  có gì về CDN: CDN của file được giữ. CA certificate tới được edge (đã seal)
-  nhưng edge chưa dùng tới. Edge chiếm namespace của setting từ file khi các
-  bảng có cùng domain.
+- [#397](https://github.com/sentinez/sentinez/issues/397) Đồng bộ `szcentraldata`: các bảng không chứa CDN, nên
+  resource nạp từ các bảng giữ CDN của setting từ file từng chiếm namespace
+  đó, và không có CDN nếu không có setting như vậy.
 - [#398](https://github.com/sentinez/sentinez/issues/398) Zone leader ghi zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) và theo dõi centraldata; chưa có
   gì đọc status.

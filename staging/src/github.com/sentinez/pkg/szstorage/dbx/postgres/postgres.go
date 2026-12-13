@@ -27,9 +27,21 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/query"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 )
 
 type M map[string]any
+
+// ProtoJSON msg as a JSONB column of the COLUMN_CODEC_PROTOJSON codec
+// stores it: protobuf JSON, nil (NULL) when msg is.
+func ProtoJSON(msg proto.Message) ([]byte, error) {
+	if msg == nil || !msg.ProtoReflect().IsValid() {
+		return nil, nil
+	}
+
+	return protojson.Marshal(msg)
+}
 
 // Only the columns of m among names, as an update writes the fields its
 // mask names (see szprotobuf.ApplyMask); a name m lacks is skipped.

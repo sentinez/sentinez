@@ -90,6 +90,16 @@ func (m *SecRule) Validate() error {
 
 	// no validation rules for ExprPreview
 
+	if v, ok := interface{}(m.GetActionParams()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SecRuleValidationError{
+				field:  "ActionParams",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	return nil
 }
 
@@ -204,6 +214,16 @@ func (m *SecRateLimit) Validate() error {
 	// no validation rules for Timeout
 
 	// no validation rules for ExprPreview
+
+	if v, ok := interface{}(m.GetActionParams()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SecRateLimitValidationError{
+				field:  "ActionParams",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
 
 	return nil
 }

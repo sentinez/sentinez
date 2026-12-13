@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Struct } from "../../../../google/protobuf/struct";
 import { Expression } from "../../../types/rule/v1/rule";
 import { Setting } from "../../../types/ruleset/v1/setting";
 import { Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
@@ -24,6 +25,11 @@ export interface SecRule {
   status: Status;
   priority: number;
   exprPreview: string;
+  /**
+   * Parameters of the action, e.g. the target of a redirect: the params
+   * of sentinez.types.rule.v1.Action.
+   */
+  actionParams?: { [key: string]: any } | undefined;
 }
 
 export interface SecRateLimit {
@@ -43,6 +49,11 @@ export interface SecRateLimit {
   /** Block duration once the limit is exceeded, as a Go duration string. */
   timeout: string;
   exprPreview: string;
+  /**
+   * Parameters of the action, e.g. the target of a redirect: the params
+   * of sentinez.types.rule.v1.Action.
+   */
+  actionParams?: { [key: string]: any } | undefined;
 }
 
 export interface ActionValue {
@@ -75,6 +86,7 @@ function createBaseSecRule(): SecRule {
     status: 0,
     priority: 0,
     exprPreview: "",
+    actionParams: undefined,
   };
 }
 
@@ -109,6 +121,9 @@ export const SecRule: MessageFns<SecRule> = {
     }
     if (message.exprPreview !== "") {
       writer.uint32(82).string(message.exprPreview);
+    }
+    if (message.actionParams !== undefined) {
+      Struct.encode(Struct.wrap(message.actionParams), writer.uint32(90).fork()).join();
     }
     return writer;
   },
@@ -206,6 +221,14 @@ export const SecRule: MessageFns<SecRule> = {
             message.exprPreview = reader.string();
             continue;
           }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.actionParams = Struct.unwrap(Struct.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -238,6 +261,11 @@ export const SecRule: MessageFns<SecRule> = {
         : isSet(object.expr_preview)
         ? globalThis.String(object.expr_preview)
         : "",
+      actionParams: isObject(object.actionParams)
+        ? object.actionParams
+        : isObject(object.action_params)
+        ? object.action_params
+        : undefined,
     };
   },
 
@@ -273,6 +301,9 @@ export const SecRule: MessageFns<SecRule> = {
     if (message.exprPreview !== "") {
       obj.exprPreview = message.exprPreview;
     }
+    if (message.actionParams !== undefined) {
+      obj.actionParams = message.actionParams;
+    }
     return obj;
   },
 
@@ -295,6 +326,7 @@ export const SecRule: MessageFns<SecRule> = {
     message.status = object.status ?? 0;
     message.priority = object.priority ?? 0;
     message.exprPreview = object.exprPreview ?? "";
+    message.actionParams = object.actionParams ?? undefined;
     return message;
   },
 };
@@ -314,6 +346,7 @@ function createBaseSecRateLimit(): SecRateLimit {
     maxRequests: 0,
     timeout: "",
     exprPreview: "",
+    actionParams: undefined,
   };
 }
 
@@ -357,6 +390,9 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     }
     if (message.exprPreview !== "") {
       writer.uint32(106).string(message.exprPreview);
+    }
+    if (message.actionParams !== undefined) {
+      Struct.encode(Struct.wrap(message.actionParams), writer.uint32(114).fork()).join();
     }
     return writer;
   },
@@ -478,6 +514,14 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
             message.exprPreview = reader.string();
             continue;
           }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.actionParams = Struct.unwrap(Struct.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -521,6 +565,11 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
         : isSet(object.expr_preview)
         ? globalThis.String(object.expr_preview)
         : "",
+      actionParams: isObject(object.actionParams)
+        ? object.actionParams
+        : isObject(object.action_params)
+        ? object.action_params
+        : undefined,
     };
   },
 
@@ -565,6 +614,9 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     if (message.exprPreview !== "") {
       obj.exprPreview = message.exprPreview;
     }
+    if (message.actionParams !== undefined) {
+      obj.actionParams = message.actionParams;
+    }
     return obj;
   },
 
@@ -590,6 +642,7 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     message.maxRequests = object.maxRequests ?? 0;
     message.timeout = object.timeout ?? "";
     message.exprPreview = object.exprPreview ?? "";
+    message.actionParams = object.actionParams ?? undefined;
     return message;
   },
 };

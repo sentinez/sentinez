@@ -36,6 +36,7 @@ import (
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // rows the rows of the synced tables, by table then id.
@@ -396,19 +397,19 @@ type securityRow interface {
 	GetDescription() string
 	GetExpr() *rulepb.Expression
 	GetAction() string
+	GetActionParams() *structpb.Struct
 	GetStatus() typepb.Status
 	GetPriority() int32
 }
 
-// secRuleOf the runtime rule of a row. Only the type of the action is
-// stored, so the parameters of the action in the file are not kept.
+// secRuleOf the runtime rule of a row.
 func secRuleOf(row securityRow) *secrulepb.SecRule {
 	return &secrulepb.SecRule{
 		Id:          row.GetId(),
 		Name:        row.GetName(),
 		Description: row.GetDescription(),
 		Expr:        row.GetExpr(),
-		Action:      actionOf(row.GetAction()),
+		Action:      actionOf(row.GetAction(), row.GetActionParams()),
 		Status:      row.GetStatus(),
 		Priority:    row.GetPriority(),
 	}
@@ -423,11 +424,14 @@ func rateLimitOf(row *securitypb.SecRateLimit) *edgepb.RateLimit {
 	}
 }
 
-func actionOf(name string) *rulepb.Action {
+// actionOf the action of the type name with params, nil without a type.
+func actionOf(name string, params *structpb.Struct) *rulepb.Action {
 	if name == "" {
 		return nil
 	}
 
-	return &rulepb.Action{Type: rulepb.ActionType(
-		rulepb.ActionType_value[name])}
+	return &rulepb.Action{
+		Type:   rulepb.ActionType(rulepb.ActionType_value[name]),
+		Params: params,
+	}
 }
