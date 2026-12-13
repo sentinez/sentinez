@@ -182,8 +182,13 @@ export default function View() {
             )}
           </CardHeader>
           <CardContent className="grid gap-6 sm:grid-cols-[8rem_minmax(0,1fr)]">
-            <Avatar className="h-40 w-32 justify-self-center rounded-md border">
-              <AvatarImage src={local.avatar || undefined} alt="" className="object-cover" />
+            {/* A passport photo: the stock avatar is round, its image square */}
+            <Avatar className="h-40 w-32 justify-self-center rounded-md after:rounded-md">
+              <AvatarImage
+                src={local.avatar || undefined}
+                alt=""
+                className="aspect-auto rounded-md object-cover"
+              />
               <AvatarFallback className="rounded-md text-4xl">
                 {(name || email).charAt(0).toUpperCase()}
               </AvatarFallback>
