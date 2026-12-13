@@ -75,13 +75,13 @@ chạy `go mod tidy` trong module đó **và** ở root.
 
 | Workflow | Kích hoạt | Việc làm |
 |---|---|---|
-| `ci_lint.yaml` | push `main`, `release/*`; PR | `golangci-lint v2.13.2` qua `hack/golint.sh` (`go mod tidy && golangci-lint run` trong mọi module của `hack/gomodules.sh`); `buf lint` qua `hack/protolint.sh` |
+| `ci_lint.yaml` | push `main`, `release/*`; PR | `golangci-lint v2.13.2` qua `hack/golint.sh` (`go mod tidy && golangci-lint run` trong mọi module của `hack/gomodules.sh`); `gofmt` qua `make fmt.go.check`; `buf lint` qua `hack/protolint.sh` |
 | `ci_test.yaml` | push `main`, `release/*`; PR | `go test ./...` trong mọi module của `hack/gomodules.sh` (`hack/gotest.sh`) |
 | `ci_sync_repo.yaml` | push `staging`, `main` | Đồng bộ module staging |
 
 Dependabot cập nhật `gomod` (root) và `npm` (`ui/apps/console`) hằng ngày.
 
-CI không chạy `make fmt.go.check` và không build service. Trước khi release,
+CI không build service. Trước khi release,
 `make release.check` chạy toàn bộ các cổng
 ([14-test-plan.md](14-test-plan.md)). Job sync chỉ đẩy nhánh, không đẩy tag:
 xem cách gắn tag release ở [13-release.md](13-release.md).
