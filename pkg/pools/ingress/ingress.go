@@ -17,10 +17,15 @@ package ingress
 import (
 	"io"
 
+	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/pkg/szsync"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	"github.com/sentinez/sentinez/pkg/mmdb"
 )
+
+// _maxHeadersCap the largest headers buffer an event keeps in the
+// pool: the rare larger one, of a request with huge headers, is dropped.
+const _maxHeadersCap = 16 << 10
 
 var (
 	_ io.Closer          = (*IngressEvent)(nil)
@@ -35,6 +40,9 @@ var (
 // IngressEvent a pooled httppb.IngressEvent, released on Close.
 type IngressEvent struct {
 	*httppb.IngressEvent
+
+	// headers the bytes of Headers, reused by the next uses of the event
+	headers []byte
 }
 
 // Close releases ie to the pool.
@@ -54,6 +62,22 @@ func (ie *IngressEvent) SetAsn(number int64) {
 	ie.Asn = number
 }
 
+// HeadersBuf returns the empty buffer of ie, for the lines of its
+// headers handed back to SetHeaders: reusing it spares an allocation
+// per request.
+func (ie *IngressEvent) HeadersBuf() []byte {
+	return ie.headers[:0]
+}
+
+// SetHeaders sets the Headers of ie to b, the buffer of HeadersBuf the
+// lines were appended to, without a copy: Headers is valid until ie is
+// released, so the loggers must not keep it past their call (see
+// szlog.EventExporter).
+func (ie *IngressEvent) SetHeaders(b []byte) {
+	ie.headers = b
+	ie.Headers = bytesconv.B2s(b)
+}
+
 // Acquire returns a reset IngressEvent of the pool.
 func Acquire() *IngressEvent {
 	return _pool.Get()
@@ -62,5 +86,8 @@ func Acquire() *IngressEvent {
 // Release resets obj and puts it back in the pool.
 func Release(obj *IngressEvent) {
 	obj.ResetVT()
+	if cap(obj.headers) > _maxHeadersCap {
+		obj.headers = nil
+	}
 	_pool.Put(obj)
 }

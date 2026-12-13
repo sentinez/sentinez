@@ -30,7 +30,8 @@ type httpContext = szhttp.Context
 // fakeContext answers the calls of newEgressEvent; the others panic.
 type fakeContext struct {
 	httpContext
-	x       *edgepb.ContextExtra
+	x *edgepb.ContextExtra
+	// headers of both the request and the response
 	headers [][2]string
 }
 
@@ -43,6 +44,11 @@ func (*fakeContext) QueryStr() []byte   { return []byte("q=1") }
 func (*fakeContext) StatusCode() int    { return 201 }
 func (*fakeContext) ResourceId() string { return "res_1" }
 func (*fakeContext) TenantId() string   { return "ten_1" }
+
+// VisitRequestHeaders visits the headers of c, as VisitResponseHeaders.
+func (c *fakeContext) VisitRequestHeaders(visitor func(k, v []byte)) {
+	c.VisitResponseHeaders(visitor)
+}
 
 func (c *fakeContext) VisitResponseHeaders(visitor func(k, v []byte)) {
 	for _, h := range c.headers {

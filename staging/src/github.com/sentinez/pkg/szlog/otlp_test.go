@@ -15,6 +15,7 @@
 package szlog
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"testing"
@@ -121,4 +122,14 @@ func TestOTLPConfigOfError(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+func TestLogCloserWithWriter(t *testing.T) {
+	var buf bytes.Buffer
+
+	l := NewLogCloser("test", typepb.LogType_LOG_TYPE_HTTP_INGRESS,
+		LevelInfo, WithoutOTLP(), WithWriter(&buf))
+	l.Info("hello", &emptypb.Empty{}, io.NopCloser(nil))
+
+	assert.Contains(t, buf.String(), `"hello"`)
 }

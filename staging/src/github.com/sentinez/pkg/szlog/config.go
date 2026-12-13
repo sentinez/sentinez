@@ -109,8 +109,7 @@ func configJSONLogging(scope string, o loggingOptions) *zap.Logger {
 
 	jsonEncoder := zapcore.NewJSONEncoder(jsonConf)
 
-	core := zapcore.NewCore(jsonEncoder,
-		zapcore.Lock(os.Stdout), zapcore.DebugLevel)
+	core := zapcore.NewCore(jsonEncoder, o.writeSyncer(), zapcore.DebugLevel)
 
 	logging := zap.New(withOTLP(core, scope, o))
 
