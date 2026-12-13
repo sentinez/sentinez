@@ -123,6 +123,25 @@ func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 	assert.Same(t, before, after, "the other resource is not rebuilt")
 }
 
+func TestApplyRefusesRowsItDoesNotUnderstand(t *testing.T) {
+	m := newSyncStore()
+	sink := m.CentralSink()
+	require.NoError(t, sink.Replace([]*centraldatapb.Change{
+		resourceRow(t, "rsrc_1", "tnt_1", "central-newer.example"),
+		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
+	}))
+
+	// srule_2 as a newer control plane writes it
+	newer := ruleRow(t, "srule_2", "rsrc_1", typepb.Status_STATUS_ACTIVE)
+	newer.Row.Value = newerField(newer.Row.Value)
+	require.NoError(t, sink.Apply(newer))
+
+	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-newer.example"),
+		"the setting in force stays")
+	assert.Equal(t, []string{"security.secrules srule_2 field 90"},
+		sink.unknownOf("rsrc_1"))
+}
+
 func TestApplyDeleteOfARule(t *testing.T) {
 	m := newSyncStore()
 	sink := m.CentralSink()

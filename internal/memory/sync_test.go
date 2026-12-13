@@ -16,14 +16,18 @@ package memory
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/memory/cdncache"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // newSyncStore is a MemStore whose synced map is not started: its writes
@@ -36,8 +40,7 @@ func newSyncStore() *Memory {
 func newSyncStoreOf(edgeDomain string) *Memory {
 	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns,
 		cdncache.NewMemory(_localCDNCacheSize), edgeDomain)
-	m.src.synced.OnChange(m.applySetting)
-	m.src.central.OnChange(m.applyCentral)
+	m.watch()
 
 	return m
 }
@@ -49,6 +52,27 @@ func newSetting(id, ns string) *edgepb.Setting {
 			Resource: &edgepb.Resource{Domain: ns},
 		},
 	}
+}
+
+// newerField appends to b, an encoded message, the field 90 of a newer
+// version of it, unknown to this edge.
+func newerField(b []byte) []byte {
+	b = protowire.AppendTag(b, 90, protowire.VarintType)
+
+	return protowire.AppendVarint(b, 1)
+}
+
+// newerSetting newSetting as a newer version writes it: its rule holds
+// a field this edge does not know.
+func newerSetting(id, ns string) *edgepb.Setting {
+	s := newSetting(id, ns)
+	expr := &rulepb.Expression{}
+	expr.ProtoReflect().SetUnknown(newerField(nil))
+	s.Security = &edgepb.Security{Secrules: []*edgepb.SecRule{{
+		Ingress: &secrulepb.SecRule{Id: "srule_1", Expr: expr},
+	}}}
+
+	return s
 }
 
 func loadedNs(m *Memory, ns string) bool {
@@ -101,8 +125,61 @@ func shareTests() []shareTest {
 	}
 }
 
+// refusedShareTests the shareTests of the settings this edge does not
+// understand (refusals.go); each namespace its own, as the cases share
+// the stores of the package.
+func refusedShareTests() []shareTest {
+	return []shareTest{
+		{
+			name: "refuses a setting it does not understand",
+			giveShares: []*edgepb.Setting{
+				newSetting("res-1", "ns-r1-old"),
+				newerSetting("res-1", "ns-r1-new"),
+			},
+			wantLoaded: []string{"ns-r1-old"},
+			wantGone:   []string{"ns-r1-new"},
+			wantOwners: map[string]string{"ns-r1-old": "res-1"},
+		},
+		{
+			name:       "refuses the first setting",
+			giveShares: []*edgepb.Setting{newerSetting("res-1", "ns-r2")},
+			wantGone:   []string{"ns-r2"},
+			wantOwners: map[string]string{},
+		},
+	}
+}
+
+// inForceShareTests the shareTests of the changes following a refusal:
+// they apply over the setting in force.
+func inForceShareTests() []shareTest {
+	return []shareTest{
+		{
+			name: "applies over the setting in force",
+			giveShares: []*edgepb.Setting{
+				newSetting("res-1", "ns-r3-old"),
+				newerSetting("res-1", "ns-r3-new"),
+				newSetting("res-1", "ns-r3-new"),
+			},
+			wantLoaded: []string{"ns-r3-new"},
+			wantGone:   []string{"ns-r3-old"},
+			wantOwners: map[string]string{"ns-r3-new": "res-1"},
+		},
+		{
+			name: "delete unloads the setting in force",
+			giveShares: []*edgepb.Setting{
+				newSetting("res-1", "ns-r4-old"),
+				newerSetting("res-1", "ns-r4-new"),
+			},
+			giveDelete: "res-1",
+			wantGone:   []string{"ns-r4-old", "ns-r4-new"},
+			wantOwners: map[string]string{},
+		},
+	}
+}
+
 func TestShareAppliesChanges(t *testing.T) {
-	for _, tt := range shareTests() {
+	for _, tt := range slices.Concat(shareTests(), refusedShareTests(),
+		inForceShareTests()) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := context.Background()
 			m := newSyncStore()
@@ -200,6 +277,23 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 			assert.Equal(t, tt.wantOwner, heldBy(m.owners, ns))
 		})
 	}
+}
+
+func TestCentralReleaseRestoresSettingInForce(t *testing.T) {
+	ctx := context.Background()
+	m := newSyncStore()
+	m.share(ctx, newSetting("tnt_1", "rel-in-force"))
+	m.share(ctx, newerSetting("tnt_1", "rel-in-force"))
+	require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
+		newSetting("tnt_1", "rel-in-force")))
+
+	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
+
+	st, err := m.setting.Load("rel-in-force")
+	require.NoError(t, err)
+	assert.Empty(t, st.GetSecurity().GetSecrules(),
+		"the setting in force, not the refused one")
+	assert.Equal(t, "tnt_1", heldBy(m.owners, "rel-in-force"))
 }
 
 func TestCentralReleaseWithoutFileSetting(t *testing.T) {
