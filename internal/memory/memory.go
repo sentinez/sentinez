@@ -110,6 +110,9 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 			synced:  newSettingSync(shared, _settingsMap),
 			central: newSettingSync(shared, _centralMap),
 			locals:  szsync.NewMap[string, *edgepb.Setting](),
+
+			syncedRefusals:  newRefusals("synced"),
+			centralRefusals: newRefusals("centraldata"),
 		},
 		owners:   newClaims(),
 		hosts:    newHosts(edgeDomain),
@@ -165,6 +168,10 @@ type sources struct {
 	// locals the settings of this edge's file that are not synced, by
 	// namespace: loaded back when centraldata releases the namespace
 	locals *szsync.Map[string, *edgepb.Setting]
+	// syncedRefusals and centralRefusals the settings of synced and
+	// central this edge does not understand (refusals.go)
+	syncedRefusals  *refusals
+	centralRefusals *refusals
 }
 
 // certStore the certificates of the custom domains and the key that

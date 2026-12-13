@@ -54,8 +54,7 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	local ...*edgepb.Setting,
 ) error {
 	m.proxy.maker = maker
-	m.src.synced.OnChange(m.applySetting)
-	m.src.central.OnChange(m.applyCentral)
+	m.watch()
 
 	if err := m.src.synced.Start(ctx); err != nil {
 		return err
@@ -70,6 +69,13 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	}
 
 	return nil
+}
+
+// watch rebuilds the stores on each change of the synced maps, but for
+// the settings this edge does not understand.
+func (m *Memory) watch() {
+	m.src.synced.OnChange(m.src.syncedRefusals.gate(m.applySetting))
+	m.src.central.OnChange(m.src.centralRefusals.gate(m.applyCentral))
 }
 
 // share stores s in the synced map; the map skips a setting it holds
@@ -173,6 +179,7 @@ func (m *Memory) restore(ns string) {
 	}
 
 	m.src.synced.Range(func(id string, s *edgepb.Setting) bool {
+		s = m.src.syncedRefusals.current(id, s)
 		if namespace(s) != ns {
 			return true
 		}
