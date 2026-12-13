@@ -66,7 +66,8 @@ export function SiteFooter({
     <footer
       ref={footerRef}
       className={cn(
-        'relative w-full shrink-0 border-t bg-background text-foreground',
+        // apart from the page above it
+        'relative mt-24 w-full shrink-0 border-t bg-background text-foreground',
         className,
       )}
     >
