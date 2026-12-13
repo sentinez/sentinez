@@ -45,4 +45,9 @@ protoc \
   --go-vtproto_opt=pool=github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1.MatchedRules \
   "$(pwd)"/*.proto || exit 1
 
-protoc-go-inject-tag -input="$SENTINEZ_GEN_OUT"/github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1/*.pb.go
+GEN_DIR="$SENTINEZ_GEN_OUT"/github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1
+protoc-go-inject-tag -input="$GEN_DIR"/*.pb.go || exit 1
+
+# The injected tags are longer than the generated ones: realign the
+# trailing comments, or the files fail gofmt (make fmt.go.check).
+gofmt -w "$GEN_DIR"/*.pb.go

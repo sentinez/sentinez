@@ -77,13 +77,13 @@ module's dependencies, run `go mod tidy` in that module **and** at the root.
 
 | Workflow | Trigger | Job |
 |---|---|---|
-| `ci_lint.yaml` | push `main`, `release/*`; PRs | `golangci-lint v2.13.2` via `hack/golint.sh` (`go mod tidy && golangci-lint run` in every module of `hack/gomodules.sh`); `buf lint` via `hack/protolint.sh` |
+| `ci_lint.yaml` | push `main`, `release/*`; PRs | `golangci-lint v2.13.2` via `hack/golint.sh` (`go mod tidy && golangci-lint run` in every module of `hack/gomodules.sh`); `gofmt` via `make fmt.go.check`; `buf lint` via `hack/protolint.sh` |
 | `ci_test.yaml` | push `main`, `release/*`; PRs | `go test ./...` in every module of `hack/gomodules.sh` (`hack/gotest.sh`) |
 | `ci_sync_repo.yaml` | push `staging`, `main` | Syncs staging modules |
 
 Dependabot updates `gomod` (root) and `npm` (`ui/apps/console`) daily.
 
-CI does not run `make fmt.go.check` or build the services. Before a release,
+CI does not build the services. Before a release,
 `make release.check` runs every gate
 ([14-test-plan.md](14-test-plan.md)). The sync pushes branches, never
 tags: [13-release.md](13-release.md) describes how to tag a release.
