@@ -16,7 +16,6 @@ package logging
 
 import (
 	"bytes"
-	"strings"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
@@ -32,9 +31,6 @@ import (
 
 // LoggingId is the chain stage name of Logging.
 const LoggingId = "logging"
-
-// _headersSizeHint presizes the headers of an event: most requests fit.
-const _headersSizeHint = 1 << 10
 
 var (
 	_ chains.Plugin                        = (*Logging)(nil)
@@ -121,7 +117,7 @@ func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {
 	event.ContentType = szhttp.Keep(ctx,
 		ctx.Header(szbytestr.HeaderContentType))
 	event.Queries = szhttp.Keep(ctx, ctx.QueryStr())
-	event.Headers = headersOf(ctx)
+	setHeaders(ctx, event)
 	event.RemoteAddress = szhttp.Keep(ctx, ctx.RemoteAddr())
 	event.ClientIp = szhttp.Keep(ctx, ip)
 	event.Fingerprint = ctx.JA4()
@@ -130,33 +126,32 @@ func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {
 	return event
 }
 
-// headersOf returns the request headers as "Name: value" lines, without
-// the credentials ones.
-func headersOf(ctx szhttp.Context) string {
-	var b strings.Builder
-	b.Grow(_headersSizeHint)
-
+// setHeaders sets the headers of event to the request headers of ctx,
+// as "Name: value" lines without the credential ones, appended to the
+// buffer of the pooled event rather than to one of their own.
+func setHeaders(ctx szhttp.Context, event *ingress.IngressEvent) {
+	b := event.HeadersBuf()
 	ctx.VisitRequestHeaders(func(k, v []byte) {
-		if isCredential(k) {
-			return
+		if !isCredential(k) {
+			b = appendHeaderLine(b, k, v)
 		}
-		writeHeaderLine(&b, bytesconv.B2s(k), bytesconv.B2s(v))
 	})
 
-	return b.String()
+	event.SetHeaders(b)
 }
 
 // _headerLineExtra the bytes of a header line besides its name and
 // value: ": " and the newline.
 const _headerLineExtra = 3
 
-// writeHeaderLine writes the header k: v to b as a "Name: value" line,
-// the format of the headers of the events the console parses.
-func writeHeaderLine(b *strings.Builder, k, v string) {
-	b.WriteString(k)
-	b.WriteString(": ")
-	b.WriteString(v)
-	b.WriteByte('\n')
+// appendHeaderLine appends the header k: v to b as a "Name: value"
+// line, the format of the headers of the events the console parses.
+func appendHeaderLine(b, k, v []byte) []byte {
+	b = append(b, k...)
+	b = append(b, ": "...)
+	b = append(b, v...)
+
+	return append(b, '\n')
 }
 
 func isCredential(k []byte) bool {

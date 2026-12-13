@@ -87,15 +87,14 @@ func setHeadersOf(x *edgepb.ContextExtra) string {
 		size += len(name) + len(value) + _headerLineExtra
 	}
 
-	var b strings.Builder
-	b.Grow(size)
+	b := make([]byte, 0, size)
 	for _, name := range names {
-		if !isCredential(bytesconv.S2b(name)) {
-			writeHeaderLine(&b, name, set[name])
+		if k := bytesconv.S2b(name); !isCredential(k) {
+			b = appendHeaderLine(b, k, bytesconv.S2b(set[name]))
 		}
 	}
 
-	return b.String()
+	return bytesconv.B2s(b)
 }
 
 // setContentHeader sets the content type or length of event from the

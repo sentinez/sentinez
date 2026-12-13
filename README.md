@@ -63,9 +63,12 @@ claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
 The cost of the edge request path. **Full chain** is a request through
 every stage of the edge chain (`internal/handlers.New`), its context made
 and released, to an in-process upstream answering 200, so the network is
-left out; records are not logged (see `NewEvent`):
+left out; records are not logged (see `NewEvent`), but in `logged`:
 
 - `proxied`: a namespace without security, routed to its upstream;
+- `logged`: `proxied` with its traffic records logged as in production
+  (level Info), their JSON lines dropped and exported
+  nowhere;
 - `secured`: a rate limiter and a SecRule that let it through;
 - `blocked`: a SecRule blocking it, the 403 page served;
 - `unknown_host`: a host no setting serves, answered 403.
@@ -89,77 +92,78 @@ make bench                # or BENCH_COUNT=10 make bench
 
 <!-- bench:start -->
 
-_go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2026-12-08._
+_go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2026-12-13._
 
 #### Full chain
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/handlers` | Chain/proxied | 1720 | 136 | 7 |
-| `internal/handlers` | Chain/secured | 2019 | 136 | 7 |
-| `internal/handlers` | Chain/blocked | 2226 | 209 | 8 |
-| `internal/handlers` | Chain/unknown_host | 1026 | 96 | 5 |
-| `internal/handlers` | ChainParallel/proxied | 365 | 136 | 7 |
-| `internal/handlers` | ChainParallel/secured | 460 | 136 | 7 |
-| `internal/handlers` | ChainParallel/secured_same_ip | 746 | 136 | 7 |
-| `internal/handlers` | ChainParallel/blocked | 654 | 209 | 8 |
+| `internal/handlers` | Chain/proxied | 1709 | 136 | 7 |
+| `internal/handlers` | Chain/logged | 6610 | 586 | 17 |
+| `internal/handlers` | Chain/secured | 1977 | 136 | 7 |
+| `internal/handlers` | Chain/blocked | 1828 | 209 | 8 |
+| `internal/handlers` | Chain/unknown_host | 791 | 96 | 5 |
+| `internal/handlers` | ChainParallel/proxied | 303 | 136 | 7 |
+| `internal/handlers` | ChainParallel/secured | 384 | 136 | 7 |
+| `internal/handlers` | ChainParallel/secured_same_ip | 392 | 136 | 7 |
+| `internal/handlers` | ChainParallel/blocked | 502 | 209 | 8 |
 
 #### Per phase
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/handlers` | StageDenied | 405 | 0 | 0 |
-| `internal/handlers` | HooksOneStage | 1385 | 544 | 8 |
-| `internal/handlers/contents` | CacheHit | 1034 | 240 | 18 |
-| `internal/handlers/contents` | CacheMissUncacheable | 948 | 384 | 28 |
-| `internal/handlers/contents` | StaticAsset | 387 | 498 | 5 |
-| `internal/handlers/logging` | NewEvent | 1303 | 1072 | 3 |
-| `internal/handlers/logging` | NewEgressEvent | 320 | 48 | 2 |
-| `internal/handlers/secure` | SecLimiterAllowed | 174 | 0 | 0 |
-| `internal/handlers/secure` | SecLimiterExceeded | 1652 | 177 | 8 |
-| `internal/handlers/secure` | SecLimiterNoRules | 17.6 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleNoRules | 16.3 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleNoMatch | 56.5 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleBlock | 1556 | 177 | 8 |
-| `internal/handlers/secure` | SecRuleActions | 721 | 80 | 3 |
-| `internal/handlers/secure` | SecRuleChallenge | 3321 | 1095 | 18 |
-| `internal/handlers/secure` | DomainBased | 70.2 | 0 | 0 |
-| `internal/handlers/secure` | Misdirected | 20.9 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleset/clean | 395666 | 143429 | 3128 |
-| `internal/handlers/secure` | SecRuleset/attack | 561218 | 152856 | 3178 |
-| `internal/handlers/secure` | SecRulesetNoWAF | 612 | 80 | 4 |
-| `internal/handlers/secure` | Evaluate | 35.4 | 0 | 0 |
-| `internal/handlers/secure` | ApplyActions | 192 | 24 | 2 |
-| `internal/handlers/secure` | Redirect | 955 | 163 | 9 |
-| `internal/handlers/secure` | NewSecRuleEvent | 608 | 96 | 3 |
-| `pkg/network/httpx` | ContextLifecycle | 626 | 80 | 4 |
-| `pkg/network/httpx` | ContextGetters | 116 | 48 | 1 |
-| `pkg/network/httpx` | ContextVisitRequestHeaders | 115 | 0 | 0 |
-| `pkg/network/httpx` | ContextSetResponseHeader | 61.0 | 16 | 1 |
-| `pkg/network/httpx` | ContextRequestIP/untrusted | 8.5 | 0 | 0 |
+| `internal/handlers` | StageDenied | 565 | 0 | 0 |
+| `internal/handlers` | HooksOneStage | 1522 | 544 | 8 |
+| `internal/handlers/contents` | CacheHit | 1230 | 240 | 18 |
+| `internal/handlers/contents` | CacheMissUncacheable | 1260 | 368 | 28 |
+| `internal/handlers/contents` | StaticAsset | 434 | 499 | 5 |
+| `internal/handlers/logging` | NewEvent | 450 | 40 | 2 |
+| `internal/handlers/logging` | NewEgressEvent | 332 | 48 | 2 |
+| `internal/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
+| `internal/handlers/secure` | SecLimiterExceeded | 1112 | 177 | 8 |
+| `internal/handlers/secure` | SecLimiterNoRules | 16.2 | 0 | 0 |
+| `internal/handlers/secure` | SecRuleNoRules | 18.5 | 0 | 0 |
+| `internal/handlers/secure` | SecRuleNoMatch | 59.2 | 0 | 0 |
+| `internal/handlers/secure` | SecRuleBlock | 1003 | 177 | 8 |
+| `internal/handlers/secure` | SecRuleActions | 435 | 80 | 3 |
+| `internal/handlers/secure` | SecRuleChallenge | 3085 | 1096 | 18 |
+| `internal/handlers/secure` | DomainBased | 74.5 | 0 | 0 |
+| `internal/handlers/secure` | Misdirected | 21.1 | 0 | 0 |
+| `internal/handlers/secure` | SecRuleset/clean | 425131 | 143964 | 3128 |
+| `internal/handlers/secure` | SecRuleset/attack | 623282 | 153072 | 3178 |
+| `internal/handlers/secure` | SecRulesetNoWAF | 322 | 80 | 4 |
+| `internal/handlers/secure` | Evaluate | 37.9 | 0 | 0 |
+| `internal/handlers/secure` | ApplyActions | 207 | 24 | 2 |
+| `internal/handlers/secure` | Redirect | 635 | 163 | 9 |
+| `internal/handlers/secure` | NewSecRuleEvent | 301 | 96 | 3 |
+| `pkg/network/httpx` | ContextLifecycle | 352 | 80 | 4 |
+| `pkg/network/httpx` | ContextGetters | 136 | 48 | 1 |
+| `pkg/network/httpx` | ContextVisitRequestHeaders | 121 | 0 | 0 |
+| `pkg/network/httpx` | ContextSetResponseHeader | 74.6 | 16 | 1 |
+| `pkg/network/httpx` | ContextRequestIP/untrusted | 9.3 | 0 | 0 |
 | `pkg/network/httpx` | ContextRequestIP/trusted | 173 | 0 | 0 |
-| `pkg/network/httpx` | ContextRequestIP/trusted_spoofed_chain | 176 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/canonical | 9.8 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/lower_case | 61.9 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/missing | 26.2 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeaders | 1320 | 1032 | 5 |
-| `pkg/network/httpx` | ContextQueries/all | 1628 | 1064 | 12 |
-| `pkg/network/httpx` | ContextQueries/one | 166 | 8 | 1 |
-| `pkg/network/httpx` | ContextBody/512B | 1904 | 1188 | 6 |
-| `pkg/network/httpx` | ContextBody/16KiB | 8627 | 18666 | 6 |
-| `pkg/network/httpx` | ContextBody/256KiB | 191105 | 517743 | 8 |
-| `pkg/network/httpx` | Response/pass/1KiB | 724 | 112 | 6 |
-| `pkg/network/httpx` | Response/pass/64KiB | 740 | 112 | 6 |
-| `pkg/network/httpx` | Response/capture/1KiB | 744 | 112 | 6 |
-| `pkg/network/httpx` | Response/capture/64KiB | 2067 | 112 | 6 |
-| `pkg/network/httpx` | Response/hold_head/1KiB | 1480 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_head/64KiB | 1440 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_body_release/1KiB | 1449 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_body_release/64KiB | 2602 | 514 | 8 |
-| `pkg/network/httpx` | Response/hold_drop/1KiB | 1492 | 536 | 10 |
-| `pkg/network/httpx` | Response/hold_drop/64KiB | 1476 | 536 | 10 |
-| `pkg/network/httpx` | ContextString | 718 | 96 | 5 |
-| `pkg/network/httpx` | ContextJSON | 715 | 96 | 5 |
+| `pkg/network/httpx` | ContextRequestIP/trusted_spoofed_chain | 184 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/canonical | 8.9 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/lower_case | 63.4 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/missing | 27.9 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeaders | 1543 | 1032 | 5 |
+| `pkg/network/httpx` | ContextQueries/all | 1920 | 1064 | 12 |
+| `pkg/network/httpx` | ContextQueries/one | 190 | 8 | 1 |
+| `pkg/network/httpx` | ContextBody/512B | 1441 | 1190 | 6 |
+| `pkg/network/httpx` | ContextBody/16KiB | 9591 | 18683 | 6 |
+| `pkg/network/httpx` | ContextBody/256KiB | 218688 | 517994 | 9 |
+| `pkg/network/httpx` | Response/pass/1KiB | 477 | 112 | 6 |
+| `pkg/network/httpx` | Response/pass/64KiB | 484 | 112 | 6 |
+| `pkg/network/httpx` | Response/capture/1KiB | 471 | 112 | 6 |
+| `pkg/network/httpx` | Response/capture/64KiB | 1910 | 112 | 6 |
+| `pkg/network/httpx` | Response/hold_head/1KiB | 1136 | 512 | 8 |
+| `pkg/network/httpx` | Response/hold_head/64KiB | 1180 | 512 | 8 |
+| `pkg/network/httpx` | Response/hold_body_release/1KiB | 1197 | 512 | 8 |
+| `pkg/network/httpx` | Response/hold_body_release/64KiB | 2722 | 515 | 8 |
+| `pkg/network/httpx` | Response/hold_drop/1KiB | 1215 | 536 | 10 |
+| `pkg/network/httpx` | Response/hold_drop/64KiB | 1196 | 536 | 10 |
+| `pkg/network/httpx` | ContextString | 466 | 96 | 5 |
+| `pkg/network/httpx` | ContextJSON | 461 | 96 | 5 |
 
 <!-- bench:end -->
 

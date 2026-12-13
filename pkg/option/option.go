@@ -17,6 +17,8 @@
 package option
 
 import (
+	"io"
+
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsdklog"
 )
@@ -26,6 +28,9 @@ type Options struct {
 	Named    string
 	Level    szlog.Level
 	Exporter *szsdklog.Exporter
+	// LogWriter receives the JSON lines of the loggers, the stdout when
+	// nil.
+	LogWriter io.Writer
 	// SecretKey is base64 encoded (SZ_SECRET_KEY).
 	SecretKey string
 }
@@ -52,6 +57,16 @@ func New(opts ...Option) Options {
 // with a nil Exporter the records are not exported.
 func (o Options) Export() szlog.Option {
 	return o.Exporter.Option()
+}
+
+// LogOptions returns the szlog options of the loggers: where their
+// records are exported and written.
+func (o Options) LogOptions() []szlog.Option {
+	if o.LogWriter == nil {
+		return []szlog.Option{o.Export()}
+	}
+
+	return []szlog.Option{o.Export(), szlog.WithWriter(o.LogWriter)}
 }
 
 type namedOption string
@@ -87,6 +102,20 @@ func (e exporterOption) apply(o *Options) {
 // WithExporter exports the node's records through exporter.
 func WithExporter(exporter *szsdklog.Exporter) Option {
 	return exporterOption{exporter: exporter}
+}
+
+type logWriterOption struct {
+	w io.Writer
+}
+
+func (l logWriterOption) apply(o *Options) {
+	o.LogWriter = l.w
+}
+
+// WithLogWriter writes the JSON lines of the loggers to w instead of the
+// stdout.
+func WithLogWriter(w io.Writer) Option {
+	return logWriterOption{w: w}
 }
 
 type secretKeyOption string

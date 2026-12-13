@@ -56,7 +56,7 @@ func (e *Env) SecretKey() string {
 // options and exported through their exporter.
 func (e *Env) Logger(kind typepb.LogType) szlog.LogCloser {
 	return szlog.NewLogCloser(
-		e.opts.Named, kind, e.opts.Level, e.opts.Export())
+		e.opts.Named, kind, e.opts.Level, e.opts.LogOptions()...)
 }
 
 // GeoIP returns the GeoLite2 databases compiled into the binary, none

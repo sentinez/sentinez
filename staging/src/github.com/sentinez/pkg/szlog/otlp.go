@@ -17,6 +17,8 @@ package szlog
 import (
 	"context"
 	"fmt"
+	"io"
+	"os"
 
 	"github.com/sentinez/pkg/szuri"
 	"go.opentelemetry.io/contrib/bridges/otelzap"
@@ -156,7 +158,23 @@ type Option func(*loggingOptions)
 type loggingOptions struct {
 	provider otellog.LoggerProvider
 	exporter EventExporter
+	writer   io.Writer
 	noOTLP   bool
+}
+
+// WithWriter writes this logger's JSON lines to w instead of the stdout.
+func WithWriter(w io.Writer) Option {
+	return func(o *loggingOptions) { o.writer = w }
+}
+
+// writeSyncer the locked writer of the JSON lines: the stdout unless
+// WithWriter was given.
+func (o loggingOptions) writeSyncer() zapcore.WriteSyncer {
+	if o.writer == nil {
+		return zapcore.Lock(os.Stdout)
+	}
+
+	return zapcore.Lock(zapcore.AddSync(o.writer))
 }
 
 // WithOTLPProvider exports this logger's records through p instead of the
@@ -183,7 +201,8 @@ func newLoggingOptions(opts []Option) loggingOptions {
 // withOTLP tees the core with an OpenTelemetry bridge, unless WithoutOTLP
 // or WithEventExporter was given. Without a provider the bridge resolves
 // the global LoggerProvider lazily, so it is a no-op until SetupOTLP is
-// called.
+// called. The bridge keeps the strings of a record until it is exported:
+// it gets copies of them (detachedCore).
 func withOTLP(core zapcore.Core, scope string,
 	o loggingOptions) zapcore.Core {
 
@@ -191,9 +210,10 @@ func withOTLP(core zapcore.Core, scope string,
 	case o.noOTLP, o.exporter != nil:
 		return core
 	case o.provider == nil:
-		return zapcore.NewTee(core, otelzap.NewCore(scope))
+		return zapcore.NewTee(core,
+			detachedCore{core: otelzap.NewCore(scope)})
 	default:
-		return zapcore.NewTee(core, otelzap.NewCore(scope,
-			otelzap.WithLoggerProvider(o.provider)))
+		return zapcore.NewTee(core, detachedCore{core: otelzap.NewCore(scope,
+			otelzap.WithLoggerProvider(o.provider))})
 	}
 }

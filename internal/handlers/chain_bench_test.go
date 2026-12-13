@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -127,23 +128,30 @@ func benchSettings() []*edgepb.Setting {
 
 // BenchmarkChain a request through the whole edge chain, as the server
 // runs it: its context made, handled by every stage, then released.
-// The records are not logged (szlog.LevelFatal): NewEvent measures them.
+// The records are not logged (szlog.LevelFatal), but in logged, a
+// proxied request whose records are logged as in production
+// (szlog.LevelInfo), their JSON lines dropped and exported nowhere:
+// NewEvent and NewEgressEvent measure the records alone.
 func BenchmarkChain(b *testing.B) {
-	chain := newBenchChain(b)
+	chain := newBenchChain(b, szlog.LevelFatal)
+	logged := newBenchChain(b, szlog.LevelInfo)
 	tests := []struct {
 		name       string
+		giveChain  *chains.Chain
 		giveHost   string
 		wantStatus int
 	}{
-		{"proxied", _benchPlain, http.StatusOK},
-		{"secured", _benchSecured, http.StatusOK},
-		{"blocked", _benchBlocked, http.StatusForbidden},
-		{"unknown host", "unknown.bench.example", http.StatusForbidden},
+		{"proxied", chain, _benchPlain, http.StatusOK},
+		{"logged", logged, _benchPlain, http.StatusOK},
+		{"secured", chain, _benchSecured, http.StatusOK},
+		{"blocked", chain, _benchBlocked, http.StatusForbidden},
+		{"unknown host", chain, "unknown.bench.example",
+			http.StatusForbidden},
 	}
 
 	for _, tt := range tests {
 		b.Run(tt.name, func(b *testing.B) {
-			benchChain(b, chain, tt.giveHost, tt.wantStatus)
+			benchChain(b, tt.giveChain, tt.giveHost, tt.wantStatus)
 		})
 	}
 }
@@ -155,7 +163,7 @@ func BenchmarkChain(b *testing.B) {
 // own IP, but in same_ip, where all share one: the limiter then counts
 // them on one key.
 func BenchmarkChainParallel(b *testing.B) {
-	chain := newBenchChain(b)
+	chain := newBenchChain(b, szlog.LevelFatal)
 	tests := []struct {
 		name       string
 		giveHost   string
@@ -174,13 +182,14 @@ func BenchmarkChainParallel(b *testing.B) {
 	}
 }
 
-// newBenchChain the edge chain serving the settings of benchSettings.
-func newBenchChain(b *testing.B) *chains.Chain {
+// newBenchChain the edge chain serving the settings of benchSettings,
+// logging the records of level and above, their JSON lines dropped.
+func newBenchChain(b *testing.B, level szlog.Level) *chains.Chain {
 	b.Helper()
 
 	mem := memory.NewLocal(origin{}.AcceptReverse, benchSettings()...)
 	chain, err := New(mem, option.WithSecretKey(_benchKey),
-		option.WithLevel(szlog.LevelFatal))
+		option.WithLevel(level), option.WithLogWriter(io.Discard))
 	require.NoError(b, err)
 	b.Cleanup(func() { _ = chain.Close() })
 
