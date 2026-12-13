@@ -14,6 +14,7 @@ import {
 import { Button } from '@sentinez/ui/components/button';
 
 import { DocsHeader } from '@/components/docs/docs-header';
+import { Footer } from '@/components/footer';
 import { DocsMobileNav } from '@/components/docs/docs-mobile-nav';
 import { DocsNav } from '@/components/docs/docs-nav';
 import { DocMarkdown } from '@/components/docs/markdown';
@@ -94,55 +95,59 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   const nav = <DocsNav docs={docs} lang={lang} page={page} label={t.pages} />;
 
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <DocsHeader
-        title={t.title}
-        switchHref={docHref(other, page)}
-        switchLabel={t.switch}
-        nav={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
-      />
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-10 px-4 md:px-8">
-        <aside className="hidden w-60 shrink-0 md:block">
-          <div className="sticky top-14 max-h-[calc(100svh-3.5rem)] overflow-y-auto py-8">
-            {nav}
-          </div>
-        </aside>
-        <main className="flex min-w-0 flex-1 flex-col gap-8 py-8">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href={docHref(lang, '')}>{t.title}</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              {page && (
-                <>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbPage>{current?.title}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </>
-              )}
-            </BreadcrumbList>
-          </Breadcrumb>
-          <article className="max-w-3xl">
-            <DocMarkdown src={src} lang={lang} />
-          </article>
-          <footer className="flex max-w-3xl flex-col gap-6 border-t pt-6">
-            <Button variant="ghost" size="sm" className="self-start" asChild>
-              <a href={docSourceUrl(lang, page)} target="_blank" rel="noreferrer">
-                <SquarePenIcon data-icon="inline-start" />
-                {t.edit}
-              </a>
-            </Button>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {prev && <PageLink doc={prev} lang={lang} label={t.previous} dir="prev" />}
-              {next && <PageLink doc={next} lang={lang} label={t.next} dir="next" />}
+    <>
+      <div className="flex min-h-svh flex-col bg-background text-foreground">
+        <DocsHeader
+          title={t.title}
+          switchHref={docHref(other, page)}
+          switchLabel={t.switch}
+          nav={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
+        />
+        <div className="mx-auto flex w-full max-w-7xl flex-1 gap-10 px-4 md:px-8">
+          <aside className="hidden w-60 shrink-0 md:block">
+            <div className="sticky top-14 max-h-[calc(100svh-3.5rem)] overflow-y-auto py-8">
+              {nav}
             </div>
-          </footer>
-        </main>
+          </aside>
+          <main className="flex min-w-0 flex-1 flex-col gap-8 py-8">
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link href={docHref(lang, '')}>{t.title}</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                {page && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage>{current?.title}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
+              </BreadcrumbList>
+            </Breadcrumb>
+            <article className="max-w-3xl">
+              <DocMarkdown src={src} lang={lang} />
+            </article>
+            <footer className="flex max-w-3xl flex-col gap-6 border-t pt-6">
+              <Button variant="ghost" size="sm" className="self-start" asChild>
+                <a href={docSourceUrl(lang, page)} target="_blank" rel="noreferrer">
+                  <SquarePenIcon data-icon="inline-start" />
+                  {t.edit}
+                </a>
+              </Button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {prev && <PageLink doc={prev} lang={lang} label={t.previous} dir="prev" />}
+                {next && <PageLink doc={next} lang={lang} label={t.next} dir="next" />}
+              </div>
+            </footer>
+          </main>
+        </div>
       </div>
-    </div>
+      {/* under the fold, after the page */}
+      <Footer />
+    </>
   );
 }
 

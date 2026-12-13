@@ -160,24 +160,17 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
           collapsible="none"
           className="w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0 border-r"
         >
-          {/* p-1: the button 40px wide in the 48px column, the logo 28px in
-            its middle */}
+          {/* p-1: the link 40px wide in the 48px column, the logo 28px in
+            its middle; a plain link, not a menu button, whose stock sizes
+            (collapsed ones included) would all have to be undone */}
           <SidebarHeader className="items-center p-1">
-            <SidebarMenu>
-              <SidebarMenuItem>
-                {/* the logo is the button: no background on hover, its
-                  corners not clipped, and the stock 16px of its svg undone */}
-                <SidebarMenuButton
-                  size="lg"
-                  asChild
-                  className="size-10 overflow-visible p-1.5 hover:bg-transparent active:bg-transparent [&_svg]:size-7"
-                >
-                  <Link href={CONSOLE_HOME_PATH} aria-label={t('home')} className="sz-logo-trigger">
-                    <SentinezLogo size={28} full grow={40} />
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
+            <Link
+              href={CONSOLE_HOME_PATH}
+              aria-label={t('home')}
+              className="sz-logo-trigger flex size-10 items-center justify-center rounded-md p-1.5 ring-sidebar-ring outline-hidden focus-visible:ring-2"
+            >
+              <SentinezLogo size={28} full grow={40} />
+            </Link>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>

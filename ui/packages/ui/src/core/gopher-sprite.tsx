@@ -5,7 +5,8 @@ import { CSSProperties, Ref, useEffect, useState } from 'react';
 // The 2-bit gopher of Egon Elbre (CC0): 27 frames of 12x14 pixels, in a row
 // (github.com/egonelbre/gophers, animation/2bit-sprite); the walk and run
 // frames face left
-const SHEET = '/assets/gopher-2bit.png';
+// The sheet inlined (530 bytes), so no app ships it
+const SHEET = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAAAOCAMAAABggJVKAAAAD1BMVEX///8AAAD///9i0PWzfUdkSY4xAAAABXRSTlMA/////xzQJlIAAAGtSURBVFiF1ZaBbsMgDEQN+P+/eSEOcICPEmXptEilz8n5sD0yVeTfXymVpecdTf5y5Hi/s6QB8Z55W8gLfZrrs10zow/T9HrHEyU8SE4G4/2CXuOx/phijFcQa8B7RA3mftTL4N8/yJDXPjmEfD+vw8bAISSTsQYSb3KLMZdwiEcJps9wBdSz00Au8296GXLhgcG5ds3jfUw2OqZ3adp9u6YhkiZ3uGtyg9/wfzbEcyLnyocIg8OBfnWI5KRTT3bSqf+T1xnv77x6+Gp/83WW0PaSFNq+xBM1mMv8U9FLy9UjUGOt/6RDLYIxbHyXSZO3cxlbt9ZNioZL/zjlLv1R73Ge4bHjGdp0ff5otGIsdNIo4TlXKydgq7MGHQ+eWvZNqQRXrvb+PRdPbfrzAW41bOyzThvf5aubmbtCgZXkXn9U6H7ts+jL1+jI6ul7m3u/E1/hnSa/zbqtFxl/uTL+g2bgxOlSX8499kIOB/YLei0J2pLV9wfWWmUzfZv1pqaxVo1q0WNjonUxFe3L0wsOovrLpMcsnUxE1T5vcYMpAA2UdFcvrsKx+g29c/0A9pAfkdKGGGUAAAAASUVORK5CYII=';
 const FRAMES = 27;
 const BLINK = 1;
 // The looks: front and up face the viewer, the side ones face left

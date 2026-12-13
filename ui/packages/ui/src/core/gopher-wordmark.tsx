@@ -1,9 +1,9 @@
 'use client';
 
 import { RefObject, useRef } from 'react';
-import { useReducedMotion } from 'motion/react';
-import { GopherSprite, useIdleFrame } from './gopher-sprite';
-import { useGopher } from './use-gopher';
+import { useReducedMotion } from '@sentinez/ui/hooks/use-reduced-motion';
+import { GopherSprite, useIdleFrame } from '@sentinez/ui/core/gopher-sprite';
+import { useGopher } from '@sentinez/ui/hooks/use-gopher';
 
 // `SENTINÉZ` in Phudu SemiBold at a font size of 1000 units, baseline at 0:
 // the measures of the font, so the gopher stands on the cap line, first on
@@ -25,7 +25,8 @@ const GOPHER_STYLE = {
   width: `${(GOPHER_W / WIDTH) * 100}%`,
 };
 
-// Hoisted: the text does not re-render with the gopher's frames
+// Hoisted: the text does not re-render with the gopher's frames; black on
+// light, white on dark
 const TEXT = (
   <svg
     viewBox={`0 ${TOP} ${WIDTH} ${HEIGHT}`}
@@ -52,10 +53,10 @@ const TEXT = (
  * The `SENTINÉZ` wordmark, as wide as its container, with the gopher on top:
  * it runs after the pointer over the area, looks at it and jumps on Space.
  */
-export function Wordmark({ areaRef }: { areaRef: RefObject<HTMLElement | null> }) {
+export function GopherWordmark({ areaRef }: { areaRef: RefObject<HTMLElement | null> }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const gopherRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useReducedMotion();
   const { pose, visible } = useGopher(areaRef, boxRef, gopherRef, reduced);
   const idle = useIdleFrame(pose === null && visible && !reduced);
 

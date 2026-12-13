@@ -1,7 +1,7 @@
 'use client';
 
 import { RefObject, useEffect, useState } from 'react';
-import { JUMP, LOOK, RUN, WALK } from './gopher-sprite';
+import { JUMP, LOOK, RUN, WALK } from '@sentinez/ui/core/gopher-sprite';
 
 // The gaits: speed in px per second, px travelled per frame of the cycle;
 // past RUN_FROM px from the pointer the gopher runs
@@ -81,6 +81,7 @@ export function useGopher(
     let maxX = box.clientWidth - gopherW;
 
     const airborne = () => height > 0 || vy > 0;
+    const clamp = (v: number) => Math.min(Math.max(v, 0), maxX);
     const place = () => {
       gopher.style.left = `${x}px`;
       gopher.style.marginTop = `${-height}px`;
@@ -148,7 +149,7 @@ export function useGopher(
     const onMove = (e: PointerEvent) => {
       const rect = box.getBoundingClientRect();
       pointer = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      target = Math.min(Math.max(pointer.x - gopherW / 2, 0), maxX);
+      target = clamp(pointer.x - gopherW / 2);
       wake();
     };
     const onLeave = () => {
@@ -166,13 +167,22 @@ export function useGopher(
     };
     const syncVisible = () => setVisible(onScreen && document.visibilityState === 'visible');
 
-    // A narrower box keeps the gopher inside it
+    // A resized box keeps the gopher at the same share of its width
+    let boxW = box.clientWidth;
     const resize = new ResizeObserver(() => {
+      const w = box.clientWidth;
+      // Hidden (display: none): nothing to measure, keep the place
+      if (w === 0) return;
       gopherW = gopher.offsetWidth;
       gopherH = gopher.offsetHeight;
-      maxX = box.clientWidth - gopherW;
-      x = Math.min(x, maxX);
-      target = Math.min(target, maxX);
+      maxX = w - gopherW;
+      if (boxW > 0) {
+        x *= w / boxW;
+        target *= w / boxW;
+      }
+      boxW = w;
+      x = clamp(x);
+      target = clamp(target);
       place();
     });
     const intersect = new IntersectionObserver(([entry]) => {
