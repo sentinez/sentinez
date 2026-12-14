@@ -357,7 +357,7 @@ export interface TrafficControl {
 export interface WaitingRoom {
   /** only STATUS_ACTIVE runs the room */
   status: Status;
-  /** @gotags: yaml:"maxConcurrent" */
+  /** At least 1 when set; an active room without it is refused by the edge. */
   maxConcurrent: number;
   /**
    * How long an admitted visitor keeps its place without a request.

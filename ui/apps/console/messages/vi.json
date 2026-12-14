@@ -399,7 +399,9 @@
     "tls": "Trạng thái và TLS",
     "tlsDescription": "Khi bật, tên miền chỉ được phục vụ khi chứng chỉ phù hợp với chế độ TLS; trước đó nó ở trạng thái đang chờ và edge không phục vụ.",
     "savedPending": "Đã lưu: tên miền đang chờ chứng chỉ",
-    "tlsPending": "Đang chờ: tên miền tự bật khi chứng chỉ phù hợp với chế độ TLS: cần chứng chỉ server của tên miền kèm private key với mọi chế độ trừ passthrough, và CA upstream cùng chứng chỉ client (nếu có) còn hạn khi mã hoá lại."
+    "tlsPending": "Đang chờ: tên miền tự bật khi chứng chỉ phù hợp với chế độ TLS: cần chứng chỉ server của tên miền kèm private key với mọi chế độ trừ passthrough, và CA upstream cùng chứng chỉ client (nếu có) còn hạn khi mã hoá lại.",
+    "waitingRoom": "Phòng chờ",
+    "waitingRoomDescription": "Mỗi edge chỉ phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Khách không giữ cookie của phòng chờ sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit."
   },
   "Delivery": {
     "cdnTitle": "Quy tắc CDN",
@@ -842,7 +844,11 @@
     "caPemRequired": "Hãy dán hoặc tải lên ít nhất một chứng chỉ PEM (BEGIN CERTIFICATE)",
     "caPemTooLarge": "Chứng chỉ quá lớn (tối đa 256 KiB)",
     "caKeyTooLarge": "Khoá riêng quá lớn (tối đa 64 KiB)",
-    "caLeafNeedsKey": "Chứng chỉ server hoặc upstream client bắt buộc có khoá riêng"
+    "caLeafNeedsKey": "Chứng chỉ server hoặc upstream client bắt buộc có khoá riêng",
+    "roomMaxConcurrent": "Số khách đang hoạt động phải là số nguyên, tối thiểu 1",
+    "roomSessionDuration": "Thời lượng phiên phải là một khoảng thời gian dương, ví dụ 5m",
+    "roomRefreshInterval": "Chu kỳ làm mới phải là một khoảng thời gian dương, ví dụ 10s",
+    "roomMessageTooLong": "Thông điệp dài hơn {max} ký tự"
   },
   "Explorer": {
     "timeRange": "Khoảng thời gian",
@@ -1349,5 +1355,17 @@
     "source": "Mã nguồn",
     "rights": "Bảo lưu mọi quyền",
     "gophers": "Gophers của Egon Elbre · CC0"
+  },
+  "WaitingRoomFields": {
+    "enabled": "Bật",
+    "enabledHint": "Xếp hàng các khách vượt giới hạn thay vì phục vụ tất cả.",
+    "maxConcurrent": "Khách đang hoạt động",
+    "maxConcurrentHint": "Trên mỗi edge, tối thiểu 1.",
+    "sessionDuration": "Thời lượng phiên",
+    "sessionDurationHint": "Khách giữ chỗ cho tới khi không gửi request nào trong khoảng này, ví dụ 5m.",
+    "refreshInterval": "Chu kỳ làm mới",
+    "refreshIntervalHint": "Trang chờ tự làm mới sau mỗi khoảng này, ví dụ 10s.",
+    "message": "Thông điệp",
+    "messagePlaceholder": "Máy chủ đang bận, vui lòng chờ..."
   }
 }

@@ -106,6 +106,9 @@ web console at one version.
   member and settings pages.
 - Pages for SecRules, rulesets and rate limits. The rule condition editor is
   built from the condition schema.
+- Waiting room card on the Setting page of a domain: on or off, active
+  visitors, session duration, refresh interval and message, stored as the
+  `traffic_control` of the resource and run by its edges.
 - Analytic log explorer: zoomable histograms (hours, then minutes, then
   seconds), top values and an activity page.
 - Sign-in with a sample user when the backend is out of reach.

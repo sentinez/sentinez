@@ -300,9 +300,13 @@ type Resource struct {
 	// domain is <namespace>.<SZ_EDGE_DOMAIN>. Unique, set at creation and
 	// never changed; NULL in the rows stored before it, which the edge keys
 	// by their domain.
-	Namespace     string `protobuf:"bytes,9,opt,name=namespace,proto3" json:"namespace,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Namespace string `protobuf:"bytes,9,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	// How many visitors the edge serves at once (the waiting room), stored
+	// as JSONB; NULL: none. The edge runs it in place of the one of its
+	// proxy.yaml.
+	TrafficControl *v11.TrafficControl `protobuf:"bytes,10,opt,name=traffic_control,json=trafficControl,proto3" json:"traffic_control,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Resource) Reset() {
@@ -396,6 +400,13 @@ func (x *Resource) GetNamespace() string {
 		return x.Namespace
 	}
 	return ""
+}
+
+func (x *Resource) GetTrafficControl() *v11.TrafficControl {
+	if x != nil {
+		return x.TrafficControl
+	}
+	return nil
 }
 
 type Tenant struct {
@@ -1001,7 +1012,7 @@ var File_sentinez_apps_console_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xd6\x04\n" +
+	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x05\n" +
 	"\bResource\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12'\n" +
 	"\x02id\x18\x02 \x01(\tB\x17\xbaH\f\xc8\x01\x01r\a:\x05rsrc_\xca\xf0\x19\x04*\x02\x10\x01R\x02id\x125\n" +
@@ -1011,7 +1022,9 @@ const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\tlocations\x18\x06 \x03(\v2\x1e.sentinez.dmz.edge.v1.LocationR\tlocations\x121\n" +
 	"\x06status\x18\a \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12H\n" +
 	"\btls_mode\x18\b \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\x0e\xbaH\x05\x82\x01\x02\x10\x01\xca\xf0\x19\x02 \x01R\atlsMode\x12R\n" +
-	"\tnamespace\x18\t \x01(\tB4\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$\xca\xf0\x19\x02 \x01R\tnamespace:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
+	"\tnamespace\x18\t \x01(\tB4\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$\xca\xf0\x19\x02 \x01R\tnamespace\x12U\n" +
+	"\x0ftraffic_control\x18\n" +
+	" \x01(\v2$.sentinez.dmz.edge.v1.TrafficControlB\x06\xca\xf0\x19\x02\x18\x02R\x0etrafficControl:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
 	"\x06Tenant\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12&\n" +
 	"\x02id\x18\x02 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\x02id\x12!\n" +
@@ -1125,36 +1138,38 @@ var file_sentinez_apps_console_v1_model_proto_goTypes = []any{
 	(*v11.Location)(nil),          // 12: sentinez.dmz.edge.v1.Location
 	(v1.Status)(0),                // 13: sentinez.types.v1.Status
 	(v11.TlsMode)(0),              // 14: sentinez.dmz.edge.v1.TlsMode
-	(v1.Plan)(0),                  // 15: sentinez.types.v1.Plan
-	(v1.Role)(0),                  // 16: sentinez.types.v1.Role
-	(*v1.Owner)(nil),              // 17: sentinez.types.v1.Owner
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
+	(*v11.TrafficControl)(nil),    // 15: sentinez.dmz.edge.v1.TrafficControl
+	(v1.Plan)(0),                  // 16: sentinez.types.v1.Plan
+	(v1.Role)(0),                  // 17: sentinez.types.v1.Role
+	(*v1.Owner)(nil),              // 18: sentinez.types.v1.Owner
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
 }
 var file_sentinez_apps_console_v1_model_proto_depIdxs = []int32{
 	11, // 0: sentinez.apps.console.v1.Resource.metadata:type_name -> sentinez.types.v1.Metadata
 	12, // 1: sentinez.apps.console.v1.Resource.locations:type_name -> sentinez.dmz.edge.v1.Location
 	13, // 2: sentinez.apps.console.v1.Resource.status:type_name -> sentinez.types.v1.Status
 	14, // 3: sentinez.apps.console.v1.Resource.tls_mode:type_name -> sentinez.dmz.edge.v1.TlsMode
-	11, // 4: sentinez.apps.console.v1.Tenant.metadata:type_name -> sentinez.types.v1.Metadata
-	15, // 5: sentinez.apps.console.v1.Tenant.plan:type_name -> sentinez.types.v1.Plan
-	11, // 6: sentinez.apps.console.v1.Member.metadata:type_name -> sentinez.types.v1.Metadata
-	16, // 7: sentinez.apps.console.v1.Member.roles:type_name -> sentinez.types.v1.Role
-	17, // 8: sentinez.apps.console.v1.CaCertificate.owner:type_name -> sentinez.types.v1.Owner
-	0,  // 9: sentinez.apps.console.v1.CaCertificate.usage:type_name -> sentinez.apps.console.v1.CaCertificateUsage
-	13, // 10: sentinez.apps.console.v1.CaCertificate.status:type_name -> sentinez.types.v1.Status
-	18, // 11: sentinez.apps.console.v1.CaCertificate.not_before:type_name -> google.protobuf.Timestamp
-	18, // 12: sentinez.apps.console.v1.CaCertificate.not_after:type_name -> google.protobuf.Timestamp
-	11, // 13: sentinez.apps.console.v1.EdgeCluster.metadata:type_name -> sentinez.types.v1.Metadata
-	1,  // 14: sentinez.apps.console.v1.EdgeCluster.region:type_name -> sentinez.apps.console.v1.EdgeRegion
-	2,  // 15: sentinez.apps.console.v1.EdgeCluster.status:type_name -> sentinez.apps.console.v1.EdgeClusterStatus
-	17, // 16: sentinez.apps.console.v1.DomainRoute.owner:type_name -> sentinez.types.v1.Owner
-	3,  // 17: sentinez.apps.console.v1.DomainRoute.policy:type_name -> sentinez.apps.console.v1.SteeringPolicy
-	9,  // 18: sentinez.apps.console.v1.DomainRoute.targets:type_name -> sentinez.apps.console.v1.RouteTarget
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	15, // 4: sentinez.apps.console.v1.Resource.traffic_control:type_name -> sentinez.dmz.edge.v1.TrafficControl
+	11, // 5: sentinez.apps.console.v1.Tenant.metadata:type_name -> sentinez.types.v1.Metadata
+	16, // 6: sentinez.apps.console.v1.Tenant.plan:type_name -> sentinez.types.v1.Plan
+	11, // 7: sentinez.apps.console.v1.Member.metadata:type_name -> sentinez.types.v1.Metadata
+	17, // 8: sentinez.apps.console.v1.Member.roles:type_name -> sentinez.types.v1.Role
+	18, // 9: sentinez.apps.console.v1.CaCertificate.owner:type_name -> sentinez.types.v1.Owner
+	0,  // 10: sentinez.apps.console.v1.CaCertificate.usage:type_name -> sentinez.apps.console.v1.CaCertificateUsage
+	13, // 11: sentinez.apps.console.v1.CaCertificate.status:type_name -> sentinez.types.v1.Status
+	19, // 12: sentinez.apps.console.v1.CaCertificate.not_before:type_name -> google.protobuf.Timestamp
+	19, // 13: sentinez.apps.console.v1.CaCertificate.not_after:type_name -> google.protobuf.Timestamp
+	11, // 14: sentinez.apps.console.v1.EdgeCluster.metadata:type_name -> sentinez.types.v1.Metadata
+	1,  // 15: sentinez.apps.console.v1.EdgeCluster.region:type_name -> sentinez.apps.console.v1.EdgeRegion
+	2,  // 16: sentinez.apps.console.v1.EdgeCluster.status:type_name -> sentinez.apps.console.v1.EdgeClusterStatus
+	18, // 17: sentinez.apps.console.v1.DomainRoute.owner:type_name -> sentinez.types.v1.Owner
+	3,  // 18: sentinez.apps.console.v1.DomainRoute.policy:type_name -> sentinez.apps.console.v1.SteeringPolicy
+	9,  // 19: sentinez.apps.console.v1.DomainRoute.targets:type_name -> sentinez.apps.console.v1.RouteTarget
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_console_v1_model_proto_init() }

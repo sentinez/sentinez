@@ -1058,8 +1058,9 @@ func (x *TrafficControl) GetWaitingRoom() *WaitingRoom {
 type WaitingRoom struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// only STATUS_ACTIVE runs the room
-	Status        v1.Status `protobuf:"varint,1,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty" yaml:"status"`             // @gotags: yaml:"status"
-	MaxConcurrent int64     `protobuf:"varint,2,opt,name=max_concurrent,json=maxConcurrent,proto3" json:"max_concurrent,omitempty" yaml:"maxConcurrent"` // @gotags: yaml:"maxConcurrent"
+	Status v1.Status `protobuf:"varint,1,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty" yaml:"status"` // @gotags: yaml:"status"
+	// At least 1 when set; an active room without it is refused by the edge.
+	MaxConcurrent int64 `protobuf:"varint,2,opt,name=max_concurrent,json=maxConcurrent,proto3" json:"max_concurrent,omitempty" yaml:"maxConcurrent"` // @gotags: yaml:"maxConcurrent"
 	// How long an admitted visitor keeps its place without a request.
 	// Default 5m.
 	SessionDuration string `protobuf:"bytes,3,opt,name=session_duration,json=sessionDuration,proto3" json:"session_duration,omitempty" yaml:"sessionDuration"` // @gotags: yaml:"sessionDuration"
@@ -1346,10 +1347,11 @@ const file_sentinez_dmz_edge_v1_setting_proto_rawDesc = "" +
 	"\fmax_requests\x18\f \x01(\x03R\vmaxRequests\x12M\n" +
 	"\atimeout\x18\r \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\atimeout\"V\n" +
 	"\x0eTrafficControl\x12D\n" +
-	"\fwaiting_room\x18\x01 \x01(\v2!.sentinez.dmz.edge.v1.WaitingRoomR\vwaitingRoom\"\xd0\x02\n" +
+	"\fwaiting_room\x18\x01 \x01(\v2!.sentinez.dmz.edge.v1.WaitingRoomR\vwaitingRoom\"\xd3\x02\n" +
 	"\vWaitingRoom\x121\n" +
-	"\x06status\x18\x01 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12.\n" +
-	"\x0emax_concurrent\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02(\x01R\rmaxConcurrent\x12\\\n" +
+	"\x06status\x18\x01 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x121\n" +
+	"\x0emax_concurrent\x18\x02 \x01(\x03B\n" +
+	"\xbaH\a\xd8\x01\x01\"\x02(\x01R\rmaxConcurrent\x12\\\n" +
 	"\x10session_duration\x18\x03 \x01(\tB1\xbaH.r,2*^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$R\x0fsessionDuration\x12\\\n" +
 	"\x10refresh_interval\x18\x04 \x01(\tB1\xbaH.r,2*^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$R\x0frefreshInterval\x12\"\n" +
 	"\amessage\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\amessage\"8\n" +

@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON } from "../../../dmz/edge/v1/setting";
+import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON, TrafficControl } from "../../../dmz/edge/v1/setting";
 import {
   Plan,
   planFromJSON,
@@ -276,6 +276,12 @@ export interface Resource {
    * by their domain.
    */
   namespace: string;
+  /**
+   * How many visitors the edge serves at once (the waiting room), stored
+   * as JSONB; NULL: none. The edge runs it in place of the one of its
+   * proxy.yaml.
+   */
+  trafficControl?: TrafficControl | undefined;
 }
 
 export interface Tenant {
@@ -409,6 +415,7 @@ function createBaseResource(): Resource {
     status: 0,
     tlsMode: 0,
     namespace: "",
+    trafficControl: undefined,
   };
 }
 
@@ -440,6 +447,9 @@ export const Resource: MessageFns<Resource> = {
     }
     if (message.namespace !== "") {
       writer.uint32(74).string(message.namespace);
+    }
+    if (message.trafficControl !== undefined) {
+      TrafficControl.encode(message.trafficControl, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -529,6 +539,14 @@ export const Resource: MessageFns<Resource> = {
             message.namespace = reader.string();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.trafficControl = TrafficControl.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -562,6 +580,11 @@ export const Resource: MessageFns<Resource> = {
         ? tlsModeFromJSON(object.tls_mode)
         : 0,
       namespace: isSet(object.namespace) ? globalThis.String(object.namespace) : "",
+      trafficControl: isSet(object.trafficControl)
+        ? TrafficControl.fromJSON(object.trafficControl)
+        : isSet(object.traffic_control)
+        ? TrafficControl.fromJSON(object.traffic_control)
+        : undefined,
     };
   },
 
@@ -594,6 +617,9 @@ export const Resource: MessageFns<Resource> = {
     if (message.namespace !== "") {
       obj.namespace = message.namespace;
     }
+    if (message.trafficControl !== undefined) {
+      obj.trafficControl = TrafficControl.toJSON(message.trafficControl);
+    }
     return obj;
   },
 
@@ -613,6 +639,9 @@ export const Resource: MessageFns<Resource> = {
     message.status = object.status ?? 0;
     message.tlsMode = object.tlsMode ?? 0;
     message.namespace = object.namespace ?? "";
+    message.trafficControl = (object.trafficControl !== undefined && object.trafficControl !== null)
+      ? TrafficControl.fromPartial(object.trafficControl)
+      : undefined;
     return message;
   },
 };

@@ -41,7 +41,7 @@ const _proxyImportTimeout = 10 * time.Second
 // consoleImporter stores the tenant and resource of a proxy.yaml.
 type consoleImporter interface {
 	ImportResource(ctx context.Context, tenant *consolepb.Tenant,
-		srv *edgepb.Resource) error
+		srv *edgepb.Resource, traffic *edgepb.TrafficControl) error
 }
 
 // securityImporter stores the security block of a proxy.yaml.
@@ -109,7 +109,7 @@ func storeProxy(ctx context.Context, data []byte,
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),
-	}, srv)
+	}, srv, setting.GetTrafficControl())
 	if err != nil {
 		return fmt.Errorf("import resource: %w", err)
 	}

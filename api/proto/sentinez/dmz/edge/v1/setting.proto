@@ -204,7 +204,9 @@ message WaitingRoom {
   // only STATUS_ACTIVE runs the room
   sentinez.types.v1.Status status = 1; // @gotags: yaml:"status"
 
+  // At least 1 when set; an active room without it is refused by the edge.
   int64 max_concurrent = 2 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
     int64: {gte: 1}
   }]; // @gotags: yaml:"maxConcurrent"
 

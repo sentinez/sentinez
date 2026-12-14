@@ -96,6 +96,11 @@ message Resource {
     },
     (sentinez.types.v1.x_field).nullable = true
   ];
+
+  // How many visitors the edge serves at once (the waiting room), stored
+  // as JSONB; NULL: none. The edge runs it in place of the one of its
+  // proxy.yaml.
+  sentinez.dmz.edge.v1.TrafficControl traffic_control = 10 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
 message Tenant {

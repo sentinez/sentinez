@@ -34,6 +34,13 @@ import {
   validateEdgeResourceForm,
   type EdgeResourceFormValue,
 } from '../../../components/edge-resource-fields';
+import {
+  WaitingRoomFields,
+  trafficControlOf,
+  validateWaitingRoomForm,
+  waitingRoomFormOf,
+  type WaitingRoomFormValue,
+} from '../../../components/waiting-room-fields';
 import { useResource } from '../../resource-context';
 
 /** The edge setting of the domain: its overview, then its routing, shown or edited in place */
@@ -53,6 +60,11 @@ export function SettingView() {
       <ResourceOverview resource={resource} />
       <TlsCard
         key={`tls-${resource.metadata?.updatedAt?.getTime()}`}
+        resource={resource}
+        onSaved={refresh}
+      />
+      <WaitingRoomCard
+        key={`room-${resource.metadata?.updatedAt?.getTime()}`}
         resource={resource}
         onSaved={refresh}
       />
@@ -231,6 +243,82 @@ function TlsCard({ resource, onSaved }: { resource: Resource; onSaved: () => Pro
               setStatus(initialStatus);
               setTlsMode(resource.tlsMode);
             }}
+          >
+            {tc('cancel')}
+          </Button>
+          <Button type="button" disabled={saving} onClick={save}>
+            {saving ? tc('saving') : tc('save')}
+          </Button>
+        </CardFooter>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The waiting room of the resource: at most a number of active visitors
+ * per edge, the others waiting their turn behind a page refreshing itself.
+ */
+function WaitingRoomCard({
+  resource,
+  onSaved,
+}: {
+  resource: Resource;
+  onSaved: () => Promise<void>;
+}) {
+  const t = useTranslations('ResourceSetting');
+  const tc = useTranslations('Common');
+  const tv = useTranslations('Validation');
+  const initial = useMemo(
+    () => waitingRoomFormOf(resource.trafficControl?.waitingRoom),
+    [resource.trafficControl],
+  );
+  const [form, setForm] = useState<WaitingRoomFormValue>(initial);
+  const [saving, setSaving] = useState(false);
+  const changed = JSON.stringify(form) !== JSON.stringify(initial);
+
+  const save = async () => {
+    const invalid = validateWaitingRoomForm(form, tv);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateResource({
+        id: resource.id,
+        resource: Resource.fromPartial({ trafficControl: trafficControlOf(form) }),
+        updateMask: ['trafficControl'],
+      });
+      toast.success(t('saved'));
+      await onSaved();
+    } catch {
+      toast.error(t('saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="gap-4">
+      <CardHeader>
+        <CardTitle>{t('waitingRoom')}</CardTitle>
+        <CardDescription>{t('waitingRoomDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <WaitingRoomFields
+          value={form}
+          onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+        />
+      </CardContent>
+      {changed && (
+        <CardFooter className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={() => setForm(initial)}
           >
             {tc('cancel')}
           </Button>

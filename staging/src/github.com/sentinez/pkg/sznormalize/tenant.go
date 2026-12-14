@@ -23,9 +23,9 @@ import (
 )
 
 // EdgeSetting is the setting the edge serves the tenant resource res
-// with: a copy of base, or an empty setting when nil, whose tenant and
-// ingress resource are those of res. The rest of base (certificates,
-// security, delivery) is kept; base itself is not changed.
+// with: a copy of base, or an empty setting when nil, whose tenant,
+// ingress resource and traffic control are those of res. The rest of base
+// (certificates, security, delivery) is kept; base itself is not changed.
 func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
 ) *edgepb.Setting {
 	st := &edgepb.Setting{}
@@ -45,6 +45,7 @@ func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
 	}
 
 	st.Ingress.Resource = EdgeResource(res)
+	st.TrafficControl = proto.CloneOf(res.GetTrafficControl())
 
 	return st
 }

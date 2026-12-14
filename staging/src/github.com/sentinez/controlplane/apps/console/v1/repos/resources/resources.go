@@ -16,6 +16,7 @@ package resourcerepo
 
 import (
 	"context"
+	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
@@ -74,8 +75,12 @@ func (rsc *Resources) List(ctx context.Context,
 // id exists.
 func (rsc *Resources) Upsert(ctx context.Context,
 	rs *consolepb.Resource) error {
-	_, err := rsc.storage.Insert(ctx,
-		postgres.UpsertBuilder(rsc.storage, resourceRow(rs)))
+	row, err := resourceRow(rs)
+	if err != nil {
+		return err
+	}
+
+	_, err = rsc.storage.Insert(ctx, postgres.UpsertBuilder(rsc.storage, row))
 
 	return err
 }
@@ -85,14 +90,24 @@ func (rsc *Resources) Create(
 
 	rs.Id = szrand.NewUUID(szprefix.TenantResource)
 
+	row, err := resourceRow(rs)
+	if err != nil {
+		return nil, err
+	}
+
 	return rsc.storage.CollectOneRow(ctx,
-		postgres.InsertReturning(rsc.storage, resourceRow(rs),
+		postgres.InsertReturning(rsc.storage, row,
 			consolepb.ResourceColumns()...),
 		consolepb.ScanOneResource)
 }
 
 // resourceRow is the stored columns of rs.
-func resourceRow(rs *consolepb.Resource) postgres.M {
+func resourceRow(rs *consolepb.Resource) (postgres.M, error) {
+	traffic, err := postgres.ProtoJSON(rs.GetTrafficControl())
+	if err != nil {
+		return nil, fmt.Errorf("traffic control: %w", err)
+	}
+
 	return postgres.M{
 		consolepb.Resource_Id:        rs.GetId(),
 		consolepb.Resource_TenantId:  rs.GetTenantId(),
@@ -102,7 +117,9 @@ func resourceRow(rs *consolepb.Resource) postgres.M {
 		consolepb.Resource_Status:    rs.GetStatus(),
 		consolepb.Resource_TlsMode:   rs.GetTlsMode(),
 		consolepb.Resource_Namespace: rs.GetNamespace(),
-	}
+
+		consolepb.Resource_TrafficControl: traffic,
+	}, nil
 }
 
 // Update writes the columns of the fields of rs paths names, as
@@ -110,10 +127,15 @@ func resourceRow(rs *consolepb.Resource) postgres.M {
 func (rsc *Resources) Update(ctx context.Context, rs *consolepb.Resource,
 	paths []string) error {
 
-	q := postgres.UpdateBuilder(rsc.storage, rs.GetId()).
-		SetMap(resourceRow(rs).Only(paths))
+	row, err := resourceRow(rs)
+	if err != nil {
+		return err
+	}
 
-	_, err := rsc.storage.Exec(ctx, q)
+	q := postgres.UpdateBuilder(rsc.storage, rs.GetId()).
+		SetMap(row.Only(paths))
+
+	_, err = rsc.storage.Exec(ctx, q)
 
 	return err
 }
