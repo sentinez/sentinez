@@ -57,9 +57,9 @@ Remove an entry once it is fixed.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The console has `PasskeyLink()` in
   `lib/api/iam/passkey.ts` but no page calls it.
-- [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` changes `User.email` without updating the email
-  on the user's accounts, and fails unless some account already has that
-  email.
+- [#521](https://github.com/sentinez/sentinez/issues/521) IAM: a user cannot change their email. `UpdateUser` only renames the
+  user; a change of email needs a confirmation link sent to the new address,
+  then the user and its accounts updated in one transaction.
 - [#407](https://github.com/sentinez/sentinez/issues/407) Passkey sessions and pending registrations are kept in process
   memory: they are lost on restart and not shared between apiserver
   replicas.

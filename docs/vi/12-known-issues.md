@@ -55,8 +55,9 @@ xoá mục tương ứng.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: user đăng ký bằng passkey chưa thể thêm mật khẩu (chưa có RPC
   "link" cho `LOCAL`). Console có `PasskeyLink()` trong
   `lib/api/iam/passkey.ts` nhưng chưa trang nào gọi.
-- [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` đổi `User.email` mà không cập nhật email trên các
-  account của user, và lỗi nếu chưa có account nào mang email đó.
+- [#521](https://github.com/sentinez/sentinez/issues/521) IAM: user không đổi được email. `UpdateUser` chỉ đổi tên user; đổi email
+  cần gửi link xác nhận tới địa chỉ mới, rồi cập nhật user và các account của
+  nó trong cùng một transaction.
 - [#407](https://github.com/sentinez/sentinez/issues/407) Session passkey và registration đang chờ nằm trong bộ nhớ tiến
   trình: mất khi restart và không dùng chung giữa các bản sao apiserver.
 
