@@ -17,6 +17,7 @@ package iamsvc
 import (
 	"context"
 	"encoding/base64"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,7 +27,6 @@ import (
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/passkey"
-	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/sztoken"
@@ -49,9 +49,39 @@ const (
 
 type passkeyFixture struct {
 	svc      *IAMService
-	store    passkey.Store
+	store    iamrepos.ICeremony
 	users    *usersrepo.MockIUser
 	accounts *accountrepo.MockIAccount
+}
+
+// ceremonies is the iamrepos.ICeremony of a test, in memory.
+type ceremonies struct {
+	mu    sync.Mutex
+	saved map[string]*iampb.PasskeyCeremony
+}
+
+func (s *ceremonies) Save(_ context.Context, id string,
+	c *iampb.PasskeyCeremony) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.saved[id] = c
+
+	return nil
+}
+
+func (s *ceremonies) Take(_ context.Context,
+	id string) (*iampb.PasskeyCeremony, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	c, ok := s.saved[id]
+	if !ok {
+		return nil, szerror.ErrNotFound
+	}
+	delete(s.saved, id)
+
+	return c, nil
 }
 
 // newPasskeyFixture returns a service with a working WebAuthn relying
@@ -61,7 +91,7 @@ func newPasskeyFixture(t *testing.T) *passkeyFixture {
 	t.Helper()
 
 	f := &passkeyFixture{
-		store:    passkeymem.New(time.Minute),
+		store:    &ceremonies{saved: map[string]*iampb.PasskeyCeremony{}},
 		users:    usersrepo.NewMockIUser(t),
 		accounts: accountrepo.NewMockIAccount(t),
 	}
@@ -72,6 +102,28 @@ func newPasskeyFixture(t *testing.T) *passkeyFixture {
 	f.svc = New(conf, nil, f.store, f.users, f.accounts, nil, nil)
 
 	return f
+}
+
+// registration takes the registration of the ceremony of sid.
+func (f *passkeyFixture) registration(t *testing.T,
+	sid string) *iampb.PasskeyRegistration {
+	t.Helper()
+
+	ceremony, err := f.store.Take(context.Background(), sid)
+	require.NoError(t, err)
+	require.NotNil(t, ceremony.Registration)
+
+	return ceremony.Registration
+}
+
+// saveLogin saves under sid the sign-in ceremony of the user handle.
+func (f *passkeyFixture) saveLogin(t *testing.T, sid, handle string) {
+	t.Helper()
+
+	c, err := passkey.NewCeremony(
+		&webauthn.SessionData{UserID: []byte(handle)}, nil)
+	require.NoError(t, err)
+	require.NoError(t, f.store.Save(context.Background(), sid, c))
 }
 
 // signedIn returns a context carrying an access token of userId.
@@ -139,8 +191,7 @@ func TestPasskeyRegisterChallenge_PersistsNothing(t *testing.T) {
 		&iampb.PasskeyRegisterChallengeRequest{EmailOrUsername: _bobEmail})
 	require.NoError(t, err)
 
-	reg, ok := f.store.TakeRegistration(resp.GetSessionId())
-	require.True(t, ok)
+	reg := f.registration(t, resp.GetSessionId())
 	assert.Empty(t, reg.UserId)
 	assert.Equal(t, _bobEmail, reg.Email)
 	assert.NotEmpty(t, reg.Handle)
@@ -203,8 +254,7 @@ func TestPasskeyLinkChallenge_FirstPasskey(t *testing.T) {
 		signedIn(t, _bobId), &iampb.PasskeyLinkChallengeRequest{})
 	require.NoError(t, err)
 
-	reg, ok := f.store.TakeRegistration(resp.GetSessionId())
-	require.True(t, ok)
+	reg := f.registration(t, resp.GetSessionId())
 	assert.Equal(t, _bobId, reg.UserId)
 	assert.Equal(t, _bobEmail, reg.Email)
 	assert.NotEmpty(t, reg.Handle)
@@ -222,8 +272,7 @@ func TestPasskeyLinkChallenge_ReusesHandle(t *testing.T) {
 		signedIn(t, _bobId), &iampb.PasskeyLinkChallengeRequest{})
 	require.NoError(t, err)
 
-	reg, ok := f.store.TakeRegistration(resp.GetSessionId())
-	require.True(t, ok)
+	reg := f.registration(t, resp.GetSessionId())
 	assert.Equal(t, "handle-1", reg.Handle)
 }
 
@@ -232,31 +281,31 @@ func TestAuthorizeLink(t *testing.T) {
 	tests := []struct {
 		name     string
 		giveCtx  context.Context
-		giveReg  *passkey.Registration
+		giveReg  *iampb.PasskeyRegistration
 		wantCode codes.Code
 	}{
 		{
 			name:     "sign up needs no token",
 			giveCtx:  context.Background(),
-			giveReg:  &passkey.Registration{Email: _bobEmail},
+			giveReg:  &iampb.PasskeyRegistration{Email: _bobEmail},
 			wantCode: codes.OK,
 		},
 		{
 			name:     "link without token",
 			giveCtx:  context.Background(),
-			giveReg:  &passkey.Registration{UserId: _bobId},
+			giveReg:  &iampb.PasskeyRegistration{UserId: _bobId},
 			wantCode: codes.Unauthenticated,
 		},
 		{
 			name:     "link by another user",
 			giveCtx:  signedIn(t, "user_eve"),
-			giveReg:  &passkey.Registration{UserId: _bobId},
+			giveReg:  &iampb.PasskeyRegistration{UserId: _bobId},
 			wantCode: codes.PermissionDenied,
 		},
 		{
 			name:     "link by the owner",
 			giveCtx:  signedIn(t, _bobId),
-			giveReg:  &passkey.Registration{UserId: _bobId},
+			giveReg:  &iampb.PasskeyRegistration{UserId: _bobId},
 			wantCode: codes.OK,
 		},
 	}
@@ -285,7 +334,7 @@ func TestSavePasskey_LinkFirstPasskey(t *testing.T) {
 		},
 	)).Return(passkeyAccountOf(_bobId, "handle-1"), nil)
 
-	err := f.svc.savePasskey(context.Background(), &passkey.Registration{
+	err := f.svc.savePasskey(context.Background(), &iampb.PasskeyRegistration{
 		UserId: _bobId, Email: _bobEmail, Handle: "handle-1",
 	}, &webauthn.Credential{ID: []byte("cred-1")})
 
@@ -303,7 +352,7 @@ func TestSavePasskey_LinkAnotherPasskey(t *testing.T) {
 		},
 	)).Return(nil)
 
-	err := f.svc.savePasskey(context.Background(), &passkey.Registration{
+	err := f.svc.savePasskey(context.Background(), &iampb.PasskeyRegistration{
 		UserId: _bobId, Email: _bobEmail, Handle: "handle-1",
 	}, &webauthn.Credential{ID: []byte("cred-2")})
 
@@ -316,7 +365,7 @@ func TestSavePasskey_StaleHandle(t *testing.T) {
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, _bobId).
 		Return(passkeyAccountOf(_bobId, "handle-1"), nil)
 
-	err := f.svc.savePasskey(context.Background(), &passkey.Registration{
+	err := f.svc.savePasskey(context.Background(), &iampb.PasskeyRegistration{
 		UserId: _bobId, Email: _bobEmail, Handle: "handle-2",
 	}, &webauthn.Credential{ID: []byte("cred-2")})
 
@@ -328,7 +377,7 @@ func TestSavePasskey_SignUpEmailTaken(t *testing.T) {
 	f.users.On("GetByEmail", mock.Anything, _bobEmail).
 		Return(&iampb.User{Id: _bobId}, nil)
 
-	err := f.svc.savePasskey(context.Background(), &passkey.Registration{
+	err := f.svc.savePasskey(context.Background(), &iampb.PasskeyRegistration{
 		Email: _bobEmail, Handle: "handle-1",
 	}, &webauthn.Credential{ID: []byte("cred-1")})
 
@@ -350,9 +399,7 @@ func TestPasskeyLoginChallenge_NoPasskeyAccount(t *testing.T) {
 
 func TestPasskeyLoginVerify_LooksUpByHandle(t *testing.T) {
 	f := newPasskeyFixture(t)
-	f.store.SaveSession("sid", &webauthn.SessionData{
-		UserID: []byte("handle-1"),
-	})
+	f.saveLogin(t, "sid", "handle-1")
 	f.accounts.On("GetByProviderUserId",
 		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, "handle-1").
 		Return(nil, szerror.ErrNotFound)
@@ -362,4 +409,34 @@ func TestPasskeyLoginVerify_LooksUpByHandle(t *testing.T) {
 
 	assert.Nil(t, resp)
 	assert.ErrorIs(t, err, szerror.ErrNotFound)
+}
+
+// TestPasskeyRegisterVerify_LoginCeremony checks that the session of a
+// login challenge registers nothing.
+func TestPasskeyRegisterVerify_LoginCeremony(t *testing.T) {
+	f := newPasskeyFixture(t)
+	require.NoError(t, f.store.Save(context.Background(), "sid",
+		&iampb.PasskeyCeremony{}))
+
+	resp, err := f.svc.PasskeyRegisterVerify(context.Background(),
+		&iampb.PasskeyRegisterVerifyRequest{SessionId: "sid"})
+
+	assert.Nil(t, resp)
+	assert.Equal(t, codes.NotFound, status.Code(err))
+}
+
+// TestPasskeyLoginVerify_AnswersOnce checks that a challenge is taken by
+// its first answer, verified or not.
+func TestPasskeyLoginVerify_AnswersOnce(t *testing.T) {
+	f := newPasskeyFixture(t)
+	f.saveLogin(t, "sid", "handle-1")
+	f.accounts.On("GetByProviderUserId",
+		mock.Anything, iampb.Provider_PROVIDER_PASSKEY, "handle-1").
+		Return(nil, szerror.ErrNotFound).Once()
+
+	req := &iampb.PasskeyLoginVerifyRequest{SessionId: "sid"}
+	_, _ = f.svc.PasskeyLoginVerify(context.Background(), req)
+	_, err := f.svc.PasskeyLoginVerify(context.Background(), req)
+
+	assert.Equal(t, codes.NotFound, status.Code(err))
 }

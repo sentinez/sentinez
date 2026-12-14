@@ -58,8 +58,6 @@ xoá mục tương ứng.
   `lib/api/iam/passkey.ts` nhưng chưa trang nào gọi.
 - [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` đổi `User.email` mà không cập nhật email trên các
   account của user, và lỗi nếu chưa có account nào mang email đó.
-- [#407](https://github.com/sentinez/sentinez/issues/407) Session passkey và registration đang chờ nằm trong bộ nhớ tiến
-  trình: mất khi restart và không dùng chung giữa các bản sao apiserver.
 
 ## 12.4 Phát hành và công cụ
 

@@ -5,6 +5,7 @@ package iampb
 
 import (
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	proto "google.golang.org/protobuf/proto"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -29,6 +30,12 @@ const (
 	User_FullName          = "full_name"
 	User_Email             = "email"
 	User_ControlPlane      = "control_plane"
+)
+
+const (
+	PasskeyCeremonyRecord_Id        = "id"
+	PasskeyCeremonyRecord_Ceremony  = "ceremony"
+	PasskeyCeremonyRecord_ExpiresAt = "expires_at"
 )
 
 // AccountColumns returns the columns of Account, in the order ScanOneAccount scans them.
@@ -177,6 +184,77 @@ func ScanUser[R interface {
 	var ms []*User
 	for rows.Next() {
 		m, err := ScanOneUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// PasskeyCeremonyRecordColumns returns the columns of PasskeyCeremonyRecord, in the order ScanOnePasskeyCeremonyRecord scans them.
+func PasskeyCeremonyRecordColumns() []string {
+	return []string{
+		PasskeyCeremonyRecord_Id,
+		PasskeyCeremonyRecord_Ceremony,
+		PasskeyCeremonyRecord_ExpiresAt,
+	}
+}
+
+// PasskeyCeremonyRecordValues returns the values of m, in the order of PasskeyCeremonyRecordColumns.
+func PasskeyCeremonyRecordValues(m *PasskeyCeremonyRecord) ([]any, error) {
+	var colCeremony []byte
+	if v := m.GetCeremony(); v != nil {
+		b, err := proto.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		colCeremony = b
+	}
+	var colExpiresAt any
+	if v := m.GetExpiresAt(); v != nil {
+		colExpiresAt = v.AsTime()
+	}
+	return []any{
+		m.GetId(),
+		colCeremony,
+		colExpiresAt,
+	}, nil
+}
+
+// ScanOnePasskeyCeremonyRecord scans row, holding the columns of PasskeyCeremonyRecordColumns, into a PasskeyCeremonyRecord.
+func ScanOnePasskeyCeremonyRecord[R interface{ Scan(dest ...any) error }](row R) (*PasskeyCeremonyRecord, error) {
+	m := &PasskeyCeremonyRecord{}
+	var (
+		colCeremony  []byte
+		colExpiresAt time.Time
+	)
+	if err := row.Scan(
+		&m.Id,
+		&colCeremony,
+		&colExpiresAt,
+	); err != nil {
+		return nil, err
+	}
+	if len(colCeremony) != 0 {
+		m.Ceremony = &PasskeyCeremony{}
+		if err := proto.Unmarshal(colCeremony, m.Ceremony); err != nil {
+			return nil, err
+		}
+	}
+	m.ExpiresAt = timestamppb.New(colExpiresAt)
+	return m, nil
+}
+
+// ScanPasskeyCeremonyRecord scans each row of rows with ScanOnePasskeyCeremonyRecord.
+func ScanPasskeyCeremonyRecord[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*PasskeyCeremonyRecord, error) {
+	var ms []*PasskeyCeremonyRecord
+	for rows.Next() {
+		m, err := ScanOnePasskeyCeremonyRecord(rows)
 		if err != nil {
 			return nil, err
 		}

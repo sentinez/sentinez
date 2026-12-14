@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Timestamp } from "../../../../google/protobuf/timestamp";
 import { ControlPlane, controlPlaneFromJSON, controlPlaneToJSON } from "../../../types/v1/known";
 import { Metadata } from "../../../types/v1/model";
 
@@ -79,6 +80,53 @@ export interface User {
   fullName: string;
   email: string;
   controlPlane: ControlPlane;
+}
+
+/**
+ * PasskeyRegistration is a passkey registration that waits for the
+ * authenticator response. Nothing is persisted until that response is
+ * verified.
+ */
+export interface PasskeyRegistration {
+  /**
+   * user_id is the user the passkey is added to. It is empty when the
+   * registration signs up a new user.
+   */
+  userId: string;
+  email: string;
+  /** handle is the WebAuthn user handle given to the authenticator. */
+  handle: string;
+}
+
+/**
+ * PasskeyCeremony is a WebAuthn ceremony that waits for the authenticator
+ * response: the session of its challenge and, for a registration, what it
+ * registers. It is stored under the session id given to the client.
+ */
+export interface PasskeyCeremony {
+  /**
+   * session is the webauthn.SessionData of the challenge, as the WebAuthn
+   * library encodes it (JSON): a type of the library, which changes with it.
+   */
+  session: Uint8Array;
+  /** registration is unset for a sign-in. */
+  registration?: PasskeyRegistration | undefined;
+}
+
+/**
+ * PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
+ * ceremony under its session id, until it expires.
+ */
+export interface PasskeyCeremonyRecord {
+  id: string;
+  ceremony?:
+    | PasskeyCeremony
+    | undefined;
+  /**
+   * expires_at is set by the clock of the database, the same for every
+   * replica.
+   */
+  expiresAt?: Date | undefined;
 }
 
 function createBaseAccount(): Account {
@@ -602,6 +650,330 @@ export const User: MessageFns<User> = {
   },
 };
 
+function createBasePasskeyRegistration(): PasskeyRegistration {
+  return { userId: "", email: "", handle: "" };
+}
+
+export const PasskeyRegistration: MessageFns<PasskeyRegistration> = {
+  encode(message: PasskeyRegistration, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.email !== "") {
+      writer.uint32(18).string(message.email);
+    }
+    if (message.handle !== "") {
+      writer.uint32(26).string(message.handle);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PasskeyRegistration {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePasskeyRegistration();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.handle = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PasskeyRegistration {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      handle: isSet(object.handle) ? globalThis.String(object.handle) : "",
+    };
+  },
+
+  toJSON(message: PasskeyRegistration): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.handle !== "") {
+      obj.handle = message.handle;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PasskeyRegistration>, I>>(base?: I): PasskeyRegistration {
+    return PasskeyRegistration.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PasskeyRegistration>, I>>(object: I): PasskeyRegistration {
+    const message = createBasePasskeyRegistration();
+    message.userId = object.userId ?? "";
+    message.email = object.email ?? "";
+    message.handle = object.handle ?? "";
+    return message;
+  },
+};
+
+function createBasePasskeyCeremony(): PasskeyCeremony {
+  return { session: new Uint8Array(0), registration: undefined };
+}
+
+export const PasskeyCeremony: MessageFns<PasskeyCeremony> = {
+  encode(message: PasskeyCeremony, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session.length !== 0) {
+      writer.uint32(10).bytes(message.session);
+    }
+    if (message.registration !== undefined) {
+      PasskeyRegistration.encode(message.registration, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PasskeyCeremony {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePasskeyCeremony();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.session = reader.bytes();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.registration = PasskeyRegistration.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PasskeyCeremony {
+    return {
+      session: isSet(object.session) ? bytesFromBase64(object.session) : new Uint8Array(0),
+      registration: isSet(object.registration) ? PasskeyRegistration.fromJSON(object.registration) : undefined,
+    };
+  },
+
+  toJSON(message: PasskeyCeremony): unknown {
+    const obj: any = {};
+    if (message.session.length !== 0) {
+      obj.session = base64FromBytes(message.session);
+    }
+    if (message.registration !== undefined) {
+      obj.registration = PasskeyRegistration.toJSON(message.registration);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PasskeyCeremony>, I>>(base?: I): PasskeyCeremony {
+    return PasskeyCeremony.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PasskeyCeremony>, I>>(object: I): PasskeyCeremony {
+    const message = createBasePasskeyCeremony();
+    message.session = object.session ?? new Uint8Array(0);
+    message.registration = (object.registration !== undefined && object.registration !== null)
+      ? PasskeyRegistration.fromPartial(object.registration)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePasskeyCeremonyRecord(): PasskeyCeremonyRecord {
+  return { id: "", ceremony: undefined, expiresAt: undefined };
+}
+
+export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
+  encode(message: PasskeyCeremonyRecord, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.ceremony !== undefined) {
+      PasskeyCeremony.encode(message.ceremony, writer.uint32(18).fork()).join();
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PasskeyCeremonyRecord {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePasskeyCeremonyRecord();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ceremony = PasskeyCeremony.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PasskeyCeremonyRecord {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      ceremony: isSet(object.ceremony) ? PasskeyCeremony.fromJSON(object.ceremony) : undefined,
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: PasskeyCeremonyRecord): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.ceremony !== undefined) {
+      obj.ceremony = PasskeyCeremony.toJSON(message.ceremony);
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PasskeyCeremonyRecord>, I>>(base?: I): PasskeyCeremonyRecord {
+    return PasskeyCeremonyRecord.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PasskeyCeremonyRecord>, I>>(object: I): PasskeyCeremonyRecord {
+    const message = createBasePasskeyCeremonyRecord();
+    message.id = object.id ?? "";
+    message.ceremony = (object.ceremony !== undefined && object.ceremony !== null)
+      ? PasskeyCeremony.fromPartial(object.ceremony)
+      : undefined;
+    message.expiresAt = object.expiresAt ?? undefined;
+    return message;
+  },
+};
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from((globalThis as any).Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return (globalThis as any).Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
@@ -613,6 +985,28 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.trunc(date.getTime() / 1_000);
+  const nanos = (date.getTime() % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (t.seconds || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

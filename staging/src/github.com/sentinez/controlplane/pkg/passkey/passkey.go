@@ -15,35 +15,37 @@
 package passkey
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/sentinez/pkg/szcode"
 	"github.com/sentinez/pkg/szlog"
+	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// Registration is a passkey registration that waits for the authenticator
-// response. Nothing is persisted until that response is verified.
-type Registration struct {
-	// UserId is the user the passkey is added to. It is empty when the
-	// registration signs up a new user.
-	UserId string
-	Email  string
-	// Handle is the WebAuthn user handle given to the authenticator.
-	Handle string
+// NewCeremony returns the ceremony of the challenge session ss, which
+// registers reg; reg is nil for a sign-in.
+func NewCeremony(ss *webauthn.SessionData,
+	reg *iampb.PasskeyRegistration) (*iampb.PasskeyCeremony, error) {
+	session, err := json.Marshal(ss)
+	if err != nil {
+		return nil, fmt.Errorf("marshal passkey session: %w", err)
+	}
+
+	return &iampb.PasskeyCeremony{Session: session, Registration: reg}, nil
 }
 
-// nolint
-type Store interface {
-	GetSession(token string) (*webauthn.SessionData, bool)
-	SaveSession(token string, data *webauthn.SessionData)
-	DeleteSession(token string)
-	GenSessionId() (string, error)
-	SaveRegistration(token string, reg *Registration)
-	// TakeRegistration returns the registration saved under token and
-	// forgets it, so a registration is finished at most once.
-	TakeRegistration(token string) (*Registration, bool)
+// Session returns the challenge session of c.
+func Session(c *iampb.PasskeyCeremony) (*webauthn.SessionData, error) {
+	var ss webauthn.SessionData
+	if err := json.Unmarshal(c.GetSession(), &ss); err != nil {
+		return nil, fmt.Errorf("unmarshal passkey session: %w", err)
+	}
+
+	return &ss, nil
 }
 
 // ClientOrigins returns the origins of the clients (the console) from

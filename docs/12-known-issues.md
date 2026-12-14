@@ -61,9 +61,6 @@ Remove an entry once it is fixed.
 - [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` changes `User.email` without updating the email
   on the user's accounts, and fails unless some account already has that
   email.
-- [#407](https://github.com/sentinez/sentinez/issues/407) Passkey sessions and pending registrations are kept in process
-  memory: they are lost on restart and not shared between apiserver
-  replicas.
 
 ## 12.4 Release and tooling
 

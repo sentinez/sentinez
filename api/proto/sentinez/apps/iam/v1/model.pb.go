@@ -25,6 +25,7 @@ import (
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -356,11 +357,199 @@ func (x *User) GetControlPlane() v1.ControlPlane {
 	return v1.ControlPlane(0)
 }
 
+// PasskeyRegistration is a passkey registration that waits for the
+// authenticator response. Nothing is persisted until that response is
+// verified.
+type PasskeyRegistration struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// user_id is the user the passkey is added to. It is empty when the
+	// registration signs up a new user.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Email  string `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	// handle is the WebAuthn user handle given to the authenticator.
+	Handle        string `protobuf:"bytes,3,opt,name=handle,proto3" json:"handle,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasskeyRegistration) Reset() {
+	*x = PasskeyRegistration{}
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasskeyRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasskeyRegistration) ProtoMessage() {}
+
+func (x *PasskeyRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasskeyRegistration.ProtoReflect.Descriptor instead.
+func (*PasskeyRegistration) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_iam_v1_model_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PasskeyRegistration) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PasskeyRegistration) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *PasskeyRegistration) GetHandle() string {
+	if x != nil {
+		return x.Handle
+	}
+	return ""
+}
+
+// PasskeyCeremony is a WebAuthn ceremony that waits for the authenticator
+// response: the session of its challenge and, for a registration, what it
+// registers. It is stored under the session id given to the client.
+type PasskeyCeremony struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// session is the webauthn.SessionData of the challenge, as the WebAuthn
+	// library encodes it (JSON): a type of the library, which changes with it.
+	Session []byte `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	// registration is unset for a sign-in.
+	Registration  *PasskeyRegistration `protobuf:"bytes,2,opt,name=registration,proto3" json:"registration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasskeyCeremony) Reset() {
+	*x = PasskeyCeremony{}
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasskeyCeremony) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasskeyCeremony) ProtoMessage() {}
+
+func (x *PasskeyCeremony) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasskeyCeremony.ProtoReflect.Descriptor instead.
+func (*PasskeyCeremony) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_iam_v1_model_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PasskeyCeremony) GetSession() []byte {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *PasskeyCeremony) GetRegistration() *PasskeyRegistration {
+	if x != nil {
+		return x.Registration
+	}
+	return nil
+}
+
+// PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
+// ceremony under its session id, until it expires.
+type PasskeyCeremonyRecord struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Ceremony *PasskeyCeremony       `protobuf:"bytes,2,opt,name=ceremony,proto3" json:"ceremony,omitempty"`
+	// expires_at is set by the clock of the database, the same for every
+	// replica.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasskeyCeremonyRecord) Reset() {
+	*x = PasskeyCeremonyRecord{}
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasskeyCeremonyRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasskeyCeremonyRecord) ProtoMessage() {}
+
+func (x *PasskeyCeremonyRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_iam_v1_model_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasskeyCeremonyRecord.ProtoReflect.Descriptor instead.
+func (*PasskeyCeremonyRecord) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_iam_v1_model_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *PasskeyCeremonyRecord) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PasskeyCeremonyRecord) GetCeremony() *PasskeyCeremony {
+	if x != nil {
+		return x.Ceremony
+	}
+	return nil
+}
+
+func (x *PasskeyCeremonyRecord) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
 var File_sentinez_apps_iam_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_iam_v1_model_proto_rawDesc = "" +
 	"\n" +
-	" sentinez/apps/iam/v1/model.proto\x12\x14sentinez.apps.iam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x03\n" +
+	" sentinez/apps/iam/v1/model.proto\x12\x14sentinez.apps.iam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x03\n" +
 	"\aAccount\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12\x1f\n" +
 	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05acct_R\x02id\x12(\n" +
@@ -386,7 +575,19 @@ const file_sentinez_apps_iam_v1_model_proto_rawDesc = "" +
 	"\tfull_name\x18\n" +
 	" \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\bfullName\x12\x1d\n" +
 	"\x05email\x18\v \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12D\n" +
-	"\rcontrol_plane\x18\r \x01(\x0e2\x1f.sentinez.types.v1.ControlPlaneR\fcontrolPlane:\b\xca\xf3\x18\x04\b\x01\x18\x01*N\n" +
+	"\rcontrol_plane\x18\r \x01(\x0e2\x1f.sentinez.types.v1.ControlPlaneR\fcontrolPlane:\b\xca\xf3\x18\x04\b\x01\x18\x01\"~\n" +
+	"\x13PasskeyRegistration\x12(\n" +
+	"\auser_id\x18\x01 \x01(\tB\x0f\xbaH\f\xd8\x01\x01r\a:\x05user_R\x06userId\x12\x1d\n" +
+	"\x05email\x18\x02 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12\x1e\n" +
+	"\x06handle\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06handle\"\x82\x01\n" +
+	"\x0fPasskeyCeremony\x12 \n" +
+	"\asession\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\asession\x12M\n" +
+	"\fregistration\x18\x02 \x01(\v2).sentinez.apps.iam.v1.PasskeyRegistrationR\fregistration\"\xbf\x01\n" +
+	"\x15PasskeyCeremonyRecord\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x02id\x12I\n" +
+	"\bceremony\x18\x02 \x01(\v2%.sentinez.apps.iam.v1.PasskeyCeremonyB\x06\xca\xf0\x19\x02\x18\x01R\bceremony\x129\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt:\b\xca\xf3\x18\x04\b\x01\x18\x01*N\n" +
 	"\bProvider\x12\x18\n" +
 	"\x14PROVIDER_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePROVIDER_LOCAL\x10\x01\x12\x14\n" +
@@ -405,27 +606,34 @@ func file_sentinez_apps_iam_v1_model_proto_rawDescGZIP() []byte {
 }
 
 var file_sentinez_apps_iam_v1_model_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_sentinez_apps_iam_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_sentinez_apps_iam_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_sentinez_apps_iam_v1_model_proto_goTypes = []any{
-	(Provider)(0),           // 0: sentinez.apps.iam.v1.Provider
-	(*Account)(nil),         // 1: sentinez.apps.iam.v1.Account
-	(*AccountResponse)(nil), // 2: sentinez.apps.iam.v1.AccountResponse
-	(*User)(nil),            // 3: sentinez.apps.iam.v1.User
-	(*v1.Metadata)(nil),     // 4: sentinez.types.v1.Metadata
-	(v1.ControlPlane)(0),    // 5: sentinez.types.v1.ControlPlane
+	(Provider)(0),                 // 0: sentinez.apps.iam.v1.Provider
+	(*Account)(nil),               // 1: sentinez.apps.iam.v1.Account
+	(*AccountResponse)(nil),       // 2: sentinez.apps.iam.v1.AccountResponse
+	(*User)(nil),                  // 3: sentinez.apps.iam.v1.User
+	(*PasskeyRegistration)(nil),   // 4: sentinez.apps.iam.v1.PasskeyRegistration
+	(*PasskeyCeremony)(nil),       // 5: sentinez.apps.iam.v1.PasskeyCeremony
+	(*PasskeyCeremonyRecord)(nil), // 6: sentinez.apps.iam.v1.PasskeyCeremonyRecord
+	(*v1.Metadata)(nil),           // 7: sentinez.types.v1.Metadata
+	(v1.ControlPlane)(0),          // 8: sentinez.types.v1.ControlPlane
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
 }
 var file_sentinez_apps_iam_v1_model_proto_depIdxs = []int32{
-	4, // 0: sentinez.apps.iam.v1.Account.metadata:type_name -> sentinez.types.v1.Metadata
+	7, // 0: sentinez.apps.iam.v1.Account.metadata:type_name -> sentinez.types.v1.Metadata
 	0, // 1: sentinez.apps.iam.v1.Account.provider:type_name -> sentinez.apps.iam.v1.Provider
-	4, // 2: sentinez.apps.iam.v1.AccountResponse.metadata:type_name -> sentinez.types.v1.Metadata
+	7, // 2: sentinez.apps.iam.v1.AccountResponse.metadata:type_name -> sentinez.types.v1.Metadata
 	0, // 3: sentinez.apps.iam.v1.AccountResponse.provider:type_name -> sentinez.apps.iam.v1.Provider
-	4, // 4: sentinez.apps.iam.v1.User.metadata:type_name -> sentinez.types.v1.Metadata
-	5, // 5: sentinez.apps.iam.v1.User.control_plane:type_name -> sentinez.types.v1.ControlPlane
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	7, // 4: sentinez.apps.iam.v1.User.metadata:type_name -> sentinez.types.v1.Metadata
+	8, // 5: sentinez.apps.iam.v1.User.control_plane:type_name -> sentinez.types.v1.ControlPlane
+	4, // 6: sentinez.apps.iam.v1.PasskeyCeremony.registration:type_name -> sentinez.apps.iam.v1.PasskeyRegistration
+	5, // 7: sentinez.apps.iam.v1.PasskeyCeremonyRecord.ceremony:type_name -> sentinez.apps.iam.v1.PasskeyCeremony
+	9, // 8: sentinez.apps.iam.v1.PasskeyCeremonyRecord.expires_at:type_name -> google.protobuf.Timestamp
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_iam_v1_model_proto_init() }
@@ -439,7 +647,7 @@ func file_sentinez_apps_iam_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_iam_v1_model_proto_rawDesc), len(file_sentinez_apps_iam_v1_model_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

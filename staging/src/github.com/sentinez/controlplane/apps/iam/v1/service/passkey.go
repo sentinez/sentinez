@@ -17,6 +17,7 @@ package iamsvc
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/mail"
 
 	"github.com/go-webauthn/webauthn/protocol"
@@ -38,10 +39,15 @@ func (srv *IAMService) passkeyLoginVerify(ctx context.Context,
 	req *iampb.PasskeyLoginVerifyRequest,
 ) (*iampb.PasskeyLoginVerifyResponse, error) {
 
-	sid := req.GetSessionId()
-	ss, ok := srv.store.GetSession(sid)
-	if !ok {
-		return nil, szerror.StatusNotFoundF("session not found id=%s", sid)
+	// taken before it is verified: a challenge is answered at most once
+	ceremony, err := srv.takeCeremony(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+
+	ss, err := passkey.Session(ceremony)
+	if err != nil {
+		return nil, err
 	}
 
 	// ss.UserID is the handle returned by AccountX.WebAuthnID
@@ -61,8 +67,6 @@ func (srv *IAMService) passkeyLoginVerify(ctx context.Context,
 	if err = srv.accounts.Update(ctx, acc); err != nil {
 		return nil, err
 	}
-
-	srv.store.DeleteSession(sid)
 
 	return srv.passkeyLoginResponse(ctx, acc)
 }
@@ -134,8 +138,10 @@ func (srv *IAMService) passkeyLoginChallenge(
 		return nil, szerror.StatusInternalErrorF("begin login err=%v", err)
 	}
 
-	sid, _ := srv.store.GenSessionId()
-	srv.store.SaveSession(sid, session)
+	sid, err := srv.saveCeremony(ctx, session, nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return &iampb.PasskeyLoginChallengeResponse{
 		SessionId: sid,
@@ -160,7 +166,7 @@ func (srv *IAMService) PasskeyRegisterChallenge(ctx context.Context,
 		return nil, err
 	}
 
-	options, sid, err := srv.beginRegistration(&passkey.Registration{
+	options, sid, err := srv.beginRegistration(ctx, &iampb.PasskeyRegistration{
 		Email:  email,
 		Handle: szrand.NewUUID(szprefix.None),
 	})
@@ -194,7 +200,7 @@ func (srv *IAMService) PasskeyLinkChallenge(ctx context.Context,
 		return nil, err
 	}
 
-	options, sid, err := srv.beginRegistration(reg)
+	options, sid, err := srv.beginRegistration(ctx, reg)
 	if err != nil {
 		return nil, err
 	}
@@ -207,14 +213,14 @@ func (srv *IAMService) PasskeyLinkChallenge(ctx context.Context,
 
 // linkRegistration returns the registration adding a passkey to user.
 func (srv *IAMService) linkRegistration(ctx context.Context,
-	user *iampb.User) (*passkey.Registration, error) {
+	user *iampb.User) (*iampb.PasskeyRegistration, error) {
 
 	acc, err := srv.findPasskeyAccount(ctx, user.GetId())
 	if err != nil {
 		return nil, err
 	}
 
-	reg := &passkey.Registration{
+	reg := &iampb.PasskeyRegistration{
 		UserId: user.GetId(),
 		Email:  user.GetEmail(),
 		Handle: szrand.NewUUID(szprefix.None),
@@ -229,8 +235,8 @@ func (srv *IAMService) linkRegistration(ctx context.Context,
 
 // beginRegistration returns the WebAuthn creation options and the id of
 // the session that PasskeyRegisterVerify finishes.
-func (srv *IAMService) beginRegistration(
-	reg *passkey.Registration) (*structpb.Struct, string, error) {
+func (srv *IAMService) beginRegistration(ctx context.Context,
+	reg *iampb.PasskeyRegistration) (*structpb.Struct, string, error) {
 
 	opt, ss, err := srv.auth.BeginRegistration(passkeyAccount(reg))
 	if err != nil {
@@ -238,16 +244,46 @@ func (srv *IAMService) beginRegistration(
 			szerror.StatusInternalErrorF("can't begin registration: %v", err)
 	}
 
-	sid, err := srv.store.GenSessionId()
+	sid, err := srv.saveCeremony(ctx, ss, reg)
 	if err != nil {
-		return nil, "",
-			szerror.StatusInternalErrorF("can't generate session id: %v", err)
+		return nil, "", err
 	}
 
-	srv.store.SaveSession(sid, ss)
-	srv.store.SaveRegistration(sid, reg)
-
 	return protox.Struct(opt), sid, nil
+}
+
+// saveCeremony stores the ceremony of the challenge session ss, which
+// registers reg (nil for a sign-in), under a new session id, returned.
+func (srv *IAMService) saveCeremony(ctx context.Context,
+	ss *webauthn.SessionData, reg *iampb.PasskeyRegistration,
+) (string, error) {
+	c, err := passkey.NewCeremony(ss, reg)
+	if err != nil {
+		return "", err
+	}
+
+	sid := szrand.NewNanoId(szprefix.Session)
+	if err := srv.store.Save(ctx, sid, c); err != nil {
+		return "", fmt.Errorf("save passkey ceremony: %w", err)
+	}
+
+	return sid, nil
+}
+
+// takeCeremony returns the ceremony of sid and forgets it: NotFound when
+// there is none, or it expired.
+func (srv *IAMService) takeCeremony(ctx context.Context,
+	sid string) (*iampb.PasskeyCeremony, error) {
+	c, err := srv.store.Take(ctx, sid)
+	if szerror.IsNotFound(err) {
+		return nil, sessionNotFound(sid)
+	}
+
+	return c, err
+}
+
+func sessionNotFound(sid string) error {
+	return szerror.StatusNotFoundF("session not found id=%s", sid)
 }
 
 // PasskeyRegisterVerify finishes a registration started by
@@ -257,18 +293,21 @@ func (srv *IAMService) PasskeyRegisterVerify(ctx context.Context,
 	req *iampb.PasskeyRegisterVerifyRequest,
 ) (*iampb.PasskeyRegisterVerifyResponse, error) {
 
-	sid := req.GetSessionId()
-	ss, ok := srv.store.GetSession(sid)
-	if !ok {
-		return nil, szerror.StatusNotFoundF("session not found=%s", sid)
+	ceremony, err := srv.takeCeremony(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, err
 	}
 
-	reg, ok := srv.store.TakeRegistration(sid)
-	if !ok {
-		return nil, szerror.StatusNotFoundF("session not found=%s", sid)
+	// a login ceremony registers nothing
+	reg := ceremony.Registration
+	if reg == nil {
+		return nil, sessionNotFound(req.GetSessionId())
 	}
 
-	srv.store.DeleteSession(sid)
+	ss, err := passkey.Session(ceremony)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := authorizeLink(ctx, reg); err != nil {
 		return nil, err
@@ -289,7 +328,7 @@ func (srv *IAMService) PasskeyRegisterVerify(ctx context.Context,
 
 // authorizeLink checks that a registration adding a passkey to an
 // existing user is finished by that user.
-func authorizeLink(ctx context.Context, reg *passkey.Registration) error {
+func authorizeLink(ctx context.Context, reg *iampb.PasskeyRegistration) error {
 	if reg.UserId == "" {
 		return nil
 	}
@@ -306,7 +345,7 @@ func authorizeLink(ctx context.Context, reg *passkey.Registration) error {
 	return nil
 }
 
-func (srv *IAMService) createCredential(reg *passkey.Registration,
+func (srv *IAMService) createCredential(reg *iampb.PasskeyRegistration,
 	ss *webauthn.SessionData, data []byte) (*webauthn.Credential, error) {
 
 	var ccr protocol.CredentialCreationResponse
@@ -332,7 +371,7 @@ func (srv *IAMService) createCredential(reg *passkey.Registration,
 // savePasskey stores a verified credential: on a new user when reg signs
 // up, otherwise on the passkey account of reg.UserId.
 func (srv *IAMService) savePasskey(ctx context.Context,
-	reg *passkey.Registration, credential *webauthn.Credential) error {
+	reg *iampb.PasskeyRegistration, credential *webauthn.Credential) error {
 
 	acc := passkeyAccount(reg)
 	acc.AddCredential(credential)
@@ -362,7 +401,7 @@ func (srv *IAMService) savePasskey(ctx context.Context,
 }
 
 func (srv *IAMService) addCredential(ctx context.Context,
-	acc *iamrepos.AccountX, reg *passkey.Registration,
+	acc *iamrepos.AccountX, reg *iampb.PasskeyRegistration,
 	credential *webauthn.Credential) error {
 	// the authenticator stored reg.Handle; under another handle the
 	// credential could never sign in
@@ -386,7 +425,7 @@ func (srv *IAMService) findPasskeyAccount(ctx context.Context,
 
 // passkeyAccount builds the account a registration is verified against
 // and, once verified, saved as.
-func passkeyAccount(reg *passkey.Registration) *iamrepos.AccountX {
+func passkeyAccount(reg *iampb.PasskeyRegistration) *iamrepos.AccountX {
 	return &iamrepos.AccountX{Account: &iampb.Account{
 		UserId:         reg.UserId,
 		Email:          reg.Email,

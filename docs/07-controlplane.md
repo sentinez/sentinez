@@ -293,17 +293,28 @@ because the email matches:
 
 ### Passkey flows
 
-State between the two steps lives in `passkey.Store` (in memory, TTL 1
-hour) under the returned `session_id`: the WebAuthn `SessionData` and, for
-registrations, a `passkey.Registration{UserId, Email, Handle}`.
+State between the two steps is an `iampb.PasskeyCeremony` under the
+returned `session_id`: the WebAuthn `SessionData` (`session`, the JSON of
+the library: `passkey.NewCeremony` / `passkey.Session`) and, for
+registrations, an `iampb.PasskeyRegistration{user_id, email, handle}`.
+The `iamrepos.ICeremony` of the api server is the table
+`iam.passkey_ceremonies` (`ceremonyrepo`, a row an
+`iampb.PasskeyCeremonyRecord`: the ceremony as protobuf in a `BYTEA`,
+`expires_at` one hour on), so a challenge issued by
+one replica is answered on any other, and survives a restart. `Take`
+deletes the row `RETURNING` it, unexpired: a challenge is answered at most
+once, verified or not, even when two replicas get the answer at once.
+Every `Save` deletes the expired rows. The table is not in
+`schema.All()`: centraldata does not copy it.
 
 **Sign-up** (`PasskeyRegisterChallenge` → `PasskeyRegisterVerify`)
 
 1. Challenge: the input must be an email (`InvalidArgument` otherwise) that
    no user owns (`AlreadyExists`). A random handle is generated; nothing is
    written to the database.
-2. Verify: the registration is taken from the store — a session can be
-   finished once. `CreateCredential` checks the authenticator response.
+2. Verify: the ceremony is taken from the store — a session can be
+   finished once; that of a login challenge registers nothing
+   (`NotFound`). `CreateCredential` checks the authenticator response.
    Only then, after re-checking that the email is still free, `User`
    (`full_name` = email) and the `PASSKEY` account are created in one
    transaction. A failed or forged response leaves no rows behind.
@@ -324,7 +335,8 @@ registrations, a `passkey.Registration{UserId, Email, Handle}`.
 
 1. Challenge: finds the `PASSKEY` account by username/email (`NotFound` if
    the user has none) and saves the session.
-2. Verify: finds the account by the handle stored in the session
+2. Verify: takes the ceremony (a failed answer needs a new challenge),
+   finds the account by the handle stored in the session
    (`GetByProviderUserId`), validates the assertion, stores the updated
    credential, issues the token for the account's user.
 
