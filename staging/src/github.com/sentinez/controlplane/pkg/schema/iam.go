@@ -15,6 +15,8 @@
 package schema
 
 import (
+	"fmt"
+
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/sztable"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -32,6 +34,13 @@ func IAMUsers() dbx.Schema {
 			{Name: iampb.User_FullName, Type: dbx.Text},
 			{Name: iampb.User_ControlPlane, Type: dbx.Int4},
 		},
+		// one user per email
+		Indexes: []dbx.Index{{
+			Column: iampb.User_Email,
+			Method: dbx.BTree,
+			Unique: true,
+			Where:  iampb.User_Email + " <> ''",
+		}},
 	}
 }
 
@@ -50,6 +59,26 @@ func IAMAccounts() dbx.Schema {
 			{Name: iampb.Account_UserId, Type: dbx.Text},
 			{Name: iampb.Account_Provider, Type: dbx.Int4},
 			{Name: iampb.Account_ProviderUserId, Type: dbx.Text},
+		},
+		Indexes: accountIndexes(),
+	}
+}
+
+// accountIndexes one account per provider of a user, and one local
+// account per username: the name signed in with.
+func accountIndexes() []dbx.Index {
+	return []dbx.Index{
+		{
+			Columns: []string{iampb.Account_UserId, iampb.Account_Provider},
+			Method:  dbx.BTree,
+			Unique:  true,
+		},
+		{
+			Column: iampb.Account_Username,
+			Method: dbx.BTree,
+			Unique: true,
+			Where: fmt.Sprintf("%s = %d", iampb.Account_Provider,
+				iampb.Provider_PROVIDER_LOCAL),
 		},
 	}
 }

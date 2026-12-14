@@ -223,7 +223,12 @@ func (p *postgres[T]) Exec(ctx context.Context,
 		return nil, err
 	}
 
-	return p.conn(ctx).Exec(ctx, stmt, args...)
+	result, err := p.conn(ctx).Exec(ctx, stmt, args...)
+	if err != nil {
+		return nil, alreadyExists(err)
+	}
+
+	return result, nil
 }
 
 // Query implements dbx.Executor, every row is scanned into dest.

@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -133,4 +134,23 @@ func TestByDomainOrNamespace(t *testing.T) {
 			assert.Equal(t, tt.want, byDomainOrNamespace(tt.give))
 		})
 	}
+}
+
+// TestCreateResourceRaceIsAlreadyExists checks that a namespace claimed
+// between the check and the insert, which the unique index refuses, is
+// reported as AlreadyExists.
+func TestCreateResourceRaceIsAlreadyExists(t *testing.T) {
+	repo := resourcemock.NewMockIResource(t)
+	holding(repo, "shop")
+	repo.EXPECT().Create(mock.Anything, mock.Anything).
+		Return(nil, szerror.ErrAlreadyExists)
+
+	_, err := New(nil, repo, nil, nil, nil).CreateResource(asAdmin(t),
+		&consolepb.CreateResourceRequest{
+			TenantId: _tenantId,
+			Status:   typepb.Status_STATUS_ACTIVE,
+			Resource: &edgepb.Resource{Name: "shop", Namespace: "shop"},
+		})
+
+	assert.Equal(t, codes.AlreadyExists, status.Code(err))
 }

@@ -253,3 +253,19 @@ func TestUpdateUser_Rejected(t *testing.T) {
 		})
 	}
 }
+
+// TestCreateUserRaceIsAlreadyExists checks that a user created between
+// the check and the insert, which the unique index refuses, is reported
+// as AlreadyExists.
+func TestCreateUserRaceIsAlreadyExists(t *testing.T) {
+	svc, users := newTestService(t, nil)
+	users.EXPECT().GetByEmail(mock.Anything, "alice@x.io").
+		Return(nil, szerror.ErrNotFound)
+	users.EXPECT().Create(mock.Anything, mock.Anything).
+		Return(nil, szerror.ErrAlreadyExists)
+
+	_, err := svc.CreateUser(context.Background(),
+		&iampb.CreateUserRequest{Email: "alice@x.io"})
+
+	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+}

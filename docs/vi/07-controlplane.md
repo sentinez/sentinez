@@ -46,6 +46,14 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
     `Schema.CreatedAt`/`UpdatedAt`, mặc định `created_at` và `updated_at`),
     thêm cột còn thiếu theo thứ tự rồi tạo index, trong một round trip —
     **không xoá/đổi tên/đổi kiểu cột**.
+  - Index là `CREATE INDEX IF NOT EXISTS <table>_<columns>_<method>_idx`.
+    `Index.Unique` biến nó thành `CREATE UNIQUE INDEX ... _key`, đặt tên
+    khác để một index thường sẵn có trên cùng các cột không che mất nó, và
+    `Index.Where` biến nó thành index một phần (`WHERE <predicate>`, một
+    hằng của code). Các unique index: `iam.users(email) WHERE email <> ''`,
+    `iam.accounts(user_id, provider)`, `iam.accounts(username) WHERE
+    provider = <LOCAL>`, `console.resources(namespace) WHERE namespace <>
+    ''`.
   - Model có metadata được flatten đặt tên cột timestamp theo hằng được
     sinh: `metadata_created_at` (iam users và accounts, tenants, members,
     resources), `owner_created_at` (secrules, rate limits, rulesets,
@@ -70,7 +78,10 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   tham gia transaction, commit khi hàm trả về nil, ngược lại rollback. Factory
   dùng `postgres.NewTX(conf)`, test dùng `dbxtest.Recorder`.
 - Dòng không tồn tại là `szerror.ErrNotFound`: `pgx.ErrNoRows` không ra khỏi
-  package postgres.
+  package postgres. Lệnh ghi vi phạm unique index (SQLSTATE 23505) là
+  `szerror.ErrAlreadyExists`, kèm tên index trong message: service vẫn kiểm
+  tra trước để có thông báo rõ ràng, và đổi lỗi của lệnh ghi thua race bằng
+  `szerror.AlreadyExistsF(err, format, ...)`.
 - ID bản ghi: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
   [pkg/szprefix](../../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
@@ -347,6 +358,12 @@ mô hình này vẫn giữ cột cũ và mọi truy vấn theo provider sẽ l�
 lại bảng accounts (`<mode>_sentinez_iam_accounts`) hoặc tự đổi kiểu cột.
 Passkey đăng ký trước thay đổi này được cấp email làm user handle, nên
 authenticator của chúng chỉ hoạt động khi `provider_user_id` = email.
+
+Các unique index (7.1) được tạo lúc khởi động và sẽ lỗi trên bảng đã có dữ
+liệu trùng (`could not create unique index ...`): apiserver không khởi động
+cho tới khi xoá các dòng trùng. Tìm chúng bằng, ví dụ,
+`SELECT email, count(*) FROM <mode>_sentinez_iam_users WHERE email <> ''
+GROUP BY email HAVING count(*) > 1`.
 
 ## 7.4 Console
 
@@ -991,7 +1008,10 @@ cung cấp gRPC status có định dạng `SZ-<code>: <ERRORS_...>` và các hà
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
 `Unimplemented`). Sentinel `ErrNotFound`, `ErrInvalidData`, `ErrUnimplemented`
 được gateway map sang HTTP. `IsNotFound(err)` nhận diện
-`ErrNotFound`.
+`ErrNotFound`. `ErrAlreadyExists` là lỗi storage trả về khi lệnh ghi vi
+phạm unique index (`IsAlreadyExists`), cũng được gateway map;
+`AlreadyExistsF(err, format, ...)` đổi nó thành status `AlreadyExists` với
+message của caller, giữ nguyên các lỗi khác.
 
 ## 7.8 Kiểm thử
 

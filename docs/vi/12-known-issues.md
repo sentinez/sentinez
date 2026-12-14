@@ -48,10 +48,6 @@ xoá mục tương ứng.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` chưa có handler.
 - [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` là no-op (`httpx/std.Shutdown` chỉ là
   placeholder).
-- [#404](https://github.com/sentinez/sentinez/issues/404) Tính duy nhất trong IAM (mỗi email một user, mỗi user một account
-  cho mỗi provider, username của `LOCAL`) chỉ được service kiểm tra trước khi
-  insert; bảng không có unique index (chưa dùng unique index của schema ở
-  đây), nên hai lượt đăng ký đồng thời có thể cùng lọt.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: user đăng ký bằng passkey chưa thể thêm mật khẩu (chưa có RPC
   "link" cho `LOCAL`). Console có `PasskeyLink()` trong
   `lib/api/iam/passkey.ts` nhưng chưa trang nào gọi.

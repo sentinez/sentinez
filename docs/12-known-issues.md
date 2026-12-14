@@ -50,10 +50,6 @@ Remove an entry once it is fixed.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` has no handler.
 - [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` is a no-op (`httpx/std.Shutdown` is a
   placeholder).
-- [#404](https://github.com/sentinez/sentinez/issues/404) IAM uniqueness (one user per email, one account per provider per
-  user, `LOCAL` usernames) is only checked in the service before inserting;
-  the tables have no unique index (schema unique indexes are not used here),
-  so two concurrent sign-ups can both pass.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The console has `PasskeyLink()` in
   `lib/api/iam/passkey.ts` but no page calls it.

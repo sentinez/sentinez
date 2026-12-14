@@ -16,6 +16,7 @@
 package szerror
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -73,6 +74,27 @@ func TestErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.code, status.Code(tt.err))
 			assert.Equal(t, tt.expected, status.Convert(tt.err).Message())
+		})
+	}
+}
+
+func TestAlreadyExistsF(t *testing.T) {
+	tests := []struct {
+		name     string
+		give     error
+		wantCode codes.Code
+	}{
+		{"already exists", fmt.Errorf("x: %w", ErrAlreadyExists),
+			codes.AlreadyExists},
+		{"other error", ErrNotFound, codes.Unknown},
+		{"no error", nil, codes.OK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := AlreadyExistsF(tt.give, "email %s taken", "a@b.co")
+
+			assert.Equal(t, tt.wantCode, status.Code(err))
 		})
 	}
 }

@@ -41,6 +41,10 @@ func TestCreateIndex(t *testing.T) {
 }
 
 func createIndexTests() []createIndexTest {
+	return append(plainIndexTests(), uniqueIndexTests()...)
+}
+
+func plainIndexTests() []createIndexTest {
 	return []createIndexTest{
 		{
 			name:      "gin",
@@ -66,6 +70,35 @@ func createIndexTests() []createIndexTest {
 			},
 			want: "CREATE INDEX IF NOT EXISTS t_resource_id_ts_btree_idx " +
 				"ON t USING BTREE (resource_id, ts)",
+		},
+	}
+}
+
+func uniqueIndexTests() []createIndexTest {
+	return []createIndexTest{
+		{
+			name:      "unique",
+			giveTable: "t",
+			give: dbx.Index{
+				Columns: []string{"user_id", "provider"},
+				Method:  "BTREE",
+				Unique:  true,
+			},
+			want: "CREATE UNIQUE INDEX IF NOT EXISTS " +
+				"t_user_id_provider_btree_key " +
+				"ON t USING BTREE (user_id, provider)",
+		},
+		{
+			name:      "unique partial",
+			giveTable: "t",
+			give: dbx.Index{
+				Column: "username",
+				Method: "BTREE",
+				Unique: true,
+				Where:  "provider = 1",
+			},
+			want: "CREATE UNIQUE INDEX IF NOT EXISTS t_username_btree_key " +
+				"ON t USING BTREE (username) WHERE provider = 1",
 		},
 	}
 }
