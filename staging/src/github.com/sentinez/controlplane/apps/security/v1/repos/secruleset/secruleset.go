@@ -122,13 +122,11 @@ func (r *SecRuleset) Create(ctx context.Context,
 		return nil, err
 	}
 
-	query := postgres.InsertBuilder(r.storage, row)
+	query := postgres.InsertReturning(r.storage, row,
+		securitypb.SecRulesetColumns()...)
 
-	if _, err := r.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return model, nil
+	return r.storage.CollectOneRow(ctx, query,
+		securitypb.ScanOneSecRuleset)
 }
 
 func (r *SecRuleset) Delete(ctx context.Context, id string) error {

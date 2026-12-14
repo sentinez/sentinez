@@ -64,7 +64,10 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 - Helpers: `SelectBuilder` (+ paging `LIMIT/OFFSET ORDER BY <created at> DESC`
   when `page.index` and `page.size` are > 0), `LimitOffset` (the same
   `LIMIT/OFFSET`, the order left to the caller), `InsertBuilder`
-  (`RETURNING id`), `InsertRowsBuilder(db, columns, rows, valuesOf)` (many
+  (`RETURNING id`), `InsertReturning(db, row, <Msg>Columns()...)` (returns
+  the stored row, its default timestamps included: a repo's `Create` scans
+  it with `CollectOneRow(ctx, q, ScanOne<Msg>)` and returns what `Get`
+  would, rather than setting times on the app side), `InsertRowsBuilder(db, columns, rows, valuesOf)` (many
   rows in one `INSERT`, e.g. `<Msg>Columns()` with `<Msg>Values`),
   `UpsertBuilder` and `UpdateBuilder` (set the updated-at column
   automatically). The insert builders replace the NUL bytes and invalid

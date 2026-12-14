@@ -64,6 +64,10 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
 - Helper: `SelectBuilder` (+ phân trang `LIMIT/OFFSET ORDER BY <created at> DESC`
   khi `page.index` và `page.size` > 0), `LimitOffset` (cùng `LIMIT/OFFSET`
   đó, thứ tự để caller tự đặt), `InsertBuilder` (`RETURNING id`),
+  `InsertReturning(db, row, <Msg>Columns()...)` (trả về dòng đã lưu, gồm cả
+  timestamp mặc định: `Create` của repo scan nó bằng
+  `CollectOneRow(ctx, q, ScanOne<Msg>)` và trả về đúng như `Get`, thay vì đặt
+  thời gian phía app),
   `InsertRowsBuilder(db, columns, rows, valuesOf)` (nhiều dòng trong một
   `INSERT`, ví dụ `<Msg>Columns()` với `<Msg>Values`), `UpsertBuilder` và
   `UpdateBuilder` (tự set cột updated-at). Các builder insert thay byte NUL
