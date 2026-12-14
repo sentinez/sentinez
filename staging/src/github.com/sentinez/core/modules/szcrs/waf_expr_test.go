@@ -527,34 +527,97 @@ func TestExclusionAndGroups(t *testing.T) {
 	}
 }
 
-func TestExclusionAndGroupsChains(t *testing.T) {
-	chains, err := exprChains(andGroups("/a", "/b", "GET", "POST"))
+func TestExclusionAndGroupsRules(t *testing.T) {
+	got, err := translateExpr(andGroups("/a", "/b", "GET", "POST"), "f")
+
 	require.NoError(t, err)
-	assert.Len(t, chains, 4)
+	assert.Len(t, got.flags, 4)
+	assert.Len(t, got.chains, 1)
 }
 
-// TestExclusionTooManyChains the groups multiply out in SecLang: eight or
-// groups of two make 256 chains, more than _maxChains.
-func TestExclusionTooManyChains(t *testing.T) {
+// orGroups n or groups and-ed, each matching when the path is /x or want.
+func orGroups(n int, want string) *rulepb.Expression {
 	const (
 		path = rulepb.FieldSource_FIELD_SOURCE_PATH
 		eq   = rulepb.Operator_OPERATOR_EQ
 	)
 
-	group := func() *rulepb.AndCondition {
-		return &rulepb.AndCondition{OrCondition: []*rulepb.AndCondition{
-			and(nil, cond(path, "", eq, "/a")),
-			and(nil, cond(path, "", eq, "/b")),
-		}}
+	root := &rulepb.AndCondition{}
+	for range n {
+		root.AndCondition = append(root.AndCondition, &rulepb.AndCondition{
+			OrCondition: []*rulepb.AndCondition{
+				and(nil, cond(path, "", eq, "/x")),
+				and(nil, cond(path, "", eq, want)),
+			},
+		})
 	}
 
-	root := group()
-	for range 7 {
-		root.AndCondition = append(root.AndCondition, group())
+	return expr(root)
+}
+
+// nolint:funlen
+func TestExclusionNestedGroups(t *testing.T) {
+	const (
+		method = rulepb.FieldSource_FIELD_SOURCE_METHOD
+		eq     = rulepb.Operator_OPERATOR_EQ
+	)
+
+	// (GET or (POST and (/x or /api/search))) below one and.
+	nested := func(path string) *rulepb.Expression {
+		return expr(and([]*rulepb.AndCondition{
+			and(nil, cond(method, "", eq, "GET")),
+			and(
+				orGroups(1, path).GetOrCondition(),
+				cond(method, "", eq, "POST"),
+			),
+		}))
 	}
 
+	tests := []struct {
+		name        string
+		give        *rulepb.Expression
+		wantBlocked bool
+	}{
+		{name: "many groups", give: orGroups(8, _givePath)},
+		{name: "many groups unmet", give: orGroups(8, "/y"), wantBlocked: true},
+		{name: "nested", give: nested(_givePath)},
+		{name: "nested unmet", give: nested("/y"), wantBlocked: true},
+		{
+			name: "empty member",
+			give: expr(and([]*rulepb.AndCondition{
+				and(nil, cond(method, "", eq, "GET")),
+				and(nil),
+			})),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := blocked(t, &rulesetpb.Exclusion{
+				Tags: []string{"attack-sqli"}, Expr: tt.give,
+			})
+
+			assert.Equal(t, tt.wantBlocked, got)
+		})
+	}
+}
+
+// TestExclusionGroupFlags the flags of an expression are not read by the
+// next one.
+func TestExclusionGroupFlags(t *testing.T) {
+	crs := newCrs(&rulesetpb.Exclusion{
+		Tags: []string{"other"}, Expr: orGroups(1, _givePath),
+	})
+	crs.Exclusions = append(crs.Exclusions, &rulesetpb.Exclusion{
+		Tags: []string{"attack-sqli"}, Expr: orGroups(1, "/y"),
+	})
+
+	assert.True(t, blockedBy(t, crs))
+}
+
+func TestExclusionTooManyRules(t *testing.T) {
 	err := validateSetting(newCrs(&rulesetpb.Exclusion{
-		Tags: []string{"attack-sqli"}, Expr: expr(root),
+		Tags: []string{"attack-sqli"}, Expr: orGroups(500, "/a"),
 	}))
 
 	require.ErrorIs(t, err, ErrInvalidSetting)

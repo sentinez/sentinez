@@ -37,120 +37,136 @@ type exprTarget struct {
 	count      bool // number of values instead of the values
 }
 
-// _maxChains the most chains an expression is translated to.
-const _maxChains = 64
-
-// conjunctions flattens the expression to its disjunctive normal form:
-// it matches when every condition of any conjunction matches. An empty
-// expression is a single empty conjunction, matching every request. SecLang
-// chains only and, so the or groups of an expression with several of them
-// in a group are multiplied out: more than _maxChains conjunctions is an
-// error.
-func conjunctions(expr *rulepb.Expression) ([][]*rulepb.Condition, error) {
-	return expandOr(expr.GetOrCondition())
+// flagChain a chain raising the TX flag of an or group when it matches.
+type flagChain struct {
+	flag  string
+	links []*crslang.SecRule
 }
 
-func expandOr(or []*rulepb.AndCondition) ([][]*rulepb.Condition, error) {
-	if len(or) == 0 {
-		return [][]*rulepb.Condition{nil}, nil
+// exprRules the SecLang form of an expression. It matches when any of the
+// chains does, a chain matching when all its links do. The flags are the
+// chains of the or groups below the top one, loaded before the chains
+// reading them.
+type exprRules struct {
+	flags  []flagChain
+	chains [][]*crslang.SecRule
+}
+
+func (r exprRules) size() int {
+	return len(r.flags) + len(r.chains)
+}
+
+// exprTranslator translates one expression. SecLang chains only and, so
+// each alternative of an or group is a chain of its own raising the flag
+// of the group: the rules grow linearly with the expression.
+type exprTranslator struct {
+	prefix string // of the flags, unique to the expression
+	groups int
+	flags  []flagChain
+}
+
+// translateExpr translates the expression to SecLang, the names of its TX
+// flags starting with prefix. An empty expression is a single empty chain,
+// matching every request.
+func translateExpr(
+	expr *rulepb.Expression, prefix string,
+) (exprRules, error) {
+	t := &exprTranslator{prefix: prefix}
+
+	chains, err := t.alternatives(expr.GetOrCondition())
+	if err != nil {
+		return exprRules{}, err
 	}
 
-	var conjs [][]*rulepb.Condition
+	return exprRules{flags: t.flags, chains: chains}, nil
+}
+
+// alternatives one chain per member of the or group.
+func (t *exprTranslator) alternatives(
+	or []*rulepb.AndCondition,
+) ([][]*crslang.SecRule, error) {
+	if len(or) == 0 {
+		return [][]*crslang.SecRule{nil}, nil
+	}
+
+	chains := make([][]*crslang.SecRule, 0, len(or))
 
 	for _, and := range or {
-		more, err := expandAnd(and)
+		links, err := t.links(and)
 		if err != nil {
 			return nil, err
 		}
 
-		if conjs = append(conjs, more...); len(conjs) > _maxChains {
-			return nil, errTooManyChains
-		}
-	}
-
-	return conjs, nil
-}
-
-var errTooManyChains = fmt.Errorf(
-	"%w: expression needs more than %d chains", ErrInvalidSetting,
-	_maxChains)
-
-// expandAnd the conjunctions matching as and: its rules, one of its or
-// group and one of each of its and groups.
-func expandAnd(and *rulepb.AndCondition) ([][]*rulepb.Condition, error) {
-	own := make([]*rulepb.Condition, 0, len(and.GetRules()))
-	for _, r := range and.GetRules() {
-		own = append(own, r.GetCondition())
-	}
-
-	conjs := [][]*rulepb.Condition{own}
-
-	nested, err := expandOr(and.GetOrCondition())
-	if err != nil {
-		return nil, err
-	}
-
-	if conjs, err = multiply(conjs, nested); err != nil {
-		return nil, err
-	}
-
-	for _, sub := range and.GetAndCondition() {
-		more, err := expandAnd(sub)
-		if err != nil {
-			return nil, err
-		}
-
-		if conjs, err = multiply(conjs, more); err != nil {
-			return nil, err
-		}
-	}
-
-	return conjs, nil
-}
-
-// multiply every conjunction of a joined to every one of b.
-func multiply(a, b [][]*rulepb.Condition) ([][]*rulepb.Condition, error) {
-	if len(a)*len(b) > _maxChains {
-		return nil, errTooManyChains
-	}
-
-	out := make([][]*rulepb.Condition, 0, len(a)*len(b))
-	for _, x := range a {
-		for _, y := range b {
-			conj := make([]*rulepb.Condition, 0, len(x)+len(y))
-			out = append(out, append(append(conj, x...), y...))
-		}
-	}
-
-	return out, nil
-}
-
-// exprChains translates the expression to SecLang: one chain of rules
-// per conjunction, a chain matching when all its rules match.
-func exprChains(expr *rulepb.Expression) ([][]*crslang.SecRule, error) {
-	conjs, err := conjunctions(expr)
-	if err != nil {
-		return nil, err
-	}
-
-	chains := make([][]*crslang.SecRule, 0, len(conjs))
-
-	for _, conj := range conjs {
-		var chain []*crslang.SecRule
-
-		for _, c := range conj {
-			links, err := conditionLinks(c)
-			if err != nil {
-				return nil, err
-			}
-
-			chain = append(chain, links...)
-		}
-
-		chains = append(chains, chain)
+		chains = append(chains, links)
 	}
 
 	return chains, nil
+}
+
+// links the rules that all match when and does: those of its conditions,
+// of its or group and of each of its and groups.
+func (t *exprTranslator) links(
+	and *rulepb.AndCondition,
+) ([]*crslang.SecRule, error) {
+	var links []*crslang.SecRule
+
+	for _, r := range and.GetRules() {
+		own, err := conditionLinks(r.GetCondition())
+		if err != nil {
+			return nil, err
+		}
+
+		links = append(links, own...)
+	}
+
+	group, err := t.group(and.GetOrCondition())
+	if err != nil {
+		return nil, err
+	}
+
+	links = append(links, group...)
+
+	for _, sub := range and.GetAndCondition() {
+		more, err := t.links(sub)
+		if err != nil {
+			return nil, err
+		}
+
+		links = append(links, more...)
+	}
+
+	return links, nil
+}
+
+// group the links matching when any member of the or group does. A single
+// member needs no flag, its links are the group's.
+func (t *exprTranslator) group(
+	or []*rulepb.AndCondition,
+) ([]*crslang.SecRule, error) {
+	switch len(or) {
+	case 0:
+		return nil, nil
+	case 1:
+		return t.links(or[0])
+	}
+
+	chains, err := t.alternatives(or)
+	if err != nil {
+		return nil, err
+	}
+
+	// Numbered after the groups nested in this one.
+	flag := fmt.Sprintf("%s_%d", t.prefix, t.groups)
+	t.groups++
+
+	for _, links := range chains {
+		t.flags = append(t.flags, flagChain{flag: flag, links: links})
+	}
+
+	target := exprTarget{collection: crslang.TX, key: flag}
+	op := crslang.Operator{Name: crslang.Eq, Value: "1"}
+
+	return []*crslang.SecRule{newLink(target, op)}, nil
 }
 
 // conditionLinks the rules that all match when the condition does.
