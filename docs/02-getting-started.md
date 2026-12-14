@@ -80,6 +80,12 @@ make sz.edge.run
 `ingress.resource.domain` is its host (port stripped): a request to
 `badcheese.is.s6z.io.vn` uses `domain: badcheese.is.s6z.io.vn`.
 pprof is off unless `SZ_PPROF_ADDRESS` is set (e.g. `127.0.0.1:6060`).
+`SZEDGE_ENV` picks another env file (default `cmd/szedge/v1/.env`).
+
+`make sz.edge.standalone` is `sz.edge.run` with
+`cmd/szedge/v1/.env.standalone`: a lone edge serving `proxy.yaml` without
+Consul, centraldata, Kafka nor OTLP, Olric embedded on `127.0.0.1:3320`.
+`proxy.yaml` is read once at startup: restart the edge after changing it.
 
 > `hack/mkcert-local.sh` puts the certs in `cmd/szedge/v1/`; pass them with
 > `--cert_file`/`--cert_key_file`.

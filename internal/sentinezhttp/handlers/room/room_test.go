@@ -107,8 +107,9 @@ func TestWaitingRoomAdmitsUpToTheLimit(t *testing.T) {
 	assert.NotEmpty(t, second.cookie())
 	assert.Equal(t, http.StatusServiceUnavailable, second.rec.Code)
 	assert.Equal(t, "5", second.rec.Header().Get("Retry-After"))
+	assert.Equal(t, "1", second.rec.Header().Get("X-Queue-Position"))
 	assert.Contains(t, second.rec.Body.String(), "Server is busy")
-	assert.Contains(t, second.rec.Body.String(), "<strong>1</strong>")
+	assert.Contains(t, second.rec.Body.String(), `id="sz-position">1</strong>`)
 
 	// the admitted visitor keeps its ticket: no new cookie
 	again := serve(t, w, _ns, first.cookie())

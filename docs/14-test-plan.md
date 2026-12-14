@@ -110,6 +110,16 @@ because later tests reuse the state that earlier ones create.
 | CDN-08 | Two edges with `SZ_CDN_CACHE_URI=olric://` (or the same `redis://`): GET a cached URL on the first, then on the second | The second edge answers `X-Cache: HIT`, the upstream sees one request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, stop Redis, GET a cached URL | The response comes from the upstream, no error; one warning per minute in the edge log |
 
+### ROOM: waiting room
+
+| Id | Steps | Expected |
+|---|---|---|
+| ROOM-01 | `make sz.edge.standalone` with `waitingRoom` active, `maxConcurrent: 1`; open the site in two browsers | The first gets in. The second gets the `503` waiting page with its position, `Retry-After`, `X-Queue-Position` and the gopher run game |
+| ROOM-02 | Leave the first browser idle for `sessionDuration` | The second gets in within one `refreshInterval`, without a reload while it waits |
+| ROOM-03 | Waiting, press space or tap the game | The gopher jumps; the score and best (kept in `localStorage`) show below it. The position still updates |
+| ROOM-04 | Waiting, with JavaScript off | The page reloads itself every `refreshInterval` (meta refresh) |
+| ROOM-05 | Edit or drop the `sz-room` cookie | A new ticket at the end of the line |
+
 ### LUA: scripting hooks
 
 | Id | Steps | Expected |

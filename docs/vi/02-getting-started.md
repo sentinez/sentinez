@@ -78,6 +78,12 @@ make sz.edge.run
 Request được phục vụ
 bằng cấu hình có `ingress.resource.domain` trùng host của nó (bỏ port): request
 tới `badcheese.is.s6z.io.vn` dùng `domain: badcheese.is.s6z.io.vn`. pprof tắt trừ khi đặt `SZ_PPROF_ADDRESS` (ví dụ `127.0.0.1:6060`).
+`SZEDGE_ENV` chọn file env khác (mặc định `cmd/szedge/v1/.env`).
+
+`make sz.edge.standalone` là `sz.edge.run` với
+`cmd/szedge/v1/.env.standalone`: một edge đơn lẻ phục vụ `proxy.yaml`, không
+cần Consul, centraldata, Kafka hay OTLP, Olric nhúng ở `127.0.0.1:3320`.
+`proxy.yaml` chỉ được đọc một lần lúc khởi động: sửa xong phải restart edge.
 
 > `hack/mkcert-local.sh` đặt cert vào `cmd/szedge/v1/`; truyền chúng qua
 > `--cert_file`/`--cert_key_file`.

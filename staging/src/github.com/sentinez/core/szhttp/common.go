@@ -130,14 +130,17 @@ func Challenge(
 }
 
 // WaitingRoom writes the page of a visitor waiting its turn, at position
-// in the line: 503, the page refreshing itself every refreshSeconds, as
-// Retry-After tells a client that reads no page.
+// in the line: 503, the page polling itself every refreshSeconds, as
+// Retry-After tells a client that reads no page. X-Queue-Position holds
+// the position, for the poll of the page to read without the body.
 func WaitingRoom(
 	ctx Context, message string, position, refreshSeconds int,
 ) error {
 	ctx.SetResponseHeader(szbytestr.HeaderCacheControl, szbytestr.ValueNoStore)
 	ctx.SetResponseHeader(szbytestr.HeaderRetryAfter,
 		strconv.AppendInt(nil, int64(refreshSeconds), 10))
+	ctx.SetResponseHeader(szbytestr.HeaderXQueuePosition,
+		strconv.AppendInt(nil, int64(position), 10))
 
 	buf := _pageBufs.Get()
 	defer putPageBuf(buf)
