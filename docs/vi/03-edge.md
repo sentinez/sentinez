@@ -8,7 +8,7 @@ Mã nguồn liên quan:
 | Đường dẫn | Vai trò |
 |---|---|
 | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point; pprof ở `SZ_PPROF_ADDRESS`, tắt khi không đặt |
-| [pkg/apps/dmz/edge/](../../pkg/apps/dmz/edge/) | `RevProxyServer` (Start/Lead/Shutdown), `RevProxyService` (gRPC), config, flags, nạp YAML |
+| [pkg/apps/dmz/edge/](../../pkg/apps/dmz/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, nạp YAML |
 | [internal/apps/edge/engine/](../../internal/apps/edge/engine/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
 | [internal/handlers/](../../internal/handlers/) | Các plugin của chain middleware |
 | [internal/apps/edge/transport/](../../internal/apps/edge/transport/) | Hook TLS (JA4) và OnConnect |
@@ -22,17 +22,17 @@ Mã nguồn liên quan:
 ## 3.1 Khởi động
 
 ```
-main: run() → runner.Run(ctx, NewApp(server.RevProxy), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.RevProxy
- │   ├─ Inject(edge.NewRevProxyServer, leader.New)
+main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
+ ├─ server.SentinezEdge
+ │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
  │   ├─ Serve(server.Start)
  │   └─ Serve(server.Lead)     // leader theo zone, xem 3.8
  ├─ server.GRPC
- │   ├─ Inject(edge.NewRevProxyService)
+ │   ├─ Inject(edge.NewSentinezEdgeService)
  │   └─ Serve(service.Start)   // gRPC trên defaults.EdgeAddress
  └─ server.Pprof                // SZ_PPROF_ADDRESS, tắt khi không đặt
 
-edge.NewRevProxyServer(conf)
+edge.NewSentinezEdgeServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml
  ├─ memory.NewMemStore(conf)                // singleton; cluster.NewCluster + SyncMap setting
  └─ switch conf.Flag.Engine                 // --engine
@@ -40,7 +40,7 @@ edge.NewRevProxyServer(conf)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
      std, khác → engine.Standard(conf)     → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
 
-RevProxyServer.Start()
+SentinezEdgeServer.Start()
  ├─ initialize()
  │   ├─ mem.Sync(ctx, server, setting)  // 30s: đợi Olric, nạp setting của cluster,
  │   │                                  // chia sẻ setting này; mỗi thay đổi dựng lại route,
@@ -720,9 +720,9 @@ ghi, nên node nhả lock rồi tranh cử lại. Lỗi khác (không kết nố
 Consul) được log và thử lại ở tick sau. Edge standalone không ghi `status`
 (`PublishStatus` trả `nil`): node chỉ giữ quyền leader.
 
-**Wiring.** App `RevProxy` của [cmd/szedge/v1/server/server.go](../../cmd/szedge/v1/server/server.go)
-inject `Elector` vào `edge.RevProxyServer` (`Inject(edge.NewRevProxyServer, leader.New)`) và
-serve `RevProxyServer.Lead` song song `RevProxyServer.Start`: các task của leader cần store
+**Wiring.** App `SentinezEdge` của [cmd/szedge/v1/server/server.go](../../cmd/szedge/v1/server/server.go)
+inject `Elector` vào `edge.SentinezEdgeServer` (`Inject(edge.NewSentinezEdgeServer, leader.New)`) và
+serve `SentinezEdgeServer.Lead` song song `SentinezEdgeServer.Start`: các task của leader cần store
 của edge, thứ mà container fx của app khác không với tới. `Lead` chạy
 `leader.All(e.PublishStatus(), followCentralData)`: chỉ leader theo
 centraldata ([07-controlplane.md](07-controlplane.md)), và follower của nó
@@ -754,12 +754,12 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 đọc biến này, mặc định `info`), để thấy quá trình sync:
 `docker logs sentinez.dmz.edge.02 2>&1 | grep "edge: centraldata"`.
 
-## 3.9 gRPC RevProxyService
+## 3.9 gRPC SentinezEdgeService
 
-`edgepb.RevProxyService` chỉ còn `Status`, trả về `OK`
+`edgepb.SentinezEdgeService` chỉ còn `Status`, trả về `OK`
 ([internal/apps/edge/api.go](../../internal/apps/edge/api.go), package `edge`).
-Nó được đóng gói trong `edge.RevProxyService`
-([pkg/apps/dmz/edge/rev_proxy_service.go](../../pkg/apps/dmz/edge/rev_proxy_service.go)),
+Nó được đóng gói trong `edge.SentinezEdgeService`
+([pkg/apps/dmz/edge/sentinez_edge_service.go](../../pkg/apps/dmz/edge/sentinez_edge_service.go)),
 và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`. RPC
 `EvalRuleset` (chạy lại một request với một setting CRS) đã bị bỏ cùng
 `szcrs.Evaluate`. `internal/apps/edge/events/{pub,sub}` hiện là package rỗng.
@@ -767,7 +767,7 @@ và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`.
 ## 3.10 Chọn engine
 
 Engine được chọn lúc khởi động bằng flag `--engine` (mặc định `quic`);
-`edge.NewRevProxyServer` switch theo `conf.Flag.Engine`:
+`edge.NewSentinezEdgeServer` switch theo `conf.Flag.Engine`:
 
 | `--engine` | Constructor | Server | Giao thức |
 |---|---|---|---|

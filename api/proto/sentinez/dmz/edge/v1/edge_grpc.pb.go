@@ -33,99 +33,99 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RevProxyService_Status_FullMethodName = "/sentinez.dmz.edge.v1.RevProxyService/Status"
+	SentinezEdgeService_Status_FullMethodName = "/sentinez.dmz.edge.v1.SentinezEdgeService/Status"
 )
 
-// RevProxyServiceClient is the client API for RevProxyService service.
+// SentinezEdgeServiceClient is the client API for SentinezEdgeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type RevProxyServiceClient interface {
+type SentinezEdgeServiceClient interface {
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
 }
 
-type revProxyServiceClient struct {
+type sentinezEdgeServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewRevProxyServiceClient(cc grpc.ClientConnInterface) RevProxyServiceClient {
-	return &revProxyServiceClient{cc}
+func NewSentinezEdgeServiceClient(cc grpc.ClientConnInterface) SentinezEdgeServiceClient {
+	return &sentinezEdgeServiceClient{cc}
 }
 
-func (c *revProxyServiceClient) Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error) {
+func (c *sentinezEdgeServiceClient) Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StatusResponse)
-	err := c.cc.Invoke(ctx, RevProxyService_Status_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, SentinezEdgeService_Status_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// RevProxyServiceServer is the server API for RevProxyService service.
-// All implementations should embed UnimplementedRevProxyServiceServer
+// SentinezEdgeServiceServer is the server API for SentinezEdgeService service.
+// All implementations should embed UnimplementedSentinezEdgeServiceServer
 // for forward compatibility.
-type RevProxyServiceServer interface {
+type SentinezEdgeServiceServer interface {
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
 }
 
-// UnimplementedRevProxyServiceServer should be embedded to have
+// UnimplementedSentinezEdgeServiceServer should be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedRevProxyServiceServer struct{}
+type UnimplementedSentinezEdgeServiceServer struct{}
 
-func (UnimplementedRevProxyServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
+func (UnimplementedSentinezEdgeServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
 }
-func (UnimplementedRevProxyServiceServer) testEmbeddedByValue() {}
+func (UnimplementedSentinezEdgeServiceServer) testEmbeddedByValue() {}
 
-// UnsafeRevProxyServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to RevProxyServiceServer will
+// UnsafeSentinezEdgeServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to SentinezEdgeServiceServer will
 // result in compilation errors.
-type UnsafeRevProxyServiceServer interface {
-	mustEmbedUnimplementedRevProxyServiceServer()
+type UnsafeSentinezEdgeServiceServer interface {
+	mustEmbedUnimplementedSentinezEdgeServiceServer()
 }
 
-func RegisterRevProxyServiceServer(s grpc.ServiceRegistrar, srv RevProxyServiceServer) {
-	// If the following call panics, it indicates UnimplementedRevProxyServiceServer was
+func RegisterSentinezEdgeServiceServer(s grpc.ServiceRegistrar, srv SentinezEdgeServiceServer) {
+	// If the following call panics, it indicates UnimplementedSentinezEdgeServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&RevProxyService_ServiceDesc, srv)
+	s.RegisterService(&SentinezEdgeService_ServiceDesc, srv)
 }
 
-func _RevProxyService_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _SentinezEdgeService_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StatusRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RevProxyServiceServer).Status(ctx, in)
+		return srv.(SentinezEdgeServiceServer).Status(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RevProxyService_Status_FullMethodName,
+		FullMethod: SentinezEdgeService_Status_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RevProxyServiceServer).Status(ctx, req.(*StatusRequest))
+		return srv.(SentinezEdgeServiceServer).Status(ctx, req.(*StatusRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// RevProxyService_ServiceDesc is the grpc.ServiceDesc for RevProxyService service.
+// SentinezEdgeService_ServiceDesc is the grpc.ServiceDesc for SentinezEdgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var RevProxyService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "sentinez.dmz.edge.v1.RevProxyService",
-	HandlerType: (*RevProxyServiceServer)(nil),
+var SentinezEdgeService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "sentinez.dmz.edge.v1.SentinezEdgeService",
+	HandlerType: (*SentinezEdgeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "Status",
-			Handler:    _RevProxyService_Status_Handler,
+			Handler:    _SentinezEdgeService_Status_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
