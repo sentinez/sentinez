@@ -34,14 +34,14 @@ domain của file này vào một upstream local.
 |---|---|---|
 | A-01 | `make release.check` | Exit 0. Target chạy gofmt, golangci-lint trong mọi module, `buf lint`, `go test` trong mọi module, rồi build mọi service |
 | A-02 | `cd ui && pnpm lint && pnpm typecheck && pnpm build` | Cả ba exit 0 (lint chạy với `--max-warnings 0`) |
-| A-03 | `go test -race ./internal/handlers/... ./pkg/apps/dmz/...` (ở root) | Không có race nào được báo |
+| A-03 | `go test -race ./internal/sentinezhttp/handlers/... ./pkg/apps/dmz/...` (ở root) | Không có race nào được báo |
 | A-04 | `make bench` | Không benchmark nào của đường xử lý request chậm hơn quá 10% so với bảng trong README |
 | A-05 | `cd api && buf breaking --against '.git#branch=main'` | Không phải cổng chặn cho 0.0.1 (chưa có bản release trước). Ghi lại kết quả để dùng cho các bản sau |
 
 Các test sau đã bảo vệ những ràng buộc này:
 
 - Tên stage Lua khớp với chain của edge:
-  `internal/handlers/script_stages_test.go`.
+  `internal/sentinezhttp/handlers/script_stages_test.go`.
 - File `proxy.yaml` có sẵn import được vào control plane:
   `internal/apps/controlplane/proxyimport_test.go`.
 - Setting của edge được chuẩn hoá: `pkg/sznormalize`.

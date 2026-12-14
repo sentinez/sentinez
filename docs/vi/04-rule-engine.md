@@ -82,12 +82,12 @@ Ghi chú:
 
 Runtime type: `types.secrule.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. Ở edge
-([internal/memory/secrules/secrule.go](../../internal/memory/secrules/secrule.go)):
+([internal/sentinezhttp/memory/secrules/secrule.go](../../internal/sentinezhttp/memory/secrules/secrule.go)):
 
 - Chỉ giữ rule `STATUS_ACTIVE`.
 - Sắp xếp **priority giảm dần**, ổn định (cùng priority giữ thứ tự khai báo).
 - Node `secrule`
-  ([internal/handlers/secure](../../internal/handlers/secure/action.go))
+  ([internal/sentinezhttp/handlers/secure](../../internal/sentinezhttp/handlers/secure/action.go))
   duyệt chuỗi theo thứ tự trên và giữ mọi rule khớp:
   - Action **kết thúc** dừng request; action mạnh nhất trong các rule khớp
     thắng, `BLOCK` > `CHALLENGE` > `REDIRECT`, bằng nhau thì rule priority
@@ -169,7 +169,7 @@ secrules:
 Edge không chạy Lua cho rule. Lúc nạp setting,
 [szrule/rulescript](../../staging/src/github.com/sentinez/core/modules/szrule/rulescript/rulescript.go)
 chuyển script thành `expr` + `action` nó khai báo
-([scripts.Rule](../../internal/memory/scripts/scripts.go)), rồi `szrule` đánh
+([scripts.Rule](../../internal/sentinezhttp/memory/scripts/scripts.go)), rồi `szrule` đánh
 giá như mọi rule `expr` (priority, xếp hạng action terminal, event
 `secrule: matched`, liệt kê các điều kiện). Script phải ở dạng khai báo của
 `szscript.ParseMatch`: các nhánh `if <điều kiện> then return <action> end`
@@ -200,12 +200,12 @@ Có ba dạng SecRule trong proto:
 `types.cdn.v1.CDN{rule: Rule}` nằm trong
 `setting.delivery.cdn`. Như SecRule, mỗi namespace giữ một **chuỗi** CDN
 rule
-([internal/memory/cdnrules](../../internal/memory/cdnrules/cdnrules.go)):
+([internal/sentinezhttp/memory/cdnrules](../../internal/sentinezhttp/memory/cdnrules/cdnrules.go)):
 chỉ rule `STATUS_ACTIVE`, sắp xếp **priority giảm dần**, ổn định (cùng
 priority giữ thứ tự khai báo). Node `caching` cache request khi có ít nhất một
 rule khớp, thử theo thứ tự đó. Đường dẫn hệ thống (`/.sentinez/`) không bao
 giờ được cache. Entry nằm trong store của `SZ_CDN_CACHE_URI`
-([internal/memory/cdncache](../../internal/memory/cdncache/cdncache.go)),
+([internal/sentinezhttp/memory/cdncache](../../internal/sentinezhttp/memory/cdncache/cdncache.go)),
 store nào cũng có giới hạn, để client không thể lấp đầy bộ nhớ của edge
 bằng mỗi query string một entry:
 

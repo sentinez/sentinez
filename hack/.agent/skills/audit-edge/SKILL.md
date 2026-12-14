@@ -16,8 +16,8 @@ starts where this one stopped. The ledger is `_audit/edge/PROGRESS.md`
    run, its **Next** list and the open findings. Without the file, start one
    from the layout in [Ledger](#ledger).
    Done when you know the last commit and the next areas.
-2. **Diff.** `git log --oneline <last commit>..HEAD -- internal/handlers
-   internal/memory internal/apps/edge pkg/network pkg/apps/dmz pkg/challenge
+2. **Diff.** `git log --oneline <last commit>..HEAD -- internal/sentinezhttp/handlers
+   internal/sentinezhttp/memory internal/sentinezhttp pkg/network pkg/apps/dmz pkg/challenge
    staging/src/github.com/sentinez/{core,contrib/httphz}`. Every
    `done` file that changed goes back to `partial`, and the changed code is
    audited first.
@@ -54,7 +54,7 @@ Look for each class at every stage of the chain, on every engine:
 
 - **Fail open.** A load error, a parse error, a nil store or an unexpected
   interruption status that lets a request through with less protection than
-  configured (`internal/memory/sync.go` `load`, the `Store` of each store).
+  configured (`internal/sentinezhttp/memory/sync.go` `load`, the `Store` of each store).
 - **Unbounded.** A map, cache, buffer or goroutine whose size a client
   chooses: keyed by IP, query, header or path, with no cap or eviction.
 - **Trust boundary.** Client-controlled input (headers, path, query, body,

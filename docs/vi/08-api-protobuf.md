@@ -227,9 +227,9 @@ field của context (xem [03-edge.md](03-edge.md#33-szhttpcontext)).
 | `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), nằm trong slot `X()` của
-`szhttp.Context` và được đọc bằng `edgectx.Extra(ctx)`, lưu metadata theo
+`szhttp.Context` và được đọc bằng `econtext.Extra(ctx)`, lưu metadata theo
 từng request của edge,
-bao gồm `set_headers` (trường 20), được điền qua `edgectx.SetUpstreamHeader` khi
+bao gồm `set_headers` (trường 20), được điền qua `econtext.SetUpstreamHeader` khi
 edge thêm hoặc sửa đổi header chuyển tiếp tới origin.
 
 Event được tái sử dụng qua pool trong

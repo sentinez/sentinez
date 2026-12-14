@@ -61,7 +61,7 @@ claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
 ### Benchmarks
 
 The cost of the edge request path. **Full chain** is a request through
-every stage of the edge chain (`internal/handlers.New`), its context made
+every stage of the edge chain (`internal/sentinezhttp/handlers.New`), its context made
 and released, to an in-process upstream answering 200, so the network is
 left out; records are not logged (see `NewEvent`), but in `logged`:
 
@@ -79,7 +79,7 @@ all count on one limiter key): its ns/op is the wall time per request of
 them all, so `1e9 / ns/op` is the requests per second of the process.
 
 **Per phase** are the stages alone: the chain plugins
-(`internal/handlers`) and the `net/http` context they run on
+(`internal/sentinezhttp/handlers`) and the `net/http` context they run on
 (`pkg/network/httpx`). A stage answering the request
 (`SecLimiterExceeded`, `SecRuleBlock`, `SecRuleChallenge`, `SecRuleset*`,
 `Redirect`) runs on a context of its own each time, made and closed as
@@ -98,44 +98,44 @@ _go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/handlers` | Chain/proxied | 1709 | 136 | 7 |
-| `internal/handlers` | Chain/logged | 6610 | 586 | 17 |
-| `internal/handlers` | Chain/secured | 1977 | 136 | 7 |
-| `internal/handlers` | Chain/blocked | 1828 | 209 | 8 |
-| `internal/handlers` | Chain/unknown_host | 791 | 96 | 5 |
-| `internal/handlers` | ChainParallel/proxied | 303 | 136 | 7 |
-| `internal/handlers` | ChainParallel/secured | 384 | 136 | 7 |
-| `internal/handlers` | ChainParallel/secured_same_ip | 392 | 136 | 7 |
-| `internal/handlers` | ChainParallel/blocked | 502 | 209 | 8 |
+| `internal/sentinezhttp/handlers` | Chain/proxied | 1709 | 136 | 7 |
+| `internal/sentinezhttp/handlers` | Chain/logged | 6610 | 586 | 17 |
+| `internal/sentinezhttp/handlers` | Chain/secured | 1977 | 136 | 7 |
+| `internal/sentinezhttp/handlers` | Chain/blocked | 1828 | 209 | 8 |
+| `internal/sentinezhttp/handlers` | Chain/unknown_host | 791 | 96 | 5 |
+| `internal/sentinezhttp/handlers` | ChainParallel/proxied | 303 | 136 | 7 |
+| `internal/sentinezhttp/handlers` | ChainParallel/secured | 384 | 136 | 7 |
+| `internal/sentinezhttp/handlers` | ChainParallel/secured_same_ip | 392 | 136 | 7 |
+| `internal/sentinezhttp/handlers` | ChainParallel/blocked | 502 | 209 | 8 |
 
 #### Per phase
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/handlers` | StageDenied | 565 | 0 | 0 |
-| `internal/handlers` | HooksOneStage | 1522 | 544 | 8 |
-| `internal/handlers/contents` | CacheHit | 1230 | 240 | 18 |
-| `internal/handlers/contents` | CacheMissUncacheable | 1260 | 368 | 28 |
-| `internal/handlers/contents` | StaticAsset | 434 | 499 | 5 |
-| `internal/handlers/logging` | NewEvent | 450 | 40 | 2 |
-| `internal/handlers/logging` | NewEgressEvent | 332 | 48 | 2 |
-| `internal/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
-| `internal/handlers/secure` | SecLimiterExceeded | 1112 | 177 | 8 |
-| `internal/handlers/secure` | SecLimiterNoRules | 16.2 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleNoRules | 18.5 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleNoMatch | 59.2 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleBlock | 1003 | 177 | 8 |
-| `internal/handlers/secure` | SecRuleActions | 435 | 80 | 3 |
-| `internal/handlers/secure` | SecRuleChallenge | 3085 | 1096 | 18 |
-| `internal/handlers/secure` | DomainBased | 74.5 | 0 | 0 |
-| `internal/handlers/secure` | Misdirected | 21.1 | 0 | 0 |
-| `internal/handlers/secure` | SecRuleset/clean | 425131 | 143964 | 3128 |
-| `internal/handlers/secure` | SecRuleset/attack | 623282 | 153072 | 3178 |
-| `internal/handlers/secure` | SecRulesetNoWAF | 322 | 80 | 4 |
-| `internal/handlers/secure` | Evaluate | 37.9 | 0 | 0 |
-| `internal/handlers/secure` | ApplyActions | 207 | 24 | 2 |
-| `internal/handlers/secure` | Redirect | 635 | 163 | 9 |
-| `internal/handlers/secure` | NewSecRuleEvent | 301 | 96 | 3 |
+| `internal/sentinezhttp/handlers` | StageDenied | 565 | 0 | 0 |
+| `internal/sentinezhttp/handlers` | HooksOneStage | 1522 | 544 | 8 |
+| `internal/sentinezhttp/handlers/contents` | CacheHit | 1230 | 240 | 18 |
+| `internal/sentinezhttp/handlers/contents` | CacheMissUncacheable | 1260 | 368 | 28 |
+| `internal/sentinezhttp/handlers/contents` | StaticAsset | 434 | 499 | 5 |
+| `internal/sentinezhttp/handlers/logging` | NewEvent | 450 | 40 | 2 |
+| `internal/sentinezhttp/handlers/logging` | NewEgressEvent | 332 | 48 | 2 |
+| `internal/sentinezhttp/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecLimiterExceeded | 1112 | 177 | 8 |
+| `internal/sentinezhttp/handlers/secure` | SecLimiterNoRules | 16.2 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleNoRules | 18.5 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleNoMatch | 59.2 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleBlock | 1003 | 177 | 8 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleActions | 435 | 80 | 3 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleChallenge | 3085 | 1096 | 18 |
+| `internal/sentinezhttp/handlers/secure` | DomainBased | 74.5 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | Misdirected | 21.1 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleset/clean | 425131 | 143964 | 3128 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleset/attack | 623282 | 153072 | 3178 |
+| `internal/sentinezhttp/handlers/secure` | SecRulesetNoWAF | 322 | 80 | 4 |
+| `internal/sentinezhttp/handlers/secure` | Evaluate | 37.9 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | ApplyActions | 207 | 24 | 2 |
+| `internal/sentinezhttp/handlers/secure` | Redirect | 635 | 163 | 9 |
+| `internal/sentinezhttp/handlers/secure` | NewSecRuleEvent | 301 | 96 | 3 |
 | `pkg/network/httpx` | ContextLifecycle | 352 | 80 | 4 |
 | `pkg/network/httpx` | ContextGetters | 136 | 48 | 1 |
 | `pkg/network/httpx` | ContextVisitRequestHeaders | 121 | 0 | 0 |

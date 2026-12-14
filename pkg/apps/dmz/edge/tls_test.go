@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/sentinez/internal/memory/blocklist"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/blocklist"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -82,13 +82,13 @@ Notes:
 
 Runtime type: `types.secrule.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. At the edge
-([internal/memory/secrules/secrule.go](../internal/memory/secrules/secrule.go)):
+([internal/sentinezhttp/memory/secrules/secrule.go](../internal/sentinezhttp/memory/secrules/secrule.go)):
 
 - Only `STATUS_ACTIVE` rules are kept.
 - Rules are sorted by **descending priority**, stable (equal priorities keep
   declaration order).
 - The `secrule` node
-  ([internal/handlers/secure](../internal/handlers/secure/action.go))
+  ([internal/sentinezhttp/handlers/secure](../internal/sentinezhttp/handlers/secure/action.go))
   walks the chain in that order and keeps every matching rule:
   - **Terminal** actions end the request; the strongest one matched wins,
     `BLOCK` > `CHALLENGE` > `REDIRECT`, ties going to the higher priority.
@@ -170,7 +170,7 @@ secrules:
 The edge runs no Lua for a rule. When the setting loads,
 [szrule/rulescript](../staging/src/github.com/sentinez/core/modules/szrule/rulescript/rulescript.go)
 converts the script to the `expr` + `action` it declares
-([scripts.Rule](../internal/memory/scripts/scripts.go)), and `szrule`
+([scripts.Rule](../internal/sentinezhttp/memory/scripts/scripts.go)), and `szrule`
 evaluates it like any `expr` rule (priority, terminal ranking, the
 `secrule: matched` event, which lists its conditions). The script must be of
 the declarative form of `szscript.ParseMatch`: branches of
@@ -202,12 +202,12 @@ There are three SecRule shapes in the protos:
 `types.cdn.v1.CDN{rule: Rule}` lives in
 `setting.delivery.cdn`. As for SecRules, each namespace keeps a **chain**
 of CDN rules
-([internal/memory/cdnrules](../internal/memory/cdnrules/cdnrules.go)): only
+([internal/sentinezhttp/memory/cdnrules](../internal/sentinezhttp/memory/cdnrules/cdnrules.go)): only
 `STATUS_ACTIVE` rules, sorted by **descending priority**, stable (equal
 priorities keep declaration order). The `caching` node caches a request when at
 least one rule matches, tried in that order. System paths (`/.sentinez/`)
 are never cached. The entries live in the store of `SZ_CDN_CACHE_URI`
-([internal/memory/cdncache](../internal/memory/cdncache/cdncache.go)),
+([internal/sentinezhttp/memory/cdncache](../internal/sentinezhttp/memory/cdncache/cdncache.go)),
 each bounded so that a client cannot fill the memory of the edge with one
 entry per query string:
 

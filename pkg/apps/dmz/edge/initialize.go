@@ -21,7 +21,7 @@ import (
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/apps/edge/http"
+	"github.com/sentinez/sentinez/internal/sentinezhttp"
 	"github.com/sentinez/sentinez/pkg/option"
 )
 
@@ -40,7 +40,7 @@ func (s *SentinezEdgeServer) initialize() error {
 
 	close(s.synced)
 
-	chain, err := http.NewHandler(s.memstore,
+	chain, err := sentinezhttp.NewHandler(s.memstore,
 		option.WithNamed(edgepb.GetMetaEdgeServiceKey()),
 		option.WithExporter(s.logExporter),
 		option.WithSecretKey(s.conf.Get(settingpb.Sz_SZ_SECRET_KEY)),

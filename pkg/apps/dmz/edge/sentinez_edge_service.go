@@ -18,8 +18,8 @@ import (
 	"github.com/sentinez/core/szgrpc"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/apps/edge"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/sentinezhttp"
 )
 
 //
@@ -42,14 +42,14 @@ import (
 func NewSentinezEdgeService(conf *settingpb.Config) *SentinezEdgeService {
 	return &SentinezEdgeService{
 		Server:              szgrpc.New(),
-		SentinezEdgeService: edge.New(),
+		SentinezEdgeService: sentinezhttp.NewService(),
 		conf:                conf,
 	}
 }
 
 type SentinezEdgeService struct {
 	*szgrpc.Server
-	*edge.SentinezEdgeService
+	*sentinezhttp.SentinezEdgeService
 	conf *settingpb.Config
 }
 

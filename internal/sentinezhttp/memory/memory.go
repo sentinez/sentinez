@@ -1,0 +1,296 @@
+// Copyright 2025 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package memory ...
+package memory
+
+import (
+	"context"
+	"sync"
+
+	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szseal"
+	"github.com/sentinez/pkg/szsync"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/blocklist"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/certificates"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/routes"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrulesets"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/settings"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/upstream"
+	"github.com/sentinez/sentinez/pkg/cluster"
+)
+
+var (
+	_store  *Memory
+	_lock   sync.Mutex
+	_shared *cluster.Cluster
+)
+
+func New(conf *settingpb.Config) (*Memory, error) {
+	_lock.Lock()
+	defer _lock.Unlock()
+
+	if _store != nil {
+		return _store, nil
+	}
+
+	sealer, err := newSealer(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	maxConns, err := upstreamMaxConns(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	shared, cache, err := newShared(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	// assigned, not declared: Shutdown stops the global cluster
+	_shared = shared
+
+	_shared.Start()
+
+	_store = newMemory(shared, sealer, maxConns, cache,
+		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
+
+	return _store, nil
+}
+
+// newShared the cluster of conf, and the CDN cache store of conf, which
+// may be on the cluster.
+func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
+	error) {
+	lru, err := cdncache.OlricLRU(conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	shared, err := cluster.NewCluster(conf, lru)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	cache, err := cdncache.New(conf, shared)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return shared, cache, nil
+}
+
+// newMemory the store of shared; maxConns bounds the connections to an
+// upstream that sets no bound of its own, cache keeps the CDN responses,
+// edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
+func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
+	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
+	return &Memory{
+		src: sources{
+			synced:  newSettingSync(shared, _settingsMap),
+			central: newSettingSync(shared, _centralMap),
+			locals:  szsync.NewMap[string, *edgepb.Setting](),
+
+			syncedRefusals:  newRefusals("synced"),
+			centralRefusals: newRefusals("centraldata"),
+		},
+		owners:   newClaims(),
+		hosts:    newHosts(edgeDomain),
+		setting:  settings.New(),
+		route:    routes.New(),
+		cdnRules: cdnrules.New(),
+		cdnCache: cache,
+		proxy: proxies{
+			rev:         upstream.New(),
+			pool:        newProxyPool(),
+			maxConns:    maxConns,
+			passthrough: szsync.NewMap[string, []string](),
+		},
+		secRule:   secrules.New(),
+		scripts:   scripts.New(),
+		limiter:   secratelimits.New(),
+		blocklist: blocklist.New(),
+		rulesets:  secrulesets.New(),
+		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
+	}
+}
+
+type Memory struct {
+	src   sources
+	proxy proxies
+	cert  certStore
+	// owners the resource id holding each namespace
+	owners *claims
+	// hosts the namespaces of the hosts the edge serves
+	hosts *hosts
+	// cdnCache keeps the responses of the CDN rules
+	cdnCache cdncache.Store
+
+	setting  *settings.Setting
+	route    *routes.Router
+	cdnRules *cdnrules.Rule
+	secRule  *secrules.SecRule
+	scripts  *scripts.Scripts
+	limiter  *secratelimits.Limiter
+	// blocklist the clients the limiters block in the TLS handshake
+	blocklist *blocklist.Blocklist
+	rulesets  *secrulesets.Rulesets
+}
+
+// sources the settings the stores are built from.
+type sources struct {
+	// synced holds the settings of every edge of the cluster, by
+	// resource id; each change rebuilds the stores (sync.go)
+	synced *settingSync
+	// central holds the settings built from centraldata, by resource id;
+	// the leader writes it through CentralSink (central.go)
+	central *settingSync
+	// locals the settings of this edge's file that are not synced, by
+	// namespace: loaded back when centraldata releases the namespace
+	locals *szsync.Map[string, *edgepb.Setting]
+	// syncedRefusals and centralRefusals the settings of synced and
+	// central this edge does not understand (refusals.go)
+	syncedRefusals  *refusals
+	centralRefusals *refusals
+}
+
+// certStore the certificates of the custom domains and the key that
+// opens the sealed ones.
+type certStore struct {
+	byDomain *certificates.Certificates
+	// sealer opens the certificates of the settings; nil without
+	// SZ_DATA_KEY
+	sealer *szseal.Sealer
+}
+
+func (m *Memory) Shutdown(ctx context.Context) error {
+	if _shared == nil {
+		return nil
+	}
+
+	if err := m.src.synced.Close(); err != nil {
+		szlog.Warnf("edge: close settings sync: %v", err)
+	}
+
+	if err := m.src.central.Close(); err != nil {
+		szlog.Warnf("edge: close centraldata sync: %v", err)
+	}
+
+	// before the cluster: an Olric cache writes through its node
+	if err := m.cdnCache.Close(ctx); err != nil {
+		szlog.Warnf("edge: close cdn cache: %v", err)
+	}
+
+	return _shared.Shutdown(ctx)
+}
+
+func (m *Memory) Rulesets() *secrulesets.Rulesets {
+	if m == nil {
+		return nil
+	}
+
+	return m.rulesets
+}
+
+func (m *Memory) SecRule() *secrules.SecRule {
+	if m == nil {
+		return nil
+	}
+
+	return m.secRule
+}
+
+func (m *Memory) Scripts() *scripts.Scripts {
+	if m == nil {
+		return nil
+	}
+
+	return m.scripts
+}
+
+func (m *Memory) Route() *routes.Router {
+	if m == nil {
+		return nil
+	}
+
+	return m.route
+}
+
+func (m *Memory) ReverseProxy() *upstream.ReverseProxy {
+	if m == nil {
+		return nil
+	}
+
+	return m.proxy.rev
+}
+
+// Cluster the Olric cluster this edge belongs to.
+func (m *Memory) Cluster() *cluster.Cluster {
+	if m == nil {
+		return nil
+	}
+
+	return _shared
+}
+
+func (m *Memory) Limiter() *secratelimits.Limiter {
+	if m == nil {
+		return nil
+	}
+
+	return m.limiter
+}
+
+func (m *Memory) Setting() *settings.Setting {
+	if m == nil {
+		return nil
+	}
+
+	return m.setting
+}
+
+// Certificates the certificates the edge serves, by domain.
+func (m *Memory) Certificates() *certificates.Certificates {
+	if m == nil {
+		return nil
+	}
+
+	return m.cert.byDomain
+}
+
+// CDNCache the store of the responses the CDN rules cache.
+func (m *Memory) CDNCache() cdncache.Store {
+	if m == nil {
+		return nil
+	}
+
+	return m.cdnCache
+}
+
+func (m *Memory) CDNRules() *cdnrules.Rule {
+	if m == nil {
+		return nil
+	}
+
+	return m.cdnRules
+}

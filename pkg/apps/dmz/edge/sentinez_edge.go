@@ -32,10 +32,9 @@ import (
 	"github.com/sentinez/pkg/szsdklog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/apps/edge/engine"
-	"github.com/sentinez/sentinez/internal/apps/edge/transport"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/memory"
+	"github.com/sentinez/sentinez/internal/sentinezhttp"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory"
 	edgeyaml "github.com/sentinez/sentinez/pkg/apps/dmz/edge/yaml"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 	"github.com/sentinez/sentinez/pkg/network"
@@ -100,7 +99,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 type SentinezEdgeServer struct {
 	// engine the HTTP server of the flags and the maker of its reverse
 	// proxies, set by Start
-	engine      engine.Engine
+	engine      sentinezhttp.Engine
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
 	memstore    *memory.Memory
@@ -333,7 +332,7 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 // configForClient fails the handshake of a name the edge does not
 // terminate with unrecognized_name, and the one of a client a limiter of
 // the namespace blocks (errBlocked), remembers the fingerprint and the
-// namespace of the others for their requests (transport.RememberHello),
+// namespace of the others for their requests (sentinezhttp.RememberHello),
 // and resumes no session of a domain getCert has no certificate for: a
 // resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
@@ -357,7 +356,7 @@ func configForClient(conf *tls.Config, d tlsDomains,
 			return nil, errBlocked
 		}
 
-		transport.RememberHello(chi, ns)
+		sentinezhttp.RememberHello(chi, ns)
 
 		if len(conf.Certificates) != 0 {
 			return nil, nil
@@ -377,17 +376,17 @@ func (d tlsDomains) isBlocked(ns string, chi *tls.ClientHelloInfo) bool {
 		d.blocked(ns, chi.Conn.RemoteAddr())
 }
 
-func newEngine(conf *settingpb.Config) engine.Engine {
+func newEngine(conf *settingpb.Config) sentinezhttp.Engine {
 
 	// set engine for edge server
 	switch conf.GetFlag().GetEngine() {
 	case "hertz":
-		return engine.Hertz(conf)
+		return sentinezhttp.Hertz(conf)
 	case "quic":
-		return engine.Quic(conf)
+		return sentinezhttp.Quic(conf)
 	case "std":
-		return engine.Standard(conf)
+		return sentinezhttp.Standard(conf)
 	default:
-		return engine.Standard(conf)
+		return sentinezhttp.Standard(conf)
 	}
 }
