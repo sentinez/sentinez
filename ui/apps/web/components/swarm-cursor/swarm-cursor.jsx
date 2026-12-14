@@ -657,17 +657,31 @@ const SwarmCursor = ({
         ring.active = false;
       }
       let goal = 1;
+      // the centre of the part of the container on screen: the container may
+      // be taller than the viewport (a whole page), and scrolled on reload
+      const area = container.getBoundingClientRect();
+      const top = clamp(-area.top, 0, h);
+      const bottom = clamp(window.innerHeight - area.top, top, h);
+      const cx = w * 0.5;
+      const cy = (top + bottom) * 0.5;
+      const sh = bottom - top || h;
       if (pointer.inside) {
         anchor.x = pointer.x;
         anchor.y = pointer.y;
       } else if (s.idle === 'gather') {
-        anchor.x = w * 0.5;
-        anchor.y = h * 0.5;
+        anchor.x = cx;
+        anchor.y = cy;
       } else if (s.idle === 'hide') {
         goal = 0;
       } else {
-        anchor.x = w * (0.5 + 0.3 * Math.sin(time * 0.21) + 0.06 * Math.sin(time * 0.53 + 1.7));
-        anchor.y = h * (0.5 + 0.24 * Math.sin(time * 0.29 + 0.8) + 0.05 * Math.sin(time * 0.71));
+        // the roam starts at the centre, its sway easing in over the first
+        // seconds, so a load or a reload opens on a centred swarm
+        const t = Math.min(1, time / 3);
+        const sway = t * t * (3 - 2 * t);
+        const dx = 0.3 * Math.sin(time * 0.21) + 0.06 * (Math.sin(time * 0.53 + 1.7) - Math.sin(1.7));
+        const dy = 0.24 * (Math.sin(time * 0.29 + 0.8) - Math.sin(0.8)) + 0.05 * Math.sin(time * 0.71);
+        anchor.x = cx + w * dx * sway;
+        anchor.y = cy + sh * dy * sway;
       }
       if (dt > 0) {
         const moveX = clamp((anchor.x - anchor.lastX) / dt, -4000, 4000);
@@ -783,10 +797,6 @@ const SwarmCursor = ({
       if (!seeded) {
         seed();
         updateAnchor(s, 0);
-        if (reduce) {
-          anchor.x = view.width / 2;
-          anchor.y = view.height / 2;
-        }
         anchor.lastX = anchor.x;
         anchor.lastY = anchor.y;
         place(introClock >= 1);
