@@ -23,15 +23,19 @@ import (
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamhdl "github.com/sentinez/controlplane/apps/iam/v1/handler"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
+	ceremonyrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/ceremonies"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users"
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
 	"github.com/sentinez/controlplane/pkg/clients"
-	"github.com/sentinez/controlplane/pkg/passkey/passkeymem"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
+
+// _ceremonyTTL how long a passkey challenge waits for the authenticator.
+const _ceremonyTTL = time.Hour
 
 // nolint:funlen
 func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
@@ -67,9 +71,18 @@ func NewDefaultService(
 		szlog.Errorf("iamfactory: init authorizer err=%v", err)
 	}
 
+	sealer, err := szseal.NewSealerFromEnv()
+	if err != nil {
+		szlog.Errorf("iamfactory: data key err=%v", err)
+	}
+
+	ceremonies, err := ceremonyrepo.New(ctx, appConf, sealer, _ceremonyTTL)
+	if err != nil {
+		szlog.Errorf("iamfactory: init passkey ceremony repo err=%v", err)
+	}
+
 	tx := postgres.NewTX(appConf)
-	dataStore := passkeymem.New(time.Hour)
 
 	return iamsvc.New(
-		appConf, tx, dataStore, userrepos, accountrepos, memberrepos, az)
+		appConf, tx, ceremonies, userrepos, accountrepos, memberrepos, az)
 }

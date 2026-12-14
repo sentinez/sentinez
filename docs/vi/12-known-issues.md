@@ -54,8 +54,6 @@ xoá mục tương ứng.
 - [#521](https://github.com/sentinez/sentinez/issues/521) IAM: user không đổi được email. `UpdateUser` chỉ đổi tên user; đổi email
   cần gửi link xác nhận tới địa chỉ mới, rồi cập nhật user và các account của
   nó trong cùng một transaction.
-- [#407](https://github.com/sentinez/sentinez/issues/407) Session passkey và registration đang chờ nằm trong bộ nhớ tiến
-  trình: mất khi restart và không dùng chung giữa các bản sao apiserver.
 
 ## 12.4 Phát hành và công cụ
 

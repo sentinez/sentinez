@@ -291,3 +291,234 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = UserValidationError{}
+
+// Validate checks the field values on PasskeyRegistration with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *PasskeyRegistration) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for UserId
+
+	// no validation rules for Email
+
+	// no validation rules for Handle
+
+	return nil
+}
+
+// PasskeyRegistrationValidationError is the validation error returned by
+// PasskeyRegistration.Validate if the designated constraints aren't met.
+type PasskeyRegistrationValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PasskeyRegistrationValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PasskeyRegistrationValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PasskeyRegistrationValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PasskeyRegistrationValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PasskeyRegistrationValidationError) ErrorName() string {
+	return "PasskeyRegistrationValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PasskeyRegistrationValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPasskeyRegistration.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PasskeyRegistrationValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PasskeyRegistrationValidationError{}
+
+// Validate checks the field values on PasskeyCeremony with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *PasskeyCeremony) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Session
+
+	if v, ok := interface{}(m.GetRegistration()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PasskeyCeremonyValidationError{
+				field:  "Registration",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// PasskeyCeremonyValidationError is the validation error returned by
+// PasskeyCeremony.Validate if the designated constraints aren't met.
+type PasskeyCeremonyValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PasskeyCeremonyValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PasskeyCeremonyValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PasskeyCeremonyValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PasskeyCeremonyValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PasskeyCeremonyValidationError) ErrorName() string { return "PasskeyCeremonyValidationError" }
+
+// Error satisfies the builtin error interface
+func (e PasskeyCeremonyValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPasskeyCeremony.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PasskeyCeremonyValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PasskeyCeremonyValidationError{}
+
+// Validate checks the field values on PasskeyCeremonyRecord with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *PasskeyCeremonyRecord) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	// no validation rules for Ceremony
+
+	if v, ok := interface{}(m.GetExpiresAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PasskeyCeremonyRecordValidationError{
+				field:  "ExpiresAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// PasskeyCeremonyRecordValidationError is the validation error returned by
+// PasskeyCeremonyRecord.Validate if the designated constraints aren't met.
+type PasskeyCeremonyRecordValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PasskeyCeremonyRecordValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PasskeyCeremonyRecordValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PasskeyCeremonyRecordValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PasskeyCeremonyRecordValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PasskeyCeremonyRecordValidationError) ErrorName() string {
+	return "PasskeyCeremonyRecordValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PasskeyCeremonyRecordValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPasskeyCeremonyRecord.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PasskeyCeremonyRecordValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PasskeyCeremonyRecordValidationError{}

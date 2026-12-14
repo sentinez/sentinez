@@ -45,7 +45,7 @@ var _ iampb.IdentityAccessManagementServiceServer = (*IAMService)(nil)
 
 func New(config *settingpb.Config,
 	tx dbx.Transactor,
-	store passkey.Store,
+	store iamrepos.ICeremony,
 	users iamrepos.IUser,
 	account iamrepos.IAccount,
 	members consolerepos.IMember,
@@ -75,7 +75,7 @@ type IAMService struct {
 	members  consolerepos.IMember
 	authz    *authz.Authorizer
 	limits   *signInLimits
-	store    passkey.Store
+	store    iamrepos.ICeremony
 	auth     *webauthn.WebAuthn
 }
 

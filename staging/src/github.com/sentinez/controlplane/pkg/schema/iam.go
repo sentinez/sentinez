@@ -82,3 +82,25 @@ func accountIndexes() []dbx.Index {
 		},
 	}
 }
+
+// IAMPasskeyCeremonies the schema of the sztable.IAMPasskeyCeremonies
+// table, of iampb.PasskeyCeremonyRecord: the ceremony sealed under its
+// session id. Kept out of All: the ceremonies stay in the api
+// server.
+func IAMPasskeyCeremonies() dbx.Schema {
+	return dbx.Schema{
+		Table: sztable.IAMPasskeyCeremonies,
+		Columns: []dbx.Column{
+			{Name: iampb.PasskeyCeremonyRecord_Ceremony, Type: dbx.Text},
+			{
+				Name: iampb.PasskeyCeremonyRecord_ExpiresAt,
+				Type: dbx.Timestamp,
+			},
+		},
+		// the expired ceremonies are deleted by their time
+		Indexes: []dbx.Index{{
+			Column: iampb.PasskeyCeremonyRecord_ExpiresAt,
+			Method: dbx.BTree,
+		}},
+	}
+}

@@ -303,17 +303,28 @@ trùng email:
 
 ### Các luồng passkey
 
-Trạng thái giữa hai bước nằm trong `passkey.Store` (bộ nhớ, TTL 1 giờ) theo
-`session_id` trả về: `SessionData` của WebAuthn và, với đăng ký, một
-`passkey.Registration{UserId, Email, Handle}`.
+Trạng thái giữa hai bước là một `iampb.PasskeyCeremony` theo `session_id`
+trả về: `SessionData` của WebAuthn (`session`, JSON của thư viện:
+`passkey.NewCeremony` / `passkey.Session`) và, với đăng ký, một
+`iampb.PasskeyRegistration{user_id, email, handle}`. `iamrepos.ICeremony` của
+apiserver là bảng `iam.passkey_ceremonies` (`ceremonyrepo`, mỗi dòng
+một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `szseal`
+mã hoá bằng `SZ_DATA_KEY` với session id, vì nó chứa challenge và email;
+`expires_at` sau một giờ), nên challenge do một bản sao cấp được trả lời ở
+bất kỳ bản sao nào, và còn nguyên sau khi restart. `Take` xoá dòng
+`RETURNING` nó nếu chưa hết hạn: một challenge chỉ được trả lời một lần, dù
+xác minh được hay không, kể cả khi hai bản sao cùng nhận câu trả lời. Mỗi
+`Save` xoá các dòng đã hết hạn. Bảng này không nằm trong `schema.All()`:
+centraldata không sao chép nó.
 
 **Đăng ký** (`PasskeyRegisterChallenge` → `PasskeyRegisterVerify`)
 
 1. Challenge: đầu vào phải là email (ngược lại `InvalidArgument`) chưa
    thuộc user nào (`AlreadyExists`). Sinh một handle ngẫu nhiên; không ghi
    gì vào DB.
-2. Verify: registration được lấy ra khỏi store — mỗi session chỉ hoàn tất
-   được một lần. `CreateCredential` kiểm tra phản hồi của authenticator.
+2. Verify: ceremony được lấy ra khỏi store — mỗi session chỉ hoàn tất
+   được một lần; ceremony của challenge đăng nhập không đăng ký được gì
+   (`NotFound`). `CreateCredential` kiểm tra phản hồi của authenticator.
    Chỉ sau đó, và sau khi kiểm tra lại email vẫn còn trống, `User`
    (`full_name` = email) và account `PASSKEY` mới được tạo trong một
    transaction. Phản hồi sai hoặc giả mạo không để lại dòng nào.
@@ -332,7 +343,8 @@ Trạng thái giữa hai bước nằm trong `passkey.Store` (bộ nhớ, TTL 1 
 
 1. Challenge: tìm account `PASSKEY` theo username/email (`NotFound` nếu
    user chưa có) và lưu session.
-2. Verify: tìm account theo handle lưu trong session
+2. Verify: lấy ceremony ra (trả lời sai thì phải xin challenge mới), tìm
+   account theo handle lưu trong session
    (`GetByProviderUserId`), kiểm tra assertion, lưu credential đã cập nhật,
    cấp token cho user của account.
 

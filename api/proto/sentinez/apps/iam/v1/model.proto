@@ -17,6 +17,7 @@ syntax = "proto3";
 package sentinez.apps.iam.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
 import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
@@ -100,4 +101,52 @@ message User {
   string email = 11 [(buf.validate.field).string.email = true];
 
   sentinez.types.v1.ControlPlane control_plane = 13;
+}
+
+// PasskeyRegistration is a passkey registration that waits for the
+// authenticator response. Nothing is persisted until that response is
+// verified.
+message PasskeyRegistration {
+  // user_id is the user the passkey is added to. It is empty when the
+  // registration signs up a new user.
+  string user_id = 1 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "user_"}
+  }];
+
+  string email = 2 [(buf.validate.field).string.email = true];
+
+  // handle is the WebAuthn user handle given to the authenticator.
+  string handle = 3 [(buf.validate.field).required = true];
+}
+
+// PasskeyCeremony is a WebAuthn ceremony that waits for the authenticator
+// response: the session of its challenge and, for a registration, what it
+// registers. It is stored under the session id given to the client.
+message PasskeyCeremony {
+  // session is the webauthn.SessionData of the challenge, as the WebAuthn
+  // library encodes it (JSON): a type of the library, which changes with it.
+  bytes session = 1 [(buf.validate.field).required = true];
+
+  // registration is unset for a sign-in.
+  PasskeyRegistration registration = 2;
+}
+
+// PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
+// sealed ceremony under its session id, until it expires.
+message PasskeyCeremonyRecord {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  string id = 1 [(buf.validate.field).required = true];
+
+  // ceremony is the PasskeyCeremony as protobuf, sealed by szseal under
+  // SZ_DATA_KEY with the id: it holds the challenge and the email.
+  string ceremony = 2 [(buf.validate.field).required = true];
+
+  // expires_at is set by the clock of the database, the same for every
+  // replica.
+  google.protobuf.Timestamp expires_at = 3;
 }

@@ -56,9 +56,6 @@ Remove an entry once it is fixed.
 - [#521](https://github.com/sentinez/sentinez/issues/521) IAM: a user cannot change their email. `UpdateUser` only renames the
   user; a change of email needs a confirmation link sent to the new address,
   then the user and its accounts updated in one transaction.
-- [#407](https://github.com/sentinez/sentinez/issues/407) Passkey sessions and pending registrations are kept in process
-  memory: they are lost on restart and not shared between apiserver
-  replicas.
 
 ## 12.4 Release and tooling
 

@@ -19,6 +19,9 @@ import "github.com/sentinez/pkg/szstorage/dbx"
 const (
 	IAMUsers    dbx.Table = "iam.users"
 	IAMAccounts dbx.Table = "iam.accounts"
+	// IAMPasskeyCeremonies the WebAuthn ceremonies waiting for the
+	// authenticator, shared by the api server replicas.
+	IAMPasskeyCeremonies dbx.Table = "iam.passkey_ceremonies"
 )
 
 const (
