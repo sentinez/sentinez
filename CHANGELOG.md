@@ -39,7 +39,8 @@ web console at one version.
   an expression and back with no group multiplied out into branches
   (`scripting.Node` replaces the list of branches; 256 conditions at most
   instead of 64 branches), and `ExprString` keeps the parentheses. The CRS
-  exclusions still multiply the groups out into SecLang chains (64 at most).
+  exclusions and overrides translate each `or` group to SecLang rules raising
+  a `TX` flag, so their rules grow linearly too (999 per setting at most).
   An edge older than the field ignores it: deploy the edges first.
 - OWASP CRS 4.16.0 and 4.17.0 on Coraza. Paranoia and detection levels,
   anomaly thresholds, rule exclusions scoped by expressions.

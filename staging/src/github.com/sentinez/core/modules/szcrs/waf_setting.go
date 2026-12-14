@@ -30,12 +30,17 @@ import (
 const (
 	_settingRuleId = 899000
 	_scopedRuleId  = 899001
+	// _maxScopedRules the IDs left from _scopedRuleId to the CRS range.
+	_maxScopedRules = 900000 - _scopedRuleId
 )
 
 // DefaultBodyLimitBytes the SecRequestBodyLimit of a setting without one
 // (12.5 MiB, the one of the ModSecurity recommended setup), and how much of
 // a request body the edge reads for the scripts and the rules.
 const DefaultBodyLimitBytes = 13107200
+
+// _flagPrefix of the TX variables of the or groups of the expressions.
+const _flagPrefix = "sz_or"
 
 // ErrInvalidSetting a setting value cannot be mapped to a directive.
 var ErrInvalidSetting = errors.New("invalid core ruleset setting")
@@ -141,6 +146,21 @@ func validateSetting(s *rulesetpb.Crs) error {
 		}
 	}
 
+	return validateScopedCount(s)
+}
+
+// validateScopedCount the generated rules of the scoped settings must stay
+// below the CRS range.
+func validateScopedCount(s *rulesetpb.Crs) error {
+	var sb strings.Builder
+
+	if n := writeScopedRules(&sb, s); n > _maxScopedRules {
+		return fmt.Errorf(
+			"%w: expressions need %d rules, more than %d",
+			ErrInvalidSetting, n, _maxScopedRules,
+		)
+	}
+
 	return nil
 }
 
@@ -175,7 +195,7 @@ func validateExclusion(e *rulesetpb.Exclusion) error {
 		}
 	}
 
-	_, err := exprChains(e.GetExpr())
+	_, err := translateExpr(e.GetExpr(), _flagPrefix)
 
 	return err
 }
@@ -196,7 +216,7 @@ func validateOverride(o *rulesetpb.RuleOverride) error {
 		)
 	}
 
-	_, err := exprChains(o.GetExpr())
+	_, err := translateExpr(o.GetExpr(), _flagPrefix)
 
 	return err
 }
@@ -299,8 +319,9 @@ func thresholdVars(t *rulesetpb.AnomalyThreshold) []string {
 }
 
 // writeScopedRules exclusions and overrides scoped to an expression are
-// applied per transaction with ctl actions.
-func writeScopedRules(sb *strings.Builder, s *rulesetpb.Crs) {
+// applied per transaction with ctl actions. It returns the number of rules
+// written.
+func writeScopedRules(sb *strings.Builder, s *rulesetpb.Crs) int {
 	id := _scopedRuleId
 
 	write := func(expr *rulepb.Expression, ctls []string) {
@@ -327,39 +348,53 @@ func writeScopedRules(sb *strings.Builder, s *rulesetpb.Crs) {
 			fmt.Sprintf("ruleRemoveById=%d", o.GetId()),
 		})
 	}
+
+	return id - _scopedRuleId
 }
 
 // scopedRules the rules applying the ctls to the transactions matching
-// expr, IDs starting at id. The expression is translated to SecLang: one
-// chain per conjunction of its conditions.
+// expr, IDs starting at id: those raising the flags of its or groups, then
+// those running the ctls.
 func scopedRules(
 	id int, expr *rulepb.Expression, ctls []string,
 ) []crslang.ChainableDirective {
-	// The setting is validated before any directive is generated.
-	chains, err := exprChains(expr)
+	// The setting is validated before any directive is generated. The ID
+	// of the first rule makes the flags unique to the expression.
+	r, err := translateExpr(expr, fmt.Sprintf("%s_%d", _flagPrefix, id))
 	if err != nil || len(ctls) == 0 {
 		return nil
 	}
 
-	rules := make([]crslang.ChainableDirective, 0, len(chains))
-	for i, chain := range chains {
-		rules = append(rules, chainRule(id+i, chain, ctls))
+	rules := make([]crslang.ChainableDirective, 0, r.size())
+	for _, f := range r.flags {
+		set := crslang.ActionWithParam{"setvar": "tx." + f.flag + "=1"}
+		rules = append(rules,
+			chainRule(id+len(rules), f.links, []crslang.Action{set}))
+	}
+
+	apply := ctlActions(ctls)
+	for _, chain := range r.chains {
+		rules = append(rules, chainRule(id+len(rules), chain, apply))
 	}
 
 	return rules
 }
 
-// chainRule chains the links into one rule running the ctls when they
-// all match. The ctls sit on the last link: the actions of the others
-// run as soon as their own link matches.
-func chainRule(
-	id int, links []*crslang.SecRule, ctls []string,
-) crslang.ChainableDirective {
-	apply := make([]crslang.Action, 0, len(ctls))
+func ctlActions(ctls []string) []crslang.Action {
+	actions := make([]crslang.Action, 0, len(ctls))
 	for _, ctl := range ctls {
-		apply = append(apply, crslang.ActionWithParam{"ctl": ctl})
+		actions = append(actions, crslang.ActionWithParam{"ctl": ctl})
 	}
 
+	return actions
+}
+
+// chainRule chains the links into one rule running the actions when they
+// all match. They sit on the last link: the actions of the others
+// run as soon as their own link matches.
+func chainRule(
+	id int, links []*crslang.SecRule, apply []crslang.Action,
+) crslang.ChainableDirective {
 	if len(links) == 0 {
 		action := crslang.NewSecAction()
 		action.Transformations.Transformations = []crslang.Transformation{
