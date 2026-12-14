@@ -26,8 +26,8 @@ import (
 )
 
 // main is the entrypoint of the Edge application.
-// It initializes configuration, creates the RevProxyServer (HTTP) and the
-// RevProxyService (gRPC), and registers their start/stop hooks with the
+// It initializes configuration, creates the SentinezEdgeServer (HTTP) and the
+// SentinezEdgeService (gRPC), and registers their start/stop hooks with the
 // runner framework.
 func main() {
 	if err := run(); err != nil {
@@ -42,7 +42,7 @@ func run() error {
 	}
 
 	return r.Run(context.Background(),
-		szrunner.NewApp(server.RevProxy),
+		szrunner.NewApp(server.SentinezEdge),
 		szrunner.NewApp(server.GRPC),
 		szrunner.NewApp(server.Pprof),
 	)

@@ -20,16 +20,16 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
-var _ edgepb.RevProxyServiceServer = (*RevProxyService)(nil)
+var _ edgepb.SentinezEdgeServiceServer = (*SentinezEdgeService)(nil)
 
-func New() *RevProxyService {
-	return &RevProxyService{}
+func New() *SentinezEdgeService {
+	return &SentinezEdgeService{}
 }
 
-type RevProxyService struct{}
+type SentinezEdgeService struct{}
 
-// Status implements [edgepb.RevProxyServiceServer].
-func (e *RevProxyService) Status(_ context.Context,
+// Status implements [edgepb.SentinezEdgeServiceServer].
+func (e *SentinezEdgeService) Status(_ context.Context,
 	_ *edgepb.StatusRequest) (*edgepb.StatusResponse, error) {
 
 	return &edgepb.StatusResponse{Msg: "OK"}, nil

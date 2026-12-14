@@ -14,7 +14,7 @@ apps/                the edge, the dataplane (demilitarized zone) and the
   edge/http/option   options every chain plugin reads (level, exporter,
                      secret key)
   edge/transport     TLS (JA4 fingerprint) and OnConnect hooks
-  edge/api.go        the gRPC service of the edge (RevProxyService)
+  edge/api.go        the gRPC service of the edge (SentinezEdgeService)
   edge/events/{pub,sub}
                      empty for now
   dataplane          attaches the XDP program, then serves gRPC

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package edge provides the implementation of the RevProxyServiceServer
+// Package edge provides the implementation of the SentinezEdgeServiceServer
 // interface.
 package edge
 
@@ -52,7 +52,7 @@ import (
 // controlled startup and graceful shutdown.
 //
 
-// NewRevProxyServer initializes and returns a new Edge Server instance.
+// NewSentinezEdgeServer initializes and returns a new Edge Server instance.
 // The Edge Server is responsible for handling all external HTTP traffic
 //
 // Parameters:
@@ -60,10 +60,10 @@ import (
 //   - elector: Campaigns for the leadership of the zone (Lead).
 //
 // Returns:
-//   - *RevProxyServer: A new Edge Server instance ready to be started.
+//   - *SentinezEdgeServer: A new Edge Server instance ready to be started.
 //   - error: error when create server
-func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
-) (*RevProxyServer, error) {
+func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
+) (*SentinezEdgeServer, error) {
 
 	localSetting, err := edgeyaml.LoadSetting(conf)
 	if err != nil {
@@ -80,7 +80,7 @@ func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
 		return nil, err
 	}
 
-	return &RevProxyServer{
+	return &SentinezEdgeServer{
 		setting:     localSetting,
 		memstore:    mem,
 		conf:        conf,
@@ -91,13 +91,13 @@ func NewRevProxyServer(conf *settingpb.Config, elector *leader.Elector,
 	}, nil
 }
 
-// RevProxyServer represents the core Edge RevProxyServer.
-// It wraps an `stdhttp.RevProxyServer` for network operations
+// SentinezEdgeServer represents the core edge server.
+// It wraps an `stdhttp.Server` for network operations
 // and holds the runtime proxy configuration.
 //
-// The RevProxyServer is the main handler of the edge service —
+// The SentinezEdgeServer is the main handler of the edge service —
 // all ingress traffic is processed and dispatched here.
-type RevProxyServer struct {
+type SentinezEdgeServer struct {
 	// engine the HTTP server of the flags and the maker of its reverse
 	// proxies, set by Start
 	engine      engine.Engine
@@ -125,7 +125,7 @@ type RevProxyServer struct {
 //
 // This method is automatically invoked by the `runner` package
 // during the service shutdown phase.
-func (s *RevProxyServer) Shutdown(ctx context.Context) error {
+func (s *SentinezEdgeServer) Shutdown(ctx context.Context) error {
 	szlog.Debugf("application is shutting down")
 	s.endLead()
 	s.refused.close()
@@ -148,7 +148,7 @@ func (s *RevProxyServer) Shutdown(ctx context.Context) error {
 
 // Start serves the HTTP traffic of the edge, TCP and QUIC on SZ_ADDRESS,
 // until the server stops. It is called by the runner lifecycle.
-func (s *RevProxyServer) Start() error {
+func (s *SentinezEdgeServer) Start() error {
 	s.engine = newEngine(s.conf)
 	if err := s.initialize(); err != nil {
 		return err
@@ -182,7 +182,7 @@ func (s *RevProxyServer) Start() error {
 
 // trustedProxies the proxies of SZ_TRUSTED_PROXIES, whose forward
 // headers name the client.
-func (s *RevProxyServer) trustedProxies() (szhttp.TrustedProxies, error) {
+func (s *SentinezEdgeServer) trustedProxies() (szhttp.TrustedProxies, error) {
 	key := settingpb.Sz_SZ_TRUSTED_PROXIES
 
 	proxies, err := szhttp.ParseTrustedProxies(s.conf.Get(key))
@@ -198,7 +198,7 @@ func (s *RevProxyServer) trustedProxies() (szhttp.TrustedProxies, error) {
 // clients a namespace blocks (Memory.Blocked: its limiters, the IP ranges
 // of its secrules) are refused and counted, unless their peer is one of
 // proxies.
-func (s *RevProxyServer) tlsOptions(proxies szhttp.TrustedProxies) (
+func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 	[]szhttp.ServerOption, *tls.Config, error) {
 	certFile := s.conf.GetFlag().GetCertFile()
 	keyFile := s.conf.GetFlag().GetCertKeyFile()

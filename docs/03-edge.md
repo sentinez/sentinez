@@ -8,7 +8,7 @@ Relevant source:
 | Path | Role |
 |---|---|
 | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point; pprof on `SZ_PPROF_ADDRESS`, off when unset |
-| [pkg/apps/dmz/edge/](../pkg/apps/dmz/edge/) | `RevProxyServer` (Start/Lead/Shutdown), `RevProxyService` (gRPC), config, flags, YAML loading |
+| [pkg/apps/dmz/edge/](../pkg/apps/dmz/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, YAML loading |
 | [internal/apps/edge/engine/](../internal/apps/edge/engine/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
 | [internal/handlers/](../internal/handlers/) | Middleware chain plugins |
 | [internal/apps/edge/transport/](../internal/apps/edge/transport/) | TLS (JA4) and OnConnect hooks |
@@ -22,17 +22,17 @@ Relevant source:
 ## 3.1 Startup
 
 ```
-main: run() → runner.Run(ctx, NewApp(server.RevProxy), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.RevProxy
- │   ├─ Inject(edge.NewRevProxyServer, leader.New)
+main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
+ ├─ server.SentinezEdge
+ │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
  │   ├─ Serve(server.Start)
  │   └─ Serve(server.Lead)     // zone leader, see 3.8
  ├─ server.GRPC
- │   ├─ Inject(edge.NewRevProxyService)
+ │   ├─ Inject(edge.NewSentinezEdgeService)
  │   └─ Serve(service.Start)   // gRPC on defaults.EdgeAddress
  └─ server.Pprof                // SZ_PPROF_ADDRESS, off when unset
 
-edge.NewRevProxyServer(conf)
+edge.NewSentinezEdgeServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml
  ├─ memory.New(conf)                       // singleton; cluster.NewCluster + settings SyncMap
  └─ switch conf.Flag.Engine                 // --engine
@@ -40,7 +40,7 @@ edge.NewRevProxyServer(conf)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
      std, other → engine.Standard(conf)    → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
 
-RevProxyServer.Start()
+SentinezEdgeServer.Start()
  ├─ initialize()
  │   ├─ mem.Sync(ctx, server, setting)  // 30s: wait for Olric, load the cluster's settings,
  │   │                                  // share this one; each change rebuilds routes,
@@ -763,9 +763,9 @@ so the node gives up the lock and campaigns again. Other errors (Consul
 unreachable) are logged and retried at the next tick. A standalone edge
 writes no `status` (`PublishStatus` returns `nil`): it only leads.
 
-**Wiring.** The `RevProxy` app of [cmd/szedge/v1/server/server.go](../cmd/szedge/v1/server/server.go)
-injects the `Elector` into `edge.RevProxyServer` (`Inject(edge.NewRevProxyServer, leader.New)`)
-and serves `RevProxyServer.Lead` beside `RevProxyServer.Start`: the tasks of the leader need
+**Wiring.** The `SentinezEdge` app of [cmd/szedge/v1/server/server.go](../cmd/szedge/v1/server/server.go)
+injects the `Elector` into `edge.SentinezEdgeServer` (`Inject(edge.NewSentinezEdgeServer, leader.New)`)
+and serves `SentinezEdgeServer.Lead` beside `SentinezEdgeServer.Start`: the tasks of the leader need
 the stores of the edge, which another app's fx container cannot reach.
 `Lead` runs `leader.All(e.PublishStatus(), followCentralData)`: only the
 leader follows centraldata ([07-controlplane.md](07-controlplane.md)), and
@@ -798,12 +798,12 @@ leaves it without a quorum until they are back. The edges run with
 reads it, `info` by default), which shows the sync:
 `docker logs sentinez.dmz.edge.02 2>&1 | grep "edge: centraldata"`.
 
-## 3.9 RevProxyService gRPC
+## 3.9 SentinezEdgeService gRPC
 
-`edgepb.RevProxyService` only has `Status`, which returns `OK`
+`edgepb.SentinezEdgeService` only has `Status`, which returns `OK`
 ([internal/apps/edge/api.go](../internal/apps/edge/api.go), package `edge`).
-It is packaged as `edge.RevProxyService`
-([pkg/apps/dmz/edge/rev_proxy_service.go](../pkg/apps/dmz/edge/rev_proxy_service.go)),
+It is packaged as `edge.SentinezEdgeService`
+([pkg/apps/dmz/edge/sentinez_edge_service.go](../pkg/apps/dmz/edge/sentinez_edge_service.go)),
 and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`. The
 `EvalRuleset` RPC (replaying a request against a CRS setting) was removed
 together with `szcrs.Evaluate`. `internal/apps/edge/events/{pub,sub}` are
@@ -812,7 +812,7 @@ empty packages for now.
 ## 3.10 Choosing the engine
 
 The engine is picked at startup with the `--engine` flag (default `quic`);
-`edge.NewRevProxyServer` switches on `conf.Flag.Engine`:
+`edge.NewSentinezEdgeServer` switches on `conf.Flag.Engine`:
 
 | `--engine` | Constructor | Server | Protocols |
 |---|---|---|---|

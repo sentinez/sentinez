@@ -37,7 +37,7 @@ var errCentralConfig = errors.New("centraldata sync is not configured")
 // keeps the zone Status in Consul and, when the edge holds a service token
 // (SZ_SERVICE_TOKEN), follows centraldata for the whole cluster: it
 // writes the settings of the tables to the synced map every edge loads.
-func (s *RevProxyServer) Lead(ctx context.Context) error {
+func (s *SentinezEdgeServer) Lead(ctx context.Context) error {
 	if !s.beginLead() {
 		return nil
 	}
@@ -52,7 +52,7 @@ func (s *RevProxyServer) Lead(ctx context.Context) error {
 }
 
 // beginLead counts a running Lead, unless the server is shutting down.
-func (s *RevProxyServer) beginLead() bool {
+func (s *SentinezEdgeServer) beginLead() bool {
 	s.leadMu.Lock()
 	defer s.leadMu.Unlock()
 
@@ -67,7 +67,7 @@ func (s *RevProxyServer) beginLead() bool {
 
 // endLead stops new Leads and waits for the running one, so nothing
 // writes the cluster once it stops.
-func (s *RevProxyServer) endLead() {
+func (s *SentinezEdgeServer) endLead() {
 	s.leadMu.Lock()
 	s.leadClosed = true
 	s.leadMu.Unlock()
@@ -79,7 +79,7 @@ func (s *RevProxyServer) endLead() {
 // and keeps them current, until the term ends. It never ends the term: a
 // configuration error does not mend by campaigning again, and the settings
 // already in the cluster serve meanwhile.
-func (s *RevProxyServer) followCentralData(ctx context.Context,
+func (s *SentinezEdgeServer) followCentralData(ctx context.Context,
 	term leader.Term) error {
 	// the map is written once the edge synced it
 	select {
@@ -108,7 +108,7 @@ func (s *RevProxyServer) followCentralData(ctx context.Context,
 	return nil
 }
 
-func (s *RevProxyServer) newFollower() (*centralsync.Follower, error) {
+func (s *SentinezEdgeServer) newFollower() (*centralsync.Follower, error) {
 	key, err := szsign.ParseKey(s.conf.Get(settingpb.Sz_SZ_SYNC_KEY))
 	if err != nil {
 		return nil, errors.Join(errCentralConfig, err)
@@ -127,7 +127,7 @@ func (s *RevProxyServer) newFollower() (*centralsync.Follower, error) {
 
 // dialCentralData finds centraldata in consul and connects to it with the
 // internal mTLS and the service token of the edge.
-func (s *RevProxyServer) dialCentralData(context.Context,
+func (s *SentinezEdgeServer) dialCentralData(context.Context,
 ) (centraldatapb.CentralDataServiceClient, io.Closer, error) {
 	tls := connection.TLSFromConfig(s.conf)
 	consul := discovery.WithConsulURL(

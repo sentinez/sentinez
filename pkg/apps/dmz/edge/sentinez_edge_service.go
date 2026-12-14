@@ -25,35 +25,36 @@ import (
 //
 // Package edge implements the core Edge Server component.
 //
-// The RevProxyService provides remote procedure call (RPC) capabilities over
-// gRPC, allowing other services to connect to edge layer, execute remote
-// functions and interact with its internal processing pipelines.
+// The SentinezEdgeService provides remote procedure call (RPC)
+// capabilities over gRPC, allowing other services to connect to edge layer,
+// execute remote functions and interact with its internal processing
+// pipelines.
 //
-// Together with the RevProxyServer (HTTP entrypoint), these components form
-// the foundation of the edge platform - responsible for traffic handling,
-// routing, proxying, policy enforcement.
+// Together with the SentinezEdgeServer (HTTP entrypoint), these components
+// form the foundation of the edge platform - responsible for traffic
+// handling, routing, proxying, policy enforcement.
 //
 // This package integrates tightly with the `runner` package to ensure
 // controlled startup, graceful shutdown, and consistent lifecycle management
 // across the entire edge system.
 //
 
-func NewRevProxyService(conf *settingpb.Config) *RevProxyService {
-	return &RevProxyService{
-		Server:          szgrpc.New(),
-		RevProxyService: edge.New(),
-		conf:            conf,
+func NewSentinezEdgeService(conf *settingpb.Config) *SentinezEdgeService {
+	return &SentinezEdgeService{
+		Server:              szgrpc.New(),
+		SentinezEdgeService: edge.New(),
+		conf:                conf,
 	}
 }
 
-type RevProxyService struct {
+type SentinezEdgeService struct {
 	*szgrpc.Server
-	*edge.RevProxyService
+	*edge.SentinezEdgeService
 	conf *settingpb.Config
 }
 
-func (e *RevProxyService) Start() error {
-	edgepb.RegisterRevProxyServiceServer(e.AsServer(), e)
+func (e *SentinezEdgeService) Start() error {
+	edgepb.RegisterSentinezEdgeServiceServer(e.AsServer(), e)
 
 	return e.Serve(e.conf,
 		szgrpc.WithDiscorvery(false),
