@@ -115,13 +115,11 @@ func (r *SecRateLimit) Create(ctx context.Context,
 		return nil, err
 	}
 
-	query := postgres.InsertBuilder(r.storage, values)
+	query := postgres.InsertReturning(r.storage, values,
+		securitypb.SecRateLimitColumns()...)
 
-	if _, err := r.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return model, nil
+	return r.storage.CollectOneRow(ctx, query,
+		securitypb.ScanOneSecRateLimit)
 }
 
 func (r *SecRateLimit) Delete(ctx context.Context, id string) error {

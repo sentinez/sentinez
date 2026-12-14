@@ -64,12 +64,10 @@ func (r *Dashboards) Create(ctx context.Context,
 		return nil, err
 	}
 
-	if _, err := r.storage.Insert(ctx,
-		postgres.InsertBuilder(r.storage, row)); err != nil {
-		return nil, err
-	}
-
-	return model, nil
+	return r.storage.CollectOneRow(ctx,
+		postgres.InsertReturning(r.storage, row,
+			analyticpb.DashboardColumns()...),
+		analyticpb.ScanOneDashboard)
 }
 
 // Update implements IDashboard.

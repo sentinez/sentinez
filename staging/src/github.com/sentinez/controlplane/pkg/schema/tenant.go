@@ -66,11 +66,7 @@ func ConsoleResources() dbx.Schema {
 			{Name: consolepb.Resource_TlsMode, Type: dbx.Int4},
 			{Name: consolepb.Resource_Namespace, Type: dbx.Text},
 		},
-		// a namespace is looked up when claimed and by GetResourceByDomain
-		Indexes: []dbx.Index{{
-			Column: consolepb.Resource_Namespace,
-			Method: dbx.BTree,
-		}},
+		Indexes: resourceIndexes(),
 	}
 }
 
@@ -159,5 +155,21 @@ func ConsoleDomainRoutes() dbx.Schema {
 			Column: consolepb.DomainRoute_OwnerResourceId,
 			Method: dbx.BTree,
 		}},
+	}
+}
+
+// resourceIndexes a namespace is looked up when claimed and by
+// GetResourceByDomain, through the plain index: a prepared lookup by a
+// parameter cannot use the partial one. The edge serves one resource per
+// namespace, which the unique one keeps.
+func resourceIndexes() []dbx.Index {
+	return []dbx.Index{
+		{Column: consolepb.Resource_Namespace, Method: dbx.BTree},
+		{
+			Column: consolepb.Resource_Namespace,
+			Method: dbx.BTree,
+			Unique: true,
+			Where:  consolepb.Resource_Namespace + " <> ''",
+		},
 	}
 }

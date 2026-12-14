@@ -110,9 +110,20 @@ func SelectBuilder[T any](db dbx.Database[T],
 // _idColumn is the primary key every table has (see dbx/stmt).
 const _idColumn = "id"
 
+// InsertBuilder inserts the row of mapp and returns its id, for
+// Database.Insert.
 func InsertBuilder[T any](db dbx.Database[T], mapp M) squirrel.InsertBuilder {
+	return InsertReturning(db, mapp, _idColumn)
+}
+
+// InsertReturning inserts the row of mapp and returns the columns of the
+// stored row, the defaults of the table included (its timestamps): with
+// the <Msg>Columns() of the model, the row Executor.CollectOneRow scans
+// with ScanOne<Msg>.
+func InsertReturning[T any](db dbx.Database[T], mapp M,
+	columns ...string) squirrel.InsertBuilder {
 	return insertBuilder(db, mapp, slices.Sorted(maps.Keys(mapp))).
-		Suffix("RETURNING " + _idColumn)
+		Suffix("RETURNING " + strings.Join(columns, ", "))
 }
 
 // InsertRowsBuilder inserts rows into the table of db in one statement,

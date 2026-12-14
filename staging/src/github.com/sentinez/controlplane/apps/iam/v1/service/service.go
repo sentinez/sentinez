@@ -236,7 +236,10 @@ func (srv *IAMService) CreateAccount(ctx context.Context,
 		Provider:     iampb.Provider_PROVIDER_LOCAL,
 	}})
 	if err != nil {
-		return nil, err
+		// taken since the checks above, by a concurrent sign-up
+		return nil, szerror.AlreadyExistsF(err,
+			"username %s or email %s already exists",
+			request.GetUsername(), request.GetEmail())
 	}
 
 	return &iampb.CreateAccountResponse{AccountId: acc.GetId()}, nil
@@ -379,7 +382,8 @@ func (srv *IAMService) CreateUser(ctx context.Context,
 		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_PORTAL,
 	})
 	if err != nil {
-		return nil, err
+		return nil, szerror.AlreadyExistsF(err,
+			"email %s already exists", request.GetEmail())
 	}
 
 	return &iampb.CreateUserResponse{UserId: user.Id}, nil

@@ -16,9 +16,7 @@
 package middleware
 
 import (
-	"bytes"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -30,37 +28,24 @@ import (
 	"google.golang.org/grpc/grpclog"
 )
 
-// Logging logs the request body when the response status code is not 200
-// This addresses the issue of being unable to retrieve the request body in the
-// customErrorHandler middleware.
-// nolint:funlen
+// Logging logs every request as an ingress event, and debug-logs the ones
+// answered with an error status. The request body is never read nor logged:
+// it may carry passwords (/iam/login) or passkey payloads.
 func Logging(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		lw := newLogResponseWriter(w)
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w,
-				fmt.Sprintf("grpc server read request body err %+v", err),
-				http.StatusBadRequest)
-
-			return
-		}
-
-		clonedR := r.Clone(r.Context())
-		clonedR.Body = io.NopCloser(bytes.NewReader(body))
 		ip, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
 			ip = r.RemoteAddr
 		}
 
-		h.ServeHTTP(lw, clonedR)
+		h.ServeHTTP(lw, r)
 
 		if lw.statusCode >= 400 {
 			szlog.Debugf("%v", failedRequest{
 				method: r.Method,
 				path:   r.URL.Path,
 				status: lw.statusCode,
-				body:   body,
 			})
 		}
 
@@ -141,10 +126,9 @@ func preflightHandler(w http.ResponseWriter, r *http.Request) {
 type failedRequest struct {
 	method, path string
 	status       int
-	body         []byte
 }
 
 func (f failedRequest) String() string {
-	return fmt.Sprintf("%s %s code=%s body=%s", szcolor.Blue.Add(f.method),
-		szcolor.Green.Add(f.path), szcolor.Status(f.status), f.body)
+	return fmt.Sprintf("%s %s code=%s", szcolor.Blue.Add(f.method),
+		szcolor.Green.Add(f.path), szcolor.Status(f.status))
 }

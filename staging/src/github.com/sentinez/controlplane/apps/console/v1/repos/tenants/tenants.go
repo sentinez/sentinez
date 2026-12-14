@@ -144,13 +144,11 @@ func (t *Tenants) Create(ctx context.Context,
 	tenant *consolepb.Tenant) (*consolepb.Tenant, error) {
 
 	tenant.Id = szrand.NewUUID(szprefix.Tenant)
-	query := postgres.InsertBuilder(t.storage, tenantRow(tenant))
+	query := postgres.InsertReturning(t.storage, tenantRow(tenant),
+		consolepb.TenantColumns()...)
 
-	if _, err := t.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return tenant, nil
+	return t.storage.CollectOneRow(ctx, query,
+		consolepb.ScanOneTenant)
 }
 
 // Delete implements ITenant.

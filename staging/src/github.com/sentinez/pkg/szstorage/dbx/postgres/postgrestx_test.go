@@ -46,7 +46,7 @@ func (f *fakeTx) Exec(context.Context, string,
 }
 
 func (f *fakeTx) QueryRow(context.Context, string, ...any) pgx.Row {
-	return noRow{}
+	return failedRow{err: pgx.ErrNoRows}
 }
 
 func (f *fakeTx) Commit(context.Context) error {
@@ -61,9 +61,10 @@ func (f *fakeTx) Rollback(context.Context) error {
 	return nil
 }
 
-type noRow struct{}
+// failedRow a pgx.Row whose Scan fails with err.
+type failedRow struct{ err error }
 
-func (noRow) Scan(...any) error { return pgx.ErrNoRows }
+func (r failedRow) Scan(...any) error { return r.err }
 
 // newFake a Tx that begins f, and the number of times it did.
 func newFake(f *fakeTx) (*Tx, *int) {
@@ -153,4 +154,52 @@ func TestMissingRowIsNotFound(t *testing.T) {
 
 	assert.ErrorIs(t, err, szerror.ErrNotFound)
 	assert.NotErrorIs(t, err, pgx.ErrNoRows)
+}
+
+// uniqueTx a transaction whose writes break a unique index.
+type uniqueTx struct {
+	fakeTx
+}
+
+var _errUnique = &pgconn.PgError{
+	Code: _uniqueViolation, ConstraintName: "items_name_btree_key",
+}
+
+func (*uniqueTx) Exec(context.Context, string,
+	...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, _errUnique
+}
+
+func (*uniqueTx) QueryRow(context.Context, string, ...any) pgx.Row {
+	return failedRow{err: _errUnique}
+}
+
+func TestUniqueViolationIsAlreadyExists(t *testing.T) {
+	db := &postgres[struct{}]{client: &uniqueTx{}, tableName: "items"}
+
+	_, insertErr := db.Insert(t.Context(),
+		InsertBuilder(db, M{"name": "a"}))
+	execErr := db.Delete(t.Context(), "itm_1")
+
+	for _, err := range []error{insertErr, execErr} {
+		assert.ErrorIs(t, err, szerror.ErrAlreadyExists)
+		assert.ErrorContains(t, err, "items_name_btree_key")
+	}
+}
+
+func TestAlreadyExistsKeepsOtherErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		give error
+	}{
+		{"no error", nil},
+		{"other postgres error", &pgconn.PgError{Code: "23503"}},
+		{"missing row", pgx.ErrNoRows},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.give, alreadyExists(tt.give))
+		})
+	}
 }

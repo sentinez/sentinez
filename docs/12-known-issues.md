@@ -20,7 +20,6 @@ Remove an entry once it is fixed.
 
 | # | Location | Problem |
 |---|---|---|
-| S4 ([#388](https://github.com/sentinez/sentinez/issues/388)) | apiserver `Logging` middleware | Reads the whole body and debug-logs it on error — can write passwords from `/iam/login` to the logs. The body is also read with no size limit, before auth (memory exhaustion); `middleware/injection.go` does the same |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go), realtime WebSocket | `CheckOrigin` always returns `true` |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../ui/apps/recept/src/lib/pkg.ts) | The package doc is rendered by `marked` and inserted with `set:html`, raw HTML passing through: a comment of a `pkg/` file can put live markup (scripts) on the package page |
 
@@ -51,16 +50,12 @@ Remove an entry once it is fixed.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` has no handler.
 - [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` is a no-op (`httpx/std.Shutdown` is a
   placeholder).
-- [#404](https://github.com/sentinez/sentinez/issues/404) IAM uniqueness (one user per email, one account per provider per
-  user, `LOCAL` usernames) is only checked in the service before inserting;
-  the tables have no unique index (schema unique indexes are not used here),
-  so two concurrent sign-ups can both pass.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The console has `PasskeyLink()` in
   `lib/api/iam/passkey.ts` but no page calls it.
-- [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` changes `User.email` without updating the email
-  on the user's accounts, and fails unless some account already has that
-  email.
+- [#521](https://github.com/sentinez/sentinez/issues/521) IAM: a user cannot change their email. `UpdateUser` only renames the
+  user; a change of email needs a confirmation link sent to the new address,
+  then the user and its accounts updated in one transaction.
 
 ## 12.4 Release and tooling
 

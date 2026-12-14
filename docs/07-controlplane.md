@@ -46,6 +46,14 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
     named by `Schema.CreatedAt`/`UpdatedAt`, default `created_at` and
     `updated_at`), adds missing columns in order, then the indexes, in one
     round trip — it **never drops, renames or retypes columns**.
+  - An index is `CREATE INDEX IF NOT EXISTS <table>_<columns>_<method>_idx`.
+    `Index.Unique` makes it `CREATE UNIQUE INDEX ... _key`, named apart so
+    that an existing plain index on the same columns does not hide it, and
+    `Index.Where` makes it partial (`WHERE <predicate>`, a constant of the
+    code). The unique indexes: `iam.users(email) WHERE email <> ''`,
+    `iam.accounts(user_id, provider)`, `iam.accounts(username) WHERE
+    provider = <LOCAL>`, `console.resources(namespace) WHERE namespace <>
+    ''`.
   - A model whose metadata is flattened names its timestamp columns after
     the generated constants: `metadata_created_at` (iam users and accounts,
     tenants, members, resources), `owner_created_at` (secrules, rate
@@ -56,7 +64,10 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 - Helpers: `SelectBuilder` (+ paging `LIMIT/OFFSET ORDER BY <created at> DESC`
   when `page.index` and `page.size` are > 0), `LimitOffset` (the same
   `LIMIT/OFFSET`, the order left to the caller), `InsertBuilder`
-  (`RETURNING id`), `InsertRowsBuilder(db, columns, rows, valuesOf)` (many
+  (`RETURNING id`), `InsertReturning(db, row, <Msg>Columns()...)` (returns
+  the stored row, its default timestamps included: a repo's `Create` scans
+  it with `CollectOneRow(ctx, q, ScanOne<Msg>)` and returns what `Get`
+  would, rather than setting times on the app side), `InsertRowsBuilder(db, columns, rows, valuesOf)` (many
   rows in one `INSERT`, e.g. `<Msg>Columns()` with `<Msg>Values`),
   `UpsertBuilder` and `UpdateBuilder` (set the updated-at column
   automatically). The insert builders replace the NUL bytes and invalid
@@ -72,7 +83,10 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   rolled back. `postgres.NewTX(conf)` is the one of the factories,
   `dbxtest.Recorder` that of the tests.
 - A missing row is `szerror.ErrNotFound`: `pgx.ErrNoRows` does not leave the
-  postgres package.
+  postgres package. A write breaking a unique index (SQLSTATE 23505) is
+  `szerror.ErrAlreadyExists`, the index named in the message: the service
+  checks uniqueness first for a clear message, and turns the error of a
+  write that lost a race with `szerror.AlreadyExistsF(err, format, ...)`.
 - Record IDs: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
   [pkg/szprefix](../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
@@ -368,6 +382,12 @@ fails. Recreate the accounts table (`<mode>_sentinez_iam_accounts`) or
 convert the column by hand. Passkeys registered before the change were
 given the email as user handle, so their authenticators only work with
 `provider_user_id` = email.
+
+The unique indexes (7.1) are created at startup and fail on a table that
+already holds duplicates (`could not create unique index ...`): the
+apiserver does not start until they are removed. Find them with, e.g.,
+`SELECT email, count(*) FROM <mode>_sentinez_iam_users WHERE email <> ''
+GROUP BY email HAVING count(*) > 1`.
 
 ## 7.4 Console
 
@@ -1030,7 +1050,10 @@ provides gRPC statuses formatted as `SZ-<code>: <ERRORS_...>` and
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
 `Unimplemented`). The sentinels `ErrNotFound`, `ErrInvalidData`,
 `ErrUnimplemented` are mapped to HTTP by the gateway. `IsNotFound(err)`
-detects `ErrNotFound`.
+detects `ErrNotFound`. `ErrAlreadyExists` is what a storage returns for a
+write breaking a unique index (`IsAlreadyExists`), mapped by the gateway
+too; `AlreadyExistsF(err, format, ...)` turns it into an `AlreadyExists`
+status with a message of the caller, other errors kept.
 
 ## 7.8 Testing
 

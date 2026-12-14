@@ -283,6 +283,8 @@ func errorHandler(ctx context.Context,
 	switch {
 	case errors.Is(err, szerror.ErrNotFound):
 		err = szerror.StatusNotFoundF("%v", err)
+	case errors.Is(err, szerror.ErrAlreadyExists):
+		err = szerror.StatusAlreadyExistsF("%v", err)
 	case errors.Is(err, szerror.ErrInvalidData):
 		err = szerror.StatusInvalidDataF("%v", err)
 	case errors.Is(err, szerror.ErrUnimplemented):

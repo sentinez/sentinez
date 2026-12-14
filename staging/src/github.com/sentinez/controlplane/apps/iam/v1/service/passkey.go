@@ -384,7 +384,9 @@ func (srv *IAMService) savePasskey(ctx context.Context,
 
 		_, err := srv.createUserAccount(ctx,
 			&iampb.User{FullName: reg.Email, Email: reg.Email}, acc)
-		return err
+
+		return szerror.AlreadyExistsF(err,
+			"email %s already exists", reg.Email)
 	}
 
 	existing, err := srv.findPasskeyAccount(ctx, reg.UserId)
@@ -393,8 +395,11 @@ func (srv *IAMService) savePasskey(ctx context.Context,
 	}
 
 	if existing == nil {
+		// a concurrent registration may have created it since
 		_, err = srv.createAccount(ctx, acc)
-		return err
+
+		return szerror.AlreadyExistsF(err,
+			"passkey account already exists, start again")
 	}
 
 	return srv.addCredential(ctx, existing, reg, credential)
