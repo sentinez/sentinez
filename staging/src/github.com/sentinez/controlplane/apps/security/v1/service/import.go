@@ -182,13 +182,14 @@ func secRuleFromEdge(owner *typepb.Owner,
 	rule *secrulepb.SecRule) *securitypb.SecRule {
 
 	return &securitypb.SecRule{
-		Owner:       owner,
-		Name:        rule.GetName(),
-		Description: rule.GetDescription(),
-		Expr:        rule.GetExpr(),
-		Action:      actionName(rule),
-		Status:      rule.GetStatus(),
-		Priority:    rule.GetPriority(),
+		Owner:        owner,
+		Name:         rule.GetName(),
+		Description:  rule.GetDescription(),
+		Expr:         rule.GetExpr(),
+		Action:       actionName(rule),
+		ActionParams: rule.GetAction().GetParams(),
+		Status:       rule.GetStatus(),
+		Priority:     rule.GetPriority(),
 	}
 }
 
@@ -198,16 +199,17 @@ func rateLimitFromEdge(owner *typepb.Owner,
 
 	rule := limiter.GetIngress()
 	model := &securitypb.SecRateLimit{
-		Owner:       owner,
-		Name:        rule.GetName(),
-		Description: rule.GetDescription(),
-		Expr:        rule.GetExpr(),
-		Action:      actionName(rule),
-		Status:      rule.GetStatus(),
-		Priority:    rule.GetPriority(),
-		TimeWindow:  limiter.GetTimeWindow(),
-		MaxRequests: limiter.GetMaxRequests(),
-		Timeout:     limiter.GetTimeout(),
+		Owner:        owner,
+		Name:         rule.GetName(),
+		Description:  rule.GetDescription(),
+		Expr:         rule.GetExpr(),
+		Action:       actionName(rule),
+		ActionParams: rule.GetAction().GetParams(),
+		Status:       rule.GetStatus(),
+		Priority:     rule.GetPriority(),
+		TimeWindow:   limiter.GetTimeWindow(),
+		MaxRequests:  limiter.GetMaxRequests(),
+		Timeout:      limiter.GetTimeout(),
 	}
 	if err := validateRateLimit(model); err != nil {
 		return nil, fmt.Errorf("%q: %w", model.GetName(), err)

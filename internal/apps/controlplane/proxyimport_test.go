@@ -20,6 +20,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/sentinez/pkg/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -95,6 +96,16 @@ func TestStoreProxyDefaults(t *testing.T) {
 		Id: defaults.TenantId, Name: defaults.TenantId,
 	}, tenant.tenant)
 	assert.Equal(t, defaults.ResourceId, tenant.resource.GetId())
+}
+
+func TestStoreProxyDerivedResourceId(t *testing.T) {
+	tenant := &fakeTenant{}
+
+	data := []byte("setting: {ingress: {resource: {namespace: shop}}}")
+	err := storeProxy(t.Context(), data, tenant, &fakeSecurity{})
+
+	require.NoError(t, err)
+	assert.Equal(t, sznormalize.ResourceId("shop"), tenant.resource.GetId())
 }
 
 func TestStoreProxyErrors(t *testing.T) {

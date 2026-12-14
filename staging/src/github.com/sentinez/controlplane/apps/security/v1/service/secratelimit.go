@@ -38,17 +38,18 @@ func (srv *SecurityService) mapRateLimit(_ context.Context,
 	}
 
 	return &securitypb.SecRateLimit{
-		Id:          dbRL.GetId(),
-		Name:        dbRL.GetName(),
-		Description: dbRL.GetDescription(),
-		Expr:        dbRL.GetExpr(),
-		Action:      dbRL.GetAction(),
-		Status:      dbRL.GetStatus(),
-		Priority:    dbRL.GetPriority(),
-		TimeWindow:  dbRL.GetTimeWindow(),
-		MaxRequests: dbRL.GetMaxRequests(),
-		Timeout:     dbRL.GetTimeout(),
-		Owner:       dbRL.GetOwner(),
+		Id:           dbRL.GetId(),
+		Name:         dbRL.GetName(),
+		Description:  dbRL.GetDescription(),
+		Expr:         dbRL.GetExpr(),
+		Action:       dbRL.GetAction(),
+		ActionParams: dbRL.GetActionParams(),
+		Status:       dbRL.GetStatus(),
+		Priority:     dbRL.GetPriority(),
+		TimeWindow:   dbRL.GetTimeWindow(),
+		MaxRequests:  dbRL.GetMaxRequests(),
+		Timeout:      dbRL.GetTimeout(),
+		Owner:        dbRL.GetOwner(),
 	}
 }
 
@@ -97,7 +98,7 @@ var _rateLimitUpdatable = []string{
 	securitypb.SecRateLimit_Expr, securitypb.SecRateLimit_Status,
 	securitypb.SecRateLimit_Priority, securitypb.SecRateLimit_Action,
 	securitypb.SecRateLimit_TimeWindow, securitypb.SecRateLimit_MaxRequests,
-	securitypb.SecRateLimit_Timeout,
+	securitypb.SecRateLimit_Timeout, securitypb.SecRateLimit_ActionParams,
 }
 
 // UpdateSecRateLimit updates the fields of a rate limit rule its

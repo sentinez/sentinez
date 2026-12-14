@@ -17,6 +17,7 @@ syntax = "proto3";
 package sentinez.apps.security.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
 import "sentinez/types/rule/v1/rule.proto";
 import "sentinez/types/ruleset/v1/setting.proto";
 import "sentinez/types/v1/known.proto";
@@ -46,6 +47,10 @@ message SecRule {
   sentinez.types.v1.Status status = 8;
   int32 priority = 9;
   string expr_preview = 10 [(sentinez.types.v1.x_field).ignore = true];
+
+  // Parameters of the action, e.g. the target of a redirect: the params
+  // of sentinez.types.rule.v1.Action.
+  google.protobuf.Struct action_params = 11 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
 message SecRateLimit {
@@ -83,6 +88,10 @@ message SecRateLimit {
   }];
 
   string expr_preview = 13 [(sentinez.types.v1.x_field).ignore = true];
+
+  // Parameters of the action, e.g. the target of a redirect: the params
+  // of sentinez.types.rule.v1.Action.
+  google.protobuf.Struct action_params = 14 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
 message ActionValue {

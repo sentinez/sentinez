@@ -272,13 +272,13 @@ written as strings. Full example:
 ```yaml
 setting:
   metadata:
-    tenantId: tnt_acme           # id of this proxy.yaml (default tnt_default, then not synced)
+    tenantId: tnt_acme           # id of this proxy.yaml (default tnt_default: local only, not synced)
   ingress:
     resource:
       name: badcheese              # display name
       namespace: badcheese         # served at badcheese.<SZ_EDGE_DOMAIN>
       domain: badcheese.is.s6z.io.vn # custom domain (optional with a namespace)
-      id: rsrc_shop                # id of the resource (default rsrc_default)
+      id: rsrc_shop                # id of the resource (default derived from the namespace)
       locations:
         - location: /api           # prefix to match
           proxyRewrite: /          # replaces the prefix before forwarding (default = location)
@@ -643,10 +643,14 @@ stores from it ([internal/memory/sync.go](../internal/memory/sync.go)):
 - `Memory` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
   `metadata.tenant_id`, the id of the `proxy.yaml`. A setting without one is
   loaded on its edge only, with a warning, and so is one with the default
-  `tnt_default`. `server.resource_id` is the id of its upstream servers.
+  `tnt_default`: that id is for local use only (a dev edge, a single
+  edge), never for a setting meant to reach the cluster. A resource without
+  `ingress.resource.id` gets one derived from its namespace
+  (`sznormalize.ResourceId`: `rsrc_` and 32 hex digits of its SHA-256),
+  the same on every edge, so the events of two such resources stay apart.
   The request context starts with `tnt_default` / `rsrc_default`
-  (`szhttp.NewBaseContext`); `DomainBased` replaces them with the ids the
-  setting declares, so a rejected request is logged with the defaults.
+  (`szhttp.NewBaseContext`); `DomainBased` replaces them with the ids of
+  the setting, so only a request rejected before it is logged with them.
 - `Memory.Sync(ctx, server, local...)` starts the map (waits for Olric,
   loads the cluster's settings), then shares `local`. `SyncMap.Store`
   skips a value equal to the one it holds (same deterministic encoding), so

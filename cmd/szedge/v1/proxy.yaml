@@ -30,7 +30,7 @@ setting:
     # Id of this proxy.yaml, filled into the logs of its requests as
     # tenant_id. Also the key the setting is synced between the edges by;
     # without one, or with the default tnt_default, it stays on this edge
-    # only. Default: tnt_default
+    # only: tnt_default is for local use. Default: tnt_default
     tenantId: tnt_default_admin
     # Name and plan (PLAN_FREE | PLAN_STANDARD | PLAN_PRO) of the tenant
     # szapiserver imports this file under. Default name: tenantId
@@ -54,7 +54,7 @@ setting:
       # namespace). szapiserver stores it as the domain of the resource.
       domain: badcheese.is.s6z.io.vn
       # Id of the resource, filled into the logs of its requests as
-      # resource_id. Default: rsrc_default
+      # resource_id. Default: derived from the namespace (rsrc_<hex>)
       id: rsrc_default
       locations:
         - location: / # URL prefix to match incoming requests

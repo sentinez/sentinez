@@ -1896,6 +1896,10 @@
         },
         "exprPreview": {
           "type": "string"
+        },
+        "actionParams": {
+          "type": "object",
+          "description": "Parameters of the action, e.g. the target of a redirect: the params\nof sentinez.types.rule.v1.Action."
         }
       }
     },
@@ -1932,6 +1936,10 @@
         },
         "exprPreview": {
           "type": "string"
+        },
+        "actionParams": {
+          "type": "object",
+          "description": "Parameters of the action, e.g. the target of a redirect: the params\nof sentinez.types.rule.v1.Action."
         }
       }
     },

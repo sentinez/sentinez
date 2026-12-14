@@ -91,7 +91,7 @@ message Certificate {
 // Metadata identifies the setting in the logs of the edge.
 message Metadata {
   // Id of this setting (proxy.yaml), filled into the events of its
-  // requests; "tnt_default" when empty.
+  // requests; "tnt_default" when empty: for local use, not synced.
   string tenant_id = 1; // @gotags: yaml:"tenantId"
 
   // Display name of the tenant, the apiserver names the tenant it
@@ -105,7 +105,7 @@ message Metadata {
 // Resource defines where the request goes and how the edge processes it:
 message Resource {
   // Id of the resource, filled into the events of its requests;
-  // "rsrc_default" when empty.
+  // derived from its namespace when empty (sznormalize.ResourceId).
   string id = 1; // @gotags: yaml:"id"
 
   string name = 2 [(buf.validate.field) = {

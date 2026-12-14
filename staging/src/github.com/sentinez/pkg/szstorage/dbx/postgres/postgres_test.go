@@ -22,6 +22,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // fakeTable only names its table.
@@ -108,4 +109,17 @@ func TestUpdateBuilderOnlyMaskedColumns(t *testing.T) {
 	assert.Equal(t,
 		"UPDATE items SET updated_at = ?, name = ? WHERE id = ?", sql)
 	assert.Equal(t, []any{"a", "id_1"}, args[1:])
+}
+
+func TestProtoJSON(t *testing.T) {
+	params, err := structpb.NewStruct(map[string]any{"k": "v"})
+	require.NoError(t, err)
+
+	got, err := ProtoJSON(params)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"k":"v"}`, string(got))
+
+	got, err = ProtoJSON((*structpb.Struct)(nil))
+	require.NoError(t, err)
+	assert.Nil(t, got, "NULL")
 }

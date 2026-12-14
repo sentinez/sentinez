@@ -66,14 +66,15 @@ func (srv *SecurityService) mapSecRule(_ context.Context,
 	}
 
 	return &securitypb.SecRule{
-		Id:          dbRB.GetId(),
-		Name:        dbRB.GetName(),
-		Description: dbRB.GetDescription(),
-		Expr:        dbRB.GetExpr(),
-		Action:      dbRB.GetAction(),
-		Status:      dbRB.GetStatus(),
-		Priority:    dbRB.GetPriority(),
-		Owner:       dbRB.GetOwner(),
+		Id:           dbRB.GetId(),
+		Name:         dbRB.GetName(),
+		Description:  dbRB.GetDescription(),
+		Expr:         dbRB.GetExpr(),
+		Action:       dbRB.GetAction(),
+		ActionParams: dbRB.GetActionParams(),
+		Status:       dbRB.GetStatus(),
+		Priority:     dbRB.GetPriority(),
+		Owner:        dbRB.GetOwner(),
 	}
 }
 
@@ -121,6 +122,7 @@ var _secRuleUpdatable = []string{
 	securitypb.SecRule_Name, securitypb.SecRule_Description,
 	securitypb.SecRule_Expr, securitypb.SecRule_Status,
 	securitypb.SecRule_Priority, securitypb.SecRule_Action,
+	securitypb.SecRule_ActionParams,
 }
 
 // UpdateSecRule updates the fields of a WAF rule its update_mask names;

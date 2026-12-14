@@ -38,9 +38,11 @@ const (
 // imports and that the edge serves when Consul is configured.
 const ProxyConfigKey = "sentinez/proxy.yaml"
 
-// Ids of the requests whose setting does not declare metadata.tenantId /
-// server.resourceId, or that match no setting: the request context starts
-// with them. A setting with the default tenant id is not synced.
+// Ids the request context starts with, kept by the requests that match no
+// setting. TenantId is also the one of a setting that declares no
+// metadata.tenantId: for local use, such a setting is not synced. A
+// resource without an id gets one from its namespace instead
+// (sznormalize.ResourceId).
 const (
 	TenantId   = "tnt_default"
 	ResourceId = "rsrc_default"

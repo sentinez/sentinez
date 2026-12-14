@@ -31,6 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 func upsertOf(t *testing.T, table dbx.Table, id string,
@@ -100,6 +101,37 @@ func TestReplaceLoadsTheResource(t *testing.T) {
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-load.example"),
 		"only the active rule of the resource")
 	assert.Equal(t, "rsrc_1", heldBy(m.owners, "central-load.example"))
+}
+
+func TestReplaceKeepsTheActionParams(t *testing.T) {
+	m := newSyncStore()
+	params, err := structpb.NewStruct(map[string]any{
+		"location": "https://example.com/blocked",
+	})
+	require.NoError(t, err)
+	rule := upsertOf(t, sztable.SecuritySecRules, "srule_1",
+		&securitypb.SecRule{
+			Id:           "srule_1",
+			Owner:        &typepb.Owner{ResourceId: "rsrc_1"},
+			Action:       "ACTION_TYPE_REDIRECT",
+			ActionParams: params,
+			Status:       typepb.Status_STATUS_ACTIVE,
+			Expr: &rulepb.Expression{
+				OrCondition: []*rulepb.AndCondition{{}},
+			},
+		})
+
+	err = m.CentralSink().Replace([]*centraldatapb.Change{
+		resourceRow(t, "rsrc_1", "tnt_1", "central-params.example"),
+		rule,
+	})
+
+	require.NoError(t, err)
+	rules := m.secRule.Load("central-params.example")
+	require.Len(t, rules, 1)
+	action := rules[0].Rule.GetAction()
+	assert.Equal(t, rulepb.ActionType_ACTION_TYPE_REDIRECT, action.GetType())
+	assert.True(t, proto.Equal(params, action.GetParams()))
 }
 
 func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {

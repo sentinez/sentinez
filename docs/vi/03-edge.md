@@ -245,13 +245,13 @@ Ví dụ đầy đủ: [cmd/szedge/v1/proxy.yaml](../../cmd/szedge/v1/proxy.yaml
 ```yaml
 setting:
   metadata:
-    tenantId: tnt_acme           # id of this proxy.yaml (default tnt_default, then not synced)
+    tenantId: tnt_acme           # id of this proxy.yaml (default tnt_default: local only, not synced)
   ingress:
     resource:
       name: badcheese              # tên hiển thị
       namespace: badcheese         # phục vụ tại badcheese.<SZ_EDGE_DOMAIN>
       domain: badcheese.is.s6z.io.vn # tên miền riêng (tùy chọn khi có namespace)
-      id: rsrc_shop                # id của resource (mặc định rsrc_default)
+      id: rsrc_shop                # id của resource (mặc định suy ra từ namespace)
       locations:
         - location: /api           # prefix khớp
           proxyRewrite: /          # thay prefix trước khi forward (mặc định = location)
@@ -603,10 +603,14 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
 - `MemStore` giữ một `SyncMap` `sentinez.dmz.edge.settings` key theo
   `metadata.tenant_id`, id của `proxy.yaml`. Setting không có id chỉ được
   nạp trên edge của nó, kèm cảnh báo; setting dùng `tnt_default` mặc định
-  cũng vậy. `server.resource_id` là id của các upstream server. Context
-  của request khởi tạo với `tnt_default` / `rsrc_default`
-  (`szhttp.NewBaseContext`); `DomainBased` thay bằng id mà setting khai
-  báo, nên request bị chặn sớm vẫn được log với id mặc định.
+  cũng vậy: id này chỉ dành cho dùng cục bộ (edge dev, edge đơn lẻ), không
+  dùng cho setting cần tới cluster. Resource không có `ingress.resource.id`
+  được gán id suy ra từ namespace (`sznormalize.ResourceId`: `rsrc_` và 32
+  chữ số hex của SHA-256), giống nhau trên mọi edge, nên event của hai
+  resource như vậy không bị gộp chung. Context của request khởi tạo với
+  `tnt_default` / `rsrc_default` (`szhttp.NewBaseContext`); `DomainBased`
+  thay bằng id của setting, nên chỉ request bị chặn trước đó mới được log
+  với id mặc định.
 - `MemStore.Sync(ctx, server, local...)` khởi động map (đợi Olric, nạp
   setting của cluster), rồi chia sẻ `local`. `SyncMap.Store` bỏ qua giá trị
   bằng giá trị đang giữ (cùng mã hoá tất định), nên restart không làm mọi
