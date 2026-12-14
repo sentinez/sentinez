@@ -146,21 +146,6 @@ func validateSetting(s *rulesetpb.Crs) error {
 		}
 	}
 
-	return validateScopedCount(s)
-}
-
-// validateScopedCount the generated rules of the scoped settings must stay
-// below the CRS range.
-func validateScopedCount(s *rulesetpb.Crs) error {
-	var sb strings.Builder
-
-	if n := writeScopedRules(&sb, s); n > _maxScopedRules {
-		return fmt.Errorf(
-			"%w: expressions need %d rules, more than %d",
-			ErrInvalidSetting, n, _maxScopedRules,
-		)
-	}
-
 	return nil
 }
 
@@ -195,9 +180,7 @@ func validateExclusion(e *rulesetpb.Exclusion) error {
 		}
 	}
 
-	_, err := translateExpr(e.GetExpr(), _flagPrefix)
-
-	return err
+	return nil
 }
 
 // validateOverride only removing a rule can be scoped to an expression,
@@ -216,15 +199,16 @@ func validateOverride(o *rulesetpb.RuleOverride) error {
 		)
 	}
 
-	_, err := translateExpr(o.GetExpr(), _flagPrefix)
-
-	return err
+	return nil
 }
 
 // setupDirectives maps the setting to the directives overriding setup.conf
-// plus the exclusions and overrides scoped to an expression. They are
-// loaded after the setup rules and before REQUEST-901-INITIALIZATION.
-func setupDirectives(s *rulesetpb.Crs) string {
+// plus scoped, its exclusions and overrides scoped to an expression (see
+// scopedDirectives). They are loaded after the setup rules and before
+// REQUEST-901-INITIALIZATION.
+func setupDirectives(
+	s *rulesetpb.Crs, scoped []crslang.ChainableDirective,
+) string {
 	var sb strings.Builder
 
 	engine := "On"
@@ -238,7 +222,7 @@ func setupDirectives(s *rulesetpb.Crs) string {
 		"SecAction \"id:%d,phase:1,pass,t:none,nolog,%s\"\n",
 		_settingRuleId, strings.Join(setupVars(s), ","),
 	)
-	writeScopedRules(&sb, s)
+	writeDirectives(&sb, scoped)
 
 	return sb.String()
 }
@@ -318,51 +302,78 @@ func thresholdVars(t *rulesetpb.AnomalyThreshold) []string {
 	return vars
 }
 
-// writeScopedRules exclusions and overrides scoped to an expression are
-// applied per transaction with ctl actions. It returns the number of rules
-// written.
-func writeScopedRules(sb *strings.Builder, s *rulesetpb.Crs) int {
-	id := _scopedRuleId
+// scopedDirectives the rules applying the exclusions and overrides of s
+// scoped to an expression per transaction, with ctl actions; an error
+// when an expression cannot be translated, or when they need more rules
+// than _maxScopedRules.
+func scopedDirectives(
+	s *rulesetpb.Crs,
+) ([]crslang.ChainableDirective, error) {
+	var rules []crslang.ChainableDirective
 
-	write := func(expr *rulepb.Expression, ctls []string) {
+	add := func(expr *rulepb.Expression, ctls []string) error {
 		if !hasExpr(expr) {
-			return
+			return nil
 		}
 
-		for _, rule := range scopedRules(id, expr, ctls) {
-			sb.WriteString(rule.ToSeclang())
-			id++
-		}
+		scoped, err := scopedRules(_scopedRuleId+len(rules), expr, ctls)
+		rules = append(rules, scoped...)
+
+		return err
 	}
 
 	for _, e := range s.GetExclusions() {
-		write(e.GetExpr(), exclusionCtls(e))
+		if err := add(e.GetExpr(), exclusionCtls(e)); err != nil {
+			return nil, err
+		}
 	}
 
 	for _, o := range s.GetOverrides() {
-		if o.GetState() != rulesetpb.RuleState_RULE_STATE_DISABLED {
-			continue
+		if err := add(o.GetExpr(), overrideCtls(o)); err != nil {
+			return nil, err
 		}
-
-		write(o.GetExpr(), []string{
-			fmt.Sprintf("ruleRemoveById=%d", o.GetId()),
-		})
 	}
 
-	return id - _scopedRuleId
+	if n := len(rules); n > _maxScopedRules {
+		return nil, fmt.Errorf(
+			"%w: expressions need %d rules, more than %d",
+			ErrInvalidSetting, n, _maxScopedRules,
+		)
+	}
+
+	return rules, nil
+}
+
+// overrideCtls parameters of the ctl actions applying the override: only
+// removing a rule can be scoped, the expression of another state is
+// translated for its errors and applies nothing.
+func overrideCtls(o *rulesetpb.RuleOverride) []string {
+	if o.GetState() != rulesetpb.RuleState_RULE_STATE_DISABLED {
+		return nil
+	}
+
+	return []string{fmt.Sprintf("ruleRemoveById=%d", o.GetId())}
+}
+
+// writeDirectives writes the SecLang of the directives.
+func writeDirectives(
+	sb *strings.Builder, directives []crslang.ChainableDirective,
+) {
+	for _, d := range directives {
+		sb.WriteString(d.ToSeclang())
+	}
 }
 
 // scopedRules the rules applying the ctls to the transactions matching
 // expr, IDs starting at id: those raising the flags of its or groups, then
-// those running the ctls.
+// those running the ctls; none without ctls.
 func scopedRules(
 	id int, expr *rulepb.Expression, ctls []string,
-) []crslang.ChainableDirective {
-	// The setting is validated before any directive is generated. The ID
-	// of the first rule makes the flags unique to the expression.
+) ([]crslang.ChainableDirective, error) {
+	// The ID of the first rule makes the flags unique to the expression.
 	r, err := translateExpr(expr, fmt.Sprintf("%s_%d", _flagPrefix, id))
 	if err != nil || len(ctls) == 0 {
-		return nil
+		return nil, err
 	}
 
 	rules := make([]crslang.ChainableDirective, 0, r.size())
@@ -377,7 +388,7 @@ func scopedRules(
 		rules = append(rules, chainRule(id+len(rules), chain, apply))
 	}
 
-	return rules
+	return rules, nil
 }
 
 func ctlActions(ctls []string) []crslang.Action {

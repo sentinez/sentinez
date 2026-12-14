@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 
+	crslang "github.com/coreruleset/crslang/types"
 	"github.com/sentinez/core/modules/szmodsec/gen"
 	rulev4160 "github.com/sentinez/core/modules/szmodsec/gen/v4-16-0"
 	rulev4170 "github.com/sentinez/core/modules/szmodsec/gen/v4-17-0"
@@ -140,25 +141,32 @@ func GenerateRulesets(crs *rulesetpb.Crs) (string, error) {
 		return "", err
 	}
 
+	scoped, err := scopedDirectives(crs)
+	if err != nil {
+		return "", err
+	}
+
 	rulesets := newLoader(crs)
-	loadRulesets(rulesets, groups, crs)
+	loadRulesets(rulesets, groups, crs, scoped)
 
 	return rulesets.Export(), nil
 }
 
 // loadRulesets the load order matters: the setting overrides the setup
 // rules before the CRS reads them, global exclusions and overrides change
-// rules that must already be defined.
+// rules that must already be defined. scoped are the scoped rules of crs
+// (scopedDirectives).
 func loadRulesets(
 	rulesets *szruleset.Loader,
 	groups versionGroups,
 	crs *rulesetpb.Crs,
+	scoped []crslang.ChainableDirective,
 ) {
 	flag := FlagOf(crs.GetCategories())
 
 	// load setup rules, then the setting on top of them
 	rulesets.Load(gen.SetupOrder)
-	rulesets.Write(setupDirectives(crs))
+	rulesets.Write(setupDirectives(crs, scoped))
 
 	// load init rule
 	rulesets.Load(gen.Request901InitializationOrder)

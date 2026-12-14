@@ -91,14 +91,28 @@ func blocked(t *testing.T, exclusion *rulesetpb.Exclusion) bool {
 	return blockedBy(t, newCrs(exclusion))
 }
 
+// checkSetting the errors GenerateRulesets reports on crs: its
+// validation, then its scoped rules.
+func checkSetting(crs *rulesetpb.Crs) error {
+	if err := validateSetting(crs); err != nil {
+		return err
+	}
+
+	_, err := scopedDirectives(crs)
+
+	return err
+}
+
 func blockedBy(t *testing.T, crs *rulesetpb.Crs) bool {
 	t.Helper()
 
 	require.NoError(t, validateSetting(crs))
+	scoped, err := scopedDirectives(crs)
+	require.NoError(t, err)
 
 	var sb strings.Builder
 	sb.WriteString("SecRuleEngine On\n")
-	writeScopedRules(&sb, crs)
+	writeDirectives(&sb, scoped)
 	sb.WriteString(_attackRule)
 	sb.WriteString(globalDirectives(
 		crs, func(uint32) bool { return true },
@@ -408,7 +422,7 @@ func TestOverrideExprInvalid(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateSetting(&rulesetpb.Crs{
+			err := checkSetting(&rulesetpb.Crs{
 				Overrides: []*rulesetpb.RuleOverride{{
 					Id: 942100, State: tt.giveState, Expr: tt.give,
 				}},
@@ -470,7 +484,7 @@ func TestExclusionExprInvalid(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateSetting(newCrs(&rulesetpb.Exclusion{
+			_, err := scopedDirectives(newCrs(&rulesetpb.Exclusion{
 				Tags: []string{"attack-sqli"}, Expr: tt.give,
 			}))
 
@@ -616,7 +630,7 @@ func TestExclusionGroupFlags(t *testing.T) {
 }
 
 func TestExclusionTooManyRules(t *testing.T) {
-	err := validateSetting(newCrs(&rulesetpb.Exclusion{
+	_, err := scopedDirectives(newCrs(&rulesetpb.Exclusion{
 		Tags: []string{"attack-sqli"}, Expr: orGroups(500, "/a"),
 	}))
 
