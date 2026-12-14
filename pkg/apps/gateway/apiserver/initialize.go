@@ -27,6 +27,14 @@ import (
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 
+var _scope = []string{
+	"/iam",
+	"/tenant",
+	"/greeter",
+	"/analytic",
+	"/communication",
+}
+
 func (srv *Server) Initialize(
 	ctx context.Context, conf *settingpb.Config) error {
 
@@ -75,6 +83,8 @@ func (srv *Server) useNotifications() {
 // useMiddleware loads the middleware of the api server.
 func (srv *Server) useMiddleware(conf *settingpb.Config) {
 	srv.server.Use(middleware.Logging)
+	// before any handler reads the body, so after Logging to log the 413
+	srv.server.Use(middleware.BodyLimit(middleware.MaxBodyBytes))
 
 	origins := passkey.ClientOrigins(conf)
 	if len(origins) == 0 {
@@ -85,8 +95,5 @@ func (srv *Server) useMiddleware(conf *settingpb.Config) {
 	srv.server.Use(middleware.SwaggerDefaultRoot)
 	// security is left out: SecRule payloads legitimately carry attack
 	// patterns and would be rejected.
-	srv.server.Use(middleware.Scope(
-		middleware.Injection, "/iam", "/tenant", "/greeter", "/analytic",
-		"/communication",
-	))
+	srv.server.Use(middleware.Scope(middleware.Injection, _scope...))
 }
