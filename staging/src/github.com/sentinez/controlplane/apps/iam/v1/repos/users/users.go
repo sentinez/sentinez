@@ -124,18 +124,15 @@ func (u *Users) Create(ctx context.Context,
 	user *iampb.User) (*iampb.User, error) {
 
 	user.Id = szrand.NewUUID(szprefix.User)
-	query := postgres.InsertBuilder(u.storage, postgres.M{
+	query := postgres.InsertReturning(u.storage, postgres.M{
 		iampb.User_Id:           user.GetId(),
 		iampb.User_Email:        user.GetEmail(),
 		iampb.User_FullName:     user.GetFullName(),
 		iampb.User_ControlPlane: user.GetControlPlane(),
-	})
+	}, iampb.UserColumns()...)
 
-	if _, err := u.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return user, nil
+	return u.storage.CollectOneRow(ctx, query,
+		iampb.ScanOneUser)
 }
 
 // Delete implements IUser.

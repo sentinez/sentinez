@@ -66,6 +66,28 @@ func TestUpsertBuilder(t *testing.T) {
 	assert.Equal(t, []any{"itm_1", "a", 2}, args)
 }
 
+func TestInsertBuilder(t *testing.T) {
+	q := InsertBuilder[struct{}](fakeTable{}, M{"name": "a", "id": "itm_1"})
+
+	stmt, args, err := q.ToSql()
+
+	require.NoError(t, err)
+	assert.Equal(t,
+		"INSERT INTO items (id,name) VALUES ($1,$2) RETURNING id", stmt)
+	assert.Equal(t, []any{"itm_1", "a"}, args)
+}
+
+func TestInsertReturning(t *testing.T) {
+	q := InsertReturning[struct{}](fakeTable{}, M{"name": "a", "id": "itm_1"},
+		"owner_created_at", "id", "name")
+
+	stmt, _, err := q.ToSql()
+
+	require.NoError(t, err)
+	assert.Equal(t, "INSERT INTO items (id,name) VALUES ($1,$2) "+
+		"RETURNING owner_created_at, id, name", stmt)
+}
+
 func TestInsertRowsBuilder(t *testing.T) {
 	rows := []string{"a", "b"}
 

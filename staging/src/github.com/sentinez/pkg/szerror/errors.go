@@ -90,6 +90,10 @@ var (
 
 	// ErrNotFound is a not found error
 	ErrNotFound = errors.New(_notFound)
+
+	// ErrAlreadyExists what a storage returns for a write that would break a
+	// unique index.
+	ErrAlreadyExists = errors.New("already exists")
 )
 
 // F wrapped error with format template
@@ -151,4 +155,20 @@ func Is(err error, target error) bool {
 // does not hold.
 func IsNotFound(err error) bool {
 	return errors.Is(err, ErrNotFound)
+}
+
+// IsAlreadyExists whether err is ErrAlreadyExists.
+func IsAlreadyExists(err error) bool {
+	return errors.Is(err, ErrAlreadyExists)
+}
+
+// AlreadyExistsF the AlreadyExists status of format when err is
+// ErrAlreadyExists, else err: the message the caller of a write is given
+// for the unique index it broke.
+func AlreadyExistsF(err error, format string, args ...any) error {
+	if IsAlreadyExists(err) {
+		return StatusAlreadyExistsF(format, args...)
+	}
+
+	return err
 }

@@ -36,10 +36,11 @@ const (
 		ADD COLUMN IF NOT EXISTS %s %s
 	`
 
-	// index name: <table>_<column>[_<column>...]_<method>_idx
+	// index name: <table>_<column>[_<column>...]_<method>_<suffix>, the
+	// suffix idx, or key for a unique index
 	_createIndexStmt = `
-		CREATE INDEX IF NOT EXISTS %s_%s_%s_idx
-		ON %s USING %s (%s)
+		CREATE %sINDEX IF NOT EXISTS %s_%s_%s_%s
+		ON %s USING %s (%s)%s
 	`
 )
 
@@ -70,8 +71,18 @@ func CreateIndex(tableName dbx.Table, index dbx.Index) string {
 	method := string(index.Method)
 	columns := index.ColumnNames()
 
-	return fmt.Sprintf(_createIndexStmt,
-		tableName, strings.Join(columns, "_"), strings.ToLower(method),
-		tableName, method, strings.Join(columns, ", "),
+	unique, suffix := "", "idx"
+	if index.Unique {
+		unique, suffix = "UNIQUE ", "key"
+	}
+
+	var where string
+	if index.Where != "" {
+		where = " WHERE " + index.Where
+	}
+
+	return fmt.Sprintf(_createIndexStmt, unique,
+		tableName, strings.Join(columns, "_"), strings.ToLower(method), suffix,
+		tableName, method, strings.Join(columns, ", "), where,
 	)
 }

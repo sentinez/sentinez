@@ -98,6 +98,13 @@ type Index struct {
 	// Columns the indexed columns, in order: a composite index.
 	Columns []string
 	Method  IndexMethod
+	// Unique refuses two rows with the same indexed values: the write gets
+	// szerror.ErrAlreadyExists. Named apart from a plain index on the same
+	// columns, which an existing table keeps.
+	Unique bool
+	// Where the SQL predicate of a partial index, the rows it holds;
+	// all rows when empty. A constant of the code, never user input.
+	Where string
 }
 
 // ColumnNames the indexed columns of i, in order: Columns, else Column.

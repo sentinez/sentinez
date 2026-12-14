@@ -55,12 +55,10 @@ func (r *EdgeClusters) Create(ctx context.Context,
 	cluster *consolepb.EdgeCluster) (*consolepb.EdgeCluster, error) {
 
 	cluster.Id = szrand.NewUUID(szprefix.EdgeCluster)
-	q := postgres.InsertBuilder(r.storage, clusterRow(cluster))
-	if _, err := r.storage.Insert(ctx, q); err != nil {
-		return nil, err
-	}
-
-	return cluster, nil
+	q := postgres.InsertReturning(r.storage, clusterRow(cluster),
+		consolepb.EdgeClusterColumns()...)
+	return r.storage.CollectOneRow(ctx, q,
+		consolepb.ScanOneEdgeCluster)
 }
 
 // Get implements IEdgeCluster.

@@ -85,13 +85,10 @@ func (rsc *Resources) Create(
 
 	rs.Id = szrand.NewUUID(szprefix.TenantResource)
 
-	_, err := rsc.storage.Insert(ctx,
-		postgres.InsertBuilder(rsc.storage, resourceRow(rs)))
-	if err != nil {
-		return nil, err
-	}
-
-	return rs, nil
+	return rsc.storage.CollectOneRow(ctx,
+		postgres.InsertReturning(rsc.storage, resourceRow(rs),
+			consolepb.ResourceColumns()...),
+		consolepb.ScanOneResource)
 }
 
 // resourceRow is the stored columns of rs.

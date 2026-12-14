@@ -17,7 +17,6 @@ package notificationrepo
 
 import (
 	"context"
-	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	communicationrepos "github.com/sentinez/controlplane/apps/communication/v1/repos"
@@ -28,8 +27,6 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 var _ communicationrepos.INotification = (*Notifications)(nil)
@@ -112,35 +109,24 @@ func (n *Notifications) total(ctx context.Context,
 	return total, nil
 }
 
-// Create implements INotification; the id and the times are set.
+// Create implements INotification: the stored notification, its id set
+// and its times those of the database.
 func (n *Notifications) Create(ctx context.Context,
 	notification *communicationpb.Notification,
 ) (*communicationpb.Notification, error) {
-	// the times stored are those of the returned notification
-	now := time.Now().UTC()
 	notification.Id = szrand.NewUUID(szprefix.Notification)
-	notification.Metadata = &typepb.Metadata{
-		CreatedAt: timestamppb.New(now),
-		UpdatedAt: timestamppb.New(now),
-	}
 
-	id, tenantId := notification.GetId(), notification.GetTenantId()
 	event := notification.GetEvent()
-	query := postgres.InsertBuilder(n.storage, postgres.M{
-		communicationpb.Notification_MetadataCreatedAt: now,
-		communicationpb.Notification_MetadataUpdatedAt: now,
-		communicationpb.Notification_Id:                id,
-		communicationpb.Notification_EventTitle:        event.GetTitle(),
-		communicationpb.Notification_EventNotiType:     event.GetNotiType(),
-		communicationpb.Notification_EventMessage:      event.GetMessage(),
-		communicationpb.Notification_TenantId:          tenantId,
-	})
+	query := postgres.InsertReturning(n.storage, postgres.M{
+		communicationpb.Notification_Id:            notification.GetId(),
+		communicationpb.Notification_EventTitle:    event.GetTitle(),
+		communicationpb.Notification_EventNotiType: event.GetNotiType(),
+		communicationpb.Notification_EventMessage:  event.GetMessage(),
+		communicationpb.Notification_TenantId:      notification.GetTenantId(),
+	}, communicationpb.NotificationColumns()...)
 
-	if _, err := n.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return notification, nil
+	return n.storage.CollectOneRow(ctx, query,
+		communicationpb.ScanOneNotification)
 }
 
 // Delete implements INotification.

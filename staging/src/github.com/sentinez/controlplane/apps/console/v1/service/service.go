@@ -218,12 +218,18 @@ func (svc *Service) claimNamespace(ctx context.Context,
 
 	for _, other := range held.GetResources() {
 		if other.GetId() != rsc.GetId() {
-			return szerror.StatusAlreadyExistsF(
-				"resource.namespace %q is taken", rsc.GetNamespace())
+			return namespaceTaken(rsc)
 		}
 	}
 
 	return nil
+}
+
+// namespaceTaken the AlreadyExists status of the namespace of rsc, held by
+// another resource: the only unique index of the resources.
+func namespaceTaken(rsc *consolepb.Resource) error {
+	return szerror.StatusAlreadyExistsF(
+		"resource.namespace %q is taken", rsc.GetNamespace())
 }
 
 // claimDomain fails when the edge would refuse the custom domain of rsc:
@@ -305,6 +311,11 @@ func (svc *Service) CreateResource(ctx context.Context,
 	}
 
 	resp, err := svc.resource.Create(ctx, rsc)
+	if szerror.IsAlreadyExists(err) {
+		// claimed since claim, by a concurrent write
+		return nil, namespaceTaken(rsc)
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -353,6 +364,10 @@ func (svc *Service) UpdateResource(ctx context.Context,
 	}
 
 	err = svc.resource.Update(ctx, rsc, paths)
+	if szerror.IsAlreadyExists(err) {
+		return nil, namespaceTaken(rsc)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("resource.Update: %w", err)
 	}

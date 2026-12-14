@@ -19,7 +19,6 @@ xoá mục tương ứng.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| S4 ([#388](https://github.com/sentinez/sentinez/issues/388)) | Middleware `Logging` (apiserver) | Đọc toàn bộ body và log ở mức debug khi lỗi — có thể ghi mật khẩu từ `/iam/login` vào log. Body còn được đọc mà không giới hạn kích thước, trước cả bước xác thực (có thể làm cạn bộ nhớ); `middleware/injection.go` cũng vậy |
 | S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go), WebSocket realtime | `CheckOrigin` luôn `true` |
 | S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../../ui/apps/recept/src/lib/pkg.ts) | Doc của package được `marked` render và chèn bằng `set:html`, HTML thô đi thẳng qua: comment trong một file của `pkg/` có thể đặt markup sống (script) lên trang package |
 
@@ -49,15 +48,12 @@ xoá mục tương ứng.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` chưa có handler.
 - [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` là no-op (`httpx/std.Shutdown` chỉ là
   placeholder).
-- [#404](https://github.com/sentinez/sentinez/issues/404) Tính duy nhất trong IAM (mỗi email một user, mỗi user một account
-  cho mỗi provider, username của `LOCAL`) chỉ được service kiểm tra trước khi
-  insert; bảng không có unique index (chưa dùng unique index của schema ở
-  đây), nên hai lượt đăng ký đồng thời có thể cùng lọt.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: user đăng ký bằng passkey chưa thể thêm mật khẩu (chưa có RPC
   "link" cho `LOCAL`). Console có `PasskeyLink()` trong
   `lib/api/iam/passkey.ts` nhưng chưa trang nào gọi.
-- [#406](https://github.com/sentinez/sentinez/issues/406) IAM `UpdateUser` đổi `User.email` mà không cập nhật email trên các
-  account của user, và lỗi nếu chưa có account nào mang email đó.
+- [#521](https://github.com/sentinez/sentinez/issues/521) IAM: user không đổi được email. `UpdateUser` chỉ đổi tên user; đổi email
+  cần gửi link xác nhận tới địa chỉ mới, rồi cập nhật user và các account của
+  nó trong cùng một transaction.
 - [#407](https://github.com/sentinez/sentinez/issues/407) Session passkey và registration đang chờ nằm trong bộ nhớ tiến
   trình: mất khi restart và không dùng chung giữa các bản sao apiserver.
 

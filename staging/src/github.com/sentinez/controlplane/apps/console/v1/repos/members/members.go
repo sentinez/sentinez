@@ -121,18 +121,15 @@ func (m *Members) Create(ctx context.Context,
 	member *consolepb.Member) (*consolepb.Member, error) {
 
 	member.Id = szrand.NewUUID(szprefix.Member)
-	query := postgres.InsertBuilder(m.storage, postgres.M{
+	query := postgres.InsertReturning(m.storage, postgres.M{
 		consolepb.Member_Id:       member.GetId(),
 		consolepb.Member_UserId:   member.GetUserId(),
 		consolepb.Member_TenantId: member.GetTenantId(),
 		consolepb.Member_Roles:    fromRoles(member.GetRoles()),
-	})
+	}, consolepb.MemberColumns()...)
 
-	if _, err := m.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return member, nil
+	return m.storage.CollectOneRow(ctx, query,
+		consolepb.ScanOneMember)
 }
 
 // Delete implements IMember.

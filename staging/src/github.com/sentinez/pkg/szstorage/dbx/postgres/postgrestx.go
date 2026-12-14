@@ -20,6 +20,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -92,6 +93,25 @@ func notFound(err error) error {
 	return err
 }
 
+// _uniqueViolation the SQLSTATE of a write breaking a unique index.
+const _uniqueViolation = "23505"
+
+// alreadyExists err, szerror.ErrAlreadyExists when it is a unique
+// violation, the constraint kept in its message.
+func alreadyExists(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == _uniqueViolation {
+		return fmt.Errorf("%w: %s", szerror.ErrAlreadyExists,
+			pgErr.ConstraintName)
+	}
+
+	return err
+}
+
 // row a pgx.Row whose missing row is szerror.ErrNotFound.
 type row struct {
 	pgx.Row
@@ -99,5 +119,5 @@ type row struct {
 
 // Scan implements dbx.Row.
 func (r row) Scan(dest ...any) error {
-	return notFound(r.Row.Scan(dest...))
+	return alreadyExists(notFound(r.Row.Scan(dest...)))
 }

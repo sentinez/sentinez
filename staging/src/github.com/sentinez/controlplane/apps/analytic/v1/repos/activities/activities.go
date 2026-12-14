@@ -120,18 +120,15 @@ func (a *Activities) Create(ctx context.Context,
 
 	activity.Id = szrand.NewUUID(szprefix.Activity)
 	owner := activity.GetOwner()
-	query := postgres.InsertBuilder(a.storage, postgres.M{
+	query := postgres.InsertReturning(a.storage, postgres.M{
 		analyticpb.Activity_Id:              activity.GetId(),
 		analyticpb.Activity_OwnerResourceId: owner.GetResourceId(),
 		analyticpb.Activity_OwnerTenantId:   owner.GetTenantId(),
 		analyticpb.Activity_UniqueVisitor:   activity.GetUniqueVisitor(),
-	})
+	}, analyticpb.ActivityColumns()...)
 
-	if _, err := a.storage.Insert(ctx, query); err != nil {
-		return nil, err
-	}
-
-	return activity, nil
+	return a.storage.CollectOneRow(ctx, query,
+		analyticpb.ScanOneActivity)
 }
 
 // Delete implements IActivity.
