@@ -15,14 +15,18 @@
 package ceremonyrepo
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	"github.com/stretchr/testify/assert"
@@ -35,7 +39,19 @@ import (
 func liveRepo(t *testing.T, ttl time.Duration) *Ceremonies {
 	t.Helper()
 
-	repo, err := New(context.Background(), dbxtest.LiveConfig(t), ttl)
+	return liveRepoOfKey(t, ttl, 'k')
+}
+
+// liveRepoOfKey liveRepo, sealing under a data key of 32 bytes b.
+func liveRepoOfKey(t *testing.T, ttl time.Duration, b byte) *Ceremonies {
+	t.Helper()
+
+	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32))
+	sealer, err := szseal.NewSealer(key)
+	require.NoError(t, err)
+
+	repo, err := New(context.Background(), dbxtest.LiveConfig(t), sealer,
+		ttl)
 	require.NoError(t, err)
 
 	return repo
@@ -63,6 +79,27 @@ func TestLiveTakeOnce(t *testing.T) {
 
 	_, err = repo.Take(ctx, id)
 	assert.ErrorIs(t, err, szerror.ErrNotFound)
+}
+
+// TestLiveCeremonySealed checks that the stored ceremony shows nothing of
+// it, and opens under its data key only.
+func TestLiveCeremonySealed(t *testing.T) {
+	ctx, repo, id := context.Background(), liveRepo(t, time.Minute),
+		liveId("sealed")
+	require.NoError(t, repo.Save(ctx, id, &iampb.PasskeyCeremony{
+		Registration: &iampb.PasskeyRegistration{Email: "bob@x.io"},
+	}))
+
+	var stored string
+	require.NoError(t, repo.storage.Query(ctx,
+		sq.Select(iampb.PasskeyCeremonyRecord_Ceremony).
+			From(repo.storage.Table().String()).
+			Where(sq.Eq{iampb.PasskeyCeremonyRecord_Id: id}),
+		&stored))
+	assert.NotContains(t, stored, "bob@x.io")
+
+	_, err := liveRepoOfKey(t, time.Minute, 'o').Take(ctx, id)
+	assert.ErrorIs(t, err, szseal.ErrOpen)
 }
 
 func TestLiveTakeExpired(t *testing.T) {

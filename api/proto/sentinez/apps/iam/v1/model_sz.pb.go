@@ -5,7 +5,6 @@ package iampb
 
 import (
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	proto "google.golang.org/protobuf/proto"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -203,21 +202,13 @@ func PasskeyCeremonyRecordColumns() []string {
 
 // PasskeyCeremonyRecordValues returns the values of m, in the order of PasskeyCeremonyRecordColumns.
 func PasskeyCeremonyRecordValues(m *PasskeyCeremonyRecord) ([]any, error) {
-	var colCeremony []byte
-	if v := m.GetCeremony(); v != nil {
-		b, err := proto.Marshal(v)
-		if err != nil {
-			return nil, err
-		}
-		colCeremony = b
-	}
 	var colExpiresAt any
 	if v := m.GetExpiresAt(); v != nil {
 		colExpiresAt = v.AsTime()
 	}
 	return []any{
 		m.GetId(),
-		colCeremony,
+		m.GetCeremony(),
 		colExpiresAt,
 	}, nil
 }
@@ -226,21 +217,14 @@ func PasskeyCeremonyRecordValues(m *PasskeyCeremonyRecord) ([]any, error) {
 func ScanOnePasskeyCeremonyRecord[R interface{ Scan(dest ...any) error }](row R) (*PasskeyCeremonyRecord, error) {
 	m := &PasskeyCeremonyRecord{}
 	var (
-		colCeremony  []byte
 		colExpiresAt time.Time
 	)
 	if err := row.Scan(
 		&m.Id,
-		&colCeremony,
+		&m.Ceremony,
 		&colExpiresAt,
 	); err != nil {
 		return nil, err
-	}
-	if len(colCeremony) != 0 {
-		m.Ceremony = &PasskeyCeremony{}
-		if err := proto.Unmarshal(colCeremony, m.Ceremony); err != nil {
-			return nil, err
-		}
 	}
 	m.ExpiresAt = timestamppb.New(colExpiresAt)
 	return m, nil

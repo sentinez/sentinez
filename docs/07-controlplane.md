@@ -299,8 +299,9 @@ the library: `passkey.NewCeremony` / `passkey.Session`) and, for
 registrations, an `iampb.PasskeyRegistration{user_id, email, handle}`.
 The `iamrepos.ICeremony` of the api server is the table
 `iam.passkey_ceremonies` (`ceremonyrepo`, a row an
-`iampb.PasskeyCeremonyRecord`: the ceremony as protobuf in a `BYTEA`,
-`expires_at` one hour on), so a challenge issued by
+`iampb.PasskeyCeremonyRecord`: the ceremony as protobuf, sealed by
+`szseal` under `SZ_DATA_KEY` with the session id, as it holds the
+challenge and the email; `expires_at` one hour on), so a challenge issued by
 one replica is answered on any other, and survives a restart. `Take`
 deletes the row `RETURNING` it, unexpired: a challenge is answered at most
 once, verified or not, even when two replicas get the answer at once.

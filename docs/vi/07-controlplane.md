@@ -293,8 +293,9 @@ trả về: `SessionData` của WebAuthn (`session`, JSON của thư viện:
 `passkey.NewCeremony` / `passkey.Session`) và, với đăng ký, một
 `iampb.PasskeyRegistration{user_id, email, handle}`. `iamrepos.ICeremony` của
 apiserver là bảng `iam.passkey_ceremonies` (`ceremonyrepo`, mỗi dòng
-một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf trong cột
-`BYTEA`, `expires_at` sau một giờ), nên challenge do một bản sao cấp được trả lời ở
+một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `szseal`
+mã hoá bằng `SZ_DATA_KEY` với session id, vì nó chứa challenge và email;
+`expires_at` sau một giờ), nên challenge do một bản sao cấp được trả lời ở
 bất kỳ bản sao nào, và còn nguyên sau khi restart. `Take` xoá dòng
 `RETURNING` nó nếu chưa hết hạn: một challenge chỉ được trả lời một lần, dù
 xác minh được hay không, kể cả khi hai bản sao cùng nhận câu trả lời. Mỗi

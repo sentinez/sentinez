@@ -19,47 +19,57 @@ package ceremonyrepo
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
+	"github.com/sentinez/pkg/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 var _ iamrepos.ICeremony = (*Ceremonies)(nil)
 
 // Ceremonies is the iamrepos.ICeremony of the sztable.IAMPasskeyCeremonies
-// table, a row an iampb.PasskeyCeremonyRecord. A ceremony expires by the
-// clock of the database, the same for every replica.
+// table, a row an iampb.PasskeyCeremonyRecord. A ceremony is sealed under
+// its id, and expires by the clock of the database, the same for every
+// replica.
 type Ceremonies struct {
 	storage dbx.Database[iampb.PasskeyCeremonyRecord]
+	sealer  *szseal.Sealer
 	ttl     time.Duration
 }
 
-// New opens the ceremony table, created when missing; a ceremony is kept
-// for ttl.
+// New opens the ceremony table, created when missing; a ceremony is
+// sealed by sealer, and kept for ttl.
 func New(ctx context.Context, appConf *settingpb.Config,
-	ttl time.Duration) (*Ceremonies, error) {
+	sealer *szseal.Sealer, ttl time.Duration) (*Ceremonies, error) {
 	storage, err := postgres.New[iampb.PasskeyCeremonyRecord](ctx,
 		appConf, schema.IAMPasskeyCeremonies())
 	if err != nil {
 		return nil, err
 	}
 
-	return &Ceremonies{storage: storage, ttl: ttl}, nil
+	return &Ceremonies{storage: storage, sealer: sealer, ttl: ttl}, nil
 }
 
 // Save implements iamrepos.ICeremony; the expired ceremonies go on the
 // way, in the same round trip.
 func (c *Ceremonies) Save(ctx context.Context, id string,
 	ceremony *iampb.PasskeyCeremony) error {
+	sealed, err := c.seal(id, ceremony)
+	if err != nil {
+		return err
+	}
+
 	values, err := iampb.PasskeyCeremonyRecordValues(
-		&iampb.PasskeyCeremonyRecord{Id: id, Ceremony: ceremony})
+		&iampb.PasskeyCeremonyRecord{Id: id, Ceremony: sealed})
 	if err != nil {
 		return err
 	}
@@ -96,5 +106,32 @@ func (c *Ceremonies) Take(ctx context.Context,
 		return nil, err
 	}
 
-	return record.GetCeremony(), nil
+	return c.open(id, record.GetCeremony())
+}
+
+// seal returns the ceremony as protobuf, sealed for the row of id.
+func (c *Ceremonies) seal(id string,
+	ceremony *iampb.PasskeyCeremony) (string, error) {
+	data, err := proto.Marshal(ceremony)
+	if err != nil {
+		return "", fmt.Errorf("marshal ceremony: %w", err)
+	}
+
+	return c.sealer.Seal(string(data), id)
+}
+
+// open returns the ceremony that seal sealed for the row of id.
+func (c *Ceremonies) open(id,
+	sealed string) (*iampb.PasskeyCeremony, error) {
+	data, err := c.sealer.Open(sealed, id)
+	if err != nil {
+		return nil, err
+	}
+
+	var ceremony iampb.PasskeyCeremony
+	if err := proto.Unmarshal([]byte(data), &ceremony); err != nil {
+		return nil, fmt.Errorf("unmarshal ceremony: %w", err)
+	}
+
+	return &ceremony, nil
 }

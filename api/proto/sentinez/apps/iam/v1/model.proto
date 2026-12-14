@@ -133,7 +133,7 @@ message PasskeyCeremony {
 }
 
 // PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
-// ceremony under its session id, until it expires.
+// sealed ceremony under its session id, until it expires.
 message PasskeyCeremonyRecord {
   option (sentinez.types.v1.x_message) = {
     database_model: true
@@ -142,7 +142,9 @@ message PasskeyCeremonyRecord {
 
   string id = 1 [(buf.validate.field).required = true];
 
-  PasskeyCeremony ceremony = 2 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTO];
+  // ceremony is the PasskeyCeremony as protobuf, sealed by szseal under
+  // SZ_DATA_KEY with the id: it holds the challenge and the email.
+  string ceremony = 2 [(buf.validate.field).required = true];
 
   // expires_at is set by the clock of the database, the same for every
   // replica.

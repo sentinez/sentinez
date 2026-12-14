@@ -452,15 +452,7 @@ func (m *PasskeyCeremonyRecord) Validate() error {
 
 	// no validation rules for Id
 
-	if v, ok := interface{}(m.GetCeremony()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return PasskeyCeremonyRecordValidationError{
-				field:  "Ceremony",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
+	// no validation rules for Ceremony
 
 	if v, ok := interface{}(m.GetExpiresAt()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {

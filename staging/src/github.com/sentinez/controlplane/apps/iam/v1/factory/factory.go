@@ -28,6 +28,7 @@ import (
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -70,7 +71,12 @@ func NewDefaultService(
 		szlog.Errorf("iamfactory: init authorizer err=%v", err)
 	}
 
-	ceremonies, err := ceremonyrepo.New(ctx, appConf, _ceremonyTTL)
+	sealer, err := szseal.NewSealerFromEnv()
+	if err != nil {
+		szlog.Errorf("iamfactory: data key err=%v", err)
+	}
+
+	ceremonies, err := ceremonyrepo.New(ctx, appConf, sealer, _ceremonyTTL)
 	if err != nil {
 		szlog.Errorf("iamfactory: init passkey ceremony repo err=%v", err)
 	}

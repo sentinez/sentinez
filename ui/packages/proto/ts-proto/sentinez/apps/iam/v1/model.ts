@@ -115,13 +115,15 @@ export interface PasskeyCeremony {
 
 /**
  * PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
- * ceremony under its session id, until it expires.
+ * sealed ceremony under its session id, until it expires.
  */
 export interface PasskeyCeremonyRecord {
   id: string;
-  ceremony?:
-    | PasskeyCeremony
-    | undefined;
+  /**
+   * ceremony is the PasskeyCeremony as protobuf, sealed by szseal under
+   * SZ_DATA_KEY with the id: it holds the challenge and the email.
+   */
+  ceremony: string;
   /**
    * expires_at is set by the clock of the database, the same for every
    * replica.
@@ -843,7 +845,7 @@ export const PasskeyCeremony: MessageFns<PasskeyCeremony> = {
 };
 
 function createBasePasskeyCeremonyRecord(): PasskeyCeremonyRecord {
-  return { id: "", ceremony: undefined, expiresAt: undefined };
+  return { id: "", ceremony: "", expiresAt: undefined };
 }
 
 export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
@@ -851,8 +853,8 @@ export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
     if (message.id !== "") {
       writer.uint32(10).string(message.id);
     }
-    if (message.ceremony !== undefined) {
-      PasskeyCeremony.encode(message.ceremony, writer.uint32(18).fork()).join();
+    if (message.ceremony !== "") {
+      writer.uint32(18).string(message.ceremony);
     }
     if (message.expiresAt !== undefined) {
       Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(26).fork()).join();
@@ -886,7 +888,7 @@ export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
               break;
             }
 
-            message.ceremony = PasskeyCeremony.decode(reader, reader.uint32());
+            message.ceremony = reader.string();
             continue;
           }
           case 3: {
@@ -912,7 +914,7 @@ export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
   fromJSON(object: any): PasskeyCeremonyRecord {
     return {
       id: isSet(object.id) ? globalThis.String(object.id) : "",
-      ceremony: isSet(object.ceremony) ? PasskeyCeremony.fromJSON(object.ceremony) : undefined,
+      ceremony: isSet(object.ceremony) ? globalThis.String(object.ceremony) : "",
       expiresAt: isSet(object.expiresAt)
         ? fromJsonTimestamp(object.expiresAt)
         : isSet(object.expires_at)
@@ -926,8 +928,8 @@ export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
     if (message.id !== "") {
       obj.id = message.id;
     }
-    if (message.ceremony !== undefined) {
-      obj.ceremony = PasskeyCeremony.toJSON(message.ceremony);
+    if (message.ceremony !== "") {
+      obj.ceremony = message.ceremony;
     }
     if (message.expiresAt !== undefined) {
       obj.expiresAt = message.expiresAt.toISOString();
@@ -941,9 +943,7 @@ export const PasskeyCeremonyRecord: MessageFns<PasskeyCeremonyRecord> = {
   fromPartial<I extends Exact<DeepPartial<PasskeyCeremonyRecord>, I>>(object: I): PasskeyCeremonyRecord {
     const message = createBasePasskeyCeremonyRecord();
     message.id = object.id ?? "";
-    message.ceremony = (object.ceremony !== undefined && object.ceremony !== null)
-      ? PasskeyCeremony.fromPartial(object.ceremony)
-      : undefined;
+    message.ceremony = object.ceremony ?? "";
     message.expiresAt = object.expiresAt ?? undefined;
     return message;
   },

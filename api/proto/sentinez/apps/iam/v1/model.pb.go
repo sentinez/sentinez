@@ -482,11 +482,13 @@ func (x *PasskeyCeremony) GetRegistration() *PasskeyRegistration {
 }
 
 // PasskeyCeremonyRecord is a row of the iam.passkey_ceremonies table: a
-// ceremony under its session id, until it expires.
+// sealed ceremony under its session id, until it expires.
 type PasskeyCeremonyRecord struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Ceremony *PasskeyCeremony       `protobuf:"bytes,2,opt,name=ceremony,proto3" json:"ceremony,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// ceremony is the PasskeyCeremony as protobuf, sealed by szseal under
+	// SZ_DATA_KEY with the id: it holds the challenge and the email.
+	Ceremony string `protobuf:"bytes,2,opt,name=ceremony,proto3" json:"ceremony,omitempty"`
 	// expires_at is set by the clock of the database, the same for every
 	// replica.
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
@@ -531,11 +533,11 @@ func (x *PasskeyCeremonyRecord) GetId() string {
 	return ""
 }
 
-func (x *PasskeyCeremonyRecord) GetCeremony() *PasskeyCeremony {
+func (x *PasskeyCeremonyRecord) GetCeremony() string {
 	if x != nil {
 		return x.Ceremony
 	}
-	return nil
+	return ""
 }
 
 func (x *PasskeyCeremonyRecord) GetExpiresAt() *timestamppb.Timestamp {
@@ -582,10 +584,10 @@ const file_sentinez_apps_iam_v1_model_proto_rawDesc = "" +
 	"\x06handle\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06handle\"\x82\x01\n" +
 	"\x0fPasskeyCeremony\x12 \n" +
 	"\asession\x18\x01 \x01(\fB\x06\xbaH\x03\xc8\x01\x01R\asession\x12M\n" +
-	"\fregistration\x18\x02 \x01(\v2).sentinez.apps.iam.v1.PasskeyRegistrationR\fregistration\"\xbf\x01\n" +
+	"\fregistration\x18\x02 \x01(\v2).sentinez.apps.iam.v1.PasskeyRegistrationR\fregistration\"\x98\x01\n" +
 	"\x15PasskeyCeremonyRecord\x12\x16\n" +
-	"\x02id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x02id\x12I\n" +
-	"\bceremony\x18\x02 \x01(\v2%.sentinez.apps.iam.v1.PasskeyCeremonyB\x06\xca\xf0\x19\x02\x18\x01R\bceremony\x129\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x02id\x12\"\n" +
+	"\bceremony\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\bceremony\x129\n" +
 	"\n" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt:\b\xca\xf3\x18\x04\b\x01\x18\x01*N\n" +
 	"\bProvider\x12\x18\n" +
@@ -627,13 +629,12 @@ var file_sentinez_apps_iam_v1_model_proto_depIdxs = []int32{
 	7, // 4: sentinez.apps.iam.v1.User.metadata:type_name -> sentinez.types.v1.Metadata
 	8, // 5: sentinez.apps.iam.v1.User.control_plane:type_name -> sentinez.types.v1.ControlPlane
 	4, // 6: sentinez.apps.iam.v1.PasskeyCeremony.registration:type_name -> sentinez.apps.iam.v1.PasskeyRegistration
-	5, // 7: sentinez.apps.iam.v1.PasskeyCeremonyRecord.ceremony:type_name -> sentinez.apps.iam.v1.PasskeyCeremony
-	9, // 8: sentinez.apps.iam.v1.PasskeyCeremonyRecord.expires_at:type_name -> google.protobuf.Timestamp
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	9, // 7: sentinez.apps.iam.v1.PasskeyCeremonyRecord.expires_at:type_name -> google.protobuf.Timestamp
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_iam_v1_model_proto_init() }
