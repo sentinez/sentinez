@@ -18,6 +18,7 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	"github.com/sentinez/contrib/pkg/bytesconv"
 )
 
 // The markers the pages are compiled with: text no page holds otherwise.
@@ -100,8 +101,17 @@ func AppendWaitingRoom(
 	requestId, message string,
 	position, refreshSeconds int,
 ) []byte {
+	var pos, refresh [20]byte
+
 	return _waitingRoom.Append(dst, requestId, message,
-		strconv.Itoa(position), strconv.Itoa(refreshSeconds))
+		itoa(&pos, position), itoa(&refresh, refreshSeconds))
+}
+
+// itoa formats n in num, and returns it as a string sharing the bytes of
+// num: strconv.Itoa allocates from 100 on. The string lives no longer than
+// num, so only for a value Append copies at once.
+func itoa(num *[20]byte, n int) string {
+	return bytesconv.B2s(strconv.AppendInt(num[:0], int64(n), 10))
 }
 
 // mustCompileError compiles the error page of page, the request id its

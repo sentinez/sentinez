@@ -127,9 +127,19 @@ func TestPageAppendAllocs(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() {
 		buf = AppendChallenge(buf[:0], `<id>`, "abc", 4, "/x")
 		buf = AppendForbidden(buf[:0], `<id>`)
+		// from 100 on, as strconv.Itoa would allocate
+		buf = AppendWaitingRoom(buf[:0], `<id>`, "Busy", 123456, 600)
 	})
 
 	assert.Zero(t, allocs)
+}
+
+func BenchmarkAppendWaitingRoom(b *testing.B) {
+	buf := make([]byte, 0, 16<<10)
+	for b.Loop() {
+		buf = AppendWaitingRoom(buf[:0], "01JABCDEFGHJKMNPQRSTVWXYZ",
+			"Server is busy, please wait...", 123456, 10)
+	}
 }
 
 func BenchmarkAppendForbidden(b *testing.B) {
