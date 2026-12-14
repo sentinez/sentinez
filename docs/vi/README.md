@@ -32,7 +32,7 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 ## Quy ước đọc tài liệu
 
 - Đường dẫn file là tương đối so với gốc repo, ví dụ
-  [internal/handlers/handlers.go](../../internal/handlers/handlers.go).
+  [internal/sentinezhttp/handlers/handlers.go](../../internal/sentinezhttp/handlers/handlers.go).
 - Module trong `staging/src/github.com/sentinez/<tên>` được gọi tắt theo
   import path: `core`, `pkg`, `controlplane`, `contrib/httphz`, `bpf`,
   `tools`, `integration`.

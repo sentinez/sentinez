@@ -35,14 +35,14 @@ that file at a local upstream.
 |---|---|---|
 | A-01 | `make release.check` | It exits 0. It runs gofmt, golangci-lint in every module, `buf lint`, `go test` in every module, and builds every service |
 | A-02 | `cd ui && pnpm lint && pnpm typecheck && pnpm build` | All three exit 0 (lint runs with `--max-warnings 0`) |
-| A-03 | `go test -race ./internal/handlers/... ./pkg/apps/dmz/...` (root) | No race is reported |
+| A-03 | `go test -race ./internal/sentinezhttp/handlers/... ./pkg/apps/dmz/...` (root) | No race is reported |
 | A-04 | `make bench` | No benchmark of the request path regresses by more than 10% against the README table |
 | A-05 | `cd api && buf breaking --against '.git#branch=main'` | Not a gate for 0.0.1 (there is no earlier release). Record the result for later releases |
 
 The tests already guard these contracts:
 
 - The Lua stage names map onto the edge chain:
-  `internal/handlers/script_stages_test.go`.
+  `internal/sentinezhttp/handlers/script_stages_test.go`.
 - The shipped `proxy.yaml` imports into the control plane:
   `internal/apps/controlplane/proxyimport_test.go`.
 - The edge setting is normalized: `pkg/sznormalize`.

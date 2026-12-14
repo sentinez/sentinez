@@ -39,7 +39,7 @@ end
 - The hooks of a stage run in source order, until one responds.
 
 The stages, in the order of the edge chain
-(`internal/handlers/handlers.go`):
+(`internal/sentinezhttp/handlers/handlers.go`):
 
 | Stage (plugin id) | Plugin |
 |---|---|

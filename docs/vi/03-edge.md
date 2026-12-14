@@ -9,10 +9,10 @@ Mã nguồn liên quan:
 |---|---|
 | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point; pprof ở `SZ_PPROF_ADDRESS`, tắt khi không đặt |
 | [pkg/apps/dmz/edge/](../../pkg/apps/dmz/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, nạp YAML |
-| [internal/apps/edge/engine/](../../internal/apps/edge/engine/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
-| [internal/handlers/](../../internal/handlers/) | Các plugin của chain middleware |
-| [internal/apps/edge/transport/](../../internal/apps/edge/transport/) | Hook TLS (JA4) và OnConnect |
-| [internal/memory/](../../internal/memory/) | Bộ nhớ runtime theo namespace (route, proxy, rule, limiter, WAF, CDN) |
+| [internal/sentinezhttp/engine.go](../../internal/sentinezhttp/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
+| [internal/sentinezhttp/handlers/](../../internal/sentinezhttp/handlers/) | Các plugin của chain middleware |
+| [internal/sentinezhttp/transport_*.go](../../internal/sentinezhttp/) | Hook TLS (JA4) và OnConnect |
+| [internal/sentinezhttp/memory/](../../internal/sentinezhttp/memory/) | Bộ nhớ runtime theo namespace (route, proxy, rule, limiter, WAF, CDN) |
 | [pkg/cluster/](../../pkg/cluster/) | Olric embedded + `SyncMap[T]` (memory đồng bộ giữa các edge) |
 | [pkg/cluster/leader/](../../pkg/cluster/leader/) | Bầu leader theo zone (session lock của Consul) |
 | [contrib/httphz](../../staging/src/github.com/sentinez/contrib/httphz/) | Server Hertz + `szhttp.Context` + reverse proxy |
@@ -120,7 +120,7 @@ lấy JA4 và `X().Namespace` từ `szcontext.GetHello`. TCP và QUIC chỉ khá
   QUIC giá trị này là `"udp"` nên nó ghi `d` (DTLS). Với handshake `"udp"`,
   `RememberHello` đưa cho `ja4plus` một bản sao `ClientHelloInfo` có conn báo
   `"quic"`, nên nó ghi `q` như spec JA4 yêu cầu. Edge không phục vụ DTLS.
-- Test: [transport_quic_test.go](../../internal/apps/edge/transport/transport_quic_test.go)
+- Test: [transport_quic_test.go](../../internal/sentinezhttp/transport_quic_test.go)
   chạy handshake QUIC thật và kiểm tra fingerprint `q13…` trên `Hello` của
   context kết nối.
 
@@ -191,15 +191,15 @@ có thể truyền buffer lấy từ pool.
 
 ## 3.4 Chain middleware
 
-Dựng trong [internal/handlers/handlers.go](../../internal/handlers/handlers.go) bằng
+Dựng trong [internal/sentinezhttp/handlers/handlers.go](../../internal/sentinezhttp/handlers/handlers.go) bằng
 `chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)`, với
 `wrap` là `Stage` bọc quanh các hook Lua của stage (xem bên dưới). Mỗi
 plugin cài `chains.Plugin` (`ID()`, `Handle(ctx, next)`) và, nếu cần
 dependency, `Provision(*envhandlers.Env)`:
-[Env](../../internal/envhandlers/envhandlers.go) resolve option một lần và cấp các
+[Env](../../internal/sentinezhttp/envhandlers/envhandlers.go) resolve option một lần và cấp các
 sub-store của `MemStore`, secret key và logger sự kiện (`Env.Logger(kind)`),
 nên plugin không nhận tham số constructor. Mỗi plugin được bọc bởi
-`wrapStage` ([internal/handlers/stage.go](../../internal/handlers/stage.go)) để gắn `ID()` của plugin vào lỗi
+`wrapStage` ([internal/sentinezhttp/handlers/stage.go](../../internal/sentinezhttp/handlers/stage.go)) để gắn `ID()` của plugin vào lỗi
 (`sztracer.StageError{Stage, Elapsed, Err}`) và log một lần duy nhất ở stage
 gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của plugin cũng được stage của nó bắt: log một lần kèm stage và stack, rồi trả trang `500`, nên các plugin bên ngoài (vd `logging`) vẫn ghi lại request; `http.ErrAbortHandler`, khi reverse proxy huỷ response, được panic lại cho server. Edge đóng chain
 (`Chain.Close`) khi shutdown.
@@ -207,7 +207,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | Thứ tự | Stage (plugin id) | Plugin | Hành vi |
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
-| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `edgectx.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
+| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `econtext.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
@@ -219,10 +219,10 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 
 Các stage sau `domain` còn chạy hook Lua của namespace: wrap của chain là
 `wrapStage(id, hooks.wrap(id, h))`, với `hooks` thuộc
-[internal/handlers/hook.go](../../internal/handlers/hook.go); cả hai wrap
+[internal/sentinezhttp/handlers/hook.go](../../internal/sentinezhttp/handlers/hook.go); cả hai wrap
 đều private trong package `handlers`. Script của
 setting (`scripting.scripts`, được compile vào
-[internal/memory/scripts](../../internal/memory/scripts/)) gắn một hàm
+[internal/sentinezhttp/memory/scripts](../../internal/sentinezhttp/memory/scripts/)) gắn một hàm
 global vào trước hoặc sau một stage bằng `---@stage http.request/<stage>` hoặc
 `http.response/<stage>`, với các tên `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset` và `router`. Hook `before` có thể trả
@@ -368,7 +368,7 @@ Ghi chú:
 
 ## 3.6 Routing
 
-[internal/memory/routes/routes.go](../../internal/memory/routes/routes.go):
+[internal/sentinezhttp/memory/routes/routes.go](../../internal/sentinezhttp/memory/routes/routes.go):
 
 - `Store(server)`: sao chép location, bỏ qua (kèm cảnh báo) location không
   có `proxyPass`, lọc header hợp lệ, đặt `proxyRewrite` mặc định, **sắp xếp
@@ -465,7 +465,7 @@ nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 
 ### Upstream TLS (CA riêng, mTLS)
 
-`MemStore.upstreamTLS` ([internal/memory/tls.go](../../internal/memory/tls.go))
+`MemStore.upstreamTLS` ([internal/sentinezhttp/memory/tls.go](../../internal/sentinezhttp/memory/tls.go))
 dựng `tls.Config` mà namespace dùng để gọi các upstream HTTPS, từ
 `ingress.tls`:
 
@@ -598,7 +598,7 @@ Các store hot path (route, reverse proxy, CDN, SecRule, limiter, WAF) giữ
 giá trị đã compile, không gửi qua mạng được (`coraza.WAF`, proxy kèm
 transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn** là
 `edgepb.Setting` thô, và mỗi node tự compile store của mình từ đó
-([internal/memory/sync.go](../../internal/memory/sync.go)):
+([internal/sentinezhttp/memory/sync.go](../../internal/sentinezhttp/memory/sync.go)):
 
 - `MemStore` giữ một `SyncMap` `sentinez.dmz.edge.settings` key theo
   `metadata.tenant_id`, id của `proxy.yaml`. Setting không có id chỉ được
@@ -757,12 +757,12 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 ## 3.9 gRPC SentinezEdgeService
 
 `edgepb.SentinezEdgeService` chỉ còn `Status`, trả về `OK`
-([internal/apps/edge/api.go](../../internal/apps/edge/api.go), package `edge`).
+([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go), package `sentinezhttp`).
 Nó được đóng gói trong `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../../pkg/apps/dmz/edge/sentinez_edge_service.go)),
 và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`. RPC
 `EvalRuleset` (chạy lại một request với một setting CRS) đã bị bỏ cùng
-`szcrs.Evaluate`. `internal/apps/edge/events/{pub,sub}` hiện là package rỗng.
+`szcrs.Evaluate`.
 
 ## 3.10 Chọn engine
 

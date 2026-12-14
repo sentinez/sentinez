@@ -34,7 +34,7 @@ counterpart in [vi/](vi/)).
 ## Reading conventions
 
 - File paths are relative to the repository root, e.g.
-  [internal/handlers/handlers.go](../internal/handlers/handlers.go).
+  [internal/sentinezhttp/handlers/handlers.go](../internal/sentinezhttp/handlers/handlers.go).
 - Modules under `staging/src/github.com/sentinez/<name>` are referred to by
   their import path: `core`, `pkg`, `controlplane`, `contrib/httphz`,
   `bpf`, `tools`, `integration`.

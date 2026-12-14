@@ -230,9 +230,9 @@ request state is fields of the context (see
 | `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), kept in the `X()` slot of
-`szhttp.Context` and read with `edgectx.Extra(ctx)`, records per-request
+`szhttp.Context` and read with `econtext.Extra(ctx)`, records per-request
 edge metadata
-including `set_headers` (field 20), populated via `edgectx.SetUpstreamHeader`
+including `set_headers` (field 20), populated via `econtext.SetUpstreamHeader`
 when the edge mutates or injects headers forwarded to an origin.
 
 Events are reused through pools in
