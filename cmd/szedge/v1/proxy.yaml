@@ -375,13 +375,12 @@ setting:
   # the order they came. Clients that drop the cookie take a new ticket
   # on each request: pair the room with a rate limiter.
   traffic_control:
-    # waitingRoom:
-    #   status: STATUS_ACTIVE
-    #   maxConcurrent: 500             # Active visitors per edge
-    #   sessionDuration: 5m            # Idle time an admitted visitor keeps its place
-    #   refreshInterval: 10s           # How often the waiting page refreshes
-    #   message: "Server is busy, please wait..."  # Message shown to waiting users
-    {}
+    waitingRoom:
+      status: STATUS_ACTIVE
+      maxConcurrent: 1                 # Active visitors per edge
+      sessionDuration: 30s             # Idle time an admitted visitor keeps its place
+      refreshInterval: 5s              # How often the waiting page refreshes
+      message: "Server is busy, please wait..."  # Message shown to waiting users
 
   # ----------------------------------------------------------
   # DELIVERY — CDN, CACHING
