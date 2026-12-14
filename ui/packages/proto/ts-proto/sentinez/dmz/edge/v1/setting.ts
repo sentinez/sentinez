@@ -9,7 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { CDN } from "../../../types/cdn/v1/rule";
 import { Setting as Setting1 } from "../../../types/ruleset/v1/setting";
 import { SecRule as SecRule2 } from "../../../types/secrule/v1/engine";
-import { Plan, planFromJSON, planToJSON } from "../../../types/v1/known";
+import { Plan, planFromJSON, planToJSON, Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
 
@@ -255,7 +255,7 @@ export interface Certificate {
 export interface Metadata {
   /**
    * Id of this setting (proxy.yaml), filled into the events of its
-   * requests; "tnt_default" when empty.
+   * requests; "tnt_default" when empty: for local use, not synced.
    */
   tenantId: string;
   /**
@@ -271,7 +271,7 @@ export interface Metadata {
 export interface Resource {
   /**
    * Id of the resource, filled into the events of its requests;
-   * "rsrc_default" when empty.
+   * derived from its namespace when empty (sznormalize.ResourceId).
    */
   id: string;
   /** @gotags: yaml:"name" */
@@ -343,8 +343,31 @@ export interface RateLimit {
   timeout: string;
 }
 
-/** Controller for systems using a virtual waiting room or throttling: */
+/** TrafficControl how many visitors a domain serves at once. */
 export interface TrafficControl {
+  /** @gotags: yaml:"waitingRoom" */
+  waitingRoom?: WaitingRoom | undefined;
+}
+
+/**
+ * WaitingRoom admits at most max_concurrent active visitors per edge; the
+ * others wait behind a page that refreshes itself, and are admitted in the
+ * order they came.
+ */
+export interface WaitingRoom {
+  /** only STATUS_ACTIVE runs the room */
+  status: Status;
+  /** @gotags: yaml:"maxConcurrent" */
+  maxConcurrent: number;
+  /**
+   * How long an admitted visitor keeps its place without a request.
+   * Default 5m.
+   */
+  sessionDuration: string;
+  /** How often the waiting page refreshes itself. Default 10s. */
+  refreshInterval: string;
+  /** The message the waiting page shows. */
+  message: string;
 }
 
 export interface Delivery {
@@ -1889,11 +1912,14 @@ export const RateLimit: MessageFns<RateLimit> = {
 };
 
 function createBaseTrafficControl(): TrafficControl {
-  return {};
+  return { waitingRoom: undefined };
 }
 
 export const TrafficControl: MessageFns<TrafficControl> = {
-  encode(_: TrafficControl, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: TrafficControl, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.waitingRoom !== undefined) {
+      WaitingRoom.encode(message.waitingRoom, writer.uint32(10).fork()).join();
+    }
     return writer;
   },
 
@@ -1910,6 +1936,14 @@ export const TrafficControl: MessageFns<TrafficControl> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1922,20 +1956,177 @@ export const TrafficControl: MessageFns<TrafficControl> = {
     }
   },
 
-  fromJSON(_: any): TrafficControl {
-    return {};
+  fromJSON(object: any): TrafficControl {
+    return {
+      waitingRoom: isSet(object.waitingRoom)
+        ? WaitingRoom.fromJSON(object.waitingRoom)
+        : isSet(object.waiting_room)
+        ? WaitingRoom.fromJSON(object.waiting_room)
+        : undefined,
+    };
   },
 
-  toJSON(_: TrafficControl): unknown {
+  toJSON(message: TrafficControl): unknown {
     const obj: any = {};
+    if (message.waitingRoom !== undefined) {
+      obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
+    }
     return obj;
   },
 
   create<I extends Exact<DeepPartial<TrafficControl>, I>>(base?: I): TrafficControl {
     return TrafficControl.fromPartial(base ?? ({} as any));
   },
-  fromPartial<I extends Exact<DeepPartial<TrafficControl>, I>>(_: I): TrafficControl {
+  fromPartial<I extends Exact<DeepPartial<TrafficControl>, I>>(object: I): TrafficControl {
     const message = createBaseTrafficControl();
+    message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
+      ? WaitingRoom.fromPartial(object.waitingRoom)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseWaitingRoom(): WaitingRoom {
+  return { status: 0, maxConcurrent: 0, sessionDuration: "", refreshInterval: "", message: "" };
+}
+
+export const WaitingRoom: MessageFns<WaitingRoom> = {
+  encode(message: WaitingRoom, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== 0) {
+      writer.uint32(8).int32(message.status);
+    }
+    if (message.maxConcurrent !== 0) {
+      writer.uint32(16).int64(message.maxConcurrent);
+    }
+    if (message.sessionDuration !== "") {
+      writer.uint32(26).string(message.sessionDuration);
+    }
+    if (message.refreshInterval !== "") {
+      writer.uint32(34).string(message.refreshInterval);
+    }
+    if (message.message !== "") {
+      writer.uint32(42).string(message.message);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaitingRoom {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaitingRoom();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.maxConcurrent = longToNumber(reader.int64());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.sessionDuration = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.refreshInterval = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaitingRoom {
+    return {
+      status: isSet(object.status) ? statusFromJSON(object.status) : 0,
+      maxConcurrent: isSet(object.maxConcurrent)
+        ? globalThis.Number(object.maxConcurrent)
+        : isSet(object.max_concurrent)
+        ? globalThis.Number(object.max_concurrent)
+        : 0,
+      sessionDuration: isSet(object.sessionDuration)
+        ? globalThis.String(object.sessionDuration)
+        : isSet(object.session_duration)
+        ? globalThis.String(object.session_duration)
+        : "",
+      refreshInterval: isSet(object.refreshInterval)
+        ? globalThis.String(object.refreshInterval)
+        : isSet(object.refresh_interval)
+        ? globalThis.String(object.refresh_interval)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+    };
+  },
+
+  toJSON(message: WaitingRoom): unknown {
+    const obj: any = {};
+    if (message.status !== 0) {
+      obj.status = statusToJSON(message.status);
+    }
+    if (message.maxConcurrent !== 0) {
+      obj.maxConcurrent = Math.round(message.maxConcurrent);
+    }
+    if (message.sessionDuration !== "") {
+      obj.sessionDuration = message.sessionDuration;
+    }
+    if (message.refreshInterval !== "") {
+      obj.refreshInterval = message.refreshInterval;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<WaitingRoom>, I>>(base?: I): WaitingRoom {
+    return WaitingRoom.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<WaitingRoom>, I>>(object: I): WaitingRoom {
+    const message = createBaseWaitingRoom();
+    message.status = object.status ?? 0;
+    message.maxConcurrent = object.maxConcurrent ?? 0;
+    message.sessionDuration = object.sessionDuration ?? "";
+    message.refreshInterval = object.refreshInterval ?? "";
+    message.message = object.message ?? "";
     return message;
   },
 };

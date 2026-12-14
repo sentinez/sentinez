@@ -1,5 +1,19 @@
 package render
 
-templ WaitingRoom() {
-    
+import "strconv"
+
+// WaitingRoom the page of a visitor waiting its turn: message, its
+// position in the line, and a refresh every refreshSeconds, no script.
+templ WaitingRoom(requestId, message string, position, refreshSeconds int) {
+	@View("Waiting room | sentinez", waitingBox(requestId, message, position)) {
+		<meta http-equiv="refresh" content={ strconv.Itoa(refreshSeconds) }/>
+	}
+}
+
+// waitingBox the error page layout, with the position of the visitor.
+templ waitingBox(requestId, message string, position int) {
+	@errorPage("You are in line", message, requestId) {
+		<p>Your place in line: <strong>{ strconv.Itoa(position) }</strong></p>
+		<p>This page refreshes itself; keep it open to keep your place.</p>
+	}
 }

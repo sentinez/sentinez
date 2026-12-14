@@ -41,6 +41,7 @@ const (
 	HeaderVary             = "Vary"
 	HeaderExpires          = "Expires"
 	HeaderDate             = "Date"
+	HeaderRetryAfter       = "Retry-After"
 
 	ValueNotFound            = "Not found"
 	ValueInternalServerError = "Internal server error"

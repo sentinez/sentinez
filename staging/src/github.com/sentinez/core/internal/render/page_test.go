@@ -84,6 +84,32 @@ func TestAppendChallenge(t *testing.T) {
 	}
 }
 
+func TestAppendWaitingRoom(t *testing.T) {
+	tests := []struct {
+		name         string
+		giveMessage  string
+		givePosition int
+		giveRefresh  int
+	}{
+		{"plain", "Server is busy, please wait...", 1, 10},
+		{"escaped", `"><b>&'`, 12345, 3},
+		{"marker", _markMessage, 0, 0},
+		{"no message", "", 7, 60},
+	}
+
+	for _, tt := range tests {
+		for _, requestId := range _values {
+			t.Run(tt.name+"/"+requestId, func(t *testing.T) {
+				want := renderString(t, WaitingRoom(requestId,
+					tt.giveMessage, tt.givePosition, tt.giveRefresh))
+				got := AppendWaitingRoom(nil, requestId, tt.giveMessage,
+					tt.givePosition, tt.giveRefresh)
+				assert.Equal(t, want, string(got))
+			})
+		}
+	}
+}
+
 func TestPageAppendKeepsDst(t *testing.T) {
 	got := AppendForbidden([]byte("head:"), "id")
 

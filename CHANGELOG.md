@@ -16,7 +16,7 @@ web console at one version.
 ### Edge proxy (`szedge`)
 
 - Caddy-style handler chain: tracer, logging, domain-based namespaces, CDN
-  cache, rate limiter, waiting room (empty), static files, SecRules,
+  cache, rate limiter, waiting room, static files, SecRules,
   OWASP CRS rulesets, router.
 - HTTP/1.1, HTTP/2 and HTTP/3 (QUIC) listeners. Upstreams over HTTP and HTTPS,
   and HTTP/3 to upstreams that advertise it with `Alt-Svc`.
@@ -24,6 +24,10 @@ web console at one version.
   body, JA4 and TLS fields. Actions: `BLOCK`, `CHALLENGE` (proof-of-work
   page with a `pow-pass` cookie) and `REDIRECT`.
 - Rate limiters scoped per key, each selected by an ingress expression.
+- Waiting room (`traffic_control.waitingRoom`): at most `maxConcurrent`
+  active visitors per namespace and edge; the others wait behind a
+  self-refreshing `503` page, with a ticket in the `sz-room` cookie, and
+  are admitted in the order they came.
 - Lua rule scripts: a secrule or a rate limiter may set `script` in place of
   `expr` (and `action`). A secrule script defines `match(ctx)` returning an
   action constant (`return SZ_BLOCK`) or `{type = SZ_REDIRECT, params = ...}`;

@@ -192,8 +192,38 @@ message RateLimit {
   }]; //@gotags: yaml:"timeout"
 }
 
-// Controller for systems using a virtual waiting room or throttling:
-message TrafficControl {}
+// TrafficControl how many visitors a domain serves at once.
+message TrafficControl {
+  WaitingRoom waiting_room = 1; // @gotags: yaml:"waitingRoom"
+}
+
+// WaitingRoom admits at most max_concurrent active visitors per edge; the
+// others wait behind a page that refreshes itself, and are admitted in the
+// order they came.
+message WaitingRoom {
+  // only STATUS_ACTIVE runs the room
+  sentinez.types.v1.Status status = 1; // @gotags: yaml:"status"
+
+  int64 max_concurrent = 2 [(buf.validate.field) = {
+    int64: {gte: 1}
+  }]; // @gotags: yaml:"maxConcurrent"
+
+  // How long an admitted visitor keeps its place without a request.
+  // Default 5m.
+  string session_duration = 3 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }]; // @gotags: yaml:"sessionDuration"
+
+  // How often the waiting page refreshes itself. Default 10s.
+  string refresh_interval = 4 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }]; // @gotags: yaml:"refreshInterval"
+
+  // The message the waiting page shows.
+  string message = 5 [(buf.validate.field) = {
+    string: {max_len: 512}
+  }]; // @gotags: yaml:"message"
+}
 
 message Delivery {
   repeated sentinez.types.cdn.v1.CDN cdn = 1; // @gotags: yaml:"cdn"

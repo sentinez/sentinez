@@ -25,8 +25,12 @@ const (
 	_markRequestId = "sz-mark-request-id"
 	_markChallenge = "sz-mark-challenge"
 	_markAction    = "sz-mark-action"
-	// _markDifficulty renders as the only number of its kind in the page
+	_markMessage   = "sz-mark-message"
+	// _markDifficulty renders as the only number of its kind in the page,
+	// and so do _markPosition and _markRefresh
 	_markDifficulty = -918273645
+	_markPosition   = -918273644
+	_markRefresh    = -918273643
 )
 
 // The pages rendered once, at init: a request only fills their holes.
@@ -41,6 +45,12 @@ var (
 			_markAction),
 		_markRequestId, _markChallenge,
 		strconv.Itoa(_markDifficulty), _markAction,
+	)
+	_waitingRoom = MustCompile(
+		WaitingRoom(_markRequestId, _markMessage, _markPosition,
+			_markRefresh),
+		_markRequestId, _markMessage,
+		strconv.Itoa(_markPosition), strconv.Itoa(_markRefresh),
 	)
 )
 
@@ -81,6 +91,17 @@ func AppendChallenge(
 ) []byte {
 	return _challenge.Append(dst, requestId, challenge,
 		strconv.Itoa(difficulty), string(templ.URL(action)))
+}
+
+// AppendWaitingRoom appends the page of WaitingRoom to dst: the same
+// bytes, without rendering it.
+func AppendWaitingRoom(
+	dst []byte,
+	requestId, message string,
+	position, refreshSeconds int,
+) []byte {
+	return _waitingRoom.Append(dst, requestId, message,
+		strconv.Itoa(position), strconv.Itoa(refreshSeconds))
 }
 
 // mustCompileError compiles the error page of page, the request id its

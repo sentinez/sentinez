@@ -51,21 +51,9 @@ func (*StaticAssets) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	done := false
-	mark := func(status int) {
-		done = true
+	return chains.BeforeResponse(ctx, next, func(status int) {
 		markImmutable(ctx, status)
-	}
-
-	ctx.OnResponseHeader(mark)
-	err := next.Handle(ctx)
-
-	// not sent yet (Hertz sends it once the handler returned)
-	if !done {
-		mark(ctx.StatusCode())
-	}
-
-	return err
+	})
 }
 
 // markImmutable sets the Cache-Control of a static asset on a response of

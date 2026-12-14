@@ -93,7 +93,8 @@ type ResponseWriter interface {
 	// headers (the client and a stage reading ResponseHeader afterwards
 	// then see the same ones). An engine sending the response only once
 	// the handler returned (Hertz) never calls it: the stage sets the
-	// headers after next instead, when fn did not run.
+	// headers after next instead, when fn did not run: chains.BeforeResponse
+	// does both.
 	OnResponseHeader(fn func(status int))
 	// ReleaseResponse sends what is held, and stops holding.
 	ReleaseResponse() error
