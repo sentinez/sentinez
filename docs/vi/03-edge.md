@@ -234,6 +234,67 @@ Response lỗi (`400/403/404/429/500`) được render bằng template `templ`
 ([core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/))
 kèm `X-Request-ID`; nếu render lỗi thì fallback text thuần.
 
+### Waiting room
+
+Stage `waitingroom` giới hạn số khách active của một namespace trên một edge
+và xếp hàng những khách còn lại. Mọi thứ nằm trong bộ nhớ của edge: không
+Olric, không Consul, không goroutine.
+
+```mermaid
+sequenceDiagram
+    participant B as Trình duyệt
+    participant R as room.WaitingRoom
+    participant M as memory/rooms.Room
+    participant Q as szqueue.Queue
+    participant U as Upstream
+    B->>R: GET / (cookie sz-room?)
+    R->>M: Admit(req, now)
+    M->>M: kiểm tra HMAC của vé
+    alt vé hợp lệ
+        M->>Q: Visit(ticket, now)
+    else không có hoặc giả
+        M->>Q: Enter(now)
+    end
+    alt được vào
+        R->>U: next (phần còn lại của chain)
+        U-->>B: response (+ Set-Cookie nếu vé mới)
+    else phải chờ
+        R-->>B: 503, Retry-After, X-Queue-Position, trang chờ
+        loop mỗi refreshInterval
+            B->>R: HEAD / (script của trang)
+            R-->>B: 503 + X-Queue-Position (cập nhật vị trí tại chỗ)
+        end
+        B->>R: GET / (tải lại khi response không còn là 503)
+    end
+```
+
+| Tầng | Ở đâu | Vai trò |
+|---|---|---|
+| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`traffic_control.waitingRoom`) hoặc console (`Resource.traffic_control`, JSONB, được `sznormalize.EdgeSetting` đặt vào); `sznormalize.NormalizeEdgeSetting` điền 5m và 10s |
+| Build | [memory/rooms.go](../../internal/sentinezhttp/memory/rooms.go) | `buildRoom`: nil trừ khi `STATUS_ACTIVE`, parse các duration, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
+| Store | [memory/rooms](../../internal/sentinezhttp/memory/rooms/) | Một `Room` mỗi namespace. Khi reload, `Swap` giữ hàng đợi và key HMAC, chỉ gọi `SetLimits`, nên hàng chờ còn nguyên khi setting đổi; room không active hoặc `unload` thì xoá |
+| Hàng đợi | [pkg/szqueue](../../staging/src/github.com/sentinez/pkg/szqueue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
+| Vé | cookie `sz-room` | `<số>.<hex HMAC-SHA256>` với key ngẫu nhiên 32 byte mỗi room, nên restart hay edge khác không nhận; `HttpOnly`, `SameSite=Lax`, `Secure` khi có TLS. Chỉ đặt khi cấp vé mới, thêm sau các cookie của upstream (`chains.BeforeResponse`) |
+| Stage | [handlers/room](../../internal/sentinezhttp/handlers/room/) | Không có room: `next`, một lần tra map. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
+| Trang | [core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compile một lần với marker (`pages.go`); mỗi request chỉ chép và điền request id, message, vị trí và refresh, không cấp phát. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
+| Client | script của trang | Poll `HEAD` mỗi `refreshInterval`: `503` có `X-Queue-Position` thì cập nhật vị trí, còn lại thì tải lại trang. Không có JavaScript thì meta refresh trong `<noscript>` tải lại. Một mini-game canvas (sprite gopher CC0 của egonelbre/gophers) giúp khách đỡ chán, điểm cao nhất lưu trong `localStorage` |
+
+Luật nhận vé, trong `szqueue`:
+
+- Khách mới (`Enter`) chỉ được vào ngay khi không ai đang chờ và còn chỗ;
+  nếu không thì lấy vé kế tiếp, nên không ai chen hàng.
+- Một lượt ghé (`Visit`) trước hết nhận các vé đang chờ theo thứ tự khi còn
+  chỗ. Vé được nhận như vậy có `Claim` (3 lần refresh) để quay lại; khách
+  đã vào và quay lại thì giữ chỗ thêm `sessionDuration` kể từ request cuối.
+- Vé đã hết chỗ thì vào lại như khách mới, ở cuối hàng.
+- `SetLimits` áp dụng `maxConcurrent` mới ngay: giảm xuống thì không ai
+  được nhận cho tới khi đủ chỗ hết hạn.
+
+Giới hạn: hàng chờ theo từng edge và nằm trong bộ nhớ (restart hay edge khác
+bắt đầu hàng mới); client bỏ cookie sẽ lấy vé mới mỗi request, nên dùng kèm
+rate limiter; cache hit (`caching`) được trả trước room; lần poll `HEAD`
+thấy khách đã được vào sẽ tới upstream một lần trước khi tải lại.
+
 ## 3.5 Cấu hình `proxy.yaml`
 
 File YAML có khoá gốc `setting`, được chuyển sang JSON rồi

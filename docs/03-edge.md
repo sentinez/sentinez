@@ -260,6 +260,69 @@ Error responses (`400/403/404/429/500`) are rendered with `templ` templates
 that include the `X-Request-ID`; if rendering fails they fall back to plain
 text.
 
+### Waiting room
+
+The `waitingroom` stage caps the active visitors of a namespace on one edge
+and queues the others. Everything lives in the memory of the edge: no Olric,
+no Consul, no goroutine.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant R as room.WaitingRoom
+    participant M as memory/rooms.Room
+    participant Q as szqueue.Queue
+    participant U as Upstream
+    B->>R: GET / (cookie sz-room?)
+    R->>M: Admit(req, now)
+    M->>M: verify the HMAC of the ticket
+    alt valid ticket
+        M->>Q: Visit(ticket, now)
+    else none or forged
+        M->>Q: Enter(now)
+    end
+    alt admitted
+        R->>U: next (the rest of the chain)
+        U-->>B: response (+ Set-Cookie of a new ticket)
+    else waiting
+        R-->>B: 503, Retry-After, X-Queue-Position, page
+        loop every refreshInterval
+            B->>R: HEAD / (script of the page)
+            R-->>B: 503 + X-Queue-Position (position updated in place)
+        end
+        B->>R: GET / (reload once a response is no 503)
+    end
+```
+
+| Layer | Where | Role |
+|---|---|---|
+| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`traffic_control.waitingRoom`) or the console (`Resource.traffic_control`, JSONB, put in place by `sznormalize.EdgeSetting`); `sznormalize.NormalizeEdgeSetting` fills 5m and 10s |
+| Build | [memory/rooms.go](../internal/sentinezhttp/memory/rooms.go) | `buildRoom`: nil unless `STATUS_ACTIVE`, parses the durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
+| Store | [memory/rooms](../internal/sentinezhttp/memory/rooms/) | One `Room` per namespace. `Swap` on a reload keeps the queue and the HMAC key and only calls `SetLimits`, so the line survives a setting change; an inactive room or `unload` deletes it |
+| Queue | [pkg/szqueue](../staging/src/github.com/sentinez/pkg/szqueue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
+| Ticket | cookie `sz-room` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
+| Stage | [handlers/room](../internal/sentinezhttp/handlers/room/) | No room: `next`, one map lookup. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
+| Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
+| Client | script of the page | Polls `HEAD` every `refreshInterval`: a `503` with `X-Queue-Position` updates the position, anything else reloads the page. Without JavaScript a `<noscript>` meta refresh reloads it. A canvas mini-game (the CC0 gopher sprite of egonelbre/gophers) keeps the visitor company, its best score in `localStorage` |
+
+Admission, in `szqueue`:
+
+- A newcomer (`Enter`) goes straight in only when nobody waits and a place
+  is free; otherwise it takes the next ticket, so nobody jumps the line.
+- A visit (`Visit`) first admits waiting tickets in order while places are
+  free. A ticket admitted that way has `Claim` (3 refreshes) to come back;
+  an admitted visitor that comes back keeps its place for `sessionDuration`
+  after its last request.
+- A ticket whose place expired enters again as a newcomer, at the end.
+- `SetLimits` applies a new `maxConcurrent` at once: a lower one admits
+  nobody until enough places expire.
+
+Limits: the line is per edge and in memory (a restart or another edge starts
+a new one); a client dropping the cookie takes a new ticket per request, so
+pair the room with a rate limiter; cache hits (`caching`) are served before
+the room; the `HEAD` poll that sees the visitor admitted reaches the
+upstream once before the reload.
+
 ## 3.5 `proxy.yaml` configuration
 
 The YAML file has a root key `setting`; it is converted to JSON and then
