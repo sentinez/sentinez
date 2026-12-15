@@ -79,14 +79,14 @@ riêng (`github.com/sentinez/core/modules`) phụ thuộc vào `core`; bản th�
 | `core/szmcp` | Model Context Protocol trên `mark3labs/mcp-go`: một tool implement `Handler[In, Out]` (`Spec`: tên, tiêu đề, mô tả, gợi ý `Effect`; `Handle` trên struct tham số / kết quả có kiểu, tag `json` / `jsonschema` của chúng cho ra schema), `NewTool` chuyển đổi nó, `New(name, version, tools...)` phục vụ các tool, `Server.Handler()` qua streamable HTTP. Business logic không bao giờ import mcp-go; xem [15-mcp.md](15-mcp.md) |
 | `pkg/sznormalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
 | `core/internal/brand` | Logo `_logo/sz.png` bằng ký tự khối màu, bên cạnh là service, key và các dòng khởi động |
-| `core/internal/render` | Template `templ` cho trang 400/403/404/429/500 |
+| `core/internal/render` | Template `templ` cho trang 400/403/404/429/500, trang challenge proof-of-work và trang chờ (vị trí, mini-game gopher chạy, script poll trang bằng `HEAD` và đọc `X-Queue-Position`); compile một lần với marker, `Append*` chỉ điền các chỗ trống |
 | `pkg/szstorage/cache/mem` | Cache generic dựa trên `patrickmn/go-cache` |
 | `pkg/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-pkgszstoragedbx) |
 | `pkg/szstorage/dbx/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
 | `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Package rỗng (dự kiến) |
 | `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | Xem [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
-| `pkg/szqueue` | `Queue{}` rỗng (cho waiting room) |
+| `pkg/szqueue` | `Queue`: hàng đợi FIFO của một waiting room (`Limits{Max, Idle, Claim}`, `Enter` cho khách mới, `Visit` cho khách có vé, `SetLimits` khi reload); chỉ các session đã được nhận chiếm bộ nhớ, dọn dần trên đường đi của request |
 | `pkg/szsdklog` | `New(conf, opts...)`: `Exporter` cho log traffic của edge: Kafka trên `SZ_KAFKA_URI`, không thì OTLP trên `SZ_OTLP_EXTERNAL_URI`, nil khi không đặt biến nào; `opts` (`szkafka.ConfigOption`) cấu hình producer |
 | `pkg/szkafka` | Producer Kafka cho event của edge và consumer theo batch, xem [`szkafka`](#szkafka) |
 

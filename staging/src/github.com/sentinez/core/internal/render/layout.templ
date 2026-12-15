@@ -1,8 +1,11 @@
 package render
 
+// header the head of a page; its children add to it.
 templ header(title string) {
 	<head>
+		<meta name="viewport" content="width=device-width, initial-scale=1"/>
 		<title>{ title }</title>
+		{ children... }
 		<style>
 			body {
 				font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
@@ -21,23 +24,28 @@ templ content(title string, body templ.Component) {
 	</body>
 }
 
+// View lays out a page of body; its children add to the head.
 templ View(title string, body templ.Component) {
 	<!DOCTYPE html>
 	<html lang="en">
-		@header(title)
+		@header(title) {
+			{ children... }
+		}
 		@content(title, body)
 	</html>
 }
 
-// errorPage lays out an error page: the logo beside heading, msg and the
-// request id.
+// errorPage lays out an error page: the logo beside heading, msg, its
+// children and the request id; the text shrinks to a narrow screen, the
+// request id wrapping.
 templ errorPage(heading, msg, requestId string) {
-	<div style="display: flex; align-items: center; padding: 2rem;">
+	<div style="display: flex; align-items: center; padding: 2rem; max-width: 100%; box-sizing: border-box;">
 		@logo("120")
-		<div style="margin-left: 2rem;">
+		<div style="margin-left: 2rem; min-width: 0;">
 			<h1>{ heading }</h1>
 			<p>{ msg }</p>
-			<pre>X-Request-ID { requestId } </pre>
+			{ children... }
+			<pre style="white-space: pre-wrap; overflow-wrap: anywhere;">X-Request-ID { requestId } </pre>
 		</div>
 	</div>
 }

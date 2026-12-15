@@ -399,7 +399,9 @@
     "tls": "Status and TLS",
     "tlsDescription": "Active, the domain is served once its certificates fit its TLS mode; until then it is pending, and the edge does not serve it.",
     "savedPending": "Saved: the domain is pending its certificate",
-    "tlsPending": "Pending: it becomes active on its own once its certificates fit its TLS mode: a server certificate for the domain, with its private key, for any mode but passthrough, and valid upstream CAs and client certificate, if any, when it re-encrypts."
+    "tlsPending": "Pending: it becomes active on its own once its certificates fit its TLS mode: a server certificate for the domain, with its private key, for any mode but passthrough, and valid upstream CAs and client certificate, if any, when it re-encrypts.",
+    "waitingRoom": "Waiting room",
+    "waitingRoomDescription": "At most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A visitor without the waiting room cookie takes a new place on each request, so pair it with a rate limit."
   },
   "Delivery": {
     "cdnTitle": "CDN Rule",
@@ -842,7 +844,11 @@
     "caPemRequired": "Paste or upload at least one PEM certificate (BEGIN CERTIFICATE)",
     "caPemTooLarge": "The certificate is too large (256 KiB at most)",
     "caKeyTooLarge": "The private key is too large (64 KiB at most)",
-    "caLeafNeedsKey": "A server or upstream client certificate needs its private key"
+    "caLeafNeedsKey": "A server or upstream client certificate needs its private key",
+    "roomMaxConcurrent": "Active visitors must be a whole number of at least 1",
+    "roomSessionDuration": "Session duration must be a positive duration, e.g. 5m",
+    "roomRefreshInterval": "Refresh interval must be a positive duration, e.g. 10s",
+    "roomMessageTooLong": "The message is longer than {max} characters"
   },
   "Explorer": {
     "timeRange": "Time range",
@@ -1349,5 +1355,17 @@
     "source": "Source",
     "rights": "All Rights Reserved",
     "gophers": "Gophers by Egon Elbre · CC0"
+  },
+  "WaitingRoomFields": {
+    "enabled": "Enabled",
+    "enabledHint": "Queue the visitors over the limit instead of serving them all.",
+    "maxConcurrent": "Active visitors",
+    "maxConcurrentHint": "Per edge, at least 1.",
+    "sessionDuration": "Session duration",
+    "sessionDurationHint": "A visitor keeps its place until it sends no request for this long, e.g. 5m.",
+    "refreshInterval": "Refresh interval",
+    "refreshIntervalHint": "How often the waiting page refreshes itself, e.g. 10s.",
+    "message": "Message",
+    "messagePlaceholder": "Server is busy, please wait..."
   }
 }

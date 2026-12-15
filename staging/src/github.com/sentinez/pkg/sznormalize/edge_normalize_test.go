@@ -248,3 +248,45 @@ func TestNormalizeAndConditions(t *testing.T) {
 	assert.Equal(t, "1", inAnd.GetValue().GetStringValue())
 	assert.Equal(t, "2", inOr.GetValue().GetStringValue())
 }
+
+func TestNormalizeWaitingRoomDurations(t *testing.T) {
+	tests := []struct {
+		name string
+		give *edgepb.WaitingRoom
+		want [2]string
+	}{
+		{
+			name: "defaults",
+			give: &edgepb.WaitingRoom{},
+			want: [2]string{"5m", "10s"},
+		},
+		{
+			name: "kept",
+			give: &edgepb.WaitingRoom{
+				SessionDuration: "1m",
+				RefreshInterval: "3s",
+			},
+			want: [2]string{"1m", "3s"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			NormalizeEdgeSetting(&edgepb.Setting{
+				TrafficControl: &edgepb.TrafficControl{WaitingRoom: tt.give},
+			})
+
+			got := [2]string{tt.give.GetSessionDuration(),
+				tt.give.GetRefreshInterval()}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestNormalizeWaitingRoomNone(t *testing.T) {
+	assert.NotPanics(t, func() {
+		NormalizeEdgeSetting(&edgepb.Setting{
+			TrafficControl: &edgepb.TrafficControl{},
+		})
+	})
+}

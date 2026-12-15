@@ -27,7 +27,7 @@ export interface RateLimitFormValue extends SecRuleFormValue {
 }
 
 // Positive Go duration, matching the proto pattern without the sign
-const DURATION_RE = /^(?:\d+(?:\.\d+)?(?:ns|us|µs|ms|s|m|h))+$/;
+export const DURATION_RE = /^(?:\d+(?:\.\d+)?(?:ns|us|µs|ms|s|m|h))+$/;
 
 export function createEmptyRateLimitForm(): RateLimitFormValue {
   return { ...createEmptySecRuleForm(), timeWindow: '1m', maxRequests: 100, timeout: '' };

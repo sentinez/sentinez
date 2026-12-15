@@ -16,6 +16,7 @@ package szhttp
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/a-h/templ"
 	"github.com/sentinez/core/internal/render"
@@ -126,6 +127,28 @@ func Challenge(
 		difficulty, action)
 
 	return HTML(ctx, http.StatusForbidden, *buf)
+}
+
+// WaitingRoom writes the page of a visitor waiting its turn, at position
+// in the line: 503, the page polling itself every refreshSeconds, as
+// Retry-After tells a client that reads no page. X-Queue-Position holds
+// the position, for the poll of the page to read without the body.
+func WaitingRoom(
+	ctx Context, message string, position, refreshSeconds int,
+) error {
+	ctx.SetResponseHeader(szbytestr.HeaderCacheControl, szbytestr.ValueNoStore)
+	ctx.SetResponseHeader(szbytestr.HeaderRetryAfter,
+		strconv.AppendInt(nil, int64(refreshSeconds), 10))
+	ctx.SetResponseHeader(szbytestr.HeaderXQueuePosition,
+		strconv.AppendInt(nil, int64(position), 10))
+
+	buf := _pageBufs.Get()
+	defer putPageBuf(buf)
+
+	*buf = render.AppendWaitingRoom((*buf)[:0], ctx.RequestId(), message,
+		position, refreshSeconds)
+
+	return HTML(ctx, http.StatusServiceUnavailable, *buf)
 }
 
 // renderPage writes the HTML error page of the request, appended by page:

@@ -41,6 +41,8 @@ const (
 	HeaderVary             = "Vary"
 	HeaderExpires          = "Expires"
 	HeaderDate             = "Date"
+	HeaderRetryAfter       = "Retry-After"
+	HeaderXQueuePosition   = "X-Queue-Position"
 
 	ValueNotFound            = "Not found"
 	ValueInternalServerError = "Internal server error"

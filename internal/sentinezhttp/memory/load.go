@@ -26,6 +26,7 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrulesets"
@@ -46,6 +47,8 @@ type stores struct {
 	ranges []netip.Prefix
 	waf    coraza.WAF
 	cert   *tls.Certificate
+	// room the waiting room; nil: none
+	room *rooms.Config
 }
 
 // load normalizes a copy of s and rebuilds the stores of its namespace,
@@ -154,6 +157,7 @@ func (m *Memory) unload(id, ns string) bool {
 	m.blocklist.UnblockClients(ns)
 	m.blocklist.StoreRanges(ns, nil)
 	m.rulesets.Delete(ns)
+	m.rooms.Delete(ns)
 
 	return true
 }
@@ -165,6 +169,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 		b                            stores
 		errProxy, errRule, errScript error
 		errLimiter, errWAF, errCert  error
+		errRoom                      error
 	)
 
 	b.proxies, errProxy = m.buildProxies(st)
@@ -174,9 +179,10 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
 	b.cert, errCert = m.buildCertificate(ns, st)
+	b.room, errRoom = buildRoom(st)
 
 	err := errors.Join(errProxy, errRule, errScript, errLimiter, errWAF,
-		errCert)
+		errCert, errRoom)
 	if err != nil {
 		// not swapped in: the proxies it holds are released
 		m.proxy.pool.release(b.proxies.held)
@@ -204,6 +210,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.storeLimiters(ns, b.limiters)
 	m.rulesets.Swap(ns, b.waf)
 	m.swapCertificate(domain, b.cert)
+	m.rooms.Swap(ns, b.room)
 	m.setting.Store(st)
 }
 

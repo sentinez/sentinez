@@ -36,7 +36,8 @@ Naming: binaries live in `cmd/sz<name>`; `pkg/apps/gateway` = API/realtime gatew
 make                         # build all default services (outputs to cmd/<svc>/bin/)
 make sz.apiserver.run        # build + run API server
 make sz.realtime.run
-make sz.edge.run             # edge proxy
+make sz.edge.run             # edge proxy (SZEDGE_ENV picks the env file)
+make sz.edge.standalone      # lone edge on proxy.yaml, no Consul/Kafka (v1/.env.standalone)
 make sz.dataplane.run        # runs inside the `gateway` netns (sudo)
 make sz.greeter.run
 make sz.mcp.run              # MCP server, streamable HTTP at 127.0.0.1:9004/mcp

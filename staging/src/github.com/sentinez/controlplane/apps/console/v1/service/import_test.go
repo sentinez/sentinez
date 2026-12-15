@@ -49,20 +49,29 @@ func importTenants(t *testing.T) *tenantmock.MockITenant {
 	return repo
 }
 
+// _importTraffic the traffic control of the imported proxy.yaml.
+var _importTraffic = &edgepb.TrafficControl{
+	WaitingRoom: &edgepb.WaitingRoom{
+		Status:        typepb.Status_STATUS_ACTIVE,
+		MaxConcurrent: 100,
+	},
+}
+
 func TestImportResource(t *testing.T) {
 	tx := &dbxtest.Recorder{}
 
 	want := &consolepb.Resource{
 		Id: "rsrc_shop", TenantId: _tenantId,
 		Name: "badcheese", Domain: "badcheese.s6z.io.vn",
-		Status: typepb.Status_STATUS_ACTIVE,
+		Status:         typepb.Status_STATUS_ACTIVE,
+		TrafficControl: _importTraffic,
 	}
 	resources := resourcemock.NewMockIResource(t)
 	domainHeld(resources, want.GetDomain(), want.GetId())
 	resources.EXPECT().Upsert(_inTx, want).Return(nil)
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
-		t.Context(), _importTenant, _importServer)
+		t.Context(), _importTenant, _importServer, _importTraffic)
 
 	require.NoError(t, err)
 	assert.Equal(t, 1, tx.Committed)
@@ -77,7 +86,7 @@ func TestImportResourceRollsBackWhenResourceFails(t *testing.T) {
 		Return(errors.New("insert resource"))
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
-		t.Context(), _importTenant, _importServer)
+		t.Context(), _importTenant, _importServer, nil)
 
 	require.Error(t, err)
 	assert.Equal(t, 1, tx.RolledBack)
@@ -87,7 +96,7 @@ func TestImportResourceWithoutNamespace(t *testing.T) {
 	srv := &edgepb.Resource{Name: "badcheese", Id: "rsrc_shop"}
 
 	err := New(nil, nil, nil, nil, nil).ImportResource(
-		t.Context(), _importTenant, srv)
+		t.Context(), _importTenant, srv, nil)
 
 	assert.ErrorIs(t, err, errNoNamespace)
 }

@@ -211,7 +211,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
-| 5 | `waitingroom` | `room.WaitingRoom` | Placeholder, chỉ chuyển tiếp |
+| 5 | `waitingroom` | `room.WaitingRoom` | Nếu namespace có `traffic_control.waitingRoom` active (store `memory/rooms`, hàng đợi `pkg/szqueue`): tối đa `maxConcurrent` khách active trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console cấu hình nó ở trang Setting của domain, lưu thành `traffic_control` của resource, và centraldata dùng nó thay cho cấu hình trong `proxy.yaml` |
 | 6 | `staticassets` | `contents.StaticAssets` | Nếu path có đuôi tĩnh (`.css .js .png ...`), set `Cache-Control: public, max-age=3600, immutable` cho response 2xx mà origin không gửi `Cache-Control`; set trước khi response được gửi (`OnResponseHeader`; trên Hertz thì sau phần còn lại của chain), nên client và `caching` thấy cùng một giá trị |
 | 7 | `secrule` | `secure.SecRule` | Duyệt các SecRule active (`expr` + `action`, hoặc script `match(ctx)` được chuyển thành chúng lúc nạp) theo priority giảm dần và áp dụng các action khớp, xem [04-rule-engine.md](04-rule-engine.md#43-secrule) |
 | 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phase 1–2 trên header và `Body()` của request, rồi giữ response) → chạy tiếp → `ExecEgress` (phase 3–4 trên response đang giữ). Interrupt ở bất kỳ phía nào được trả trang lỗi theo status của nó, client không bao giờ nhận response của upstream. Cuối cùng log `rulesetpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) nếu bị interrupt, xem [04-rule-engine.md](04-rule-engine.md#xử-lý-trong-request) |
@@ -233,6 +233,67 @@ stage sau nó đã trả về. Script lỗi được log rồi bỏ qua. Xem
 Response lỗi (`400/403/404/429/500`) được render bằng template `templ`
 ([core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/))
 kèm `X-Request-ID`; nếu render lỗi thì fallback text thuần.
+
+### Waiting room
+
+Stage `waitingroom` giới hạn số khách active của một namespace trên một edge
+và xếp hàng những khách còn lại. Mọi thứ nằm trong bộ nhớ của edge: không
+Olric, không Consul, không goroutine.
+
+```mermaid
+sequenceDiagram
+    participant B as Trình duyệt
+    participant R as room.WaitingRoom
+    participant M as memory/rooms.Room
+    participant Q as szqueue.Queue
+    participant U as Upstream
+    B->>R: GET / (cookie sz-room?)
+    R->>M: Admit(req, now)
+    M->>M: kiểm tra HMAC của vé
+    alt vé hợp lệ
+        M->>Q: Visit(ticket, now)
+    else không có hoặc giả
+        M->>Q: Enter(now)
+    end
+    alt được vào
+        R->>U: next (phần còn lại của chain)
+        U-->>B: response (+ Set-Cookie nếu vé mới)
+    else phải chờ
+        R-->>B: 503, Retry-After, X-Queue-Position, trang chờ
+        loop mỗi refreshInterval
+            B->>R: HEAD / (script của trang)
+            R-->>B: 503 + X-Queue-Position (cập nhật vị trí tại chỗ)
+        end
+        B->>R: GET / (tải lại khi response không còn là 503)
+    end
+```
+
+| Tầng | Ở đâu | Vai trò |
+|---|---|---|
+| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`traffic_control.waitingRoom`) hoặc console (`Resource.traffic_control`, JSONB, được `sznormalize.EdgeSetting` đặt vào); `sznormalize.NormalizeEdgeSetting` điền 5m và 10s |
+| Build | [memory/rooms.go](../../internal/sentinezhttp/memory/rooms.go) | `buildRoom`: nil trừ khi `STATUS_ACTIVE`, parse các duration, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
+| Store | [memory/rooms](../../internal/sentinezhttp/memory/rooms/) | Một `Room` mỗi namespace. Khi reload, `Swap` giữ hàng đợi và key HMAC, chỉ gọi `SetLimits`, nên hàng chờ còn nguyên khi setting đổi; room không active hoặc `unload` thì xoá |
+| Hàng đợi | [pkg/szqueue](../../staging/src/github.com/sentinez/pkg/szqueue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
+| Vé | cookie `sz-room` | `<số>.<hex HMAC-SHA256>` với key ngẫu nhiên 32 byte mỗi room, nên restart hay edge khác không nhận; `HttpOnly`, `SameSite=Lax`, `Secure` khi có TLS. Chỉ đặt khi cấp vé mới, thêm sau các cookie của upstream (`chains.BeforeResponse`) |
+| Stage | [handlers/room](../../internal/sentinezhttp/handlers/room/) | Không có room: `next`, một lần tra map. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
+| Trang | [core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compile một lần với marker (`pages.go`); mỗi request chỉ chép và điền request id, message, vị trí và refresh, không cấp phát. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
+| Client | script của trang | Poll `HEAD` mỗi `refreshInterval`: `503` có `X-Queue-Position` thì cập nhật vị trí, còn lại thì tải lại trang. Không có JavaScript thì meta refresh trong `<noscript>` tải lại. Một mini-game canvas (sprite gopher CC0 của egonelbre/gophers) giúp khách đỡ chán, điểm cao nhất lưu trong `localStorage` |
+
+Luật nhận vé, trong `szqueue`:
+
+- Khách mới (`Enter`) chỉ được vào ngay khi không ai đang chờ và còn chỗ;
+  nếu không thì lấy vé kế tiếp, nên không ai chen hàng.
+- Một lượt ghé (`Visit`) trước hết nhận các vé đang chờ theo thứ tự khi còn
+  chỗ. Vé được nhận như vậy có `Claim` (3 lần refresh) để quay lại; khách
+  đã vào và quay lại thì giữ chỗ thêm `sessionDuration` kể từ request cuối.
+- Vé đã hết chỗ thì vào lại như khách mới, ở cuối hàng.
+- `SetLimits` áp dụng `maxConcurrent` mới ngay: giảm xuống thì không ai
+  được nhận cho tới khi đủ chỗ hết hạn.
+
+Giới hạn: hàng chờ theo từng edge và nằm trong bộ nhớ (restart hay edge khác
+bắt đầu hàng mới); client bỏ cookie sẽ lấy vé mới mỗi request, nên dùng kèm
+rate limiter; cache hit (`caching`) được trả trước room; lần poll `HEAD`
+thấy khách đã được vào sẽ tới upstream một lần trước khi tải lại.
 
 ## 3.5 Cấu hình `proxy.yaml`
 

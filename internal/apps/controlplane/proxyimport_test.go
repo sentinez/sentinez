@@ -34,11 +34,12 @@ type fakeTenant struct {
 	err      error
 	tenant   *consolepb.Tenant
 	resource *edgepb.Resource
+	traffic  *edgepb.TrafficControl
 }
 
 func (f *fakeTenant) ImportResource(_ context.Context, tenant *consolepb.Tenant,
-	srv *edgepb.Resource) error {
-	f.tenant, f.resource = tenant, srv
+	srv *edgepb.Resource, traffic *edgepb.TrafficControl) error {
+	f.tenant, f.resource, f.traffic = tenant, srv, traffic
 	return f.err
 }
 

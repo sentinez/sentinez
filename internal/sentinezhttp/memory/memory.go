@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/certificates"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/routes"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
@@ -131,6 +132,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		limiter:   secratelimits.New(),
 		blocklist: blocklist.New(),
 		rulesets:  secrulesets.New(),
+		rooms:     rooms.New(),
 		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
@@ -155,6 +157,8 @@ type Memory struct {
 	// blocklist the clients the limiters block in the TLS handshake
 	blocklist *blocklist.Blocklist
 	rulesets  *secrulesets.Rulesets
+	// rooms the waiting rooms of the namespaces
+	rooms *rooms.Rooms
 }
 
 // sources the settings the stores are built from.
@@ -259,6 +263,15 @@ func (m *Memory) Limiter() *secratelimits.Limiter {
 	}
 
 	return m.limiter
+}
+
+// Rooms returns the waiting rooms of the namespaces.
+func (m *Memory) Rooms() *rooms.Rooms {
+	if m == nil {
+		return nil
+	}
+
+	return m.rooms
 }
 
 func (m *Memory) Setting() *settings.Setting {

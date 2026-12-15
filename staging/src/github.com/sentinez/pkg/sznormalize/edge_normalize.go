@@ -28,13 +28,21 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-const _defaultLimiterDuration = "5s"
+const (
+	_defaultLimiterDuration = "5s"
+	// _defaultRoomSession how long an admitted visitor of a waiting room
+	// keeps its place without a request
+	_defaultRoomSession = "5m"
+	// _defaultRoomRefresh how often the waiting page refreshes itself
+	_defaultRoomRefresh = "10s"
+)
 
 // NormalizeEdgeSetting fills the defaults of edge in place: the ids its
 // rules and conditions lack (proxy.yaml sets none), the durations of its
-// limiters, the scalar values of its conditions as strings, its resource
-// domain as ResourceDomain gives it, its namespace as ResourceNamespace
-// does and, when it declares none, its id as ResourceId derives it.
+// limiters and of its waiting room, the scalar values of its conditions
+// as strings, its resource domain as ResourceDomain gives it, its
+// namespace as ResourceNamespace does and, when it declares none, its id
+// as ResourceId derives it.
 func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	if srv := edge.GetIngress().GetResource(); srv != nil {
 		srv.Domain = ResourceDomain(srv.GetDomain())
@@ -49,6 +57,7 @@ func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	}
 
 	normalizeEdgeSecurity(edge.GetSecurity())
+	normalizeWaitingRoom(edge.GetTrafficControl().GetWaitingRoom())
 }
 
 // ResourceDomain is domain as the edge keys a setting by and matches the
@@ -90,6 +99,21 @@ func normalizeLimiter(lim *edgepb.RateLimit) {
 
 	if lim.GetTimeout() == "" {
 		lim.Timeout = _defaultLimiterDuration
+	}
+}
+
+// normalizeWaitingRoom fills the durations room leaves out.
+func normalizeWaitingRoom(room *edgepb.WaitingRoom) {
+	if room == nil {
+		return
+	}
+
+	if room.GetSessionDuration() == "" {
+		room.SessionDuration = _defaultRoomSession
+	}
+
+	if room.GetRefreshInterval() == "" {
+		room.RefreshInterval = _defaultRoomRefresh
 	}
 }
 

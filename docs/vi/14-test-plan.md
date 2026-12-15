@@ -109,6 +109,16 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CDN-08 | Hai edge với `SZ_CDN_CACHE_URI=olric://` (hoặc cùng một `redis://`): GET một URL được cache ở edge thứ nhất, rồi ở edge thứ hai | Edge thứ hai trả `X-Cache: HIT`, upstream chỉ nhận một request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, tắt Redis, GET một URL được cache | Response lấy từ upstream, không lỗi; log edge có một cảnh báo mỗi phút |
 
+### ROOM: waiting room
+
+| Id | Các bước | Kết quả mong đợi |
+|---|---|---|
+| ROOM-01 | `make sz.edge.standalone` với `waitingRoom` active, `maxConcurrent: 1`; mở site trên hai trình duyệt | Trình duyệt đầu vào được. Trình duyệt thứ hai nhận trang chờ `503` kèm vị trí, `Retry-After`, `X-Queue-Position` và game gopher chạy |
+| ROOM-02 | Để trình duyệt đầu không gửi request trong `sessionDuration` | Trình duyệt thứ hai vào được trong vòng một `refreshInterval`, không tải lại trang trong lúc chờ |
+| ROOM-03 | Đang chờ, nhấn space hoặc chạm vào game | Gopher nhảy; điểm và kỷ lục (lưu trong `localStorage`) hiện bên dưới. Vị trí vẫn được cập nhật |
+| ROOM-04 | Đang chờ, tắt JavaScript | Trang tự tải lại mỗi `refreshInterval` (meta refresh) |
+| ROOM-05 | Sửa hoặc xoá cookie `sz-room` | Một vé mới ở cuối hàng |
+
 ### LUA: hook scripting
 
 | Id | Các bước | Kết quả mong đợi |

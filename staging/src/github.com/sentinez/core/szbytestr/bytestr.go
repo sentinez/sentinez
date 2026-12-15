@@ -59,6 +59,8 @@ var (
 	HeaderAuthorization    = []byte(httpconst.HeaderAuthorization)
 	HeaderProxyAuth        = []byte(httpconst.HeaderProxyAuth)
 	HeaderLocation         = []byte(httpconst.HeaderLocation)
+	HeaderRetryAfter       = []byte(httpconst.HeaderRetryAfter)
+	HeaderXQueuePosition   = []byte(httpconst.HeaderXQueuePosition)
 
 	ValueAppJSON   = []byte(httpconst.ValueAppJSON)
 	ValueTextPlain = []byte(httpconst.ValueTextPlain)

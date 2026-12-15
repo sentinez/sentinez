@@ -114,3 +114,29 @@ func TestEdgeSettingKeepsBaseTenant(t *testing.T) {
 
 	assert.Equal(t, "tnt_old", got.GetMetadata().GetTenantId())
 }
+
+func TestEdgeSettingTakesTheTrafficControlOfTheResource(t *testing.T) {
+	room := &edgepb.TrafficControl{
+		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 10},
+	}
+	res := tenantResource()
+	res.TrafficControl = room
+	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
+		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
+	}}
+
+	got := EdgeSetting(res, base)
+
+	assert.True(t, proto.Equal(room, got.GetTrafficControl()))
+	assert.NotSame(t, room, got.GetTrafficControl())
+}
+
+func TestEdgeSettingWithoutTrafficControlDropsTheBaseOne(t *testing.T) {
+	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
+		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
+	}}
+
+	got := EdgeSetting(tenantResource(), base)
+
+	assert.Nil(t, got.GetTrafficControl())
+}

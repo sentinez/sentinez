@@ -368,11 +368,19 @@ setting:
   # Controls request flow, concurrency limits, and queuing
   # during high-traffic periods.
   # ----------------------------------------------------------
+  # The waiting room admits at most maxConcurrent active visitors per
+  # edge (an admitted visitor keeps its place until it sends no request
+  # for sessionDuration); the others get a ticket in the sz-room cookie
+  # and a 503 page refreshing every refreshInterval, and are admitted in
+  # the order they came. Clients that drop the cookie take a new ticket
+  # on each request: pair the room with a rate limiter.
   traffic_control:
-    # maxConcurrent: 500               # Maximum concurrent users
-    # waitingRoom:
-    #   message: "Server is busy, please wait..."  # Message shown to waiting users
-    {}
+    waitingRoom:
+      status: STATUS_ACTIVE
+      maxConcurrent: 1                 # Active visitors per edge
+      sessionDuration: 30s             # Idle time an admitted visitor keeps its place
+      refreshInterval: 5s              # How often the waiting page refreshes
+      message: "Server is busy, please wait..."  # Message shown to waiting users
 
   # ----------------------------------------------------------
   # DELIVERY — CDN, CACHING

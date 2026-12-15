@@ -9,7 +9,14 @@ package render
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-func WaitingRoom() templ.Component {
+import "strconv"
+
+// WaitingRoom the page of a visitor waiting its turn: message, its
+// position in the line, and a mini-game to pass the time. A script polls
+// the page every refreshSeconds, updating the position in place from the
+// X-Queue-Position header and reloading once the visitor is let in;
+// without script, a meta refresh reloads it.
+func WaitingRoom(requestId, message string, position, refreshSeconds int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -26,6 +33,156 @@ func WaitingRoom() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Var2 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<noscript><meta http-equiv=\"refresh\" content=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(refreshSeconds)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `waitingroom.templ`, Line: 13, Col: 68}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"></noscript><style>\n\t\t\t/* The text beside the logo about as tall as it: 120px. */\n\t\t\t#sz-room h1 { margin: 0 0 0.75rem; font-size: 1.75rem; line-height: 1.2; }\n\t\t\t#sz-room p { margin: 0.5rem 0; line-height: 1.4; }\n\t\t\t#sz-room pre { margin: 0.75rem 0 0; }\n\t\t</style>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = View("Waiting room | sentinez", waitingBox(requestId, message, position, refreshSeconds)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// waitingBox the error page layout, with the position of the visitor,
+// and the mini-game below it. The game comes after the position: its
+// script looks the position up when it runs.
+func waitingBox(requestId, message string, position, refreshSeconds int) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"sz-room\" style=\"display: flex; flex-direction: column; align-items: center; max-width: 100%;\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Var5 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+			if !templ_7745c5c3_IsBuffer {
+				defer func() {
+					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err == nil {
+						templ_7745c5c3_Err = templ_7745c5c3_BufErr
+					}
+				}()
+			}
+			ctx = templ.InitializeContext(ctx)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p>Your place in line: <strong id=\"sz-position\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var6 string
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(position))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `waitingroom.templ`, Line: 30, Col: 75}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</strong></p><p>This page refreshes itself; keep it open to keep your place.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			return nil
+		})
+		templ_7745c5c3_Err = errorPage("You are in line", message, requestId).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = gopherRun(refreshSeconds).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// gopherRun the mini-game of the waiting room: a gopher running and
+// jumping over bugs and bricks, and the script polling the page.
+//
+// The gopher sprite sheet is animation/2bit-sprite/sheet.png of
+// github.com/egonelbre/gophers by Egon Elbre, CC0: 27 frames of 12x14,
+// facing left.
+func gopherRun(refreshSeconds int) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div id=\"sz-game\" data-refresh=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(refreshSeconds)).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `waitingroom.templ`, Line: 44, Col: 62}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" style=\"max-width: 100%; padding: 0 2rem 2rem; box-sizing: border-box; text-align: center;\"><canvas id=\"sz-run\" width=\"240\" height=\"60\" aria-label=\"Gopher run: press space or tap to jump\" style=\"display: block; width: 480px; max-width: 100%; image-rendering: pixelated; cursor: pointer; touch-action: manipulation;\"></canvas><small id=\"sz-score\" style=\"color: #666;\"></small></div><script>\n\t\t(() => {\n\t\t\tconst SHEET = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUQAAAAOCAMAAABggJVKAAAAD1BMVEX///8AAAD///9i0PWzfUdkSY4xAAAABXRSTlMA/////xzQJlIAAAGtSURBVFiF1ZaBbsMgDEQN+P+/eSEOcICPEmXptEilz8n5sD0yVeTfXymVpecdTf5y5Hi/s6QB8Z55W8gLfZrrs10zow/T9HrHEyU8SE4G4/2CXuOx/phijFcQa8B7RA3mftTL4N8/yJDXPjmEfD+vw8bAISSTsQYSb3KLMZdwiEcJps9wBdSz00Au8296GXLhgcG5ds3jfUw2OqZ3adp9u6YhkiZ3uGtyg9/wfzbEcyLnyocIg8OBfnWI5KRTT3bSqf+T1xnv77x6+Gp/83WW0PaSFNq+xBM1mMv8U9FLy9UjUGOt/6RDLYIxbHyXSZO3cxlbt9ZNioZL/zjlLv1R73Ge4bHjGdp0ff5otGIsdNIo4TlXKydgq7MGHQ+eWvZNqQRXrvb+PRdPbfrzAW41bOyzThvf5aubmbtCgZXkXn9U6H7ts+jL1+jI6ul7m3u/E1/hnSa/zbqtFxl/uTL+g2bgxOlSX8499kIOB/YLei0J2pLV9wfWWmUzfZv1pqaxVo1q0WNjonUxFe3L0wsOovrLpMcsnUxE1T5vcYMpAA2UdFcvrsKx+g29c/0A9pAfkdKGGGUAAAAASUVORK5CYII=';\n\t\t\tconst RUN = [16, 17, 18, 19, 20, 21, 22, 23];\n\t\t\tconst FRONT = 3, RISE = 24, FLOAT = 25, FALL = 26, HURT = 7;\n\t\t\tconst GROUND = 52, GX = 24;\n\t\t\tconst GRAVITY = 650, JUMP = 200, KEY = 'sz-run-best';\n\n\t\t\tconst game = document.getElementById('sz-game');\n\t\t\tconst canvas = document.getElementById('sz-run');\n\t\t\tconst score = document.getElementById('sz-score');\n\t\t\tconst position = document.getElementById('sz-position');\n\t\t\tconst ctx = canvas.getContext('2d');\n\t\t\tconst W = canvas.width;\n\n\t\t\tlet best = 0;\n\t\t\ttry {\n\t\t\t\tbest = Number(localStorage.getItem(KEY)) || 0;\n\t\t\t} catch {}\n\n\t\t\tlet state = 'idle', overAt = 0, last = 0;\n\t\t\tlet y = 0, vy = 0, speed = 0, dist = 0, frame = 0;\n\t\t\tlet obstacles = [], next = 0;\n\n\t\t\tconst points = () => Math.floor(dist / 10);\n\t\t\tconst show = () => {\n\t\t\t\tscore.textContent = state === 'idle'\n\t\t\t\t\t? 'Press space or tap the gopher to play'\n\t\t\t\t\t: 'Score ' + points() + ' · Best ' + best +\n\t\t\t\t\t\t(state === 'over' ? ' · Space or tap to retry' : '');\n\t\t\t};\n\n\t\t\tconst drawBug = (x) => {\n\t\t\t\tctx.fillStyle = '#e5484d';\n\t\t\t\tctx.fillRect(x + 2, GROUND - 5, 7, 4);\n\t\t\t\tctx.fillRect(x, GROUND - 4, 2, 2);\n\t\t\t\tctx.fillStyle = '#3a1416';\n\t\t\t\tctx.fillRect(x + 5, GROUND - 5, 1, 4);\n\t\t\t\tfor (const lx of [3, 5, 7]) ctx.fillRect(x + lx, GROUND - 1, 1, 1);\n\t\t\t};\n\t\t\tconst drawBrick = (x, h) => {\n\t\t\t\tctx.fillStyle = '#c2703d';\n\t\t\t\tctx.fillRect(x, GROUND - h, 6, h);\n\t\t\t\tctx.fillStyle = '#8a4a26';\n\t\t\t\tfor (let k = 3; k < h; k += 4) ctx.fillRect(x, GROUND - h + k, 6, 1);\n\t\t\t};\n\t\t\tconst drawGopher = () => {\n\t\t\t\tlet f = FRONT;\n\t\t\t\tif (state === 'over') f = HURT;\n\t\t\t\telse if (state === 'run') f = y > 0\n\t\t\t\t\t? (vy > 40 ? RISE : (vy < -40 ? FALL : FLOAT))\n\t\t\t\t\t: RUN[Math.floor(frame) % RUN.length];\n\t\t\t\tctx.save();\n\t\t\t\tctx.translate(GX + 12, GROUND - 14 - Math.round(y));\n\t\t\t\tctx.scale(-1, 1);\n\t\t\t\tctx.drawImage(sheet, f * 12, 0, 12, 14, 0, 0, 12, 14);\n\t\t\t\tctx.restore();\n\t\t\t};\n\t\t\tconst draw = () => {\n\t\t\t\tctx.clearRect(0, 0, W, canvas.height);\n\t\t\t\tctx.fillStyle = '#9aa5b1';\n\t\t\t\tctx.fillRect(0, GROUND, W, 1);\n\t\t\t\tfor (let i = 0; i < 12; i++) {\n\t\t\t\t\tconst px = (((i * 53 - dist) % W) + W) % W;\n\t\t\t\t\tctx.fillRect(Math.floor(px), GROUND + 3 + (i % 3) * 2, 2, 1);\n\t\t\t\t}\n\t\t\t\tfor (const o of obstacles) {\n\t\t\t\t\tconst x = Math.round(o.x);\n\t\t\t\t\tif (o.bug) drawBug(x);\n\t\t\t\t\telse drawBrick(x, o.h);\n\t\t\t\t}\n\t\t\t\tdrawGopher();\n\t\t\t};\n\n\t\t\tconst spawn = () => {\n\t\t\t\tconst bug = Math.random() < 0.5;\n\t\t\t\tconst h = bug ? 5 : (Math.random() < 0.5 ? 8 : 14);\n\t\t\t\tobstacles.push({ x: W, w: bug ? 9 : 6, h, bug });\n\t\t\t\tnext = 70 + speed * 0.5 + Math.random() * 90;\n\t\t\t};\n\t\t\tconst hit = (o) =>\n\t\t\t\tGX + 2 < o.x + o.w && GX + 10 > o.x && y < o.h;\n\t\t\tconst gameOver = () => {\n\t\t\t\tstate = 'over';\n\t\t\t\toverAt = performance.now();\n\t\t\t\tif (points() <= best) return;\n\t\t\t\tbest = points();\n\t\t\t\ttry {\n\t\t\t\t\tlocalStorage.setItem(KEY, String(best));\n\t\t\t\t} catch {}\n\t\t\t};\n\t\t\tconst step = (dt) => {\n\t\t\t\tspeed = Math.min(220, speed + dt * 3);\n\t\t\t\tdist += speed * dt;\n\t\t\t\tframe += speed * dt * 0.12;\n\t\t\t\tvy -= GRAVITY * dt;\n\t\t\t\ty += vy * dt;\n\t\t\t\tif (y <= 0) { y = 0; vy = 0; }\n\n\t\t\t\tfor (const o of obstacles) o.x -= speed * dt;\n\t\t\t\twhile (obstacles.length && obstacles[0].x + obstacles[0].w <= 0) {\n\t\t\t\t\tobstacles.shift();\n\t\t\t\t}\n\t\t\t\tnext -= speed * dt;\n\t\t\t\tif (next <= 0) spawn();\n\t\t\t\tif (obstacles.some(hit)) gameOver();\n\t\t\t};\n\n\t\t\t// The loop runs only while the gopher does: a page left idle or\n\t\t\t// over draws nothing more.\n\t\t\tconst tick = (now) => {\n\t\t\t\tstep(Math.min(0.05, (now - last) / 1000));\n\t\t\t\tlast = now;\n\t\t\t\tdraw();\n\t\t\t\tshow();\n\t\t\t\tif (state === 'run') requestAnimationFrame(tick);\n\t\t\t};\n\t\t\tconst jump = () => {\n\t\t\t\tif (state === 'over' && performance.now() - overAt < 500) return;\n\t\t\t\tif (state !== 'run') {\n\t\t\t\t\ty = 0; vy = 0; speed = 90; dist = 0; frame = 0;\n\t\t\t\t\tobstacles = []; next = 160;\n\t\t\t\t\tstate = 'run';\n\t\t\t\t\tlast = performance.now();\n\t\t\t\t\trequestAnimationFrame(tick);\n\t\t\t\t}\n\t\t\t\tif (y === 0) vy = JUMP;\n\t\t\t};\n\n\t\t\tconst sheet = new Image();\n\t\t\tsheet.onload = draw;\n\t\t\tsheet.src = SHEET;\n\t\t\tshow();\n\n\t\t\tdocument.addEventListener('keydown', (e) => {\n\t\t\t\tif (e.code !== 'Space' && e.code !== 'ArrowUp') return;\n\t\t\t\te.preventDefault();\n\t\t\t\tjump();\n\t\t\t});\n\t\t\tcanvas.addEventListener('pointerdown', (e) => {\n\t\t\t\te.preventDefault();\n\t\t\t\tjump();\n\t\t\t});\n\n\t\t\t// The poll reads the position from a header, not the page: a\n\t\t\t// response without it is no waiting room, so the visitor is in.\n\t\t\tconst refresh = Math.max(1, Number(game.dataset.refresh)) * 1000;\n\t\t\tconst poll = async () => {\n\t\t\t\ttry {\n\t\t\t\t\tconst res = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });\n\t\t\t\t\tconst at = res.headers.get('X-Queue-Position');\n\t\t\t\t\tif (res.status !== 503 || at === null) {\n\t\t\t\t\t\tlocation.reload();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tposition.textContent = at;\n\t\t\t\t} catch {}\n\t\t\t\tsetTimeout(poll, refresh);\n\t\t\t};\n\t\t\tsetTimeout(poll, refresh);\n\t\t})();\n\t</script>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		return nil
 	})
 }
