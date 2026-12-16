@@ -61,7 +61,13 @@ func (b *mapBackend) get(_ context.Context, key []byte) ([]byte, error) {
 func (b *mapBackend) put(ctx context.Context, key, value []byte,
 	ttl time.Duration) error {
 	if b.block != nil {
-		b.entered <- struct{}{}
+		// a write after the first finds entered full: it waits for close
+		// too, instead of on entered
+		select {
+		case b.entered <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
 
 		select {
 		case <-b.block:
