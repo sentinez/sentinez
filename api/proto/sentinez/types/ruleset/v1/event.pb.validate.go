@@ -34,7 +34,7 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 
-	_ = rulepb.RuleService(0)
+	_ = rulepb.RuleType(0)
 
 	_ = rulepb.RuleBehavior(0)
 )
@@ -57,7 +57,7 @@ func (m *SecRulesetEvent) Validate() error {
 
 	// no validation rules for TenantId
 
-	// no validation rules for Service
+	// no validation rules for RuleType
 
 	// no validation rules for RequestIp
 

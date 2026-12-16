@@ -10,9 +10,9 @@ import {
   ActionType,
   actionTypeFromJSON,
   actionTypeToJSON,
-  RuleService,
-  ruleServiceFromJSON,
-  ruleServiceToJSON,
+  RuleType,
+  ruleTypeFromJSON,
+  ruleTypeToJSON,
 } from "../../rule/v1/rule";
 
 export const protobufPackage = "sentinez.types.secrule.v1";
@@ -26,7 +26,7 @@ export interface SecRuleEvent {
   /** milisec */
   matchedTime: number;
   action: ActionType;
-  service: RuleService;
+  ruleType: RuleType;
   requestDomain: string;
   requestScheme: string;
   requestPath: string;
@@ -51,7 +51,7 @@ function createBaseSecRuleEvent(): SecRuleEvent {
     tenantId: "",
     matchedTime: 0,
     action: 0,
-    service: 0,
+    ruleType: 0,
     requestDomain: "",
     requestScheme: "",
     requestPath: "",
@@ -85,8 +85,8 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
     if (message.action !== 0) {
       writer.uint32(56).int32(message.action);
     }
-    if (message.service !== 0) {
-      writer.uint32(64).int32(message.service);
+    if (message.ruleType !== 0) {
+      writer.uint32(64).int32(message.ruleType);
     }
     if (message.requestDomain !== "") {
       writer.uint32(82).string(message.requestDomain);
@@ -186,7 +186,7 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
               break;
             }
 
-            message.service = reader.int32() as any;
+            message.ruleType = reader.int32() as any;
             continue;
           }
           case 10: {
@@ -285,7 +285,11 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
         ? globalThis.Number(object.matched_time)
         : 0,
       action: isSet(object.action) ? actionTypeFromJSON(object.action) : 0,
-      service: isSet(object.service) ? ruleServiceFromJSON(object.service) : 0,
+      ruleType: isSet(object.ruleType)
+        ? ruleTypeFromJSON(object.ruleType)
+        : isSet(object.rule_type)
+        ? ruleTypeFromJSON(object.rule_type)
+        : 0,
       requestDomain: isSet(object.requestDomain)
         ? globalThis.String(object.requestDomain)
         : isSet(object.request_domain)
@@ -356,8 +360,8 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
     if (message.action !== 0) {
       obj.action = actionTypeToJSON(message.action);
     }
-    if (message.service !== 0) {
-      obj.service = ruleServiceToJSON(message.service);
+    if (message.ruleType !== 0) {
+      obj.ruleType = ruleTypeToJSON(message.ruleType);
     }
     if (message.requestDomain !== "") {
       obj.requestDomain = message.requestDomain;
@@ -401,7 +405,7 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
     message.tenantId = object.tenantId ?? "";
     message.matchedTime = object.matchedTime ?? 0;
     message.action = object.action ?? 0;
-    message.service = object.service ?? 0;
+    message.ruleType = object.ruleType ?? 0;
     message.requestDomain = object.requestDomain ?? "";
     message.requestScheme = object.requestScheme ?? "";
     message.requestPath = object.requestPath ?? "";

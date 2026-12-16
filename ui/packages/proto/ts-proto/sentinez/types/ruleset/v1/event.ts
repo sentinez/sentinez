@@ -10,9 +10,9 @@ import {
   RuleBehavior,
   ruleBehaviorFromJSON,
   ruleBehaviorToJSON,
-  RuleService,
-  ruleServiceFromJSON,
-  ruleServiceToJSON,
+  RuleType,
+  ruleTypeFromJSON,
+  ruleTypeToJSON,
 } from "../../rule/v1/rule";
 
 export const protobufPackage = "sentinez.types.ruleset.v1";
@@ -27,7 +27,7 @@ export interface SecRulesetEvent {
   matchedTime: number;
   resourceId: string;
   tenantId: string;
-  service: RuleService;
+  ruleType: RuleType;
   requestIp: string;
   requestDomain: string;
   requestScheme: string;
@@ -47,7 +47,7 @@ function createBaseSecRulesetEvent(): SecRulesetEvent {
     matchedTime: 0,
     resourceId: "",
     tenantId: "",
-    service: 0,
+    ruleType: 0,
     requestIp: "",
     requestDomain: "",
     requestScheme: "",
@@ -86,8 +86,8 @@ export const SecRulesetEvent: MessageFns<SecRulesetEvent> = {
     if (message.tenantId !== "") {
       writer.uint32(66).string(message.tenantId);
     }
-    if (message.service !== 0) {
-      writer.uint32(72).int32(message.service);
+    if (message.ruleType !== 0) {
+      writer.uint32(72).int32(message.ruleType);
     }
     if (message.requestIp !== "") {
       writer.uint32(82).string(message.requestIp);
@@ -205,7 +205,7 @@ export const SecRulesetEvent: MessageFns<SecRulesetEvent> = {
               break;
             }
 
-            message.service = reader.int32() as any;
+            message.ruleType = reader.int32() as any;
             continue;
           }
           case 10: {
@@ -308,7 +308,11 @@ export const SecRulesetEvent: MessageFns<SecRulesetEvent> = {
         : isSet(object.tenant_id)
         ? globalThis.String(object.tenant_id)
         : "",
-      service: isSet(object.service) ? ruleServiceFromJSON(object.service) : 0,
+      ruleType: isSet(object.ruleType)
+        ? ruleTypeFromJSON(object.ruleType)
+        : isSet(object.rule_type)
+        ? ruleTypeFromJSON(object.rule_type)
+        : 0,
       requestIp: isSet(object.requestIp)
         ? globalThis.String(object.requestIp)
         : isSet(object.request_ip)
@@ -369,8 +373,8 @@ export const SecRulesetEvent: MessageFns<SecRulesetEvent> = {
     if (message.tenantId !== "") {
       obj.tenantId = message.tenantId;
     }
-    if (message.service !== 0) {
-      obj.service = ruleServiceToJSON(message.service);
+    if (message.ruleType !== 0) {
+      obj.ruleType = ruleTypeToJSON(message.ruleType);
     }
     if (message.requestIp !== "") {
       obj.requestIp = message.requestIp;
@@ -409,7 +413,7 @@ export const SecRulesetEvent: MessageFns<SecRulesetEvent> = {
     message.matchedTime = object.matchedTime ?? 0;
     message.resourceId = object.resourceId ?? "";
     message.tenantId = object.tenantId ?? "";
-    message.service = object.service ?? 0;
+    message.ruleType = object.ruleType ?? 0;
     message.requestIp = object.requestIp ?? "";
     message.requestDomain = object.requestDomain ?? "";
     message.requestScheme = object.requestScheme ?? "";

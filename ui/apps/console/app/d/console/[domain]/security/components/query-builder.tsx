@@ -57,7 +57,7 @@ import {
   FieldSource,
   Operator,
   OperatorSpec,
-  ValueKind,
+  ValueType,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { OPERATOR_OPTIONS } from '@/lib/type/security';
 import {
@@ -866,7 +866,7 @@ function ConditionValue({ spec, value, onValueChange, className }: ConditionValu
   const t = useTranslations('QueryBuilder');
   const inputClass = cn('min-w-0 bg-background text-ellipsis', className);
 
-  if (spec?.valueKind === ValueKind.VALUE_KIND_ENUM && !spec.list) {
+  if (spec?.valueType === ValueType.VALUE_TYPE_ENUM && !spec.list) {
     return (
       <StringSelect
         aria-label={t('value')}
@@ -880,7 +880,7 @@ function ConditionValue({ spec, value, onValueChange, className }: ConditionValu
 
   if (spec?.list) {
     const placeholder =
-      spec.valueKind === ValueKind.VALUE_KIND_ENUM
+      spec.valueType === ValueType.VALUE_TYPE_ENUM
         ? t('valuePlaceholder.enumList', { values: spec.enumValues.join(', ') })
         : t('valuePlaceholder.list');
     return (
@@ -897,10 +897,10 @@ function ConditionValue({ spec, value, onValueChange, className }: ConditionValu
   return (
     <Input
       aria-label={t('value')}
-      placeholder={t(`valuePlaceholder.${valueHint(spec?.valueKind)}`)}
+      placeholder={t(`valuePlaceholder.${valueHint(spec?.valueType)}`)}
       spellCheck={false}
       autoComplete="off"
-      inputMode={spec?.valueKind === ValueKind.VALUE_KIND_NUMBER ? 'decimal' : undefined}
+      inputMode={spec?.valueType === ValueType.VALUE_TYPE_NUMBER ? 'decimal' : undefined}
       value={listToText(value)}
       onChange={(e) => onValueChange(e.target.value)}
       className={inputClass}
@@ -909,15 +909,15 @@ function ConditionValue({ spec, value, onValueChange, className }: ConditionValu
 }
 
 /** The placeholder key of a single value of the kind */
-function valueHint(kind?: ValueKind): 'string' | 'number' | 'regex' | 'ip' | 'name' {
+function valueHint(kind?: ValueType): 'string' | 'number' | 'regex' | 'ip' | 'name' {
   switch (kind) {
-    case ValueKind.VALUE_KIND_NUMBER:
+    case ValueType.VALUE_TYPE_NUMBER:
       return 'number';
-    case ValueKind.VALUE_KIND_REGEX:
+    case ValueType.VALUE_TYPE_REGEX:
       return 'regex';
-    case ValueKind.VALUE_KIND_IP:
+    case ValueType.VALUE_TYPE_IP:
       return 'ip';
-    case ValueKind.VALUE_KIND_NAME:
+    case ValueType.VALUE_TYPE_NAME:
       return 'name';
     default:
       return 'string';

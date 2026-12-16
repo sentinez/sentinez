@@ -40,7 +40,7 @@ const (
 
 type operatorSpec struct {
 	op   rulepb.Operator
-	kind rulepb.ValueKind
+	typ  rulepb.ValueType
 	list bool
 	enum []string
 }
@@ -59,12 +59,12 @@ type sourceSpec struct {
 }
 
 const (
-	_kindString = rulepb.ValueKind_VALUE_KIND_STRING
-	_kindNumber = rulepb.ValueKind_VALUE_KIND_NUMBER
-	_kindRegex  = rulepb.ValueKind_VALUE_KIND_REGEX
-	_kindIp     = rulepb.ValueKind_VALUE_KIND_IP
-	_kindEnum   = rulepb.ValueKind_VALUE_KIND_ENUM
-	_kindName   = rulepb.ValueKind_VALUE_KIND_NAME
+	_typeString = rulepb.ValueType_VALUE_TYPE_STRING
+	_typeNumber = rulepb.ValueType_VALUE_TYPE_NUMBER
+	_typeRegex  = rulepb.ValueType_VALUE_TYPE_REGEX
+	_typeIp     = rulepb.ValueType_VALUE_TYPE_IP
+	_typeEnum   = rulepb.ValueType_VALUE_TYPE_ENUM
+	_typeName   = rulepb.ValueType_VALUE_TYPE_NAME
 
 	_keyNone     = rulepb.KeyMode_KEY_MODE_NONE
 	_keyRequired = rulepb.KeyMode_KEY_MODE_REQUIRED
@@ -79,20 +79,20 @@ var (
 
 	// The text comparisons of matchBytes and matchString.
 	_textOps = []operatorSpec{
-		scalar(rulepb.Operator_OPERATOR_EQ, _kindString),
-		scalar(rulepb.Operator_OPERATOR_NE, _kindString),
-		scalar(rulepb.Operator_OPERATOR_CONTAINS, _kindString),
-		scalar(rulepb.Operator_OPERATOR_PREFIX, _kindString),
-		scalar(rulepb.Operator_OPERATOR_SUFFIX, _kindString),
-		scalar(rulepb.Operator_OPERATOR_MATCHES, _kindRegex),
+		scalar(rulepb.Operator_OPERATOR_EQ, _typeString),
+		scalar(rulepb.Operator_OPERATOR_NE, _typeString),
+		scalar(rulepb.Operator_OPERATOR_CONTAINS, _typeString),
+		scalar(rulepb.Operator_OPERATOR_PREFIX, _typeString),
+		scalar(rulepb.Operator_OPERATOR_SUFFIX, _typeString),
+		scalar(rulepb.Operator_OPERATOR_MATCHES, _typeRegex),
 	}
 
 	// The numeric comparisons of matchNumber.
 	_numberOps = []operatorSpec{
-		scalar(rulepb.Operator_OPERATOR_GT, _kindNumber),
-		scalar(rulepb.Operator_OPERATOR_GTE, _kindNumber),
-		scalar(rulepb.Operator_OPERATOR_LT, _kindNumber),
-		scalar(rulepb.Operator_OPERATOR_LTE, _kindNumber),
+		scalar(rulepb.Operator_OPERATOR_GT, _typeNumber),
+		scalar(rulepb.Operator_OPERATOR_GTE, _typeNumber),
+		scalar(rulepb.Operator_OPERATOR_LT, _typeNumber),
+		scalar(rulepb.Operator_OPERATOR_LTE, _typeNumber),
 	}
 
 	// The sources, in the order the console lists them.
@@ -111,7 +111,7 @@ var (
 		plain(rulepb.FieldSource_FIELD_SOURCE_BODY, _textOps...),
 		plain(
 			rulepb.FieldSource_FIELD_SOURCE_IP,
-			membershipOps(_kindIp, nil)...,
+			membershipOps(_typeIp, nil)...,
 		),
 		plain(rulepb.FieldSource_FIELD_SOURCE_JA4, _textOps...),
 		// matchSourceTLS only compares with EQ and NE
@@ -122,7 +122,7 @@ var (
 		),
 		plain(
 			rulepb.FieldSource_FIELD_SOURCE_METHOD,
-			membershipOps(_kindEnum, _methods)...,
+			membershipOps(_typeEnum, _methods)...,
 		),
 		plain(rulepb.FieldSource_FIELD_SOURCE_HOST, _textOps...),
 	}
@@ -146,7 +146,7 @@ func (s sourceSpec) proto() *rulepb.SourceSpec {
 		for _, o := range v.ops {
 			ops = append(ops, &rulepb.OperatorSpec{
 				Operator:   o.op,
-				ValueKind:  o.kind,
+				ValueType:  o.typ,
 				List:       o.list,
 				EnumValues: slices.Clone(o.enum),
 			})
@@ -166,8 +166,8 @@ func (s sourceSpec) proto() *rulepb.SourceSpec {
 // of a named field, or the presence of fields when there is no key.
 func keyedVariants() []variant {
 	value := slices.Concat(_textOps, _numberOps, []operatorSpec{
-		list(rulepb.Operator_OPERATOR_IN, _kindString, nil),
-		list(rulepb.Operator_OPERATOR_NOT_IN, _kindString, nil),
+		list(rulepb.Operator_OPERATOR_IN, _typeString, nil),
+		list(rulepb.Operator_OPERATOR_NOT_IN, _typeString, nil),
 	})
 
 	return []variant{
@@ -175,7 +175,7 @@ func keyedVariants() []variant {
 		{
 			name: _variantPresence,
 			key:  _keyNone,
-			ops:  membershipOps(_kindName, nil),
+			ops:  membershipOps(_typeName, nil),
 		},
 	}
 }
@@ -191,27 +191,27 @@ func valueVariant(ops ...operatorSpec) []variant {
 }
 
 // membershipOps EQ and NE to a value, IN and NOT_IN a list of values.
-func membershipOps(kind rulepb.ValueKind, enum []string) []operatorSpec {
+func membershipOps(typ rulepb.ValueType, enum []string) []operatorSpec {
 	return []operatorSpec{
-		{op: rulepb.Operator_OPERATOR_EQ, kind: kind, enum: enum},
-		{op: rulepb.Operator_OPERATOR_NE, kind: kind, enum: enum},
-		list(rulepb.Operator_OPERATOR_IN, kind, enum),
-		list(rulepb.Operator_OPERATOR_NOT_IN, kind, enum),
+		{op: rulepb.Operator_OPERATOR_EQ, typ: typ, enum: enum},
+		{op: rulepb.Operator_OPERATOR_NE, typ: typ, enum: enum},
+		list(rulepb.Operator_OPERATOR_IN, typ, enum),
+		list(rulepb.Operator_OPERATOR_NOT_IN, typ, enum),
 	}
 }
 
-func scalar(op rulepb.Operator, kind rulepb.ValueKind) operatorSpec {
-	return operatorSpec{op: op, kind: kind}
+func scalar(op rulepb.Operator, typ rulepb.ValueType) operatorSpec {
+	return operatorSpec{op: op, typ: typ}
 }
 
-func list(op rulepb.Operator, kind rulepb.ValueKind,
+func list(op rulepb.Operator, typ rulepb.ValueType,
 	enum []string) operatorSpec {
 
-	return operatorSpec{op: op, kind: kind, list: true, enum: enum}
+	return operatorSpec{op: op, typ: typ, list: true, enum: enum}
 }
 
 func enumOp(op rulepb.Operator, values ...string) operatorSpec {
-	return operatorSpec{op: op, kind: _kindEnum, enum: values}
+	return operatorSpec{op: op, typ: _typeEnum, enum: values}
 }
 
 func findSource(source rulepb.FieldSource) (sourceSpec, bool) {

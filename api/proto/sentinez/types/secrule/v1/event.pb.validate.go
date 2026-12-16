@@ -36,7 +36,7 @@ var (
 
 	_ = rulepb.ActionType(0)
 
-	_ = rulepb.RuleService(0)
+	_ = rulepb.RuleType(0)
 )
 
 // Validate checks the field values on SecRuleEvent with the rules defined in
@@ -57,7 +57,7 @@ func (m *SecRuleEvent) Validate() error {
 
 	// no validation rules for Action
 
-	// no validation rules for Service
+	// no validation rules for RuleType
 
 	// no validation rules for RequestDomain
 

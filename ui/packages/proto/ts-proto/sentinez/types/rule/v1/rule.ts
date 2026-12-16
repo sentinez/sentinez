@@ -271,46 +271,46 @@ export function actionTypeToJSON(object: ActionType): string {
   }
 }
 
-export enum RuleService {
-  RULE_SERVICE_UNSPECIFIED = 0,
-  RULE_SERVICE_SECRULESET = 1,
-  RULE_SERVICE_SECRULE = 2,
-  RULE_SERVICE_SECRATELIMIT = 3,
+export enum RuleType {
+  RULE_TYPE_UNSPECIFIED = 0,
+  RULE_TYPE_SECRULESET = 1,
+  RULE_TYPE_SECRULE = 2,
+  RULE_TYPE_SECRATELIMIT = 3,
   UNRECOGNIZED = -1,
 }
 
-export function ruleServiceFromJSON(object: any): RuleService {
+export function ruleTypeFromJSON(object: any): RuleType {
   switch (object) {
     case 0:
-    case "RULE_SERVICE_UNSPECIFIED":
-      return RuleService.RULE_SERVICE_UNSPECIFIED;
+    case "RULE_TYPE_UNSPECIFIED":
+      return RuleType.RULE_TYPE_UNSPECIFIED;
     case 1:
-    case "RULE_SERVICE_SECRULESET":
-      return RuleService.RULE_SERVICE_SECRULESET;
+    case "RULE_TYPE_SECRULESET":
+      return RuleType.RULE_TYPE_SECRULESET;
     case 2:
-    case "RULE_SERVICE_SECRULE":
-      return RuleService.RULE_SERVICE_SECRULE;
+    case "RULE_TYPE_SECRULE":
+      return RuleType.RULE_TYPE_SECRULE;
     case 3:
-    case "RULE_SERVICE_SECRATELIMIT":
-      return RuleService.RULE_SERVICE_SECRATELIMIT;
+    case "RULE_TYPE_SECRATELIMIT":
+      return RuleType.RULE_TYPE_SECRATELIMIT;
     case -1:
     case "UNRECOGNIZED":
     default:
-      return RuleService.UNRECOGNIZED;
+      return RuleType.UNRECOGNIZED;
   }
 }
 
-export function ruleServiceToJSON(object: RuleService): string {
+export function ruleTypeToJSON(object: RuleType): string {
   switch (object) {
-    case RuleService.RULE_SERVICE_UNSPECIFIED:
-      return "RULE_SERVICE_UNSPECIFIED";
-    case RuleService.RULE_SERVICE_SECRULESET:
-      return "RULE_SERVICE_SECRULESET";
-    case RuleService.RULE_SERVICE_SECRULE:
-      return "RULE_SERVICE_SECRULE";
-    case RuleService.RULE_SERVICE_SECRATELIMIT:
-      return "RULE_SERVICE_SECRATELIMIT";
-    case RuleService.UNRECOGNIZED:
+    case RuleType.RULE_TYPE_UNSPECIFIED:
+      return "RULE_TYPE_UNSPECIFIED";
+    case RuleType.RULE_TYPE_SECRULESET:
+      return "RULE_TYPE_SECRULESET";
+    case RuleType.RULE_TYPE_SECRULE:
+      return "RULE_TYPE_SECRULE";
+    case RuleType.RULE_TYPE_SECRATELIMIT:
+      return "RULE_TYPE_SECRATELIMIT";
+    case RuleType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -408,74 +408,74 @@ export function keyModeToJSON(object: KeyMode): string {
 }
 
 /**
- * The kind of the value of a condition. The value is always a string, or a
+ * The type of the value of a condition. The value is always a string, or a
  * list of strings when the operator spec is a list: the edge reads it as
  * such, a JSON number or bool would never match.
  */
-export enum ValueKind {
-  VALUE_KIND_UNSPECIFIED = 0,
-  /** VALUE_KIND_STRING - Any non-empty text. */
-  VALUE_KIND_STRING = 1,
-  /** VALUE_KIND_NUMBER - A decimal number, e.g. "1024" or "0.5". */
-  VALUE_KIND_NUMBER = 2,
-  /** VALUE_KIND_REGEX - A regular expression in the RE2 syntax. */
-  VALUE_KIND_REGEX = 3,
-  /** VALUE_KIND_IP - An IP address or a CIDR prefix, e.g. "10.0.0.1" or "10.0.0.0/8". */
-  VALUE_KIND_IP = 4,
-  /** VALUE_KIND_ENUM - One of the enum_values of the operator spec. */
-  VALUE_KIND_ENUM = 5,
-  /** VALUE_KIND_NAME - The name of a header or a query parameter. */
-  VALUE_KIND_NAME = 6,
+export enum ValueType {
+  VALUE_TYPE_UNSPECIFIED = 0,
+  /** VALUE_TYPE_STRING - Any non-empty text. */
+  VALUE_TYPE_STRING = 1,
+  /** VALUE_TYPE_NUMBER - A decimal number, e.g. "1024" or "0.5". */
+  VALUE_TYPE_NUMBER = 2,
+  /** VALUE_TYPE_REGEX - A regular expression in the RE2 syntax. */
+  VALUE_TYPE_REGEX = 3,
+  /** VALUE_TYPE_IP - An IP address or a CIDR prefix, e.g. "10.0.0.1" or "10.0.0.0/8". */
+  VALUE_TYPE_IP = 4,
+  /** VALUE_TYPE_ENUM - One of the enum_values of the operator spec. */
+  VALUE_TYPE_ENUM = 5,
+  /** VALUE_TYPE_NAME - The name of a header or a query parameter. */
+  VALUE_TYPE_NAME = 6,
   UNRECOGNIZED = -1,
 }
 
-export function valueKindFromJSON(object: any): ValueKind {
+export function valueTypeFromJSON(object: any): ValueType {
   switch (object) {
     case 0:
-    case "VALUE_KIND_UNSPECIFIED":
-      return ValueKind.VALUE_KIND_UNSPECIFIED;
+    case "VALUE_TYPE_UNSPECIFIED":
+      return ValueType.VALUE_TYPE_UNSPECIFIED;
     case 1:
-    case "VALUE_KIND_STRING":
-      return ValueKind.VALUE_KIND_STRING;
+    case "VALUE_TYPE_STRING":
+      return ValueType.VALUE_TYPE_STRING;
     case 2:
-    case "VALUE_KIND_NUMBER":
-      return ValueKind.VALUE_KIND_NUMBER;
+    case "VALUE_TYPE_NUMBER":
+      return ValueType.VALUE_TYPE_NUMBER;
     case 3:
-    case "VALUE_KIND_REGEX":
-      return ValueKind.VALUE_KIND_REGEX;
+    case "VALUE_TYPE_REGEX":
+      return ValueType.VALUE_TYPE_REGEX;
     case 4:
-    case "VALUE_KIND_IP":
-      return ValueKind.VALUE_KIND_IP;
+    case "VALUE_TYPE_IP":
+      return ValueType.VALUE_TYPE_IP;
     case 5:
-    case "VALUE_KIND_ENUM":
-      return ValueKind.VALUE_KIND_ENUM;
+    case "VALUE_TYPE_ENUM":
+      return ValueType.VALUE_TYPE_ENUM;
     case 6:
-    case "VALUE_KIND_NAME":
-      return ValueKind.VALUE_KIND_NAME;
+    case "VALUE_TYPE_NAME":
+      return ValueType.VALUE_TYPE_NAME;
     case -1:
     case "UNRECOGNIZED":
     default:
-      return ValueKind.UNRECOGNIZED;
+      return ValueType.UNRECOGNIZED;
   }
 }
 
-export function valueKindToJSON(object: ValueKind): string {
+export function valueTypeToJSON(object: ValueType): string {
   switch (object) {
-    case ValueKind.VALUE_KIND_UNSPECIFIED:
-      return "VALUE_KIND_UNSPECIFIED";
-    case ValueKind.VALUE_KIND_STRING:
-      return "VALUE_KIND_STRING";
-    case ValueKind.VALUE_KIND_NUMBER:
-      return "VALUE_KIND_NUMBER";
-    case ValueKind.VALUE_KIND_REGEX:
-      return "VALUE_KIND_REGEX";
-    case ValueKind.VALUE_KIND_IP:
-      return "VALUE_KIND_IP";
-    case ValueKind.VALUE_KIND_ENUM:
-      return "VALUE_KIND_ENUM";
-    case ValueKind.VALUE_KIND_NAME:
-      return "VALUE_KIND_NAME";
-    case ValueKind.UNRECOGNIZED:
+    case ValueType.VALUE_TYPE_UNSPECIFIED:
+      return "VALUE_TYPE_UNSPECIFIED";
+    case ValueType.VALUE_TYPE_STRING:
+      return "VALUE_TYPE_STRING";
+    case ValueType.VALUE_TYPE_NUMBER:
+      return "VALUE_TYPE_NUMBER";
+    case ValueType.VALUE_TYPE_REGEX:
+      return "VALUE_TYPE_REGEX";
+    case ValueType.VALUE_TYPE_IP:
+      return "VALUE_TYPE_IP";
+    case ValueType.VALUE_TYPE_ENUM:
+      return "VALUE_TYPE_ENUM";
+    case ValueType.VALUE_TYPE_NAME:
+      return "VALUE_TYPE_NAME";
+    case ValueType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -547,10 +547,10 @@ export interface MatchedRules {
 /** An operator a variant accepts, with the value it compares to. */
 export interface OperatorSpec {
   operator: Operator;
-  valueKind: ValueKind;
-  /** The value is a non-empty list of value_kind items. */
+  valueType: ValueType;
+  /** The value is a non-empty list of value_type items. */
   list: boolean;
-  /** The allowed values of VALUE_KIND_ENUM, compared case-sensitively. */
+  /** The allowed values of VALUE_TYPE_ENUM, compared case-sensitively. */
   enumValues: string[];
 }
 
@@ -1146,7 +1146,7 @@ export const MatchedRules: MessageFns<MatchedRules> = {
 };
 
 function createBaseOperatorSpec(): OperatorSpec {
-  return { operator: 0, valueKind: 0, list: false, enumValues: [] };
+  return { operator: 0, valueType: 0, list: false, enumValues: [] };
 }
 
 export const OperatorSpec: MessageFns<OperatorSpec> = {
@@ -1154,8 +1154,8 @@ export const OperatorSpec: MessageFns<OperatorSpec> = {
     if (message.operator !== 0) {
       writer.uint32(8).int32(message.operator);
     }
-    if (message.valueKind !== 0) {
-      writer.uint32(16).int32(message.valueKind);
+    if (message.valueType !== 0) {
+      writer.uint32(16).int32(message.valueType);
     }
     if (message.list !== false) {
       writer.uint32(24).bool(message.list);
@@ -1192,7 +1192,7 @@ export const OperatorSpec: MessageFns<OperatorSpec> = {
               break;
             }
 
-            message.valueKind = reader.int32() as any;
+            message.valueType = reader.int32() as any;
             continue;
           }
           case 3: {
@@ -1226,10 +1226,10 @@ export const OperatorSpec: MessageFns<OperatorSpec> = {
   fromJSON(object: any): OperatorSpec {
     return {
       operator: isSet(object.operator) ? operatorFromJSON(object.operator) : 0,
-      valueKind: isSet(object.valueKind)
-        ? valueKindFromJSON(object.valueKind)
-        : isSet(object.value_kind)
-        ? valueKindFromJSON(object.value_kind)
+      valueType: isSet(object.valueType)
+        ? valueTypeFromJSON(object.valueType)
+        : isSet(object.value_type)
+        ? valueTypeFromJSON(object.value_type)
         : 0,
       list: isSet(object.list) ? globalThis.Boolean(object.list) : false,
       enumValues: globalThis.Array.isArray(object?.enumValues)
@@ -1245,8 +1245,8 @@ export const OperatorSpec: MessageFns<OperatorSpec> = {
     if (message.operator !== 0) {
       obj.operator = operatorToJSON(message.operator);
     }
-    if (message.valueKind !== 0) {
-      obj.valueKind = valueKindToJSON(message.valueKind);
+    if (message.valueType !== 0) {
+      obj.valueType = valueTypeToJSON(message.valueType);
     }
     if (message.list !== false) {
       obj.list = message.list;
@@ -1263,7 +1263,7 @@ export const OperatorSpec: MessageFns<OperatorSpec> = {
   fromPartial<I extends Exact<DeepPartial<OperatorSpec>, I>>(object: I): OperatorSpec {
     const message = createBaseOperatorSpec();
     message.operator = object.operator ?? 0;
-    message.valueKind = object.valueKind ?? 0;
+    message.valueType = object.valueType ?? 0;
     message.list = object.list ?? false;
     message.enumValues = object.enumValues?.map((e) => e) || [];
     return message;

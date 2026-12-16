@@ -82,7 +82,7 @@ func (l *SecLimiter) Handle(ctx szhttp.Context, next chains.Handler) error {
 // the limiters matched by mr, the rejecting one last.
 func (l *SecLimiter) logExceeded(ctx szhttp.Context, mr *rulepb.MatchedRules) {
 	event := newSecRuleEvent(ctx,
-		rulepb.RuleService_RULE_SERVICE_SECRATELIMIT, _rateLimited, mr)
+		rulepb.RuleType_RULE_TYPE_SECRATELIMIT, _rateLimited, mr)
 
 	// Info releases the event back to the pool.
 	l.log.Info("ratelimiter: exceeded", event, event)

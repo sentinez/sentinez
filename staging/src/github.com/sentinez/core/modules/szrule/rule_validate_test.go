@@ -239,13 +239,13 @@ func TestSchemaAccepted(t *testing.T) {
 }
 
 func sample(op *rulepb.OperatorSpec) *structpb.Value {
-	s := map[rulepb.ValueKind]string{
-		rulepb.ValueKind_VALUE_KIND_STRING: "a",
-		rulepb.ValueKind_VALUE_KIND_NUMBER: "1.5",
-		rulepb.ValueKind_VALUE_KIND_REGEX:  "^a+$",
-		rulepb.ValueKind_VALUE_KIND_IP:     "192.168.0.0/16",
-		rulepb.ValueKind_VALUE_KIND_NAME:   "X-Name",
-	}[op.GetValueKind()]
+	s := map[rulepb.ValueType]string{
+		rulepb.ValueType_VALUE_TYPE_STRING: "a",
+		rulepb.ValueType_VALUE_TYPE_NUMBER: "1.5",
+		rulepb.ValueType_VALUE_TYPE_REGEX:  "^a+$",
+		rulepb.ValueType_VALUE_TYPE_IP:     "192.168.0.0/16",
+		rulepb.ValueType_VALUE_TYPE_NAME:   "X-Name",
+	}[op.GetValueType()]
 	if enum := op.GetEnumValues(); len(enum) > 0 {
 		s = enum[0]
 	}

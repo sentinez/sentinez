@@ -12,7 +12,7 @@ const (
 	SecRulesetEvent_MatchedTime    = "matched_time"
 	SecRulesetEvent_ResourceId     = "resource_id"
 	SecRulesetEvent_TenantId       = "tenant_id"
-	SecRulesetEvent_Service        = "service"
+	SecRulesetEvent_RuleType       = "rule_type"
 	SecRulesetEvent_RequestIp      = "request_ip"
 	SecRulesetEvent_RequestDomain  = "request_domain"
 	SecRulesetEvent_RequestScheme  = "request_scheme"
@@ -33,7 +33,7 @@ func SecRulesetEventColumns() []string {
 		SecRulesetEvent_MatchedTime,
 		SecRulesetEvent_ResourceId,
 		SecRulesetEvent_TenantId,
-		SecRulesetEvent_Service,
+		SecRulesetEvent_RuleType,
 		SecRulesetEvent_RequestIp,
 		SecRulesetEvent_RequestDomain,
 		SecRulesetEvent_RequestScheme,
@@ -55,7 +55,7 @@ func SecRulesetEventValues(m *SecRulesetEvent) ([]any, error) {
 		m.GetMatchedTime(),
 		m.GetResourceId(),
 		m.GetTenantId(),
-		m.GetService(),
+		m.GetRuleType(),
 		m.GetRequestIp(),
 		m.GetRequestDomain(),
 		m.GetRequestScheme(),
@@ -78,7 +78,7 @@ func ScanOneSecRulesetEvent[R interface{ Scan(dest ...any) error }](row R) (*Sec
 		&m.MatchedTime,
 		&m.ResourceId,
 		&m.TenantId,
-		&m.Service,
+		&m.RuleType,
 		&m.RequestIp,
 		&m.RequestDomain,
 		&m.RequestScheme,

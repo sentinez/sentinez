@@ -7,7 +7,7 @@ import {
   OperatorSpec,
   SourceSpec,
   SourceVariant,
-  ValueKind,
+  ValueType,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 
 // Lookups in the condition schema of GET /security/condition-schema. The
@@ -96,7 +96,7 @@ function conformValue(spec: OperatorSpec, value: unknown): string | string[] {
   if (spec.list) return items;
 
   const first = items[0] ?? '';
-  const isEnum = spec.valueKind === ValueKind.VALUE_KIND_ENUM;
+  const isEnum = spec.valueType === ValueType.VALUE_TYPE_ENUM;
   return isEnum && !spec.enumValues.includes(first) ? '' : first;
 }
 

@@ -1677,19 +1677,19 @@
         "operator": {
           "$ref": "#/definitions/v1Operator"
         },
-        "valueKind": {
-          "$ref": "#/definitions/v1ValueKind"
+        "valueType": {
+          "$ref": "#/definitions/v1ValueType"
         },
         "list": {
           "type": "boolean",
-          "description": "The value is a non-empty list of value_kind items."
+          "description": "The value is a non-empty list of value_type items."
         },
         "enumValues": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The allowed values of VALUE_KIND_ENUM, compared case-sensitively."
+          "description": "The allowed values of VALUE_TYPE_ENUM, compared case-sensitively."
         }
       },
       "description": "An operator a variant accepts, with the value it compares to."
@@ -2053,19 +2053,19 @@
         }
       }
     },
-    "v1ValueKind": {
+    "v1ValueType": {
       "type": "string",
       "enum": [
-        "VALUE_KIND_UNSPECIFIED",
-        "VALUE_KIND_STRING",
-        "VALUE_KIND_NUMBER",
-        "VALUE_KIND_REGEX",
-        "VALUE_KIND_IP",
-        "VALUE_KIND_ENUM",
-        "VALUE_KIND_NAME"
+        "VALUE_TYPE_UNSPECIFIED",
+        "VALUE_TYPE_STRING",
+        "VALUE_TYPE_NUMBER",
+        "VALUE_TYPE_REGEX",
+        "VALUE_TYPE_IP",
+        "VALUE_TYPE_ENUM",
+        "VALUE_TYPE_NAME"
       ],
-      "default": "VALUE_KIND_UNSPECIFIED",
-      "description": "The kind of the value of a condition. The value is always a string, or a\nlist of strings when the operator spec is a list: the edge reads it as\nsuch, a JSON number or bool would never match.\n\n - VALUE_KIND_STRING: Any non-empty text.\n - VALUE_KIND_NUMBER: A decimal number, e.g. \"1024\" or \"0.5\".\n - VALUE_KIND_REGEX: A regular expression in the RE2 syntax.\n - VALUE_KIND_IP: An IP address or a CIDR prefix, e.g. \"10.0.0.1\" or \"10.0.0.0/8\".\n - VALUE_KIND_ENUM: One of the enum_values of the operator spec.\n - VALUE_KIND_NAME: The name of a header or a query parameter."
+      "default": "VALUE_TYPE_UNSPECIFIED",
+      "description": "The type of the value of a condition. The value is always a string, or a\nlist of strings when the operator spec is a list: the edge reads it as\nsuch, a JSON number or bool would never match.\n\n - VALUE_TYPE_STRING: Any non-empty text.\n - VALUE_TYPE_NUMBER: A decimal number, e.g. \"1024\" or \"0.5\".\n - VALUE_TYPE_REGEX: A regular expression in the RE2 syntax.\n - VALUE_TYPE_IP: An IP address or a CIDR prefix, e.g. \"10.0.0.1\" or \"10.0.0.0/8\".\n - VALUE_TYPE_ENUM: One of the enum_values of the operator spec.\n - VALUE_TYPE_NAME: The name of a header or a query parameter."
     }
   },
   "securityDefinitions": {

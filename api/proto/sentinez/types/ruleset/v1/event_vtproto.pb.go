@@ -99,8 +99,8 @@ func (m *SecRulesetEvent) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x52
 	}
-	if m.Service != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Service))
+	if m.RuleType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.RuleType))
 		i--
 		dAtA[i] = 0x48
 	}
@@ -246,8 +246,8 @@ func (m *SecRulesetEvent) SizeVT() (n int) {
 	if l > 0 {
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.Service != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.Service))
+	if m.RuleType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.RuleType))
 	}
 	l = len(m.RequestIp)
 	if l > 0 {
@@ -585,9 +585,9 @@ func (m *SecRulesetEvent) UnmarshalVT(dAtA []byte) error {
 			iNdEx = postIndex
 		case 9:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Service", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field RuleType", wireType)
 			}
-			m.Service = 0
+			m.RuleType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -597,7 +597,7 @@ func (m *SecRulesetEvent) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.Service |= v1.RuleService(b&0x7F) << shift
+				m.RuleType |= v1.RuleType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
