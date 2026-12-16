@@ -143,3 +143,17 @@ func newAction(
 
 	return &rulepb.Action{Type: typ, Params: s}
 }
+
+func TestSetRuleTags(t *testing.T) {
+	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	econtext.Extra(ctx).Tags = map[string]string{"risk": "high"}
+
+	setRuleTags(ctx, []string{"risk", "bot", "bot"})
+	applyActions(ctx, []*rulepb.Action{
+		newAction(t, _tag, map[string]any{"bot": "yes"}),
+	})
+
+	want := map[string]string{"risk": "high", "bot": "yes"}
+	assert.Equal(t, want, econtext.Extra(ctx).GetTags(),
+		"a set tag keeps its value, SET_TAG sets one")
+}

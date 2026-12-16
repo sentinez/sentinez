@@ -20,7 +20,10 @@ export interface ContextExtra {
   rulesetsMatchedIds: string[];
   rulesetsMatchedNames: string[];
   rulesetsMatchedSeverity: string[];
-  /** Tags set by the SecRule SET_TAG actions the request matched. */
+  /**
+   * Tags of the conditions of the SecRules the request matched (empty
+   * value) and of their SET_TAG actions.
+   */
   tags: { [key: string]: string };
   /**
    * Location (server.locations[].location) a SecRule ROUTE_TO action

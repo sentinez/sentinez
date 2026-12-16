@@ -132,7 +132,7 @@ func (m *Memory) newLimiterEntry(ns string, l *edgepb.RateLimit,
 	}
 
 	want := secratelimits.Entry{
-		Eval:      szrule.NewEval(rule.GetId(), rule.GetExpr()),
+		Eval:      szrule.NewUntaggedEval(rule.GetId(), rule.GetExpr()),
 		Rule:      rule,
 		Transport: szrule.MatchesAll(rule.GetExpr()),
 	}

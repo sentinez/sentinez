@@ -1155,6 +1155,13 @@
         "condition": {
           "$ref": "#/definitions/v1Condition",
           "title": "@gotags: yaml:\"condition\""
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "@gotags: yaml:\"tags\""
         }
       },
       "title": "A complete rule definition"

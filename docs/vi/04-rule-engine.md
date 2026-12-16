@@ -96,6 +96,13 @@ status, priority, script}`. Ở edge
   - Action **không kết thúc** của mọi rule khớp đều được áp dụng, trước
     action kết thúc. Khi nhiều rule đặt cùng header, tag hay route, rule
     priority cao hơn thắng.
+  - **Tag của condition**: mỗi `Rule` của biểu thức có thể mang `tags`
+    (console: ô Tags dưới mỗi condition, chỉ hiện với `SET_TAG`). Với rule
+    `SET_TAG`, tag của các condition mà lần khớp đi qua (các nhóm and đã
+    khớp, không tính nhóm thất bại) được thêm vào `ContextExtra.tags` với
+    giá trị rỗng, trước các action; tag đã có giữ nguyên giá trị, và param
+    `SET_TAG` cùng key sẽ đặt giá trị cho nó. Các action khác bỏ qua chúng,
+    và console xoá chúng khi lưu.
   - Mỗi request log một event `secrule: matched`, mang action kết thúc
     (nếu không có thì action của rule priority cao nhất) và các tag.
 

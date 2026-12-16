@@ -97,6 +97,13 @@ status, priority, script}`. At the edge
   - **Non-terminal** actions of every matched rule are applied, before the
     terminal one. When rules set the same header, tag or route, the higher
     priority wins.
+  - **Condition tags**: each `Rule` of the expression may carry `tags`
+    (console: the Tags input under each condition, shown for `SET_TAG`).
+    For a `SET_TAG` rule, the tags of the conditions a match went through
+    (the and groups that matched, not those that failed) are added to
+    `ContextExtra.tags` with an empty value, before the actions; a tag
+    already set keeps its value, and a `SET_TAG` param of the same key sets
+    one. The other actions ignore them, and the console drops them on save.
   - One `secrule: matched` event is logged per request, with the terminal
     action (else the highest priority one) and the tags.
 

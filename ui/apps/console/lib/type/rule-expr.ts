@@ -4,6 +4,7 @@ import {
   Expression,
   FieldSource,
   Operator,
+  Rule,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 
 // The editor works on the Expression of the API itself, kept flat: an OR of
@@ -12,7 +13,8 @@ import {
 // an id, the key of its block or row, so an edit keeps what is typed in. Between two rules of a group the
 // operator is AND, between two groups OR, so setting one splits or merges
 // the groups. An expression of nested groups (a Lua rule script, an older
-// rule) is expanded into a flat one when loaded.
+// rule) is expanded into a flat one when loaded. The edits move the rules,
+// so a condition keeps the tags of its rule.
 
 export type Join = 'and' | 'or';
 
@@ -31,20 +33,33 @@ export const createCondition = (patch: Partial<Omit<Condition, 'id'>> = {}): Con
   ...patch,
 });
 
-/** A group of the conditions, an AND of them: id names its block in the editor */
-const groupOf = (conditions: Condition[], id = newId()): AndCondition => ({
+/** A rule of the condition, without tags */
+const ruleOf = (condition: Condition): Rule => ({ condition, tags: [] });
+
+/** The id of the condition of the rule */
+const idOf = (r: Rule): string => r.condition?.id ?? '';
+
+/** The rule with its condition named id, its tags copied */
+const withId = (r: Rule, id: string): Rule => ({
+  condition: { ...(r.condition ?? createCondition()), id },
+  tags: [...r.tags],
+});
+
+/** A group of the rules, an AND of them: id names its block in the editor */
+const groupOf = (rules: Rule[], id = newId()): AndCondition => ({
   id,
-  rules: conditions.map((condition) => ({ condition })),
+  rules,
   orCondition: [],
   andCondition: [],
 });
 
-const conditionsOf = (g: AndCondition): Condition[] =>
-  g.rules.map((r) => r.condition ?? createCondition());
+/** The rules of the group, each with a condition */
+const rulesOf = (g: AndCondition): Rule[] =>
+  g.rules.map((r) => ({ ...r, condition: r.condition ?? createCondition() }));
 
 /** An expression of a single empty condition */
 export const createEmptyExpression = (): Expression => ({
-  orCondition: [groupOf([createCondition()])],
+  orCondition: [groupOf([ruleOf(createCondition())])],
 });
 
 export function countConditions(expr: Expression | undefined): number {
@@ -64,13 +79,13 @@ export function countConditions(expr: Expression | undefined): number {
  */
 export function flatten(expr: Expression | undefined): Expression | undefined {
   // the first run of a group keeps its id
-  const runs: { id: string; conditions: Condition[] }[] = [];
+  const runs: { id: string; rules: Rule[] }[] = [];
   for (const g of expr?.orCondition ?? []) {
     const expanded = runsOf(g);
     if (!expanded) return undefined;
-    expanded.forEach((conditions, i) => runs.push({ id: i === 0 ? g.id : '', conditions }));
+    expanded.forEach((rules, i) => runs.push({ id: i === 0 ? g.id : '', rules }));
   }
-  if (size(runs.map((r) => r.conditions)) > MAX_CONDITIONS) return undefined;
+  if (size(runs.map((r) => r.rules)) > MAX_CONDITIONS) return undefined;
 
   // an expanded condition is in several groups: each copy gets its own id
   const seen = new Set<string>();
@@ -81,10 +96,10 @@ export function flatten(expr: Expression | undefined): Expression | undefined {
   };
   return {
     orCondition: runs
-      .filter((run) => run.conditions.length > 0)
+      .filter((run) => run.rules.length > 0)
       .map((run) =>
         groupOf(
-          run.conditions.map((c) => ({ ...c, id: unique(c.id) })),
+          run.rules.map((r) => withId(r, unique(idOf(r)))),
           unique(run.id),
         ),
       ),
@@ -95,13 +110,13 @@ export function flatten(expr: Expression | undefined): Expression | undefined {
  * The AND runs a group matches as: its rules, AND one of its orCondition,
  * AND each of its andCondition. Undefined past MAX_CONDITIONS.
  */
-function runsOf(g: AndCondition): Condition[][] | undefined {
-  let runs = [conditionsOf(g)];
+function runsOf(g: AndCondition): Rule[][] | undefined {
+  let runs = [rulesOf(g)];
   const factors = g.andCondition.map((a) => [a]);
   if (g.orCondition.length > 0) factors.unshift(g.orCondition);
 
   for (const alternatives of factors) {
-    const options: Condition[][] = [];
+    const options: Rule[][] = [];
     for (const alt of alternatives) {
       const expanded = runsOf(alt);
       if (!expanded) return undefined;
@@ -113,27 +128,25 @@ function runsOf(g: AndCondition): Condition[][] | undefined {
   return runs;
 }
 
-const size = (runs: Condition[][]) => runs.reduce((n, run) => n + run.length, 0);
+const size = (runs: Rule[][]) => runs.reduce((n, run) => n + run.length, 0);
 
 // ─── Edits of a flat expression ──────────────────────────────────────────────
 
-type Group = { id: string; conditions: Condition[] };
+type Group = { id: string; rules: Rule[] };
 
-/** The groups as lists of conditions, and back */
+/** The groups as lists of rules, and back */
 const groupsOf = (expr: Expression): Group[] =>
-  expr.orCondition.map((g) => ({ id: g.id, conditions: conditionsOf(g) }));
+  expr.orCondition.map((g) => ({ id: g.id, rules: rulesOf(g) }));
 const exprOf = (groups: Group[]): Expression => ({
-  orCondition: groups
-    .filter((g) => g.conditions.length > 0)
-    .map((g) => groupOf(g.conditions, g.id)),
+  orCondition: groups.filter((g) => g.rules.length > 0).map((g) => groupOf(g.rules, g.id)),
 });
 
 /** Appends an empty condition to the group g (AND), or as a new group past the last (OR) */
 export function addCondition(expr: Expression, g: number): Expression {
   const groups = groupsOf(expr);
   const group = groups[g];
-  if (group) group.conditions.push(createCondition());
-  else groups.push({ id: newId(), conditions: [createCondition()] });
+  if (group) group.rules.push(ruleOf(createCondition()));
+  else groups.push({ id: newId(), rules: [ruleOf(createCondition())] });
   return exprOf(groups);
 }
 
@@ -150,13 +163,13 @@ export function setJoin(expr: Expression, g: number, r: number, join: Join): Exp
     groups.splice(
       g,
       1,
-      { id: group.id, conditions: group.conditions.slice(0, r) },
-      { id: newId(), conditions: group.conditions.slice(r) },
+      { id: group.id, rules: group.rules.slice(0, r) },
+      { id: newId(), rules: group.rules.slice(r) },
     );
   } else if (group && before && r === 0 && join === 'and') {
     groups.splice(g - 1, 2, {
       id: before.id,
-      conditions: [...before.conditions, ...group.conditions],
+      rules: [...before.rules, ...group.rules],
     });
   } else return expr;
   return exprOf(groups);
@@ -164,9 +177,7 @@ export function setJoin(expr: Expression, g: number, r: number, join: Join): Exp
 
 /** The expression without the condition; a group left empty is dropped */
 export const removeCondition = (expr: Expression, id: string): Expression =>
-  exprOf(
-    groupsOf(expr).map((g) => ({ ...g, conditions: g.conditions.filter((c) => c.id !== id) })),
-  );
+  exprOf(groupsOf(expr).map((g) => ({ ...g, rules: g.rules.filter((r) => idOf(r) !== id) })));
 
 export const updateCondition = (
   expr: Expression,
@@ -176,7 +187,9 @@ export const updateCondition = (
   exprOf(
     groupsOf(expr).map((g) => ({
       ...g,
-      conditions: g.conditions.map((c) => (c.id === id ? updater(c) : c)),
+      rules: g.rules.map((r) =>
+        r.condition && idOf(r) === id ? { ...r, condition: updater(r.condition) } : r,
+      ),
     })),
   );
 
@@ -193,28 +206,28 @@ export function moveCondition(
 ): Expression {
   const groups = groupsOf(expr);
   const target = groups.find((g) => g.id === toGroup);
-  const condition = target && take(groups, id);
-  if (!target || !condition) return expr;
+  const rule = target && take(groups, id);
+  if (!target || !rule) return expr;
 
-  target.conditions.splice(toIndex, 0, condition);
+  target.rules.splice(toIndex, 0, rule);
   return exprOf(groups);
 }
 
 /** The expression with the condition moved out of its group, into a new one last */
 export function moveToNewGroup(expr: Expression, id: string): Expression {
   const groups = groupsOf(expr);
-  const condition = take(groups, id);
-  if (!condition) return expr;
+  const rule = take(groups, id);
+  if (!rule) return expr;
 
-  groups.push({ id: newId(), conditions: [condition] });
+  groups.push({ id: newId(), rules: [rule] });
   return exprOf(groups);
 }
 
-/** Removes the condition from the groups it is in, and returns it */
-function take(groups: Group[], id: string): Condition | undefined {
+/** Removes the rule of the condition from the groups it is in, and returns it */
+function take(groups: Group[], id: string): Rule | undefined {
   for (const g of groups) {
-    const i = g.conditions.findIndex((c) => c.id === id);
-    if (i >= 0) return g.conditions.splice(i, 1)[0];
+    const i = g.rules.findIndex((r) => idOf(r) === id);
+    if (i >= 0) return g.rules.splice(i, 1)[0];
   }
   return undefined;
 }
@@ -227,4 +240,33 @@ export function moveGroup(expr: Expression, id: string, toIndex: number): Expres
   const [group] = groups.splice(from, 1);
   groups.splice(toIndex, 0, group!);
   return { orCondition: groups };
+}
+
+// ─── Tags of the conditions ──────────────────────────────────────────────────
+
+/** The expression with the tags of the rule of the condition set */
+export const setConditionTags = (expr: Expression, id: string, tags: string[]): Expression =>
+  exprOf(
+    groupsOf(expr).map((g) => ({
+      ...g,
+      rules: g.rules.map((r) => (idOf(r) === id ? { ...r, tags: [...tags] } : r)),
+    })),
+  );
+
+/** Whether a rule of the expression, nested ones included, has tags */
+export function hasConditionTags(expr: Expression | undefined): boolean {
+  const has = (g: AndCondition): boolean =>
+    g.rules.some((r) => r.tags.length > 0) || g.orCondition.some(has) || g.andCondition.some(has);
+  return (expr?.orCondition ?? []).some(has);
+}
+
+/** The expression without the tags of its rules, nested ones included */
+export function withoutConditionTags(expr: Expression): Expression {
+  const strip = (g: AndCondition): AndCondition => ({
+    ...g,
+    rules: g.rules.map((r) => ({ ...r, tags: [] })),
+    orCondition: g.orCondition.map(strip),
+    andCondition: g.andCondition.map(strip),
+  });
+  return { orCondition: expr.orCondition.map(strip) };
 }

@@ -25,7 +25,11 @@ import { ACTIONS_WITHOUT_VALUE, SelectOption } from '@/lib/type/security';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { useConditionSchema } from '@/hooks/use-condition-schema';
 import { QueryBuilder } from './query-builder';
-import { createEmptyExpression } from '@/lib/type/rule-expr';
+import {
+  createEmptyExpression,
+  hasConditionTags,
+  withoutConditionTags,
+} from '@/lib/type/rule-expr';
 import { FieldGrid } from '@/components/field-grid';
 
 export interface ParamRow {
@@ -47,6 +51,9 @@ export interface SecRuleFormValue {
 export const DEFAULT_PRIORITY = 50;
 
 const MAP_ACTIONS = [ActionType.ACTION_TYPE_SET_TAG, ActionType.ACTION_TYPE_MODIFY_HEADER];
+
+/** Whether the action sets the tags of its conditions: only Set Tag does */
+const setsConditionTags = (action: ActionType) => action === ActionType.ACTION_TYPE_SET_TAG;
 
 export type ValidationTranslator = ReturnType<typeof useTranslations<'Validation'>>;
 
@@ -110,7 +117,7 @@ export function secRuleOf(f: SecRuleFormValue, id = ''): SecRule {
     description: f.description,
     priority: f.priority,
     status: f.status,
-    expr: f.expr,
+    expr: setsConditionTags(f.action) ? f.expr : withoutConditionTags(f.expr),
     action: actionTypeToJSON(f.action),
     actionValue: actionValueOf(f),
     exprPreview: '', // filled by the server
@@ -120,6 +127,7 @@ export function secRuleOf(f: SecRuleFormValue, id = ''): SecRule {
 /** Returns an error message, or null when the form is valid */
 export function validateSecRuleForm(f: SecRuleFormValue, t: ValidationTranslator): string | null {
   if (!f.name || !f.description) return t('nameDescriptionRequired');
+  if (setsConditionTags(f.action) && hasConditionTags(f.expr)) return null;
   if (ACTIONS_WITHOUT_VALUE.includes(f.action) || actionValueOf(f)) return null;
   return MAP_ACTIONS.includes(f.action) ? t('keyValueRequired') : t('actionValueRequired');
 }
@@ -290,6 +298,7 @@ export function SecRuleFields({ value, onChange, idPrefix = 'rule', actionOption
           value={value.expr}
           onValueChange={(expr) => onChange({ expr })}
           schema={schema}
+          tags={setsConditionTags(value.action)}
         />
       </div>
 

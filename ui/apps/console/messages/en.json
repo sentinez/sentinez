@@ -808,7 +808,9 @@
     "addBlock": "OR block",
     "moveCondition": "Move condition {n}",
     "moveBlock": "Move block {n}",
-    "dropNewBlock": "Drop here to make a new OR block"
+    "dropNewBlock": "Drop here to make a new OR block",
+    "tags": "Tags",
+    "tagsPlaceholder": "Tags set on a match, comma separated"
   },
   "Validation": {
     "nameDescriptionRequired": "Fields name and description are required",

@@ -66,7 +66,8 @@ func (sr *SecRule) Provision(env *envhandlers.Env) error {
 }
 
 // Handle runs the active rules of the namespace in priority order (see
-// evaluate). Every matched non-terminal action is applied (headers, tags,
+// evaluate). The tags of the matched conditions are recorded, every matched
+// non-terminal action is applied (headers, tags,
 // route), then the terminal one decides: block ends the chain, challenge
 // serves the proof-of-work page until the client holds a pass, redirect
 // sends the client elsewhere. A solved challenge posted to ChallengePath
@@ -90,6 +91,7 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
+	setRuleTags(ctx, matched.GetTags())
 	applyActions(ctx, acts)
 	sr.logMatched(ctx, loggedAction(terminal, acts).GetType(),
 		matched.MatchedRules)

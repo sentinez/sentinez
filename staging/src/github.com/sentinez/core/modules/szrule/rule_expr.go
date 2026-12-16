@@ -19,12 +19,20 @@ import (
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 )
 
-func buildEval(id string, expr *rulepb.Expression) EvalFunc {
+// buildEval returns the evaluation of expr. On a match it appends id, the
+// expression and, when tagged, the tags of the conditions the match went
+// through to mr.
+func buildEval(id string, expr *rulepb.Expression, tagged bool) EvalFunc {
 	// expr is fixed once built: render it once, not on every match
 	name := ExprString(expr)
 
 	return func(ctx chttp.Request, mr *rulepb.MatchedRules) bool {
-		if !execOrCond(ctx, expr.GetOrCondition()) {
+		var tags *[]string
+		if tagged && mr != nil {
+			tags = &mr.Tags
+		}
+
+		if !execOrCond(ctx, expr.GetOrCondition(), tags) {
 			return false
 		}
 
@@ -37,13 +45,17 @@ func buildEval(id string, expr *rulepb.Expression) EvalFunc {
 	}
 }
 
-func execOrCond(ctx chttp.Request, orCond []*rulepb.AndCondition) bool {
+// execOrCond reports whether one of orCond matches, an empty one does. The
+// tags of the first that matches are appended to tags.
+func execOrCond(
+	ctx chttp.Request, orCond []*rulepb.AndCondition, tags *[]string,
+) bool {
 	if orCond == nil {
 		return true
 	}
 
 	for _, andCond := range orCond {
-		if matchAnd(ctx, andCond) {
+		if matchAnd(ctx, andCond, tags) {
 			return true
 		}
 	}
@@ -51,16 +63,30 @@ func execOrCond(ctx chttp.Request, orCond []*rulepb.AndCondition) bool {
 	return false
 }
 
-// matchAnd reports whether the rules, the or group and every and group of
-// andCond match.
-func matchAnd(ctx chttp.Request, andCond *rulepb.AndCondition) bool {
-	if !execAndCond(ctx, andCond) ||
-		!execOrCond(ctx, andCond.GetOrCondition()) {
-		return false
+// matchAnd reports whether andCond matches: its rules, one of its or groups
+// and every one of its and groups. Its tags are appended to tags on a
+// match, left out otherwise.
+func matchAnd(
+	ctx chttp.Request, andCond *rulepb.AndCondition, tags *[]string,
+) bool {
+	mark := tagsLen(tags)
+	if execAndCond(ctx, andCond, tags) &&
+		execOrCond(ctx, andCond.GetOrCondition(), tags) &&
+		matchEach(ctx, andCond.GetAndCondition(), tags) {
+		return true
 	}
 
-	for _, sub := range andCond.GetAndCondition() {
-		if !matchAnd(ctx, sub) {
+	truncateTags(tags, mark)
+
+	return false
+}
+
+// matchEach reports whether every one of the groups matches.
+func matchEach(
+	ctx chttp.Request, groups []*rulepb.AndCondition, tags *[]string,
+) bool {
+	for _, sub := range groups {
+		if !matchAnd(ctx, sub, tags) {
 			return false
 		}
 	}
@@ -68,7 +94,11 @@ func matchAnd(ctx chttp.Request, andCond *rulepb.AndCondition) bool {
 	return true
 }
 
-func execAndCond(ctx chttp.Request, andCond *rulepb.AndCondition) bool {
+// execAndCond reports whether every rule of andCond matches, appending the
+// tags of each to tags; matchAnd drops them when the group fails.
+func execAndCond(
+	ctx chttp.Request, andCond *rulepb.AndCondition, tags *[]string,
+) bool {
 	if andCond == nil {
 		return true
 	}
@@ -77,7 +107,25 @@ func execAndCond(ctx chttp.Request, andCond *rulepb.AndCondition) bool {
 		if !eval(ctx, rule) {
 			return false
 		}
+
+		if add := rule.GetTags(); tags != nil && len(add) > 0 {
+			*tags = append(*tags, add...)
+		}
 	}
 
 	return true
+}
+
+func tagsLen(tags *[]string) int {
+	if tags == nil {
+		return 0
+	}
+
+	return len(*tags)
+}
+
+func truncateTags(tags *[]string, n int) {
+	if tags != nil {
+		*tags = (*tags)[:n]
+	}
 }

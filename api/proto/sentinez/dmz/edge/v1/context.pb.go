@@ -45,7 +45,8 @@ type ContextExtra struct {
 	RulesetsMatchedIds      []string               `protobuf:"bytes,12,rep,name=rulesets_matched_ids,json=rulesetsMatchedIds,proto3" json:"rulesets_matched_ids,omitempty"`
 	RulesetsMatchedNames    []string               `protobuf:"bytes,13,rep,name=rulesets_matched_names,json=rulesetsMatchedNames,proto3" json:"rulesets_matched_names,omitempty"`
 	RulesetsMatchedSeverity []string               `protobuf:"bytes,14,rep,name=rulesets_matched_severity,json=rulesetsMatchedSeverity,proto3" json:"rulesets_matched_severity,omitempty"`
-	// Tags set by the SecRule SET_TAG actions the request matched.
+	// Tags of the conditions of the SecRules the request matched (empty
+	// value) and of their SET_TAG actions.
 	Tags map[string]string `protobuf:"bytes,15,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Location (server.locations[].location) a SecRule ROUTE_TO action
 	// sends the request to, instead of the longest matching prefix.

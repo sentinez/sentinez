@@ -808,7 +808,9 @@
     "addBlock": "Khối HOẶC",
     "moveCondition": "Di chuyển điều kiện {n}",
     "moveBlock": "Di chuyển khối {n}",
-    "dropNewBlock": "Thả vào đây để tạo khối HOẶC mới"
+    "dropNewBlock": "Thả vào đây để tạo khối HOẶC mới",
+    "tags": "Tags",
+    "tagsPlaceholder": "Tag gắn khi khớp, phân tách bằng dấu phẩy"
   },
   "Validation": {
     "nameDescriptionRequired": "Tên và mô tả là bắt buộc",

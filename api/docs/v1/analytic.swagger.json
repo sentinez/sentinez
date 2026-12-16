@@ -2750,7 +2750,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Tags set by the SET_TAG actions of the matched rules."
+          "description": "Tags of the matched conditions (empty value) and of the SET_TAG\nactions of the matched rules."
         }
       }
     },

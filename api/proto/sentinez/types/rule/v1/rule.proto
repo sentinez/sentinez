@@ -92,6 +92,7 @@ enum ActionType {
 // A complete rule definition
 message Rule {
   Condition condition = 1; // @gotags: yaml:"condition"
+  repeated string tags = 2; // @gotags: yaml:"tags"
 }
 
 // A group matching when its rules, its or group and all its and groups do:
@@ -116,6 +117,9 @@ message Expression {
 message MatchedRules {
   repeated string ids = 1;
   repeated string names = 2;
+  // The tags of the rules of the conditions the matches went through: those
+  // of the and groups that matched, in evaluation order.
+  repeated string tags = 3;
 }
 
 enum RuleType {

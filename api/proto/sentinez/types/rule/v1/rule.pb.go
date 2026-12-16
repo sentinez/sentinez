@@ -626,6 +626,7 @@ func (x *Action) GetParams() *structpb.Struct {
 type Rule struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Condition     *Condition             `protobuf:"bytes,1,opt,name=condition,proto3" json:"condition,omitempty" yaml:"condition"` // @gotags: yaml:"condition"
+	Tags          []string               `protobuf:"bytes,2,rep,name=tags,proto3" json:"tags,omitempty" yaml:"tags"`                // @gotags: yaml:"tags"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -663,6 +664,13 @@ func (*Rule) Descriptor() ([]byte, []int) {
 func (x *Rule) GetCondition() *Condition {
 	if x != nil {
 		return x.Condition
+	}
+	return nil
+}
+
+func (x *Rule) GetTags() []string {
+	if x != nil {
+		return x.Tags
 	}
 	return nil
 }
@@ -788,9 +796,12 @@ func (x *Expression) GetOrCondition() []*AndCondition {
 }
 
 type MatchedRules struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ids           []string               `protobuf:"bytes,1,rep,name=ids,proto3" json:"ids,omitempty"`
-	Names         []string               `protobuf:"bytes,2,rep,name=names,proto3" json:"names,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Ids   []string               `protobuf:"bytes,1,rep,name=ids,proto3" json:"ids,omitempty"`
+	Names []string               `protobuf:"bytes,2,rep,name=names,proto3" json:"names,omitempty"`
+	// The tags of the rules of the conditions the matches went through: those
+	// of the and groups that matched, in evaluation order.
+	Tags          []string `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -835,6 +846,13 @@ func (x *MatchedRules) GetIds() []string {
 func (x *MatchedRules) GetNames() []string {
 	if x != nil {
 		return x.Names
+	}
+	return nil
+}
+
+func (x *MatchedRules) GetTags() []string {
+	if x != nil {
+		return x.Tags
 	}
 	return nil
 }
@@ -1083,9 +1101,10 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\x05value\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\x05value\"q\n" +
 	"\x06Action\x126\n" +
 	"\x04type\x18\x01 \x01(\x0e2\".sentinez.types.rule.v1.ActionTypeR\x04type\x12/\n" +
-	"\x06params\x18\x02 \x01(\v2\x17.google.protobuf.StructR\x06params\"G\n" +
+	"\x06params\x18\x02 \x01(\v2\x17.google.protobuf.StructR\x06params\"[\n" +
 	"\x04Rule\x12?\n" +
-	"\tcondition\x18\x01 \x01(\v2!.sentinez.types.rule.v1.ConditionR\tcondition\"\xe6\x01\n" +
+	"\tcondition\x18\x01 \x01(\v2!.sentinez.types.rule.v1.ConditionR\tcondition\x12\x12\n" +
+	"\x04tags\x18\x02 \x03(\tR\x04tags\"\xe6\x01\n" +
 	"\fAndCondition\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
 	"\x05rules\x18\x02 \x03(\v2\x1c.sentinez.types.rule.v1.RuleR\x05rules\x12G\n" +
@@ -1093,10 +1112,11 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\rand_condition\x18\x04 \x03(\v2$.sentinez.types.rule.v1.AndConditionR\fandCondition\"U\n" +
 	"\n" +
 	"Expression\x12G\n" +
-	"\for_condition\x18\x01 \x03(\v2$.sentinez.types.rule.v1.AndConditionR\vorCondition\"6\n" +
+	"\for_condition\x18\x01 \x03(\v2$.sentinez.types.rule.v1.AndConditionR\vorCondition\"J\n" +
 	"\fMatchedRules\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\tR\x03ids\x12\x14\n" +
-	"\x05names\x18\x02 \x03(\tR\x05names\"\xc3\x01\n" +
+	"\x05names\x18\x02 \x03(\tR\x05names\x12\x12\n" +
+	"\x04tags\x18\x03 \x03(\tR\x04tags\"\xc3\x01\n" +
 	"\fOperatorSpec\x12<\n" +
 	"\boperator\x18\x01 \x01(\x0e2 .sentinez.types.rule.v1.OperatorR\boperator\x12@\n" +
 	"\n" +
