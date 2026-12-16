@@ -38,7 +38,7 @@ var (
 
 // buildRoom the waiting room of s, stored nowhere; nil when s runs none.
 func buildRoom(s *edgepb.Setting) (*rooms.Config, error) {
-	room := s.GetTrafficControl().GetWaitingRoom()
+	room := s.GetDelivery().GetWaitingRoom()
 	if room.GetStatus() != typepb.Status_STATUS_ACTIVE {
 		return nil, nil
 	}

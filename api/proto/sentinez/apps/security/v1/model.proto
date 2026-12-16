@@ -18,8 +18,8 @@ package sentinez.apps.security.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
-import "sentinez/types/rule/v1/rule.proto";
-import "sentinez/types/ruleset/v1/setting.proto";
+import "sentinez/types/security/v1/rule.proto";
+import "sentinez/types/security/v1/ruleset_setting.proto";
 import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
@@ -41,9 +41,9 @@ message SecRule {
 
   string name = 3;
   string description = 4;
-  sentinez.types.rule.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
+  sentinez.types.security.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
   // RATE_LIMIT is the action of the rate limit events alone.
-  sentinez.types.rule.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
+  sentinez.types.security.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0, 5]
   }];
@@ -52,7 +52,7 @@ message SecRule {
   string expr_preview = 10 [(sentinez.types.v1.x_field).ignore = true];
 
   // Parameters of the action, e.g. the tags of SET_TAG: the params of
-  // sentinez.types.rule.v1.SecurityAction.
+  // sentinez.types.security.v1.SecurityAction.
   google.protobuf.Struct action_params = 11 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
@@ -71,9 +71,9 @@ message SecRateLimit {
 
   string name = 3;
   string description = 4;
-  sentinez.types.rule.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
+  sentinez.types.security.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
   // What a client over the limit gets: BLOCK (429) or LOG.
-  sentinez.types.rule.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
+  sentinez.types.security.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
     defined_only: true
     in: [1, 2]
   }];
@@ -96,7 +96,7 @@ message SecRateLimit {
   string expr_preview = 13 [(sentinez.types.v1.x_field).ignore = true];
 
   // Parameters of the action, e.g. the tags of SET_TAG: the params of
-  // sentinez.types.rule.v1.SecurityAction.
+  // sentinez.types.security.v1.SecurityAction.
   google.protobuf.Struct action_params = 14 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
@@ -116,5 +116,5 @@ message SecRuleset {
   string name = 3;
   string description = 4;
 
-  sentinez.types.ruleset.v1.Setting setting = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
+  sentinez.types.security.v1.Setting setting = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }

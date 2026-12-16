@@ -23,11 +23,10 @@ import (
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // Reader the read-only view of the repo of an event table: the collector
@@ -67,13 +66,13 @@ type EgressReader interface {
 type Events struct {
 	HttpIngress  IngressReader
 	HttpEgress   EgressReader
-	SecRule      Reader[secrulepb.SecRuleEvent]
-	SecRateLimit Reader[secrulepb.SecRuleEvent]
-	SecRuleset   Reader[rulesetpb.SecRulesetEvent]
-	TrafficRule  Reader[trafficrulepb.TrafficRuleEvent]
+	SecRule      Reader[secpb.SecRuleEvent]
+	SecRateLimit Reader[secpb.SecRuleEvent]
+	SecRuleset   Reader[secpb.SecRulesetEvent]
+	TrafficRule  Reader[deliveryrulepb.TrafficRuleEvent]
 	// AuditLog the audit logs of the control plane calls, listed by
 	// tenant: not an EventKind, whose reads are scoped by resource.
-	AuditLog Reader[auditpb.AuditLog]
+	AuditLog Reader[observepb.AuditLog]
 }
 
 // Histogram the points of the histogram of kind, split by the key of its

@@ -3,14 +3,14 @@
 package gen
 
 import (
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const AuditVersion = ""
 
-var AuditOrder = []func() *rulesetpb.Rule{}
+var AuditOrder = []func() *secpb.RulesetRule{}
 
-var Audit = map[string]*rulesetpb.Rule{}
+var Audit = map[string]*secpb.RulesetRule{}
 
 // AuditInfo is the catalog of the rules above that have an ID.
-var AuditInfo = []*rulesetpb.RuleInfo{}
+var AuditInfo = []*secpb.RuleInfo{}

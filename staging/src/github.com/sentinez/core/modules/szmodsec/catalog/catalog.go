@@ -21,21 +21,21 @@ import (
 
 	rulev4160 "github.com/sentinez/core/modules/szmodsec/gen/v4-16-0"
 	rulev4170 "github.com/sentinez/core/modules/szmodsec/gen/v4-17-0"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // version the rules of a CRS version, sorted by ID.
 type version struct {
-	rules []*rulesetpb.RuleInfo
-	byId  map[uint32]*rulesetpb.RuleInfo
+	rules []*secpb.RuleInfo
+	byId  map[uint32]*secpb.RuleInfo
 }
 
 // _latest the CRS version an unspecified one resolves to.
-const _latest = rulesetpb.CRSVersion_CRS_VERSION_V4_17_0
+const _latest = secpb.CRSVersion_CRS_VERSION_V4_17_0
 
 // nolint:lll
-var _versions = map[rulesetpb.CRSVersion]*version{
-	rulesetpb.CRSVersion_CRS_VERSION_V4_16_0: newVersion(
+var _versions = map[secpb.CRSVersion]*version{
+	secpb.CRSVersion_CRS_VERSION_V4_16_0: newVersion(
 		rulev4160.Request901InitializationInfo,
 		rulev4160.Request905CommonExceptionsInfo,
 		rulev4160.Request911MethodEnforcementInfo,
@@ -62,7 +62,7 @@ var _versions = map[rulesetpb.CRSVersion]*version{
 		rulev4160.Response959BlockingEvaluationInfo,
 		rulev4160.Response980CorrelationInfo,
 	),
-	rulesetpb.CRSVersion_CRS_VERSION_V4_17_0: newVersion(
+	secpb.CRSVersion_CRS_VERSION_V4_17_0: newVersion(
 		rulev4170.Request901InitializationInfo,
 		rulev4170.Request905CommonExceptionsInfo,
 		rulev4170.Request911MethodEnforcementInfo,
@@ -92,8 +92,8 @@ var _versions = map[rulesetpb.CRSVersion]*version{
 	),
 }
 
-func newVersion(files ...[]*rulesetpb.RuleInfo) *version {
-	v := &version{byId: make(map[uint32]*rulesetpb.RuleInfo)}
+func newVersion(files ...[]*secpb.RuleInfo) *version {
+	v := &version{byId: make(map[uint32]*secpb.RuleInfo)}
 
 	for _, file := range files {
 		for _, rule := range file {
@@ -114,7 +114,7 @@ func newVersion(files ...[]*rulesetpb.RuleInfo) *version {
 }
 
 // versionOf unspecified = latest supported, as the rule engine does.
-func versionOf(v rulesetpb.CRSVersion) *version {
+func versionOf(v secpb.CRSVersion) *version {
 	if found := _versions[v]; found != nil {
 		return found
 	}
@@ -128,15 +128,15 @@ func versionOf(v rulesetpb.CRSVersion) *version {
 
 // Rules returns the rules of a CRS version sorted by ID. The result is
 // shared and must not be modified.
-func Rules(v rulesetpb.CRSVersion) []*rulesetpb.RuleInfo {
+func Rules(v secpb.CRSVersion) []*secpb.RuleInfo {
 	return versionOf(v).rules
 }
 
 // Rule returns a rule of a CRS version by ID. The result is shared and
 // must not be modified.
 func Rule(
-	v rulesetpb.CRSVersion, id uint32,
-) (*rulesetpb.RuleInfo, bool) {
+	v secpb.CRSVersion, id uint32,
+) (*secpb.RuleInfo, bool) {
 	rule, ok := versionOf(v).byId[id]
 	return rule, ok
 }

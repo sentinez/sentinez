@@ -1,4 +1,4 @@
-import { SecurityActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecurityActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import type {
   ChartQuery,
   ChartSeries as ApiSeries,

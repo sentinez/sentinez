@@ -16,7 +16,7 @@ import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
 import { cn } from '@sentinez/ui/lib/utils';
-import { Category } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+import { Category } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { HTTP_METHODS, isManagedProvider, SelectOption, sourceOf } from '@/lib/type/security';
 import { RulesetFormValue, sourcePatch } from './ruleset-form';

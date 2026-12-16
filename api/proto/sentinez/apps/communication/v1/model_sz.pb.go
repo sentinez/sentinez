@@ -4,7 +4,7 @@
 package communicationpb
 
 import (
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"

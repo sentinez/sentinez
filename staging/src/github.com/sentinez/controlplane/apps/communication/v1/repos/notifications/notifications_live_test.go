@@ -20,7 +20,7 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	notifypb "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -35,7 +35,7 @@ func TestLiveCreateReturnsStoredRow(t *testing.T) {
 
 	created, err := repo.Create(ctx, &pb.Notification{
 		TenantId: "tnt_1",
-		Event: &notifypb.Notification{
+		Event: &observepb.Notification{
 			Title: "cert", Message: "expires soon",
 		},
 	})

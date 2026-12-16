@@ -18,22 +18,22 @@ import (
 	"strings"
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func strCond(src rulepb.FieldSource, op rulepb.Operator, v string,
-) *rulepb.Rule {
+func strCond(src secpb.FieldSource, op secpb.Operator, v string,
+) *secpb.Rule {
 	return strRule(src, "", op, structpb.NewStringValue(v))
 }
 
 // orOf a group of its rules, one of which matches.
-func orOf(rules ...*rulepb.Rule) []*rulepb.AndCondition {
-	ors := make([]*rulepb.AndCondition, 0, len(rules))
+func orOf(rules ...*secpb.Rule) []*secpb.AndCondition {
+	ors := make([]*secpb.AndCondition, 0, len(rules))
 	for _, r := range rules {
-		ors = append(ors, &rulepb.AndCondition{Rules: []*rulepb.Rule{r}})
+		ors = append(ors, &secpb.AndCondition{Rules: []*secpb.Rule{r}})
 	}
 
 	return ors
@@ -41,15 +41,15 @@ func orOf(rules ...*rulepb.Rule) []*rulepb.AndCondition {
 
 // bothGroups (method one of two) and (path one of two): the second group
 // is an and condition of the first.
-func bothGroups(method, prefix string) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
+func bothGroups(method, prefix string) *secpb.Expression {
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
 		OrCondition: orOf(
 			strCond(_srcMethod, _eq, method),
 			strCond(_srcMethod, _eq, "TRACE"),
 		),
-		AndCondition: []*rulepb.AndCondition{{
+		AndCondition: []*secpb.AndCondition{{
 			OrCondition: orOf(
-				strCond(_path, rulepb.Operator_OPERATOR_PREFIX, prefix),
+				strCond(_path, secpb.Operator_OPERATOR_PREFIX, prefix),
 				strCond(_path, _eq, "/never"),
 			),
 		}},
@@ -81,18 +81,18 @@ func TestAndConditionEvaluates(t *testing.T) {
 
 func TestAndConditionWithRules(t *testing.T) {
 	// the rules, the or group and the and group all need to match
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules:       []*rulepb.Rule{strCond(_path, _eq, "/api/test")},
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules:       []*secpb.Rule{strCond(_path, _eq, "/api/test")},
 		OrCondition: orOf(strCond(_srcMethod, _eq, "PUT")),
-		AndCondition: []*rulepb.AndCondition{
-			{Rules: []*rulepb.Rule{strCond(_header, _eq, "x")}},
+		AndCondition: []*secpb.AndCondition{
+			{Rules: []*secpb.Rule{strCond(_header, _eq, "x")}},
 		},
 	}}}
 
 	assert.False(t, NewEval("r", expr)(newTestContext(), nil))
 
 	expr.OrCondition[0].AndCondition[0].Rules[0] = strCond(
-		_path, rulepb.Operator_OPERATOR_CONTAINS, "test")
+		_path, secpb.Operator_OPERATOR_CONTAINS, "test")
 	assert.True(t, NewEval("r", expr)(newTestContext(), nil))
 }
 
@@ -105,10 +105,10 @@ func TestAndConditionString(t *testing.T) {
 }
 
 func TestAndConditionText(t *testing.T) {
-	invalid := strCond(_path, rulepb.Operator_OPERATOR_MATCHES, "(")
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{invalid},
-		AndCondition: []*rulepb.AndCondition{
+	invalid := strCond(_path, secpb.Operator_OPERATOR_MATCHES, "(")
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{invalid},
+		AndCondition: []*secpb.AndCondition{
 			{OrCondition: orOf(invalid, invalid)},
 		},
 	}}}
@@ -121,8 +121,8 @@ func TestAndConditionText(t *testing.T) {
 func TestValidateAndCondition(t *testing.T) {
 	require.NoError(t, ValidateExpression(bothGroups("PUT", "/api")))
 
-	empty := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		AndCondition: []*rulepb.AndCondition{{}},
+	empty := &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		AndCondition: []*secpb.AndCondition{{}},
 	}}}
 	err := ValidateExpression(empty)
 	require.Error(t, err)
@@ -132,7 +132,7 @@ func TestValidateAndCondition(t *testing.T) {
 
 	bad := bothGroups("PUT", "/api")
 	bad.OrCondition[0].AndCondition[0].OrCondition[0].Rules[0].
-		Condition.Operator = rulepb.Operator_OPERATOR_GT
+		Condition.Operator = secpb.Operator_OPERATOR_GT
 	err = ValidateExpression(bad)
 	require.ErrorIs(t, err, ErrInvalidCondition)
 	assert.ErrorContains(t, err, "orCondition[0].andCondition[0]")
@@ -141,60 +141,60 @@ func TestValidateAndCondition(t *testing.T) {
 func TestValidateAndConditionLimits(t *testing.T) {
 	rule := strCond(_path, _eq, "/a")
 
-	deep := &rulepb.AndCondition{Rules: []*rulepb.Rule{rule}}
+	deep := &secpb.AndCondition{Rules: []*secpb.Rule{rule}}
 	for range _maxDepth {
-		deep = &rulepb.AndCondition{AndCondition: []*rulepb.AndCondition{deep}}
+		deep = &secpb.AndCondition{AndCondition: []*secpb.AndCondition{deep}}
 	}
 
-	err := ValidateExpression(&rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{deep},
+	err := ValidateExpression(&secpb.Expression{
+		OrCondition: []*secpb.AndCondition{deep},
 	})
 	require.ErrorIs(t, err, ErrInvalidCondition)
 	assert.ErrorContains(t, err, "nested deeper")
 
-	wide := &rulepb.AndCondition{}
+	wide := &secpb.AndCondition{}
 	for range _maxConditions + 1 {
 		wide.AndCondition = append(wide.AndCondition,
-			&rulepb.AndCondition{Rules: []*rulepb.Rule{rule}})
+			&secpb.AndCondition{Rules: []*secpb.Rule{rule}})
 	}
 
-	err = ValidateExpression(&rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{wide},
+	err = ValidateExpression(&secpb.Expression{
+		OrCondition: []*secpb.AndCondition{wide},
 	})
 	require.ErrorIs(t, err, ErrInvalidCondition)
 	assert.ErrorContains(t, err, "conditions, at most")
 }
 
 // tagged is the rule r with the tags.
-func tagged(r *rulepb.Rule, tags ...string) *rulepb.Rule {
+func tagged(r *secpb.Rule, tags ...string) *secpb.Rule {
 	r.Tags = tags
 	return r
 }
 
-func putTagged(tags ...string) *rulepb.Rule {
+func putTagged(tags ...string) *secpb.Rule {
 	return tagged(strCond(_srcMethod, _eq, "PUT"), tags...)
 }
 
-func getTagged(tags ...string) *rulepb.Rule {
+func getTagged(tags ...string) *secpb.Rule {
 	return tagged(strCond(_srcMethod, _eq, "GET"), tags...)
 }
 
-func apiTagged(tags ...string) *rulepb.Rule {
-	return tagged(strCond(_path, rulepb.Operator_OPERATOR_PREFIX, "/api"),
+func apiTagged(tags ...string) *secpb.Rule {
+	return tagged(strCond(_path, secpb.Operator_OPERATOR_PREFIX, "/api"),
 		tags...)
 }
 
-func groupOf(rules ...*rulepb.Rule) *rulepb.AndCondition {
-	return &rulepb.AndCondition{Rules: rules}
+func groupOf(rules ...*secpb.Rule) *secpb.AndCondition {
+	return &secpb.AndCondition{Rules: rules}
 }
 
-func orExpr(groups ...*rulepb.AndCondition) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: groups}
+func orExpr(groups ...*secpb.AndCondition) *secpb.Expression {
+	return &secpb.Expression{OrCondition: groups}
 }
 
 type evalTagsCase struct {
 	name     string
-	giveExpr *rulepb.Expression
+	giveExpr *secpb.Expression
 	wantTags []string
 }
 
@@ -207,15 +207,15 @@ func evalTagsCases() []evalTagsCase {
 			groupOf(apiTagged("p"), getTagged("g")),
 			groupOf(putTagged("m")),
 		), []string{"m"}},
-		{"nested or", orExpr(&rulepb.AndCondition{
-			Rules: []*rulepb.Rule{apiTagged("p")},
-			OrCondition: []*rulepb.AndCondition{
+		{"nested or", orExpr(&secpb.AndCondition{
+			Rules: []*secpb.Rule{apiTagged("p")},
+			OrCondition: []*secpb.AndCondition{
 				groupOf(getTagged("g")), groupOf(putTagged("m")),
 			},
 		}), []string{"p", "m"}},
-		{"failed and group", orExpr(&rulepb.AndCondition{
-			Rules:        []*rulepb.Rule{apiTagged("p")},
-			AndCondition: []*rulepb.AndCondition{groupOf(getTagged("g"))},
+		{"failed and group", orExpr(&secpb.AndCondition{
+			Rules:        []*secpb.Rule{apiTagged("p")},
+			AndCondition: []*secpb.AndCondition{groupOf(getTagged("g"))},
 		}), nil},
 		{"no tags", orExpr(groupOf(putTagged())), nil},
 	}
@@ -226,7 +226,7 @@ func evalTagsCases() []evalTagsCase {
 func TestEvalTags(t *testing.T) {
 	for _, tt := range evalTagsCases() {
 		t.Run(tt.name, func(t *testing.T) {
-			mr := &rulepb.MatchedRules{Tags: []string{"before"}}
+			mr := &secpb.MatchedRules{Tags: []string{"before"}}
 
 			NewEval("r", tt.giveExpr)(newTestContext(), mr)
 

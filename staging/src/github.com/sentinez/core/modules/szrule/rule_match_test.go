@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/core/modules/internal/httpreq"
 	"github.com/sentinez/core/szhttp"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -62,21 +62,21 @@ func TestMatchSourceBody(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		op     rulepb.Operator
+		op     secpb.Operator
 		val    string
 		expect bool
 	}{
-		{"Contains hello", rulepb.Operator_OPERATOR_CONTAINS, "hello", true},
-		{"Contains foo", rulepb.Operator_OPERATOR_CONTAINS, "foo", false},
-		{"Prefix {", rulepb.Operator_OPERATOR_PREFIX, "{", true},
-		{"Suffix }", rulepb.Operator_OPERATOR_SUFFIX, "}", true},
-		{"Matches regex", rulepb.Operator_OPERATOR_MATCHES, "^\\{.*\\}$", true},
-		{"Matches regex fail", rulepb.Operator_OPERATOR_MATCHES, "^foo", false},
+		{"Contains hello", secpb.Operator_OPERATOR_CONTAINS, "hello", true},
+		{"Contains foo", secpb.Operator_OPERATOR_CONTAINS, "foo", false},
+		{"Prefix {", secpb.Operator_OPERATOR_PREFIX, "{", true},
+		{"Suffix }", secpb.Operator_OPERATOR_SUFFIX, "}", true},
+		{"Matches regex", secpb.Operator_OPERATOR_MATCHES, "^\\{.*\\}$", true},
+		{"Matches regex fail", secpb.Operator_OPERATOR_MATCHES, "^foo", false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rule := newRule(rulepb.FieldSource_FIELD_SOURCE_BODY, tt.op, tt.val)
+			rule := newRule(secpb.FieldSource_FIELD_SOURCE_BODY, tt.op, tt.val)
 			if matchSourceBody(ctx, rule.Condition) != tt.expect {
 				t.Errorf("expected %v", tt.expect)
 			}
@@ -90,18 +90,18 @@ func TestMatchSourceJA4(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		op     rulepb.Operator
+		op     secpb.Operator
 		val    string
 		expect bool
 	}{
-		{"EQ exact", rulepb.Operator_OPERATOR_EQ, "t13d1516h2_8daaf1195655_e49aeecd9438", true},
-		{"EQ wrong", rulepb.Operator_OPERATOR_EQ, "t13", false},
-		{"PREFIX t13", rulepb.Operator_OPERATOR_PREFIX, "t13", true},
+		{"EQ exact", secpb.Operator_OPERATOR_EQ, "t13d1516h2_8daaf1195655_e49aeecd9438", true},
+		{"EQ wrong", secpb.Operator_OPERATOR_EQ, "t13", false},
+		{"PREFIX t13", secpb.Operator_OPERATOR_PREFIX, "t13", true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rule := newRule(rulepb.FieldSource_FIELD_SOURCE_JA4, tt.op, tt.val)
+			rule := newRule(secpb.FieldSource_FIELD_SOURCE_JA4, tt.op, tt.val)
 			if matchSourceJA4(ctx, rule.Condition) != tt.expect {
 				t.Errorf("expected %v", tt.expect)
 			}
@@ -118,12 +118,12 @@ func TestMatchSourceIPList(t *testing.T) {
 		structpb.NewStringValue("192.168.1.0/24"),
 	}})
 
-	ruleIn := newRuleValue(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_IN, listVal)
+	ruleIn := newRuleValue(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_IN, listVal)
 	if matchSourceIP(ctx, ruleIn.Condition) != true {
 		t.Errorf("expected true for IN")
 	}
 
-	ruleNotIn := newRuleValue(rulepb.FieldSource_FIELD_SOURCE_IP, _notIn, listVal)
+	ruleNotIn := newRuleValue(secpb.FieldSource_FIELD_SOURCE_IP, _notIn, listVal)
 	if matchSourceIP(ctx, ruleNotIn.Condition) != false {
 		t.Errorf("expected false for NOT_IN")
 	}
@@ -133,7 +133,7 @@ func TestMatchSourceIPList(t *testing.T) {
 func TestMatchSourceHeaderKey(t *testing.T) {
 	ctx := newTestContext() // User-Agent: test-agent/1.0
 
-	rule := newRule(rulepb.FieldSource_FIELD_SOURCE_HEADER, rulepb.Operator_OPERATOR_CONTAINS, "test-agent")
+	rule := newRule(secpb.FieldSource_FIELD_SOURCE_HEADER, secpb.Operator_OPERATOR_CONTAINS, "test-agent")
 	rule.Condition.Key = "User-Agent"
 
 	if matchSourceHeader(ctx, rule.Condition) != true {
@@ -150,7 +150,7 @@ func TestMatchSourceMethodList(t *testing.T) {
 		structpb.NewStringValue("PUT"),
 	}})
 
-	ruleIn := newRuleValue(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_IN, listVal)
+	ruleIn := newRuleValue(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_IN, listVal)
 	if matchSourceMethod(ctx, ruleIn.Condition) != true {
 		t.Errorf("expected true for IN PUT")
 	}
@@ -160,12 +160,12 @@ func TestMatchSourceMethodList(t *testing.T) {
 func TestMatchSourceTLS(t *testing.T) {
 	ctx := newTestContext() // TLS is true
 
-	ruleTlsTrue := newRule(rulepb.FieldSource_FIELD_SOURCE_TLS, rulepb.Operator_OPERATOR_EQ, "true")
+	ruleTlsTrue := newRule(secpb.FieldSource_FIELD_SOURCE_TLS, secpb.Operator_OPERATOR_EQ, "true")
 	if matchSourceTLS(ctx, ruleTlsTrue.Condition) != true {
 		t.Errorf("expected true for matching true")
 	}
 
-	ruleTlsFalse := newRule(rulepb.FieldSource_FIELD_SOURCE_TLS, rulepb.Operator_OPERATOR_EQ, "false")
+	ruleTlsFalse := newRule(secpb.FieldSource_FIELD_SOURCE_TLS, secpb.Operator_OPERATOR_EQ, "false")
 	if matchSourceTLS(ctx, ruleTlsFalse.Condition) != false {
 		t.Errorf("expected false for matching false")
 	}
@@ -173,15 +173,15 @@ func TestMatchSourceTLS(t *testing.T) {
 
 func TestMatchNumber(t *testing.T) {
 	const (
-		gt  = rulepb.Operator_OPERATOR_GT
-		gte = rulepb.Operator_OPERATOR_GTE
-		lt  = rulepb.Operator_OPERATOR_LT
-		lte = rulepb.Operator_OPERATOR_LTE
+		gt  = secpb.Operator_OPERATOR_GT
+		gte = secpb.Operator_OPERATOR_GTE
+		lt  = secpb.Operator_OPERATOR_LT
+		lte = secpb.Operator_OPERATOR_LTE
 	)
 
 	tests := []struct {
 		name    string
-		giveOp  rulepb.Operator
+		giveOp  secpb.Operator
 		giveSrc string
 		giveDes string
 		want    bool
@@ -223,7 +223,7 @@ func TestMatchSourcePresence(t *testing.T) {
 	tests := []struct {
 		name     string
 		giveCtx  szhttp.Request
-		giveCond *rulepb.Condition
+		giveCond *secpb.Condition
 		want     bool
 	}{
 		{"header in", full,

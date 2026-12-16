@@ -21,8 +21,7 @@ import (
 
 	"github.com/sentinez/core/modules/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/blocklist"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
@@ -104,7 +103,7 @@ func TestLoadLimitersRequiresExpr(t *testing.T) {
 			Resource: &edgepb.Resource{Domain: "no-expr-limiter"},
 		},
 		Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{{
-			Ingress: &secrulepb.SecRule{
+			Ingress: &secpb.SecRule{
 				Id: "a", Status: typepb.Status_STATUS_ACTIVE,
 			},
 			TimeWindow: "1s",
@@ -120,12 +119,12 @@ func TestLoadLimitersRequiresExpr(t *testing.T) {
 func newRateLimit(
 	id string, status typepb.Status, limit int64,
 ) *edgepb.RateLimit {
-	expr := &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{}},
+	expr := &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{}},
 	}
 
 	return &edgepb.RateLimit{
-		Ingress: &secrulepb.SecRule{
+		Ingress: &secpb.SecRule{
 			Id: id, Status: status, Expr: expr,
 		},
 		TimeWindow:  "1s",
@@ -140,23 +139,23 @@ end`
 
 type limiterScriptTest struct {
 	name    string
-	give    *secrulepb.SecRule
+	give    *secpb.SecRule
 	wantErr error
 }
 
 func limiterScriptTests() []limiterScriptTest {
 	return []limiterScriptTest{
-		{"script", &secrulepb.SecRule{Script: _keySrc}, nil},
-		{"not declarative", &secrulepb.SecRule{
+		{"script", &secpb.SecRule{Script: _keySrc}, nil},
+		{"not declarative", &secpb.SecRule{
 			Script: `function key(ctx) return ctx:header("K") end`,
 		}, szscript.ErrNotDeclarative},
-		{"both", &secrulepb.SecRule{
+		{"both", &secpb.SecRule{
 			Script: _keySrc,
-			Expr: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{{}},
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
 			},
 		}, scripts.ErrExprAndScript},
-		{"neither", &secrulepb.SecRule{}, errLimiterNoExpr},
+		{"neither", &secpb.SecRule{}, errLimiterNoExpr},
 	}
 }
 
@@ -191,7 +190,7 @@ func TestLoadLimitersScriptNoKey(t *testing.T) {
 			Resource: &edgepb.Resource{Domain: "script-nokey"},
 		},
 		Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{{
-			Ingress: &secrulepb.SecRule{
+			Ingress: &secpb.SecRule{
 				Status: typepb.Status_STATUS_ACTIVE,
 				Script: `function match(ctx) end`,
 			},
@@ -239,23 +238,23 @@ func TestLoadLimitersBlocksInHandshake(t *testing.T) {
 // loginRateLimit newRateLimit of the requests of /login only.
 func loginRateLimit(id string, limit int64) *edgepb.RateLimit {
 	l := newRateLimit(id, typepb.Status_STATUS_ACTIVE, limit)
-	l.Ingress.Expr = exprOf(condRule(rulepb.FieldSource_FIELD_SOURCE_PATH,
-		rulepb.Operator_OPERATOR_PREFIX, "/login"))
+	l.Ingress.Expr = exprOf(condRule(secpb.FieldSource_FIELD_SOURCE_PATH,
+		secpb.Operator_OPERATOR_PREFIX, "/login"))
 
 	return l
 }
 
 // condRule the rule of a condition on source with a string value.
-func condRule(source rulepb.FieldSource, op rulepb.Operator, value string,
-) *rulepb.Rule {
-	return &rulepb.Rule{Condition: &rulepb.Condition{
+func condRule(source secpb.FieldSource, op secpb.Operator, value string,
+) *secpb.Rule {
+	return &secpb.Rule{Condition: &secpb.Condition{
 		Source: source, Operator: op, Value: structpb.NewStringValue(value),
 	}}
 }
 
 // exprOf the expression of one group of rules.
-func exprOf(rules ...*rulepb.Rule) *rulepb.Expression {
-	return &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{Rules: rules}},
+func exprOf(rules ...*secpb.Rule) *secpb.Expression {
+	return &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{Rules: rules}},
 	}
 }

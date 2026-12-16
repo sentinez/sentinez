@@ -3,7 +3,7 @@
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { SecRateLimit } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import { SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecurityActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useSecurityOptions } from '@/hooks/use-security-options';

@@ -27,7 +27,7 @@ import (
 )
 
 // _scope the services whose requests Injection screens: every REST prefix
-// of the control plane but /security and /traffic, whose rule expressions
+// of the control plane but /security and /delivery, whose rule expressions
 // legitimately carry attack patterns and would be rejected (checked against
 // the OpenAPI paths by TestScopeCoversRoutes).
 var _scope = []string{
@@ -69,7 +69,7 @@ func (srv *Server) visitServices(ctx context.Context,
 		registrar.NewGreeter(h.Greeter, audit),
 		registrar.NewIAM(h.IAM, audit),
 		registrar.NewSecurity(h.Security, audit),
-		registrar.NewTraffic(h.Traffic, audit),
+		registrar.NewDelivery(h.Delivery, audit),
 		registrar.NewConsole(h.Console, audit),
 	)
 }

@@ -22,16 +22,14 @@ api/proto/sentinez/
 └── types/                   # kiểu dùng chung
     ├── v1/                  # known.proto (enum), model.proto (Pages, Metadata), options.proto
     ├── setting/v1/          # Config, Flag, enum Sz (biến môi trường)
-    ├── rule/v1/             # Expression, Condition, Operator, Action
-    ├── secrule/v1/          # SecRule runtime, Event WAF
-    ├── cdn/v1/              # CDN rule
-    ├── ruleset/v1/          # Rulesets (đầu ra rule parser)
+    ├── security/v1/         # Expression, Condition, Operator, action; SecRule runtime & event; ruleset (setting, đầu ra rule parser, event)
+    ├── delivery/v1/         # CDN rule, TrafficRule, TrafficRuleEvent
     ├── net/http/v1/         # Request, RequestEvent, Event
-    └── notify/v1/           # Notification (title, type, message), NotiType
+    └── observe/v1/          # AuditLog; Notification (title, type, message), NotiType
 ```
 
 Go package: `github.com/sentinez/sentinez/api/proto/sentinez/<path>;<alias>pb`
-(vd. `settingpb`, `rulepb`, `edgepb`, `iampb`).
+(vd. `settingpb`, `secpb`, `edgepb`, `iampb`).
 
 Quy tắc `buf lint` ([api/buf.yaml](../../api/buf.yaml)): `STANDARD`, enum zero
 value hậu tố `_UNSPECIFIED`, service hậu tố `Service`, không cho request và

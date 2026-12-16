@@ -21,7 +21,7 @@ import (
 
 	crslang "github.com/coreruleset/crslang/types"
 	"github.com/sentinez/core/modules/szrule"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -69,7 +69,7 @@ type exprTranslator struct {
 // flags starting with prefix. An empty expression is a single empty chain,
 // matching every request.
 func translateExpr(
-	expr *rulepb.Expression, prefix string,
+	expr *secpb.Expression, prefix string,
 ) (exprRules, error) {
 	t := &exprTranslator{prefix: prefix}
 
@@ -83,7 +83,7 @@ func translateExpr(
 
 // alternatives one chain per member of the or group.
 func (t *exprTranslator) alternatives(
-	or []*rulepb.AndCondition,
+	or []*secpb.AndCondition,
 ) ([][]*crslang.SecRule, error) {
 	if len(or) == 0 {
 		return [][]*crslang.SecRule{nil}, nil
@@ -106,7 +106,7 @@ func (t *exprTranslator) alternatives(
 // links the rules that all match when and does: those of its conditions,
 // of its or group and of each of its and groups.
 func (t *exprTranslator) links(
-	and *rulepb.AndCondition,
+	and *secpb.AndCondition,
 ) ([]*crslang.SecRule, error) {
 	var links []*crslang.SecRule
 
@@ -141,7 +141,7 @@ func (t *exprTranslator) links(
 // group the links matching when any member of the or group does. A single
 // member needs no flag, its links are the group's.
 func (t *exprTranslator) group(
-	or []*rulepb.AndCondition,
+	or []*secpb.AndCondition,
 ) ([]*crslang.SecRule, error) {
 	switch len(or) {
 	case 0:
@@ -170,21 +170,21 @@ func (t *exprTranslator) group(
 }
 
 // conditionLinks the rules that all match when the condition does.
-func conditionLinks(c *rulepb.Condition) ([]*crslang.SecRule, error) {
+func conditionLinks(c *secpb.Condition) ([]*crslang.SecRule, error) {
 	switch c.GetSource() {
-	case rulepb.FieldSource_FIELD_SOURCE_PATH:
+	case secpb.FieldSource_FIELD_SOURCE_PATH:
 		return stringLink(
 			exprTarget{variable: crslang.REQUEST_FILENAME}, c,
 		)
-	case rulepb.FieldSource_FIELD_SOURCE_HOST:
+	case secpb.FieldSource_FIELD_SOURCE_HOST:
 		return stringLink(exprTarget{variable: crslang.SERVER_NAME}, c)
-	case rulepb.FieldSource_FIELD_SOURCE_METHOD:
+	case secpb.FieldSource_FIELD_SOURCE_METHOD:
 		return valueLink(exprTarget{variable: crslang.REQUEST_METHOD}, c)
-	case rulepb.FieldSource_FIELD_SOURCE_IP:
+	case secpb.FieldSource_FIELD_SOURCE_IP:
 		return ipLink(c)
-	case rulepb.FieldSource_FIELD_SOURCE_HEADER:
+	case secpb.FieldSource_FIELD_SOURCE_HEADER:
 		return fieldLinks(crslang.REQUEST_HEADERS, "header", c)
-	case rulepb.FieldSource_FIELD_SOURCE_QUERY:
+	case secpb.FieldSource_FIELD_SOURCE_QUERY:
 		return fieldLinks(crslang.ARGS_GET, "query", c)
 	}
 
@@ -200,7 +200,7 @@ func conditionLinks(c *rulepb.Condition) ([]*crslang.SecRule, error) {
 // nothing to match on a missing field, so a negated comparison of its
 // value (ne, not in) only matches when the field is present.
 func fieldLinks(
-	collection crslang.CollectionName, name string, c *rulepb.Condition,
+	collection crslang.CollectionName, name string, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	if key := c.GetKey(); key != "" && key != name {
 		if !_fieldKeyRe.MatchString(key) {
@@ -216,7 +216,7 @@ func fieldLinks(
 }
 
 func presenceLinks(
-	collection crslang.CollectionName, c *rulepb.Condition,
+	collection crslang.CollectionName, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	keys, err := presenceKeys(c)
 	if err != nil {
@@ -239,7 +239,7 @@ func presenceLinks(
 }
 
 // presenceKeys a list is only in (all present) or not in (all absent).
-func presenceKeys(c *rulepb.Condition) ([]string, error) {
+func presenceKeys(c *secpb.Condition) ([]string, error) {
 	keys := []string{c.GetValue().GetStringValue()}
 
 	if list := c.GetValue().GetListValue(); list != nil {
@@ -267,7 +267,7 @@ func presenceKeys(c *rulepb.Condition) ([]string, error) {
 
 // valueLink a value compared to a string, or to the members of a list.
 func valueLink(
-	target exprTarget, c *rulepb.Condition,
+	target exprTarget, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	list := c.GetValue().GetListValue()
 	if list == nil && !membership(c.GetOperator()) {
@@ -299,7 +299,7 @@ func valueLink(
 }
 
 func stringLink(
-	target exprTarget, c *rulepb.Condition,
+	target exprTarget, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	value := c.GetValue().GetStringValue()
 	if err := validateOperand(value); err != nil {
@@ -309,17 +309,17 @@ func stringLink(
 	op := crslang.Operator{Value: value}
 
 	switch c.GetOperator() {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		op.Name = crslang.StrEq
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		op.Name, op.Negate = crslang.StrEq, true
-	case rulepb.Operator_OPERATOR_CONTAINS:
+	case secpb.Operator_OPERATOR_CONTAINS:
 		op.Name = crslang.Contains
-	case rulepb.Operator_OPERATOR_PREFIX:
+	case secpb.Operator_OPERATOR_PREFIX:
 		op.Name = crslang.BeginsWith
-	case rulepb.Operator_OPERATOR_SUFFIX:
+	case secpb.Operator_OPERATOR_SUFFIX:
 		op.Name = crslang.EndsWith
-	case rulepb.Operator_OPERATOR_MATCHES:
+	case secpb.Operator_OPERATOR_MATCHES:
 		if _, err := regexp.Compile(value); err != nil {
 			return nil, fmt.Errorf(
 				"%w: expression regex %q", ErrInvalidSetting, value,
@@ -335,15 +335,15 @@ func stringLink(
 }
 
 // ipLink the client address against addresses and CIDR blocks.
-func ipLink(c *rulepb.Condition) ([]*crslang.SecRule, error) {
+func ipLink(c *secpb.Condition) ([]*crslang.SecRule, error) {
 	values := []string{c.GetValue().GetStringValue()}
 	if membership(c.GetOperator()) {
 		values = stringValues(c.GetValue().GetListValue())
 	}
 
 	switch c.GetOperator() {
-	case rulepb.Operator_OPERATOR_EQ, rulepb.Operator_OPERATOR_NE,
-		rulepb.Operator_OPERATOR_IN, rulepb.Operator_OPERATOR_NOT_IN:
+	case secpb.Operator_OPERATOR_EQ, secpb.Operator_OPERATOR_NE,
+		secpb.Operator_OPERATOR_IN, secpb.Operator_OPERATOR_NOT_IN:
 	default:
 		return nil, operatorError(c)
 	}
@@ -391,14 +391,14 @@ func newLink(target exprTarget, op crslang.Operator) *crslang.SecRule {
 	return rule
 }
 
-func membership(op rulepb.Operator) bool {
-	return op == rulepb.Operator_OPERATOR_IN ||
-		op == rulepb.Operator_OPERATOR_NOT_IN
+func membership(op secpb.Operator) bool {
+	return op == secpb.Operator_OPERATOR_IN ||
+		op == secpb.Operator_OPERATOR_NOT_IN
 }
 
-func negated(op rulepb.Operator) bool {
-	return op == rulepb.Operator_OPERATOR_NE ||
-		op == rulepb.Operator_OPERATOR_NOT_IN
+func negated(op secpb.Operator) bool {
+	return op == secpb.Operator_OPERATOR_NE ||
+		op == secpb.Operator_OPERATOR_NOT_IN
 }
 
 func stringValues(list *structpb.ListValue) []string {
@@ -425,13 +425,13 @@ func validateOperand(s string) error {
 	return nil
 }
 
-func operatorError(c *rulepb.Condition) error {
+func operatorError(c *secpb.Condition) error {
 	return fmt.Errorf("%w: expression %s %s on %s",
 		ErrInvalidSetting, c.GetOperator(), valueKind(c), c.GetSource(),
 	)
 }
 
-func valueKind(c *rulepb.Condition) string {
+func valueKind(c *secpb.Condition) string {
 	if c.GetValue().GetListValue() != nil {
 		return "list"
 	}

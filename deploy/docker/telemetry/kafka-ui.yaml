@@ -22,9 +22,9 @@ kafka:
               sentinez.event.http.trafficrule.otlp: opentelemetry.proto.logs.v1.LogsData
               sentinez.event.http.ingress: sentinez.types.net.http.v1.IngressEvent
               sentinez.event.http.egress: sentinez.types.net.http.v1.EgressEvent
-              sentinez.event.http.secruleset: sentinez.types.ruleset.v1.SecRulesetEvent
-              sentinez.event.http.secrule: sentinez.types.secrule.v1.SecRuleEvent
-              sentinez.event.http.secratelimit: sentinez.types.secrule.v1.SecRuleEvent
-              sentinez.event.http.trafficrule: sentinez.types.traffic.v1.TrafficRuleEvent
+              sentinez.event.http.secruleset: sentinez.types.security.v1.SecRulesetEvent
+              sentinez.event.http.secrule: sentinez.types.security.v1.SecRuleEvent
+              sentinez.event.http.secratelimit: sentinez.types.security.v1.SecRuleEvent
+              sentinez.event.http.trafficrule: sentinez.types.delivery.v1.TrafficRuleEvent
               otlp_spans: opentelemetry.proto.trace.v1.TracesData
               otlp_metrics: opentelemetry.proto.metrics.v1.MetricsData

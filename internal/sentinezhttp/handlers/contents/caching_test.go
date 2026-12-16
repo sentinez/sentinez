@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szsync"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
@@ -63,10 +63,10 @@ func TestCacheSkipsSystemPaths(t *testing.T) {
 
 func TestMatchAny(t *testing.T) {
 	yes := cdnrules.Entry{
-		Eval: func(szhttp.Request, *rulepb.MatchedRules) bool { return true },
+		Eval: func(szhttp.Request, *secpb.MatchedRules) bool { return true },
 	}
 	no := cdnrules.Entry{
-		Eval: func(szhttp.Request, *rulepb.MatchedRules) bool { return false },
+		Eval: func(szhttp.Request, *secpb.MatchedRules) bool { return false },
 	}
 
 	tests := []struct {

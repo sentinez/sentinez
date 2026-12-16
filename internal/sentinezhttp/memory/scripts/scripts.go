@@ -25,8 +25,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"google.golang.org/protobuf/proto"
 )
@@ -136,7 +135,7 @@ func (s *Scripts) Delete(namespace string) {
 // and runs no Lua. r itself when it has no script. A rule with an expr too
 // fails with ErrExprAndScript, a script outside of the declarative form
 // with an error wrapping szscript.ErrNotDeclarative.
-func Rule(r *secrulepb.SecRule) (*secrulepb.SecRule, error) {
+func Rule(r *secpb.SecRule) (*secpb.SecRule, error) {
 	if err := checkScript(r); err != nil {
 		return nil, err
 	}
@@ -156,7 +155,7 @@ func Rule(r *secrulepb.SecRule) (*secrulepb.SecRule, error) {
 // KeyRule r with its rate limiter script converted like Rule, by
 // rulescript.FromKeyScript: the requests its expr matches are counted
 // under the client IP.
-func KeyRule(r *secrulepb.SecRule) (*secrulepb.SecRule, error) {
+func KeyRule(r *secpb.SecRule) (*secpb.SecRule, error) {
 	if err := checkScript(r); err != nil {
 		return nil, err
 	}
@@ -173,7 +172,7 @@ func KeyRule(r *secrulepb.SecRule) (*secrulepb.SecRule, error) {
 	return converted(r, expr, r.GetAction()), nil
 }
 
-func checkScript(r *secrulepb.SecRule) error {
+func checkScript(r *secpb.SecRule) error {
 	if r.GetScript() != "" && len(r.GetExpr().GetOrCondition()) > 0 {
 		return ErrExprAndScript
 	}
@@ -182,8 +181,8 @@ func checkScript(r *secrulepb.SecRule) error {
 }
 
 // converted a copy of r with expr and action in place of its script.
-func converted(r *secrulepb.SecRule, expr *rulepb.Expression,
-	action *rulepb.SecurityAction) *secrulepb.SecRule {
+func converted(r *secpb.SecRule, expr *secpb.Expression,
+	action *secpb.SecurityAction) *secpb.SecRule {
 
 	c := proto.CloneOf(r)
 	c.Script, c.Expr, c.Action = "", expr, action

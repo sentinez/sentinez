@@ -16,7 +16,7 @@ package interceptor
 
 import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -24,7 +24,7 @@ import (
 // changeOf returns the fields of the update recorded on c whose value it
 // changed, their values as redact writes them; nil when no update was
 // recorded or it changed nothing.
-func changeOf(c *auditchange.Change) *auditpb.Change {
+func changeOf(c *auditchange.Change) *observepb.Change {
 	before, after, paths := c.Get()
 	if before == nil || after == nil {
 		return nil
@@ -44,16 +44,16 @@ func changeOf(c *auditchange.Change) *auditpb.Change {
 	// only the changed fields are redacted and rendered
 	shownOld := redact(only(old, changed))
 	shownNow := redact(only(now, changed))
-	fields := make([]*auditpb.FieldChange, 0, len(changed))
+	fields := make([]*observepb.FieldChange, 0, len(changed))
 	for _, fd := range changed {
-		fields = append(fields, &auditpb.FieldChange{
+		fields = append(fields, &observepb.FieldChange{
 			Field:  string(fd.Name()),
 			Before: shownOld.GetFields()[fd.JSONName()],
 			After:  shownNow.GetFields()[fd.JSONName()],
 		})
 	}
 
-	return &auditpb.Change{Fields: fields}
+	return &observepb.Change{Fields: fields}
 }
 
 // changedFields returns the fields named in paths that differ between

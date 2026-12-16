@@ -22,11 +22,11 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/contents"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/delivery"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/logging"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/routing"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/secure"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/tracing"
-	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/traffic"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory"
 	"github.com/sentinez/sentinez/pkg/option"
 )
@@ -51,11 +51,11 @@ func plugins() []chains.Plugin {
 		&secure.DomainBased{},
 		&contents.Caching{},
 		&secure.SecLimiter{},
-		&traffic.WaitingRoom{},
+		&delivery.WaitingRoom{},
 		&contents.StaticAssets{},
 		&secure.SecRule{},
 		&secure.SecRuleset{},
-		&traffic.TrafficRule{},
+		&delivery.TrafficRule{},
 		&routing.StandardRouter{},
 	}
 }

@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { TrafficActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
-import { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/traffic/v1/event';
+import { TrafficActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
+import { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/delivery/v1/event';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { useDomain } from '@/hooks/use-domain';
 import { listTrafficRuleEvents, type ApiOptions } from '@/lib/api/analytic';
@@ -41,7 +41,7 @@ export function useTrafficRuleConfig(): EventConfig<TrafficRuleEvent> {
         rulesColumn: 'trafficRules',
         rulesField: 'matched_trafficrule_ids',
         idsOf: (e) => e.matchedTrafficruleIds,
-        ruleHref: (id) => `/d/console/${domain}/traffic/traffic-rule/${encodeURIComponent(id)}`,
+        ruleHref: (id) => `/d/console/${domain}/delivery/traffic-rule/${encodeURIComponent(id)}`,
         actions: ACTIONS,
         actionLabel: trafficActionTypeLabel,
         badgeVariant: TRAFFIC_ACTION_TYPE_BADGE_VARIANT,

@@ -27,7 +27,7 @@ import (
 )
 
 // _unscreened the REST prefixes Injection skips on purpose.
-var _unscreened = []string{"/security", "/traffic"}
+var _unscreened = []string{"/security", "/delivery"}
 
 // routePrefixes the first segment of every path of the OpenAPI documents,
 // e.g. "/iam" for "/iam/login".

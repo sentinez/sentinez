@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package secruleeventsrepo stores the secrulepb.SecRuleEvent records consumed
+// Package secruleeventsrepo stores the secpb.SecRuleEvent records consumed
 // from kafka: the secrule matches (sztopic.EventHTTPSecRule) and the rate
 // limit rejections (sztopic.EventHTTPSecRateLimit), one table each.
 package secruleeventsrepo
@@ -25,14 +25,14 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _filterColumns = eventsql.Columns{
-	RequestId:   secrulepb.SecRuleEvent_RequestId,
-	ResourceId:  secrulepb.SecRuleEvent_ResourceId,
-	MatchedTime: secrulepb.SecRuleEvent_MatchedTime,
+	RequestId:   secpb.SecRuleEvent_RequestId,
+	ResourceId:  secpb.SecRuleEvent_ResourceId,
+	MatchedTime: secpb.SecRuleEvent_MatchedTime,
 	Fields:      _fields,
 }
 
@@ -40,42 +40,42 @@ var _filterColumns = eventsql.Columns{
 // in this order; the action is a rule.v1.SecurityActionType number.
 var _fields = []eventsql.Field{
 	eventsql.TypedColumn(
-		secrulepb.SecRuleEvent_MatchedSecruleIds, dbx.TextArr),
-	eventsql.Column(secrulepb.SecRuleEvent_Action),
-	eventsql.Column(secrulepb.SecRuleEvent_RequestIp),
-	eventsql.Column(secrulepb.SecRuleEvent_RequestDomain),
-	eventsql.Column(secrulepb.SecRuleEvent_RequestPath),
+		secpb.SecRuleEvent_MatchedSecruleIds, dbx.TextArr),
+	eventsql.Column(secpb.SecRuleEvent_Action),
+	eventsql.Column(secpb.SecRuleEvent_RequestIp),
+	eventsql.Column(secpb.SecRuleEvent_RequestDomain),
+	eventsql.Column(secpb.SecRuleEvent_RequestPath),
 }
 
 // _rollups the views the charts read: every field is in one.
 var _rollups = []chartquery.Rollup{
-	{Name: "domain", Fields: []string{secrulepb.SecRuleEvent_RequestDomain}},
+	{Name: "domain", Fields: []string{secpb.SecRuleEvent_RequestDomain}},
 	{Name: "rules", Fields: []string{
-		secrulepb.SecRuleEvent_MatchedSecruleIds,
+		secpb.SecRuleEvent_MatchedSecruleIds,
 	}},
-	{Name: "ip", Fields: []string{secrulepb.SecRuleEvent_RequestIp}},
-	{Name: "path", Fields: []string{secrulepb.SecRuleEvent_RequestPath}},
+	{Name: "ip", Fields: []string{secpb.SecRuleEvent_RequestIp}},
+	{Name: "path", Fields: []string{secpb.SecRuleEvent_RequestPath}},
 }
 
 // specOf the reader of the events of the table of sch, whose histogram is
 // split by action.
-func specOf(sch dbx.Schema) eventreader.Spec[secrulepb.SecRuleEvent] {
-	return eventreader.Spec[secrulepb.SecRuleEvent]{
+func specOf(sch dbx.Schema) eventreader.Spec[secpb.SecRuleEvent] {
+	return eventreader.Spec[secpb.SecRuleEvent]{
 		Hypertable: schema.EventHypertable(sch,
-			secrulepb.SecRuleEvent_MatchedTime),
+			secpb.SecRuleEvent_MatchedTime),
 		Columns:  _filterColumns,
-		Key:      secrulepb.SecRuleEvent_Action,
+		Key:      secpb.SecRuleEvent_Action,
 		Rollups:  _rollups,
-		Select:   secrulepb.SecRuleEventColumns(),
-		Scan:     secrulepb.ScanSecRuleEvent[dbx.Rows],
-		ScanOne:  secrulepb.ScanOneSecRuleEvent[dbx.Row],
-		Values:   secrulepb.SecRuleEventValues,
-		IdColumn: secrulepb.SecRuleEvent_Id,
+		Select:   secpb.SecRuleEventColumns(),
+		Scan:     secpb.ScanSecRuleEvent[dbx.Rows],
+		ScanOne:  secpb.ScanOneSecRuleEvent[dbx.Row],
+		Values:   secpb.SecRuleEventValues,
+		IdColumn: secpb.SecRuleEvent_Id,
 	}
 }
 
 type SecRuleEvents struct {
-	*eventreader.Reader[secrulepb.SecRuleEvent]
+	*eventreader.Reader[secpb.SecRuleEvent]
 }
 
 // NewSecRules returns the repo of the sztable.AnalyticSecRulesEvent

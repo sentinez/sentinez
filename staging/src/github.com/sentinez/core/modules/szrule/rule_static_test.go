@@ -18,13 +18,13 @@ import (
 	"net/netip"
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 )
 
 const (
-	_prefix = rulepb.Operator_OPERATOR_PREFIX
-	_in     = rulepb.Operator_OPERATOR_IN
+	_prefix = secpb.Operator_OPERATOR_PREFIX
+	_in     = secpb.Operator_OPERATOR_IN
 )
 
 func TestMatchesAll(t *testing.T) {
@@ -33,19 +33,19 @@ func TestMatchesAll(t *testing.T) {
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 		want bool
 	}{
 		{name: "root prefix", give: ofRules(root), want: true},
 		{name: "empty group", give: ofRules(), want: true},
-		{name: "no group", give: &rulepb.Expression{}, want: true},
-		{name: "one group of all", want: true, give: &rulepb.Expression{
+		{name: "no group", give: &secpb.Expression{}, want: true},
+		{name: "one group of all", want: true, give: &secpb.Expression{
 			OrCondition: orOf(login, root),
 		}},
 		{name: "path", give: ofRules(login)},
 		{name: "root and path", give: ofRules(root, login)},
-		{name: "nested", give: &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{and(orOf(login), root)},
+		{name: "nested", give: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{and(orOf(login), root)},
 		}},
 	}
 
@@ -58,12 +58,12 @@ func TestMatchesAll(t *testing.T) {
 
 //nolint:funlen
 func TestIPPrefixes(t *testing.T) {
-	ipEq := func(v string) *rulepb.Rule { return strRule(_ip, "", _eq, str(v)) }
+	ipEq := func(v string) *secpb.Rule { return strRule(_ip, "", _eq, str(v)) }
 	path := strRule(_path, "", _prefix, str("/"))
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 		want []string
 	}{
 		{name: "address", give: ofRules(ipEq("192.0.2.1")),
@@ -77,20 +77,20 @@ func TestIPPrefixes(t *testing.T) {
 		{name: "in list", give: ofRules(strRule(_ip, "", _in,
 			strs("192.0.2.1", "198.51.100.0/24"))),
 			want: []string{"192.0.2.1/32", "198.51.100.0/24"}},
-		{name: "groups", give: &rulepb.Expression{
+		{name: "groups", give: &secpb.Expression{
 			OrCondition: orOf(ipEq("192.0.2.1"), ipEq("198.51.100.0/24")),
 		}, want: []string{"192.0.2.1/32", "198.51.100.0/24"}},
 		{name: "ne", give: ofRules(strRule(_ip, "",
-			rulepb.Operator_OPERATOR_NE, str("192.0.2.1")))},
+			secpb.Operator_OPERATOR_NE, str("192.0.2.1")))},
 		{name: "ip and path", give: ofRules(ipEq("192.0.2.1"), path)},
-		{name: "one group not ip", give: &rulepb.Expression{
+		{name: "one group not ip", give: &secpb.Expression{
 			OrCondition: orOf(ipEq("192.0.2.1"), path),
 		}},
 		{name: "bad value", give: ofRules(strRule(_ip, "", _in,
 			strs("192.0.2.1", "x")))},
 		{name: "short mapped", give: ofRules(ipEq("::ffff:0:0/80"))},
 		{name: "empty list", give: ofRules(strRule(_ip, "", _in, strs()))},
-		{name: "no group", give: &rulepb.Expression{}},
+		{name: "no group", give: &secpb.Expression{}},
 	}
 
 	for _, tt := range tests {

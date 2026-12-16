@@ -27,7 +27,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
@@ -85,7 +85,7 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 	matched := matchedrule.Acquire()
 	defer func() { _ = matched.Close() }()
 
-	var buf [_maxActions]*rulepb.SecurityAction
+	var buf [_maxActions]*secpb.SecurityAction
 	terminal, acts := evaluate(ctx, chain, matched.MatchedRules, buf[:0])
 	if terminal == nil && len(acts) == 0 {
 		return next.Handle(ctx)
@@ -101,7 +101,7 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 
 // enforce ends the request as terminal says, or passes it on.
 func (sr *SecRule) enforce(
-	ctx szhttp.Context, terminal *rulepb.SecurityAction, next chains.Handler,
+	ctx szhttp.Context, terminal *secpb.SecurityAction, next chains.Handler,
 ) error {
 	switch terminal.GetType() {
 	case _block:
@@ -116,11 +116,11 @@ func (sr *SecRule) enforce(
 // logMatched emits a secrule event for the request matched by mr.
 func (sr *SecRule) logMatched(
 	ctx szhttp.Context,
-	action rulepb.SecurityActionType,
-	mr *rulepb.MatchedRules,
+	action secpb.SecurityActionType,
+	mr *secpb.MatchedRules,
 ) {
 	event := newSecRuleEvent(ctx,
-		rulepb.RuleType_RULE_TYPE_SECRULE, action, mr)
+		secpb.RuleType_RULE_TYPE_SECRULE, action, mr)
 	event.Tags = maps.Clone(econtext.Extra(ctx).GetTags())
 
 	// Info releases the event back to the pool.
@@ -132,9 +132,9 @@ func (sr *SecRule) logMatched(
 // releasing it.
 func newSecRuleEvent(
 	ctx szhttp.Context,
-	ruleType rulepb.RuleType,
-	action rulepb.SecurityActionType,
-	mr *rulepb.MatchedRules,
+	ruleType secpb.RuleType,
+	action secpb.SecurityActionType,
+	mr *secpb.MatchedRules,
 ) *secrule.SecRuleEvent {
 	event := secrule.Acquire()
 

@@ -23,7 +23,7 @@ import (
 
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/pkg/szconsul"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -87,7 +87,7 @@ func TestParseShippedProxyAndGroups(t *testing.T) {
 	setting, err := Parse(data)
 	require.NoError(t, err)
 
-	var expr *rulepb.Expression
+	var expr *secpb.Expression
 	for _, r := range setting.GetSecurity().GetSecrules() {
 		if r.GetIngress().GetName() == "Challenge GET/HEAD on /a or /b" {
 			expr = r.GetIngress().GetExpr()

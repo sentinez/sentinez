@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/modules/szrule/rulescript"
 	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"
 	"github.com/stretchr/testify/assert"
@@ -33,9 +33,9 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func cond(src rulepb.FieldSource, key string, op rulepb.Operator,
-	v *structpb.Value) *rulepb.Rule {
-	return &rulepb.Rule{Condition: &rulepb.Condition{
+func cond(src secpb.FieldSource, key string, op secpb.Operator,
+	v *structpb.Value) *secpb.Rule {
+	return &secpb.Rule{Condition: &secpb.Condition{
 		Source: src, Key: key, Operator: op, Value: v,
 	}}
 }
@@ -52,43 +52,43 @@ func list(t *testing.T, s ...any) *structpb.Value {
 }
 
 const (
-	_path   = rulepb.FieldSource_FIELD_SOURCE_PATH
-	_method = rulepb.FieldSource_FIELD_SOURCE_METHOD
-	_ip     = rulepb.FieldSource_FIELD_SOURCE_IP
-	_header = rulepb.FieldSource_FIELD_SOURCE_HEADER
-	_query  = rulepb.FieldSource_FIELD_SOURCE_QUERY
+	_path   = secpb.FieldSource_FIELD_SOURCE_PATH
+	_method = secpb.FieldSource_FIELD_SOURCE_METHOD
+	_ip     = secpb.FieldSource_FIELD_SOURCE_IP
+	_header = secpb.FieldSource_FIELD_SOURCE_HEADER
+	_query  = secpb.FieldSource_FIELD_SOURCE_QUERY
 
-	_opEq     = rulepb.Operator_OPERATOR_EQ
-	_opNe     = rulepb.Operator_OPERATOR_NE
-	_opGt     = rulepb.Operator_OPERATOR_GT
-	_opIn     = rulepb.Operator_OPERATOR_IN
-	_opNotIn  = rulepb.Operator_OPERATOR_NOT_IN
-	_opPrefix = rulepb.Operator_OPERATOR_PREFIX
+	_opEq     = secpb.Operator_OPERATOR_EQ
+	_opNe     = secpb.Operator_OPERATOR_NE
+	_opGt     = secpb.Operator_OPERATOR_GT
+	_opIn     = secpb.Operator_OPERATOR_IN
+	_opNotIn  = secpb.Operator_OPERATOR_NOT_IN
+	_opPrefix = secpb.Operator_OPERATOR_PREFIX
 )
 
 // exprs the expressions of the tests: the ones of proxy.yaml, nested or
 // conditions and lists.
-func exprs(t *testing.T) map[string]*rulepb.Expression {
-	return map[string]*rulepb.Expression{
-		"proxy.yaml": {OrCondition: []*rulepb.AndCondition{
-			{Rules: []*rulepb.Rule{
+func exprs(t *testing.T) map[string]*secpb.Expression {
+	return map[string]*secpb.Expression{
+		"proxy.yaml": {OrCondition: []*secpb.AndCondition{
+			{Rules: []*secpb.Rule{
 				cond(_path, "", _opEq, str("/block")),
 				cond(_method, "", _opNe, str("POST")),
 			}},
-			{Rules: []*rulepb.Rule{cond(_ip, "", _opEq, str("1.1.1.1"))}},
+			{Rules: []*secpb.Rule{cond(_ip, "", _opEq, str("1.1.1.1"))}},
 		}},
-		"nested": {OrCondition: []*rulepb.AndCondition{{
-			Rules: []*rulepb.Rule{cond(_path, "",
+		"nested": {OrCondition: []*secpb.AndCondition{{
+			Rules: []*secpb.Rule{cond(_path, "",
 				_opPrefix, str("/api"))},
-			OrCondition: []*rulepb.AndCondition{
-				{Rules: []*rulepb.Rule{cond(_header, "X-Debug", _opEq,
+			OrCondition: []*secpb.AndCondition{
+				{Rules: []*secpb.Rule{cond(_header, "X-Debug", _opEq,
 					str("1"))}},
-				{Rules: []*rulepb.Rule{cond(_query, "n",
+				{Rules: []*secpb.Rule{cond(_query, "n",
 					_opGt, str("5"))}},
 			},
 		}}},
-		"lists": {OrCondition: []*rulepb.AndCondition{{
-			Rules: []*rulepb.Rule{
+		"lists": {OrCondition: []*secpb.AndCondition{{
+			Rules: []*secpb.Rule{
 				cond(_method, "", _opIn, list(t, "GET", "HEAD")),
 				cond(_header, "X-Tier", _opNotIn, list(t, "gold", "vip")),
 			},
@@ -118,8 +118,8 @@ func requests() []*http.Request {
 // TestToScriptMatchesExpr the script of an expr matches the requests the
 // expr does, and its expr read back too.
 func TestToScriptMatchesExpr(t *testing.T) {
-	action := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	action := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 
 	for name, expr := range exprs(t) {

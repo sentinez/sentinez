@@ -20,14 +20,14 @@ var SentinezRuleFunc = `
 package gen
 
 import (
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 {{ $outer := . }}
 
 const {{ .Name }}Version = {{ .Version | printf "%q" }}
 
-var {{ .Name }}Order = []func() *rulesetpb.Rule{
+var {{ .Name }}Order = []func() *secpb.RulesetRule{
 	{{- range $i, $rule := .Rules }}
 	{{- $ids := $rule.Actions.Fields.Id }}
 	{{- if $ids }}
@@ -38,7 +38,7 @@ var {{ .Name }}Order = []func() *rulesetpb.Rule{
 	{{- end }}
 }
 
-var {{ .Name }} = map[string]*rulesetpb.Rule{
+var {{ .Name }} = map[string]*secpb.RulesetRule{
 	{{- range $i, $rule := .Rules }}
 	{{- $ids := $rule.Actions.Fields.Id }}
 	{{- if $ids }}
@@ -50,11 +50,11 @@ var {{ .Name }} = map[string]*rulesetpb.Rule{
 }
 
 // {{ .Name }}Info is the catalog of the rules above that have an ID.
-var {{ .Name }}Info = []*rulesetpb.RuleInfo{
+var {{ .Name }}Info = []*secpb.RuleInfo{
 	{{- range .Infos }}
 	{
 		Id: {{ .Id }},
-		Category: rulesetpb.Category_{{ .Category }},
+		Category: secpb.Category_{{ .Category }},
 		{{- if .ParanoiaLevel }}
 		ParanoiaLevel: {{ .ParanoiaLevel }},
 		{{- end }}
@@ -78,16 +78,16 @@ var {{ .Name }}Info = []*rulesetpb.RuleInfo{
 {{- $ids := $rule.Actions.Fields.Id }}
 {{- if $ids }}
 // R{{ index $ids 0 }} returns rule with ID {{ index $ids 0 }}
-func R{{ index $ids 0 }}() *rulesetpb.Rule {
+func R{{ index $ids 0 }}() *secpb.RulesetRule {
 {{- else }}
 // {{ $.Name }}Maker_{{ $i }} returns rule without ID
-func {{ $.Name }}Maker_{{ $i }}() *rulesetpb.Rule {
+func {{ $.Name }}Maker_{{ $i }}() *secpb.RulesetRule {
 {{- end }}
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: {{ $rule.Actions.Statement | base64Encode | printf "%q" }},
 			{{- if $rule.Actions.Fields }}
-			Fields: &rulesetpb.RuleActionField{
+			Fields: &secpb.RuleActionField{
 				{{- if $rule.Actions.Fields.Id }}Id: []string{ {{ range $rule.Actions.Fields.Id }}{{ printf "%q" . }},{{ end }} },{{ end }}
 				{{- if $rule.Actions.Fields.Msg }}Msg: []string{ {{ range $rule.Actions.Fields.Msg }}{{ printf "%q" . }},{{ end }} },{{ end }}
 				{{- if $rule.Actions.Fields.Phase }}Phase: []string{ {{ range $rule.Actions.Fields.Phase }}{{ printf "%q" . }},{{ end }} },{{ end }}

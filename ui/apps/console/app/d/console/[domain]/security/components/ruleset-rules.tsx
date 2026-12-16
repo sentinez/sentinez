@@ -15,8 +15,8 @@ import {
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { Switch } from '@sentinez/ui/components/switch';
-import { CRSVersion } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
-import { Expression } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { CRSVersion } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
+import { Expression } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { CRS_RULE_ID_MAX, CRS_RULE_ID_MIN } from '@/lib/type/security';
 import { countConditions } from '@/lib/type/rule-expr';

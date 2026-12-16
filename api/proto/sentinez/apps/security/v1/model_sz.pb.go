@@ -4,7 +4,7 @@
 package securitypb
 
 import (
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protojson "google.golang.org/protobuf/encoding/protojson"
 	structpb "google.golang.org/protobuf/types/known/structpb"

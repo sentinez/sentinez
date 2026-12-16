@@ -18,8 +18,7 @@ import (
 	"net/http"
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
@@ -30,7 +29,7 @@ import (
 func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
 	t.Helper()
 
-	chain, err := secrules.Build([]*secrulepb.SecRule{{
+	chain, err := secrules.Build([]*secpb.SecRule{{
 		Id:     "srule_script",
 		Name:   "script",
 		Status: typepb.Status_STATUS_ACTIVE,
@@ -48,7 +47,7 @@ func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
 type scriptEvalTest struct {
 	name     string
 	give     string
-	want     rulepb.SecurityActionType
+	want     secpb.SecurityActionType
 	wantMeta string
 }
 
@@ -73,7 +72,7 @@ func TestEvaluateScript(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			chain := scriptRule(t, "script-"+tt.name, tt.give)
 			ctx := newTestContext(http.MethodGet, "/x", "", nil)
-			mr := &rulepb.MatchedRules{}
+			mr := &secpb.MatchedRules{}
 
 			got, acts := evaluate(ctx, chain, mr, nil)
 
@@ -95,7 +94,7 @@ func TestEvaluateScriptParams(t *testing.T) {
 	end`)
 	ctx := newTestContext(http.MethodGet, "/", "", nil)
 
-	_, acts := evaluate(ctx, chain, &rulepb.MatchedRules{}, nil)
+	_, acts := evaluate(ctx, chain, &secpb.MatchedRules{}, nil)
 
 	require.Len(t, acts, 1)
 	assert.Equal(t, "yes", actionparam.String(acts[0].GetParams(), "bot"))
@@ -123,7 +122,7 @@ func TestScriptRuleRejected(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := secrules.Build([]*secrulepb.SecRule{{
+			_, err := secrules.Build([]*secpb.SecRule{{
 				Status: typepb.Status_STATUS_ACTIVE, Script: tt.give,
 			}})
 

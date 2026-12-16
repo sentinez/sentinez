@@ -29,8 +29,8 @@ const (
 	IAM = "sentinez.apps.iam"
 	// Security is the security service.
 	Security = "sentinez.apps.security"
-	// Traffic is the traffic service: the traffic rules of the resources.
-	Traffic = "sentinez.apps.traffic"
+	// Delivery is the delivery service: the traffic rules of the resources.
+	Delivery = "sentinez.apps.delivery"
 	// Console is the console service: the tenants, their resources, members
 	// and CA certificates.
 	Console = "sentinez.apps.console"

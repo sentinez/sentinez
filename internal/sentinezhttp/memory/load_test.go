@@ -19,8 +19,7 @@ import (
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -31,14 +30,14 @@ import (
 func securedSetting(ns, ruleId, limiterId string, bad bool,
 ) *edgepb.Setting {
 	st := newSetting("", ns)
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
 	limiter := newRateLimit(limiterId, typepb.Status_STATUS_ACTIVE, 1)
 	if bad {
 		limiter.Ingress.Expr = nil
 	}
 
 	st.Security = &edgepb.Security{
-		Secrules: []*edgepb.SecRule{{Ingress: &secrulepb.SecRule{
+		Secrules: []*edgepb.SecRule{{Ingress: &secpb.SecRule{
 			Id: ruleId, Status: typepb.Status_STATUS_ACTIVE, Expr: expr,
 		}}},
 		Limiters: []*edgepb.RateLimit{limiter},
@@ -100,11 +99,11 @@ func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
 	addr := netip.MustParseAddr("10.1.2.3")
 	m := newSyncStore()
 	blocking := securedSetting(ns, "srule_1", "srlim_1", false)
-	blocking.Security.Secrules[0].Ingress.Action = &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	blocking.Security.Secrules[0].Ingress.Action = &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 	blocking.Security.Secrules[0].Ingress.Expr = exprOf(condRule(
-		rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ,
+		secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ,
 		"10.0.0.0/8"))
 
 	m.load("", blocking)

@@ -22,7 +22,7 @@ import (
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	chttp "github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -32,44 +32,44 @@ const (
 	_unmatched = false
 )
 
-func matchString(op rulepb.Operator, src, des string) bool {
+func matchString(op secpb.Operator, src, des string) bool {
 	switch op {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		return src == des
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		return src != des
-	case rulepb.Operator_OPERATOR_CONTAINS:
+	case secpb.Operator_OPERATOR_CONTAINS:
 		return strings.Contains(src, des)
-	case rulepb.Operator_OPERATOR_PREFIX:
+	case secpb.Operator_OPERATOR_PREFIX:
 		return strings.HasPrefix(src, des)
-	case rulepb.Operator_OPERATOR_SUFFIX:
+	case secpb.Operator_OPERATOR_SUFFIX:
 		return strings.HasSuffix(src, des)
-	case rulepb.Operator_OPERATOR_MATCHES:
+	case secpb.Operator_OPERATOR_MATCHES:
 		return matchRegex(des, bytesconv.S2b(src))
-	case rulepb.Operator_OPERATOR_GT, rulepb.Operator_OPERATOR_GTE,
-		rulepb.Operator_OPERATOR_LT, rulepb.Operator_OPERATOR_LTE:
+	case secpb.Operator_OPERATOR_GT, secpb.Operator_OPERATOR_GTE,
+		secpb.Operator_OPERATOR_LT, secpb.Operator_OPERATOR_LTE:
 		return matchNumber(op, src, des)
 	default:
 		return _unmatched
 	}
 }
 
-func matchBytes(op rulepb.Operator, src []byte, des string) bool {
+func matchBytes(op secpb.Operator, src []byte, des string) bool {
 	switch op {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		return bytesconv.B2s(src) == des
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		return bytesconv.B2s(src) != des
-	case rulepb.Operator_OPERATOR_CONTAINS:
+	case secpb.Operator_OPERATOR_CONTAINS:
 		return bytes.Contains(src, bytesconv.S2b(des))
-	case rulepb.Operator_OPERATOR_PREFIX:
+	case secpb.Operator_OPERATOR_PREFIX:
 		return bytes.HasPrefix(src, bytesconv.S2b(des))
-	case rulepb.Operator_OPERATOR_SUFFIX:
+	case secpb.Operator_OPERATOR_SUFFIX:
 		return bytes.HasSuffix(src, bytesconv.S2b(des))
-	case rulepb.Operator_OPERATOR_MATCHES:
+	case secpb.Operator_OPERATOR_MATCHES:
 		return matchRegex(des, src)
-	case rulepb.Operator_OPERATOR_GT, rulepb.Operator_OPERATOR_GTE,
-		rulepb.Operator_OPERATOR_LT, rulepb.Operator_OPERATOR_LTE:
+	case secpb.Operator_OPERATOR_GT, secpb.Operator_OPERATOR_GTE,
+		secpb.Operator_OPERATOR_LT, secpb.Operator_OPERATOR_LTE:
 		return matchNumber(op, bytesconv.B2s(src), des)
 	default:
 		return _unmatched
@@ -78,7 +78,7 @@ func matchBytes(op rulepb.Operator, src []byte, des string) bool {
 
 // matchNumber compares src to des as numbers for GT, GTE, LT and LTE. A
 // side that is not a number never matches.
-func matchNumber(op rulepb.Operator, src, des string) bool {
+func matchNumber(op secpb.Operator, src, des string) bool {
 	a, err := strconv.ParseFloat(src, 64)
 	if err != nil {
 		return _unmatched
@@ -90,34 +90,34 @@ func matchNumber(op rulepb.Operator, src, des string) bool {
 	}
 
 	switch op {
-	case rulepb.Operator_OPERATOR_GT:
+	case secpb.Operator_OPERATOR_GT:
 		return a > b
-	case rulepb.Operator_OPERATOR_GTE:
+	case secpb.Operator_OPERATOR_GTE:
 		return a >= b
-	case rulepb.Operator_OPERATOR_LT:
+	case secpb.Operator_OPERATOR_LT:
 		return a < b
-	case rulepb.Operator_OPERATOR_LTE:
+	case secpb.Operator_OPERATOR_LTE:
 		return a <= b
 	default:
 		return _unmatched
 	}
 }
 
-func matchSourcePath(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourcePath(ctx chttp.Request, cond *secpb.Condition) bool {
 	des := cond.GetValue().GetStringValue()
 	src := ctx.Path()
 
 	return matchBytes(cond.GetOperator(), src, des)
 }
 
-func matchSourceBody(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceBody(ctx chttp.Request, cond *secpb.Condition) bool {
 	src := ctx.Body()
 	des := cond.GetValue().GetStringValue()
 
 	return matchBytes(cond.GetOperator(), src, des)
 }
 
-func matchSourceHeader(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceHeader(ctx chttp.Request, cond *secpb.Condition) bool {
 	key := cond.GetKey()
 	val := cond.GetValue()
 	op := cond.GetOperator()
@@ -148,14 +148,14 @@ func matchSourceHeader(ctx chttp.Request, cond *rulepb.Condition) bool {
 	return matchBytes(op, srcVal, desString)
 }
 
-func matchSourceHost(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceHost(ctx chttp.Request, cond *secpb.Condition) bool {
 	src := ctx.Host()
 	des := cond.GetValue().GetStringValue()
 
 	return matchBytes(cond.GetOperator(), src, des)
 }
 
-func matchSourceQuery(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceQuery(ctx chttp.Request, cond *secpb.Condition) bool {
 	key := cond.GetKey()
 	val := cond.GetValue()
 	op := cond.GetOperator()
@@ -191,7 +191,7 @@ func matchSourceQuery(ctx chttp.Request, cond *rulepb.Condition) bool {
 // without any matches. It agrees with the script rulescript writes of the
 // condition (ctx:has_header, not ctx:has_header...). has looks each key
 // up, the request building no map of its keys.
-func matchPresence(op rulepb.Operator, val *structpb.Value,
+func matchPresence(op secpb.Operator, val *structpb.Value,
 	has func(k []byte) bool) bool {
 	list := val.GetListValue()
 	if list == nil {
@@ -205,9 +205,9 @@ func matchPresence(op rulepb.Operator, val *structpb.Value,
 
 	var want bool
 	switch op {
-	case rulepb.Operator_OPERATOR_EQ, rulepb.Operator_OPERATOR_IN:
+	case secpb.Operator_OPERATOR_EQ, secpb.Operator_OPERATOR_IN:
 		want = true
-	case rulepb.Operator_OPERATOR_NE, rulepb.Operator_OPERATOR_NOT_IN:
+	case secpb.Operator_OPERATOR_NE, secpb.Operator_OPERATOR_NOT_IN:
 		want = false
 	default:
 		return _unmatched
@@ -223,15 +223,15 @@ func matchPresence(op rulepb.Operator, val *structpb.Value,
 	return _matched
 }
 
-func matchOperator(op rulepb.Operator, ok bool) bool {
+func matchOperator(op secpb.Operator, ok bool) bool {
 	switch op {
-	case rulepb.Operator_OPERATOR_IN:
+	case secpb.Operator_OPERATOR_IN:
 		return ok
-	case rulepb.Operator_OPERATOR_NOT_IN:
+	case secpb.Operator_OPERATOR_NOT_IN:
 		return !ok
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		return ok
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		return !ok
 	default:
 		return ok
@@ -251,17 +251,17 @@ func matchIP(src []byte, des string) bool {
 	return prefix.Contains(addr)
 }
 
-func matchSourceIP(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceIP(ctx chttp.Request, cond *secpb.Condition) bool {
 	src := ctx.RequestIP()
 
 	switch cond.GetOperator() {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		des := cond.GetValue().GetStringValue()
 		return matchIP(src, des)
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		des := cond.GetValue().GetStringValue()
 		return !matchIP(src, des)
-	case rulepb.Operator_OPERATOR_IN:
+	case secpb.Operator_OPERATOR_IN:
 		list := cond.GetValue().GetListValue()
 		if list != nil {
 			for _, v := range list.GetValues() {
@@ -271,7 +271,7 @@ func matchSourceIP(ctx chttp.Request, cond *rulepb.Condition) bool {
 			}
 		}
 		return _unmatched
-	case rulepb.Operator_OPERATOR_NOT_IN:
+	case secpb.Operator_OPERATOR_NOT_IN:
 		list := cond.GetValue().GetListValue()
 		if list != nil {
 			for _, v := range list.GetValues() {
@@ -286,11 +286,11 @@ func matchSourceIP(ctx chttp.Request, cond *rulepb.Condition) bool {
 	}
 }
 
-func matchSourceMethod(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceMethod(ctx chttp.Request, cond *secpb.Condition) bool {
 	src := ctx.Method()
 
 	switch cond.GetOperator() {
-	case rulepb.Operator_OPERATOR_IN:
+	case secpb.Operator_OPERATOR_IN:
 		list := cond.GetValue().GetListValue()
 		if list != nil {
 			for _, v := range list.GetValues() {
@@ -300,7 +300,7 @@ func matchSourceMethod(ctx chttp.Request, cond *rulepb.Condition) bool {
 			}
 		}
 		return _unmatched
-	case rulepb.Operator_OPERATOR_NOT_IN:
+	case secpb.Operator_OPERATOR_NOT_IN:
 		list := cond.GetValue().GetListValue()
 		if list != nil {
 			for _, v := range list.GetValues() {
@@ -316,7 +316,7 @@ func matchSourceMethod(ctx chttp.Request, cond *rulepb.Condition) bool {
 	}
 }
 
-func matchSourceTLS(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceTLS(ctx chttp.Request, cond *secpb.Condition) bool {
 	des := cond.GetValue().GetStringValue()
 	src := "false"
 	if ctx.TLS() {
@@ -324,16 +324,16 @@ func matchSourceTLS(ctx chttp.Request, cond *rulepb.Condition) bool {
 	}
 
 	switch cond.GetOperator() {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		return src == des
-	case rulepb.Operator_OPERATOR_NE:
+	case secpb.Operator_OPERATOR_NE:
 		return src != des
 	default:
 		return _unmatched
 	}
 }
 
-func matchSourceJA4(ctx chttp.Request, cond *rulepb.Condition) bool {
+func matchSourceJA4(ctx chttp.Request, cond *secpb.Condition) bool {
 	src := ctx.JA4()
 	if src == "" {
 		return _unmatched

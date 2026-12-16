@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 
-import type { FieldChange } from '@sentinez/proto/sentinez/types/audit/v1/audit';
+import type { FieldChange } from '@sentinez/proto/sentinez/types/observe/v1/audit';
 import { cn } from '@sentinez/ui/lib/utils';
 import { collapse, lineDiff } from '@/lib/line-diff';
 

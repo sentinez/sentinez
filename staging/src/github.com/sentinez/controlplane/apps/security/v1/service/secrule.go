@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szprotobuf"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -227,7 +227,7 @@ func validateSecRule(rule *securitypb.SecRule) error {
 
 // validateExpr rejects an expression with a condition outside of
 // szrule.Schema: the edge would never match it.
-func validateExpr(expr *rulepb.Expression) error {
+func validateExpr(expr *secpb.Expression) error {
 	if err := szrule.ValidateExpression(expr); err != nil {
 		return szerror.StatusInvalidArgumentF("expr: %v", err)
 	}

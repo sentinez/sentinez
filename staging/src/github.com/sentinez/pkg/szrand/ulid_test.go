@@ -21,8 +21,7 @@ import (
 	"buf.build/go/protovalidate"
 	"github.com/sentinez/pkg/szprefix"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/protobuf/proto"
 )
@@ -35,11 +34,11 @@ func eventMsgs() []proto.Message {
 		&httppb.Request{Id: reqId},
 		&httppb.RequestEvent{Id: reqId},
 		&httppb.IngressEvent{Id: reqId},
-		&secrulepb.SecRuleEvent{
+		&secpb.SecRuleEvent{
 			Id:        NewULID(szprefix.SecRuleEvent),
 			RequestId: reqId,
 		},
-		&rulesetpb.SecRulesetEvent{
+		&secpb.SecRulesetEvent{
 			Id:        NewULID(szprefix.SecRulesetEvent),
 			RequestId: reqId,
 		},

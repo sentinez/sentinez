@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/sentinez/core/modules/szruleset"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const _levelTagPrefix = "paranoia-level/"
@@ -33,22 +33,22 @@ var (
 
 // newLoader returns a loader applying the rule overrides of the setting
 // to the rules it loads.
-func newLoader(crs *rulesetpb.Crs) *szruleset.Loader {
+func newLoader(crs *secpb.Crs) *szruleset.Loader {
 	return szruleset.NewLoader(ruleOverrides(crs))
 }
 
 // ruleOverrides rewrites the rules of a state override. Rules forced on
 // above the blocking paranoia level are hoisted in front of the others,
 // out of reach of the paranoia level skip rules of their file.
-func ruleOverrides(crs *rulesetpb.Crs) szruleset.Rewrite {
+func ruleOverrides(crs *secpb.Crs) szruleset.Rewrite {
 	states := ruleStates(crs)
 	level := blockingLevel(crs)
 
-	return func(rule *rulesetpb.Rule, conf []byte) ([]byte, bool) {
+	return func(rule *secpb.RulesetRule, conf []byte) ([]byte, bool) {
 		switch states[szruleset.RuleId(rule)] {
-		case rulesetpb.RuleState_RULE_STATE_DETECTION_ONLY:
+		case secpb.RuleState_RULE_STATE_DETECTION_ONLY:
 			return detectionOnly(conf), false
-		case rulesetpb.RuleState_RULE_STATE_ENABLED:
+		case secpb.RuleState_RULE_STATE_ENABLED:
 			if ruleLevel(rule) > level {
 				return forceEnabled(conf), true
 			}
@@ -73,7 +73,7 @@ func forceEnabled(conf []byte) []byte {
 }
 
 // ruleLevel paranoia level of the rule, 0 = none.
-func ruleLevel(rule *rulesetpb.Rule) uint32 {
+func ruleLevel(rule *secpb.RulesetRule) uint32 {
 	level, ok := strings.CutPrefix(rule.GetLevel(), _levelTagPrefix)
 	if !ok {
 		return 0

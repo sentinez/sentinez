@@ -20,8 +20,7 @@ import (
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/pkg/szjson"
 	"github.com/sentinez/pkg/szlog"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rulechain"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
 )
@@ -37,7 +36,7 @@ func New() *SecRule {
 // expr and action when it loads (scripts.Rule), no Lua runs.
 type Entry struct {
 	Eval szrule.EvalFunc
-	Rule *secrulepb.SecRule
+	Rule *secpb.SecRule
 }
 
 // SecRule the rule chain of each namespace.
@@ -46,13 +45,13 @@ type SecRule = rulechain.Store[Entry]
 // Build the rule chain of rules (rulechain.Build), stored nowhere. A script
 // out of the declarative form, or a rule with both an expr and a script,
 // fails it.
-func Build(rules []*secrulepb.SecRule) ([]Entry, error) {
+func Build(rules []*secpb.SecRule) ([]Entry, error) {
 	return rulechain.Build(rules, newEntry)
 }
 
 // newEntry the entry of r, its script converted to its expr and action. The
 // tags of the matched conditions are collected for the SET_TAG rules only.
-func newEntry(r *secrulepb.SecRule) (Entry, error) {
+func newEntry(r *secpb.SecRule) (Entry, error) {
 	val, _ := szjson.Marshal(r)
 	szlog.Debugf("rule: load config: %s", val)
 
@@ -63,7 +62,7 @@ func newEntry(r *secrulepb.SecRule) (Entry, error) {
 
 	newEval := szrule.NewUntaggedEval
 	if rule.GetAction().GetType() ==
-		rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG {
+		secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG {
 		newEval = szrule.NewEval
 	}
 

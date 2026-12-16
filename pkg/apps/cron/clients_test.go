@@ -28,7 +28,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	notifypb "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -70,7 +70,7 @@ func clients(t *testing.T, h *controlplane.Handlers) *controlplane.Clients {
 func notifyRequest() *communicationpb.NotifyRequest {
 	return &communicationpb.NotifyRequest{
 		TenantId: "tnt_a",
-		Event:    &notifypb.Notification{Title: "hello"},
+		Event:    &observepb.Notification{Title: "hello"},
 	}
 }
 

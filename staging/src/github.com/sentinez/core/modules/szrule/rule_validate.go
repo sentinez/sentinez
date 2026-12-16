@@ -27,7 +27,7 @@ import (
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/modules/szscript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -51,7 +51,7 @@ const (
 // ErrInvalidCondition and starts with the JSON path of the first invalid
 // condition, e.g. "orCondition[0].rules[1]". An empty expression is
 // valid: it matches every request.
-func ValidateExpression(expr *rulepb.Expression) error {
+func ValidateExpression(expr *secpb.Expression) error {
 	if err := validateOr(expr.GetOrCondition(), "orCondition", 1); err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func ValidateExpression(expr *rulepb.Expression) error {
 }
 
 // countOr the conditions of the groups or, nested ones included.
-func countOr(or []*rulepb.AndCondition) int {
+func countOr(or []*secpb.AndCondition) int {
 	n := 0
 	for _, and := range or {
 		n += len(and.GetRules()) + countOr(and.GetOrCondition()) +
@@ -79,7 +79,7 @@ func countOr(or []*rulepb.AndCondition) int {
 // ValidateCondition checks c against Schema: a known source, the key of
 // one of its variants, an operator of that variant and a value of the
 // kind of that operator. The error wraps ErrInvalidCondition.
-func ValidateCondition(c *rulepb.Condition) error {
+func ValidateCondition(c *secpb.Condition) error {
 	if c == nil {
 		return conditionErrorf("missing")
 	}
@@ -104,7 +104,7 @@ func ValidateCondition(c *rulepb.Condition) error {
 	return op.validate(src.source, c.GetValue())
 }
 
-func validateOr(or []*rulepb.AndCondition, path string, depth int) error {
+func validateOr(or []*secpb.AndCondition, path string, depth int) error {
 	if len(or) > 0 && depth > _maxDepth {
 		return fmt.Errorf("%s: %w: groups nested deeper than %d",
 			path, ErrInvalidCondition, _maxDepth)
@@ -120,7 +120,7 @@ func validateOr(or []*rulepb.AndCondition, path string, depth int) error {
 	return nil
 }
 
-func validateAnd(and *rulepb.AndCondition, path string, depth int) error {
+func validateAnd(and *secpb.AndCondition, path string, depth int) error {
 	if len(and.GetRules()) == 0 && len(and.GetOrCondition()) == 0 &&
 		len(and.GetAndCondition()) == 0 {
 		return fmt.Errorf("%s: %w: empty group", path, ErrInvalidCondition)
@@ -177,7 +177,7 @@ func (s sourceSpec) variantFor(key string) (variant, error) {
 
 // validate the value of a condition: a string, or a list of strings for
 // a list operator, the type the matchers read.
-func (o operatorSpec) validate(source rulepb.FieldSource,
+func (o operatorSpec) validate(source secpb.FieldSource,
 	value *structpb.Value) error {
 
 	var err error
@@ -194,7 +194,7 @@ func (o operatorSpec) validate(source rulepb.FieldSource,
 	return nil
 }
 
-func (o operatorSpec) checkScalar(source rulepb.FieldSource,
+func (o operatorSpec) checkScalar(source secpb.FieldSource,
 	value *structpb.Value) error {
 
 	s, ok := value.GetKind().(*structpb.Value_StringValue)
@@ -205,7 +205,7 @@ func (o operatorSpec) checkScalar(source rulepb.FieldSource,
 	return o.check(source, s.StringValue)
 }
 
-func (o operatorSpec) checkList(source rulepb.FieldSource,
+func (o operatorSpec) checkList(source secpb.FieldSource,
 	value *structpb.Value) error {
 
 	list, ok := value.GetKind().(*structpb.Value_ListValue)
@@ -233,7 +233,7 @@ func (o operatorSpec) checkList(source rulepb.FieldSource,
 	return nil
 }
 
-func (o operatorSpec) check(source rulepb.FieldSource, s string) error {
+func (o operatorSpec) check(source secpb.FieldSource, s string) error {
 	if s == "" || len(s) > _maxValueLen {
 		return fmt.Errorf("the value must be 1 to %d bytes", _maxValueLen)
 	}
@@ -241,7 +241,7 @@ func (o operatorSpec) check(source rulepb.FieldSource, s string) error {
 	return o.checkType(source, s)
 }
 
-func (o operatorSpec) checkType(source rulepb.FieldSource, s string) error {
+func (o operatorSpec) checkType(source secpb.FieldSource, s string) error {
 	switch o.typ {
 	case _typeNumber:
 		f, err := strconv.ParseFloat(s, 64)
@@ -270,13 +270,13 @@ func (o operatorSpec) checkType(source rulepb.FieldSource, s string) error {
 
 // validName a header name is a token (RFC 9110), a query parameter any
 // text without control characters.
-func validName(source rulepb.FieldSource, s string) error {
+func validName(source secpb.FieldSource, s string) error {
 	if s == "" || len(s) > _maxValueLen {
 		return fmt.Errorf("the name must be 1 to %d bytes", _maxValueLen)
 	}
 
 	valid := isQueryChar
-	if source == rulepb.FieldSource_FIELD_SOURCE_HEADER {
+	if source == secpb.FieldSource_FIELD_SOURCE_HEADER {
 		valid = isTokenChar
 	}
 
@@ -317,11 +317,11 @@ func describe(s sourceSpec, v variant) string {
 	return sourceName(s.source) + " " + v.name
 }
 
-func sourceName(s rulepb.FieldSource) string {
+func sourceName(s secpb.FieldSource) string {
 	return enumName(s.String(), _sourcePrefix)
 }
 
-func operatorName(o rulepb.Operator) string {
+func operatorName(o secpb.Operator) string {
 	return enumName(o.String(), _operatorPrefix)
 }
 

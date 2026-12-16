@@ -18,7 +18,7 @@ package sentinez.apps.communication.v1;
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1;communicationpb";
 
 import "buf/validate/validate.proto";
-import "sentinez/types/notify/v1/notify.proto";
+import "sentinez/types/observe/v1/notify.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
 
@@ -32,7 +32,7 @@ message Notification {
 
   string id = 2 [(buf.validate.field).string.prefix = "ntf_"];
 
-  sentinez.types.notify.v1.Notification event = 3;
+  sentinez.types.observe.v1.Notification event = 3;
 
   string tenant_id = 4 [
     (sentinez.types.v1.x_field).audit.tenant_id = true,

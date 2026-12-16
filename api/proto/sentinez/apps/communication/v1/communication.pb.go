@@ -23,7 +23,7 @@ package communicationpb
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
-	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -521,10 +521,10 @@ var File_sentinez_apps_communication_v1_communication_proto protoreflect.FileDes
 
 const file_sentinez_apps_communication_v1_communication_proto_rawDesc = "" +
 	"\n" +
-	"2sentinez/apps/communication/v1/communication.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a*sentinez/apps/communication/v1/model.proto\x1a%sentinez/types/notify/v1/notify.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x8a\x01\n" +
+	"2sentinez/apps/communication/v1/communication.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a*sentinez/apps/communication/v1/model.proto\x1a&sentinez/types/observe/v1/notify.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x8b\x01\n" +
 	"\rNotifyRequest\x123\n" +
-	"\ttenant_id\x18\x01 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\x12D\n" +
-	"\x05event\x18\x02 \x01(\v2&.sentinez.types.notify.v1.NotificationB\x06\xbaH\x03\xc8\x01\x01R\x05event\"b\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\x12E\n" +
+	"\x05event\x18\x02 \x01(\v2'.sentinez.types.observe.v1.NotificationB\x06\xbaH\x03\xc8\x01\x01R\x05event\"b\n" +
 	"\x0eNotifyResponse\x12P\n" +
 	"\fnotification\x18\x01 \x01(\v2,.sentinez.apps.communication.v1.NotificationR\fnotification\"\x83\x01\n" +
 	"\x18ListNotificationsRequest\x12,\n" +
@@ -588,12 +588,12 @@ var file_sentinez_apps_communication_v1_communication_proto_goTypes = []any{
 	(*SayHelloResponse)(nil),                 // 7: sentinez.apps.communication.v1.SayHelloResponse
 	(*StatusResponse)(nil),                   // 8: sentinez.apps.communication.v1.StatusResponse
 	(*StatusRequest)(nil),                    // 9: sentinez.apps.communication.v1.StatusRequest
-	(*v1.Notification)(nil),                  // 10: sentinez.types.notify.v1.Notification
+	(*v1.Notification)(nil),                  // 10: sentinez.types.observe.v1.Notification
 	(*Notification)(nil),                     // 11: sentinez.apps.communication.v1.Notification
 	(*v11.Pages)(nil),                        // 12: sentinez.types.v1.Pages
 }
 var file_sentinez_apps_communication_v1_communication_proto_depIdxs = []int32{
-	10, // 0: sentinez.apps.communication.v1.NotifyRequest.event:type_name -> sentinez.types.notify.v1.Notification
+	10, // 0: sentinez.apps.communication.v1.NotifyRequest.event:type_name -> sentinez.types.observe.v1.Notification
 	11, // 1: sentinez.apps.communication.v1.NotifyResponse.notification:type_name -> sentinez.apps.communication.v1.Notification
 	12, // 2: sentinez.apps.communication.v1.ListNotificationsRequest.page:type_name -> sentinez.types.v1.Pages
 	11, // 3: sentinez.apps.communication.v1.ListNotificationsResponse.notifications:type_name -> sentinez.apps.communication.v1.Notification

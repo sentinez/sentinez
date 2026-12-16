@@ -22,11 +22,11 @@ import (
 	"github.com/sentinez/pkg/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,8 +36,8 @@ import (
 )
 
 const (
-	_setTag   = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG
-	_redirect = rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
+	_setTag   = secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG
+	_redirect = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
 )
 
 func upsertOf(t *testing.T, table dbx.Table, id string,
@@ -74,9 +74,9 @@ func ruleRow(t *testing.T, id, resource string,
 		Id:     id,
 		Owner:  &typepb.Owner{ResourceId: resource},
 		Name:   id,
-		Action: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+		Action: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 		Status: status,
-		Expr:   &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}},
+		Expr:   &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}},
 	})
 }
 
@@ -122,8 +122,8 @@ func TestReplaceKeepsTheActionParams(t *testing.T) {
 			Action:       _setTag,
 			ActionParams: params,
 			Status:       typepb.Status_STATUS_ACTIVE,
-			Expr: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{{}},
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
 			},
 		})
 
@@ -145,15 +145,15 @@ func TestReplaceLoadsTheTrafficRules(t *testing.T) {
 	m := newSyncStore()
 	params, err := structpb.NewStruct(map[string]any{"location": "/docs"})
 	require.NoError(t, err)
-	rule := upsertOf(t, sztable.TrafficTrafficRules, "trule_1",
-		&trafficpb.TrafficRule{
+	rule := upsertOf(t, sztable.DeliveryTrafficRules, "trule_1",
+		&deliverypb.TrafficRule{
 			Id:           "trule_1",
 			Owner:        &typepb.Owner{ResourceId: "rsrc_1"},
 			Action:       _redirect,
 			ActionParams: params,
 			Status:       typepb.Status_STATUS_ACTIVE,
-			Expr: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{{}},
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
 			},
 		})
 
@@ -330,7 +330,7 @@ func TestMovingTheDomainUnloadsTheOldOne(t *testing.T) {
 func TestTakesOverTheFileAndKeepsTheCDN(t *testing.T) {
 	m := newSyncStore()
 	file := newSetting("tnt_1", "central-file.example")
-	file.Delivery = &edgepb.Delivery{Cdn: []*cdnpb.CDN{{}}}
+	file.Delivery = &edgepb.Delivery{Cdn: []*deliveryrulepb.CDN{{}}}
 	m.load("tnt_1", file)
 	require.Equal(t, "tnt_1", heldBy(m.owners, "central-file.example"))
 	sink := m.CentralSink()

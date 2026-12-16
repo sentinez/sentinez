@@ -21,8 +21,8 @@ import "google/api/annotations.proto";
 import "google/protobuf/field_mask.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "sentinez/apps/security/v1/model.proto";
-import "sentinez/types/rule/v1/rule.proto";
-import "sentinez/types/ruleset/v1/setting.proto";
+import "sentinez/types/security/v1/rule.proto";
+import "sentinez/types/security/v1/ruleset_setting.proto";
 import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
@@ -391,10 +391,10 @@ message ListSecRulesetsRequest {
   // ── Filters on the fields of setting ──
 
   // setting.crs.mode or setting.managed.mode.
-  repeated sentinez.types.ruleset.v1.EngineMode modes = 20;
+  repeated sentinez.types.security.v1.EngineMode modes = 20;
 
   // setting.crs.version.
-  repeated sentinez.types.ruleset.v1.CRSVersion versions = 21;
+  repeated sentinez.types.security.v1.CRSVersion versions = 21;
 
   // setting.status.
   repeated sentinez.types.v1.Status statuses = 22;
@@ -403,7 +403,7 @@ message ListSecRulesetsRequest {
   uint32 paranoia_level = 23 [(buf.validate.field).uint32 = {lte: 4}];
 
   // Rule groups all listed in setting.crs.categories.
-  repeated sentinez.types.ruleset.v1.Category categories = 24;
+  repeated sentinez.types.security.v1.Category categories = 24;
 
   // Tags excluded by setting.crs.exclusions.
   repeated string exclusion_tags = 25;
@@ -415,7 +415,7 @@ message ListSecRulesetsRequest {
   repeated uint32 override_rule_ids = 27;
 
   // setting.provider; PROVIDER_OWASP also matches an unset provider.
-  repeated sentinez.types.ruleset.v1.Provider providers = 28;
+  repeated sentinez.types.security.v1.Provider providers = 28;
 }
 
 message ListSecRulesetsResponse {
@@ -432,11 +432,11 @@ message GetCRSRuleInfoRequest {
   }];
 
   // CRS version of the catalog, unspecified = latest supported.
-  sentinez.types.ruleset.v1.CRSVersion version = 2;
+  sentinez.types.security.v1.CRSVersion version = 2;
 }
 
 message GetCRSRuleInfoResponse {
-  sentinez.types.ruleset.v1.RuleInfo rule = 1;
+  sentinez.types.security.v1.RuleInfo rule = 1;
 }
 
 // ListCRSRuleInfosRequest every filter set must match (AND); the values of
@@ -445,14 +445,14 @@ message ListCRSRuleInfosRequest {
   sentinez.types.v1.Pages page = 1;
 
   // CRS version of the catalog, unspecified = latest supported.
-  sentinez.types.ruleset.v1.CRSVersion version = 2;
+  sentinez.types.security.v1.CRSVersion version = 2;
 
   // Case-insensitive part of the message or of a tag, or the leading
   // digits of the ID (ex: "9421").
   string search = 3;
 
   repeated uint32 ids = 10;
-  repeated sentinez.types.ruleset.v1.Category categories = 11;
+  repeated sentinez.types.security.v1.Category categories = 11;
   repeated uint32 paranoia_levels = 12;
 
   // CRITICAL, ERROR, WARNING, NOTICE; case-insensitive.
@@ -467,7 +467,7 @@ message ListCRSRuleInfosRequest {
 }
 
 message ListCRSRuleInfosResponse {
-  repeated sentinez.types.ruleset.v1.RuleInfo rules = 1;
+  repeated sentinez.types.security.v1.RuleInfo rules = 1;
 
   // Number of rules matching the filters, whatever the page.
   int64 total = 2;
@@ -485,7 +485,7 @@ message ListCRSRuleTagsRequest {
   sentinez.types.v1.Pages page = 1;
 
   // CRS version of the catalog, unspecified = latest supported.
-  sentinez.types.ruleset.v1.CRSVersion version = 2;
+  sentinez.types.security.v1.CRSVersion version = 2;
 
   // Case-insensitive part of the tag, ex: "attack".
   string search = 3;
@@ -516,5 +516,5 @@ message StatusResponse {
 message GetConditionSchemaRequest {}
 
 message GetConditionSchemaResponse {
-  sentinez.types.rule.v1.ConditionSchema schema = 1;
+  sentinez.types.security.v1.ConditionSchema schema = 1;
 }

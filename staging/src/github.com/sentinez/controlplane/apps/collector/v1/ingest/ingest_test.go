@@ -21,9 +21,9 @@ import (
 
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/sztopic"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -33,12 +33,12 @@ import (
 // fakeCreate records copies of the batches of create, the events going
 // back to the pool after it, failing with err.
 type fakeCreate struct {
-	batches [][]*secrulepb.SecRuleEvent
+	batches [][]*secpb.SecRuleEvent
 	err     error
 }
 
 func (f *fakeCreate) create(_ context.Context,
-	events ...*secrulepb.SecRuleEvent) error {
+	events ...*secpb.SecRuleEvent) error {
 	if f.err != nil {
 		return f.err
 	}
@@ -57,7 +57,7 @@ func clones[M proto.Message](msgs []M) []M {
 }
 
 func ruleRecord(t *testing.T, topic string, offset int64,
-	event *secrulepb.SecRuleEvent) *kgo.Record {
+	event *secpb.SecRuleEvent) *kgo.Record {
 	t.Helper()
 	value, err := event.MarshalVT()
 	require.NoError(t, err)
@@ -71,9 +71,9 @@ func TestSecRuleEventSinkInsert(t *testing.T) {
 	s := NewSecRuleEventSink(repo.create)
 
 	records := []*kgo.Record{
-		ruleRecord(t, "t", 7, &secrulepb.SecRuleEvent{Id: "srevt_a"}),
+		ruleRecord(t, "t", 7, &secpb.SecRuleEvent{Id: "srevt_a"}),
 		{Topic: "t", Value: []byte{0xff}}, // malformed, dropped
-		ruleRecord(t, "t", 9, &secrulepb.SecRuleEvent{RequestPath: "/x"}),
+		ruleRecord(t, "t", 9, &secpb.SecRuleEvent{RequestPath: "/x"}),
 	}
 	require.NoError(t, s.Insert(t.Context(), records))
 
@@ -141,16 +141,16 @@ func TestHttpEgressEventSinkInsert(t *testing.T) {
 }
 
 func TestAuditLogSinkInsert(t *testing.T) {
-	var got []*auditpb.AuditLog
+	var got []*observepb.AuditLog
 	s := NewAuditLogSink(func(_ context.Context,
-		logs ...*auditpb.AuditLog) error {
+		logs ...*observepb.AuditLog) error {
 		got = append(got, clones(logs)...)
 		return nil
 	})
 
-	withId, err := (&auditpb.AuditLog{Id: "aud_a", Code: 7}).MarshalVT()
+	withId, err := (&observepb.AuditLog{Id: "aud_a", Code: 7}).MarshalVT()
 	require.NoError(t, err)
-	noId, err := (&auditpb.AuditLog{Method: "/s.S/M"}).MarshalVT()
+	noId, err := (&observepb.AuditLog{Method: "/s.S/M"}).MarshalVT()
 	require.NoError(t, err)
 
 	records := []*kgo.Record{
@@ -168,15 +168,15 @@ func TestAuditLogSinkInsert(t *testing.T) {
 }
 
 func TestSinkReleasesEvents(t *testing.T) {
-	var kept []*secrulepb.SecRuleEvent
+	var kept []*secpb.SecRuleEvent
 	s := NewSecRuleEventSink(func(_ context.Context,
-		events ...*secrulepb.SecRuleEvent) error {
+		events ...*secpb.SecRuleEvent) error {
 		kept = append(kept, events...)
 		return nil
 	})
 
 	records := []*kgo.Record{
-		ruleRecord(t, "t", 1, &secrulepb.SecRuleEvent{RequestPath: "/x"}),
+		ruleRecord(t, "t", 1, &secpb.SecRuleEvent{RequestPath: "/x"}),
 	}
 	require.NoError(t, s.Insert(t.Context(), records))
 
@@ -190,7 +190,7 @@ func TestSecRuleEventSinkChunks(t *testing.T) {
 
 	records := make([]*kgo.Record, _insertRows+1)
 	for i := range records {
-		records[i] = ruleRecord(t, "t", int64(i), &secrulepb.SecRuleEvent{})
+		records[i] = ruleRecord(t, "t", int64(i), &secpb.SecRuleEvent{})
 	}
 	require.NoError(t, s.Insert(t.Context(), records))
 
@@ -207,10 +207,10 @@ func TestHandleRoutesTopics(t *testing.T) {
 	})
 
 	records := []*kgo.Record{
-		ruleRecord(t, "secrule", 1, &secrulepb.SecRuleEvent{}),
-		ruleRecord(t, "ratelimit", 2, &secrulepb.SecRuleEvent{}),
-		ruleRecord(t, "secrule", 3, &secrulepb.SecRuleEvent{}),
-		ruleRecord(t, "unknown", 4, &secrulepb.SecRuleEvent{}),
+		ruleRecord(t, "secrule", 1, &secpb.SecRuleEvent{}),
+		ruleRecord(t, "ratelimit", 2, &secpb.SecRuleEvent{}),
+		ruleRecord(t, "secrule", 3, &secpb.SecRuleEvent{}),
+		ruleRecord(t, "unknown", 4, &secpb.SecRuleEvent{}),
 	}
 	require.NoError(t, in.Handle(t.Context(), records))
 
@@ -228,7 +228,7 @@ func TestHandleInsertError(t *testing.T) {
 	})
 
 	records := []*kgo.Record{
-		ruleRecord(t, "secrule", 1, &secrulepb.SecRuleEvent{}),
+		ruleRecord(t, "secrule", 1, &secpb.SecRuleEvent{}),
 	}
 	require.ErrorIs(t, in.Handle(t.Context(), records), errInsert)
 }

@@ -13,7 +13,7 @@ Other clients for style: `lib/api/tenant/index.ts`, `lib/api/iam/*.ts`.
 Import the generated types from `@sentinez/proto/sentinez/apps/<domain>/v1/<file>`
 (ts-proto output in `ui/packages/proto/ts-proto`). Never hand-write interfaces that
 mirror the swagger wire format, and never use the edge/runtime protos
-(`dmz/edge/v1`, `types/secrule/v1`...) as API models.
+(`dmz/edge/v1`, `types/security/v1`...) as API models.
 
 ## 1. Read the contract
 

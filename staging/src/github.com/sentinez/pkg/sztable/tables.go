@@ -60,5 +60,5 @@ const (
 )
 
 const (
-	TrafficTrafficRules dbx.Table = "traffic.trafficrules"
+	DeliveryTrafficRules dbx.Table = "delivery.trafficrules"
 )

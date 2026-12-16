@@ -17,7 +17,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/anypb"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
@@ -36,11 +36,11 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 
-	_ = rulepb.SecurityActionType(0)
+	_ = secpb.SecurityActionType(0)
 
 	_ = typepb.Status(0)
 
-	_ = rulepb.SecurityActionType(0)
+	_ = secpb.SecurityActionType(0)
 
 	_ = typepb.Status(0)
 )

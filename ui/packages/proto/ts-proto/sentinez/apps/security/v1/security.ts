@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { FieldMask } from "../../../../google/protobuf/field_mask";
-import { ConditionSchema } from "../../../types/rule/v1/rule";
+import { ConditionSchema } from "../../../types/security/v1/rule";
 import {
   Category,
   categoryFromJSON,
@@ -22,7 +22,7 @@ import {
   providerFromJSON,
   providerToJSON,
   RuleInfo,
-} from "../../../types/ruleset/v1/setting";
+} from "../../../types/security/v1/ruleset_setting";
 import { Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 import { Pages } from "../../../types/v1/model";
 import { SecRateLimit, SecRule, SecRuleset } from "./model";

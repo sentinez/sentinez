@@ -17,24 +17,24 @@ package szcrs
 import (
 	"testing"
 
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestEnabled(t *testing.T) {
 	tests := []struct {
-		give rulesetpb.EngineMode
+		give secpb.EngineMode
 		want bool
 	}{
-		{give: rulesetpb.EngineMode_ENGINE_MODE_ON, want: true},
-		{give: rulesetpb.EngineMode_ENGINE_MODE_DETECTION_ONLY, want: true},
-		{give: rulesetpb.EngineMode_ENGINE_MODE_OFF},
-		{give: rulesetpb.EngineMode_ENGINE_MODE_UNSPECIFIED},
+		{give: secpb.EngineMode_ENGINE_MODE_ON, want: true},
+		{give: secpb.EngineMode_ENGINE_MODE_DETECTION_ONLY, want: true},
+		{give: secpb.EngineMode_ENGINE_MODE_OFF},
+		{give: secpb.EngineMode_ENGINE_MODE_UNSPECIFIED},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.give.String(), func(t *testing.T) {
-			got := Enabled(&rulesetpb.Crs{Mode: tt.give})
+			got := Enabled(&secpb.Crs{Mode: tt.give})
 
 			assert.Equal(t, tt.want, got)
 		})

@@ -23,16 +23,16 @@ import (
 	"github.com/sentinez/core/modules/szrule/rulescript"
 	"github.com/sentinez/core/szhttp"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const (
-	_srcHeader = rulepb.FieldSource_FIELD_SOURCE_HEADER
-	_srcQuery  = rulepb.FieldSource_FIELD_SOURCE_QUERY
-	_srcPath   = rulepb.FieldSource_FIELD_SOURCE_PATH
+	_srcHeader = secpb.FieldSource_FIELD_SOURCE_HEADER
+	_srcQuery  = secpb.FieldSource_FIELD_SOURCE_QUERY
+	_srcPath   = secpb.FieldSource_FIELD_SOURCE_PATH
 )
 
 // TestRoundTripEval evaluates an expr and the expr of its script, read
@@ -51,34 +51,34 @@ func TestRoundTripEval(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		giveExpr *rulepb.Expression
+		giveExpr *secpb.Expression
 	}{
 		{"header in", expr(presence(_srcHeader,
-			rulepb.Operator_OPERATOR_IN, list("X-A", "X-B")))},
+			secpb.Operator_OPERATOR_IN, list("X-A", "X-B")))},
 		{"header not in", expr(presence(_srcHeader,
-			rulepb.Operator_OPERATOR_NOT_IN, list("X-A", "X-B")))},
+			secpb.Operator_OPERATOR_NOT_IN, list("X-A", "X-B")))},
 		{"header eq", expr(presence(_srcHeader,
-			rulepb.Operator_OPERATOR_EQ, one("X-A")))},
+			secpb.Operator_OPERATOR_EQ, one("X-A")))},
 		{"header ne", expr(presence(_srcHeader,
-			rulepb.Operator_OPERATOR_NE, one("X-A")))},
+			secpb.Operator_OPERATOR_NE, one("X-A")))},
 		{"query in", expr(presence(_srcQuery,
-			rulepb.Operator_OPERATOR_IN, list("a", "b")))},
+			secpb.Operator_OPERATOR_IN, list("a", "b")))},
 		{"query not in", expr(presence(_srcQuery,
-			rulepb.Operator_OPERATOR_NOT_IN, list("a", "b")))},
+			secpb.Operator_OPERATOR_NOT_IN, list("a", "b")))},
 		{"query eq list", expr(presence(_srcQuery,
-			rulepb.Operator_OPERATOR_EQ, list("a", "b")))},
+			secpb.Operator_OPERATOR_EQ, list("a", "b")))},
 		{"query ne list", expr(presence(_srcQuery,
-			rulepb.Operator_OPERATOR_NE, list("a", "b")))},
+			secpb.Operator_OPERATOR_NE, list("a", "b")))},
 		{"query not in and path", expr(
-			presence(_srcQuery, rulepb.Operator_OPERATOR_NOT_IN,
+			presence(_srcQuery, secpb.Operator_OPERATOR_NOT_IN,
 				list("debug")),
-			&rulepb.Condition{Source: _srcPath,
-				Operator: rulepb.Operator_OPERATOR_PREFIX,
+			&secpb.Condition{Source: _srcPath,
+				Operator: secpb.Operator_OPERATOR_PREFIX,
 				Value:    one("/api")})},
 	}
 
-	block := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	block := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 	reqs := requests()
 
@@ -144,19 +144,19 @@ func byteValues(v []string) [][]byte {
 	return values
 }
 
-func presence(src rulepb.FieldSource, op rulepb.Operator,
-	v *structpb.Value) *rulepb.Condition {
-	return &rulepb.Condition{Source: src, Operator: op, Value: v}
+func presence(src secpb.FieldSource, op secpb.Operator,
+	v *structpb.Value) *secpb.Condition {
+	return &secpb.Condition{Source: src, Operator: op, Value: v}
 }
 
 // expr the expression of the conditions all true.
-func expr(conds ...*rulepb.Condition) *rulepb.Expression {
-	rules := make([]*rulepb.Rule, len(conds))
+func expr(conds ...*secpb.Condition) *secpb.Expression {
+	rules := make([]*secpb.Rule, len(conds))
 	for i, c := range conds {
-		rules[i] = &rulepb.Rule{Condition: c}
+		rules[i] = &secpb.Rule{Condition: c}
 	}
 
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{
 		{Rules: rules},
 	}}
 }

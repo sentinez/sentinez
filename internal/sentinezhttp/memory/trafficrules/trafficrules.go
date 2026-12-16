@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Package trafficrules holds the traffic rules of the namespaces
-// (types.traffic.v1.TrafficRule): the redirects, upstream headers and routes of
-// TrafficControl, in priority order.
+// (types.delivery.v1.TrafficRule): the redirects, upstream headers and
+// routes of their Delivery, in priority order.
 package trafficrules
 
 import (
@@ -24,8 +24,8 @@ import (
 	"strings"
 
 	"github.com/sentinez/core/modules/szrule"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rulechain"
 )
@@ -40,7 +40,7 @@ var errNoAction = errors.New("no action")
 // Entry a rule ready to be evaluated.
 type Entry struct {
 	Eval szrule.EvalFunc
-	Rule *trafficrulepb.TrafficRule
+	Rule *deliveryrulepb.TrafficRule
 }
 
 // TrafficRules the rule chain of each namespace.
@@ -54,7 +54,7 @@ func New() *TrafficRules {
 // Build the rule chain of rules (rulechain.Build), stored nowhere. An active
 // rule without an action type fails it; a redirect with a missing or unsafe
 // location is left out, as it could not answer.
-func Build(rules []*trafficrulepb.TrafficRule) ([]Entry, error) {
+func Build(rules []*deliveryrulepb.TrafficRule) ([]Entry, error) {
 	chain, err := rulechain.Build(rules, newEntry)
 	if err != nil {
 		return nil, err
@@ -63,9 +63,9 @@ func Build(rules []*trafficrulepb.TrafficRule) ([]Entry, error) {
 	return slices.DeleteFunc(chain, unusableRedirect), nil
 }
 
-func newEntry(r *trafficrulepb.TrafficRule) (Entry, error) {
+func newEntry(r *deliveryrulepb.TrafficRule) (Entry, error) {
 	if r.GetAction().GetType() ==
-		rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_UNSPECIFIED {
+		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_UNSPECIFIED {
 		return Entry{}, fmt.Errorf("traffic rule %s: %w", r.GetName(),
 			errNoAction)
 	}
@@ -78,7 +78,7 @@ func newEntry(r *trafficrulepb.TrafficRule) (Entry, error) {
 func unusableRedirect(e Entry) bool {
 	action := e.Rule.GetAction()
 	if action.GetType() !=
-		rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT {
+		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT {
 		return false
 	}
 

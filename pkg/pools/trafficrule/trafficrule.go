@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsync"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 )
 
 var (
@@ -29,15 +29,15 @@ var (
 
 	_pool = szsync.NewPoolCtr(func() *TrafficRuleEvent {
 		return &TrafficRuleEvent{
-			TrafficRuleEvent: &trafficrulepb.TrafficRuleEvent{},
+			TrafficRuleEvent: &deliveryrulepb.TrafficRuleEvent{},
 		}
 	})
 )
 
-// TrafficRuleEvent a pooled trafficrulepb.TrafficRuleEvent: Close gives
+// TrafficRuleEvent a pooled deliveryrulepb.TrafficRuleEvent: Close gives
 // it back.
 type TrafficRuleEvent struct {
-	*trafficrulepb.TrafficRuleEvent
+	*deliveryrulepb.TrafficRuleEvent
 }
 
 func (e *TrafficRuleEvent) Close() error {

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficruleeventsrepo stores the trafficrulepb.TrafficRuleEvent
+// Package trafficruleeventsrepo stores the deliveryrulepb.TrafficRuleEvent
 // records consumed from kafka (sztopic.EventHTTPTrafficRule).
 package trafficruleeventsrepo
 
@@ -24,58 +24,58 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 )
 
 // _spec the reader of the events: their histogram is split by action.
-var _spec = eventreader.Spec[trafficrulepb.TrafficRuleEvent]{
+var _spec = eventreader.Spec[deliveryrulepb.TrafficRuleEvent]{
 	Hypertable: schema.EventHypertable(
 		schema.AnalyticTrafficRulesEvent(),
-		trafficrulepb.TrafficRuleEvent_MatchedTime,
+		deliveryrulepb.TrafficRuleEvent_MatchedTime,
 	),
-	Key: trafficrulepb.TrafficRuleEvent_Action,
+	Key: deliveryrulepb.TrafficRuleEvent_Action,
 	Columns: eventsql.Columns{
-		RequestId:   trafficrulepb.TrafficRuleEvent_RequestId,
-		ResourceId:  trafficrulepb.TrafficRuleEvent_ResourceId,
-		MatchedTime: trafficrulepb.TrafficRuleEvent_MatchedTime,
+		RequestId:   deliveryrulepb.TrafficRuleEvent_RequestId,
+		ResourceId:  deliveryrulepb.TrafficRuleEvent_ResourceId,
+		MatchedTime: deliveryrulepb.TrafficRuleEvent_MatchedTime,
 		Fields:      _fields,
 	},
 	Rollups:  _rollups,
-	Select:   trafficrulepb.TrafficRuleEventColumns(),
-	Scan:     trafficrulepb.ScanTrafficRuleEvent[dbx.Rows],
-	ScanOne:  trafficrulepb.ScanOneTrafficRuleEvent[dbx.Row],
-	Values:   trafficrulepb.TrafficRuleEventValues,
-	IdColumn: trafficrulepb.TrafficRuleEvent_Id,
+	Select:   deliveryrulepb.TrafficRuleEventColumns(),
+	Scan:     deliveryrulepb.ScanTrafficRuleEvent[dbx.Rows],
+	ScanOne:  deliveryrulepb.ScanOneTrafficRuleEvent[dbx.Row],
+	Values:   deliveryrulepb.TrafficRuleEventValues,
+	IdColumn: deliveryrulepb.TrafficRuleEvent_Id,
 }
 
 // _fields the fields of the events filters match and top values count,
 // in this order; the action is a rule.v1.TrafficActionType number.
 var _fields = []eventsql.Field{
 	eventsql.TypedColumn(
-		trafficrulepb.TrafficRuleEvent_MatchedTrafficruleIds, dbx.TextArr),
-	eventsql.Column(trafficrulepb.TrafficRuleEvent_Action),
-	eventsql.Column(trafficrulepb.TrafficRuleEvent_RequestIp),
-	eventsql.Column(trafficrulepb.TrafficRuleEvent_RequestDomain),
-	eventsql.Column(trafficrulepb.TrafficRuleEvent_RequestPath),
+		deliveryrulepb.TrafficRuleEvent_MatchedTrafficruleIds, dbx.TextArr),
+	eventsql.Column(deliveryrulepb.TrafficRuleEvent_Action),
+	eventsql.Column(deliveryrulepb.TrafficRuleEvent_RequestIp),
+	eventsql.Column(deliveryrulepb.TrafficRuleEvent_RequestDomain),
+	eventsql.Column(deliveryrulepb.TrafficRuleEvent_RequestPath),
 }
 
 // _rollups the views the charts read: every field is in one.
 var _rollups = []chartquery.Rollup{
 	{Name: "domain", Fields: []string{
-		trafficrulepb.TrafficRuleEvent_RequestDomain,
+		deliveryrulepb.TrafficRuleEvent_RequestDomain,
 	}},
 	{Name: "rules", Fields: []string{
-		trafficrulepb.TrafficRuleEvent_MatchedTrafficruleIds,
+		deliveryrulepb.TrafficRuleEvent_MatchedTrafficruleIds,
 	}},
-	{Name: "ip", Fields: []string{trafficrulepb.TrafficRuleEvent_RequestIp}},
+	{Name: "ip", Fields: []string{deliveryrulepb.TrafficRuleEvent_RequestIp}},
 	{Name: "path", Fields: []string{
-		trafficrulepb.TrafficRuleEvent_RequestPath,
+		deliveryrulepb.TrafficRuleEvent_RequestPath,
 	}},
 }
 
 type TrafficRuleEvents struct {
-	*eventreader.Reader[trafficrulepb.TrafficRuleEvent]
+	*eventreader.Reader[deliveryrulepb.TrafficRuleEvent]
 }
 
 // New returns the repo of the sztable.AnalyticTrafficRulesEvent

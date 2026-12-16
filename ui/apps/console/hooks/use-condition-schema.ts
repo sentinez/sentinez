@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { ConditionSchema } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import type { ConditionSchema } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { getConditionSchema } from '@/lib/api/security';
 
 // The schema is the same for every rule and every user: fetched once per

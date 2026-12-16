@@ -4,7 +4,7 @@ import {
   ListCRSRuleInfosRequest,
   ListCRSRuleTagsRequest,
 } from '@sentinez/proto/sentinez/apps/security/v1/security';
-import { RuleInfo } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+import { RuleInfo } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { providerOf } from '@/lib/type/security';
 import { createCondition } from '@/lib/type/rule-expr';
 import {
@@ -18,7 +18,7 @@ import {
   OperatorSpec,
   SourceSpec,
   ValueType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import type { Owner } from '@sentinez/proto/sentinez/types/v1/model';
 

@@ -4,8 +4,8 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
-import { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
+import { SecurityActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
+import { SecRuleEvent } from '@sentinez/proto/sentinez/types/security/v1/secrule_event';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { listSecRateLimitEvents, listSecRuleEvents, type ApiOptions } from '@/lib/api/analytic';
 import { ACTION_TYPE_BADGE_VARIANT } from '@/lib/type/security';
@@ -14,7 +14,7 @@ import { useDomain } from '@/hooks/use-domain';
 import { STATUS_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 
-// SecRuleKind the two tables of secrulepb.SecRuleEvent
+// SecRuleKind the two tables of secpb.SecRuleEvent
 export type SecRuleKind = 'secRule' | 'rateLimit';
 
 const KINDS = {

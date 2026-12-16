@@ -31,7 +31,7 @@ import (
 // roomSetting the setting of ns with a waiting room of room.
 func roomSetting(ns string, room *edgepb.WaitingRoom) *edgepb.Setting {
 	st := newSetting("", ns)
-	st.TrafficControl = &edgepb.TrafficControl{WaitingRoom: room}
+	st.Delivery = &edgepb.Delivery{WaitingRoom: room}
 
 	return st
 }

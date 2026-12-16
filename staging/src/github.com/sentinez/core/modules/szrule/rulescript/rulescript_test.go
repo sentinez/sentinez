@@ -17,14 +17,14 @@ package rulescript
 import (
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func cond(src rulepb.FieldSource, key string, op rulepb.Operator,
-	v *structpb.Value) *rulepb.Rule {
-	return &rulepb.Rule{Condition: &rulepb.Condition{
+func cond(src secpb.FieldSource, key string, op secpb.Operator,
+	v *structpb.Value) *secpb.Rule {
+	return &secpb.Rule{Condition: &secpb.Condition{
 		Source: src, Key: key, Operator: op, Value: v,
 	}}
 }
@@ -41,10 +41,10 @@ func list(t *testing.T, s ...any) *structpb.Value {
 }
 
 const (
-	_path   = rulepb.FieldSource_FIELD_SOURCE_PATH
-	_method = rulepb.FieldSource_FIELD_SOURCE_METHOD
-	_ip     = rulepb.FieldSource_FIELD_SOURCE_IP
-	_header = rulepb.FieldSource_FIELD_SOURCE_HEADER
-	_query  = rulepb.FieldSource_FIELD_SOURCE_QUERY
-	_tls    = rulepb.FieldSource_FIELD_SOURCE_TLS
+	_path   = secpb.FieldSource_FIELD_SOURCE_PATH
+	_method = secpb.FieldSource_FIELD_SOURCE_METHOD
+	_ip     = secpb.FieldSource_FIELD_SOURCE_IP
+	_header = secpb.FieldSource_FIELD_SOURCE_HEADER
+	_query  = secpb.FieldSource_FIELD_SOURCE_QUERY
+	_tls    = secpb.FieldSource_FIELD_SOURCE_TLS
 )

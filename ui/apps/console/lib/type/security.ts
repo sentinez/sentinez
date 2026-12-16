@@ -5,13 +5,13 @@ import {
   CRSVersion,
   Provider,
   Setting,
-} from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+} from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import {
   FieldSource,
   Operator,
   SecurityActionType,
   TrafficActionType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 
 // Labels and descriptions live in the "Enum" messages namespace; translate them

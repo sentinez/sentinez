@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -371,7 +371,7 @@ func validLimit(resourceId string) *securitypb.SecRateLimit {
 
 func validCrs(resourceId string) *securitypb.SecRuleset {
 	return &securitypb.SecRuleset{
-		Setting: &rulesetpb.Setting{}, Owner: ownedBy(resourceId),
+		Setting: &secpb.Setting{}, Owner: ownedBy(resourceId),
 	}
 }
 

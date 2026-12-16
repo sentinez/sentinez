@@ -26,7 +26,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -187,14 +187,14 @@ func (r *SecRuleset) selectQuery(page *typepb.Pages) sq.SelectBuilder {
 // so the setting filters never meet a NULL. An unset provider is stored
 // as PROVIDER_OWASP, the one the edge runs it with, so the provider
 // filter is a plain containment.
-func marshalRuleset(setting *rulesetpb.Setting) (string, error) {
+func marshalRuleset(setting *secpb.Setting) (string, error) {
 	if setting == nil {
 		return "{}", nil
 	}
 
-	if setting.GetProvider() == rulesetpb.Provider_PROVIDER_UNSPECIFIED {
+	if setting.GetProvider() == secpb.Provider_PROVIDER_UNSPECIFIED {
 		setting = proto.CloneOf(setting)
-		setting.Provider = rulesetpb.Provider_PROVIDER_OWASP
+		setting.Provider = secpb.Provider_PROVIDER_OWASP
 	}
 
 	data, err := _marshalRuleset.Marshal(setting)

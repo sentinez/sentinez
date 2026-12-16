@@ -28,8 +28,8 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	"github.com/sentinez/pkg/sztable"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -43,7 +43,7 @@ func Defaults() []dbx.Table {
 		sztable.SecuritySecRules,
 		sztable.SecuritySecRateLimits,
 		sztable.SecuritySecRulesets,
-		sztable.TrafficTrafficRules,
+		sztable.DeliveryTrafficRules,
 		sztable.ConsoleResources,
 		sztable.ConsoleCaCertificates,
 	}
@@ -107,9 +107,9 @@ var _openers = map[dbx.Table]opener{
 	sztable.SecuritySecRulesets: openerOf(schema.SecuritySecRulesets,
 		securitypb.SecRulesetColumns, securitypb.ScanSecRuleset,
 		securitypb.ScanOneSecRuleset),
-	sztable.TrafficTrafficRules: openerOf(schema.TrafficTrafficRules,
-		trafficpb.TrafficRuleColumns, trafficpb.ScanTrafficRule,
-		trafficpb.ScanOneTrafficRule),
+	sztable.DeliveryTrafficRules: openerOf(schema.DeliveryTrafficRules,
+		deliverypb.TrafficRuleColumns, deliverypb.ScanTrafficRule,
+		deliverypb.ScanOneTrafficRule),
 	sztable.ConsoleResources: openerOf(schema.ConsoleResources,
 		consolepb.ResourceColumns, consolepb.ScanResource,
 		consolepb.ScanOneResource),

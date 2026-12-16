@@ -1,7 +1,7 @@
 'use client';
 
 import type { Notification } from '@sentinez/proto/sentinez/apps/communication/v1/model';
-import { NotiType } from '@sentinez/proto/sentinez/types/notify/v1/notify';
+import { NotiType } from '@sentinez/proto/sentinez/types/observe/v1/notify';
 import { Bell, CircleAlert, CircleCheck, CircleX, Info, type LucideIcon } from 'lucide-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';

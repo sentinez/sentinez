@@ -19,8 +19,7 @@ import (
 	"testing"
 
 	"github.com/corazawaf/coraza/v3"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -41,51 +40,51 @@ const (
 )
 
 func cond(
-	source rulepb.FieldSource, key string, op rulepb.Operator, value any,
-) *rulepb.Condition {
+	source secpb.FieldSource, key string, op secpb.Operator, value any,
+) *secpb.Condition {
 	v, err := structpb.NewValue(value)
 	if err != nil {
 		panic(err)
 	}
 
-	return &rulepb.Condition{
+	return &secpb.Condition{
 		Source: source, Key: key, Operator: op, Value: v,
 	}
 }
 
 // and a conjunction of conditions, optionally and one of the nested.
 func and(
-	nested []*rulepb.AndCondition, conds ...*rulepb.Condition,
-) *rulepb.AndCondition {
-	rules := make([]*rulepb.Rule, 0, len(conds))
+	nested []*secpb.AndCondition, conds ...*secpb.Condition,
+) *secpb.AndCondition {
+	rules := make([]*secpb.Rule, 0, len(conds))
 	for _, c := range conds {
-		rules = append(rules, &rulepb.Rule{Condition: c})
+		rules = append(rules, &secpb.Rule{Condition: c})
 	}
 
-	return &rulepb.AndCondition{Rules: rules, OrCondition: nested}
+	return &secpb.AndCondition{Rules: rules, OrCondition: nested}
 }
 
-func expr(or ...*rulepb.AndCondition) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: or}
+func expr(or ...*secpb.AndCondition) *secpb.Expression {
+	return &secpb.Expression{OrCondition: or}
 }
 
 // exprOf an expression of a single condition.
 func exprOf(
-	source rulepb.FieldSource, key string, op rulepb.Operator, value any,
-) *rulepb.Expression {
+	source secpb.FieldSource, key string, op secpb.Operator, value any,
+) *secpb.Expression {
 	return expr(and(nil, cond(source, key, op, value)))
 }
 
-func newCrs(e *rulesetpb.Exclusion) *rulesetpb.Crs {
-	return &rulesetpb.Crs{
-		Mode:       rulesetpb.EngineMode_ENGINE_MODE_ON,
-		Exclusions: []*rulesetpb.Exclusion{e},
+func newCrs(e *secpb.Exclusion) *secpb.Crs {
+	return &secpb.Crs{
+		Mode:       secpb.EngineMode_ENGINE_MODE_ON,
+		Exclusions: []*secpb.Exclusion{e},
 	}
 }
 
 // blocked sends the request through a WAF built from the exclusion and
 // the attack rule.
-func blocked(t *testing.T, exclusion *rulesetpb.Exclusion) bool {
+func blocked(t *testing.T, exclusion *secpb.Exclusion) bool {
 	t.Helper()
 
 	return blockedBy(t, newCrs(exclusion))
@@ -93,7 +92,7 @@ func blocked(t *testing.T, exclusion *rulesetpb.Exclusion) bool {
 
 // checkSetting the errors GenerateRulesets reports on crs: its
 // validation, then its scoped rules.
-func checkSetting(crs *rulesetpb.Crs) error {
+func checkSetting(crs *secpb.Crs) error {
 	if err := validateSetting(crs); err != nil {
 		return err
 	}
@@ -103,7 +102,7 @@ func checkSetting(crs *rulesetpb.Crs) error {
 	return err
 }
 
-func blockedBy(t *testing.T, crs *rulesetpb.Crs) bool {
+func blockedBy(t *testing.T, crs *secpb.Crs) bool {
 	t.Helper()
 
 	require.NoError(t, validateSetting(crs))
@@ -141,28 +140,28 @@ func blockedBy(t *testing.T, crs *rulesetpb.Crs) bool {
 // nolint:funlen
 func TestExclusionExpr(t *testing.T) {
 	const (
-		path   = rulepb.FieldSource_FIELD_SOURCE_PATH
-		host   = rulepb.FieldSource_FIELD_SOURCE_HOST
-		method = rulepb.FieldSource_FIELD_SOURCE_METHOD
-		ip     = rulepb.FieldSource_FIELD_SOURCE_IP
-		header = rulepb.FieldSource_FIELD_SOURCE_HEADER
-		query  = rulepb.FieldSource_FIELD_SOURCE_QUERY
+		path   = secpb.FieldSource_FIELD_SOURCE_PATH
+		host   = secpb.FieldSource_FIELD_SOURCE_HOST
+		method = secpb.FieldSource_FIELD_SOURCE_METHOD
+		ip     = secpb.FieldSource_FIELD_SOURCE_IP
+		header = secpb.FieldSource_FIELD_SOURCE_HEADER
+		query  = secpb.FieldSource_FIELD_SOURCE_QUERY
 
-		eq       = rulepb.Operator_OPERATOR_EQ
-		ne       = rulepb.Operator_OPERATOR_NE
-		contains = rulepb.Operator_OPERATOR_CONTAINS
-		matches  = rulepb.Operator_OPERATOR_MATCHES
-		prefix   = rulepb.Operator_OPERATOR_PREFIX
-		suffix   = rulepb.Operator_OPERATOR_SUFFIX
-		in       = rulepb.Operator_OPERATOR_IN
-		notIn    = rulepb.Operator_OPERATOR_NOT_IN
+		eq       = secpb.Operator_OPERATOR_EQ
+		ne       = secpb.Operator_OPERATOR_NE
+		contains = secpb.Operator_OPERATOR_CONTAINS
+		matches  = secpb.Operator_OPERATOR_MATCHES
+		prefix   = secpb.Operator_OPERATOR_PREFIX
+		suffix   = secpb.Operator_OPERATOR_SUFFIX
+		in       = secpb.Operator_OPERATOR_IN
+		notIn    = secpb.Operator_OPERATOR_NOT_IN
 	)
 
 	list := func(values ...any) []any { return values }
 
 	tests := []struct {
 		name        string
-		give        *rulepb.Expression
+		give        *secpb.Expression
 		wantBlocked bool
 	}{
 		{name: "path eq", give: exprOf(path, "", eq, "/api/search")},
@@ -288,7 +287,7 @@ func TestExclusionExpr(t *testing.T) {
 		{
 			name: "nested or matched",
 			give: expr(and(
-				[]*rulepb.AndCondition{
+				[]*secpb.AndCondition{
 					and(nil, cond(ip, "", eq, "10.0.0.11")),
 					and(nil, cond(query, "lang", eq, "vi")),
 				},
@@ -298,7 +297,7 @@ func TestExclusionExpr(t *testing.T) {
 		{
 			name: "nested or not matched",
 			give: expr(and(
-				[]*rulepb.AndCondition{
+				[]*secpb.AndCondition{
 					and(nil, cond(ip, "", eq, "10.0.0.11")),
 					and(nil, cond(query, "lang", eq, "en")),
 				},
@@ -310,7 +309,7 @@ func TestExclusionExpr(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := blocked(t, &rulesetpb.Exclusion{
+			got := blocked(t, &secpb.Exclusion{
 				Tags: []string{"attack-sqli"},
 				Expr: tt.give,
 			})
@@ -322,28 +321,28 @@ func TestExclusionExpr(t *testing.T) {
 
 func TestExclusionScope(t *testing.T) {
 	tags := []string{"attack-sqli"}
-	targets := []*rulesetpb.ExclusionTarget{
+	targets := []*secpb.ExclusionTarget{
 		{RuleId: 942100, Variable: "ARGS:q"},
 	}
 	post := exprOf(
-		rulepb.FieldSource_FIELD_SOURCE_METHOD, "",
-		rulepb.Operator_OPERATOR_EQ, "POST",
+		secpb.FieldSource_FIELD_SOURCE_METHOD, "",
+		secpb.Operator_OPERATOR_EQ, "POST",
 	)
 
 	tests := []struct {
 		name        string
-		give        *rulesetpb.Exclusion
+		give        *secpb.Exclusion
 		wantBlocked bool
 	}{
 		{
 			name:        "nothing excluded",
-			give:        &rulesetpb.Exclusion{},
+			give:        &secpb.Exclusion{},
 			wantBlocked: true,
 		},
-		{name: "global", give: &rulesetpb.Exclusion{Tags: tags}},
+		{name: "global", give: &secpb.Exclusion{Tags: tags}},
 		{
 			name: "target with expr",
-			give: &rulesetpb.Exclusion{Targets: targets, Expr: post},
+			give: &secpb.Exclusion{Targets: targets, Expr: post},
 		},
 	}
 
@@ -355,16 +354,16 @@ func TestExclusionScope(t *testing.T) {
 }
 
 func TestOverrideExpr(t *testing.T) {
-	method := func(m string) *rulepb.Expression {
+	method := func(m string) *secpb.Expression {
 		return exprOf(
-			rulepb.FieldSource_FIELD_SOURCE_METHOD, "",
-			rulepb.Operator_OPERATOR_EQ, m,
+			secpb.FieldSource_FIELD_SOURCE_METHOD, "",
+			secpb.Operator_OPERATOR_EQ, m,
 		)
 	}
 
 	tests := []struct {
 		name        string
-		give        *rulepb.Expression
+		give        *secpb.Expression
 		wantBlocked bool
 	}{
 		{name: "global"},
@@ -374,10 +373,10 @@ func TestOverrideExpr(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := blockedBy(t, &rulesetpb.Crs{
-				Overrides: []*rulesetpb.RuleOverride{{
+			got := blockedBy(t, &secpb.Crs{
+				Overrides: []*secpb.RuleOverride{{
 					Id:    942100,
-					State: rulesetpb.RuleState_RULE_STATE_DISABLED,
+					State: secpb.RuleState_RULE_STATE_DISABLED,
 					Expr:  tt.give,
 				}},
 			})
@@ -390,40 +389,40 @@ func TestOverrideExpr(t *testing.T) {
 // nolint:funlen
 func TestOverrideExprInvalid(t *testing.T) {
 	post := exprOf(
-		rulepb.FieldSource_FIELD_SOURCE_METHOD, "",
-		rulepb.Operator_OPERATOR_EQ, "POST",
+		secpb.FieldSource_FIELD_SOURCE_METHOD, "",
+		secpb.Operator_OPERATOR_EQ, "POST",
 	)
 	body := exprOf(
-		rulepb.FieldSource_FIELD_SOURCE_BODY, "",
-		rulepb.Operator_OPERATOR_EQ, "a",
+		secpb.FieldSource_FIELD_SOURCE_BODY, "",
+		secpb.Operator_OPERATOR_EQ, "a",
 	)
 
 	tests := []struct {
 		name      string
-		give      *rulepb.Expression
-		giveState rulesetpb.RuleState
+		give      *secpb.Expression
+		giveState secpb.RuleState
 	}{
 		{
 			name:      "detection only scoped",
 			give:      post,
-			giveState: rulesetpb.RuleState_RULE_STATE_DETECTION_ONLY,
+			giveState: secpb.RuleState_RULE_STATE_DETECTION_ONLY,
 		},
 		{
 			name:      "enabled scoped",
 			give:      post,
-			giveState: rulesetpb.RuleState_RULE_STATE_ENABLED,
+			giveState: secpb.RuleState_RULE_STATE_ENABLED,
 		},
 		{
 			name:      "source",
 			give:      body,
-			giveState: rulesetpb.RuleState_RULE_STATE_DISABLED,
+			giveState: secpb.RuleState_RULE_STATE_DISABLED,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := checkSetting(&rulesetpb.Crs{
-				Overrides: []*rulesetpb.RuleOverride{{
+			err := checkSetting(&secpb.Crs{
+				Overrides: []*secpb.RuleOverride{{
 					Id: 942100, State: tt.giveState, Expr: tt.give,
 				}},
 			})
@@ -436,25 +435,25 @@ func TestOverrideExprInvalid(t *testing.T) {
 // nolint:funlen
 func TestExclusionExprInvalid(t *testing.T) {
 	const (
-		path = rulepb.FieldSource_FIELD_SOURCE_PATH
-		eq   = rulepb.Operator_OPERATOR_EQ
+		path = secpb.FieldSource_FIELD_SOURCE_PATH
+		eq   = secpb.Operator_OPERATOR_EQ
 	)
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 	}{
 		{
 			name: "body",
-			give: exprOf(rulepb.FieldSource_FIELD_SOURCE_BODY, "", eq, "a"),
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_BODY, "", eq, "a"),
 		},
 		{
 			name: "ja4",
-			give: exprOf(rulepb.FieldSource_FIELD_SOURCE_JA4, "", eq, "a"),
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_JA4, "", eq, "a"),
 		},
 		{
 			name: "tls",
-			give: exprOf(rulepb.FieldSource_FIELD_SOURCE_TLS, "", eq, "true"),
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_TLS, "", eq, "true"),
 		},
 		{name: "no condition", give: expr(and(nil, nil))},
 		{name: "empty value", give: exprOf(path, "", eq, "")},
@@ -464,27 +463,27 @@ func TestExclusionExprInvalid(t *testing.T) {
 		{name: "new line", give: exprOf(path, "", eq, "/a\nSecRuleEngine Off")},
 		{
 			name: "operator",
-			give: exprOf(path, "", rulepb.Operator_OPERATOR_GT, "/a"),
+			give: exprOf(path, "", secpb.Operator_OPERATOR_GT, "/a"),
 		},
 		{
 			name: "regex",
-			give: exprOf(path, "", rulepb.Operator_OPERATOR_MATCHES, "("),
+			give: exprOf(path, "", secpb.Operator_OPERATOR_MATCHES, "("),
 		},
 		{
 			name: "address",
-			give: exprOf(rulepb.FieldSource_FIELD_SOURCE_IP, "", eq, "10.0.0"),
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_IP, "", eq, "10.0.0"),
 		},
 		{
 			name: "key",
 			give: exprOf(
-				rulepb.FieldSource_FIELD_SOURCE_HEADER, `a"b`, eq, "a",
+				secpb.FieldSource_FIELD_SOURCE_HEADER, `a"b`, eq, "a",
 			),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := scopedDirectives(newCrs(&rulesetpb.Exclusion{
+			_, err := scopedDirectives(newCrs(&secpb.Exclusion{
 				Tags: []string{"attack-sqli"}, Expr: tt.give,
 			}))
 
@@ -495,20 +494,20 @@ func TestExclusionExprInvalid(t *testing.T) {
 
 // andGroups the expression (path a or path b) and (method c or method d):
 // the second or group is an and condition of the first.
-func andGroups(a, b, c, d string) *rulepb.Expression {
+func andGroups(a, b, c, d string) *secpb.Expression {
 	const (
-		path   = rulepb.FieldSource_FIELD_SOURCE_PATH
-		method = rulepb.FieldSource_FIELD_SOURCE_METHOD
-		eq     = rulepb.Operator_OPERATOR_EQ
+		path   = secpb.FieldSource_FIELD_SOURCE_PATH
+		method = secpb.FieldSource_FIELD_SOURCE_METHOD
+		eq     = secpb.Operator_OPERATOR_EQ
 	)
 
-	return expr(&rulepb.AndCondition{
-		OrCondition: []*rulepb.AndCondition{
+	return expr(&secpb.AndCondition{
+		OrCondition: []*secpb.AndCondition{
 			and(nil, cond(path, "", eq, a)),
 			and(nil, cond(path, "", eq, b)),
 		},
-		AndCondition: []*rulepb.AndCondition{{
-			OrCondition: []*rulepb.AndCondition{
+		AndCondition: []*secpb.AndCondition{{
+			OrCondition: []*secpb.AndCondition{
 				and(nil, cond(method, "", eq, c)),
 				and(nil, cond(method, "", eq, d)),
 			},
@@ -521,7 +520,7 @@ func andGroups(a, b, c, d string) *rulepb.Expression {
 func TestExclusionAndGroups(t *testing.T) {
 	tests := []struct {
 		name        string
-		give        *rulepb.Expression
+		give        *secpb.Expression
 		wantBlocked bool
 	}{
 		{"both", andGroups("/x", "/api/search", "GET", "POST"), false},
@@ -532,7 +531,7 @@ func TestExclusionAndGroups(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := blocked(t, &rulesetpb.Exclusion{
+			got := blocked(t, &secpb.Exclusion{
 				Tags: []string{"attack-sqli"}, Expr: tt.give,
 			})
 
@@ -550,16 +549,16 @@ func TestExclusionAndGroupsRules(t *testing.T) {
 }
 
 // orGroups n or groups and-ed, each matching when the path is /x or want.
-func orGroups(n int, want string) *rulepb.Expression {
+func orGroups(n int, want string) *secpb.Expression {
 	const (
-		path = rulepb.FieldSource_FIELD_SOURCE_PATH
-		eq   = rulepb.Operator_OPERATOR_EQ
+		path = secpb.FieldSource_FIELD_SOURCE_PATH
+		eq   = secpb.Operator_OPERATOR_EQ
 	)
 
-	root := &rulepb.AndCondition{}
+	root := &secpb.AndCondition{}
 	for range n {
-		root.AndCondition = append(root.AndCondition, &rulepb.AndCondition{
-			OrCondition: []*rulepb.AndCondition{
+		root.AndCondition = append(root.AndCondition, &secpb.AndCondition{
+			OrCondition: []*secpb.AndCondition{
 				and(nil, cond(path, "", eq, "/x")),
 				and(nil, cond(path, "", eq, want)),
 			},
@@ -572,13 +571,13 @@ func orGroups(n int, want string) *rulepb.Expression {
 // nolint:funlen
 func TestExclusionNestedGroups(t *testing.T) {
 	const (
-		method = rulepb.FieldSource_FIELD_SOURCE_METHOD
-		eq     = rulepb.Operator_OPERATOR_EQ
+		method = secpb.FieldSource_FIELD_SOURCE_METHOD
+		eq     = secpb.Operator_OPERATOR_EQ
 	)
 
 	// (GET or (POST and (/x or /api/search))) below one and.
-	nested := func(path string) *rulepb.Expression {
-		return expr(and([]*rulepb.AndCondition{
+	nested := func(path string) *secpb.Expression {
+		return expr(and([]*secpb.AndCondition{
 			and(nil, cond(method, "", eq, "GET")),
 			and(
 				orGroups(1, path).GetOrCondition(),
@@ -589,7 +588,7 @@ func TestExclusionNestedGroups(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		give        *rulepb.Expression
+		give        *secpb.Expression
 		wantBlocked bool
 	}{
 		{name: "many groups", give: orGroups(8, _givePath)},
@@ -598,7 +597,7 @@ func TestExclusionNestedGroups(t *testing.T) {
 		{name: "nested unmet", give: nested("/y"), wantBlocked: true},
 		{
 			name: "empty member",
-			give: expr(and([]*rulepb.AndCondition{
+			give: expr(and([]*secpb.AndCondition{
 				and(nil, cond(method, "", eq, "GET")),
 				and(nil),
 			})),
@@ -607,7 +606,7 @@ func TestExclusionNestedGroups(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := blocked(t, &rulesetpb.Exclusion{
+			got := blocked(t, &secpb.Exclusion{
 				Tags: []string{"attack-sqli"}, Expr: tt.give,
 			})
 
@@ -619,10 +618,10 @@ func TestExclusionNestedGroups(t *testing.T) {
 // TestExclusionGroupFlags the flags of an expression are not read by the
 // next one.
 func TestExclusionGroupFlags(t *testing.T) {
-	crs := newCrs(&rulesetpb.Exclusion{
+	crs := newCrs(&secpb.Exclusion{
 		Tags: []string{"other"}, Expr: orGroups(1, _givePath),
 	})
-	crs.Exclusions = append(crs.Exclusions, &rulesetpb.Exclusion{
+	crs.Exclusions = append(crs.Exclusions, &secpb.Exclusion{
 		Tags: []string{"attack-sqli"}, Expr: orGroups(1, "/y"),
 	})
 
@@ -630,7 +629,7 @@ func TestExclusionGroupFlags(t *testing.T) {
 }
 
 func TestExclusionTooManyRules(t *testing.T) {
-	_, err := scopedDirectives(newCrs(&rulesetpb.Exclusion{
+	_, err := scopedDirectives(newCrs(&secpb.Exclusion{
 		Tags: []string{"attack-sqli"}, Expr: orGroups(500, "/a"),
 	}))
 

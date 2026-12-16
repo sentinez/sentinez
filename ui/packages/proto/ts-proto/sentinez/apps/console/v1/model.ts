@@ -278,9 +278,9 @@ export interface Resource {
   namespace: string;
   /**
    * How many visitors the edge serves at once, stored as JSONB; NULL:
-   * none. The edge runs it as the waiting room of its traffic control, in
-   * place of the one of its proxy.yaml; the traffic rules are rows of the
-   * traffic service.
+   * none. The edge runs it as the waiting room of its delivery, in place
+   * of the one of its proxy.yaml; the traffic rules are rows of the
+   * delivery service.
    */
   waitingRoom?: WaitingRoom | undefined;
 }

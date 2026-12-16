@@ -17,10 +17,10 @@ syntax = "proto3";
 package sentinez.dmz.edge.v1;
 
 import "buf/validate/validate.proto";
-import "sentinez/types/cdn/v1/rule.proto";
-import "sentinez/types/ruleset/v1/setting.proto";
-import "sentinez/types/secrule/v1/engine.proto";
-import "sentinez/types/traffic/v1/engine.proto";
+import "sentinez/types/delivery/v1/cdn.proto";
+import "sentinez/types/security/v1/ruleset_setting.proto";
+import "sentinez/types/security/v1/secrule.proto";
+import "sentinez/types/delivery/v1/engine.proto";
 import "sentinez/types/v1/known.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
@@ -30,7 +30,6 @@ message Setting {
   Metadata metadata = 1; // @gotags: yaml:"metadata"
   Ingress ingress = 2; // @gotags: yaml:"ingress"
   Security security = 3; // @gotags: yaml:"security"
-  TrafficControl traffic_control = 4; // @gotags: yaml:"traffic_control"
   Personal personal = 5; // @gotags: yaml:"personal"
   Delivery delivery = 6; // @gotags: yaml:"delivery"
   Scripting scripting = 7; // @gotags: yaml:"scripting"
@@ -170,17 +169,17 @@ message Location {
 
 // Security user-specific WAF, rate limiting, or bot protection rules
 message Security {
-  sentinez.types.ruleset.v1.Setting ruleset = 1; // @gotags: yaml:"ruleset"
+  sentinez.types.security.v1.Setting ruleset = 1; // @gotags: yaml:"ruleset"
   repeated SecRule secrules = 2; // @gotags: yaml:"secrules"
   repeated RateLimit limiters = 3; // @gotags: yaml:"limiters"
 }
 
 message SecRule {
-  sentinez.types.secrule.v1.SecRule ingress = 1; // @gotags: yaml:"ingress"
+  sentinez.types.security.v1.SecRule ingress = 1; // @gotags: yaml:"ingress"
 }
 
 message RateLimit {
-  sentinez.types.secrule.v1.SecRule ingress = 1; // @gotags: yaml:"ingress"
+  sentinez.types.security.v1.SecRule ingress = 1; // @gotags: yaml:"ingress"
 
   string time_window = 11 [(buf.validate.field) = {
     string: {pattern: "^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$"}
@@ -191,14 +190,6 @@ message RateLimit {
   string timeout = 13 [(buf.validate.field) = {
     string: {pattern: "^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$"}
   }]; //@gotags: yaml:"timeout"
-}
-
-// TrafficControl how many visitors a domain serves at once, and where its
-// requests go: the traffic rules redirect them, set their upstream headers
-// or route them to a location.
-message TrafficControl {
-  WaitingRoom waiting_room = 1; // @gotags: yaml:"waitingRoom"
-  repeated sentinez.types.traffic.v1.TrafficRule ingress = 2; // @gotags: yaml:"ingress"
 }
 
 // WaitingRoom admits at most max_concurrent active visitors per edge; the
@@ -231,8 +222,14 @@ message WaitingRoom {
   }]; // @gotags: yaml:"message"
 }
 
+// Delivery how a domain delivers its requests: what the CDN caches, how
+// many visitors it serves at once, and where its requests go: the traffic
+// rules redirect them, set their upstream headers or route them to a
+// location.
 message Delivery {
-  repeated sentinez.types.cdn.v1.CDN cdn = 1; // @gotags: yaml:"cdn"
+  repeated sentinez.types.delivery.v1.CDN cdn = 1; // @gotags: yaml:"cdn"
+  WaitingRoom waiting_room = 2; // @gotags: yaml:"waitingRoom"
+  repeated sentinez.types.delivery.v1.TrafficRule traffic_rules = 3; // @gotags: yaml:"trafficRules"
 }
 
 // Personal defines where the request goes and how the edge processes it

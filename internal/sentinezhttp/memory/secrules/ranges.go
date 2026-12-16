@@ -18,7 +18,7 @@ import (
 	"net/netip"
 
 	"github.com/sentinez/core/modules/szrule"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // BlockedPrefixes the IP ranges the rules of chain, built by Build, block
@@ -30,7 +30,7 @@ func BlockedPrefixes(chain []Entry) []netip.Prefix {
 	var prefixes []netip.Prefix
 	for _, e := range chain {
 		action := e.Rule.GetAction().GetType()
-		if action != rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK {
+		if action != secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK {
 			continue
 		}
 

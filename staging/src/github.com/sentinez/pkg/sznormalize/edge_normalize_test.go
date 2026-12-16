@@ -19,10 +19,8 @@ import (
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -30,7 +28,7 @@ import (
 
 func TestNormalizeEdgeSettingRuleIdFilled(t *testing.T) {
 	// from proxy.yaml: no id
-	rule := &secrulepb.SecRule{}
+	rule := &secpb.SecRule{}
 	normalizeSecRule(rule)
 
 	assert.NotEmpty(t, rule.GetId())
@@ -38,17 +36,17 @@ func TestNormalizeEdgeSettingRuleIdFilled(t *testing.T) {
 
 func TestNormalizeEdgeSettingRuleIdKept(t *testing.T) {
 	// from the database
-	rule := &secrulepb.SecRule{Id: "srule_1"}
+	rule := &secpb.SecRule{Id: "srule_1"}
 	normalizeSecRule(rule)
 
 	assert.Equal(t, "srule_1", rule.GetId())
 }
 
 func TestNormalizeEdgeSettingTrafficRuleIds(t *testing.T) {
-	kept := &trafficrulepb.TrafficRule{Id: "trule_1"}
-	filled := &trafficrulepb.TrafficRule{}
-	edge := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
-		Ingress: []*trafficrulepb.TrafficRule{kept, filled},
+	kept := &deliveryrulepb.TrafficRule{Id: "trule_1"}
+	filled := &deliveryrulepb.TrafficRule{}
+	edge := &edgepb.Setting{Delivery: &edgepb.Delivery{
+		TrafficRules: []*deliveryrulepb.TrafficRule{kept, filled},
 	}}
 
 	NormalizeEdgeSetting(edge)
@@ -138,12 +136,12 @@ func TestNormalizeEdgeSettingLimiterDurations(t *testing.T) {
 }
 
 func TestNormalizeEdgeSettingCDN(t *testing.T) {
-	cdn := &cdnpb.CDN{Rule: &cdnpb.Rule{
-		Id: "c1", Expr: exprOf(&rulepb.Condition{Value: anyValue(t, 443)}),
+	cdn := &deliveryrulepb.CDN{Rule: &deliveryrulepb.CDNRule{
+		Id: "c1", Expr: exprOf(&secpb.Condition{Value: anyValue(t, 443)}),
 	}}
 
 	NormalizeEdgeSetting(&edgepb.Setting{
-		Delivery: &edgepb.Delivery{Cdn: []*cdnpb.CDN{cdn}},
+		Delivery: &edgepb.Delivery{Cdn: []*deliveryrulepb.CDN{cdn}},
 	})
 
 	cond := conditionOf(cdn.GetRule().GetExpr())
@@ -202,10 +200,10 @@ func TestResourceDomain(t *testing.T) {
 
 // A rule rebuilt from the database keeps its id and its conditions.
 func TestNormalizeKeepsDatabaseRule(t *testing.T) {
-	cond := &rulepb.Condition{
+	cond := &secpb.Condition{
 		Id: "cond_1", Value: structpb.NewStringValue("POST"),
 	}
-	runtime := &secrulepb.SecRule{Id: "r1", Expr: exprOf(cond)}
+	runtime := &secpb.SecRule{Id: "r1", Expr: exprOf(cond)}
 	setting := &edgepb.Setting{Security: &edgepb.Security{
 		Secrules: []*edgepb.SecRule{{Ingress: runtime}},
 		Limiters: []*edgepb.RateLimit{{Ingress: runtime}},
@@ -220,13 +218,13 @@ func TestNormalizeKeepsDatabaseRule(t *testing.T) {
 	assert.Equal(t, "5s", sec.GetLimiters()[0].GetTimeWindow())
 }
 
-func exprOf(cond *rulepb.Condition) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{{Condition: cond}},
+func exprOf(cond *secpb.Condition) *secpb.Expression {
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{{Condition: cond}},
 	}}}
 }
 
-func conditionOf(expr *rulepb.Expression) *rulepb.Condition {
+func conditionOf(expr *secpb.Expression) *secpb.Condition {
 	return expr.GetOrCondition()[0].GetRules()[0].GetCondition()
 }
 
@@ -242,15 +240,15 @@ func anyValue(t *testing.T, v any) *structpb.Value {
 // TestNormalizeAndConditions the conditions of the and groups get their id
 // and string value like the ones of the or groups.
 func TestNormalizeAndConditions(t *testing.T) {
-	inAnd := &rulepb.Condition{Value: anyValue(t, 1)}
-	inOr := &rulepb.Condition{Value: anyValue(t, 2)}
-	rule := &secrulepb.SecRule{Expr: &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{
-			AndCondition: []*rulepb.AndCondition{{
-				Rules: []*rulepb.Rule{{Condition: inAnd}},
-				AndCondition: []*rulepb.AndCondition{{
-					OrCondition: []*rulepb.AndCondition{
-						{Rules: []*rulepb.Rule{{Condition: inOr}}},
+	inAnd := &secpb.Condition{Value: anyValue(t, 1)}
+	inOr := &secpb.Condition{Value: anyValue(t, 2)}
+	rule := &secpb.SecRule{Expr: &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{
+			AndCondition: []*secpb.AndCondition{{
+				Rules: []*secpb.Rule{{Condition: inAnd}},
+				AndCondition: []*secpb.AndCondition{{
+					OrCondition: []*secpb.AndCondition{
+						{Rules: []*secpb.Rule{{Condition: inOr}}},
 					},
 				}},
 			}},
@@ -289,7 +287,7 @@ func TestNormalizeWaitingRoomDurations(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			NormalizeEdgeSetting(&edgepb.Setting{
-				TrafficControl: &edgepb.TrafficControl{WaitingRoom: tt.give},
+				Delivery: &edgepb.Delivery{WaitingRoom: tt.give},
 			})
 
 			got := [2]string{tt.give.GetSessionDuration(),
@@ -302,7 +300,7 @@ func TestNormalizeWaitingRoomDurations(t *testing.T) {
 func TestNormalizeWaitingRoomNone(t *testing.T) {
 	assert.NotPanics(t, func() {
 		NormalizeEdgeSetting(&edgepb.Setting{
-			TrafficControl: &edgepb.TrafficControl{},
+			Delivery: &edgepb.Delivery{},
 		})
 	})
 }

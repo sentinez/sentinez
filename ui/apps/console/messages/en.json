@@ -87,8 +87,7 @@
     "activity": "Activity",
     "setting": "Settings",
     "account": "Account",
-    "traffic": "Traffic",
-    "trafficRule": "Rule",
+    "trafficRule": "Traffic rule",
     "waitingRoom": "Waiting room",
     "trafficRuleLog": "Traffic rule"
   },

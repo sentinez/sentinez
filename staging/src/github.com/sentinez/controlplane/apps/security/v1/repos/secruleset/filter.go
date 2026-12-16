@@ -19,7 +19,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -27,10 +27,10 @@ import (
 var _likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // partial a partial setting, the setting of a matching row contains it.
-type partial = rulesetpb.Setting
+type partial = secpb.Setting
 
 // crsPartial a partial setting on the CRS fields only.
-func crsPartial(crs *rulesetpb.Crs) *partial {
+func crsPartial(crs *secpb.Crs) *partial {
 	return &partial{Crs: crs}
 }
 
@@ -77,8 +77,8 @@ func rulesetFilters(
 ) [][]*partial {
 	filters := [][]*partial{
 		modePartials(req.GetModes()),
-		partials(req.GetVersions(), func(v rulesetpb.CRSVersion) *partial {
-			return crsPartial(&rulesetpb.Crs{Version: v})
+		partials(req.GetVersions(), func(v secpb.CRSVersion) *partial {
+			return crsPartial(&secpb.Crs{Version: v})
 		}),
 		partials(req.GetStatuses(), statusPartial),
 		partials(req.GetProviders(), providerPartial),
@@ -89,14 +89,14 @@ func rulesetFilters(
 
 	if level := req.GetParanoiaLevel(); level > 0 {
 		filters = append(filters, []*partial{
-			crsPartial(&rulesetpb.Crs{ParanoiaLevel: level}),
+			crsPartial(&secpb.Crs{ParanoiaLevel: level}),
 		})
 	}
 
 	// A single partial: the row has to list every category.
 	if categories := req.GetCategories(); len(categories) > 0 {
 		filters = append(filters, []*partial{
-			crsPartial(&rulesetpb.Crs{Categories: categories}),
+			crsPartial(&secpb.Crs{Categories: categories}),
 		})
 	}
 
@@ -114,19 +114,19 @@ func partials[T any](values []T, of func(T) *partial) []*partial {
 
 // modePartials a mode matches the engine mode of the CRS or of the
 // managed ruleset.
-func modePartials(modes []rulesetpb.EngineMode) []*partial {
+func modePartials(modes []secpb.EngineMode) []*partial {
 	out := make([]*partial, 0, 2*len(modes))
 	for _, v := range modes {
 		out = append(out,
-			crsPartial(&rulesetpb.Crs{Mode: v}),
-			&partial{Managed: &rulesetpb.Managed{Mode: v}},
+			crsPartial(&secpb.Crs{Mode: v}),
+			&partial{Managed: &secpb.Managed{Mode: v}},
 		)
 	}
 
 	return out
 }
 
-func providerPartial(v rulesetpb.Provider) *partial {
+func providerPartial(v secpb.Provider) *partial {
 	return &partial{Provider: v}
 }
 
@@ -135,20 +135,20 @@ func statusPartial(v typepb.Status) *partial {
 }
 
 func exclusionTagPartial(tag string) *partial {
-	return crsPartial(&rulesetpb.Crs{Exclusions: []*rulesetpb.Exclusion{
+	return crsPartial(&secpb.Crs{Exclusions: []*secpb.Exclusion{
 		{Tags: []string{tag}},
 	}})
 }
 
 func exclusionRulePartial(id uint32) *partial {
-	return crsPartial(&rulesetpb.Crs{Exclusions: []*rulesetpb.Exclusion{
-		{Targets: []*rulesetpb.ExclusionTarget{{RuleId: id}}},
+	return crsPartial(&secpb.Crs{Exclusions: []*secpb.Exclusion{
+		{Targets: []*secpb.ExclusionTarget{{RuleId: id}}},
 	}})
 }
 
 func overrideRulePartial(id uint32) *partial {
-	return crsPartial(&rulesetpb.Crs{
-		Overrides: []*rulesetpb.RuleOverride{{Id: id}},
+	return crsPartial(&secpb.Crs{
+		Overrides: []*secpb.RuleOverride{{Id: id}},
 	})
 }
 

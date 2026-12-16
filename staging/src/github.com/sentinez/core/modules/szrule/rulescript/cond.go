@@ -19,36 +19,36 @@ import (
 	"net/netip"
 
 	"github.com/sentinez/core/modules/szscript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // _sources the script source of each field source.
-var _sources = map[rulepb.FieldSource]szscript.Source{
-	rulepb.FieldSource_FIELD_SOURCE_PATH:   szscript.SourcePath,
-	rulepb.FieldSource_FIELD_SOURCE_METHOD: szscript.SourceMethod,
-	rulepb.FieldSource_FIELD_SOURCE_HOST:   szscript.SourceHost,
-	rulepb.FieldSource_FIELD_SOURCE_IP:     szscript.SourceIP,
-	rulepb.FieldSource_FIELD_SOURCE_HEADER: szscript.SourceHeader,
-	rulepb.FieldSource_FIELD_SOURCE_QUERY:  szscript.SourceQuery,
-	rulepb.FieldSource_FIELD_SOURCE_BODY:   szscript.SourceBody,
-	rulepb.FieldSource_FIELD_SOURCE_JA4:    szscript.SourceJA4,
-	rulepb.FieldSource_FIELD_SOURCE_TLS:    szscript.SourceTLS,
+var _sources = map[secpb.FieldSource]szscript.Source{
+	secpb.FieldSource_FIELD_SOURCE_PATH:   szscript.SourcePath,
+	secpb.FieldSource_FIELD_SOURCE_METHOD: szscript.SourceMethod,
+	secpb.FieldSource_FIELD_SOURCE_HOST:   szscript.SourceHost,
+	secpb.FieldSource_FIELD_SOURCE_IP:     szscript.SourceIP,
+	secpb.FieldSource_FIELD_SOURCE_HEADER: szscript.SourceHeader,
+	secpb.FieldSource_FIELD_SOURCE_QUERY:  szscript.SourceQuery,
+	secpb.FieldSource_FIELD_SOURCE_BODY:   szscript.SourceBody,
+	secpb.FieldSource_FIELD_SOURCE_JA4:    szscript.SourceJA4,
+	secpb.FieldSource_FIELD_SOURCE_TLS:    szscript.SourceTLS,
 }
 
 // _ops the script operator of each operator of a single value. IN, NOT_IN
 // and the lists become groups of conditions (listNode).
-var _ops = map[rulepb.Operator]szscript.Op{
-	rulepb.Operator_OPERATOR_EQ:       szscript.OpEq,
-	rulepb.Operator_OPERATOR_NE:       szscript.OpNe,
-	rulepb.Operator_OPERATOR_CONTAINS: szscript.OpContains,
-	rulepb.Operator_OPERATOR_PREFIX:   szscript.OpPrefix,
-	rulepb.Operator_OPERATOR_SUFFIX:   szscript.OpSuffix,
-	rulepb.Operator_OPERATOR_GT:       szscript.OpGt,
-	rulepb.Operator_OPERATOR_GTE:      szscript.OpGte,
-	rulepb.Operator_OPERATOR_LT:       szscript.OpLt,
-	rulepb.Operator_OPERATOR_LTE:      szscript.OpLte,
-	rulepb.Operator_OPERATOR_MATCHES:  szscript.OpMatches,
+var _ops = map[secpb.Operator]szscript.Op{
+	secpb.Operator_OPERATOR_EQ:       szscript.OpEq,
+	secpb.Operator_OPERATOR_NE:       szscript.OpNe,
+	secpb.Operator_OPERATOR_CONTAINS: szscript.OpContains,
+	secpb.Operator_OPERATOR_PREFIX:   szscript.OpPrefix,
+	secpb.Operator_OPERATOR_SUFFIX:   szscript.OpSuffix,
+	secpb.Operator_OPERATOR_GT:       szscript.OpGt,
+	secpb.Operator_OPERATOR_GTE:      szscript.OpGte,
+	secpb.Operator_OPERATOR_LT:       szscript.OpLt,
+	secpb.Operator_OPERATOR_LTE:      szscript.OpLte,
+	secpb.Operator_OPERATOR_MATCHES:  szscript.OpMatches,
 }
 
 // _presenceKeys the key, besides the empty one, of the header and query
@@ -60,13 +60,13 @@ var _presenceKeys = map[szscript.Source]string{
 
 // nodeOf the condition of expr: the edge matches a request when one of
 // its or conditions does, an empty expr matching every request.
-func nodeOf(expr *rulepb.Expression) (szscript.Node, error) {
+func nodeOf(expr *secpb.Expression) (szscript.Node, error) {
 	return orNode(expr.GetOrCondition())
 }
 
 // orNode the node matching when one of ors does, every request when there
 // is none.
-func orNode(ors []*rulepb.AndCondition) (szscript.Node, error) {
+func orNode(ors []*secpb.AndCondition) (szscript.Node, error) {
 	if len(ors) == 0 {
 		return szscript.All(), nil
 	}
@@ -86,7 +86,7 @@ func orNode(ors []*rulepb.AndCondition) (szscript.Node, error) {
 
 // andNode the node matching when the rules, the or group and every and
 // group of and do.
-func andNode(and *rulepb.AndCondition) (szscript.Node, error) {
+func andNode(and *secpb.AndCondition) (szscript.Node, error) {
 	nodes := make([]szscript.Node, 0, len(and.GetRules())+1)
 
 	for _, r := range and.GetRules() {
@@ -121,7 +121,7 @@ func andNode(and *rulepb.AndCondition) (szscript.Node, error) {
 
 // condNode the node of c: one condition, or the group of a list of values
 // matched one of (EQ, IN) or none of (NE, NOT_IN).
-func condNode(c *rulepb.Condition) (szscript.Node, error) {
+func condNode(c *secpb.Condition) (szscript.Node, error) {
 	if c == nil {
 		return szscript.Node{}, errNoCondition
 	}
@@ -143,7 +143,7 @@ func condNode(c *rulepb.Condition) (szscript.Node, error) {
 }
 
 // fieldOf the source and key c reads.
-func fieldOf(c *rulepb.Condition) (szscript.Cond, error) {
+func fieldOf(c *secpb.Condition) (szscript.Cond, error) {
 	src, ok := _sources[c.GetSource()]
 	if !ok {
 		return szscript.Cond{}, unsupported("source %s", c.GetSource())
@@ -163,7 +163,7 @@ func isPresence(src szscript.Source, key string) bool {
 	return src.Keyed() && (key == "" || key == _presenceKeys[src])
 }
 
-func single(field szscript.Cond, c *rulepb.Condition,
+func single(field szscript.Cond, c *secpb.Condition,
 ) (szscript.Node, error) {
 	v, ok := c.GetValue().GetKind().(*structpb.Value_StringValue)
 	if !ok {
@@ -205,7 +205,7 @@ func ipOp(op szscript.Op, value string) (szscript.Op, bool) {
 // presenceNode the node of a presence condition of src: the request has
 // the named field, or each of a list of them (EQ, IN), or none (NE,
 // NOT_IN).
-func presenceNode(src szscript.Source, c *rulepb.Condition,
+func presenceNode(src szscript.Source, c *secpb.Condition,
 ) (szscript.Node, error) {
 	op := szscript.OpExists
 	switch c.GetOperator() {
@@ -248,8 +248,8 @@ var (
 )
 
 // condPb the condition of c.
-func condPb(c szscript.Cond) *rulepb.Condition {
-	cond := &rulepb.Condition{
+func condPb(c szscript.Cond) *secpb.Condition {
+	cond := &secpb.Condition{
 		Source:   _sourcePbs[c.Source],
 		Key:      c.Key,
 		Operator: _opPbs[c.Op],

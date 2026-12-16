@@ -18,7 +18,7 @@ import (
 	"net/netip"
 
 	"github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -28,7 +28,7 @@ import (
 // MatchesAll reports whether expr matches every request: it has no group
 // (execOrCond), or one of its groups is nothing but path prefix "/"
 // rules, none included.
-func MatchesAll(expr *rulepb.Expression) bool {
+func MatchesAll(expr *secpb.Expression) bool {
 	groups := expr.GetOrCondition()
 	if len(groups) == 0 {
 		return true
@@ -48,7 +48,7 @@ func MatchesAll(expr *rulepb.Expression) bool {
 // matches by nothing else: it has groups, each one rule, IP EQ or IN of
 // addresses or CIDRs (szhttp.ParsePrefix). An address matches as the
 // prefix of itself.
-func IPPrefixes(expr *rulepb.Expression) ([]netip.Prefix, bool) {
+func IPPrefixes(expr *secpb.Expression) ([]netip.Prefix, bool) {
 	groups := expr.GetOrCondition()
 	if len(groups) == 0 {
 		return nil, false
@@ -73,11 +73,11 @@ func IPPrefixes(expr *rulepb.Expression) ([]netip.Prefix, bool) {
 }
 
 // allRootPrefix reports whether every rule is path prefix "/".
-func allRootPrefix(rules []*rulepb.Rule) bool {
+func allRootPrefix(rules []*secpb.Rule) bool {
 	for _, r := range rules {
 		c := r.GetCondition()
-		if c.GetSource() != rulepb.FieldSource_FIELD_SOURCE_PATH ||
-			c.GetOperator() != rulepb.Operator_OPERATOR_PREFIX ||
+		if c.GetSource() != secpb.FieldSource_FIELD_SOURCE_PATH ||
+			c.GetOperator() != secpb.Operator_OPERATOR_PREFIX ||
 			c.GetValue().GetStringValue() != "/" {
 			return false
 		}
@@ -87,15 +87,15 @@ func allRootPrefix(rules []*rulepb.Rule) bool {
 }
 
 // condPrefixes the prefixes of an IP EQ or IN condition.
-func condPrefixes(c *rulepb.Condition) ([]netip.Prefix, bool) {
-	if c.GetSource() != rulepb.FieldSource_FIELD_SOURCE_IP {
+func condPrefixes(c *secpb.Condition) ([]netip.Prefix, bool) {
+	if c.GetSource() != secpb.FieldSource_FIELD_SOURCE_IP {
 		return nil, false
 	}
 
 	switch c.GetOperator() {
-	case rulepb.Operator_OPERATOR_EQ:
+	case secpb.Operator_OPERATOR_EQ:
 		return valuesPrefixes([]*structpb.Value{c.GetValue()})
-	case rulepb.Operator_OPERATOR_IN:
+	case secpb.Operator_OPERATOR_IN:
 		return valuesPrefixes(c.GetValue().GetListValue().GetValues())
 	default:
 		return nil, false

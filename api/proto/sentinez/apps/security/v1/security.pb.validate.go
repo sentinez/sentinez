@@ -17,7 +17,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/anypb"
 
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // ensure the imports are used
@@ -34,11 +34,11 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 
-	_ = rulesetpb.CRSVersion(0)
+	_ = secpb.CRSVersion(0)
 
-	_ = rulesetpb.CRSVersion(0)
+	_ = secpb.CRSVersion(0)
 
-	_ = rulesetpb.CRSVersion(0)
+	_ = secpb.CRSVersion(0)
 )
 
 // Validate checks the field values on CreateSecRuleRequest with the rules

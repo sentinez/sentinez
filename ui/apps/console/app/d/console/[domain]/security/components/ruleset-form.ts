@@ -7,8 +7,8 @@ import {
   RuleOverride,
   RuleState,
   CRSVersion,
-} from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
-import { AndCondition, Expression } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
+import { AndCondition, Expression } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   CRS_RULE_ID_MAX,

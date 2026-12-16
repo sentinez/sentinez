@@ -502,29 +502,29 @@ ghi rồi ghi các trường mà `update_mask` nêu (xem
 [Cập nhật](#cập-nhật-và-update_mask)). Rule lưu ở đây tới
 edge qua centraldata (xem [CentralData](#centraldata-đồng-bộ-các-bảng-xuống-edge)).
 
-### Traffic
+### Delivery
 
-Proto: [apps/traffic/v1](../../api/proto/sentinez/apps/traffic/v1/),
-module `controlplane/apps/traffic/v1`, chạy in-process trong apiserver.
-Bảng `traffic.trafficrules` (`id, name, description, expr JSONB, status,
+Proto: [apps/delivery/v1](../../api/proto/sentinez/apps/delivery/v1/),
+module `controlplane/apps/delivery/v1`, chạy in-process trong apiserver.
+Bảng `delivery.trafficrules` (`id, name, description, expr JSONB, status,
 priority, action, action_params JSONB`, các cột owner): các traffic rule
 của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)).
 
 | RPC | REST |
 |---|---|
-| `CreateTrafficRule` | `POST /traffic/rule` |
-| `GetTrafficRule` | `GET /traffic/rule/{id}` |
-| `UpdateTrafficRule` | `PUT /traffic/rule/{id}` |
-| `DeleteTrafficRule` | `DELETE /traffic/rule/{id}` |
-| `ListTrafficRules` | `GET /traffic/rules` (lọc `ids`, `resource_ids`, phân trang) |
-| `Status` | `GET /traffic/status` |
+| `CreateTrafficRule` | `POST /delivery/trafficrule` |
+| `GetTrafficRule` | `GET /delivery/trafficrule/{id}` |
+| `UpdateTrafficRule` | `PUT /delivery/trafficrule/{id}` |
+| `DeleteTrafficRule` | `DELETE /delivery/trafficrule/{id}` |
+| `ListTrafficRules` | `GET /delivery/trafficrules` (lọc `ids`, `resource_ids`, phân trang) |
+| `Status` | `GET /delivery/status` |
 
 Quyền truy cập theo resource, như rule của security. `REDIRECT` và
 `ROUTE_TO` cần `action_params.location` trên một dòng. Khi khởi động,
-`traffic_control.ingress` của `proxy.yaml` được import vào đây theo tên;
+`delivery.trafficRules` của `proxy.yaml` được import vào đây theo tên;
 phòng chờ của file được lưu vào `waiting_room` của resource. Centraldata đồng
 bộ bảng này, và edge đặt các row của một resource làm
-`traffic_control.ingress` của nó.
+`delivery.trafficRules` của nó.
 
 ### Cập nhật và update_mask
 
@@ -561,7 +561,7 @@ nên không nhận mask.
 
 `szcentraldata` giữ các bảng trong `SZ_SYNC_TABLES` (mặc định:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`traffic.trafficrules`, `console.resources`,
+`delivery.trafficrules`, `console.resources`,
 `console.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
@@ -707,10 +707,10 @@ bảng event analytic.
 
 | Topic | Giá trị record | Bảng | Repository |
 |---|---|---|---|
-| `sentinez.event.http.secrule` | `secrulepb.SecRuleEvent` | `analytic.secrules.events` | `secruleeventsrepo.NewSecRules` |
-| `sentinez.event.http.secratelimit` | `secrulepb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
-| `sentinez.event.http.secruleset` | `rulesetpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
-| `sentinez.event.http.trafficrule` | `trafficrulepb.TrafficRuleEvent` (một event cho mỗi request khớp traffic rule, từ stage `trafficrule`) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
+| `sentinez.event.http.secrule` | `secpb.SecRuleEvent` | `analytic.secrules.events` | `secruleeventsrepo.NewSecRules` |
+| `sentinez.event.http.secratelimit` | `secpb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
+| `sentinez.event.http.secruleset` | `secpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
+| `sentinez.event.http.trafficrule` | `deliveryrulepb.TrafficRuleEvent` (một event cho mỗi request khớp traffic rule, từ stage `trafficrule`) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (mỗi request một event, từ handler `logging`) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (mỗi request được proxy tới upstream origin một event, từ handler `logging`) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
 
@@ -752,8 +752,8 @@ credential); `resource_id`/
 `tenant_id` của nó do stage `DomainBased` của edge đặt
 (`SetResourceId`/`SetTenantId`). Chúng không nằm trong `schema.All()`:
 centraldata không giữ event trong bộ nhớ. Hằng tên cột lấy từ
-`event_sz.pb.go`, sinh bởi `generate.sh` của `types/secrule/v1`,
-`types/ruleset/v1` và `types/net/http/v1`.
+`event_sz.pb.go`, sinh bởi `generate.sh` của `types/security/v1`,
+`types/security/v1` và `types/net/http/v1`.
 
 Bảng egress có một dòng cho mỗi request mà edge proxy tới upstream origin
 (`httppb.EgressEvent`): `id` chính là id của event ingress của request đó,
@@ -966,9 +966,9 @@ Sink decode vào các message được tái sử dụng
 
 | Package | Message | Sink |
 |---|---|---|
-| `pools/secrule` | `secrulepb.SecRuleEvent` | secrule, ratelimit |
-| `pools/secruleset` | `rulesetpb.SecRulesetEvent` | rulesets |
-| `pools/trafficrule` | `trafficrulepb.TrafficRuleEvent` | traffic rule |
+| `pools/secrule` | `secpb.SecRuleEvent` | secrule, ratelimit |
+| `pools/secruleset` | `secpb.SecRulesetEvent` | rulesets |
+| `pools/trafficrule` | `deliveryrulepb.TrafficRuleEvent` | traffic rule |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 
@@ -1033,7 +1033,7 @@ cron.Job{
         _, err := cp.Communication.Notify(ctx,
             &communicationpb.NotifyRequest{
                 TenantId: "tnt_acme",
-                Event: &notifypb.Notification{
+                Event: &observepb.Notification{
                     Title: "Hello", Message: "from cron",
                 },
             })

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@sentinez/ui/components/select';
-import { Expression } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { Expression } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { FieldGrid } from '@/components/field-grid';
 import { useConditionSchema } from '@/hooks/use-condition-schema';

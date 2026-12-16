@@ -22,11 +22,10 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	"github.com/sentinez/pkg/sztable"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const _eventChunkInterval = 24 * time.Hour
@@ -101,52 +100,52 @@ func AnalyticDashboards() dbx.Schema {
 }
 
 // AnalyticSecRulesEvent the schema of the sztable.AnalyticSecRulesEvent
-// table: the secrulepb.SecRuleEvent records of the sztopic.EventHTTPSecRule
+// table: the secpb.SecRuleEvent records of the sztopic.EventHTTPSecRule
 // topic.
 func AnalyticSecRulesEvent() dbx.Schema {
 	return secRuleEvents(sztable.AnalyticSecRulesEvent)
 }
 
 // AnalyticSecRateLimitsEvent the schema of the
-// sztable.AnalyticSecRateLimitsEvent table: the secrulepb.SecRuleEvent records
+// sztable.AnalyticSecRateLimitsEvent table: the secpb.SecRuleEvent records
 // of the sztopic.EventHTTPSecRateLimit topic.
 func AnalyticSecRateLimitsEvent() dbx.Schema {
 	return secRuleEvents(sztable.AnalyticSecRateLimitsEvent)
 }
 
 // AnalyticSecRulesetsEvent the schema of the
-// sztable.AnalyticSecRulesetsEvent table: the rulesetpb.SecRulesetEvent
+// sztable.AnalyticSecRulesetsEvent table: the secpb.SecRulesetEvent
 // records of the sztopic.EventHTTPSecRuleset topic.
 func AnalyticSecRulesetsEvent() dbx.Schema {
 	return dbx.Schema{
 		Table: sztable.AnalyticSecRulesetsEvent,
 		Columns: []dbx.Column{
-			{Name: rulesetpb.SecRulesetEvent_Id, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_MatchedRuleIds, Type: dbx.IntArr},
-			{Name: rulesetpb.SecRulesetEvent_Severities, Type: dbx.TextArr},
-			{Name: rulesetpb.SecRulesetEvent_Messages, Type: dbx.TextArr},
-			{Name: rulesetpb.SecRulesetEvent_TotalScore, Type: dbx.Int4},
-			{Name: rulesetpb.SecRulesetEvent_MatchedTime, Type: dbx.Int8},
-			{Name: rulesetpb.SecRulesetEvent_ResourceId, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_TenantId, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RuleType, Type: dbx.Int4},
-			{Name: rulesetpb.SecRulesetEvent_RequestIp, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RequestDomain, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RequestScheme, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RequestPath, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RequestQuery, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_RequestId, Type: dbx.Text},
-			{Name: rulesetpb.SecRulesetEvent_Behavior, Type: dbx.Int4},
+			{Name: secpb.SecRulesetEvent_Id, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_MatchedRuleIds, Type: dbx.IntArr},
+			{Name: secpb.SecRulesetEvent_Severities, Type: dbx.TextArr},
+			{Name: secpb.SecRulesetEvent_Messages, Type: dbx.TextArr},
+			{Name: secpb.SecRulesetEvent_TotalScore, Type: dbx.Int4},
+			{Name: secpb.SecRulesetEvent_MatchedTime, Type: dbx.Int8},
+			{Name: secpb.SecRulesetEvent_ResourceId, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_TenantId, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RuleType, Type: dbx.Int4},
+			{Name: secpb.SecRulesetEvent_RequestIp, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RequestDomain, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RequestScheme, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RequestPath, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RequestQuery, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_RequestId, Type: dbx.Text},
+			{Name: secpb.SecRulesetEvent_Behavior, Type: dbx.Int4},
 		},
-		Indexes: ruleEventIndexes(rulesetpb.SecRulesetEvent_ResourceId,
-			rulesetpb.SecRulesetEvent_MatchedTime,
-			rulesetpb.SecRulesetEvent_RequestId),
+		Indexes: ruleEventIndexes(secpb.SecRulesetEvent_ResourceId,
+			secpb.SecRulesetEvent_MatchedTime,
+			secpb.SecRulesetEvent_RequestId),
 	}
 }
 
 // AnalyticTrafficRulesEvent the schema of the
 // sztable.AnalyticTrafficRulesEvent table: the
-// trafficrulepb.TrafficRuleEvent records of the
+// deliveryrulepb.TrafficRuleEvent records of the
 // sztopic.EventHTTPTrafficRule topic, one per request matched by traffic
 // rules.
 func AnalyticTrafficRulesEvent() dbx.Schema {
@@ -154,31 +153,31 @@ func AnalyticTrafficRulesEvent() dbx.Schema {
 		Table:   sztable.AnalyticTrafficRulesEvent,
 		Columns: trafficRuleEventColumns(),
 		Indexes: ruleEventIndexes(
-			trafficrulepb.TrafficRuleEvent_ResourceId,
-			trafficrulepb.TrafficRuleEvent_MatchedTime,
-			trafficrulepb.TrafficRuleEvent_RequestId),
+			deliveryrulepb.TrafficRuleEvent_ResourceId,
+			deliveryrulepb.TrafficRuleEvent_MatchedTime,
+			deliveryrulepb.TrafficRuleEvent_RequestId),
 	}
 }
 
-// trafficRuleEventColumns the columns of trafficrulepb.TrafficRuleEvent.
+// trafficRuleEventColumns the columns of deliveryrulepb.TrafficRuleEvent.
 func trafficRuleEventColumns() []dbx.Column {
 	return []dbx.Column{
-		{Name: trafficrulepb.TrafficRuleEvent_Id, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_Id, Type: dbx.Text},
 		{
-			Name: trafficrulepb.TrafficRuleEvent_MatchedTrafficruleIds,
+			Name: deliveryrulepb.TrafficRuleEvent_MatchedTrafficruleIds,
 			Type: dbx.TextArr,
 		},
-		{Name: trafficrulepb.TrafficRuleEvent_Messages, Type: dbx.TextArr},
-		{Name: trafficrulepb.TrafficRuleEvent_ResourceId, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_TenantId, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_MatchedTime, Type: dbx.Int8},
-		{Name: trafficrulepb.TrafficRuleEvent_Action, Type: dbx.Int4},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestDomain, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestScheme, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestPath, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestQuery, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestIp, Type: dbx.Text},
-		{Name: trafficrulepb.TrafficRuleEvent_RequestId, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_Messages, Type: dbx.TextArr},
+		{Name: deliveryrulepb.TrafficRuleEvent_ResourceId, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_TenantId, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_MatchedTime, Type: dbx.Int8},
+		{Name: deliveryrulepb.TrafficRuleEvent_Action, Type: dbx.Int4},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestDomain, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestScheme, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestPath, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestQuery, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestIp, Type: dbx.Text},
+		{Name: deliveryrulepb.TrafficRuleEvent_RequestId, Type: dbx.Text},
 	}
 }
 
@@ -249,63 +248,63 @@ func AnalyticHttpEgressEvent() dbx.Schema {
 }
 
 // AnalyticAuditLogsEvent the schema of the sztable.AnalyticAuditLogsEvent
-// table: the auditpb.AuditLog records of the sztopic.EventActivityAuditLog
+// table: the observepb.AuditLog records of the sztopic.EventActivityAuditLog
 // topic, one per call of an audited control plane method.
 func AnalyticAuditLogsEvent() dbx.Schema {
 	return dbx.Schema{
 		Table: sztable.AnalyticAuditLogsEvent,
 		Columns: []dbx.Column{
-			{Name: auditpb.AuditLog_Id, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Method, Type: dbx.Text},
-			{Name: auditpb.AuditLog_UserId, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Name, Type: dbx.Text},
-			{Name: auditpb.AuditLog_ControlPlane, Type: dbx.Int4},
-			{Name: auditpb.AuditLog_RemoteAddr, Type: dbx.Text},
-			{Name: auditpb.AuditLog_UserAgent, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Request, Type: dbx.JSONB},
-			{Name: auditpb.AuditLog_Code, Type: dbx.Int4},
-			{Name: auditpb.AuditLog_Error, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Latency, Type: dbx.Interval},
-			{Name: auditpb.AuditLog_TenantId, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Timestamp, Type: dbx.Int8},
-			{Name: auditpb.AuditLog_ResourceId, Type: dbx.Text},
-			{Name: auditpb.AuditLog_Change, Type: dbx.JSONB},
+			{Name: observepb.AuditLog_Id, Type: dbx.Text},
+			{Name: observepb.AuditLog_Method, Type: dbx.Text},
+			{Name: observepb.AuditLog_UserId, Type: dbx.Text},
+			{Name: observepb.AuditLog_Name, Type: dbx.Text},
+			{Name: observepb.AuditLog_ControlPlane, Type: dbx.Int4},
+			{Name: observepb.AuditLog_RemoteAddr, Type: dbx.Text},
+			{Name: observepb.AuditLog_UserAgent, Type: dbx.Text},
+			{Name: observepb.AuditLog_Request, Type: dbx.JSONB},
+			{Name: observepb.AuditLog_Code, Type: dbx.Int4},
+			{Name: observepb.AuditLog_Error, Type: dbx.Text},
+			{Name: observepb.AuditLog_Latency, Type: dbx.Interval},
+			{Name: observepb.AuditLog_TenantId, Type: dbx.Text},
+			{Name: observepb.AuditLog_Timestamp, Type: dbx.Int8},
+			{Name: observepb.AuditLog_ResourceId, Type: dbx.Text},
+			{Name: observepb.AuditLog_Change, Type: dbx.JSONB},
 		},
 		Indexes: []dbx.Index{
-			{Column: auditpb.AuditLog_Timestamp, Method: dbx.BTree},
-			resourceTime(auditpb.AuditLog_ResourceId,
-				auditpb.AuditLog_Timestamp),
-			resourceTime(auditpb.AuditLog_TenantId,
-				auditpb.AuditLog_Timestamp),
-			resourceTime(auditpb.AuditLog_UserId,
-				auditpb.AuditLog_Timestamp),
+			{Column: observepb.AuditLog_Timestamp, Method: dbx.BTree},
+			resourceTime(observepb.AuditLog_ResourceId,
+				observepb.AuditLog_Timestamp),
+			resourceTime(observepb.AuditLog_TenantId,
+				observepb.AuditLog_Timestamp),
+			resourceTime(observepb.AuditLog_UserId,
+				observepb.AuditLog_Timestamp),
 		},
 	}
 }
 
-// secRuleEvents the schema of a table of secrulepb.SecRuleEvent.
+// secRuleEvents the schema of a table of secpb.SecRuleEvent.
 func secRuleEvents(table dbx.Table) dbx.Schema {
 	return dbx.Schema{
 		Table: table,
 		Columns: []dbx.Column{
-			{Name: secrulepb.SecRuleEvent_Id, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_MatchedSecruleIds, Type: dbx.TextArr},
-			{Name: secrulepb.SecRuleEvent_Messages, Type: dbx.TextArr},
-			{Name: secrulepb.SecRuleEvent_ResourceId, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_TenantId, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_MatchedTime, Type: dbx.Int8},
-			{Name: secrulepb.SecRuleEvent_Action, Type: dbx.Int4},
-			{Name: secrulepb.SecRuleEvent_RuleType, Type: dbx.Int4},
-			{Name: secrulepb.SecRuleEvent_RequestDomain, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_RequestScheme, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_RequestPath, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_RequestQuery, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_RequestIp, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_RequestId, Type: dbx.Text},
-			{Name: secrulepb.SecRuleEvent_Tags, Type: dbx.JSONB},
+			{Name: secpb.SecRuleEvent_Id, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_MatchedSecruleIds, Type: dbx.TextArr},
+			{Name: secpb.SecRuleEvent_Messages, Type: dbx.TextArr},
+			{Name: secpb.SecRuleEvent_ResourceId, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_TenantId, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_MatchedTime, Type: dbx.Int8},
+			{Name: secpb.SecRuleEvent_Action, Type: dbx.Int4},
+			{Name: secpb.SecRuleEvent_RuleType, Type: dbx.Int4},
+			{Name: secpb.SecRuleEvent_RequestDomain, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_RequestScheme, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_RequestPath, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_RequestQuery, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_RequestIp, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_RequestId, Type: dbx.Text},
+			{Name: secpb.SecRuleEvent_Tags, Type: dbx.JSONB},
 		},
-		Indexes: ruleEventIndexes(secrulepb.SecRuleEvent_ResourceId,
-			secrulepb.SecRuleEvent_MatchedTime,
-			secrulepb.SecRuleEvent_RequestId),
+		Indexes: ruleEventIndexes(secpb.SecRuleEvent_ResourceId,
+			secpb.SecRuleEvent_MatchedTime,
+			secpb.SecRuleEvent_RequestId),
 	}
 }

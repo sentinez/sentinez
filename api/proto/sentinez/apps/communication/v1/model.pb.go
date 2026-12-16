@@ -22,7 +22,7 @@ package communicationpb
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -111,11 +111,11 @@ var File_sentinez_apps_communication_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_communication_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"*sentinez/apps/communication/v1/model.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a%sentinez/types/notify/v1/notify.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xe9\x01\n" +
+	"*sentinez/apps/communication/v1/model.proto\x12\x1esentinez.apps.communication.v1\x1a\x1bbuf/validate/validate.proto\x1a&sentinez/types/observe/v1/notify.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xea\x01\n" +
 	"\fNotification\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12\x1b\n" +
-	"\x02id\x18\x02 \x01(\tB\v\xbaH\br\x06:\x04ntf_R\x02id\x12<\n" +
-	"\x05event\x18\x03 \x01(\v2&.sentinez.types.notify.v1.NotificationR\x05event\x123\n" +
+	"\x02id\x18\x02 \x01(\tB\v\xbaH\br\x06:\x04ntf_R\x02id\x12=\n" +
+	"\x05event\x18\x03 \x01(\v2'.sentinez.types.observe.v1.NotificationR\x05event\x123\n" +
 	"\ttenant_id\x18\x04 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId:\b\xca\xf3\x18\x04\b\x01\x18\x01BWZUgithub.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1;communicationpbb\x06proto3"
 
 var (
@@ -134,11 +134,11 @@ var file_sentinez_apps_communication_v1_model_proto_msgTypes = make([]protoimpl.
 var file_sentinez_apps_communication_v1_model_proto_goTypes = []any{
 	(*Notification)(nil),     // 0: sentinez.apps.communication.v1.Notification
 	(*v1.Metadata)(nil),      // 1: sentinez.types.v1.Metadata
-	(*v11.Notification)(nil), // 2: sentinez.types.notify.v1.Notification
+	(*v11.Notification)(nil), // 2: sentinez.types.observe.v1.Notification
 }
 var file_sentinez_apps_communication_v1_model_proto_depIdxs = []int32{
 	1, // 0: sentinez.apps.communication.v1.Notification.metadata:type_name -> sentinez.types.v1.Metadata
-	2, // 1: sentinez.apps.communication.v1.Notification.event:type_name -> sentinez.types.notify.v1.Notification
+	2, // 1: sentinez.apps.communication.v1.Notification.event:type_name -> sentinez.types.observe.v1.Notification
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name

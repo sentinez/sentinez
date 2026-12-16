@@ -16,9 +16,9 @@ package szrule
 
 import (
 	chttp "github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
-func accept(ctx chttp.Request, c *rulepb.Condition) bool {
+func accept(ctx chttp.Request, c *secpb.Condition) bool {
 	return visit(ctx, c)
 }

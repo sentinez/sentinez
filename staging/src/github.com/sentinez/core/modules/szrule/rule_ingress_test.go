@@ -24,8 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -63,10 +62,10 @@ func newContext() szhttp.Request {
 }
 
 func TestRulePath(t *testing.T) {
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_PATH,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_PATH,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue("/v1/login"),
 			Key:      "path",
 		},
@@ -85,10 +84,10 @@ func TestRulePath(t *testing.T) {
 }
 
 func TestRuleQuery(t *testing.T) {
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_QUERY,
-			Operator: rulepb.Operator_OPERATOR_IN,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_QUERY,
+			Operator: secpb.Operator_OPERATOR_IN,
 			Value: structpb.NewListValue(&structpb.ListValue{
 				Values: []*structpb.Value{
 					structpb.NewStringValue("lang"),
@@ -113,10 +112,10 @@ func TestRuleQuery(t *testing.T) {
 }
 
 func TestRuleClientIP(t *testing.T) {
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_IP,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_IP,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue("203.0.113.42"),
 			Key:      "ip",
 		},
@@ -136,10 +135,10 @@ func TestRuleClientIP(t *testing.T) {
 }
 
 func TestRuleClientIPRange(t *testing.T) {
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_IP,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_IP,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue("203.0.113.0/24"),
 			Key:      "ip",
 		},
@@ -160,10 +159,10 @@ func TestRuleClientIPRange(t *testing.T) {
 
 func TestRuleClientIPRangeNotEQ(t *testing.T) {
 
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_IP,
-			Operator: rulepb.Operator_OPERATOR_NE,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_IP,
+			Operator: secpb.Operator_OPERATOR_NE,
 			Value:    structpb.NewStringValue("203.1.113.0/24"),
 			Key:      "ip",
 		},
@@ -185,14 +184,14 @@ func TestRuleClientIPRangeNotEQ(t *testing.T) {
 // nolint
 func TestChain(t *testing.T) {
 	// Directly build SecRule using newRule helper
-	rg := &secrulepb.SecRule{
-		Expr: &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{
+	rg := &secpb.SecRule{
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{
 				{
-					Rules: []*rulepb.Rule{
-						newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/v1/login"),
-						newRule(rulepb.FieldSource_FIELD_SOURCE_QUERY, rulepb.Operator_OPERATOR_IN, []any{"lang"}), // Corrected for existence check
-						newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+					Rules: []*secpb.Rule{
+						newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/v1/login"),
+						newRule(secpb.FieldSource_FIELD_SOURCE_QUERY, secpb.Operator_OPERATOR_IN, []any{"lang"}), // Corrected for existence check
+						newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 					},
 				},
 			},
@@ -200,7 +199,7 @@ func TestChain(t *testing.T) {
 	}
 
 	eval := NewEval("", rg.GetExpr())
-	matched := &rulepb.MatchedRules{}
+	matched := &secpb.MatchedRules{}
 	if ok := eval(newContext(), matched); ok {
 		t.Logf("rule engine matched !!!")
 		return
@@ -215,19 +214,19 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		rg     *secrulepb.SecRule
+		rg     *secpb.SecRule
 		expect bool
 	}{
 		{
 			name: "AND: path, method, ip all match",
-			rg: &secrulepb.SecRule{
-				Expr: &rulepb.Expression{
-					OrCondition: []*rulepb.AndCondition{
+			rg: &secpb.SecRule{
+				Expr: &secpb.Expression{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/v1/login"),
-								newRule(rulepb.FieldSource_FIELD_SOURCE_QUERY, rulepb.Operator_OPERATOR_IN, []any{"lang"}), // Corrected for existence check
-								newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/v1/login"),
+								newRule(secpb.FieldSource_FIELD_SOURCE_QUERY, secpb.Operator_OPERATOR_IN, []any{"lang"}), // Corrected for existence check
+								newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 							},
 						},
 					},
@@ -237,17 +236,17 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 		},
 		{
 			name: "OR: host mismatch but IP match",
-			rg: &secrulepb.SecRule{
-				Expr: &rulepb.Expression{
-					OrCondition: []*rulepb.AndCondition{
+			rg: &secpb.SecRule{
+				Expr: &secpb.Expression{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_HOST, rulepb.Operator_OPERATOR_EQ, "fake.example.com"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_HOST, secpb.Operator_OPERATOR_EQ, "fake.example.com"),
 							},
 						},
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 							},
 						},
 					},
@@ -258,22 +257,22 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 		{
 			name: "NESTED: A AND (B OR C)",
 			// A (IP match), B (Path mismatch), C (Method match) -> True
-			rg: &secrulepb.SecRule{
-				Expr: &rulepb.Expression{
-					OrCondition: []*rulepb.AndCondition{
+			rg: &secpb.SecRule{
+				Expr: &secpb.Expression{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"), // A
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"), // A
 							},
-							OrCondition: []*rulepb.AndCondition{
+							OrCondition: []*secpb.AndCondition{
 								{
-									Rules: []*rulepb.Rule{
-										newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/wrong"), // B
+									Rules: []*secpb.Rule{
+										newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/wrong"), // B
 									},
 								},
 								{
-									Rules: []*rulepb.Rule{
-										newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_EQ, "POST"), // C
+									Rules: []*secpb.Rule{
+										newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_EQ, "POST"), // C
 									},
 								},
 							},
@@ -286,12 +285,12 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 		{
 			name: "NOT: NOT (Method GET)",
 			// Method is POST -> NOT (POST == GET) -> NOT (false) -> True
-			rg: &secrulepb.SecRule{
-				Expr: &rulepb.Expression{
-					OrCondition: []*rulepb.AndCondition{
+			rg: &secpb.SecRule{
+				Expr: &secpb.Expression{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_NE, "GET"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_NE, "GET"),
 							},
 						},
 					},
@@ -301,7 +300,7 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 		},
 	}
 
-	matched := &rulepb.MatchedRules{}
+	matched := &secpb.MatchedRules{}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -316,7 +315,7 @@ func TestChainVariants_WithMockRequest(t *testing.T) {
 }
 
 // nolint
-func newRule(src rulepb.FieldSource, op rulepb.Operator, val any) *rulepb.Rule {
+func newRule(src secpb.FieldSource, op secpb.Operator, val any) *secpb.Rule {
 	// structpb.NewValue handles []interface{} as ListValue.
 	// We convert common slice types to []interface{} to ensure correct behavior.
 	var finalVal any = val
@@ -335,12 +334,12 @@ func newRule(src rulepb.FieldSource, op rulepb.Operator, val any) *rulepb.Rule {
 	}
 
 	key := ""
-	if src != rulepb.FieldSource_FIELD_SOURCE_QUERY && src != rulepb.FieldSource_FIELD_SOURCE_HEADER {
+	if src != secpb.FieldSource_FIELD_SOURCE_QUERY && src != secpb.FieldSource_FIELD_SOURCE_HEADER {
 		key = fmt.Sprintf("%v", val)
 	}
 
-	return &rulepb.Rule{
-		Condition: &rulepb.Condition{
+	return &secpb.Rule{
+		Condition: &secpb.Condition{
 			Source:   src,
 			Operator: op,
 			Value:    v,
@@ -350,9 +349,9 @@ func newRule(src rulepb.FieldSource, op rulepb.Operator, val any) *rulepb.Rule {
 }
 
 // nolint
-func newRuleValue(src rulepb.FieldSource, op rulepb.Operator, val *structpb.Value) *rulepb.Rule {
-	return &rulepb.Rule{
-		Condition: &rulepb.Condition{
+func newRuleValue(src secpb.FieldSource, op secpb.Operator, val *structpb.Value) *secpb.Rule {
+	return &secpb.Rule{
+		Condition: &secpb.Condition{
 			Source:   src,
 			Operator: op,
 			Value:    val,
@@ -364,10 +363,10 @@ func newRuleValue(src rulepb.FieldSource, op rulepb.Operator, val *structpb.Valu
 func BenchmarkEvalRule(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelFatal)
 
-	req := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_PATH,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+	req := &secpb.Rule{
+		Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_PATH,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue("/v1/login"),
 			Key:      "path",
 		},
@@ -385,14 +384,14 @@ func BenchmarkEvalRule(b *testing.B) {
 func BenchmarkEvalSecRule_Simple(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelFatal)
 
-	rg := &secrulepb.SecRule{
-		Expr: &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{
+	rg := &secpb.SecRule{
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{
 				{
-					Rules: []*rulepb.Rule{
-						newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/v1/login"),
-						newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_EQ, "POST"),
-						newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+					Rules: []*secpb.Rule{
+						newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/v1/login"),
+						newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_EQ, "POST"),
+						newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 					},
 				},
 			},
@@ -401,7 +400,7 @@ func BenchmarkEvalSecRule_Simple(b *testing.B) {
 	eval := NewEval("", rg.GetExpr())
 
 	ctx := newContext()
-	matched := &rulepb.MatchedRules{}
+	matched := &secpb.MatchedRules{}
 
 	b.ReportAllocs()
 
@@ -414,27 +413,27 @@ func BenchmarkEvalSecRule_Simple(b *testing.B) {
 func BenchmarkEvalSecRule_Complex(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelFatal)
 
-	rg := &secrulepb.SecRule{
-		Expr: &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{
+	rg := &secpb.SecRule{
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{
 				{
-					Rules: []*rulepb.Rule{
-						newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+					Rules: []*secpb.Rule{
+						newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 					},
-					OrCondition: []*rulepb.AndCondition{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/wrong"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/wrong"),
 							},
 						},
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_EQ, "POST"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_EQ, "POST"),
 							},
 						},
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_NE, "GET"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_NE, "GET"),
 							},
 						},
 					},
@@ -445,7 +444,7 @@ func BenchmarkEvalSecRule_Complex(b *testing.B) {
 
 	eval := NewEval("", rg.GetExpr())
 	ctx := newContext()
-	matched := &rulepb.MatchedRules{}
+	matched := &secpb.MatchedRules{}
 
 	b.ReportAllocs()
 	for b.Loop() {
@@ -457,27 +456,27 @@ func BenchmarkEvalSecRule_Complex(b *testing.B) {
 func BenchmarkEvalSecRule_Complex_Parallel(b *testing.B) {
 	szlog.SetLogLevel(szlog.LevelFatal)
 
-	rg := &secrulepb.SecRule{
-		Expr: &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{
+	rg := &secpb.SecRule{
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{
 				{
-					Rules: []*rulepb.Rule{
-						newRule(rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ, "203.0.113.42"),
+					Rules: []*secpb.Rule{
+						newRule(secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ, "203.0.113.42"),
 					},
-					OrCondition: []*rulepb.AndCondition{
+					OrCondition: []*secpb.AndCondition{
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_PATH, rulepb.Operator_OPERATOR_EQ, "/wrong"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_PATH, secpb.Operator_OPERATOR_EQ, "/wrong"),
 							},
 						},
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_EQ, "POST"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_EQ, "POST"),
 							},
 						},
 						{
-							Rules: []*rulepb.Rule{
-								newRule(rulepb.FieldSource_FIELD_SOURCE_METHOD, rulepb.Operator_OPERATOR_NE, "GET"),
+							Rules: []*secpb.Rule{
+								newRule(secpb.FieldSource_FIELD_SOURCE_METHOD, secpb.Operator_OPERATOR_NE, "GET"),
 							},
 						},
 					},

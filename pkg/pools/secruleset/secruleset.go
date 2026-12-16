@@ -20,19 +20,19 @@ import (
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsync"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 var (
 	_ io.Closer = (*SecRulesetEvent)(nil)
 
 	_pool = szsync.NewPoolCtr(func() *SecRulesetEvent {
-		return &SecRulesetEvent{SecRulesetEvent: &rulesetpb.SecRulesetEvent{}}
+		return &SecRulesetEvent{SecRulesetEvent: &secpb.SecRulesetEvent{}}
 	})
 )
 
 type SecRulesetEvent struct {
-	*rulesetpb.SecRulesetEvent
+	*secpb.SecRulesetEvent
 }
 
 func (re *SecRulesetEvent) Close() error {
