@@ -25,8 +25,8 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsdklog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/apps/controlplane"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 )
 
 // New returns the apiserver of conf, serving the control plane handlers

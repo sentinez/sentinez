@@ -205,8 +205,7 @@ func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
 		getCert:    s.memstore.Certificates().GetCertificate,
 		terminates: s.memstore.Terminates,
-		blocked: blockedPeer(proxies, s.memstore.Blocked,
-			s.refused.add),
+		blocked:    blockedPeer(proxies, s.memstore.Blocked, s.refused.add),
 	})
 	if err != nil {
 		return nil, nil, err

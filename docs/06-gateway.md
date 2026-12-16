@@ -5,26 +5,26 @@
 | Path | Role |
 |---|---|
 | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Builds `controlplane.NewHandlers` once, then runs two apps on them: the apiserver (`grpcgateway.NewServer`, `apiserver.New`) and the cron jobs (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-periodic-jobs)) |
-| [internal/apps/controlplane/](../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the console and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
+| [pkg/apps/controlplane/](../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the console and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, service registration |
-| [internal/apps/apiserver/controlplane/v1/](../internal/apps/apiserver/controlplane/v1/) | Registrars for Analytic, Communication, Greeter, IAM, Security, Tenant |
-| [internal/apps/apiserver/middleware/](../internal/apps/apiserver/middleware/) | `Logging`, `CORS`, `SwaggerDefaultRoot`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/apps/apiserver/handlers/openapi_swagger.go](../internal/apps/apiserver/handlers/openapi_swagger.go) | Serves OpenAPI JSON + Swagger UI |
-| [internal/apps/apiserver/handlers/sse.go](../internal/apps/apiserver/handlers/sse.go) | Relays `CommunicationService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
+| [pkg/registrar/v1/](../pkg/registrar/v1/) | Registrars for Analytic, Communication, Console, Greeter, IAM, Security, Traffic |
+| [internal/sentinezhttp/apiserver/](../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [internal/sentinezhttp/apiserver/swagger.go](../internal/sentinezhttp/apiserver/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
+| [internal/sentinezhttp/apiserver/sse.go](../internal/sentinezhttp/apiserver/sse.go) | Relays `CommunicationService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
 | [core/szgrpc/grpcgateway/](../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Initialization
 
 ```go
-srv.server.Use(middleware.Logging)
-srv.server.Use(middleware.CORS(passkey.ClientOrigins(conf)))
-srv.server.Use(middleware.SwaggerDefaultRoot)
-srv.server.Use(middleware.Scope(
-    middleware.Injection, "/iam", "/tenant", "/greeter", "/analytic",
-    "/communication",
+srv.server.Use(apiserver.Logging)
+srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
+srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
+srv.server.Use(apiserver.Scope(
+    apiserver.Injection, "/analytic", "/communication", "/console",
+    "/greeter", "/iam",
 ))
-handlers.RegisterSwaggerRoutes(srv.server.HTTPMux())
+apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
 srv.useNotifications() // SSE, on h.Communication
 // h: the controlplane.Handlers of main, shared with cron; a repo init
 // error of NewHandlers aborts startup.
@@ -34,12 +34,16 @@ srv.Visit(ctx,
     registrar.NewGreeter(h.Greeter, audit),
     registrar.NewIAM(h.IAM, audit),
     registrar.NewSecurity(h.Security, audit),
-    registrar.NewTenant(h.Tenant, audit),
+    registrar.NewTraffic(h.Traffic, audit),
+    registrar.NewConsole(h.Console, audit),
 )
 ```
 
-`Injection` runs only under the `Scope` prefixes; `/security` is left out
-because SecRule payloads legitimately carry attack patterns.
+`Injection` runs only under the `Scope` prefixes (`_scope` of
+`initialize.go`); `/security` and `/traffic` are left out because the
+expressions of their rules legitimately carry attack patterns.
+`TestScopeCoversRoutes` checks every prefix of the OpenAPI paths is either
+screened or one of these two, and that no `_scope` entry is stale.
 
 `XServer.ListenAndServe(addr, opts...)` listens on `SZ_ADDRESS` (default
 `defaults.APIServerAddress`, `:9000` inside `grpcgateway`). Listeners and TLS

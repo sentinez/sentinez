@@ -116,8 +116,7 @@ func (s *SentinezEdgeServer) newFollower() (*centralsync.Follower, error) {
 
 	cluster := s.memstore.Cluster()
 	if cluster == nil {
-		return nil, errors.Join(errCentralConfig,
-			errors.New("no cluster"))
+		return nil, errors.Join(errCentralConfig, errors.New("no cluster"))
 	}
 
 	source := centralsync.NewSource(cluster, s.dialCentralData)

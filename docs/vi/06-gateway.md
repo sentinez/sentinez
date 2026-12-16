@@ -5,26 +5,26 @@
 | Đường dẫn | Vai trò |
 |---|---|
 | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Dựng `controlplane.NewHandlers` một lần, rồi chạy hai app trên đó: apiserver (`grpcgateway.NewServer`, `apiserver.New`) và các job cron (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-job-định-kỳ)) |
-| [internal/apps/controlplane/](../../internal/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service console và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
+| [pkg/apps/controlplane/](../../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service console và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
-| [internal/apps/apiserver/controlplane/v1/](../../internal/apps/apiserver/controlplane/v1/) | Registrar cho Analytic, Communication, Greeter, IAM, Security, Tenant |
-| [internal/apps/apiserver/middleware/](../../internal/apps/apiserver/middleware/) | `Logging`, `CORS`, `SwaggerDefaultRoot`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/apps/apiserver/handlers/openapi_swagger.go](../../internal/apps/apiserver/handlers/openapi_swagger.go) | Phục vụ OpenAPI JSON + Swagger UI |
-| [internal/apps/apiserver/handlers/sse.go](../../internal/apps/apiserver/handlers/sse.go) | Chuyển `CommunicationService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
+| [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Communication, Console, Greeter, IAM, Security, Traffic |
+| [internal/sentinezhttp/apiserver/](../../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [internal/sentinezhttp/apiserver/swagger.go](../../internal/sentinezhttp/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
+| [internal/sentinezhttp/apiserver/sse.go](../../internal/sentinezhttp/apiserver/sse.go) | Chuyển `CommunicationService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
 | [core/szgrpc/grpcgateway/](../../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Khởi tạo
 
 ```go
-srv.server.Use(middleware.Logging)
-srv.server.Use(middleware.CORS(passkey.ClientOrigins(conf)))
-srv.server.Use(middleware.SwaggerDefaultRoot)
-srv.server.Use(middleware.Scope(
-    middleware.Injection, "/iam", "/tenant", "/greeter", "/analytic",
-    "/communication",
+srv.server.Use(apiserver.Logging)
+srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
+srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
+srv.server.Use(apiserver.Scope(
+    apiserver.Injection, "/analytic", "/communication", "/console",
+    "/greeter", "/iam",
 ))
-handlers.RegisterSwaggerRoutes(srv.server.HTTPMux())
+apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
 srv.useNotifications() // SSE, trên h.Communication
 // h: controlplane.Handlers của main, dùng chung với cron; lỗi khởi tạo
 // repo trong NewHandlers làm dừng startup.
@@ -34,12 +34,16 @@ srv.Visit(ctx,
     registrar.NewGreeter(h.Greeter, audit),
     registrar.NewIAM(h.IAM, audit),
     registrar.NewSecurity(h.Security, audit),
-    registrar.NewTenant(h.Tenant, audit),
+    registrar.NewTraffic(h.Traffic, audit),
+    registrar.NewConsole(h.Console, audit),
 )
 ```
 
-`Injection` chỉ chạy dưới các prefix của `Scope`; `/security` được bỏ ra vì
-payload SecRule chứa pattern tấn công một cách hợp lệ.
+`Injection` chỉ chạy dưới các prefix của `Scope` (`_scope` trong
+`initialize.go`); `/security` và `/traffic` được bỏ ra vì biểu thức của rule
+chứa pattern tấn công một cách hợp lệ. `TestScopeCoversRoutes` kiểm tra mọi
+prefix trong path OpenAPI đều được quét hoặc là một trong hai prefix này, và
+`_scope` không còn mục cũ.
 
 `XServer.ListenAndServe(addr, opts...)` listen trên `SZ_ADDRESS` (mặc định
 `defaults.APIServerAddress`, `:9000` bên trong `grpcgateway`). Listener và TLS
