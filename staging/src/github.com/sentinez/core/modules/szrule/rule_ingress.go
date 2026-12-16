@@ -21,8 +21,15 @@ import (
 
 type EvalFunc func(ctx chttp.Request, mr *rulepb.MatchedRules) bool
 
+// NewEval returns the evaluation of expr, which records the rule and the tags
+// of its matched conditions.
 func NewEval(id string, expr *rulepb.Expression) EvalFunc {
-	return buildEval(id, expr)
+	return buildEval(id, expr, true)
+}
+
+// NewUntaggedEval is NewEval without the condition tags.
+func NewUntaggedEval(id string, expr *rulepb.Expression) EvalFunc {
+	return buildEval(id, expr, false)
 }
 
 func eval(ctx chttp.Request, rule *rulepb.Rule) bool {

@@ -54,7 +54,8 @@ type SecRuleEvent struct {
 	RequestQuery      string                 `protobuf:"bytes,13,opt,name=request_query,json=requestQuery,proto3" json:"request_query,omitempty"`
 	RequestIp         string                 `protobuf:"bytes,14,opt,name=request_ip,json=requestIp,proto3" json:"request_ip,omitempty"`
 	RequestId         string                 `protobuf:"bytes,15,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// Tags set by the SET_TAG actions of the matched rules.
+	// Tags of the matched conditions (empty value) and of the SET_TAG
+	// actions of the matched rules.
 	Tags          map[string]string `protobuf:"bytes,20,rep,name=tags,proto3" json:"tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -73,7 +73,7 @@ func TestAndConditionEvaluates(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			eval := buildEval("r", bothGroups(tt.method, tt.prefix))
+			eval := NewEval("r", bothGroups(tt.method, tt.prefix))
 			assert.Equal(t, tt.want, eval(newTestContext(), nil))
 		})
 	}
@@ -89,11 +89,11 @@ func TestAndConditionWithRules(t *testing.T) {
 		},
 	}}}
 
-	assert.False(t, buildEval("r", expr)(newTestContext(), nil))
+	assert.False(t, NewEval("r", expr)(newTestContext(), nil))
 
 	expr.OrCondition[0].AndCondition[0].Rules[0] = strCond(
 		_path, rulepb.Operator_OPERATOR_CONTAINS, "test")
-	assert.True(t, buildEval("r", expr)(newTestContext(), nil))
+	assert.True(t, NewEval("r", expr)(newTestContext(), nil))
 }
 
 func TestAndConditionString(t *testing.T) {
@@ -163,4 +163,75 @@ func TestValidateAndConditionLimits(t *testing.T) {
 	})
 	require.ErrorIs(t, err, ErrInvalidCondition)
 	assert.ErrorContains(t, err, "conditions, at most")
+}
+
+// tagged is the rule r with the tags.
+func tagged(r *rulepb.Rule, tags ...string) *rulepb.Rule {
+	r.Tags = tags
+	return r
+}
+
+func putTagged(tags ...string) *rulepb.Rule {
+	return tagged(strCond(_srcMethod, _eq, "PUT"), tags...)
+}
+
+func getTagged(tags ...string) *rulepb.Rule {
+	return tagged(strCond(_srcMethod, _eq, "GET"), tags...)
+}
+
+func apiTagged(tags ...string) *rulepb.Rule {
+	return tagged(strCond(_path, rulepb.Operator_OPERATOR_PREFIX, "/api"),
+		tags...)
+}
+
+func groupOf(rules ...*rulepb.Rule) *rulepb.AndCondition {
+	return &rulepb.AndCondition{Rules: rules}
+}
+
+func orExpr(groups ...*rulepb.AndCondition) *rulepb.Expression {
+	return &rulepb.Expression{OrCondition: groups}
+}
+
+type evalTagsCase struct {
+	name     string
+	giveExpr *rulepb.Expression
+	wantTags []string
+}
+
+// evalTagsCases on PUT /api/test.
+func evalTagsCases() []evalTagsCase {
+	return []evalTagsCase{
+		{"and group", orExpr(groupOf(putTagged("m"), apiTagged("p", "q"))),
+			[]string{"m", "p", "q"}},
+		{"failed group left out", orExpr(
+			groupOf(apiTagged("p"), getTagged("g")),
+			groupOf(putTagged("m")),
+		), []string{"m"}},
+		{"nested or", orExpr(&rulepb.AndCondition{
+			Rules: []*rulepb.Rule{apiTagged("p")},
+			OrCondition: []*rulepb.AndCondition{
+				groupOf(getTagged("g")), groupOf(putTagged("m")),
+			},
+		}), []string{"p", "m"}},
+		{"failed and group", orExpr(&rulepb.AndCondition{
+			Rules:        []*rulepb.Rule{apiTagged("p")},
+			AndCondition: []*rulepb.AndCondition{groupOf(getTagged("g"))},
+		}), nil},
+		{"no tags", orExpr(groupOf(putTagged())), nil},
+	}
+}
+
+// TestEvalTags the tags of the conditions a match went through are
+// appended, those of the groups that failed are not.
+func TestEvalTags(t *testing.T) {
+	for _, tt := range evalTagsCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			mr := &rulepb.MatchedRules{Tags: []string{"before"}}
+
+			NewEval("r", tt.giveExpr)(newTestContext(), mr)
+
+			assert.Equal(t, append([]string{"before"}, tt.wantTags...),
+				mr.GetTags())
+		})
+	}
 }

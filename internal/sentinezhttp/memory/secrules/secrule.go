@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/pkg/szjson"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
+	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
@@ -103,14 +104,20 @@ func (sr *SecRule) Swap(namespace string, chain []Entry) {
 	sr.chains.Store(namespace, chain)
 }
 
-// newEntry the entry of r, its script converted to its expr and action.
+// newEntry the entry of r, its script converted to its expr and action. The
+// tags of the matched conditions are collected for the SET_TAG rules only.
 func newEntry(r *secrulepb.SecRule) (Entry, error) {
 	r, err := scripts.Rule(r)
 	if err != nil {
 		return Entry{}, err
 	}
 
-	return Entry{Eval: szrule.NewEval(r.GetId(), r.GetExpr()), Rule: r}, nil
+	newEval := szrule.NewUntaggedEval
+	if r.GetAction().GetType() == rulepb.ActionType_ACTION_TYPE_SET_TAG {
+		newEval = szrule.NewEval
+	}
+
+	return Entry{Eval: newEval(r.GetId(), r.GetExpr()), Rule: r}, nil
 }
 
 // Load returns the priority-ordered chain of namespace. The result is

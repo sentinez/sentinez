@@ -57,6 +57,7 @@ import {
   FieldSource,
   Operator,
   OperatorSpec,
+  Rule,
   ValueType,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { OPERATOR_OPTIONS } from '@/lib/type/security';
@@ -79,6 +80,7 @@ import {
   moveGroup,
   moveToNewGroup,
   removeCondition,
+  setConditionTags,
   setJoin,
   updateCondition,
 } from '@/lib/type/rule-expr';
@@ -119,6 +121,10 @@ type QueryBuilderContextValue = {
   /** Moves the group (an id) to the index */
   moveBlock: (id: string, toIndex: number) => void;
   updateCondition: (id: string, updater: (condition: Condition) => Condition) => void;
+  /** Whether each condition shows the input of the tags of its rule */
+  tags: boolean;
+  /** Sets the tags of the rule of the condition */
+  setTags: (id: string, tags: string[]) => void;
 };
 
 const QueryBuilderContext = React.createContext<QueryBuilderContextValue | null>(null);
@@ -144,6 +150,12 @@ export type QueryBuilderProps = Omit<React.ComponentProps<'div'>, 'defaultValue'
    * offers what it lists. Without it, every source and operator is offered.
    */
   schema?: ConditionSchema;
+  /**
+   * Shows, under each condition, the input of the tags of its rule: the
+   * edge adds the tags of the conditions a match went through to the
+   * request, for a SET_TAG rule.
+   */
+  tags?: boolean;
 };
 
 /**
@@ -162,6 +174,7 @@ export function QueryBuilder({
   defaultValue,
   onValueChange,
   schema,
+  tags = false,
   className,
   children,
   ...props
@@ -205,8 +218,10 @@ export function QueryBuilder({
       moveToNew: (id) => edit((e) => moveToNewGroup(e, id)),
       moveBlock: (id, toIndex) => edit((e) => moveGroup(e, id, toIndex)),
       updateCondition: (id, updater) => edit((e) => updateCondition(e, id, updater)),
+      tags,
+      setTags: (id, next) => edit((e) => setConditionTags(e, id, next)),
     };
-  }, [flat, emitted, schema]);
+  }, [flat, emitted, schema, tags]);
 
   return (
     <QueryBuilderContext.Provider value={context}>
@@ -267,18 +282,18 @@ export function QueryBuilderEditor({ className, ...props }: React.ComponentProps
 }
 
 /**
- * Where a condition is: its group, its index there, and its position in the
- * line; for a group id, the end of that group.
+ * Where a condition is: its group, its index there, its position in the
+ * line, and its rule; for a group id, the end of that group.
  */
 function locate(
   expr: Expression,
   id: UniqueIdentifier,
-): { group: string; index: number; line: number; condition?: Condition } | undefined {
+): { group: string; index: number; line: number; rule?: Rule } | undefined {
   let line = 0;
   for (const g of expr.orCondition) {
     if (g.id === id) return { group: g.id, index: g.rules.length, line: line + g.rules.length };
     const r = g.rules.findIndex((rule) => rule.condition?.id === id);
-    if (r >= 0) return { group: g.id, index: r, line: line + r, condition: g.rules[r]?.condition };
+    if (r >= 0) return { group: g.id, index: r, line: line + r, rule: g.rules[r] };
     line += g.rules.length;
   }
   return undefined;
@@ -416,9 +431,10 @@ function QueryBuilderBlocks({ flat, canAdd }: { flat: Expression; canAdd: boolea
             style={widths && { width: widths.builder }}
           >
             <div style={widths && { width: widths.item }}>
-              {draggedCondition?.condition && (
+              {draggedCondition?.rule?.condition && (
                 <QueryBuilderRule
-                  condition={draggedCondition.condition}
+                  condition={draggedCondition.rule.condition}
+                  tags={draggedCondition.rule.tags}
                   index={draggedCondition.line}
                   handle={<DragHandle label="" />}
                   className="rounded-md border bg-card p-2 shadow-lg"
@@ -558,11 +574,11 @@ function QueryBuilderBlock({ group, g, start, canAdd, isTarget }: QueryBuilderBl
 
       <CardContent className="grid min-w-0 gap-2 px-2.5 py-2">
         <SortableContext id={group.id} items={ids} strategy={verticalListSortingStrategy}>
-          {group.rules.map(({ condition }, r) =>
+          {group.rules.map(({ condition, tags }, r) =>
             condition ? (
               <React.Fragment key={condition.id}>
                 {r > 0 && <JoinDivider value="and" onValueChange={(join) => setJoin(g, r, join)} />}
-                <SortableRule condition={condition} index={start + r} />
+                <SortableRule condition={condition} tags={tags} index={start + r} />
               </React.Fragment>
             ) : null,
           )}
@@ -724,7 +740,15 @@ function DragHandle({ label, className, ...props }: DragHandleProps) {
  * A condition of a block that can be moved: by its handle, with the pointer
  * or the keyboard. While dragged, it stays faded in its place.
  */
-function SortableRule({ condition, index }: { condition: Condition; index: number }) {
+function SortableRule({
+  condition,
+  tags,
+  index,
+}: {
+  condition: Condition;
+  tags: string[];
+  index: number;
+}) {
   const t = useTranslations('QueryBuilder');
   const sortable = useSortableItem(condition.id, 'condition');
 
@@ -734,6 +758,7 @@ function SortableRule({ condition, index }: { condition: Condition; index: numbe
       style={sortable.style}
       className={cn(sortable.isDragging && 'opacity-40')}
       condition={condition}
+      tags={tags}
       index={index}
       handle={<DragHandle label={t('moveCondition', { n: index + 1 })} {...sortable.handle} />}
     />
@@ -744,6 +769,8 @@ function SortableRule({ condition, index }: { condition: Condition; index: numbe
 
 export type QueryBuilderRuleProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   condition: Condition;
+  /** The tags of its rule, shown when the builder edits tags */
+  tags?: string[];
   /** Position in the line, for the labels */
   index: number;
   /** The handle moving it, left of its fields */
@@ -756,10 +783,12 @@ export type QueryBuilderRuleProps = Omit<React.ComponentProps<'div'>, 'children'
  * form, all on one row when the builder is wide.
  * The condition schema of the builder, when it has one, decides which
  * sources, keys and operators it offers and how the value is entered; an
- * edit keeps the condition inside it.
+ * edit keeps the condition inside it. When the builder edits tags, those of
+ * its rule are typed under its fields, comma separated.
  */
 export function QueryBuilderRule({
   condition,
+  tags = [],
   index,
   handle,
   className,
@@ -767,7 +796,7 @@ export function QueryBuilderRule({
 }: QueryBuilderRuleProps) {
   const t = useTranslations('QueryBuilder');
   const { fieldSourceOptions } = useSecurityOptions();
-  const { schema, updateCondition, remove } = useQueryBuilder();
+  const { schema, updateCondition, remove, tags: editsTags, setTags } = useQueryBuilder();
 
   const spec = conditionSpec(schema, condition);
   const needsKey = schema ? acceptsKey(spec.source) : SOURCES_WITH_KEY.has(condition.source);
@@ -838,6 +867,16 @@ export function QueryBuilderRule({
             needsKey ? '@xs/query-builder:col-span-2 @2xl/query-builder:col-span-1' : undefined
           }
         />
+
+        {editsTags && (
+          <ListInput
+            aria-label={t('tags')}
+            placeholder={t('tagsPlaceholder')}
+            value={tags}
+            onValueChange={(next) => setTags(condition.id, next)}
+            className="col-span-full min-w-0 bg-background font-mono text-xs text-ellipsis"
+          />
+        )}
       </div>
 
       <RemoveButton

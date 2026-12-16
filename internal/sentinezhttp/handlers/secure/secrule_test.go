@@ -28,11 +28,13 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const (
@@ -259,4 +261,42 @@ func firstNonce(c *pow.Challenge, ch string, want bool) string {
 	}
 
 	return strconv.FormatUint(nonce, 10)
+}
+
+// TestEvaluateTags keeps the tags of the matched conditions of the SET_TAG
+// rules only.
+func TestEvaluateTags(t *testing.T) {
+	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	mr := &rulepb.MatchedRules{}
+	chain, err := secrules.Build([]*secrulepb.SecRule{
+		taggedRule(_tag, "set"), taggedRule(_log, "log"),
+		taggedRule(_challenge, "challenge"),
+	})
+	require.NoError(t, err)
+
+	evaluate(ctx, chain, mr, nil)
+
+	assert.Equal(t, []string{"set"}, mr.GetTags())
+}
+
+// taggedRule is an active rule of action matching GET, its condition tagged.
+func taggedRule(
+	action rulepb.ActionType, tag string,
+) *secrulepb.SecRule {
+	method := &rulepb.Rule{
+		Condition: &rulepb.Condition{
+			Source:   rulepb.FieldSource_FIELD_SOURCE_METHOD,
+			Operator: rulepb.Operator_OPERATOR_EQ,
+			Value:    structpb.NewStringValue(http.MethodGet),
+		},
+		Tags: []string{tag},
+	}
+
+	return &secrulepb.SecRule{
+		Status: typepb.Status_STATUS_ACTIVE,
+		Action: &rulepb.Action{Type: action},
+		Expr: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			{Rules: []*rulepb.Rule{method}},
+		}},
+	}
 }

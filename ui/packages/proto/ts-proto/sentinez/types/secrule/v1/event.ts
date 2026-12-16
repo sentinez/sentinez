@@ -33,7 +33,10 @@ export interface SecRuleEvent {
   requestQuery: string;
   requestIp: string;
   requestId: string;
-  /** Tags set by the SET_TAG actions of the matched rules. */
+  /**
+   * Tags of the matched conditions (empty value) and of the SET_TAG
+   * actions of the matched rules.
+   */
   tags: { [key: string]: string };
 }
 

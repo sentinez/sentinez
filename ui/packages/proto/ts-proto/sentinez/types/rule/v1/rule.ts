@@ -515,7 +515,11 @@ export interface Action {
 /** A complete rule definition */
 export interface Rule {
   /** @gotags: yaml:"condition" */
-  condition?: Condition | undefined;
+  condition?:
+    | Condition
+    | undefined;
+  /** @gotags: yaml:"tags" */
+  tags: string[];
 }
 
 /**
@@ -542,6 +546,11 @@ export interface Expression {
 export interface MatchedRules {
   ids: string[];
   names: string[];
+  /**
+   * The tags of the rules of the conditions the matches went through: those
+   * of the and groups that matched, in evaluation order.
+   */
+  tags: string[];
 }
 
 /** An operator a variant accepts, with the value it compares to. */
@@ -794,13 +803,16 @@ export const Action: MessageFns<Action> = {
 };
 
 function createBaseRule(): Rule {
-  return { condition: undefined };
+  return { condition: undefined, tags: [] };
 }
 
 export const Rule: MessageFns<Rule> = {
   encode(message: Rule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.condition !== undefined) {
       Condition.encode(message.condition, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.tags) {
+      writer.uint32(18).string(v!);
     }
     return writer;
   },
@@ -826,6 +838,14 @@ export const Rule: MessageFns<Rule> = {
             message.condition = Condition.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.tags.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -839,13 +859,19 @@ export const Rule: MessageFns<Rule> = {
   },
 
   fromJSON(object: any): Rule {
-    return { condition: isSet(object.condition) ? Condition.fromJSON(object.condition) : undefined };
+    return {
+      condition: isSet(object.condition) ? Condition.fromJSON(object.condition) : undefined,
+      tags: globalThis.Array.isArray(object?.tags) ? object.tags.map((e: any) => globalThis.String(e)) : [],
+    };
   },
 
   toJSON(message: Rule): unknown {
     const obj: any = {};
     if (message.condition !== undefined) {
       obj.condition = Condition.toJSON(message.condition);
+    }
+    if (message.tags?.length) {
+      obj.tags = message.tags;
     }
     return obj;
   },
@@ -858,6 +884,7 @@ export const Rule: MessageFns<Rule> = {
     message.condition = (object.condition !== undefined && object.condition !== null)
       ? Condition.fromPartial(object.condition)
       : undefined;
+    message.tags = object.tags?.map((e) => e) || [];
     return message;
   },
 };
@@ -1061,7 +1088,7 @@ export const Expression: MessageFns<Expression> = {
 };
 
 function createBaseMatchedRules(): MatchedRules {
-  return { ids: [], names: [] };
+  return { ids: [], names: [], tags: [] };
 }
 
 export const MatchedRules: MessageFns<MatchedRules> = {
@@ -1071,6 +1098,9 @@ export const MatchedRules: MessageFns<MatchedRules> = {
     }
     for (const v of message.names) {
       writer.uint32(18).string(v!);
+    }
+    for (const v of message.tags) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -1104,6 +1134,14 @@ export const MatchedRules: MessageFns<MatchedRules> = {
             message.names.push(reader.string());
             continue;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.tags.push(reader.string());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1120,6 +1158,7 @@ export const MatchedRules: MessageFns<MatchedRules> = {
     return {
       ids: globalThis.Array.isArray(object?.ids) ? object.ids.map((e: any) => globalThis.String(e)) : [],
       names: globalThis.Array.isArray(object?.names) ? object.names.map((e: any) => globalThis.String(e)) : [],
+      tags: globalThis.Array.isArray(object?.tags) ? object.tags.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -1131,6 +1170,9 @@ export const MatchedRules: MessageFns<MatchedRules> = {
     if (message.names?.length) {
       obj.names = message.names;
     }
+    if (message.tags?.length) {
+      obj.tags = message.tags;
+    }
     return obj;
   },
 
@@ -1141,6 +1183,7 @@ export const MatchedRules: MessageFns<MatchedRules> = {
     const message = createBaseMatchedRules();
     message.ids = object.ids?.map((e) => e) || [];
     message.names = object.names?.map((e) => e) || [];
+    message.tags = object.tags?.map((e) => e) || [];
     return message;
   },
 };

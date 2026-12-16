@@ -136,13 +136,35 @@ func setTags(ctx szhttp.Context, params *structpb.Struct) {
 		return
 	}
 
+	tags := tagsOf(ctx, len(fields))
+	for k, v := range fields {
+		tags[k] = valueString(v)
+	}
+}
+
+// tagsOf the request tags of ctx, made for n of them when none is set.
+func tagsOf(ctx szhttp.Context, n int) map[string]string {
 	x := econtext.Extra(ctx)
 	if x.Tags == nil {
-		x.Tags = make(map[string]string, len(fields))
+		x.Tags = make(map[string]string, n)
 	}
 
-	for k, v := range fields {
-		x.Tags[k] = valueString(v)
+	return x.Tags
+}
+
+// setRuleTags records the tags of the matched conditions as request tags
+// with an empty value, keeping the value of a tag already set; a SET_TAG
+// action, applied after, sets its own.
+func setRuleTags(ctx szhttp.Context, tags []string) {
+	if len(tags) == 0 {
+		return
+	}
+
+	set := tagsOf(ctx, len(tags))
+	for _, tag := range tags {
+		if _, ok := set[tag]; !ok {
+			set[tag] = ""
+		}
 	}
 }
 

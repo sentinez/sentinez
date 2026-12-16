@@ -44,6 +44,7 @@ message SecRuleEvent {
   string request_ip = 14;
   string request_id = 15 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$"];
 
-  // Tags set by the SET_TAG actions of the matched rules.
+  // Tags of the matched conditions (empty value) and of the SET_TAG
+  // actions of the matched rules.
   map<string, string> tags = 20;
 }

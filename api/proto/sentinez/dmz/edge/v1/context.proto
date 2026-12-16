@@ -29,7 +29,8 @@ message ContextExtra {
   repeated string rulesets_matched_names = 13;
   repeated string rulesets_matched_severity = 14;
 
-  // Tags set by the SecRule SET_TAG actions the request matched.
+  // Tags of the conditions of the SecRules the request matched (empty
+  // value) and of their SET_TAG actions.
   map<string, string> tags = 15;
   // Location (server.locations[].location) a SecRule ROUTE_TO action
   // sends the request to, instead of the longest matching prefix.
