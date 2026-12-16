@@ -37,7 +37,7 @@ message SecRulesetEvent {
   int64 matched_time = 6; // milisec
   string resource_id = 7;
   string tenant_id = 8;
-  sentinez.types.rule.v1.RuleService service = 9;
+  sentinez.types.rule.v1.RuleType rule_type = 9;
 
   string request_ip = 10;
   string request_domain = 11;

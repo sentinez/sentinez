@@ -256,55 +256,55 @@ func (ActionType) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{2}
 }
 
-type RuleService int32
+type RuleType int32
 
 const (
-	RuleService_RULE_SERVICE_UNSPECIFIED  RuleService = 0
-	RuleService_RULE_SERVICE_SECRULESET   RuleService = 1
-	RuleService_RULE_SERVICE_SECRULE      RuleService = 2
-	RuleService_RULE_SERVICE_SECRATELIMIT RuleService = 3
+	RuleType_RULE_TYPE_UNSPECIFIED  RuleType = 0
+	RuleType_RULE_TYPE_SECRULESET   RuleType = 1
+	RuleType_RULE_TYPE_SECRULE      RuleType = 2
+	RuleType_RULE_TYPE_SECRATELIMIT RuleType = 3
 )
 
-// Enum value maps for RuleService.
+// Enum value maps for RuleType.
 var (
-	RuleService_name = map[int32]string{
-		0: "RULE_SERVICE_UNSPECIFIED",
-		1: "RULE_SERVICE_SECRULESET",
-		2: "RULE_SERVICE_SECRULE",
-		3: "RULE_SERVICE_SECRATELIMIT",
+	RuleType_name = map[int32]string{
+		0: "RULE_TYPE_UNSPECIFIED",
+		1: "RULE_TYPE_SECRULESET",
+		2: "RULE_TYPE_SECRULE",
+		3: "RULE_TYPE_SECRATELIMIT",
 	}
-	RuleService_value = map[string]int32{
-		"RULE_SERVICE_UNSPECIFIED":  0,
-		"RULE_SERVICE_SECRULESET":   1,
-		"RULE_SERVICE_SECRULE":      2,
-		"RULE_SERVICE_SECRATELIMIT": 3,
+	RuleType_value = map[string]int32{
+		"RULE_TYPE_UNSPECIFIED":  0,
+		"RULE_TYPE_SECRULESET":   1,
+		"RULE_TYPE_SECRULE":      2,
+		"RULE_TYPE_SECRATELIMIT": 3,
 	}
 )
 
-func (x RuleService) Enum() *RuleService {
-	p := new(RuleService)
+func (x RuleType) Enum() *RuleType {
+	p := new(RuleType)
 	*p = x
 	return p
 }
 
-func (x RuleService) String() string {
+func (x RuleType) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (RuleService) Descriptor() protoreflect.EnumDescriptor {
+func (RuleType) Descriptor() protoreflect.EnumDescriptor {
 	return file_sentinez_types_rule_v1_rule_proto_enumTypes[3].Descriptor()
 }
 
-func (RuleService) Type() protoreflect.EnumType {
+func (RuleType) Type() protoreflect.EnumType {
 	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[3]
 }
 
-func (x RuleService) Number() protoreflect.EnumNumber {
+func (x RuleType) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use RuleService.Descriptor instead.
-func (RuleService) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use RuleType.Descriptor instead.
+func (RuleType) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{3}
 }
 
@@ -414,73 +414,73 @@ func (KeyMode) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{5}
 }
 
-// The kind of the value of a condition. The value is always a string, or a
+// The type of the value of a condition. The value is always a string, or a
 // list of strings when the operator spec is a list: the edge reads it as
 // such, a JSON number or bool would never match.
-type ValueKind int32
+type ValueType int32
 
 const (
-	ValueKind_VALUE_KIND_UNSPECIFIED ValueKind = 0
+	ValueType_VALUE_TYPE_UNSPECIFIED ValueType = 0
 	// Any non-empty text.
-	ValueKind_VALUE_KIND_STRING ValueKind = 1
+	ValueType_VALUE_TYPE_STRING ValueType = 1
 	// A decimal number, e.g. "1024" or "0.5".
-	ValueKind_VALUE_KIND_NUMBER ValueKind = 2
+	ValueType_VALUE_TYPE_NUMBER ValueType = 2
 	// A regular expression in the RE2 syntax.
-	ValueKind_VALUE_KIND_REGEX ValueKind = 3
+	ValueType_VALUE_TYPE_REGEX ValueType = 3
 	// An IP address or a CIDR prefix, e.g. "10.0.0.1" or "10.0.0.0/8".
-	ValueKind_VALUE_KIND_IP ValueKind = 4
+	ValueType_VALUE_TYPE_IP ValueType = 4
 	// One of the enum_values of the operator spec.
-	ValueKind_VALUE_KIND_ENUM ValueKind = 5
+	ValueType_VALUE_TYPE_ENUM ValueType = 5
 	// The name of a header or a query parameter.
-	ValueKind_VALUE_KIND_NAME ValueKind = 6
+	ValueType_VALUE_TYPE_NAME ValueType = 6
 )
 
-// Enum value maps for ValueKind.
+// Enum value maps for ValueType.
 var (
-	ValueKind_name = map[int32]string{
-		0: "VALUE_KIND_UNSPECIFIED",
-		1: "VALUE_KIND_STRING",
-		2: "VALUE_KIND_NUMBER",
-		3: "VALUE_KIND_REGEX",
-		4: "VALUE_KIND_IP",
-		5: "VALUE_KIND_ENUM",
-		6: "VALUE_KIND_NAME",
+	ValueType_name = map[int32]string{
+		0: "VALUE_TYPE_UNSPECIFIED",
+		1: "VALUE_TYPE_STRING",
+		2: "VALUE_TYPE_NUMBER",
+		3: "VALUE_TYPE_REGEX",
+		4: "VALUE_TYPE_IP",
+		5: "VALUE_TYPE_ENUM",
+		6: "VALUE_TYPE_NAME",
 	}
-	ValueKind_value = map[string]int32{
-		"VALUE_KIND_UNSPECIFIED": 0,
-		"VALUE_KIND_STRING":      1,
-		"VALUE_KIND_NUMBER":      2,
-		"VALUE_KIND_REGEX":       3,
-		"VALUE_KIND_IP":          4,
-		"VALUE_KIND_ENUM":        5,
-		"VALUE_KIND_NAME":        6,
+	ValueType_value = map[string]int32{
+		"VALUE_TYPE_UNSPECIFIED": 0,
+		"VALUE_TYPE_STRING":      1,
+		"VALUE_TYPE_NUMBER":      2,
+		"VALUE_TYPE_REGEX":       3,
+		"VALUE_TYPE_IP":          4,
+		"VALUE_TYPE_ENUM":        5,
+		"VALUE_TYPE_NAME":        6,
 	}
 )
 
-func (x ValueKind) Enum() *ValueKind {
-	p := new(ValueKind)
+func (x ValueType) Enum() *ValueType {
+	p := new(ValueType)
 	*p = x
 	return p
 }
 
-func (x ValueKind) String() string {
+func (x ValueType) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ValueKind) Descriptor() protoreflect.EnumDescriptor {
+func (ValueType) Descriptor() protoreflect.EnumDescriptor {
 	return file_sentinez_types_rule_v1_rule_proto_enumTypes[6].Descriptor()
 }
 
-func (ValueKind) Type() protoreflect.EnumType {
+func (ValueType) Type() protoreflect.EnumType {
 	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[6]
 }
 
-func (x ValueKind) Number() protoreflect.EnumNumber {
+func (x ValueType) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ValueKind.Descriptor instead.
-func (ValueKind) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use ValueType.Descriptor instead.
+func (ValueType) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{6}
 }
 
@@ -843,10 +843,10 @@ func (x *MatchedRules) GetNames() []string {
 type OperatorSpec struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Operator  Operator               `protobuf:"varint,1,opt,name=operator,proto3,enum=sentinez.types.rule.v1.Operator" json:"operator,omitempty"`
-	ValueKind ValueKind              `protobuf:"varint,2,opt,name=value_kind,json=valueKind,proto3,enum=sentinez.types.rule.v1.ValueKind" json:"value_kind,omitempty"`
-	// The value is a non-empty list of value_kind items.
+	ValueType ValueType              `protobuf:"varint,2,opt,name=value_type,json=valueType,proto3,enum=sentinez.types.rule.v1.ValueType" json:"value_type,omitempty"`
+	// The value is a non-empty list of value_type items.
 	List bool `protobuf:"varint,3,opt,name=list,proto3" json:"list,omitempty"`
-	// The allowed values of VALUE_KIND_ENUM, compared case-sensitively.
+	// The allowed values of VALUE_TYPE_ENUM, compared case-sensitively.
 	EnumValues    []string `protobuf:"bytes,4,rep,name=enum_values,json=enumValues,proto3" json:"enum_values,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -889,11 +889,11 @@ func (x *OperatorSpec) GetOperator() Operator {
 	return Operator_OPERATOR_UNSPECIFIED
 }
 
-func (x *OperatorSpec) GetValueKind() ValueKind {
+func (x *OperatorSpec) GetValueType() ValueType {
 	if x != nil {
-		return x.ValueKind
+		return x.ValueType
 	}
-	return ValueKind_VALUE_KIND_UNSPECIFIED
+	return ValueType_VALUE_TYPE_UNSPECIFIED
 }
 
 func (x *OperatorSpec) GetList() bool {
@@ -1100,7 +1100,7 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\fOperatorSpec\x12<\n" +
 	"\boperator\x18\x01 \x01(\x0e2 .sentinez.types.rule.v1.OperatorR\boperator\x12@\n" +
 	"\n" +
-	"value_kind\x18\x02 \x01(\x0e2!.sentinez.types.rule.v1.ValueKindR\tvalueKind\x12\x12\n" +
+	"value_type\x18\x02 \x01(\x0e2!.sentinez.types.rule.v1.ValueTypeR\tvalueType\x12\x12\n" +
 	"\x04list\x18\x03 \x01(\bR\x04list\x12\x1f\n" +
 	"\venum_values\x18\x04 \x03(\tR\n" +
 	"enumValues\"\xa3\x01\n" +
@@ -1150,12 +1150,12 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\x13ACTION_TYPE_SET_TAG\x10\x05\x12\x18\n" +
 	"\x14ACTION_TYPE_ROUTE_TO\x10\x06\x12\x19\n" +
 	"\x15ACTION_TYPE_CHALLENGE\x10\a\x12\x1a\n" +
-	"\x16ACTION_TYPE_RATE_LIMIT\x10\b*\x81\x01\n" +
-	"\vRuleService\x12\x1c\n" +
-	"\x18RULE_SERVICE_UNSPECIFIED\x10\x00\x12\x1b\n" +
-	"\x17RULE_SERVICE_SECRULESET\x10\x01\x12\x18\n" +
-	"\x14RULE_SERVICE_SECRULE\x10\x02\x12\x1d\n" +
-	"\x19RULE_SERVICE_SECRATELIMIT\x10\x03*u\n" +
+	"\x16ACTION_TYPE_RATE_LIMIT\x10\b*r\n" +
+	"\bRuleType\x12\x19\n" +
+	"\x15RULE_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14RULE_TYPE_SECRULESET\x10\x01\x12\x15\n" +
+	"\x11RULE_TYPE_SECRULE\x10\x02\x12\x1a\n" +
+	"\x16RULE_TYPE_SECRATELIMIT\x10\x03*u\n" +
 	"\fRuleBehavior\x12\x1d\n" +
 	"\x19RULE_BEHAVIOR_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12RULE_BEHAVIOR_DENY\x10\x01\x12\x17\n" +
@@ -1165,14 +1165,14 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\x14KEY_MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rKEY_MODE_NONE\x10\x01\x12\x15\n" +
 	"\x11KEY_MODE_REQUIRED\x10\x02*\xa8\x01\n" +
-	"\tValueKind\x12\x1a\n" +
-	"\x16VALUE_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11VALUE_KIND_STRING\x10\x01\x12\x15\n" +
-	"\x11VALUE_KIND_NUMBER\x10\x02\x12\x14\n" +
-	"\x10VALUE_KIND_REGEX\x10\x03\x12\x11\n" +
-	"\rVALUE_KIND_IP\x10\x04\x12\x13\n" +
-	"\x0fVALUE_KIND_ENUM\x10\x05\x12\x13\n" +
-	"\x0fVALUE_KIND_NAME\x10\x06BFZDgithub.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1;rulepbb\x06proto3"
+	"\tValueType\x12\x1a\n" +
+	"\x16VALUE_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11VALUE_TYPE_STRING\x10\x01\x12\x15\n" +
+	"\x11VALUE_TYPE_NUMBER\x10\x02\x12\x14\n" +
+	"\x10VALUE_TYPE_REGEX\x10\x03\x12\x11\n" +
+	"\rVALUE_TYPE_IP\x10\x04\x12\x13\n" +
+	"\x0fVALUE_TYPE_ENUM\x10\x05\x12\x13\n" +
+	"\x0fVALUE_TYPE_NAME\x10\x06BFZDgithub.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1;rulepbb\x06proto3"
 
 var (
 	file_sentinez_types_rule_v1_rule_proto_rawDescOnce sync.Once
@@ -1192,10 +1192,10 @@ var file_sentinez_types_rule_v1_rule_proto_goTypes = []any{
 	(FieldSource)(0),        // 0: sentinez.types.rule.v1.FieldSource
 	(Operator)(0),           // 1: sentinez.types.rule.v1.Operator
 	(ActionType)(0),         // 2: sentinez.types.rule.v1.ActionType
-	(RuleService)(0),        // 3: sentinez.types.rule.v1.RuleService
+	(RuleType)(0),           // 3: sentinez.types.rule.v1.RuleType
 	(RuleBehavior)(0),       // 4: sentinez.types.rule.v1.RuleBehavior
 	(KeyMode)(0),            // 5: sentinez.types.rule.v1.KeyMode
-	(ValueKind)(0),          // 6: sentinez.types.rule.v1.ValueKind
+	(ValueType)(0),          // 6: sentinez.types.rule.v1.ValueType
 	(*Condition)(nil),       // 7: sentinez.types.rule.v1.Condition
 	(*Action)(nil),          // 8: sentinez.types.rule.v1.Action
 	(*Rule)(nil),            // 9: sentinez.types.rule.v1.Rule
@@ -1221,7 +1221,7 @@ var file_sentinez_types_rule_v1_rule_proto_depIdxs = []int32{
 	10, // 8: sentinez.types.rule.v1.AndCondition.and_condition:type_name -> sentinez.types.rule.v1.AndCondition
 	10, // 9: sentinez.types.rule.v1.Expression.or_condition:type_name -> sentinez.types.rule.v1.AndCondition
 	1,  // 10: sentinez.types.rule.v1.OperatorSpec.operator:type_name -> sentinez.types.rule.v1.Operator
-	6,  // 11: sentinez.types.rule.v1.OperatorSpec.value_kind:type_name -> sentinez.types.rule.v1.ValueKind
+	6,  // 11: sentinez.types.rule.v1.OperatorSpec.value_type:type_name -> sentinez.types.rule.v1.ValueType
 	5,  // 12: sentinez.types.rule.v1.SourceVariant.key_mode:type_name -> sentinez.types.rule.v1.KeyMode
 	13, // 13: sentinez.types.rule.v1.SourceVariant.operators:type_name -> sentinez.types.rule.v1.OperatorSpec
 	0,  // 14: sentinez.types.rule.v1.SourceSpec.source:type_name -> sentinez.types.rule.v1.FieldSource

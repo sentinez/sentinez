@@ -531,7 +531,7 @@ func (m *OperatorSpec) Validate() error {
 
 	// no validation rules for Operator
 
-	// no validation rules for ValueKind
+	// no validation rules for ValueType
 
 	// no validation rules for List
 

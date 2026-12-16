@@ -122,7 +122,7 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 
 	inbound, outbound := szcrs.AnomalyScore(ruleset)
 	event.TotalScore = int32(inbound + outbound)
-	event.Service = rulepb.RuleService_RULE_SERVICE_SECRULESET
+	event.RuleType = rulepb.RuleType_RULE_TYPE_SECRULESET
 	event.MatchedTime = ctx.RequestTime().UnixMilli()
 
 	// exported after the request: Keep copies what does not outlive it

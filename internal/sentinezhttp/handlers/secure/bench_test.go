@@ -327,7 +327,7 @@ func BenchmarkNewSecRuleEvent(b *testing.B) {
 
 	for b.Loop() {
 		e := newSecRuleEvent(ctx,
-			rulepb.RuleService_RULE_SERVICE_SECRULE, _block, mr)
+			rulepb.RuleType_RULE_TYPE_SECRULE, _block, mr)
 		_ = e.Close()
 	}
 }

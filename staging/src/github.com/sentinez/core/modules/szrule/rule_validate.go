@@ -238,30 +238,30 @@ func (o operatorSpec) check(source rulepb.FieldSource, s string) error {
 		return fmt.Errorf("the value must be 1 to %d bytes", _maxValueLen)
 	}
 
-	return o.checkKind(source, s)
+	return o.checkType(source, s)
 }
 
-func (o operatorSpec) checkKind(source rulepb.FieldSource, s string) error {
-	switch o.kind {
-	case _kindNumber:
+func (o operatorSpec) checkType(source rulepb.FieldSource, s string) error {
+	switch o.typ {
+	case _typeNumber:
 		f, err := strconv.ParseFloat(s, 64)
 		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 			return fmt.Errorf("%q is not a number", s)
 		}
-	case _kindRegex:
+	case _typeRegex:
 		if _, err := regexp.Compile(s); err != nil {
 			return fmt.Errorf("%q is not a regular expression", s)
 		}
-	case _kindIp:
+	case _typeIp:
 		if !ValidIP(s) {
 			return fmt.Errorf("%q is not an IP address or prefix", s)
 		}
-	case _kindEnum:
+	case _typeEnum:
 		if !slices.Contains(o.enum, s) {
 			return fmt.Errorf("%q is not one of %s",
 				s, strings.Join(o.enum, ", "))
 		}
-	case _kindName:
+	case _typeName:
 		return validName(source, s)
 	}
 

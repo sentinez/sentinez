@@ -48,7 +48,7 @@ type SecRulesetEvent struct {
 	MatchedTime    int64                  `protobuf:"varint,6,opt,name=matched_time,json=matchedTime,proto3" json:"matched_time,omitempty"` // milisec
 	ResourceId     string                 `protobuf:"bytes,7,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
 	TenantId       string                 `protobuf:"bytes,8,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Service        v1.RuleService         `protobuf:"varint,9,opt,name=service,proto3,enum=sentinez.types.rule.v1.RuleService" json:"service,omitempty"`
+	RuleType       v1.RuleType            `protobuf:"varint,9,opt,name=rule_type,json=ruleType,proto3,enum=sentinez.types.rule.v1.RuleType" json:"rule_type,omitempty"`
 	RequestIp      string                 `protobuf:"bytes,10,opt,name=request_ip,json=requestIp,proto3" json:"request_ip,omitempty"`
 	RequestDomain  string                 `protobuf:"bytes,11,opt,name=request_domain,json=requestDomain,proto3" json:"request_domain,omitempty"`
 	RequestScheme  string                 `protobuf:"bytes,12,opt,name=request_scheme,json=requestScheme,proto3" json:"request_scheme,omitempty"`
@@ -146,11 +146,11 @@ func (x *SecRulesetEvent) GetTenantId() string {
 	return ""
 }
 
-func (x *SecRulesetEvent) GetService() v1.RuleService {
+func (x *SecRulesetEvent) GetRuleType() v1.RuleType {
 	if x != nil {
-		return x.Service
+		return x.RuleType
 	}
-	return v1.RuleService(0)
+	return v1.RuleType(0)
 }
 
 func (x *SecRulesetEvent) GetRequestIp() string {
@@ -220,7 +220,7 @@ const file_sentinez_types_ruleset_v1_event_proto_rawDesc = "" +
 	"\vresource_id\x18\a \x01(\tR\n" +
 	"resourceId\x12\x1b\n" +
 	"\ttenant_id\x18\b \x01(\tR\btenantId\x12=\n" +
-	"\aservice\x18\t \x01(\x0e2#.sentinez.types.rule.v1.RuleServiceR\aservice\x12\x1d\n" +
+	"\trule_type\x18\t \x01(\x0e2 .sentinez.types.rule.v1.RuleTypeR\bruleType\x12\x1d\n" +
 	"\n" +
 	"request_ip\x18\n" +
 	" \x01(\tR\trequestIp\x12%\n" +
@@ -247,11 +247,11 @@ func file_sentinez_types_ruleset_v1_event_proto_rawDescGZIP() []byte {
 var file_sentinez_types_ruleset_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_sentinez_types_ruleset_v1_event_proto_goTypes = []any{
 	(*SecRulesetEvent)(nil), // 0: sentinez.types.ruleset.v1.SecRulesetEvent
-	(v1.RuleService)(0),     // 1: sentinez.types.rule.v1.RuleService
+	(v1.RuleType)(0),        // 1: sentinez.types.rule.v1.RuleType
 	(v1.RuleBehavior)(0),    // 2: sentinez.types.rule.v1.RuleBehavior
 }
 var file_sentinez_types_ruleset_v1_event_proto_depIdxs = []int32{
-	1, // 0: sentinez.types.ruleset.v1.SecRulesetEvent.service:type_name -> sentinez.types.rule.v1.RuleService
+	1, // 0: sentinez.types.ruleset.v1.SecRulesetEvent.rule_type:type_name -> sentinez.types.rule.v1.RuleType
 	2, // 1: sentinez.types.ruleset.v1.SecRulesetEvent.behavior:type_name -> sentinez.types.rule.v1.RuleBehavior
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type

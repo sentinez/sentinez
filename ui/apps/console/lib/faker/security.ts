@@ -18,7 +18,7 @@ import {
   KeyMode,
   OperatorSpec,
   SourceSpec,
-  ValueKind,
+  ValueType,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import type { Owner } from '@sentinez/proto/sentinez/types/v1/model';
@@ -629,17 +629,17 @@ export const sampleCRSRuleTags = (req: Partial<ListCRSRuleTagsRequest>) => {
 
 const spec = (
   operator: Operator,
-  valueKind: ValueKind,
+  valueType: ValueType,
   extra: Partial<OperatorSpec> = {},
-): OperatorSpec => ({ operator, valueKind, list: false, enumValues: [], ...extra });
+): OperatorSpec => ({ operator, valueType, list: false, enumValues: [], ...extra });
 
 const TEXT_OPERATORS = [
-  spec(Operator.OPERATOR_EQ, ValueKind.VALUE_KIND_STRING),
-  spec(Operator.OPERATOR_NE, ValueKind.VALUE_KIND_STRING),
-  spec(Operator.OPERATOR_CONTAINS, ValueKind.VALUE_KIND_STRING),
-  spec(Operator.OPERATOR_PREFIX, ValueKind.VALUE_KIND_STRING),
-  spec(Operator.OPERATOR_SUFFIX, ValueKind.VALUE_KIND_STRING),
-  spec(Operator.OPERATOR_MATCHES, ValueKind.VALUE_KIND_REGEX),
+  spec(Operator.OPERATOR_EQ, ValueType.VALUE_TYPE_STRING),
+  spec(Operator.OPERATOR_NE, ValueType.VALUE_TYPE_STRING),
+  spec(Operator.OPERATOR_CONTAINS, ValueType.VALUE_TYPE_STRING),
+  spec(Operator.OPERATOR_PREFIX, ValueType.VALUE_TYPE_STRING),
+  spec(Operator.OPERATOR_SUFFIX, ValueType.VALUE_TYPE_STRING),
+  spec(Operator.OPERATOR_MATCHES, ValueType.VALUE_TYPE_REGEX),
 ];
 
 const NUMBER_OPERATORS = [
@@ -647,14 +647,14 @@ const NUMBER_OPERATORS = [
   Operator.OPERATOR_GTE,
   Operator.OPERATOR_LT,
   Operator.OPERATOR_LTE,
-].map((op) => spec(op, ValueKind.VALUE_KIND_NUMBER));
+].map((op) => spec(op, ValueType.VALUE_TYPE_NUMBER));
 
 /** EQ and NE to a value, IN and NOT_IN to a list of values */
-const membership = (valueKind: ValueKind, enumValues: string[] = []): OperatorSpec[] => [
-  spec(Operator.OPERATOR_EQ, valueKind, { enumValues }),
-  spec(Operator.OPERATOR_NE, valueKind, { enumValues }),
-  spec(Operator.OPERATOR_IN, valueKind, { enumValues, list: true }),
-  spec(Operator.OPERATOR_NOT_IN, valueKind, { enumValues, list: true }),
+const membership = (valueType: ValueType, enumValues: string[] = []): OperatorSpec[] => [
+  spec(Operator.OPERATOR_EQ, valueType, { enumValues }),
+  spec(Operator.OPERATOR_NE, valueType, { enumValues }),
+  spec(Operator.OPERATOR_IN, valueType, { enumValues, list: true }),
+  spec(Operator.OPERATOR_NOT_IN, valueType, { enumValues, list: true }),
 ];
 
 /** A source without a key: it has a single variant */
@@ -673,14 +673,14 @@ const keyedSource = (source: FieldSource): SourceSpec => ({
       operators: [
         ...TEXT_OPERATORS,
         ...NUMBER_OPERATORS,
-        spec(Operator.OPERATOR_IN, ValueKind.VALUE_KIND_STRING, { list: true }),
-        spec(Operator.OPERATOR_NOT_IN, ValueKind.VALUE_KIND_STRING, { list: true }),
+        spec(Operator.OPERATOR_IN, ValueType.VALUE_TYPE_STRING, { list: true }),
+        spec(Operator.OPERATOR_NOT_IN, ValueType.VALUE_TYPE_STRING, { list: true }),
       ],
     },
     {
       name: 'presence',
       keyMode: KeyMode.KEY_MODE_NONE,
-      operators: membership(ValueKind.VALUE_KIND_NAME),
+      operators: membership(ValueType.VALUE_TYPE_NAME),
     },
   ],
 });
@@ -691,15 +691,15 @@ export const SAMPLE_CONDITION_SCHEMA: ConditionSchema = {
     keyedSource(FieldSource.FIELD_SOURCE_QUERY),
     plainSource(FieldSource.FIELD_SOURCE_PATH, TEXT_OPERATORS),
     plainSource(FieldSource.FIELD_SOURCE_BODY, TEXT_OPERATORS),
-    plainSource(FieldSource.FIELD_SOURCE_IP, membership(ValueKind.VALUE_KIND_IP)),
+    plainSource(FieldSource.FIELD_SOURCE_IP, membership(ValueType.VALUE_TYPE_IP)),
     plainSource(FieldSource.FIELD_SOURCE_JA4, TEXT_OPERATORS),
     plainSource(FieldSource.FIELD_SOURCE_TLS, [
-      spec(Operator.OPERATOR_EQ, ValueKind.VALUE_KIND_ENUM, { enumValues: ['true', 'false'] }),
-      spec(Operator.OPERATOR_NE, ValueKind.VALUE_KIND_ENUM, { enumValues: ['true', 'false'] }),
+      spec(Operator.OPERATOR_EQ, ValueType.VALUE_TYPE_ENUM, { enumValues: ['true', 'false'] }),
+      spec(Operator.OPERATOR_NE, ValueType.VALUE_TYPE_ENUM, { enumValues: ['true', 'false'] }),
     ]),
     plainSource(
       FieldSource.FIELD_SOURCE_METHOD,
-      membership(ValueKind.VALUE_KIND_ENUM, [
+      membership(ValueType.VALUE_TYPE_ENUM, [
         'GET',
         'HEAD',
         'POST',

@@ -400,8 +400,8 @@ func (m *OperatorSpec) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x18
 	}
-	if m.ValueKind != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ValueKind))
+	if m.ValueType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ValueType))
 		i--
 		dAtA[i] = 0x10
 	}
@@ -727,8 +727,8 @@ func (m *OperatorSpec) SizeVT() (n int) {
 	if m.Operator != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.Operator))
 	}
-	if m.ValueKind != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.ValueKind))
+	if m.ValueType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.ValueType))
 	}
 	if m.List {
 		n += 2
@@ -1618,9 +1618,9 @@ func (m *OperatorSpec) UnmarshalVT(dAtA []byte) error {
 			}
 		case 2:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ValueKind", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field ValueType", wireType)
 			}
-			m.ValueKind = 0
+			m.ValueType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -1630,7 +1630,7 @@ func (m *OperatorSpec) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.ValueKind |= ValueKind(b&0x7F) << shift
+				m.ValueType |= ValueType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}

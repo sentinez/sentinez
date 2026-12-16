@@ -47,7 +47,7 @@ type SecRuleEvent struct {
 	TenantId          string                 `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	MatchedTime       int64                  `protobuf:"varint,6,opt,name=matched_time,json=matchedTime,proto3" json:"matched_time,omitempty"` // milisec
 	Action            v1.ActionType          `protobuf:"varint,7,opt,name=action,proto3,enum=sentinez.types.rule.v1.ActionType" json:"action,omitempty"`
-	Service           v1.RuleService         `protobuf:"varint,8,opt,name=service,proto3,enum=sentinez.types.rule.v1.RuleService" json:"service,omitempty"`
+	RuleType          v1.RuleType            `protobuf:"varint,8,opt,name=rule_type,json=ruleType,proto3,enum=sentinez.types.rule.v1.RuleType" json:"rule_type,omitempty"`
 	RequestDomain     string                 `protobuf:"bytes,10,opt,name=request_domain,json=requestDomain,proto3" json:"request_domain,omitempty"`
 	RequestScheme     string                 `protobuf:"bytes,11,opt,name=request_scheme,json=requestScheme,proto3" json:"request_scheme,omitempty"`
 	RequestPath       string                 `protobuf:"bytes,12,opt,name=request_path,json=requestPath,proto3" json:"request_path,omitempty"`
@@ -139,11 +139,11 @@ func (x *SecRuleEvent) GetAction() v1.ActionType {
 	return v1.ActionType(0)
 }
 
-func (x *SecRuleEvent) GetService() v1.RuleService {
+func (x *SecRuleEvent) GetRuleType() v1.RuleType {
 	if x != nil {
-		return x.Service
+		return x.RuleType
 	}
-	return v1.RuleService(0)
+	return v1.RuleType(0)
 }
 
 func (x *SecRuleEvent) GetRequestDomain() string {
@@ -209,7 +209,7 @@ const file_sentinez_types_secrule_v1_event_proto_rawDesc = "" +
 	"\ttenant_id\x18\x05 \x01(\tR\btenantId\x12!\n" +
 	"\fmatched_time\x18\x06 \x01(\x03R\vmatchedTime\x12:\n" +
 	"\x06action\x18\a \x01(\x0e2\".sentinez.types.rule.v1.ActionTypeR\x06action\x12=\n" +
-	"\aservice\x18\b \x01(\x0e2#.sentinez.types.rule.v1.RuleServiceR\aservice\x12%\n" +
+	"\trule_type\x18\b \x01(\x0e2 .sentinez.types.rule.v1.RuleTypeR\bruleType\x12%\n" +
 	"\x0erequest_domain\x18\n" +
 	" \x01(\tR\rrequestDomain\x12%\n" +
 	"\x0erequest_scheme\x18\v \x01(\tR\rrequestScheme\x12!\n" +
@@ -241,11 +241,11 @@ var file_sentinez_types_secrule_v1_event_proto_goTypes = []any{
 	(*SecRuleEvent)(nil), // 0: sentinez.types.secrule.v1.SecRuleEvent
 	nil,                  // 1: sentinez.types.secrule.v1.SecRuleEvent.TagsEntry
 	(v1.ActionType)(0),   // 2: sentinez.types.rule.v1.ActionType
-	(v1.RuleService)(0),  // 3: sentinez.types.rule.v1.RuleService
+	(v1.RuleType)(0),     // 3: sentinez.types.rule.v1.RuleType
 }
 var file_sentinez_types_secrule_v1_event_proto_depIdxs = []int32{
 	2, // 0: sentinez.types.secrule.v1.SecRuleEvent.action:type_name -> sentinez.types.rule.v1.ActionType
-	3, // 1: sentinez.types.secrule.v1.SecRuleEvent.service:type_name -> sentinez.types.rule.v1.RuleService
+	3, // 1: sentinez.types.secrule.v1.SecRuleEvent.rule_type:type_name -> sentinez.types.rule.v1.RuleType
 	1, // 2: sentinez.types.secrule.v1.SecRuleEvent.tags:type_name -> sentinez.types.secrule.v1.SecRuleEvent.TagsEntry
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type

@@ -118,11 +118,11 @@ message MatchedRules {
   repeated string names = 2;
 }
 
-enum RuleService {
-  RULE_SERVICE_UNSPECIFIED = 0;
-  RULE_SERVICE_SECRULESET = 1;
-  RULE_SERVICE_SECRULE = 2;
-  RULE_SERVICE_SECRATELIMIT = 3;
+enum RuleType {
+  RULE_TYPE_UNSPECIFIED = 0;
+  RULE_TYPE_SECRULESET = 1;
+  RULE_TYPE_SECRULE = 2;
+  RULE_TYPE_SECRATELIMIT = 3;
 }
 
 enum RuleBehavior {
@@ -148,32 +148,32 @@ enum KeyMode {
   KEY_MODE_REQUIRED = 2;
 }
 
-// The kind of the value of a condition. The value is always a string, or a
+// The type of the value of a condition. The value is always a string, or a
 // list of strings when the operator spec is a list: the edge reads it as
 // such, a JSON number or bool would never match.
-enum ValueKind {
-  VALUE_KIND_UNSPECIFIED = 0;
+enum ValueType {
+  VALUE_TYPE_UNSPECIFIED = 0;
   // Any non-empty text.
-  VALUE_KIND_STRING = 1;
+  VALUE_TYPE_STRING = 1;
   // A decimal number, e.g. "1024" or "0.5".
-  VALUE_KIND_NUMBER = 2;
+  VALUE_TYPE_NUMBER = 2;
   // A regular expression in the RE2 syntax.
-  VALUE_KIND_REGEX = 3;
+  VALUE_TYPE_REGEX = 3;
   // An IP address or a CIDR prefix, e.g. "10.0.0.1" or "10.0.0.0/8".
-  VALUE_KIND_IP = 4;
+  VALUE_TYPE_IP = 4;
   // One of the enum_values of the operator spec.
-  VALUE_KIND_ENUM = 5;
+  VALUE_TYPE_ENUM = 5;
   // The name of a header or a query parameter.
-  VALUE_KIND_NAME = 6;
+  VALUE_TYPE_NAME = 6;
 }
 
 // An operator a variant accepts, with the value it compares to.
 message OperatorSpec {
   Operator operator = 1;
-  ValueKind value_kind = 2;
-  // The value is a non-empty list of value_kind items.
+  ValueType value_type = 2;
+  // The value is a non-empty list of value_type items.
   bool list = 3;
-  // The allowed values of VALUE_KIND_ENUM, compared case-sensitively.
+  // The allowed values of VALUE_TYPE_ENUM, compared case-sensitively.
   repeated string enum_values = 4;
 }
 

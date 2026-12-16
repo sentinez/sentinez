@@ -120,7 +120,7 @@ func (sr *SecRule) logMatched(
 	ctx szhttp.Context, action rulepb.ActionType, mr *rulepb.MatchedRules,
 ) {
 	event := newSecRuleEvent(ctx,
-		rulepb.RuleService_RULE_SERVICE_SECRULE, action, mr)
+		rulepb.RuleType_RULE_TYPE_SECRULE, action, mr)
 	event.Tags = maps.Clone(econtext.Extra(ctx).GetTags())
 
 	// Info releases the event back to the pool.
@@ -128,11 +128,11 @@ func (sr *SecRule) logMatched(
 }
 
 // newSecRuleEvent returns the event of the request ctx, matched by the rules
-// of mr in service, with the type of its action; the caller logs it,
+// of mr of the rule type, with the type of its action; the caller logs it,
 // releasing it.
 func newSecRuleEvent(
 	ctx szhttp.Context,
-	service rulepb.RuleService,
+	ruleType rulepb.RuleType,
 	action rulepb.ActionType,
 	mr *rulepb.MatchedRules,
 ) *secrule.SecRuleEvent {
@@ -141,7 +141,7 @@ func newSecRuleEvent(
 	event.Action = action
 	event.MatchedSecruleIds = append(event.MatchedSecruleIds, mr.GetIds()...)
 	event.Messages = append(event.Messages, mr.GetNames()...)
-	event.Service = service
+	event.RuleType = ruleType
 	event.MatchedTime = ctx.RequestTime().UnixMilli()
 
 	// exported after the request: Keep copies what does not outlive it

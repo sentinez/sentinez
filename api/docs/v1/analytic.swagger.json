@@ -2682,15 +2682,15 @@
       "default": "RULE_BEHAVIOR_UNSPECIFIED",
       "description": " - RULE_BEHAVIOR_LOG: Would have been denied, but the engine only detects\n(ENGINE_MODE_DETECTION_ONLY)."
     },
-    "v1RuleService": {
+    "v1RuleType": {
       "type": "string",
       "enum": [
-        "RULE_SERVICE_UNSPECIFIED",
-        "RULE_SERVICE_SECRULESET",
-        "RULE_SERVICE_SECRULE",
-        "RULE_SERVICE_SECRATELIMIT"
+        "RULE_TYPE_UNSPECIFIED",
+        "RULE_TYPE_SECRULESET",
+        "RULE_TYPE_SECRULE",
+        "RULE_TYPE_SECRATELIMIT"
       ],
-      "default": "RULE_SERVICE_UNSPECIFIED"
+      "default": "RULE_TYPE_UNSPECIFIED"
     },
     "v1SecRuleEvent": {
       "type": "object",
@@ -2724,8 +2724,8 @@
         "action": {
           "$ref": "#/definitions/v1ActionType"
         },
-        "service": {
-          "$ref": "#/definitions/v1RuleService"
+        "ruleType": {
+          "$ref": "#/definitions/v1RuleType"
         },
         "requestDomain": {
           "type": "string"
@@ -2794,8 +2794,8 @@
         "tenantId": {
           "type": "string"
         },
-        "service": {
-          "$ref": "#/definitions/v1RuleService"
+        "ruleType": {
+          "$ref": "#/definitions/v1RuleType"
         },
         "requestIp": {
           "type": "string"
