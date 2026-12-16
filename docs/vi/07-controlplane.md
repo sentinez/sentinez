@@ -1004,14 +1004,14 @@ chưa được lưu ([#431](https://github.com/sentinez/sentinez/issues/431)).
 
 ### Cron: job định kỳ
 
-[internal/apps/cron](../../internal/apps/cron/) chạy các job định kỳ của
+[pkg/apps/cron](../../pkg/apps/cron/) chạy các job định kỳ của
 nền tảng, là app thứ hai của `szapiserver`, trên cùng
 `controlplane.Handlers` với apiserver.
 
 | Thành phần | Vai trò |
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
-| `Jobs()` ([jobs.go](../../internal/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
+| `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
 | `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
 | `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`szcron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
 

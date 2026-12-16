@@ -45,7 +45,7 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
 
 | Binary | Entry point | Service type (`szrunner.App[T]`) | Role |
 |---|---|---|---|
-| `szapiserver` | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway from REST to control-plane gRPC handlers; serves Swagger UI. Also runs the periodic jobs of `internal/apps/cron` on the same handlers ([7.6](07-controlplane.md#cron-periodic-jobs)) |
+| `szapiserver` | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway from REST to control-plane gRPC handlers; serves Swagger UI. Also runs the periodic jobs of `pkg/apps/cron` on the same handlers ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server that broadcasts messages between clients |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | `edge.SentinezEdgeServer` | HTTPS edge proxy (TLS 1.3, HTTP/2) running the security chain |
 | `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Attaches the XDP program to `veth0`, opens a gRPC server |
@@ -113,8 +113,8 @@ Top-level directories:
 | Directory | Contents |
 |---|---|
 | `cmd/` | Per-service entry points, Dockerfiles, `.env.example`, `proxy.yaml` |
-| `internal/` | Root-module private code: `apps/controlplane` (the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), `apps/cron` (periodic jobs), `apps/{edge,dataplane,apiserver}`, `handlers`, `memory`, `defaults` |
-| `pkg/` | Service wiring (`apps/{gateway,greeter,dmz,integration}`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Root-module private code: `sentinezhttp` (edge HTTP side; `sentinezhttp/apiserver`: routes and middleware of the API server), `sentineztransp` (eBPF side of the dataplane), `centralsync`, `defaults` |
+| `pkg/` | Service wiring (`apps/{gateway,controlplane,cron,dmz,integration}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
 | `api/` | Protos, generated code, gRPC clients, embedded OpenAPI/Swagger |
 | `staging/` | Separately published modules |
 | `ui/` | pnpm + turbo workspace (Next.js console, web, shared packages) |

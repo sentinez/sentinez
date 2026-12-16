@@ -105,7 +105,7 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `szjson` | `Marshal`/`Unmarshal` via `bytedance/sonic` |
 | `szprotobuf` | Timestamp/Duration conversion, `Compare` for go-cmp, `Validate` |
 | `szprotobuf/protox` | Binary `Marshal`/`Unmarshal`, `Struct(any)` → `structpb.Struct` |
-| `szcron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `internal/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
+| `szcron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `pkg/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szcolor` | ANSI colors for console logs |
 | `sztopic` | `Topic` type and the topic names of the edge traffic events (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `szuri` | `Parse(s)` of the `SZ_*_URI` values, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: lowercased `Scheme`, `User`, `Hosts`, unescaped `Path`, `Query`. No scheme: `ErrNoScheme`. On a `URI`: `Want(schemes...)` (`*SchemeError` for any other scheme), `Secure(plain, secure)` tells TLS from the scheme, `Host()` the one host, `Require()` fails without a host (`ErrNoHost`). `ParsePort(s)` checks 1 to 65535. It exists because `net/url` takes one host only |

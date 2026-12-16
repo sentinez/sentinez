@@ -44,7 +44,7 @@ The tests already guard these contracts:
 - The Lua stage names map onto the edge chain:
   `internal/sentinezhttp/handlers/script_stages_test.go`.
 - The shipped `proxy.yaml` imports into the control plane:
-  `internal/apps/controlplane/proxyimport_test.go`.
+  `pkg/apps/controlplane/proxyimport_test.go`.
 - The edge setting is normalized: `pkg/sznormalize`.
 
 ## 14.3 Manual tests

@@ -1031,14 +1031,14 @@ not stored ([#431](https://github.com/sentinez/sentinez/issues/431)).
 
 ### Cron: periodic jobs
 
-[internal/apps/cron](../internal/apps/cron/) runs the periodic jobs of the
+[pkg/apps/cron](../pkg/apps/cron/) runs the periodic jobs of the
 platform, as a second app of `szapiserver` on the same
 `controlplane.Handlers` as the apiserver.
 
 | Part | Role |
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
-| `Jobs()` ([jobs.go](../internal/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
+| `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
 | `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
 | `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`szcron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
 

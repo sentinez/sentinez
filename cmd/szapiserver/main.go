@@ -23,8 +23,8 @@ import (
 	"github.com/sentinez/core/szrunner"
 	"github.com/sentinez/pkg/szcode"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/sentinez/internal/apps/controlplane"
-	"github.com/sentinez/sentinez/internal/apps/cron"
+	"github.com/sentinez/sentinez/pkg/apps/controlplane"
+	"github.com/sentinez/sentinez/pkg/apps/cron"
 	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver"
 	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver/config"
 )

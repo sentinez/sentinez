@@ -9,8 +9,8 @@ L3 trước khi tới edge.
 | [bpf/sentinez/sz_monitor.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_monitor.h) | Đếm byte theo IP nguồn |
 | [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) | Chặn IP/CIDR bằng LPM trie |
 | `bpf/sentinez/sz_bpfe{l,b}.{go,o}` | Code Go + object sinh bởi `bpf2go` |
-| [internal/apps/dataplane/](../../internal/apps/dataplane/) | `Server` (Start/Stop) |
-| [internal/apps/dataplane/driver/](../../internal/apps/dataplane/driver/) | `Context`: nạp object, attach XDP, đọc ghi map (`LookupBandwidth`, `BlockCIDR`) |
+| [pkg/apps/dmz/dataplane/](../../pkg/apps/dmz/dataplane/) | `Server` (Start/Stop) |
+| [internal/sentineztransp/](../../internal/sentineztransp/) | `Context`: nạp object, attach XDP, đọc ghi map (`LookupBandwidth`, `BlockCIDR`) |
 | [hack/net/dev/Makefile](../../hack/net/dev/Makefile) | Dựng network namespace để thử nghiệm |
 
 ## 5.1 Chương trình XDP
@@ -43,18 +43,18 @@ Header libbpf/xdp-tools lấy từ submodule trong `bpf/_submodules`.
 
 ## 5.2 Phía Go
 
-`driver.NewContext() (*Context, error)`: `rlimit.RemoveMemlock()` →
+`sentineztransp.NewContext() (*Context, error)`: `rlimit.RemoveMemlock()` →
 `LoadSzObjects` → giữ `*SzObjects`. `AttachXDP(ifIndex)` gắn
 `SzMain` qua `link.AttachXDP`. `Close` gỡ link rồi mới dỡ object. Lỗi có
-tiền tố `driver:`. Package không giữ trạng thái global: `Context` thuộc về
+tiền tố `sentineztransp:`. Package không giữ trạng thái global: `Context` thuộc về
 nơi tạo ra nó.
 
 `dataplane.Server.Start(VETH0)`: lấy interface `veth0`, nạp một
-`driver.Context` và attach XDP (attach lỗi thì đóng lại ngay), rồi phục vụ
+`sentineztransp.Context` và attach XDP (attach lỗi thì đóng lại ngay), rồi phục vụ
 gRPC (`DataPlaneService` mới có `Status` trong proto, chưa đăng ký handler).
 Server giữ `Context`; `Stop` tắt gRPC rồi đóng nó, và trả về cả hai lỗi.
 
-Các method của `driver.Context` trên map:
+Các method của `sentineztransp.Context` trên map:
 
 | Method | Mô tả |
 |---|---|

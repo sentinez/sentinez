@@ -3,27 +3,15 @@ internal
 
 Private code of the root module (it cannot be imported from outside
 github.com/sentinez/sentinez). The service wiring that uses it is in
-pkg/apps/dmz/{edge,dataplane} and pkg/apps/gateway/apiserver; the docs
+pkg/apps/{controlplane,dmz/{edge,dataplane},gateway/apiserver}; the docs
 are in docs/03-edge.md, docs/05-dataplane-ebpf.md and docs/06-gateway.md.
 
-apps/                the dataplane (demilitarized zone), the API server
-                     and its periodic jobs
-  dataplane          attaches the XDP program, then serves gRPC
-  dataplane/driver   loads the eBPF objects and drives the maps
-                     (context, security, monitor); the map API
-  apiserver/controlplane/v1
-                     registrars of the domain services (Analytic,
-                     Communication, Greeter, IAM, Security, Tenant)
-  apiserver/handlers serves the OpenAPI JSON and Swagger UI, and the
-                     notification stream as server-sent events
-  apiserver/middleware
-                     Logging, CORS, SwaggerDefaultRoot, Injection
+sentinezhttp/        the HTTP side of the edge and of the API server
+  apiserver/         net/http side of szapiserver (imports nothing of
+                     the edge): serves the OpenAPI JSON and Swagger UI,
+                     and the notification stream as server-sent events;
+                     middleware Logging, CORS, BodyLimit, Injection
                      (SQLi/XSS), Scope
-  controlplane       Handlers: the control plane handlers a process
-                     serves, and their in-process clients (Local)
-  cron               the periodic jobs of szapiserver (cron.Jobs)
-
-sentinezhttp/        the HTTP side of the edge
   engine.go          HTTP engine constructors, chosen by --engine
                      (Quic, Hertz, Standard)
   handler.go         NewHandler builds the edge handler from the chain
@@ -56,6 +44,11 @@ sentinezhttp/        the HTTP side of the edge
 
   envhandlers/       Env: what the chain plugins provision themselves
                      from (memory, options, shared GeoIP databases)
+
+sentineztransp/      the eBPF side of the dataplane: Context loads the
+                     objects, attaches XDP and drives the maps (context,
+                     security, monitor); served by
+                     pkg/apps/dmz/dataplane.Server
 
 centralsync/         keeps the edge equal to the tables centraldata syncs:
                      loads them with the Sync stream, then follows the

@@ -103,7 +103,7 @@ riêng (`github.com/sentinez/core/modules`) phụ thuộc vào `core`; bản th�
 | `szjson` | `Marshal`/`Unmarshal` bằng `bytedance/sonic` |
 | `szprotobuf` | Chuyển đổi Timestamp/Duration, `Compare` cho go-cmp, `Validate` |
 | `szprotobuf/protox` | `Marshal`/`Unmarshal` nhị phân, `Struct(any)` → `structpb.Struct` |
-| `szcron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ; bộ lập lịch của `internal/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
+| `szcron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ; bộ lập lịch của `pkg/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szcolor` | Màu ANSI cho log console |
 | `sztopic` | Kiểu `Topic` và tên topic của event traffic edge (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `szuri` | `Parse(s)` cho giá trị của các biến `SZ_*_URI`, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: `Scheme` viết thường, `User`, `Hosts`, `Path` đã unescape, `Query`. Thiếu scheme: `ErrNoScheme`. Trên `URI`: `Want(schemes...)` (scheme khác: `*SchemeError`), `Secure(plain, secure)` cho biết scheme có TLS không, `Host()` trả về host duy nhất, `Require()` báo lỗi khi không có host (`ErrNoHost`). `ParsePort(s)` kiểm tra cổng từ 1 tới 65535. Cần package này vì `net/url` chỉ nhận một host |

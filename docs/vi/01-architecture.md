@@ -44,7 +44,7 @@ cảnh báo chưa đảm bảo tương thích ngược trước v1.0.0.
 
 | Binary | Entry point | Service type (`szrunner.App[T]`) | Vai trò |
 |---|---|---|---|
-| `szapiserver` | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway REST → gRPC handler của control plane, phục vụ Swagger UI. Đồng thời chạy các job định kỳ của `internal/apps/cron` trên cùng các handler ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
+| `szapiserver` | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway REST → gRPC handler của control plane, phục vụ Swagger UI. Đồng thời chạy các job định kỳ của `pkg/apps/cron` trên cùng các handler ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server, broadcast tin nhắn giữa các client |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | `edge.SentinezEdgeServer` | Edge proxy HTTPS (TLS 1.3, HTTP/2) chạy chain bảo mật |
 | `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Gắn chương trình XDP vào `veth0`, mở gRPC server |
@@ -112,8 +112,8 @@ Thư mục cấp root:
 | Thư mục | Nội dung |
 |---|---|
 | `cmd/` | Entry point từng service, Dockerfile, `.env.example`, `proxy.yaml` |
-| `internal/` | Code riêng của root module: `apps/controlplane` (`Handlers` của control plane trong một tiến trình, dựng một lần, và client in-process `Handlers.Local`), `apps/cron` (job định kỳ), `apps/{edge,dataplane,apiserver}`, `handlers`, `memory`, `defaults` |
-| `pkg/` | Wiring service (`apps/{gateway,greeter,dmz,integration}`), tra cứu MaxMind (`mmdb`), mạng (`network`), object pool (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Code riêng của root module: `sentinezhttp` (phía HTTP của edge; `sentinezhttp/apiserver`: route và middleware của API server), `sentineztransp` (phía eBPF của dataplane), `centralsync`, `defaults` |
+| `pkg/` | Wiring service (`apps/{gateway,controlplane,cron,dmz,integration}`; `apps/cron`: job định kỳ của szapiserver; `apps/controlplane`: `Handlers` của control plane trong một tiến trình, dựng một lần, và client in-process `Handlers.Local`), tra cứu MaxMind (`mmdb`), mạng (`network`), object pool (`pools`), `protocol`, `tracer`, `queue` |
 | `api/` | Proto, code sinh ra, client gRPC, OpenAPI/Swagger nhúng |
 | `staging/` | Các module phát hành riêng |
 | `ui/` | Workspace pnpm + turbo (console Next.js, web, package dùng chung) |

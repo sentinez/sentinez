@@ -21,18 +21,21 @@ import (
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	registrar "github.com/sentinez/sentinez/internal/apps/apiserver/controlplane/v1"
-	"github.com/sentinez/sentinez/internal/apps/apiserver/handlers"
-	"github.com/sentinez/sentinez/internal/apps/apiserver/middleware"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/apiserver"
 	"github.com/sentinez/sentinez/pkg/interceptor"
+	"github.com/sentinez/sentinez/pkg/registrar/v1"
 )
 
+// _scope the services whose requests Injection screens: every REST prefix
+// of the control plane but /security and /traffic, whose rule expressions
+// legitimately carry attack patterns and would be rejected (checked against
+// the OpenAPI paths by TestScopeCoversRoutes).
 var _scope = []string{
-	"/iam",
-	"/tenant",
-	"/greeter",
 	"/analytic",
 	"/communication",
+	"/console",
+	"/greeter",
+	"/iam",
 }
 
 func (srv *Server) Initialize(
@@ -41,7 +44,7 @@ func (srv *Server) Initialize(
 	srv.useMiddleware(conf)
 
 	// register all custom handlers to the server
-	handlers.RegisterSwaggerRoutes(srv.server.HTTPMux())
+	apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
 
 	srv.useNotifications()
 
@@ -78,23 +81,20 @@ func (srv *Server) useNotifications() {
 		srv.handlers.Communication, interceptor.LocalOptions()...)
 	srv.notifications = conn
 
-	handlers.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)
+	apiserver.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)
 }
 
 // useMiddleware loads the middleware of the api server.
 func (srv *Server) useMiddleware(conf *settingpb.Config) {
-	srv.server.Use(middleware.Logging)
+	srv.server.Use(apiserver.Logging)
 	// before any handler reads the body, so after Logging to log the 413
-	srv.server.Use(middleware.BodyLimit(middleware.MaxBodyBytes))
+	srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
 
 	origins := passkey.ClientOrigins(conf)
 	if len(origins) == 0 {
 		szlog.Warnf("no SZ_CLIENT_ORIGIN: cross origin calls are refused")
 	}
 
-	srv.server.Use(middleware.CORS(origins))
-	srv.server.Use(middleware.SwaggerDefaultRoot)
-	// security and traffic are left out: the expressions of their rules
-	// legitimately carry attack patterns and would be rejected.
-	srv.server.Use(middleware.Scope(middleware.Injection, _scope...))
+	srv.server.Use(apiserver.CORS(origins))
+	srv.server.Use(apiserver.Scope(apiserver.Injection, _scope...))
 }
