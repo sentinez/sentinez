@@ -26,9 +26,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
@@ -45,11 +43,11 @@ import (
 func BenchmarkSecLimiterAllowed(b *testing.B) {
 	const namespace = "bench.example.com"
 
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
 	store := secratelimits.New()
 	store.Store(namespace, []secratelimits.Entry{{
 		Eval:    szrule.NewEval("srlim_bench", expr),
-		Rule:    &secrulepb.SecRule{Id: "srlim_bench", Expr: expr},
+		Rule:    &secpb.SecRule{Id: "srlim_bench", Expr: expr},
 		Limiter: szlimiter.NewRateLimiter(time.Second, time.Second, 1<<62),
 	}})
 
@@ -69,11 +67,11 @@ func BenchmarkSecLimiterAllowed(b *testing.B) {
 func BenchmarkSecLimiterExceeded(b *testing.B) {
 	const namespace = "bench-exceeded.example.com"
 
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
 	store := secratelimits.New()
 	store.Store(namespace, []secratelimits.Entry{{
 		Eval:    szrule.NewEval("srlim_bench", expr),
-		Rule:    &secrulepb.SecRule{Id: "srlim_bench", Expr: expr},
+		Rule:    &secpb.SecRule{Id: "srlim_bench", Expr: expr},
 		Limiter: szlimiter.NewRateLimiter(time.Hour, time.Hour, 0),
 	}})
 
@@ -123,8 +121,8 @@ func BenchmarkSecRuleBlock(b *testing.B) {
 // BenchmarkSecRuleActions a matching non-terminal rule: its action is
 // applied and logged, then the chain goes on.
 func BenchmarkSecRuleActions(b *testing.B) {
-	benchSecRule(b, "bench-tag.example.com", &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{}},
+	benchSecRule(b, "bench-tag.example.com", &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{}},
 	}, _tag)
 }
 
@@ -139,8 +137,8 @@ func BenchmarkSecRuleChallenge(b *testing.B) {
 func benchSecRule(
 	b *testing.B,
 	ns string,
-	expr *rulepb.Expression,
-	typ rulepb.SecurityActionType,
+	expr *secpb.Expression,
+	typ secpb.SecurityActionType,
 ) {
 	b.Helper()
 
@@ -157,12 +155,12 @@ func benchSecRule(
 // benchSecRuleAnswer a rule matching every request, answering it with
 // action typ.
 func benchSecRuleAnswer(
-	b *testing.B, ns string, typ rulepb.SecurityActionType,
+	b *testing.B, ns string, typ secpb.SecurityActionType,
 ) {
 	b.Helper()
 
-	plugin := newBenchSecRule(b, ns, &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{}},
+	plugin := newBenchSecRule(b, ns, &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{}},
 	}, typ)
 
 	benchAnswer(b, ns, "/", func(ctx szhttp.Context) {
@@ -175,16 +173,16 @@ func benchSecRuleAnswer(
 func newBenchSecRule(
 	b *testing.B,
 	ns string,
-	expr *rulepb.Expression,
-	typ rulepb.SecurityActionType,
+	expr *secpb.Expression,
+	typ secpb.SecurityActionType,
 ) *SecRule {
 	b.Helper()
 
-	chain, err := secrules.Build([]*secrulepb.SecRule{{
+	chain, err := secrules.Build([]*secpb.SecRule{{
 		Id:     "srule_bench",
 		Status: typepb.Status_STATUS_ACTIVE,
 		Expr:   expr,
-		Action: &rulepb.SecurityAction{Type: typ},
+		Action: &secpb.SecurityAction{Type: typ},
 	}})
 	require.NoError(b, err)
 
@@ -200,11 +198,11 @@ func newBenchSecRule(
 }
 
 // neverMatches is an expression no request of the benchmarks matches.
-func neverMatches() *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{{Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_PATH,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+func neverMatches() *secpb.Expression {
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{{Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_PATH,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue("/never"),
 		}}},
 	}}}
@@ -244,11 +242,11 @@ func BenchmarkSecRuleset(b *testing.B) {
 	const ns = "bench-crs.example.com"
 
 	store := secrulesets.New()
-	err := store.Store(ns, &rulesetpb.Setting{
+	err := store.Store(ns, &secpb.Setting{
 		Status: typepb.Status_STATUS_ACTIVE,
-		Crs: &rulesetpb.Crs{
-			Version: rulesetpb.CRSVersion_CRS_VERSION_V4_17_0,
-			Mode:    rulesetpb.EngineMode_ENGINE_MODE_ON,
+		Crs: &secpb.Crs{
+			Version: secpb.CRSVersion_CRS_VERSION_V4_17_0,
+			Mode:    secpb.EngineMode_ENGINE_MODE_ON,
 		},
 	})
 	if err != nil {
@@ -290,8 +288,8 @@ func BenchmarkEvaluate(b *testing.B) {
 		{_none, false}, {_tag, true}, {_log, true},
 		{_challenge, true}, {_block, false},
 	})
-	var mr rulepb.MatchedRules
-	var buf [_maxActions]*rulepb.SecurityAction
+	var mr secpb.MatchedRules
+	var buf [_maxActions]*secpb.SecurityAction
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -303,7 +301,7 @@ func BenchmarkEvaluate(b *testing.B) {
 func BenchmarkApplyActions(b *testing.B) {
 	tags, _ := structpb.NewStruct(map[string]any{"bench": "yes"})
 	more, _ := structpb.NewStruct(map[string]any{"bot": "no"})
-	acts := []*rulepb.SecurityAction{
+	acts := []*secpb.SecurityAction{
 		{Type: _tag, Params: tags},
 		{Type: _log},
 		{Type: _tag, Params: more},
@@ -319,12 +317,12 @@ func BenchmarkApplyActions(b *testing.B) {
 // BenchmarkNewSecRuleEvent the event of a matched rule.
 func BenchmarkNewSecRuleEvent(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/a?b=1", "", httpxtest.NewDiscard())
-	mr := &rulepb.MatchedRules{Ids: []string{"srule_1"}, Names: []string{"n"}}
+	mr := &secpb.MatchedRules{Ids: []string{"srule_1"}, Names: []string{"n"}}
 	b.ReportAllocs()
 
 	for b.Loop() {
 		e := newSecRuleEvent(ctx,
-			rulepb.RuleType_RULE_TYPE_SECRULE, _block, mr)
+			secpb.RuleType_RULE_TYPE_SECRULE, _block, mr)
 		_ = e.Close()
 	}
 }

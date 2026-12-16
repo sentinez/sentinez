@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,11 +47,11 @@ const (
 // recorder is a szlog.Log keeping the events logged at info.
 type recorder struct {
 	szlog.Log
-	entries []*auditpb.AuditLog
+	entries []*observepb.AuditLog
 }
 
 func (r *recorder) Info(_ string, event proto.Message) {
-	r.entries = append(r.entries, proto.Clone(event).(*auditpb.AuditLog))
+	r.entries = append(r.entries, proto.Clone(event).(*observepb.AuditLog))
 }
 
 func invoke(t *testing.T, r *recorder, method string, req proto.Message,
@@ -141,7 +141,7 @@ func TestAuditSkipsMethodWithoutAudit(t *testing.T) {
 
 // auditAuthorized runs an audited call through Audit then Authorize, as the
 // api server chains them, with token as the bearer token.
-func auditAuthorized(t *testing.T, token string) *auditpb.AuditLog {
+func auditAuthorized(t *testing.T, token string) *observepb.AuditLog {
 	t.Helper()
 
 	r := &recorder{}

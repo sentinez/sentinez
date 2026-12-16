@@ -1149,7 +1149,7 @@
       "default": "NULL_VALUE",
       "description": "`NullValue` is a singleton enumeration to represent the null value for the\n`Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.\n\n - NULL_VALUE: Null value."
     },
-    "rulev1Rule": {
+    "securityv1Rule": {
       "type": "object",
       "properties": {
         "condition": {
@@ -1189,7 +1189,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/rulev1Rule"
+            "$ref": "#/definitions/securityv1Rule"
           }
         },
         "orCondition": {
@@ -1890,7 +1890,7 @@
         },
         "actionParams": {
           "type": "object",
-          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.rule.v1.SecurityAction."
+          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.security.v1.SecurityAction."
         }
       }
     },
@@ -1928,7 +1928,7 @@
         },
         "actionParams": {
           "type": "object",
-          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.rule.v1.SecurityAction."
+          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.security.v1.SecurityAction."
         }
       }
     },

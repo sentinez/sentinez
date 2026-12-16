@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/modules/szscript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -41,12 +41,12 @@ end`
 	})
 	require.NoError(t, err)
 
-	wantExpr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
-		{Rules: []*rulepb.Rule{cond(_path, "", _eq, str("/old"))}},
-		{Rules: []*rulepb.Rule{cond(_header, "X-Old", _ne, str(""))}},
+	wantExpr := &secpb.Expression{OrCondition: []*secpb.AndCondition{
+		{Rules: []*secpb.Rule{cond(_path, "", _eq, str("/old"))}},
+		{Rules: []*secpb.Rule{cond(_header, "X-Old", _ne, str(""))}},
 	}}
-	wantAction := &rulepb.SecurityAction{
-		Type:   rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
+	wantAction := &secpb.SecurityAction{
+		Type:   secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
 		Params: params,
 	}
 
@@ -64,9 +64,9 @@ end`
 }
 
 func TestKeyScriptRoundTrip(t *testing.T) {
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
-		{Rules: []*rulepb.Rule{cond(_path, "",
-			rulepb.Operator_OPERATOR_PREFIX, str("/"))}},
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{
+		{Rules: []*secpb.Rule{cond(_path, "",
+			secpb.Operator_OPERATOR_PREFIX, str("/"))}},
 	}}
 
 	src, err := ToKeyScript(expr)
@@ -78,17 +78,17 @@ func TestKeyScriptRoundTrip(t *testing.T) {
 }
 
 func TestToScriptUnsupported(t *testing.T) {
-	block := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	block := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
-	tests := map[string]*rulepb.Rule{
-		"ip contains": cond(_ip, "", rulepb.Operator_OPERATOR_CONTAINS,
+	tests := map[string]*secpb.Rule{
+		"ip contains": cond(_ip, "", secpb.Operator_OPERATOR_CONTAINS,
 			str("10.")),
 		"tls value": cond(_tls, "", _eq, str("yes")),
-		"presence op": cond(_header, "", rulepb.Operator_OPERATOR_PREFIX,
+		"presence op": cond(_header, "", secpb.Operator_OPERATOR_PREFIX,
 			str("X-A")),
 		"presence empty": cond(_query, "query", _in, list(t, "")),
-		"bad regex": cond(_path, "", rulepb.Operator_OPERATOR_MATCHES,
+		"bad regex": cond(_path, "", secpb.Operator_OPERATOR_MATCHES,
 			str("(")),
 		"number":  cond(_path, "", _eq, structpb.NewNumberValue(1)),
 		"path in": cond(_path, "", _in, list(t, "/a")),
@@ -96,8 +96,8 @@ func TestToScriptUnsupported(t *testing.T) {
 
 	for name, r := range tests {
 		t.Run(name, func(t *testing.T) {
-			expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
-				{Rules: []*rulepb.Rule{r}},
+			expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{
+				{Rules: []*secpb.Rule{r}},
 			}}
 
 			_, err := ToScript(expr, block)
@@ -109,22 +109,22 @@ func TestToScriptUnsupported(t *testing.T) {
 // TestReadsRoundTrip the conditions of the regex, CIDR, body, JA4, TLS
 // and presence come back the same from their script.
 func TestReadsRoundTrip(t *testing.T) {
-	rules := []*rulepb.Rule{
-		cond(_path, "", rulepb.Operator_OPERATOR_MATCHES, str("^/wp-")),
+	rules := []*secpb.Rule{
+		cond(_path, "", secpb.Operator_OPERATOR_MATCHES, str("^/wp-")),
 		cond(_ip, "", _eq, str("10.0.0.0/8")),
 		cond(_ip, "", _ne, str("192.168.0.0/16")),
-		cond(rulepb.FieldSource_FIELD_SOURCE_BODY, "",
-			rulepb.Operator_OPERATOR_CONTAINS, str("<script")),
-		cond(rulepb.FieldSource_FIELD_SOURCE_JA4, "", _eq, str("t13d")),
+		cond(secpb.FieldSource_FIELD_SOURCE_BODY, "",
+			secpb.Operator_OPERATOR_CONTAINS, str("<script")),
+		cond(secpb.FieldSource_FIELD_SOURCE_JA4, "", _eq, str("t13d")),
 		cond(_tls, "", _ne, str("true")),
 		cond(_header, "", _eq, str("X-Debug")),
 		cond(_query, "", _ne, str("debug")),
 	}
-	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{
 		{Rules: rules},
 	}}
-	block := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	block := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 
 	src, err := ToScript(expr, block)
@@ -136,10 +136,10 @@ func TestReadsRoundTrip(t *testing.T) {
 }
 
 // orOf the or group of the conditions: an and condition each.
-func orOf(rules ...*rulepb.Rule) []*rulepb.AndCondition {
-	ors := make([]*rulepb.AndCondition, 0, len(rules))
+func orOf(rules ...*secpb.Rule) []*secpb.AndCondition {
+	ors := make([]*secpb.AndCondition, 0, len(rules))
 	for _, r := range rules {
-		ors = append(ors, &rulepb.AndCondition{Rules: []*rulepb.Rule{r}})
+		ors = append(ors, &secpb.AndCondition{Rules: []*secpb.Rule{r}})
 	}
 
 	return ors
@@ -148,25 +148,25 @@ func orOf(rules ...*rulepb.Rule) []*rulepb.AndCondition {
 // nestedExpr ip != 1 and (path = /a or path = /b) and (header X or header
 // Y) and not (query q = 1 and (host = h or host = i)), in the form
 // ToScript reads it back to.
-func nestedExpr() *rulepb.Expression {
-	host := func(v string) *rulepb.Rule {
-		return cond(rulepb.FieldSource_FIELD_SOURCE_HOST, "", _eq, str(v))
+func nestedExpr() *secpb.Expression {
+	host := func(v string) *secpb.Rule {
+		return cond(secpb.FieldSource_FIELD_SOURCE_HOST, "", _eq, str(v))
 	}
 
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{cond(_ip, "", _ne, str("1"))},
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{cond(_ip, "", _ne, str("1"))},
 		OrCondition: orOf(cond(_path, "", _eq, str("/a")),
 			cond(_path, "", _eq, str("/b"))),
-		AndCondition: []*rulepb.AndCondition{
+		AndCondition: []*secpb.AndCondition{
 			{OrCondition: orOf(cond(_header, "X", _eq, str("1")),
 				cond(_header, "Y", _eq, str("1")))},
-			{OrCondition: []*rulepb.AndCondition{
-				{Rules: []*rulepb.Rule{host("h"), host("i")}},
-				{Rules: []*rulepb.Rule{cond(_query, "q", _ne, str("1"))}},
+			{OrCondition: []*secpb.AndCondition{
+				{Rules: []*secpb.Rule{host("h"), host("i")}},
+				{Rules: []*secpb.Rule{cond(_query, "q", _ne, str("1"))}},
 			}},
 		},
 	}, {
-		Rules: []*rulepb.Rule{cond(_path, "", _eq, str("/z"))},
+		Rules: []*secpb.Rule{cond(_path, "", _eq, str("/z"))},
 	}}}
 }
 
@@ -174,8 +174,8 @@ func nestedExpr() *rulepb.Expression {
 // comes back from its script as it was, with no branch repeated.
 func TestNestedRoundTrip(t *testing.T) {
 	expr := nestedExpr()
-	block := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	block := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 
 	src, err := ToScript(expr, block)
@@ -195,12 +195,12 @@ func TestNestedRoundTrip(t *testing.T) {
 }
 
 func TestToConditionNested(t *testing.T) {
-	got, err := ToCondition(&rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{
-			Rules: []*rulepb.Rule{cond(_ip, "", _ne, str("1"))},
+	got, err := ToCondition(&secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{
+			Rules: []*secpb.Rule{cond(_ip, "", _ne, str("1"))},
 			OrCondition: orOf(cond(_path, "", _eq, str("/a")),
 				cond(_path, "", _eq, str("/b"))),
-			AndCondition: []*rulepb.AndCondition{{
+			AndCondition: []*secpb.AndCondition{{
 				OrCondition: orOf(cond(_header, "X", _eq, str("1")),
 					cond(_header, "Y", _eq, str("1"))),
 			}},
@@ -215,7 +215,7 @@ func TestToConditionNested(t *testing.T) {
 func TestToConditionLists(t *testing.T) {
 	tests := []struct {
 		name string
-		give *rulepb.Rule
+		give *secpb.Rule
 		want string
 	}{
 		{"ip in", cond(_ip, "", _in, list(t, "10.0.0.0/8", "1.1.1.1")),
@@ -231,9 +231,9 @@ func TestToConditionLists(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ToCondition(&rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{
-					{Rules: []*rulepb.Rule{tt.give}},
+			got, err := ToCondition(&secpb.Expression{
+				OrCondition: []*secpb.AndCondition{
+					{Rules: []*secpb.Rule{tt.give}},
 				},
 			})
 			require.NoError(t, err)
@@ -243,8 +243,8 @@ func TestToConditionLists(t *testing.T) {
 }
 
 func TestToScriptRateLimitAction(t *testing.T) {
-	_, err := ToScript(nil, &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT,
+	_, err := ToScript(nil, &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT,
 	})
 
 	require.ErrorIs(t, err, szscript.ErrNotDeclarative)

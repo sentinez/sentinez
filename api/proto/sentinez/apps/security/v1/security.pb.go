@@ -23,8 +23,7 @@ package securitypb
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
-	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -1369,15 +1368,15 @@ type ListSecRulesetsRequest struct {
 	// metadata.resource_id of the rows, any of them.
 	ResourceIds []string `protobuf:"bytes,11,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
 	// setting.crs.mode or setting.managed.mode.
-	Modes []v11.EngineMode `protobuf:"varint,20,rep,packed,name=modes,proto3,enum=sentinez.types.ruleset.v1.EngineMode" json:"modes,omitempty"`
+	Modes []v11.EngineMode `protobuf:"varint,20,rep,packed,name=modes,proto3,enum=sentinez.types.security.v1.EngineMode" json:"modes,omitempty"`
 	// setting.crs.version.
-	Versions []v11.CRSVersion `protobuf:"varint,21,rep,packed,name=versions,proto3,enum=sentinez.types.ruleset.v1.CRSVersion" json:"versions,omitempty"`
+	Versions []v11.CRSVersion `protobuf:"varint,21,rep,packed,name=versions,proto3,enum=sentinez.types.security.v1.CRSVersion" json:"versions,omitempty"`
 	// setting.status.
 	Statuses []v1.Status `protobuf:"varint,22,rep,packed,name=statuses,proto3,enum=sentinez.types.v1.Status" json:"statuses,omitempty"`
 	// setting.crs.paranoia_level, 0 = any.
 	ParanoiaLevel uint32 `protobuf:"varint,23,opt,name=paranoia_level,json=paranoiaLevel,proto3" json:"paranoia_level,omitempty"`
 	// Rule groups all listed in setting.crs.categories.
-	Categories []v11.Category `protobuf:"varint,24,rep,packed,name=categories,proto3,enum=sentinez.types.ruleset.v1.Category" json:"categories,omitempty"`
+	Categories []v11.Category `protobuf:"varint,24,rep,packed,name=categories,proto3,enum=sentinez.types.security.v1.Category" json:"categories,omitempty"`
 	// Tags excluded by setting.crs.exclusions.
 	ExclusionTags []string `protobuf:"bytes,25,rep,name=exclusion_tags,json=exclusionTags,proto3" json:"exclusion_tags,omitempty"`
 	// Rules with a variable excluded by setting.crs.exclusions.
@@ -1385,7 +1384,7 @@ type ListSecRulesetsRequest struct {
 	// Rules with a state changed by setting.crs.overrides.
 	OverrideRuleIds []uint32 `protobuf:"varint,27,rep,packed,name=override_rule_ids,json=overrideRuleIds,proto3" json:"override_rule_ids,omitempty"`
 	// setting.provider; PROVIDER_OWASP also matches an unset provider.
-	Providers     []v11.Provider `protobuf:"varint,28,rep,packed,name=providers,proto3,enum=sentinez.types.ruleset.v1.Provider" json:"providers,omitempty"`
+	Providers     []v11.Provider `protobuf:"varint,28,rep,packed,name=providers,proto3,enum=sentinez.types.security.v1.Provider" json:"providers,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1567,7 +1566,7 @@ type GetCRSRuleInfoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	// CRS version of the catalog, unspecified = latest supported.
-	Version       v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.ruleset.v1.CRSVersion" json:"version,omitempty"`
+	Version       v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.security.v1.CRSVersion" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1666,12 +1665,12 @@ type ListCRSRuleInfosRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	// CRS version of the catalog, unspecified = latest supported.
-	Version v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.ruleset.v1.CRSVersion" json:"version,omitempty"`
+	Version v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.security.v1.CRSVersion" json:"version,omitempty"`
 	// Case-insensitive part of the message or of a tag, or the leading
 	// digits of the ID (ex: "9421").
 	Search         string         `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	Ids            []uint32       `protobuf:"varint,10,rep,packed,name=ids,proto3" json:"ids,omitempty"`
-	Categories     []v11.Category `protobuf:"varint,11,rep,packed,name=categories,proto3,enum=sentinez.types.ruleset.v1.Category" json:"categories,omitempty"`
+	Categories     []v11.Category `protobuf:"varint,11,rep,packed,name=categories,proto3,enum=sentinez.types.security.v1.Category" json:"categories,omitempty"`
 	ParanoiaLevels []uint32       `protobuf:"varint,12,rep,packed,name=paranoia_levels,json=paranoiaLevels,proto3" json:"paranoia_levels,omitempty"`
 	// CRITICAL, ERROR, WARNING, NOTICE; case-insensitive.
 	Severities []string `protobuf:"bytes,13,rep,name=severities,proto3" json:"severities,omitempty"`
@@ -1888,7 +1887,7 @@ type ListCRSRuleTagsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	// CRS version of the catalog, unspecified = latest supported.
-	Version v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.ruleset.v1.CRSVersion" json:"version,omitempty"`
+	Version v11.CRSVersion `protobuf:"varint,2,opt,name=version,proto3,enum=sentinez.types.security.v1.CRSVersion" json:"version,omitempty"`
 	// Case-insensitive part of the tag, ex: "attack".
 	Search string `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
 	// Tags only carried by system rules (init, evaluation, flow control)
@@ -2128,7 +2127,7 @@ func (*GetConditionSchemaRequest) Descriptor() ([]byte, []int) {
 
 type GetConditionSchemaResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Schema        *v12.ConditionSchema   `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	Schema        *v11.ConditionSchema   `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2163,7 +2162,7 @@ func (*GetConditionSchemaResponse) Descriptor() ([]byte, []int) {
 	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{40}
 }
 
-func (x *GetConditionSchemaResponse) GetSchema() *v12.ConditionSchema {
+func (x *GetConditionSchemaResponse) GetSchema() *v11.ConditionSchema {
 	if x != nil {
 		return x.Schema
 	}
@@ -2174,7 +2173,7 @@ var File_sentinez_apps_security_v1_security_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\n" +
-	"(sentinez/apps/security/v1/security.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a%sentinez/apps/security/v1/model.proto\x1a!sentinez/types/rule/v1/rule.proto\x1a'sentinez/types/ruleset/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\\\n" +
+	"(sentinez/apps/security/v1/security.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a%sentinez/apps/security/v1/model.proto\x1a%sentinez/types/security/v1/rule.proto\x1a0sentinez/types/security/v1/ruleset_setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\\\n" +
 	"\x14CreateSecRuleRequest\x12D\n" +
 	"\asecrule\x18\x01 \x01(\v2\".sentinez.apps.security.v1.SecRuleB\x06\xbaH\x03\xc8\x01\x01R\asecrule\"'\n" +
 	"\x15CreateSecRuleResponse\x12\x0e\n" +
@@ -2252,58 +2251,58 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"secruleset\"2\n" +
 	"\x17DeleteSecRulesetRequest\x12\x17\n" +
 	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"\x1a\n" +
-	"\x18DeleteSecRulesetResponse\"\xff\x04\n" +
+	"\x18DeleteSecRulesetResponse\"\x83\x05\n" +
 	"\x16ListSecRulesetsRequest\x12,\n" +
 	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
 	"\x03ids\x18\n" +
 	" \x03(\tR\x03ids\x12!\n" +
-	"\fresource_ids\x18\v \x03(\tR\vresourceIds\x12;\n" +
-	"\x05modes\x18\x14 \x03(\x0e2%.sentinez.types.ruleset.v1.EngineModeR\x05modes\x12A\n" +
-	"\bversions\x18\x15 \x03(\x0e2%.sentinez.types.ruleset.v1.CRSVersionR\bversions\x125\n" +
+	"\fresource_ids\x18\v \x03(\tR\vresourceIds\x12<\n" +
+	"\x05modes\x18\x14 \x03(\x0e2&.sentinez.types.security.v1.EngineModeR\x05modes\x12B\n" +
+	"\bversions\x18\x15 \x03(\x0e2&.sentinez.types.security.v1.CRSVersionR\bversions\x125\n" +
 	"\bstatuses\x18\x16 \x03(\x0e2\x19.sentinez.types.v1.StatusR\bstatuses\x12.\n" +
-	"\x0eparanoia_level\x18\x17 \x01(\rB\a\xbaH\x04*\x02\x18\x04R\rparanoiaLevel\x12C\n" +
+	"\x0eparanoia_level\x18\x17 \x01(\rB\a\xbaH\x04*\x02\x18\x04R\rparanoiaLevel\x12D\n" +
 	"\n" +
-	"categories\x18\x18 \x03(\x0e2#.sentinez.types.ruleset.v1.CategoryR\n" +
+	"categories\x18\x18 \x03(\x0e2$.sentinez.types.security.v1.CategoryR\n" +
 	"categories\x12%\n" +
 	"\x0eexclusion_tags\x18\x19 \x03(\tR\rexclusionTags\x12,\n" +
 	"\x12exclusion_rule_ids\x18\x1a \x03(\rR\x10exclusionRuleIds\x12*\n" +
-	"\x11override_rule_ids\x18\x1b \x03(\rR\x0foverrideRuleIds\x12A\n" +
-	"\tproviders\x18\x1c \x03(\x0e2#.sentinez.types.ruleset.v1.ProviderR\tproviders\"x\n" +
+	"\x11override_rule_ids\x18\x1b \x03(\rR\x0foverrideRuleIds\x12B\n" +
+	"\tproviders\x18\x1c \x03(\x0e2$.sentinez.types.security.v1.ProviderR\tproviders\"x\n" +
 	"\x17ListSecRulesetsResponse\x12G\n" +
 	"\vsecrulesets\x18\x01 \x03(\v2%.sentinez.apps.security.v1.SecRulesetR\vsecrulesets\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"w\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"x\n" +
 	"\x15GetCRSRuleInfoRequest\x12\x1d\n" +
 	"\x02id\x18\x01 \x01(\rB\r\xbaH\n" +
-	"*\b\x18\xbf\x84=(\xa0\xf76R\x02id\x12?\n" +
-	"\aversion\x18\x02 \x01(\x0e2%.sentinez.types.ruleset.v1.CRSVersionR\aversion\"Q\n" +
-	"\x16GetCRSRuleInfoResponse\x127\n" +
-	"\x04rule\x18\x01 \x01(\v2#.sentinez.types.ruleset.v1.RuleInfoR\x04rule\"\xfb\x02\n" +
+	"*\b\x18\xbf\x84=(\xa0\xf76R\x02id\x12@\n" +
+	"\aversion\x18\x02 \x01(\x0e2&.sentinez.types.security.v1.CRSVersionR\aversion\"R\n" +
+	"\x16GetCRSRuleInfoResponse\x128\n" +
+	"\x04rule\x18\x01 \x01(\v2$.sentinez.types.security.v1.RuleInfoR\x04rule\"\xfd\x02\n" +
 	"\x17ListCRSRuleInfosRequest\x12,\n" +
-	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12?\n" +
-	"\aversion\x18\x02 \x01(\x0e2%.sentinez.types.ruleset.v1.CRSVersionR\aversion\x12\x16\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12@\n" +
+	"\aversion\x18\x02 \x01(\x0e2&.sentinez.types.security.v1.CRSVersionR\aversion\x12\x16\n" +
 	"\x06search\x18\x03 \x01(\tR\x06search\x12\x10\n" +
 	"\x03ids\x18\n" +
-	" \x03(\rR\x03ids\x12C\n" +
+	" \x03(\rR\x03ids\x12D\n" +
 	"\n" +
-	"categories\x18\v \x03(\x0e2#.sentinez.types.ruleset.v1.CategoryR\n" +
+	"categories\x18\v \x03(\x0e2$.sentinez.types.security.v1.CategoryR\n" +
 	"categories\x12'\n" +
 	"\x0fparanoia_levels\x18\f \x03(\rR\x0eparanoiaLevels\x12\x1e\n" +
 	"\n" +
 	"severities\x18\r \x03(\tR\n" +
 	"severities\x12\x12\n" +
 	"\x04tags\x18\x0e \x03(\tR\x04tags\x12%\n" +
-	"\x0einclude_system\x18\x0f \x01(\bR\rincludeSystem\"k\n" +
-	"\x18ListCRSRuleInfosResponse\x129\n" +
-	"\x05rules\x18\x01 \x03(\v2#.sentinez.types.ruleset.v1.RuleInfoR\x05rules\x12\x14\n" +
+	"\x0einclude_system\x18\x0f \x01(\bR\rincludeSystem\"l\n" +
+	"\x18ListCRSRuleInfosResponse\x12:\n" +
+	"\x05rules\x18\x01 \x03(\v2$.sentinez.types.security.v1.RuleInfoR\x05rules\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"<\n" +
 	"\aRuleTag\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"rule_count\x18\x02 \x01(\rR\truleCount\"\xc6\x01\n" +
+	"rule_count\x18\x02 \x01(\rR\truleCount\"\xc7\x01\n" +
 	"\x16ListCRSRuleTagsRequest\x12,\n" +
-	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12?\n" +
-	"\aversion\x18\x02 \x01(\x0e2%.sentinez.types.ruleset.v1.CRSVersionR\aversion\x12\x16\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12@\n" +
+	"\aversion\x18\x02 \x01(\x0e2&.sentinez.types.security.v1.CRSVersionR\aversion\x12\x16\n" +
 	"\x06search\x18\x03 \x01(\tR\x06search\x12%\n" +
 	"\x0einclude_system\x18\x0f \x01(\bR\rincludeSystem\"g\n" +
 	"\x17ListCRSRuleTagsResponse\x126\n" +
@@ -2312,9 +2311,9 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\"\x1b\n" +
-	"\x19GetConditionSchemaRequest\"]\n" +
-	"\x1aGetConditionSchemaResponse\x12?\n" +
-	"\x06schema\x18\x01 \x01(\v2'.sentinez.types.rule.v1.ConditionSchemaR\x06schema2\x92\x19\n" +
+	"\x19GetConditionSchemaRequest\"a\n" +
+	"\x1aGetConditionSchemaResponse\x12C\n" +
+	"\x06schema\x18\x01 \x01(\v2+.sentinez.types.security.v1.ConditionSchemaR\x06schema2\x92\x19\n" +
 	"\x0fSecurityService\x12\x96\x01\n" +
 	"\rCreateSecRule\x12/.sentinez.apps.security.v1.CreateSecRuleRequest\x1a0.sentinez.apps.security.v1.CreateSecRuleResponse\"\"\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/security/secrule\x12\x8f\x01\n" +
 	"\n" +
@@ -2406,13 +2405,13 @@ var file_sentinez_apps_security_v1_security_proto_goTypes = []any{
 	(*v1.Pages)(nil),                   // 43: sentinez.types.v1.Pages
 	(*SecRateLimit)(nil),               // 44: sentinez.apps.security.v1.SecRateLimit
 	(*SecRuleset)(nil),                 // 45: sentinez.apps.security.v1.SecRuleset
-	(v11.EngineMode)(0),                // 46: sentinez.types.ruleset.v1.EngineMode
-	(v11.CRSVersion)(0),                // 47: sentinez.types.ruleset.v1.CRSVersion
+	(v11.EngineMode)(0),                // 46: sentinez.types.security.v1.EngineMode
+	(v11.CRSVersion)(0),                // 47: sentinez.types.security.v1.CRSVersion
 	(v1.Status)(0),                     // 48: sentinez.types.v1.Status
-	(v11.Category)(0),                  // 49: sentinez.types.ruleset.v1.Category
-	(v11.Provider)(0),                  // 50: sentinez.types.ruleset.v1.Provider
-	(*v11.RuleInfo)(nil),               // 51: sentinez.types.ruleset.v1.RuleInfo
-	(*v12.ConditionSchema)(nil),        // 52: sentinez.types.rule.v1.ConditionSchema
+	(v11.Category)(0),                  // 49: sentinez.types.security.v1.Category
+	(v11.Provider)(0),                  // 50: sentinez.types.security.v1.Provider
+	(*v11.RuleInfo)(nil),               // 51: sentinez.types.security.v1.RuleInfo
+	(*v11.ConditionSchema)(nil),        // 52: sentinez.types.security.v1.ConditionSchema
 }
 var file_sentinez_apps_security_v1_security_proto_depIdxs = []int32{
 	41, // 0: sentinez.apps.security.v1.CreateSecRuleRequest.secrule:type_name -> sentinez.apps.security.v1.SecRule
@@ -2435,22 +2434,22 @@ var file_sentinez_apps_security_v1_security_proto_depIdxs = []int32{
 	42, // 17: sentinez.apps.security.v1.UpdateSecRulesetRequest.update_mask:type_name -> google.protobuf.FieldMask
 	45, // 18: sentinez.apps.security.v1.UpdateSecRulesetResponse.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
 	43, // 19: sentinez.apps.security.v1.ListSecRulesetsRequest.page:type_name -> sentinez.types.v1.Pages
-	46, // 20: sentinez.apps.security.v1.ListSecRulesetsRequest.modes:type_name -> sentinez.types.ruleset.v1.EngineMode
-	47, // 21: sentinez.apps.security.v1.ListSecRulesetsRequest.versions:type_name -> sentinez.types.ruleset.v1.CRSVersion
+	46, // 20: sentinez.apps.security.v1.ListSecRulesetsRequest.modes:type_name -> sentinez.types.security.v1.EngineMode
+	47, // 21: sentinez.apps.security.v1.ListSecRulesetsRequest.versions:type_name -> sentinez.types.security.v1.CRSVersion
 	48, // 22: sentinez.apps.security.v1.ListSecRulesetsRequest.statuses:type_name -> sentinez.types.v1.Status
-	49, // 23: sentinez.apps.security.v1.ListSecRulesetsRequest.categories:type_name -> sentinez.types.ruleset.v1.Category
-	50, // 24: sentinez.apps.security.v1.ListSecRulesetsRequest.providers:type_name -> sentinez.types.ruleset.v1.Provider
+	49, // 23: sentinez.apps.security.v1.ListSecRulesetsRequest.categories:type_name -> sentinez.types.security.v1.Category
+	50, // 24: sentinez.apps.security.v1.ListSecRulesetsRequest.providers:type_name -> sentinez.types.security.v1.Provider
 	45, // 25: sentinez.apps.security.v1.ListSecRulesetsResponse.secrulesets:type_name -> sentinez.apps.security.v1.SecRuleset
-	47, // 26: sentinez.apps.security.v1.GetCRSRuleInfoRequest.version:type_name -> sentinez.types.ruleset.v1.CRSVersion
-	51, // 27: sentinez.apps.security.v1.GetCRSRuleInfoResponse.rule:type_name -> sentinez.types.ruleset.v1.RuleInfo
+	47, // 26: sentinez.apps.security.v1.GetCRSRuleInfoRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
+	51, // 27: sentinez.apps.security.v1.GetCRSRuleInfoResponse.rule:type_name -> sentinez.types.security.v1.RuleInfo
 	43, // 28: sentinez.apps.security.v1.ListCRSRuleInfosRequest.page:type_name -> sentinez.types.v1.Pages
-	47, // 29: sentinez.apps.security.v1.ListCRSRuleInfosRequest.version:type_name -> sentinez.types.ruleset.v1.CRSVersion
-	49, // 30: sentinez.apps.security.v1.ListCRSRuleInfosRequest.categories:type_name -> sentinez.types.ruleset.v1.Category
-	51, // 31: sentinez.apps.security.v1.ListCRSRuleInfosResponse.rules:type_name -> sentinez.types.ruleset.v1.RuleInfo
+	47, // 29: sentinez.apps.security.v1.ListCRSRuleInfosRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
+	49, // 30: sentinez.apps.security.v1.ListCRSRuleInfosRequest.categories:type_name -> sentinez.types.security.v1.Category
+	51, // 31: sentinez.apps.security.v1.ListCRSRuleInfosResponse.rules:type_name -> sentinez.types.security.v1.RuleInfo
 	43, // 32: sentinez.apps.security.v1.ListCRSRuleTagsRequest.page:type_name -> sentinez.types.v1.Pages
-	47, // 33: sentinez.apps.security.v1.ListCRSRuleTagsRequest.version:type_name -> sentinez.types.ruleset.v1.CRSVersion
+	47, // 33: sentinez.apps.security.v1.ListCRSRuleTagsRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
 	34, // 34: sentinez.apps.security.v1.ListCRSRuleTagsResponse.tags:type_name -> sentinez.apps.security.v1.RuleTag
-	52, // 35: sentinez.apps.security.v1.GetConditionSchemaResponse.schema:type_name -> sentinez.types.rule.v1.ConditionSchema
+	52, // 35: sentinez.apps.security.v1.GetConditionSchemaResponse.schema:type_name -> sentinez.types.security.v1.ConditionSchema
 	0,  // 36: sentinez.apps.security.v1.SecurityService.CreateSecRule:input_type -> sentinez.apps.security.v1.CreateSecRuleRequest
 	2,  // 37: sentinez.apps.security.v1.SecurityService.GetSecRule:input_type -> sentinez.apps.security.v1.GetSecRuleRequest
 	4,  // 38: sentinez.apps.security.v1.SecurityService.UpdateSecRule:input_type -> sentinez.apps.security.v1.UpdateSecRuleRequest

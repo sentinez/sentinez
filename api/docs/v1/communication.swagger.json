@@ -172,7 +172,7 @@
           "type": "string"
         },
         "event": {
-          "$ref": "#/definitions/typesnotifyv1Notification"
+          "$ref": "#/definitions/typesobservev1Notification"
         },
         "tenantId": {
           "type": "string"
@@ -208,7 +208,7 @@
       },
       "additionalProperties": {}
     },
-    "typesnotifyv1Notification": {
+    "typesobservev1Notification": {
       "type": "object",
       "properties": {
         "title": {

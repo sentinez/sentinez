@@ -21,8 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/byname"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -54,7 +53,7 @@ func (srv *SecurityService) ImportSecurity(ctx context.Context,
 // creates it when the resource has none.
 func (srv *SecurityService) importRuleset(ctx context.Context,
 	owner *typepb.Owner, name string,
-	content *rulesetpb.Setting) error {
+	content *secpb.Setting) error {
 
 	if content == nil {
 		return nil
@@ -146,7 +145,7 @@ func (srv *SecurityService) importRateLimits(ctx context.Context,
 // secRuleFromEdge maps the runtime of a proxy.yaml sec rule to the API
 // model.
 func secRuleFromEdge(owner *typepb.Owner,
-	rule *secrulepb.SecRule) *securitypb.SecRule {
+	rule *secpb.SecRule) *securitypb.SecRule {
 
 	return &securitypb.SecRule{
 		Owner:        owner,

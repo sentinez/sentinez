@@ -20,7 +20,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,9 +59,9 @@ func TestListConditions(t *testing.T) {
 		},
 		{
 			name: "modes",
-			give: &listReq{Modes: []rulesetpb.EngineMode{
-				rulesetpb.EngineMode_ENGINE_MODE_ON,
-				rulesetpb.EngineMode_ENGINE_MODE_DETECTION_ONLY,
+			give: &listReq{Modes: []secpb.EngineMode{
+				secpb.EngineMode_ENGINE_MODE_ON,
+				secpb.EngineMode_ENGINE_MODE_DETECTION_ONLY,
 			}},
 			wantSQL: "SELECT 1 WHERE (setting @> ?::jsonb OR " +
 				"setting @> ?::jsonb OR setting @> ?::jsonb OR " +
@@ -75,16 +75,16 @@ func TestListConditions(t *testing.T) {
 		},
 		{
 			name: "providers",
-			give: &listReq{Providers: []rulesetpb.Provider{
-				rulesetpb.Provider_PROVIDER_MANAGED,
+			give: &listReq{Providers: []secpb.Provider{
+				secpb.Provider_PROVIDER_MANAGED,
 			}},
 			wantSQL:  "SELECT 1 WHERE (setting @> ?::jsonb)",
 			wantArgs: []any{`{"provider":"PROVIDER_MANAGED"}`},
 		},
 		{
 			name: "version",
-			give: &listReq{Versions: []rulesetpb.CRSVersion{
-				rulesetpb.CRSVersion_CRS_VERSION_V4_17_0,
+			give: &listReq{Versions: []secpb.CRSVersion{
+				secpb.CRSVersion_CRS_VERSION_V4_17_0,
 			}},
 			wantSQL:  "SELECT 1 WHERE (setting @> ?::jsonb)",
 			wantArgs: []any{`{"crs":{"version":"CRS_VERSION_V4_17_0"}}`},
@@ -105,9 +105,9 @@ func TestListConditions(t *testing.T) {
 		},
 		{
 			name: "categories",
-			give: &listReq{Categories: []rulesetpb.Category{
-				rulesetpb.Category_CATEGORY_XSS,
-				rulesetpb.Category_CATEGORY_SQLI,
+			give: &listReq{Categories: []secpb.Category{
+				secpb.Category_CATEGORY_XSS,
+				secpb.Category_CATEGORY_SQLI,
 			}},
 			wantSQL: "SELECT 1 WHERE (setting @> ?::jsonb)",
 			wantArgs: []any{
@@ -141,8 +141,8 @@ func TestListConditions(t *testing.T) {
 			give: &listReq{
 				Name:          "prod",
 				ParanoiaLevel: 1,
-				Modes: []rulesetpb.EngineMode{
-					rulesetpb.EngineMode_ENGINE_MODE_ON,
+				Modes: []secpb.EngineMode{
+					secpb.EngineMode_ENGINE_MODE_ON,
 				},
 			},
 			wantSQL: "SELECT 1 WHERE name ILIKE ? " +
@@ -189,12 +189,12 @@ func normalize(args []any) []any {
 }
 
 func TestRulesetRoundTrip(t *testing.T) {
-	give := &rulesetpb.Setting{
-		Provider: rulesetpb.Provider_PROVIDER_MANAGED,
-		Crs: &rulesetpb.Crs{
-			Mode:          rulesetpb.EngineMode_ENGINE_MODE_ON,
+	give := &secpb.Setting{
+		Provider: secpb.Provider_PROVIDER_MANAGED,
+		Crs: &secpb.Crs{
+			Mode:          secpb.EngineMode_ENGINE_MODE_ON,
 			ParanoiaLevel: 2,
-			Exclusions: []*rulesetpb.Exclusion{
+			Exclusions: []*secpb.Exclusion{
 				{Tags: []string{"attack-sqli"}},
 			},
 		},
@@ -203,7 +203,7 @@ func TestRulesetRoundTrip(t *testing.T) {
 	data, err := marshalRuleset(give)
 	require.NoError(t, err)
 
-	got := &rulesetpb.Setting{}
+	got := &secpb.Setting{}
 	require.NoError(t, protojson.Unmarshal([]byte(data), got))
 	assert.True(t, proto.Equal(give, got))
 
@@ -213,13 +213,13 @@ func TestRulesetRoundTrip(t *testing.T) {
 }
 
 func TestRulesetUnsetProviderIsOwasp(t *testing.T) {
-	give := &rulesetpb.Setting{Status: typepb.Status_STATUS_ACTIVE}
+	give := &secpb.Setting{Status: typepb.Status_STATUS_ACTIVE}
 
 	data, err := marshalRuleset(give)
 
 	require.NoError(t, err)
 	assert.JSONEq(t,
 		`{"status":"STATUS_ACTIVE","provider":"PROVIDER_OWASP"}`, data)
-	assert.Equal(t, rulesetpb.Provider_PROVIDER_UNSPECIFIED,
+	assert.Equal(t, secpb.Provider_PROVIDER_UNSPECIFIED,
 		give.GetProvider(), "the setting of the caller is not changed")
 }

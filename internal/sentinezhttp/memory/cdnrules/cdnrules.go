@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 )
@@ -39,7 +39,7 @@ func New() *Rule {
 // Entry is one CDN rule of a namespace chain.
 type Entry struct {
 	Eval szrule.EvalFunc
-	Rule *cdnpb.Rule
+	Rule *deliveryrulepb.CDNRule
 }
 
 type Rule struct {

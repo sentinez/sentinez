@@ -22,9 +22,7 @@ import (
 	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -108,20 +106,20 @@ func newImportService(rules *fakeRepo[*securitypb.SecRule],
 // importSecurity is a normalized proxy.yaml security block with a core
 // ruleset, the sec rules "block" and "challenge" and the limiter "limit".
 func importSecurity() *edgepb.Security {
-	block := &rulepb.SecurityAction{
-		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	block := &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 
 	return &edgepb.Security{
-		Ruleset: &rulesetpb.Setting{
-			Crs: &rulesetpb.Crs{ParanoiaLevel: 1},
+		Ruleset: &secpb.Setting{
+			Crs: &secpb.Crs{ParanoiaLevel: 1},
 		},
 		Secrules: []*edgepb.SecRule{
-			{Ingress: &secrulepb.SecRule{Name: "block", Action: block}},
-			{Ingress: &secrulepb.SecRule{Name: "challenge"}},
+			{Ingress: &secpb.SecRule{Name: "block", Action: block}},
+			{Ingress: &secpb.SecRule{Name: "challenge"}},
 		},
 		Limiters: []*edgepb.RateLimit{{
-			Ingress:     &secrulepb.SecRule{Name: "limit"},
+			Ingress:     &secpb.SecRule{Name: "limit"},
 			TimeWindow:  "5s",
 			MaxRequests: 100,
 			Timeout:     "5s",
@@ -142,7 +140,7 @@ func TestImportSecurityCreates(t *testing.T) {
 	assert.Equal(t, "shop", crs.created[0].GetName())
 	assert.Equal(t, _owner, crs.created[0].GetOwner())
 	require.Len(t, rules.created, 2)
-	assert.Equal(t, rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	assert.Equal(t, secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 		rules.created[0].GetAction())
 	assert.Equal(t, _owner, rules.created[1].GetOwner())
 	require.Len(t, limits.created, 1)
@@ -154,8 +152,8 @@ func TestImportSecurityKeepsTheActionParams(t *testing.T) {
 	params, err := structpb.NewStruct(map[string]any{"bot": "yes"})
 	require.NoError(t, err)
 	sec := importSecurity()
-	sec.Secrules[0].Ingress.Action = &rulepb.SecurityAction{
-		Type:   rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
+	sec.Secrules[0].Ingress.Action = &secpb.SecurityAction{
+		Type:   secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
 		Params: params,
 	}
 
@@ -165,7 +163,7 @@ func TestImportSecurityKeepsTheActionParams(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, rules.created, 2)
-	assert.Equal(t, rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
+	assert.Equal(t, secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
 		rules.created[0].GetAction())
 	assert.Same(t, params, rules.created[0].GetActionParams())
 }
@@ -222,12 +220,12 @@ func importUnnamedTests() []importInvalidTest {
 	return []importInvalidTest{
 		{"unnamed sec rule", &edgepb.Security{
 			Secrules: []*edgepb.SecRule{
-				{Ingress: &secrulepb.SecRule{}},
+				{Ingress: &secpb.SecRule{}},
 			},
 		}},
 		{"unnamed limiter", &edgepb.Security{
 			Limiters: []*edgepb.RateLimit{{
-				Ingress:    &secrulepb.SecRule{},
+				Ingress:    &secpb.SecRule{},
 				TimeWindow: "5s", MaxRequests: 1,
 			}},
 		}},
@@ -239,14 +237,14 @@ func importInvalidRuleTests() []importInvalidTest {
 	return []importInvalidTest{
 		{"sec rule with an invalid expr", &edgepb.Security{
 			Secrules: []*edgepb.SecRule{
-				{Ingress: &secrulepb.SecRule{
+				{Ingress: &secpb.SecRule{
 					Name: "rule", Expr: invalidExpr(),
 				}},
 			},
 		}},
 		{"limiter with an invalid expr", &edgepb.Security{
 			Limiters: []*edgepb.RateLimit{{
-				Ingress: &secrulepb.SecRule{
+				Ingress: &secpb.SecRule{
 					Name: "limit", Expr: invalidExpr(),
 				},
 				TimeWindow: "5s", MaxRequests: 1,
@@ -254,7 +252,7 @@ func importInvalidRuleTests() []importInvalidTest {
 		}},
 		{"limiter without max requests", &edgepb.Security{
 			Limiters: []*edgepb.RateLimit{{
-				Ingress:    &secrulepb.SecRule{Name: "limit"},
+				Ingress:    &secpb.SecRule{Name: "limit"},
 				TimeWindow: "5s",
 			}},
 		}},

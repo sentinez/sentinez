@@ -8,7 +8,7 @@ import {
   SourceSpec,
   SourceVariant,
   ValueType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 
 // Lookups in the condition schema of GET /security/condition-schema. The
 // server rejects a condition outside of it, so the editor only offers what

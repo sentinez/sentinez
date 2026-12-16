@@ -1167,7 +1167,7 @@
         },
         "waitingRoom": {
           "$ref": "#/definitions/v1WaitingRoom",
-          "description": "How many visitors the edge serves at once, stored as JSONB; NULL:\nnone. The edge runs it as the waiting room of its traffic control, in\nplace of the one of its proxy.yaml; the traffic rules are rows of the\ntraffic service."
+          "description": "How many visitors the edge serves at once, stored as JSONB; NULL:\nnone. The edge runs it as the waiting room of its delivery, in place\nof the one of its proxy.yaml; the traffic rules are rows of the\ndelivery service."
         }
       },
       "description": "Resource is a resource of a tenant: a domain the edge serves and the\nlocations it routes to the origins. Its id is the one the edge fills\ninto the events of its requests; the edge takes it as the\nsentinez.dmz.edge.v1.Resource of its setting."

@@ -25,22 +25,22 @@ import (
 	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
 	consolehdl "github.com/sentinez/controlplane/apps/console/v1/handler"
 	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
+	deliveryfac "github.com/sentinez/controlplane/apps/delivery/v1/factory"
+	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
+	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamfac "github.com/sentinez/controlplane/apps/iam/v1/factory"
 	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
-	trafficfac "github.com/sentinez/controlplane/apps/traffic/v1/factory"
-	traffichdl "github.com/sentinez/controlplane/apps/traffic/v1/handler"
-	trafficsvc "github.com/sentinez/controlplane/apps/traffic/v1/service"
 	"github.com/sentinez/pkg/szlog"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -54,12 +54,12 @@ type Handlers struct {
 	Greeter       greeterpb.GreeterServiceServer
 	IAM           iampb.IdentityAccessManagementServiceServer
 	Security      securitypb.SecurityServiceServer
-	Traffic       trafficpb.TrafficServiceServer
+	Delivery      deliverypb.DeliveryServiceServer
 	Console       consolepb.ConsoleServiceServer
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
-// Consul is imported into the console, security and traffic services.
+// Consul is imported into the console, security and delivery services.
 func NewHandlers(ctx context.Context,
 	conf *settingpb.Config) (*Handlers, error) {
 	imported, err := importedServices(ctx, conf)
@@ -83,7 +83,7 @@ func NewHandlers(ctx context.Context,
 		Greeter:       greeterfac.NewDefaultHandler(conf),
 		IAM:           iamfac.NewDefaultHandler(ctx, conf),
 		Security:      securityhdl.New(imported.security),
-		Traffic:       traffichdl.New(imported.traffic),
+		Delivery:      deliveryhdl.New(imported.delivery),
 		Console:       consolehdl.New(imported.console),
 	}, nil
 }
@@ -91,11 +91,11 @@ func NewHandlers(ctx context.Context,
 // services the services the proxy.yaml is imported into.
 type services struct {
 	security *securitysvc.SecurityService
-	traffic  *trafficsvc.TrafficService
+	delivery *deliverysvc.DeliveryService
 	console  *consolesvc.Service
 }
 
-// importedServices the security, traffic and console services of conf,
+// importedServices the security, delivery and console services of conf,
 // the proxy.yaml of its Consul imported into them.
 func importedServices(ctx context.Context,
 	conf *settingpb.Config) (*services, error) {
@@ -104,7 +104,7 @@ func importedServices(ctx context.Context,
 		return nil, err
 	}
 
-	traffic, err := trafficfac.NewDefaultService(ctx, conf)
+	delivery, err := deliveryfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
@@ -114,10 +114,10 @@ func importedServices(ctx context.Context,
 		return nil, err
 	}
 
-	svc := &services{security: security, traffic: traffic, console: console}
+	svc := &services{security: security, delivery: delivery, console: console}
 	// Consul down or a bad proxy.yaml must not stop the services.
 	if err := importProxy(ctx, conf, importers{
-		console: console, security: security, traffic: traffic,
+		console: console, security: security, delivery: delivery,
 	}); err != nil {
 		szlog.Warnf("proxy import: %v", err)
 	}

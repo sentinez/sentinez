@@ -23,9 +23,8 @@ import (
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -58,9 +57,9 @@ func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	}
 
 	normalizeEdgeSecurity(edge.GetSecurity())
-	normalizeWaitingRoom(edge.GetTrafficControl().GetWaitingRoom())
+	normalizeWaitingRoom(edge.GetDelivery().GetWaitingRoom())
 
-	for _, rule := range edge.GetTrafficControl().GetIngress() {
+	for _, rule := range edge.GetDelivery().GetTrafficRules() {
 		normalizeTrafficRule(rule)
 	}
 }
@@ -124,7 +123,7 @@ func normalizeWaitingRoom(room *edgepb.WaitingRoom) {
 
 // normalizeSecRule gives rule an id if it has none: a rule of proxy.yaml,
 // one of the database keeps its own.
-func normalizeSecRule(rule *secrulepb.SecRule) {
+func normalizeSecRule(rule *secpb.SecRule) {
 	if rule != nil {
 		normalizeRule(&rule.Id, rule.GetExpr(), szprefix.SecRule)
 	}
@@ -132,7 +131,7 @@ func normalizeSecRule(rule *secrulepb.SecRule) {
 
 // normalizeTrafficRule gives rule an id if it has none, as
 // normalizeSecRule does.
-func normalizeTrafficRule(rule *trafficrulepb.TrafficRule) {
+func normalizeTrafficRule(rule *deliveryrulepb.TrafficRule) {
 	if rule != nil {
 		normalizeRule(&rule.Id, rule.GetExpr(), szprefix.TrafficRule)
 	}
@@ -142,7 +141,7 @@ func normalizeTrafficRule(rule *trafficrulepb.TrafficRule) {
 // normalizes its expression.
 func normalizeRule(
 	id *string,
-	expr *rulepb.Expression,
+	expr *secpb.Expression,
 	prefix szprefix.Prefix,
 ) {
 	if *id == "" {
@@ -152,13 +151,13 @@ func normalizeRule(
 	normalizeOrCond(expr.GetOrCondition())
 }
 
-func normalizeOrCond(orCond []*rulepb.AndCondition) {
+func normalizeOrCond(orCond []*secpb.AndCondition) {
 	for _, and := range orCond {
 		normalizeAndCond(and)
 	}
 }
 
-func normalizeAndCond(and *rulepb.AndCondition) {
+func normalizeAndCond(and *secpb.AndCondition) {
 	for _, rule := range and.GetRules() {
 		normalizeCondition(rule.GetCondition())
 	}
@@ -170,7 +169,7 @@ func normalizeAndCond(and *rulepb.AndCondition) {
 	}
 }
 
-func normalizeCondition(cond *rulepb.Condition) {
+func normalizeCondition(cond *secpb.Condition) {
 	if cond == nil {
 		return
 	}

@@ -21,8 +21,7 @@ import (
 	"strings"
 
 	crslang "github.com/coreruleset/crslang/types"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // IDs of the rules generated from a setting, kept below the CRS range
@@ -57,33 +56,33 @@ var (
 )
 
 // nolint:lll
-var _categoryFlags = map[rulesetpb.Category]Flag{
-	rulesetpb.Category_CATEGORY_COMMON_EXCEPTIONS:    ReqCommonExceptions,
-	rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT:   ReqMethodEnforcement,
-	rulesetpb.Category_CATEGORY_SCANNER_DETECTION:    ReqScannerDetection,
-	rulesetpb.Category_CATEGORY_PROTOCOL_ENFORCEMENT: ReqProtocolEnforcement,
-	rulesetpb.Category_CATEGORY_PROTOCOL_ATTACK:      ReqProtocolAttack,
-	rulesetpb.Category_CATEGORY_MULTIPART_ATTACK:     ReqMultipartAttack,
-	rulesetpb.Category_CATEGORY_LFI:                  ReqAppAttackLFI,
-	rulesetpb.Category_CATEGORY_RFI:                  ReqAppAttackRFI,
-	rulesetpb.Category_CATEGORY_RCE:                  ReqAppAttackRCE,
-	rulesetpb.Category_CATEGORY_PHP:                  ReqAppAttackPHP,
-	rulesetpb.Category_CATEGORY_GENERIC:              ReqAppAttackGeneric,
-	rulesetpb.Category_CATEGORY_XSS:                  ReqAppAttackXSS,
-	rulesetpb.Category_CATEGORY_SQLI:                 ReqAppAttackSQLI,
-	rulesetpb.Category_CATEGORY_SESSION_FIXATION:     ReqAppAttackSessionFixation,
-	rulesetpb.Category_CATEGORY_JAVA:                 ReqAppAttackJava,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES:        RespDataLeakages,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES_SQL:    RespDataLeakagesSQL,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES_JAVA:   RespDataLeakagesJava,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES_PHP:    RespDataLeakagesPHP,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES_IIS:    RespDataLeakagesIIS,
-	rulesetpb.Category_CATEGORY_WEB_SHELLS:           RespWebShells,
-	rulesetpb.Category_CATEGORY_DATA_LEAKAGES_RUBY:   RespDataLeakagesRuby,
+var _categoryFlags = map[secpb.Category]Flag{
+	secpb.Category_CATEGORY_COMMON_EXCEPTIONS:    ReqCommonExceptions,
+	secpb.Category_CATEGORY_METHOD_ENFORCEMENT:   ReqMethodEnforcement,
+	secpb.Category_CATEGORY_SCANNER_DETECTION:    ReqScannerDetection,
+	secpb.Category_CATEGORY_PROTOCOL_ENFORCEMENT: ReqProtocolEnforcement,
+	secpb.Category_CATEGORY_PROTOCOL_ATTACK:      ReqProtocolAttack,
+	secpb.Category_CATEGORY_MULTIPART_ATTACK:     ReqMultipartAttack,
+	secpb.Category_CATEGORY_LFI:                  ReqAppAttackLFI,
+	secpb.Category_CATEGORY_RFI:                  ReqAppAttackRFI,
+	secpb.Category_CATEGORY_RCE:                  ReqAppAttackRCE,
+	secpb.Category_CATEGORY_PHP:                  ReqAppAttackPHP,
+	secpb.Category_CATEGORY_GENERIC:              ReqAppAttackGeneric,
+	secpb.Category_CATEGORY_XSS:                  ReqAppAttackXSS,
+	secpb.Category_CATEGORY_SQLI:                 ReqAppAttackSQLI,
+	secpb.Category_CATEGORY_SESSION_FIXATION:     ReqAppAttackSessionFixation,
+	secpb.Category_CATEGORY_JAVA:                 ReqAppAttackJava,
+	secpb.Category_CATEGORY_DATA_LEAKAGES:        RespDataLeakages,
+	secpb.Category_CATEGORY_DATA_LEAKAGES_SQL:    RespDataLeakagesSQL,
+	secpb.Category_CATEGORY_DATA_LEAKAGES_JAVA:   RespDataLeakagesJava,
+	secpb.Category_CATEGORY_DATA_LEAKAGES_PHP:    RespDataLeakagesPHP,
+	secpb.Category_CATEGORY_DATA_LEAKAGES_IIS:    RespDataLeakagesIIS,
+	secpb.Category_CATEGORY_WEB_SHELLS:           RespWebShells,
+	secpb.Category_CATEGORY_DATA_LEAKAGES_RUBY:   RespDataLeakagesRuby,
 }
 
 // FlagOf maps the enabled categories to rule group flags, empty = all.
-func FlagOf(categories []rulesetpb.Category) Flag {
+func FlagOf(categories []secpb.Category) Flag {
 	var flag Flag
 
 	for _, c := range categories {
@@ -98,10 +97,10 @@ func FlagOf(categories []rulesetpb.Category) Flag {
 }
 
 // Enabled reports whether the mode of crs turns the rule engine on.
-func Enabled(crs *rulesetpb.Crs) bool {
+func Enabled(crs *secpb.Crs) bool {
 	switch crs.GetMode() {
-	case rulesetpb.EngineMode_ENGINE_MODE_ON,
-		rulesetpb.EngineMode_ENGINE_MODE_DETECTION_ONLY:
+	case secpb.EngineMode_ENGINE_MODE_ON,
+		secpb.EngineMode_ENGINE_MODE_DETECTION_ONLY:
 		return true
 	}
 
@@ -109,16 +108,16 @@ func Enabled(crs *rulesetpb.Crs) bool {
 }
 
 // blockingLevel tx.blocking_paranoia_level, 0 = default (1).
-func blockingLevel(s *rulesetpb.Crs) uint32 {
+func blockingLevel(s *secpb.Crs) uint32 {
 	return max(s.GetParanoiaLevel(), 1)
 }
 
 // ruleStates global (not expression scoped) rule state overrides by rule
 // ID.
 func ruleStates(
-	s *rulesetpb.Crs,
-) map[uint32]rulesetpb.RuleState {
-	states := make(map[uint32]rulesetpb.RuleState, len(s.GetOverrides()))
+	s *secpb.Crs,
+) map[uint32]secpb.RuleState {
+	states := make(map[uint32]secpb.RuleState, len(s.GetOverrides()))
 
 	for _, o := range s.GetOverrides() {
 		if !hasExpr(o.GetExpr()) {
@@ -129,7 +128,7 @@ func ruleStates(
 	return states
 }
 
-func validateSetting(s *rulesetpb.Crs) error {
+func validateSetting(s *secpb.Crs) error {
 	if err := validateRequest(s.GetRequest()); err != nil {
 		return err
 	}
@@ -149,7 +148,7 @@ func validateSetting(s *rulesetpb.Crs) error {
 	return nil
 }
 
-func validateRequest(r *rulesetpb.RequestPolicy) error {
+func validateRequest(r *secpb.RequestPolicy) error {
 	for _, m := range r.GetAllowedMethods() {
 		if !_methodRe.MatchString(m) {
 			return fmt.Errorf("%w: method %q", ErrInvalidSetting, m)
@@ -165,7 +164,7 @@ func validateRequest(r *rulesetpb.RequestPolicy) error {
 	return nil
 }
 
-func validateExclusion(e *rulesetpb.Exclusion) error {
+func validateExclusion(e *secpb.Exclusion) error {
 	for _, tag := range e.GetTags() {
 		if !_tagRe.MatchString(tag) {
 			return fmt.Errorf("%w: tag %q", ErrInvalidSetting, tag)
@@ -185,14 +184,14 @@ func validateExclusion(e *rulesetpb.Exclusion) error {
 
 // validateOverride only removing a rule can be scoped to an expression,
 // the other states rewrite the rule itself when the rulesets are loaded.
-func validateOverride(o *rulesetpb.RuleOverride) error {
+func validateOverride(o *secpb.RuleOverride) error {
 	if !hasExpr(o.GetExpr()) {
 		return nil
 	}
 
 	switch o.GetState() {
-	case rulesetpb.RuleState_RULE_STATE_DETECTION_ONLY,
-		rulesetpb.RuleState_RULE_STATE_ENABLED:
+	case secpb.RuleState_RULE_STATE_DETECTION_ONLY,
+		secpb.RuleState_RULE_STATE_ENABLED:
 		return fmt.Errorf(
 			"%w: rule %d state %s cannot be scoped to an expression",
 			ErrInvalidSetting, o.GetId(), o.GetState(),
@@ -207,12 +206,12 @@ func validateOverride(o *rulesetpb.RuleOverride) error {
 // scopedDirectives). They are loaded after the setup rules and before
 // REQUEST-901-INITIALIZATION.
 func setupDirectives(
-	s *rulesetpb.Crs, scoped []crslang.ChainableDirective,
+	s *secpb.Crs, scoped []crslang.ChainableDirective,
 ) string {
 	var sb strings.Builder
 
 	engine := "On"
-	if s.GetMode() == rulesetpb.EngineMode_ENGINE_MODE_DETECTION_ONLY {
+	if s.GetMode() == secpb.EngineMode_ENGINE_MODE_DETECTION_ONLY {
 		engine = "DetectionOnly"
 	}
 
@@ -227,7 +226,7 @@ func setupDirectives(
 	return sb.String()
 }
 
-func writeRequestPolicy(sb *strings.Builder, r *rulesetpb.RequestPolicy) {
+func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 	if r == nil {
 		return
 	}
@@ -248,7 +247,7 @@ func writeRequestPolicy(sb *strings.Builder, r *rulesetpb.RequestPolicy) {
 }
 
 // setupVars setvar actions overriding the CRS setup variables.
-func setupVars(s *rulesetpb.Crs) []string {
+func setupVars(s *secpb.Crs) []string {
 	level := blockingLevel(s)
 	vars := []string{
 		fmt.Sprintf("setvar:tx.blocking_paranoia_level=%d", level),
@@ -279,7 +278,7 @@ func setupVars(s *rulesetpb.Crs) []string {
 }
 
 // thresholdVars 0 keeps the threshold of setup.conf.
-func thresholdVars(t *rulesetpb.AnomalyThreshold) []string {
+func thresholdVars(t *secpb.AnomalyThreshold) []string {
 	early := 0
 	if t.GetEarlyBlocking() {
 		early = 1
@@ -307,11 +306,11 @@ func thresholdVars(t *rulesetpb.AnomalyThreshold) []string {
 // when an expression cannot be translated, or when they need more rules
 // than _maxScopedRules.
 func scopedDirectives(
-	s *rulesetpb.Crs,
+	s *secpb.Crs,
 ) ([]crslang.ChainableDirective, error) {
 	var rules []crslang.ChainableDirective
 
-	add := func(expr *rulepb.Expression, ctls []string) error {
+	add := func(expr *secpb.Expression, ctls []string) error {
 		if !hasExpr(expr) {
 			return nil
 		}
@@ -347,8 +346,8 @@ func scopedDirectives(
 // overrideCtls parameters of the ctl actions applying the override: only
 // removing a rule can be scoped, the expression of another state is
 // translated for its errors and applies nothing.
-func overrideCtls(o *rulesetpb.RuleOverride) []string {
-	if o.GetState() != rulesetpb.RuleState_RULE_STATE_DISABLED {
+func overrideCtls(o *secpb.RuleOverride) []string {
+	if o.GetState() != secpb.RuleState_RULE_STATE_DISABLED {
 		return nil
 	}
 
@@ -368,7 +367,7 @@ func writeDirectives(
 // expr, IDs starting at id: those raising the flags of its or groups, then
 // those running the ctls; none without ctls.
 func scopedRules(
-	id int, expr *rulepb.Expression, ctls []string,
+	id int, expr *secpb.Expression, ctls []string,
 ) ([]crslang.ChainableDirective, error) {
 	// The ID of the first rule makes the flags unique to the expression.
 	r, err := translateExpr(expr, fmt.Sprintf("%s_%d", _flagPrefix, id))
@@ -448,12 +447,12 @@ func setHead(
 
 // hasExpr reports whether the expression scopes a setting to the requests
 // matching it, empty = every request.
-func hasExpr(expr *rulepb.Expression) bool {
+func hasExpr(expr *secpb.Expression) bool {
 	return len(expr.GetOrCondition()) > 0
 }
 
 // exclusionCtls parameters of the ctl actions applying the exclusion.
-func exclusionCtls(e *rulesetpb.Exclusion) []string {
+func exclusionCtls(e *secpb.Exclusion) []string {
 	ctls := make([]string, 0, len(e.GetTags())+len(e.GetTargets()))
 
 	for _, tag := range e.GetTags() {
@@ -474,7 +473,7 @@ func exclusionCtls(e *rulesetpb.Exclusion) []string {
 // defined, so they are loaded after every ruleset; loaded reports whether
 // a rule ID is part of the loaded rulesets.
 func globalDirectives(
-	s *rulesetpb.Crs, loaded func(id uint32) bool,
+	s *secpb.Crs, loaded func(id uint32) bool,
 ) string {
 	var sb strings.Builder
 
@@ -501,7 +500,7 @@ func globalDirectives(
 
 	for _, o := range s.GetOverrides() {
 		if !hasExpr(o.GetExpr()) &&
-			o.GetState() == rulesetpb.RuleState_RULE_STATE_DISABLED {
+			o.GetState() == secpb.RuleState_RULE_STATE_DISABLED {
 			fmt.Fprintf(&sb, "SecRuleRemoveById %d\n", o.GetId())
 		}
 	}

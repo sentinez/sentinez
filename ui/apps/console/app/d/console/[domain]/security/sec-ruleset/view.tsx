@@ -47,7 +47,7 @@ import { useTranslations } from 'next-intl';
 import { listSecRulesets, type Pages, deleteSecRuleset } from '@/lib/api/security';
 import BadgeStatus from '@/components/badge-status';
 import { SecRuleset } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import { EngineMode } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+import { EngineMode } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   ENGINE_MODE_BADGE_VARIANT,

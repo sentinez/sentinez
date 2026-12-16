@@ -29,11 +29,10 @@ import (
 	trafficrulepool "github.com/sentinez/controlplane/pkg/pools/trafficrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -57,27 +56,27 @@ type event[E any] interface {
 	GetId() string
 }
 
-// NewSecRuleEventSink returns the sink of the secrulepb.SecRuleEvent records,
+// NewSecRuleEventSink returns the sink of the secpb.SecRuleEvent records,
 // inserted by create.
-func NewSecRuleEventSink(create CreateFn[secrulepb.SecRuleEvent]) Sink {
+func NewSecRuleEventSink(create CreateFn[secpb.SecRuleEvent]) Sink {
 	return newSink(secrulepool.Pool(), szprefix.SecRuleEvent, create,
-		func(e *secrulepb.SecRuleEvent, id string) { e.Id = id })
+		func(e *secpb.SecRuleEvent, id string) { e.Id = id })
 }
 
-// NewSecRulesetEventSink returns the sink of the rulesetpb.SecRulesetEvent
+// NewSecRulesetEventSink returns the sink of the secpb.SecRulesetEvent
 // records, inserted by create.
-func NewSecRulesetEventSink(create CreateFn[rulesetpb.SecRulesetEvent]) Sink {
+func NewSecRulesetEventSink(create CreateFn[secpb.SecRulesetEvent]) Sink {
 	return newSink(secrulesetpool.Pool(), szprefix.SecRulesetEvent, create,
-		func(e *rulesetpb.SecRulesetEvent, id string) { e.Id = id })
+		func(e *secpb.SecRulesetEvent, id string) { e.Id = id })
 }
 
 // NewTrafficRuleEventSink returns the sink of the
-// trafficrulepb.TrafficRuleEvent records, inserted by create.
+// deliveryrulepb.TrafficRuleEvent records, inserted by create.
 func NewTrafficRuleEventSink(
-	create CreateFn[trafficrulepb.TrafficRuleEvent],
+	create CreateFn[deliveryrulepb.TrafficRuleEvent],
 ) Sink {
 	return newSink(trafficrulepool.Pool(), szprefix.TrafficRuleEvent, create,
-		func(e *trafficrulepb.TrafficRuleEvent, id string) { e.Id = id })
+		func(e *deliveryrulepb.TrafficRuleEvent, id string) { e.Id = id })
 }
 
 // NewHttpIngressEventSink returns the sink of the httppb.IngressEvent
@@ -94,11 +93,11 @@ func NewHttpEgressEventSink(create CreateFn[httppb.EgressEvent]) Sink {
 		func(e *httppb.EgressEvent, id string) { e.Id = id })
 }
 
-// NewAuditLogSink returns the sink of the auditpb.AuditLog records of the
+// NewAuditLogSink returns the sink of the observepb.AuditLog records of the
 // audited control plane calls, inserted by create.
-func NewAuditLogSink(create CreateFn[auditpb.AuditLog]) Sink {
+func NewAuditLogSink(create CreateFn[observepb.AuditLog]) Sink {
 	return newSink(auditlogpool.Pool(), szprefix.AuditLog, create,
-		func(e *auditpb.AuditLog, id string) { e.Id = id })
+		func(e *observepb.AuditLog, id string) { e.Id = id })
 }
 
 // sink decodes the records in events of pool; an event without id gets

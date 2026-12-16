@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/headers"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -41,7 +41,7 @@ var _changeCases = []struct {
 	giveBefore proto.Message
 	giveAfter  proto.Message
 	givePaths  []string
-	want       *auditpb.Change
+	want       *observepb.Change
 }{
 	{
 		name:       "nothing recorded",
@@ -55,7 +55,7 @@ var _changeCases = []struct {
 		giveBefore: &iampb.LoginRequest{EmailOrUsername: "bob"},
 		giveAfter:  &iampb.LoginRequest{EmailOrUsername: "alice"},
 		givePaths:  []string{_userField},
-		want: &auditpb.Change{Fields: []*auditpb.FieldChange{{
+		want: &observepb.Change{Fields: []*observepb.FieldChange{{
 			Field:  _userField,
 			Before: structpb.NewStringValue("bob"),
 			After:  structpb.NewStringValue("alice"),
@@ -66,7 +66,7 @@ var _changeCases = []struct {
 		giveBefore: &iampb.LoginRequest{EmailOrUsername: "bob"},
 		giveAfter:  &iampb.LoginRequest{},
 		givePaths:  []string{_userField},
-		want: &auditpb.Change{Fields: []*auditpb.FieldChange{{
+		want: &observepb.Change{Fields: []*observepb.FieldChange{{
 			Field:  _userField,
 			Before: structpb.NewStringValue("bob"),
 		}}},
@@ -90,7 +90,7 @@ var _changeCases = []struct {
 		giveBefore: &iampb.LoginRequest{Password: "hunter22"},
 		giveAfter:  &iampb.LoginRequest{Password: "hunter33"},
 		givePaths:  []string{_passwordField},
-		want: &auditpb.Change{Fields: []*auditpb.FieldChange{{
+		want: &observepb.Change{Fields: []*observepb.FieldChange{{
 			Field:  _passwordField,
 			Before: structpb.NewStringValue(_redacted),
 			After:  structpb.NewStringValue(_redacted),

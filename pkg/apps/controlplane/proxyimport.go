@@ -26,8 +26,8 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	edgeyaml "github.com/sentinez/sentinez/pkg/apps/dmz/edge/yaml"
@@ -52,21 +52,21 @@ type securityImporter interface {
 		sec *edgepb.Security) error
 }
 
-// trafficImporter stores the traffic rules of a proxy.yaml.
-type trafficImporter interface {
+// deliveryImporter stores the traffic rules of a proxy.yaml.
+type deliveryImporter interface {
 	ImportTrafficRules(ctx context.Context, owner *typepb.Owner,
-		rules []*trafficrulepb.TrafficRule) error
+		rules []*deliveryrulepb.TrafficRule) error
 }
 
 // importers the services a proxy.yaml is stored into.
 type importers struct {
 	console  consoleImporter
 	security securityImporter
-	traffic  trafficImporter
+	delivery deliveryImporter
 }
 
 // importProxy reads proxy.yaml from the Consul key of the proxy_config
-// flag and stores it into the console, security and traffic services.
+// flag and stores it into the console, security and delivery services.
 // Without SZ_CONSUL_URI or the key there is nothing to import.
 func importProxy(ctx context.Context, conf *settingpb.Config,
 	imp importers) error {
@@ -100,8 +100,8 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 }
 
 // storeProxy stores the proxy.yaml data into the console, security and
-// traffic services: the waiting room goes with the resource, the traffic
-// rules to the traffic service.
+// delivery services: the waiting room goes with the resource, the traffic
+// rules to the delivery service.
 func storeProxy(ctx context.Context, data []byte, imp importers) error {
 
 	setting, err := edgeyaml.Parse(data)
@@ -124,7 +124,7 @@ func storeProxy(ctx context.Context, data []byte, imp importers) error {
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),
-	}, srv, setting.GetTrafficControl().GetWaitingRoom())
+	}, srv, setting.GetDelivery().GetWaitingRoom())
 	if err != nil {
 		return fmt.Errorf("import resource: %w", err)
 	}
@@ -149,8 +149,8 @@ func importRules(ctx context.Context, imp importers, owner *typepb.Owner,
 		return err
 	}
 
-	err = imp.traffic.ImportTrafficRules(ctx, owner,
-		setting.GetTrafficControl().GetIngress())
+	err = imp.delivery.ImportTrafficRules(ctx, owner,
+		setting.GetDelivery().GetTrafficRules())
 	if err != nil {
 		return fmt.Errorf("import traffic rules: %w", err)
 	}

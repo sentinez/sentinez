@@ -23,7 +23,6 @@ import {
   Workflow,
   Network,
   ServerCog,
-  TrafficCone,
   Route,
   Hourglass,
   type LucideIcon,
@@ -165,16 +164,26 @@ export const dashboard: {
     },
     {
       titleKey: 'delivery',
-      url: '/d/console/delivery/cdn',
+      url: '/d/console/delivery/traffic-rule',
       icon: Truck,
       isActive: false,
-      // Temporarily hidden: the CDN delivery tab is not ready yet
-      hidden: true,
       items: [
+        {
+          titleKey: 'trafficRule',
+          url: '/d/console/delivery/traffic-rule',
+          icon: Route,
+        },
+        {
+          titleKey: 'waitingRoom',
+          url: '/d/console/delivery/waiting-room',
+          icon: Hourglass,
+        },
         {
           titleKey: 'cdn',
           url: '/d/console/delivery/cdn',
           icon: Globe,
+          // Temporarily hidden: the CDN tab is not ready yet
+          hidden: true,
         },
       ],
     },
@@ -198,24 +207,6 @@ export const dashboard: {
           titleKey: 'rulesets',
           url: '/d/console/security/sec-ruleset',
           icon: BrickWallFire,
-        },
-      ],
-    },
-    {
-      titleKey: 'traffic',
-      url: '/d/console/traffic/traffic-rule',
-      icon: TrafficCone,
-      isActive: false,
-      items: [
-        {
-          titleKey: 'trafficRule',
-          url: '/d/console/traffic/traffic-rule',
-          icon: Route,
-        },
-        {
-          titleKey: 'waitingRoom',
-          url: '/d/console/traffic/waiting-room',
-          icon: Hourglass,
         },
       ],
     },

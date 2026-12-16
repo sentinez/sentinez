@@ -17,22 +17,22 @@ package auditlog
 
 import (
 	"github.com/sentinez/controlplane/pkg/pools"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 )
 
-var _pool = pools.New(auditpb.AuditLogFromVTPool)
+var _pool = pools.New(observepb.AuditLogFromVTPool)
 
-// Pool returns the pool of the auditpb.AuditLog.
-func Pool() *pools.Pool[auditpb.AuditLog, *auditpb.AuditLog] {
+// Pool returns the pool of the observepb.AuditLog.
+func Pool() *pools.Pool[observepb.AuditLog, *observepb.AuditLog] {
 	return _pool
 }
 
-// Acquire returns a cleared auditpb.AuditLog.
-func Acquire() *auditpb.AuditLog {
+// Acquire returns a cleared observepb.AuditLog.
+func Acquire() *observepb.AuditLog {
 	return _pool.Acquire()
 }
 
 // Release resets obj and puts it back in the pool.
-func Release(obj *auditpb.AuditLog) {
+func Release(obj *observepb.AuditLog) {
 	_pool.Release(obj)
 }

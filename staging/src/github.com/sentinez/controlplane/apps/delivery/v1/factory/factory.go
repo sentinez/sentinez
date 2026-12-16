@@ -1,0 +1,59 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package deliveryfac wires the delivery service.
+package deliveryfac
+
+import (
+	"context"
+	"fmt"
+
+	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
+	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
+	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+)
+
+// NewDefaultHandler initializes the Delivery handler with its
+// dependencies.
+func NewDefaultHandler(ctx context.Context,
+	appConf *settingpb.Config,
+) (deliverypb.DeliveryServiceServer, error) {
+	service, err := NewDefaultService(ctx, appConf)
+	if err != nil {
+		return nil, err
+	}
+
+	return deliveryhdl.New(service), nil
+}
+
+// NewDefaultService initializes the Delivery service.
+func NewDefaultService(ctx context.Context,
+	appConf *settingpb.Config,
+) (*deliverysvc.DeliveryService, error) {
+	trafficRuleRepo, err := trafficrule.New(ctx, appConf)
+	if err != nil {
+		return nil, fmt.Errorf("trafficrule repo: %w", err)
+	}
+
+	// who may touch a rule follows the memberships of the tenants
+	az, err := consolefac.NewAuthorizer(ctx, appConf)
+	if err != nil {
+		return nil, err
+	}
+
+	return deliverysvc.New(trafficRuleRepo, az), nil
+}

@@ -76,16 +76,6 @@ func (m *Setting) Validate() error {
 		}
 	}
 
-	if v, ok := interface{}(m.GetTrafficControl()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return SettingValidationError{
-				field:  "TrafficControl",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
-
 	if v, ok := interface{}(m.GetPersonal()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
 			return SettingValidationError{
@@ -1092,96 +1082,6 @@ var _ interface {
 	ErrorName() string
 } = RateLimitValidationError{}
 
-// Validate checks the field values on TrafficControl with the rules defined in
-// the proto definition for this message. If any rules are violated, an error
-// is returned.
-func (m *TrafficControl) Validate() error {
-	if m == nil {
-		return nil
-	}
-
-	if v, ok := interface{}(m.GetWaitingRoom()).(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return TrafficControlValidationError{
-				field:  "WaitingRoom",
-				reason: "embedded message failed validation",
-				cause:  err,
-			}
-		}
-	}
-
-	for idx, item := range m.GetIngress() {
-		_, _ = idx, item
-
-		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
-			if err := v.Validate(); err != nil {
-				return TrafficControlValidationError{
-					field:  fmt.Sprintf("Ingress[%v]", idx),
-					reason: "embedded message failed validation",
-					cause:  err,
-				}
-			}
-		}
-
-	}
-
-	return nil
-}
-
-// TrafficControlValidationError is the validation error returned by
-// TrafficControl.Validate if the designated constraints aren't met.
-type TrafficControlValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-// Field function returns field value.
-func (e TrafficControlValidationError) Field() string { return e.field }
-
-// Reason function returns reason value.
-func (e TrafficControlValidationError) Reason() string { return e.reason }
-
-// Cause function returns cause value.
-func (e TrafficControlValidationError) Cause() error { return e.cause }
-
-// Key function returns key value.
-func (e TrafficControlValidationError) Key() bool { return e.key }
-
-// ErrorName returns error name.
-func (e TrafficControlValidationError) ErrorName() string { return "TrafficControlValidationError" }
-
-// Error satisfies the builtin error interface
-func (e TrafficControlValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sTrafficControl.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = TrafficControlValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = TrafficControlValidationError{}
-
 // Validate checks the field values on WaitingRoom with the rules defined in
 // the proto definition for this message. If any rules are violated, an error
 // is returned.
@@ -1271,6 +1171,31 @@ func (m *Delivery) Validate() error {
 			if err := v.Validate(); err != nil {
 				return DeliveryValidationError{
 					field:  fmt.Sprintf("Cdn[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if v, ok := interface{}(m.GetWaitingRoom()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return DeliveryValidationError{
+				field:  "WaitingRoom",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	for idx, item := range m.GetTrafficRules() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return DeliveryValidationError{
+					field:  fmt.Sprintf("TrafficRules[%v]", idx),
 					reason: "embedded message failed validation",
 					cause:  err,
 				}

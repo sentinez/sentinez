@@ -3,12 +3,12 @@
 package gen
 
 import (
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const Request911MethodEnforcementVersion = "OWASP_CRS/4.16.0-dev"
 
-var Request911MethodEnforcementOrder = []func() *rulesetpb.Rule{
+var Request911MethodEnforcementOrder = []func() *secpb.RulesetRule{
 	R911011,
 	R911012,
 	R911100,
@@ -21,7 +21,7 @@ var Request911MethodEnforcementOrder = []func() *rulesetpb.Rule{
 	Request911MethodEnforcementMaker_9,
 }
 
-var Request911MethodEnforcement = map[string]*rulesetpb.Rule{
+var Request911MethodEnforcement = map[string]*secpb.RulesetRule{
 	"911011": R911011(),
 
 	"911012": R911012(),
@@ -44,22 +44,22 @@ var Request911MethodEnforcement = map[string]*rulesetpb.Rule{
 }
 
 // Request911MethodEnforcementInfo is the catalog of the rules above that have an ID.
-var Request911MethodEnforcementInfo = []*rulesetpb.RuleInfo{
+var Request911MethodEnforcementInfo = []*secpb.RuleInfo{
 	{
 		Id:       911011,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911012,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:            911100,
-		Category:      rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category:      secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		ParanoiaLevel: 1,
 		Severity:      "CRITICAL",
 		Msg:           "Method is not allowed by policy",
@@ -67,48 +67,48 @@ var Request911MethodEnforcementInfo = []*rulesetpb.RuleInfo{
 	},
 	{
 		Id:       911013,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911014,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911015,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911016,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911017,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       911018,
-		Category: rulesetpb.Category_CATEGORY_METHOD_ENFORCEMENT,
+		Category: secpb.Category_CATEGORY_METHOD_ENFORCEMENT,
 		Tags:     []string{"OWASP_CRS"},
 		System:   true,
 	},
 }
 
 // R911011 returns rule with ID 911011
-func R911011() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911011() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAxIiAiaWQ6OTExMDExLHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911011"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911011"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAxIiAiaWQ6OTExMDExLHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -116,11 +116,11 @@ func R911011() *rulesetpb.Rule {
 }
 
 // R911012 returns rule with ID 911012
-func R911012() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911012() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAxIiAiaWQ6OTExMDEyLHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911012"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911012"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAxIiAiaWQ6OTExMDEyLHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -128,11 +128,11 @@ func R911012() *rulesetpb.Rule {
 }
 
 // R911100 returns rule with ID 911100
-func R911100() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911100() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBSRVFVRVNUX01FVEhPRCAiIUB3aXRoaW4gJXt0eC5hbGxvd2VkX21ldGhvZHN9IiBcCiAgICAiaWQ6OTExMTAwLFwKICAgIHBoYXNlOjEsXAogICAgYmxvY2ssXAogICAgbXNnOidNZXRob2QgaXMgbm90IGFsbG93ZWQgYnkgcG9saWN5JyxcCiAgICBsb2dkYXRhOicle01BVENIRURfVkFSfScsXAogICAgdGFnOidhcHBsaWNhdGlvbi1tdWx0aScsXAogICAgdGFnOidsYW5ndWFnZS1tdWx0aScsXAogICAgdGFnOidwbGF0Zm9ybS1tdWx0aScsXAogICAgdGFnOidhdHRhY2stZ2VuZXJpYycsXAogICAgdGFnOidwYXJhbm9pYS1sZXZlbC8xJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdGFnOidPV0FTUF9DUlMvTUVUSE9ELUVORk9SQ0VNRU5UJyxcCiAgICB0YWc6J2NhcGVjLzEwMDAvMjEwLzI3Mi8yMjAvMjc0JyxcCiAgICB0YWc6J1BDSS8xMi4xJyxcCiAgICB2ZXI6J09XQVNQX0NSUy80LjE2LjAtZGV2JyxcCiAgICBzZXZlcml0eTonQ1JJVElDQUwnLFwKICAgIHNldHZhcjondHguaW5ib3VuZF9hbm9tYWx5X3Njb3JlX3BsMT0rJXt0eC5jcml0aWNhbF9hbm9tYWx5X3Njb3JlfSci",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911100"}, Msg: []string{"Method is not allowed by policy"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-multi", "attack-generic", "paranoia-level/1", "OWASP_CRS", "OWASP_CRS/METHOD-ENFORCEMENT", "capec/1000/210/272/220/274", "PCI/12.1"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}, Severity: []string{"CRITICAL"}, Setvar: []string{"tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}"}, Logdata: []string{"%{MATCHED_VAR}"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911100"}, Msg: []string{"Method is not allowed by policy"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-multi", "attack-generic", "paranoia-level/1", "OWASP_CRS", "OWASP_CRS/METHOD-ENFORCEMENT", "capec/1000/210/272/220/274", "PCI/12.1"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}, Severity: []string{"CRITICAL"}, Setvar: []string{"tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}"}, Logdata: []string{"%{MATCHED_VAR}"}},
 		},
 		Configuration: "U2VjUnVsZSBSRVFVRVNUX01FVEhPRCAiIUB3aXRoaW4gJXt0eC5hbGxvd2VkX21ldGhvZHN9IiBcCiAgICAiaWQ6OTExMTAwLFwKICAgIHBoYXNlOjEsXAogICAgYmxvY2ssXAogICAgbXNnOidNZXRob2QgaXMgbm90IGFsbG93ZWQgYnkgcG9saWN5JyxcCiAgICBsb2dkYXRhOicle01BVENIRURfVkFSfScsXAogICAgdGFnOidhcHBsaWNhdGlvbi1tdWx0aScsXAogICAgdGFnOidsYW5ndWFnZS1tdWx0aScsXAogICAgdGFnOidwbGF0Zm9ybS1tdWx0aScsXAogICAgdGFnOidhdHRhY2stZ2VuZXJpYycsXAogICAgdGFnOidwYXJhbm9pYS1sZXZlbC8xJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdGFnOidPV0FTUF9DUlMvTUVUSE9ELUVORk9SQ0VNRU5UJyxcCiAgICB0YWc6J2NhcGVjLzEwMDAvMjEwLzI3Mi8yMjAvMjc0JyxcCiAgICB0YWc6J1BDSS8xMi4xJyxcCiAgICB2ZXI6J09XQVNQX0NSUy80LjE2LjAtZGV2JyxcCiAgICBzZXZlcml0eTonQ1JJVElDQUwnLFwKICAgIHNldHZhcjondHguaW5ib3VuZF9hbm9tYWx5X3Njb3JlX3BsMT0rJXt0eC5jcml0aWNhbF9hbm9tYWx5X3Njb3JlfSci",
 		Level:         "paranoia-level/1",
@@ -140,11 +140,11 @@ func R911100() *rulesetpb.Rule {
 }
 
 // R911013 returns rule with ID 911013
-func R911013() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911013() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAyIiAiaWQ6OTExMDEzLHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911013"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911013"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAyIiAiaWQ6OTExMDEzLHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -152,11 +152,11 @@ func R911013() *rulesetpb.Rule {
 }
 
 // R911014 returns rule with ID 911014
-func R911014() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911014() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAyIiAiaWQ6OTExMDE0LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911014"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911014"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAyIiAiaWQ6OTExMDE0LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -164,11 +164,11 @@ func R911014() *rulesetpb.Rule {
 }
 
 // R911015 returns rule with ID 911015
-func R911015() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911015() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAzIiAiaWQ6OTExMDE1LHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911015"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911015"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAzIiAiaWQ6OTExMDE1LHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -176,11 +176,11 @@ func R911015() *rulesetpb.Rule {
 }
 
 // R911016 returns rule with ID 911016
-func R911016() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911016() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAzIiAiaWQ6OTExMDE2LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911016"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911016"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCAzIiAiaWQ6OTExMDE2LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -188,11 +188,11 @@ func R911016() *rulesetpb.Rule {
 }
 
 // R911017 returns rule with ID 911017
-func R911017() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911017() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCA0IiAiaWQ6OTExMDE3LHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911017"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911017"}, Phase: []string{"1"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCA0IiAiaWQ6OTExMDE3LHBoYXNlOjEscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -200,11 +200,11 @@ func R911017() *rulesetpb.Rule {
 }
 
 // R911018 returns rule with ID 911018
-func R911018() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R911018() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCA0IiAiaWQ6OTExMDE4LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"911018"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"911018"}, Phase: []string{"2"}, Tag: []string{"OWASP_CRS"}, Ver: []string{"OWASP_CRS/4.16.0-dev"}},
 		},
 		Configuration: "U2VjUnVsZSBUWDpERVRFQ1RJT05fUEFSQU5PSUFfTEVWRUwgIkBsdCA0IiAiaWQ6OTExMDE4LHBoYXNlOjIscGFzcyxub2xvZyx0YWc6J09XQVNQX0NSUycsdmVyOidPV0FTUF9DUlMvNC4xNi4wLWRldicsc2tpcEFmdGVyOkVORC1SRVFVRVNULTkxMS1NRVRIT0QtRU5GT1JDRU1FTlQi",
 		Level:         "",
@@ -212,11 +212,11 @@ func R911018() *rulesetpb.Rule {
 }
 
 // Request911MethodEnforcementMaker_9 returns rule without ID
-func Request911MethodEnforcementMaker_9() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func Request911MethodEnforcementMaker_9() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjTWFya2VyICJFTkQtUkVRVUVTVC05MTEtTUVUSE9ELUVORk9SQ0VNRU5UIg==",
-			Fields:    &rulesetpb.RuleActionField{},
+			Fields:    &secpb.RuleActionField{},
 		},
 		Configuration: "U2VjTWFya2VyICJFTkQtUkVRVUVTVC05MTEtTUVUSE9ELUVORk9SQ0VNRU5UIg==",
 		Level:         "",

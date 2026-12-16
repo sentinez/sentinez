@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/sentinez/core/modules/szrule/rulescript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -40,7 +40,7 @@ const (
 // instead (exprText). An empty
 // expression, or an empty conjunction, matches every request and is
 // rendered as "true" by both.
-func ExprString(expr *rulepb.Expression) string {
+func ExprString(expr *secpb.Expression) string {
 	if s, err := rulescript.ToCondition(expr); err == nil {
 		return s
 	}
@@ -53,7 +53,7 @@ func ExprString(expr *rulepb.Expression) string {
 //	(path eq "/login" and header["x-api-key"] ne "") or ip in ["10.0.0.1"]
 //
 // "and" binds tighter than "or", as in the evaluator.
-func exprText(expr *rulepb.Expression) string {
+func exprText(expr *secpb.Expression) string {
 	var b strings.Builder
 
 	writeOr(&b, expr.GetOrCondition())
@@ -63,7 +63,7 @@ func exprText(expr *rulepb.Expression) string {
 
 // writeOr writes the disjunction, grouping each of its conjunctions
 // when there is more than one.
-func writeOr(b *strings.Builder, or []*rulepb.AndCondition) {
+func writeOr(b *strings.Builder, or []*secpb.AndCondition) {
 	if len(or) == 0 {
 		b.WriteString(_matchAll)
 		return
@@ -81,7 +81,7 @@ func writeOr(b *strings.Builder, or []*rulepb.AndCondition) {
 // writeAnd writes the rules of the conjunction followed by its nested
 // disjunction and the conjunctions it also needs. With group set, a
 // conjunction of several terms is wrapped in parentheses.
-func writeAnd(b *strings.Builder, and *rulepb.AndCondition, group bool) {
+func writeAnd(b *strings.Builder, and *secpb.AndCondition, group bool) {
 	rules, nested := and.GetRules(), and.GetOrCondition()
 	also := and.GetAndCondition()
 
@@ -121,7 +121,7 @@ func writeAnd(b *strings.Builder, and *rulepb.AndCondition, group bool) {
 
 // writeAlso writes the and groups of and, each joined by "and" to the
 // terms before it, when follows is set.
-func writeAlso(b *strings.Builder, and *rulepb.AndCondition, follows bool) {
+func writeAlso(b *strings.Builder, and *secpb.AndCondition, follows bool) {
 	for i, sub := range and.GetAndCondition() {
 		if i > 0 || follows {
 			b.WriteString(" and ")
@@ -145,7 +145,7 @@ func writeAlso(b *strings.Builder, and *rulepb.AndCondition, follows bool) {
 // writeNested writes a nested disjunction. It is wrapped in
 // parentheses when it follows other terms, since "and" binds tighter.
 func writeNested(
-	b *strings.Builder, nested []*rulepb.AndCondition, inAnd bool,
+	b *strings.Builder, nested []*secpb.AndCondition, inAnd bool,
 ) {
 	if !inAnd || len(nested) == 1 {
 		writeOr(b, nested)
@@ -160,7 +160,7 @@ func writeNested(
 // writeCondition writes `source[key] operator value`. Without a key, or
 // with the key named after the source, the condition is on the source
 // itself, matching the evaluator.
-func writeCondition(b *strings.Builder, c *rulepb.Condition) {
+func writeCondition(b *strings.Builder, c *secpb.Condition) {
 	source := enumName(c.GetSource().String(), _sourcePrefix)
 	b.WriteString(source)
 

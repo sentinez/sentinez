@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 )
@@ -53,7 +53,7 @@ type Rulesets struct {
 // Store replaces the WAF of namespace with Build of setting. A WAF that
 // fails to build leaves the previous one in place.
 func (rs *Rulesets) Store(
-	namespace string, setting *rulesetpb.Setting,
+	namespace string, setting *secpb.Setting,
 ) error {
 
 	if rs == nil {
@@ -72,7 +72,7 @@ func (rs *Rulesets) Store(
 
 // Build the WAF of setting, stored nowhere; nil when setting runs no CRS:
 // the request then skips the WAF.
-func Build(setting *rulesetpb.Setting) (coraza.WAF, error) {
+func Build(setting *secpb.Setting) (coraza.WAF, error) {
 	if !runsCrs(setting) {
 		return nil, nil
 	}
@@ -125,14 +125,14 @@ func (rs *Rulesets) LoadContext(ctx szhttp.Context) (coraza.WAF, bool) {
 
 // runsCrs reports whether the edge runs the OWASP CRS of setting: it is
 // active, its provider is OWASP (unset = OWASP) and its engine is on.
-func runsCrs(setting *rulesetpb.Setting) bool {
+func runsCrs(setting *secpb.Setting) bool {
 	if setting.GetStatus() != typepb.Status_STATUS_ACTIVE {
 		return false
 	}
 
 	switch setting.GetProvider() {
-	case rulesetpb.Provider_PROVIDER_UNSPECIFIED,
-		rulesetpb.Provider_PROVIDER_OWASP:
+	case secpb.Provider_PROVIDER_UNSPECIFIED,
+		secpb.Provider_PROVIDER_OWASP:
 		return szcrs.Enabled(setting.GetCrs())
 	}
 
@@ -141,7 +141,7 @@ func runsCrs(setting *rulesetpb.Setting) bool {
 
 // newWAF builds the coraza.WAF of crs from the embedded CRS of its
 // version.
-func newWAF(crs *rulesetpb.Crs) (coraza.WAF, error) {
+func newWAF(crs *secpb.Crs) (coraza.WAF, error) {
 	rootFs, err := crsMap(crs.GetVersion())
 	if err != nil {
 		return nil, err
@@ -150,11 +150,11 @@ func newWAF(crs *rulesetpb.Crs) (coraza.WAF, error) {
 	return szcrs.NewWAF(rootFs, crs)
 }
 
-func crsMap(version rulesetpb.CRSVersion) (fs.FS, error) {
+func crsMap(version secpb.CRSVersion) (fs.FS, error) {
 	switch version {
-	case rulesetpb.CRSVersion_CRS_VERSION_V4_16_0:
+	case secpb.CRSVersion_CRS_VERSION_V4_16_0:
 		return sentinez.WAF4160(), nil
-	case rulesetpb.CRSVersion_CRS_VERSION_V4_17_0:
+	case secpb.CRSVersion_CRS_VERSION_V4_17_0:
 		return sentinez.WAF4170(), nil
 	}
 

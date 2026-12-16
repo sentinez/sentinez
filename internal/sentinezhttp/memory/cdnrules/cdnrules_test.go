@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 )
@@ -50,12 +50,12 @@ func newTestRule() *Rule {
 	return &Rule{chains: szsync.NewMap[string, []Entry]()}
 }
 
-func delivery(cdns ...*cdnpb.CDN) *edgepb.Delivery {
+func delivery(cdns ...*deliveryrulepb.CDN) *edgepb.Delivery {
 	return &edgepb.Delivery{Cdn: cdns}
 }
 
-func cdn(id string, status typepb.Status, priority int32) *cdnpb.CDN {
-	return &cdnpb.CDN{Rule: &cdnpb.Rule{
+func cdn(id string, status typepb.Status, priority int32) *deliveryrulepb.CDN {
+	return &deliveryrulepb.CDN{Rule: &deliveryrulepb.CDNRule{
 		Id: id, Status: status, Priority: priority,
 	}}
 }

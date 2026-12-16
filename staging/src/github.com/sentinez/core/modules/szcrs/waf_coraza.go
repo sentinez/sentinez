@@ -20,12 +20,12 @@ import (
 
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/modules/szruleset"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // NewWAF builds a coraza.WAF from the CRS setting of a server, rootFs
 // holds the rule files of its version.
-func NewWAF(rootFs fs.FS, crs *rulesetpb.Crs) (coraza.WAF, error) {
+func NewWAF(rootFs fs.FS, crs *secpb.Crs) (coraza.WAF, error) {
 	rule, err := GenerateRulesets(crs)
 	if err != nil {
 		return nil, fmt.Errorf("generate rulesets: %w", err)

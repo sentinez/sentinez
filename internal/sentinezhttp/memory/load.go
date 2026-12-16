@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
@@ -185,7 +185,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.cert, errCert = m.buildCertificate(ns, st)
 	b.room, errRoom = buildRoom(st)
 	b.traffic, errTraffic = trafficrules.Build(
-		st.GetTrafficControl().GetIngress())
+		st.GetDelivery().GetTrafficRules())
 
 	err := errors.Join(errProxy, errRule, errScript, errLimiter, errWAF,
 		errCert, errRoom, errTraffic)
@@ -247,8 +247,8 @@ func buildRulesets(s *edgepb.Setting) (coraza.WAF, error) {
 }
 
 // secRules the rules of the secrules of s.
-func secRules(s *edgepb.Setting) []*secrulepb.SecRule {
-	rules := make([]*secrulepb.SecRule, 0, len(s.GetSecurity().GetSecrules()))
+func secRules(s *edgepb.Setting) []*secpb.SecRule {
+	rules := make([]*secpb.SecRule, 0, len(s.GetSecurity().GetSecrules()))
 	for _, rule := range s.GetSecurity().GetSecrules() {
 		rules = append(rules, rule.GetIngress())
 	}

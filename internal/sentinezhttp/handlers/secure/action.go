@@ -18,7 +18,7 @@ import (
 	"slices"
 
 	"github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
@@ -27,9 +27,9 @@ import (
 
 // The security actions the handlers tell apart.
 const (
-	_block     = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
-	_challenge = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_CHALLENGE
-	_tag       = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG
+	_block     = secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
+	_challenge = secpb.SecurityActionType_SECURITY_ACTION_TYPE_CHALLENGE
+	_tag       = secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG
 )
 
 // _maxActions sizes the stack buffer of the non-terminal actions a request
@@ -44,10 +44,10 @@ const _maxActions = 8
 func evaluate(
 	ctx szhttp.Context,
 	chain []secrules.Entry,
-	mr *rulepb.MatchedRules,
-	acts []*rulepb.SecurityAction,
-) (*rulepb.SecurityAction, []*rulepb.SecurityAction) {
-	var terminal *rulepb.SecurityAction
+	mr *secpb.MatchedRules,
+	acts []*secpb.SecurityAction,
+) (*secpb.SecurityAction, []*secpb.SecurityAction) {
+	var terminal *secpb.SecurityAction
 
 	for _, e := range chain {
 		if !e.Eval(ctx, mr) {
@@ -73,7 +73,7 @@ func evaluate(
 // applyActions applies the non-terminal actions in reverse, so the rule
 // with the higher priority has the last word on a tag. LOG needs nothing
 // beyond the matched event.
-func applyActions(ctx szhttp.Context, acts []*rulepb.SecurityAction) {
+func applyActions(ctx szhttp.Context, acts []*secpb.SecurityAction) {
 	for _, act := range slices.Backward(acts) {
 		if act.GetType() == _tag {
 			setTags(ctx, act.GetParams())
@@ -84,8 +84,8 @@ func applyActions(ctx szhttp.Context, acts []*rulepb.SecurityAction) {
 // loggedAction is the action a match is logged with: the terminal one, else
 // the highest priority one.
 func loggedAction(
-	terminal *rulepb.SecurityAction, acts []*rulepb.SecurityAction,
-) *rulepb.SecurityAction {
+	terminal *secpb.SecurityAction, acts []*secpb.SecurityAction,
+) *secpb.SecurityAction {
 	if terminal != nil || len(acts) == 0 {
 		return terminal
 	}

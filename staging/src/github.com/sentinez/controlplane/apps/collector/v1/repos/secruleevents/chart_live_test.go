@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,7 +41,7 @@ func liveRepo(t *testing.T,
 
 	resourceId := fmt.Sprintf("rsrc_%d", now.UnixNano())
 	for i, ids := range [][]string{{"r1", "r1", "r2"}, {"r1"}, {}} {
-		require.NoError(t, repo.Create(ctx, &secrulepb.SecRuleEvent{
+		require.NoError(t, repo.Create(ctx, &secpb.SecRuleEvent{
 			Id:                fmt.Sprintf("%s-%d", resourceId, i),
 			ResourceId:        resourceId,
 			MatchedSecruleIds: ids,
@@ -60,7 +60,7 @@ func TestLiveChartArray(t *testing.T) {
 
 	plan, err := repo.ChartCatalog().Plan(&pb.ChartQuery{
 		Metric:  pb.ChartMetric_CHART_METRIC_COUNT,
-		GroupBy: secrulepb.SecRuleEvent_MatchedSecruleIds,
+		GroupBy: secpb.SecRuleEvent_MatchedSecruleIds,
 	})
 	require.NoError(t, err)
 

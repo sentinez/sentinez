@@ -17,7 +17,7 @@
 # ----------------------------------------------------------
 # Defines how the edge proxy behaves for each user or tenant.
 # Includes routing configuration, security policies,
-# traffic control rules, and user personalization.
+# delivery (CDN, waiting room, traffic rules), and user personalization.
 # ----------------------------------------------------------
 setting:
   # ----------------------------------------------------------
@@ -363,49 +363,11 @@ setting:
         timeout: 5s
 
   # ----------------------------------------------------------
-  # TRAFFIC CONTROL — THROTTLING, WAITING ROOM
+  # DELIVERY — CDN, WAITING ROOM, TRAFFIC RULES
   # ----------------------------------------------------------
-  # Controls request flow, concurrency limits, and queuing
-  # during high-traffic periods.
-  # ----------------------------------------------------------
-  # The waiting room admits at most maxConcurrent active visitors per
-  # edge (an admitted visitor keeps its place until it sends no request
-  # for sessionDuration); the others get a ticket in the sz-room cookie
-  # and a 503 page refreshing every refreshInterval, and are admitted in
-  # the order they came. Clients that drop the cookie take a new ticket
-  # on each request: pair the room with a rate limiter.
-  traffic_control:
-    waitingRoom:
-      status: STATUS_ACTIVE
-      maxConcurrent: 1                 # Active visitors per edge
-      sessionDuration: 30s             # Idle time an admitted visitor keeps its place
-      refreshInterval: 5s              # How often the waiting page refreshes
-      message: "Server is busy, please wait..."  # Message shown to waiting users
-    # Traffic rules: by priority, the first matching redirect answers the
-    # request; the headers and routes of the others all apply.
-    ingress:
-      - id: trule_old_docs
-        name: "Redirect /old-docs to /docs"
-        status: STATUS_DISABLE
-        priority: 10
-        expr:
-          orCondition:
-            - rules:
-                - condition:
-                    source: FIELD_SOURCE_PATH
-                    operator: OPERATOR_PREFIX
-                    value: "/old-docs"
-        action:
-          type: TRAFFIC_ACTION_TYPE_REDIRECT
-          params:
-            location: "/docs"
-            status: 301
-
-  # ----------------------------------------------------------
-  # DELIVERY — CDN, CACHING
-  # ----------------------------------------------------------
-  # Content delivery rules: which requests are cached at
-  # the edge.
+  # How the requests are delivered: which ones are cached at the
+  # edge, how many visitors are served at once, and where the
+  # requests go.
   # ----------------------------------------------------------
   delivery:
     cdn:
@@ -429,6 +391,37 @@ setting:
                     operator: OPERATOR_NE
                     value: "/login"
 
+    # The waiting room admits at most maxConcurrent active visitors per
+    # edge (an admitted visitor keeps its place until it sends no request
+    # for sessionDuration); the others get a ticket in the sz-room cookie
+    # and a 503 page refreshing every refreshInterval, and are admitted in
+    # the order they came. Clients that drop the cookie take a new ticket
+    # on each request: pair the room with a rate limiter.
+    waitingRoom:
+      status: STATUS_ACTIVE
+      maxConcurrent: 1                 # Active visitors per edge
+      sessionDuration: 30s             # Idle time an admitted visitor keeps its place
+      refreshInterval: 5s              # How often the waiting page refreshes
+      message: "Server is busy, please wait..."  # Message shown to waiting users
+    # Traffic rules: by priority, the first matching redirect answers the
+    # request; the headers and routes of the others all apply.
+    trafficRules:
+      - id: trule_old_docs
+        name: "Redirect /old-docs to /docs"
+        status: STATUS_DISABLE
+        priority: 10
+        expr:
+          orCondition:
+            - rules:
+                - condition:
+                    source: FIELD_SOURCE_PATH
+                    operator: OPERATOR_PREFIX
+                    value: "/old-docs"
+        action:
+          type: TRAFFIC_ACTION_TYPE_REDIRECT
+          params:
+            location: "/docs"
+            status: 301
 
   # ----------------------------------------------------------
   # PERSONALIZATION — USER CUSTOMIZATION

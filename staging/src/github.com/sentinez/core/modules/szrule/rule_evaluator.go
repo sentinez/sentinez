@@ -16,39 +16,39 @@ package szrule
 
 import (
 	"github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
-func visit(ctx szhttp.Request, cond *rulepb.Condition) bool {
+func visit(ctx szhttp.Request, cond *secpb.Condition) bool {
 	// szlog.Debugf("ev: visit with source: %s", cond.GetSource())
 
 	switch cond.GetSource() {
 
-	case rulepb.FieldSource_FIELD_SOURCE_PATH:
+	case secpb.FieldSource_FIELD_SOURCE_PATH:
 		return matchSourcePath(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_QUERY:
+	case secpb.FieldSource_FIELD_SOURCE_QUERY:
 		return matchSourceQuery(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_BODY:
+	case secpb.FieldSource_FIELD_SOURCE_BODY:
 		return matchSourceBody(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_HEADER:
+	case secpb.FieldSource_FIELD_SOURCE_HEADER:
 		return matchSourceHeader(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_METHOD:
+	case secpb.FieldSource_FIELD_SOURCE_METHOD:
 		return matchSourceMethod(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_HOST:
+	case secpb.FieldSource_FIELD_SOURCE_HOST:
 		return matchSourceHost(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_IP:
+	case secpb.FieldSource_FIELD_SOURCE_IP:
 		return matchSourceIP(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_TLS:
+	case secpb.FieldSource_FIELD_SOURCE_TLS:
 		return matchSourceTLS(ctx, cond)
 
-	case rulepb.FieldSource_FIELD_SOURCE_JA4:
+	case secpb.FieldSource_FIELD_SOURCE_JA4:
 		return matchSourceJA4(ctx, cond)
 
 	default:

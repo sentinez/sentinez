@@ -20,7 +20,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
@@ -37,7 +37,7 @@ var (
 
 // _rateLimited the action of a rate limit event, whatever the limiter is
 // configured with: the request is always answered 429.
-const _rateLimited = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT
+const _rateLimited = secpb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT
 
 type SecLimiter struct {
 	store *secratelimits.Limiter
@@ -80,9 +80,9 @@ func (l *SecLimiter) Handle(ctx szhttp.Context, next chains.Handler) error {
 
 // logExceeded emits a rate limit event for the rejected request, listing
 // the limiters matched by mr, the rejecting one last.
-func (l *SecLimiter) logExceeded(ctx szhttp.Context, mr *rulepb.MatchedRules) {
+func (l *SecLimiter) logExceeded(ctx szhttp.Context, mr *secpb.MatchedRules) {
 	event := newSecRuleEvent(ctx,
-		rulepb.RuleType_RULE_TYPE_SECRATELIMIT, _rateLimited, mr)
+		secpb.RuleType_RULE_TYPE_SECRATELIMIT, _rateLimited, mr)
 
 	// Info releases the event back to the pool.
 	l.log.Info("ratelimiter: exceeded", event, event)

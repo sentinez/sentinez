@@ -33,7 +33,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	notifypb "github.com/sentinez/sentinez/api/proto/sentinez/types/notify/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/stretchr/testify/assert"
@@ -159,7 +159,7 @@ func notify(t *testing.T, hdl *commhdl.Communication,
 
 	resp, err := hdl.Notify(t.Context(), &communicationpb.NotifyRequest{
 		TenantId: tenantId,
-		Event:    &notifypb.Notification{Title: title},
+		Event:    &observepb.Notification{Title: title},
 	})
 	require.NoError(t, err)
 

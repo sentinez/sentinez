@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package secruleseteventsrepo stores the rulesetpb.SecRulesetEvent
+// Package secruleseteventsrepo stores the secpb.SecRulesetEvent
 // records consumed from kafka (sztopic.EventHTTPSecRuleset).
 package secruleseteventsrepo
 
@@ -24,69 +24,69 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by behavior.
-var _spec = eventreader.Spec[rulesetpb.SecRulesetEvent]{
+var _spec = eventreader.Spec[secpb.SecRulesetEvent]{
 	Hypertable: schema.EventHypertable(
 		schema.AnalyticSecRulesetsEvent(),
-		rulesetpb.SecRulesetEvent_MatchedTime,
+		secpb.SecRulesetEvent_MatchedTime,
 	),
-	Key: rulesetpb.SecRulesetEvent_Behavior,
+	Key: secpb.SecRulesetEvent_Behavior,
 	Columns: eventsql.Columns{
-		RequestId:   rulesetpb.SecRulesetEvent_RequestId,
-		ResourceId:  rulesetpb.SecRulesetEvent_ResourceId,
-		MatchedTime: rulesetpb.SecRulesetEvent_MatchedTime,
+		RequestId:   secpb.SecRulesetEvent_RequestId,
+		ResourceId:  secpb.SecRulesetEvent_ResourceId,
+		MatchedTime: secpb.SecRulesetEvent_MatchedTime,
 		Fields:      _fields,
 	},
 	Measures: _measures,
 	Rollups:  _rollups,
-	Select:   rulesetpb.SecRulesetEventColumns(),
-	Scan:     rulesetpb.ScanSecRulesetEvent[dbx.Rows],
-	ScanOne:  rulesetpb.ScanOneSecRulesetEvent[dbx.Row],
-	Values:   rulesetpb.SecRulesetEventValues,
-	IdColumn: rulesetpb.SecRulesetEvent_Id,
+	Select:   secpb.SecRulesetEventColumns(),
+	Scan:     secpb.ScanSecRulesetEvent[dbx.Rows],
+	ScanOne:  secpb.ScanOneSecRulesetEvent[dbx.Row],
+	Values:   secpb.SecRulesetEventValues,
+	IdColumn: secpb.SecRulesetEvent_Id,
 }
 
 // _fields the fields of the events filters match and top values count,
 // in this order.
 var _fields = []eventsql.Field{
 	eventsql.TypedColumn(
-		rulesetpb.SecRulesetEvent_MatchedRuleIds, dbx.IntArr),
-	eventsql.TypedColumn(rulesetpb.SecRulesetEvent_Severities, dbx.TextArr),
-	eventsql.TypedColumn(rulesetpb.SecRulesetEvent_Behavior, dbx.Int4),
-	eventsql.TypedColumn(rulesetpb.SecRulesetEvent_TotalScore, dbx.Int4),
-	eventsql.Column(rulesetpb.SecRulesetEvent_RequestIp),
-	eventsql.Column(rulesetpb.SecRulesetEvent_RequestDomain),
-	eventsql.Column(rulesetpb.SecRulesetEvent_RequestPath),
+		secpb.SecRulesetEvent_MatchedRuleIds, dbx.IntArr),
+	eventsql.TypedColumn(secpb.SecRulesetEvent_Severities, dbx.TextArr),
+	eventsql.TypedColumn(secpb.SecRulesetEvent_Behavior, dbx.Int4),
+	eventsql.TypedColumn(secpb.SecRulesetEvent_TotalScore, dbx.Int4),
+	eventsql.Column(secpb.SecRulesetEvent_RequestIp),
+	eventsql.Column(secpb.SecRulesetEvent_RequestDomain),
+	eventsql.Column(secpb.SecRulesetEvent_RequestPath),
 }
 
 // _measures the numbers a chart aggregates.
 var _measures = []chartquery.Measure{{
 	Field: eventsql.TypedColumn(
-		rulesetpb.SecRulesetEvent_TotalScore, dbx.Int4),
+		secpb.SecRulesetEvent_TotalScore, dbx.Int4),
 }}
 
 // _rollups the views the charts read: every field is in one.
 var _rollups = []chartquery.Rollup{
-	{Name: "score", Fields: []string{rulesetpb.SecRulesetEvent_TotalScore}},
+	{Name: "score", Fields: []string{secpb.SecRulesetEvent_TotalScore}},
 	{Name: "domain", Fields: []string{
-		rulesetpb.SecRulesetEvent_RequestDomain,
+		secpb.SecRulesetEvent_RequestDomain,
 	}},
 	{Name: "severity", Fields: []string{
-		rulesetpb.SecRulesetEvent_Severities,
+		secpb.SecRulesetEvent_Severities,
 	}},
 	{Name: "rules", Fields: []string{
-		rulesetpb.SecRulesetEvent_MatchedRuleIds,
+		secpb.SecRulesetEvent_MatchedRuleIds,
 	}},
-	{Name: "ip", Fields: []string{rulesetpb.SecRulesetEvent_RequestIp}},
-	{Name: "path", Fields: []string{rulesetpb.SecRulesetEvent_RequestPath}},
+	{Name: "ip", Fields: []string{secpb.SecRulesetEvent_RequestIp}},
+	{Name: "path", Fields: []string{secpb.SecRulesetEvent_RequestPath}},
 }
 
 type SecRulesetEvents struct {
-	*eventreader.Reader[rulesetpb.SecRulesetEvent]
+	*eventreader.Reader[secpb.SecRulesetEvent]
 }
 
 // New returns the repo of the sztable.AnalyticSecRulesetsEvent

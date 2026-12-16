@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 
-import { AuditLog } from '@sentinez/proto/sentinez/types/audit/v1/audit';
+import { AuditLog } from '@sentinez/proto/sentinez/types/observe/v1/audit';
 import { controlPlaneToJSON } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   getAuditLogHistogram,

@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { SecRulesetEvent } from '@sentinez/proto/sentinez/types/ruleset/v1/event';
-import { RuleBehavior } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecRulesetEvent } from '@sentinez/proto/sentinez/types/security/v1/ruleset_event';
+import { RuleBehavior } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { listSecRulesetEvents, type ApiOptions } from '@/lib/api/analytic';
 import { STATUS_COLORS } from '../status';
 import type { EventConfig, ListRequest } from '../types';

@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@sentinez/ui/components/select';
-import { Category, RuleInfo, CRSVersion } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+import { Category, RuleInfo, CRSVersion } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { listCRSRuleInfos } from '@/lib/api/security';

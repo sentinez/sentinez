@@ -302,9 +302,9 @@ type Resource struct {
 	// by their domain.
 	Namespace string `protobuf:"bytes,9,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// How many visitors the edge serves at once, stored as JSONB; NULL:
-	// none. The edge runs it as the waiting room of its traffic control, in
-	// place of the one of its proxy.yaml; the traffic rules are rows of the
-	// traffic service.
+	// none. The edge runs it as the waiting room of its delivery, in place
+	// of the one of its proxy.yaml; the traffic rules are rows of the
+	// delivery service.
 	WaitingRoom   *v11.WaitingRoom `protobuf:"bytes,10,opt,name=waiting_room,json=waitingRoom,proto3" json:"waiting_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

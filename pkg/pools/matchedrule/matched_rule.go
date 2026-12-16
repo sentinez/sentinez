@@ -18,19 +18,19 @@ import (
 	"io"
 
 	"github.com/sentinez/pkg/szsync"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 var (
 	_ io.Closer = (*RuleEvent)(nil)
 
 	_pool = szsync.NewPoolCtr(func() *RuleEvent {
-		return &RuleEvent{MatchedRules: &rulepb.MatchedRules{}}
+		return &RuleEvent{MatchedRules: &secpb.MatchedRules{}}
 	})
 )
 
 type RuleEvent struct {
-	*rulepb.MatchedRules
+	*secpb.MatchedRules
 }
 
 func (re *RuleEvent) Close() error {

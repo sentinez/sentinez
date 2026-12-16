@@ -19,8 +19,7 @@ import (
 
 	"github.com/sentinez/core/modules/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -64,24 +63,24 @@ end`
 end`
 	_luaSrc = `function match(ctx) return ctx:header("X") end`
 
-	_none  = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED
-	_block = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
+	_none  = secpb.SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED
+	_block = secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
 )
 
 func TestRule(t *testing.T) {
 	tests := []struct {
 		name       string
-		give       *secrulepb.SecRule
+		give       *secpb.SecRule
 		wantErr    error
-		wantAction rulepb.SecurityActionType
+		wantAction secpb.SecurityActionType
 	}{
-		{"match", &secrulepb.SecRule{Script: _matchSrc}, nil, _block},
-		{"no script", &secrulepb.SecRule{}, nil, _none},
-		{"lua", &secrulepb.SecRule{Script: _luaSrc},
+		{"match", &secpb.SecRule{Script: _matchSrc}, nil, _block},
+		{"no script", &secpb.SecRule{}, nil, _none},
+		{"lua", &secpb.SecRule{Script: _luaSrc},
 			szscript.ErrNotDeclarative, _none},
-		{"expr too", &secrulepb.SecRule{Script: _matchSrc,
-			Expr: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{{}},
+		{"expr too", &secpb.SecRule{Script: _matchSrc,
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
 			}}, ErrExprAndScript, _none},
 	}
 
@@ -96,7 +95,7 @@ func TestRule(t *testing.T) {
 }
 
 func TestRuleKeepsSource(t *testing.T) {
-	give := &secrulepb.SecRule{Id: "a", Script: _matchSrc}
+	give := &secpb.SecRule{Id: "a", Script: _matchSrc}
 
 	got, err := Rule(give)
 	require.NoError(t, err)
@@ -106,12 +105,12 @@ func TestRuleKeepsSource(t *testing.T) {
 }
 
 func TestKeyRule(t *testing.T) {
-	got, err := KeyRule(&secrulepb.SecRule{Script: _keySrc})
+	got, err := KeyRule(&secpb.SecRule{Script: _keySrc})
 	require.NoError(t, err)
 	assert.Len(t, got.GetExpr().GetOrCondition(), 1)
 	assert.Empty(t, got.GetScript())
 
-	_, err = KeyRule(&secrulepb.SecRule{
+	_, err = KeyRule(&secpb.SecRule{
 		Script: `function key(ctx) return ctx:header("K") end`,
 	})
 	require.ErrorIs(t, err, szscript.ErrNotDeclarative)

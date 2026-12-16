@@ -6,7 +6,7 @@ import { Button } from '@sentinez/ui/components/button';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SecRule } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import { Expression, SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { Expression, SecurityActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import type { SelectOption } from '@/lib/type/security';
 import { useSecurityOptions } from '@/hooks/use-security-options';

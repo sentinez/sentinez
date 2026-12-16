@@ -7,12 +7,12 @@ import {
   EngineMode,
   RuleState,
   CRSVersion,
-} from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+} from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import {
   FieldSource,
   SecurityActionType,
   TrafficActionType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 import {
   ACTION_TYPES,
   ACTION_TYPE_KEY,

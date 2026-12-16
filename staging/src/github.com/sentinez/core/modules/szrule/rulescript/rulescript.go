@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	"github.com/sentinez/core/modules/szscript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -36,7 +36,7 @@ var errNoCondition = errors.New("rule without condition")
 // ToScript the secrule script of expr and action: FromScript reads them
 // back. A condition a script cannot write (an invalid regex, a value that
 // is not a string...) returns an error wrapping szscript.ErrNotDeclarative.
-func ToScript(expr *rulepb.Expression, action *rulepb.SecurityAction,
+func ToScript(expr *secpb.Expression, action *secpb.SecurityAction,
 ) (string, error) {
 	match, err := nodeOf(expr)
 	if err != nil {
@@ -53,7 +53,7 @@ func ToScript(expr *rulepb.Expression, action *rulepb.SecurityAction,
 
 // FromScript the expr and action of a secrule script of the declarative
 // form (szscript.ParseMatch), hand written or from ToScript.
-func FromScript(source string) (*rulepb.Expression, *rulepb.SecurityAction,
+func FromScript(source string) (*secpb.Expression, *secpb.SecurityAction,
 	error) {
 
 	r, err := szscript.ParseMatch(source)
@@ -72,7 +72,7 @@ func FromScript(source string) (*rulepb.Expression, *rulepb.SecurityAction,
 // ToCondition the Lua condition of expr, the if of the scripts ToScript
 // and ToKeyScript write (szscript.CondSource). A condition a script
 // cannot write returns an error wrapping szscript.ErrNotDeclarative.
-func ToCondition(expr *rulepb.Expression) (string, error) {
+func ToCondition(expr *secpb.Expression) (string, error) {
 	match, err := nodeOf(expr)
 	if err != nil {
 		return "", err
@@ -83,7 +83,7 @@ func ToCondition(expr *rulepb.Expression) (string, error) {
 
 // ToKeyScript the rate limiter script counting, under the client IP, the
 // requests expr matches: FromKeyScript reads expr back.
-func ToKeyScript(expr *rulepb.Expression) (string, error) {
+func ToKeyScript(expr *secpb.Expression) (string, error) {
 	match, err := nodeOf(expr)
 	if err != nil {
 		return "", err
@@ -94,7 +94,7 @@ func ToKeyScript(expr *rulepb.Expression) (string, error) {
 
 // FromKeyScript the expr of a rate limiter script of the declarative
 // form (szscript.ParseKey).
-func FromKeyScript(source string) (*rulepb.Expression, error) {
+func FromKeyScript(source string) (*secpb.Expression, error) {
 	match, err := szscript.ParseKey(source)
 	if err != nil {
 		return nil, err
@@ -105,13 +105,13 @@ func FromKeyScript(source string) (*rulepb.Expression, error) {
 
 // exprOf the expression of the condition match: each of its branches is
 // an or condition of the expression, an and condition.
-func exprOf(match szscript.Node) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: andsOf(match.Branches())}
+func exprOf(match szscript.Node) *secpb.Expression {
+	return &secpb.Expression{OrCondition: andsOf(match.Branches())}
 }
 
 // andsOf the and condition of each of nodes.
-func andsOf(nodes []szscript.Node) []*rulepb.AndCondition {
-	ands := make([]*rulepb.AndCondition, 0, len(nodes))
+func andsOf(nodes []szscript.Node) []*secpb.AndCondition {
+	ands := make([]*secpb.AndCondition, 0, len(nodes))
 	for _, n := range nodes {
 		ands = append(ands, andOf(n))
 	}
@@ -124,15 +124,15 @@ func andsOf(nodes []szscript.Node) []*rulepb.AndCondition {
 // of its own, as (a or b) and (c or d) is
 //
 //	{or_condition: [a, b], and_condition: [{or_condition: [c, d]}]}
-func andOf(n szscript.Node) *rulepb.AndCondition {
+func andOf(n szscript.Node) *secpb.AndCondition {
 	switch {
 	case n.Cond != nil:
-		return &rulepb.AndCondition{Rules: rulesOf(n)}
+		return &secpb.AndCondition{Rules: rulesOf(n)}
 	case n.IsOr():
-		return &rulepb.AndCondition{OrCondition: andsOf(n.Nodes)}
+		return &secpb.AndCondition{OrCondition: andsOf(n.Nodes)}
 	}
 
-	and := &rulepb.AndCondition{}
+	and := &secpb.AndCondition{}
 	for _, c := range n.Nodes {
 		switch {
 		case c.Cond != nil:
@@ -148,20 +148,20 @@ func andOf(n szscript.Node) *rulepb.AndCondition {
 }
 
 // rulesOf the rule of the leaf n.
-func rulesOf(n szscript.Node) []*rulepb.Rule {
-	return []*rulepb.Rule{{Condition: condPb(*n.Cond)}}
+func rulesOf(n szscript.Node) []*secpb.Rule {
+	return []*secpb.Rule{{Condition: condPb(*n.Cond)}}
 }
 
 // ActionName the name a script returns the action type t by, ok false
 // when no script action has t.
-func ActionName(t rulepb.SecurityActionType) (name string, ok bool) {
+func ActionName(t secpb.SecurityActionType) (name string, ok bool) {
 	name = strings.ToLower(strings.TrimPrefix(t.String(), _actionPrefix))
 
 	return name, szscript.IsAction(name)
 }
 
 // actionOf the script action of a.
-func actionOf(a *rulepb.SecurityAction) (szscript.Action, error) {
+func actionOf(a *secpb.SecurityAction) (szscript.Action, error) {
 	name, ok := ActionName(a.GetType())
 	if !ok {
 		return szscript.Action{}, fmt.Errorf("%w: action %s",
@@ -177,15 +177,15 @@ func actionOf(a *rulepb.SecurityAction) (szscript.Action, error) {
 }
 
 // actionPb the action of the script action a.
-func actionPb(a szscript.Action) (*rulepb.SecurityAction, error) {
-	typ, ok := rulepb.SecurityActionType_value[_actionPrefix+
+func actionPb(a szscript.Action) (*secpb.SecurityAction, error) {
+	typ, ok := secpb.SecurityActionType_value[_actionPrefix+
 		strings.ToUpper(a.Name)]
 	if !ok {
 		return nil, fmt.Errorf("%w: action %q",
 			szscript.ErrNotDeclarative, a.Name)
 	}
 
-	action := &rulepb.SecurityAction{Type: rulepb.SecurityActionType(typ)}
+	action := &secpb.SecurityAction{Type: secpb.SecurityActionType(typ)}
 	if len(a.Params) == 0 {
 		return action, nil
 	}

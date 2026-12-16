@@ -18,7 +18,7 @@ import (
 	"net/http"
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,12 +26,12 @@ import (
 )
 
 // _log the action of a rule that only logs its match.
-const _log = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_LOG
+const _log = secpb.SecurityActionType_SECURITY_ACTION_TYPE_LOG
 
 func TestApplyActionsTags(t *testing.T) {
 	ctx := newTestContext(http.MethodGet, "/", "", nil)
 
-	applyActions(ctx, []*rulepb.SecurityAction{
+	applyActions(ctx, []*secpb.SecurityAction{
 		newAction(t, _tag, map[string]any{"risk": "high", "bot": true}),
 		newAction(t, _tag, map[string]any{"risk": "low", "team": "a"}),
 	})
@@ -41,24 +41,24 @@ func TestApplyActionsTags(t *testing.T) {
 }
 
 func TestLoggedAction(t *testing.T) {
-	block := &rulepb.SecurityAction{Type: _block}
-	log := &rulepb.SecurityAction{Type: _log}
-	tag := &rulepb.SecurityAction{Type: _tag}
+	block := &secpb.SecurityAction{Type: _block}
+	log := &secpb.SecurityAction{Type: _log}
+	tag := &secpb.SecurityAction{Type: _tag}
 
-	assert.Equal(t, block, loggedAction(block, []*rulepb.SecurityAction{log}))
-	assert.Equal(t, log, loggedAction(nil, []*rulepb.SecurityAction{log, tag}))
+	assert.Equal(t, block, loggedAction(block, []*secpb.SecurityAction{log}))
+	assert.Equal(t, log, loggedAction(nil, []*secpb.SecurityAction{log, tag}))
 	assert.Nil(t, loggedAction(nil, nil))
 }
 
 func newAction(
-	t *testing.T, typ rulepb.SecurityActionType, params map[string]any,
-) *rulepb.SecurityAction {
+	t *testing.T, typ secpb.SecurityActionType, params map[string]any,
+) *secpb.SecurityAction {
 	t.Helper()
 
 	s, err := structpb.NewStruct(params)
 	require.NoError(t, err)
 
-	return &rulepb.SecurityAction{Type: typ, Params: s}
+	return &secpb.SecurityAction{Type: typ, Params: s}
 }
 
 func TestSetRuleTags(t *testing.T) {
@@ -66,7 +66,7 @@ func TestSetRuleTags(t *testing.T) {
 	econtext.Extra(ctx).Tags = map[string]string{"risk": "high"}
 
 	setRuleTags(ctx, []string{"risk", "bot", "bot"})
-	applyActions(ctx, []*rulepb.SecurityAction{
+	applyActions(ctx, []*secpb.SecurityAction{
 		newAction(t, _tag, map[string]any{"bot": "yes"}),
 	})
 

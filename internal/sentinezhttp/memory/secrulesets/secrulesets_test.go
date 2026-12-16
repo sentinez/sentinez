@@ -17,53 +17,53 @@ package secrulesets
 import (
 	"testing"
 
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 )
 
 // nolint:funlen
 func TestRunsCrs(t *testing.T) {
-	on := &rulesetpb.Crs{Mode: rulesetpb.EngineMode_ENGINE_MODE_ON}
+	on := &secpb.Crs{Mode: secpb.EngineMode_ENGINE_MODE_ON}
 	active := typepb.Status_STATUS_ACTIVE
 
 	tests := []struct {
 		name string
-		give *rulesetpb.Setting
+		give *secpb.Setting
 		want bool
 	}{
 		{
 			name: "owasp",
-			give: &rulesetpb.Setting{
+			give: &secpb.Setting{
 				Status:   active,
-				Provider: rulesetpb.Provider_PROVIDER_OWASP,
+				Provider: secpb.Provider_PROVIDER_OWASP,
 				Crs:      on,
 			},
 			want: true,
 		},
 		{
 			name: "unset provider is owasp",
-			give: &rulesetpb.Setting{Status: active, Crs: on},
+			give: &secpb.Setting{Status: active, Crs: on},
 			want: true,
 		},
 		{
 			name: "managed provider",
-			give: &rulesetpb.Setting{
+			give: &secpb.Setting{
 				Status:   active,
-				Provider: rulesetpb.Provider_PROVIDER_MANAGED,
+				Provider: secpb.Provider_PROVIDER_MANAGED,
 				Crs:      on,
 			},
 		},
 		{
 			name: "not active",
-			give: &rulesetpb.Setting{
+			give: &secpb.Setting{
 				Status: typepb.Status_STATUS_DISABLE,
 				Crs:    on,
 			},
 		},
 		{
 			name: "engine off",
-			give: &rulesetpb.Setting{Status: active, Crs: &rulesetpb.Crs{}},
+			give: &secpb.Setting{Status: active, Crs: &secpb.Crs{}},
 		},
 		{name: "no setting"},
 	}

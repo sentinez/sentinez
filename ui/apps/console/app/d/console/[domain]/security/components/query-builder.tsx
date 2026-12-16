@@ -59,7 +59,7 @@ import {
   OperatorSpec,
   Rule,
   ValueType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { OPERATOR_OPTIONS } from '@/lib/type/security';
 import {
   acceptsKey,

@@ -20,8 +20,7 @@ import (
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
 	"github.com/sentinez/sentinez/pkg/cluster"
@@ -66,10 +65,10 @@ func newerField(b []byte) []byte {
 // a field this edge does not know.
 func newerSetting(id, ns string) *edgepb.Setting {
 	s := newSetting(id, ns)
-	expr := &rulepb.Expression{}
+	expr := &secpb.Expression{}
 	expr.ProtoReflect().SetUnknown(newerField(nil))
 	s.Security = &edgepb.Security{Secrules: []*edgepb.SecRule{{
-		Ingress: &secrulepb.SecRule{Id: "srule_1", Expr: expr},
+		Ingress: &secpb.SecRule{Id: "srule_1", Expr: expr},
 	}}}
 
 	return s

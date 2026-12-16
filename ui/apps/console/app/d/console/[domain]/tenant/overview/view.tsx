@@ -7,7 +7,7 @@ import IsLoading from '@sentinez/ui/components/common/loading';
 import { CaCertificateUsage, type Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { listSecRateLimits, listSecRules, listSecRulesets } from '@/lib/api/security';
 import { listCaCertificates } from '@/lib/api/console';
-import { listTrafficRules } from '@/lib/api/traffic';
+import { listTrafficRules } from '@/lib/api/delivery';
 import { toast } from '@/lib/toast';
 import { ResourceUnavailable } from '../../../components/resource-unavailable';
 import { useResource } from '../../resource-context';

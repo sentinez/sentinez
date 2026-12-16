@@ -19,6 +19,7 @@ import (
 
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/protobuf/proto"
 )
@@ -119,23 +120,36 @@ func TestEdgeSettingTakesTheWaitingRoomOfTheResource(t *testing.T) {
 	room := &edgepb.WaitingRoom{MaxConcurrent: 10}
 	res := tenantResource()
 	res.WaitingRoom = room
-	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
+	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
 		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
 	}}
 
 	got := EdgeSetting(res, base)
 
-	want := &edgepb.TrafficControl{WaitingRoom: room}
-	assert.True(t, proto.Equal(want, got.GetTrafficControl()))
-	assert.NotSame(t, room, got.GetTrafficControl().GetWaitingRoom())
+	assert.True(t, proto.Equal(room, got.GetDelivery().GetWaitingRoom()))
+	assert.NotSame(t, room, got.GetDelivery().GetWaitingRoom())
 }
 
 func TestEdgeSettingWithoutWaitingRoomDropsTheBaseOne(t *testing.T) {
-	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
+	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
 		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
 	}}
 
 	got := EdgeSetting(tenantResource(), base)
 
-	assert.Nil(t, got.GetTrafficControl())
+	assert.Nil(t, got.GetDelivery().GetWaitingRoom())
+}
+
+func TestEdgeSettingKeepsTheCDNButNoTrafficRule(t *testing.T) {
+	cdn := []*deliveryrulepb.CDN{{Rule: &deliveryrulepb.CDNRule{Id: "c"}}}
+	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
+		Cdn:          cdn,
+		TrafficRules: []*deliveryrulepb.TrafficRule{{Id: "trule_1"}},
+	}}
+
+	got := EdgeSetting(tenantResource(), base)
+
+	assert.Len(t, got.GetDelivery().GetCdn(), 1)
+	assert.Empty(t, got.GetDelivery().GetTrafficRules())
+	assert.Len(t, base.GetDelivery().GetTrafficRules(), 1)
 }

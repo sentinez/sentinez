@@ -9,7 +9,7 @@ import {
   RuleBehavior,
   type SecurityActionType,
   type TrafficActionType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { latencyMs } from '@/lib/latency';

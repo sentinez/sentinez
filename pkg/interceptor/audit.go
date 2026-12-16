@@ -26,7 +26,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/status"
@@ -116,11 +116,11 @@ type call struct {
 	addr, agent string
 }
 
-func (c *call) entry() *auditpb.AuditLog {
+func (c *call) entry() *observepb.AuditLog {
 	// the ids the checks recorded first, the marked fields for the rest
 	setOwner(c.checked, c.req, c.resp)
 	tenantId, resourceId := c.checked.Ids()
-	entry := &auditpb.AuditLog{
+	entry := &observepb.AuditLog{
 		Id:           szrand.NewUUID(szprefix.AuditLog),
 		Method:       c.method,
 		RemoteAddr:   c.addr,

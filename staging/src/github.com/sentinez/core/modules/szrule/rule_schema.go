@@ -17,7 +17,7 @@ package szrule
 import (
 	"slices"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // The schema of the conditions: for each source, the key it takes and the
@@ -39,35 +39,35 @@ const (
 )
 
 type operatorSpec struct {
-	op   rulepb.Operator
-	typ  rulepb.ValueType
+	op   secpb.Operator
+	typ  secpb.ValueType
 	list bool
 	enum []string
 }
 
 type variant struct {
 	name string
-	key  rulepb.KeyMode
+	key  secpb.KeyMode
 	ops  []operatorSpec
 }
 
 type sourceSpec struct {
-	source   rulepb.FieldSource
+	source   secpb.FieldSource
 	variants []variant
 	// The key read as no key, as well as the empty one.
 	presenceKey string
 }
 
 const (
-	_typeString = rulepb.ValueType_VALUE_TYPE_STRING
-	_typeNumber = rulepb.ValueType_VALUE_TYPE_NUMBER
-	_typeRegex  = rulepb.ValueType_VALUE_TYPE_REGEX
-	_typeIp     = rulepb.ValueType_VALUE_TYPE_IP
-	_typeEnum   = rulepb.ValueType_VALUE_TYPE_ENUM
-	_typeName   = rulepb.ValueType_VALUE_TYPE_NAME
+	_typeString = secpb.ValueType_VALUE_TYPE_STRING
+	_typeNumber = secpb.ValueType_VALUE_TYPE_NUMBER
+	_typeRegex  = secpb.ValueType_VALUE_TYPE_REGEX
+	_typeIp     = secpb.ValueType_VALUE_TYPE_IP
+	_typeEnum   = secpb.ValueType_VALUE_TYPE_ENUM
+	_typeName   = secpb.ValueType_VALUE_TYPE_NAME
 
-	_keyNone     = rulepb.KeyMode_KEY_MODE_NONE
-	_keyRequired = rulepb.KeyMode_KEY_MODE_REQUIRED
+	_keyNone     = secpb.KeyMode_KEY_MODE_NONE
+	_keyRequired = secpb.KeyMode_KEY_MODE_REQUIRED
 )
 
 var (
@@ -79,72 +79,72 @@ var (
 
 	// The text comparisons of matchBytes and matchString.
 	_textOps = []operatorSpec{
-		scalar(rulepb.Operator_OPERATOR_EQ, _typeString),
-		scalar(rulepb.Operator_OPERATOR_NE, _typeString),
-		scalar(rulepb.Operator_OPERATOR_CONTAINS, _typeString),
-		scalar(rulepb.Operator_OPERATOR_PREFIX, _typeString),
-		scalar(rulepb.Operator_OPERATOR_SUFFIX, _typeString),
-		scalar(rulepb.Operator_OPERATOR_MATCHES, _typeRegex),
+		scalar(secpb.Operator_OPERATOR_EQ, _typeString),
+		scalar(secpb.Operator_OPERATOR_NE, _typeString),
+		scalar(secpb.Operator_OPERATOR_CONTAINS, _typeString),
+		scalar(secpb.Operator_OPERATOR_PREFIX, _typeString),
+		scalar(secpb.Operator_OPERATOR_SUFFIX, _typeString),
+		scalar(secpb.Operator_OPERATOR_MATCHES, _typeRegex),
 	}
 
 	// The numeric comparisons of matchNumber.
 	_numberOps = []operatorSpec{
-		scalar(rulepb.Operator_OPERATOR_GT, _typeNumber),
-		scalar(rulepb.Operator_OPERATOR_GTE, _typeNumber),
-		scalar(rulepb.Operator_OPERATOR_LT, _typeNumber),
-		scalar(rulepb.Operator_OPERATOR_LTE, _typeNumber),
+		scalar(secpb.Operator_OPERATOR_GT, _typeNumber),
+		scalar(secpb.Operator_OPERATOR_GTE, _typeNumber),
+		scalar(secpb.Operator_OPERATOR_LT, _typeNumber),
+		scalar(secpb.Operator_OPERATOR_LTE, _typeNumber),
 	}
 
 	// The sources, in the order the console lists them.
 	_sources = []sourceSpec{
 		{
-			source:      rulepb.FieldSource_FIELD_SOURCE_HEADER,
+			source:      secpb.FieldSource_FIELD_SOURCE_HEADER,
 			variants:    keyedVariants(),
 			presenceKey: _headerPresenceKey,
 		},
 		{
-			source:      rulepb.FieldSource_FIELD_SOURCE_QUERY,
+			source:      secpb.FieldSource_FIELD_SOURCE_QUERY,
 			variants:    keyedVariants(),
 			presenceKey: _queryPresenceKey,
 		},
-		plain(rulepb.FieldSource_FIELD_SOURCE_PATH, _textOps...),
-		plain(rulepb.FieldSource_FIELD_SOURCE_BODY, _textOps...),
+		plain(secpb.FieldSource_FIELD_SOURCE_PATH, _textOps...),
+		plain(secpb.FieldSource_FIELD_SOURCE_BODY, _textOps...),
 		plain(
-			rulepb.FieldSource_FIELD_SOURCE_IP,
+			secpb.FieldSource_FIELD_SOURCE_IP,
 			membershipOps(_typeIp, nil)...,
 		),
-		plain(rulepb.FieldSource_FIELD_SOURCE_JA4, _textOps...),
+		plain(secpb.FieldSource_FIELD_SOURCE_JA4, _textOps...),
 		// matchSourceTLS only compares with EQ and NE
 		plain(
-			rulepb.FieldSource_FIELD_SOURCE_TLS,
-			enumOp(rulepb.Operator_OPERATOR_EQ, "true", "false"),
-			enumOp(rulepb.Operator_OPERATOR_NE, "true", "false"),
+			secpb.FieldSource_FIELD_SOURCE_TLS,
+			enumOp(secpb.Operator_OPERATOR_EQ, "true", "false"),
+			enumOp(secpb.Operator_OPERATOR_NE, "true", "false"),
 		),
 		plain(
-			rulepb.FieldSource_FIELD_SOURCE_METHOD,
+			secpb.FieldSource_FIELD_SOURCE_METHOD,
 			membershipOps(_typeEnum, _methods)...,
 		),
-		plain(rulepb.FieldSource_FIELD_SOURCE_HOST, _textOps...),
+		plain(secpb.FieldSource_FIELD_SOURCE_HOST, _textOps...),
 	}
 )
 
 // Schema returns the conditions ValidateExpression accepts. The result is
 // a new message on each call: the caller may change it.
-func Schema() *rulepb.ConditionSchema {
-	sources := make([]*rulepb.SourceSpec, 0, len(_sources))
+func Schema() *secpb.ConditionSchema {
+	sources := make([]*secpb.SourceSpec, 0, len(_sources))
 	for _, s := range _sources {
 		sources = append(sources, s.proto())
 	}
 
-	return &rulepb.ConditionSchema{Sources: sources}
+	return &secpb.ConditionSchema{Sources: sources}
 }
 
-func (s sourceSpec) proto() *rulepb.SourceSpec {
-	variants := make([]*rulepb.SourceVariant, 0, len(s.variants))
+func (s sourceSpec) proto() *secpb.SourceSpec {
+	variants := make([]*secpb.SourceVariant, 0, len(s.variants))
 	for _, v := range s.variants {
-		ops := make([]*rulepb.OperatorSpec, 0, len(v.ops))
+		ops := make([]*secpb.OperatorSpec, 0, len(v.ops))
 		for _, o := range v.ops {
-			ops = append(ops, &rulepb.OperatorSpec{
+			ops = append(ops, &secpb.OperatorSpec{
 				Operator:   o.op,
 				ValueType:  o.typ,
 				List:       o.list,
@@ -152,22 +152,22 @@ func (s sourceSpec) proto() *rulepb.SourceSpec {
 			})
 		}
 
-		variants = append(variants, &rulepb.SourceVariant{
+		variants = append(variants, &secpb.SourceVariant{
 			Name:      v.name,
 			KeyMode:   v.key,
 			Operators: ops,
 		})
 	}
 
-	return &rulepb.SourceSpec{Source: s.source, Variants: variants}
+	return &secpb.SourceSpec{Source: s.source, Variants: variants}
 }
 
 // keyedVariants the variants of the header and query sources: the value
 // of a named field, or the presence of fields when there is no key.
 func keyedVariants() []variant {
 	value := slices.Concat(_textOps, _numberOps, []operatorSpec{
-		list(rulepb.Operator_OPERATOR_IN, _typeString, nil),
-		list(rulepb.Operator_OPERATOR_NOT_IN, _typeString, nil),
+		list(secpb.Operator_OPERATOR_IN, _typeString, nil),
+		list(secpb.Operator_OPERATOR_NOT_IN, _typeString, nil),
 	})
 
 	return []variant{
@@ -181,7 +181,7 @@ func keyedVariants() []variant {
 }
 
 // plain a source without a key: it has a single variant.
-func plain(source rulepb.FieldSource, ops ...operatorSpec) sourceSpec {
+func plain(source secpb.FieldSource, ops ...operatorSpec) sourceSpec {
 	return sourceSpec{source: source, variants: valueVariant(ops...)}
 }
 
@@ -191,30 +191,30 @@ func valueVariant(ops ...operatorSpec) []variant {
 }
 
 // membershipOps EQ and NE to a value, IN and NOT_IN a list of values.
-func membershipOps(typ rulepb.ValueType, enum []string) []operatorSpec {
+func membershipOps(typ secpb.ValueType, enum []string) []operatorSpec {
 	return []operatorSpec{
-		{op: rulepb.Operator_OPERATOR_EQ, typ: typ, enum: enum},
-		{op: rulepb.Operator_OPERATOR_NE, typ: typ, enum: enum},
-		list(rulepb.Operator_OPERATOR_IN, typ, enum),
-		list(rulepb.Operator_OPERATOR_NOT_IN, typ, enum),
+		{op: secpb.Operator_OPERATOR_EQ, typ: typ, enum: enum},
+		{op: secpb.Operator_OPERATOR_NE, typ: typ, enum: enum},
+		list(secpb.Operator_OPERATOR_IN, typ, enum),
+		list(secpb.Operator_OPERATOR_NOT_IN, typ, enum),
 	}
 }
 
-func scalar(op rulepb.Operator, typ rulepb.ValueType) operatorSpec {
+func scalar(op secpb.Operator, typ secpb.ValueType) operatorSpec {
 	return operatorSpec{op: op, typ: typ}
 }
 
-func list(op rulepb.Operator, typ rulepb.ValueType,
+func list(op secpb.Operator, typ secpb.ValueType,
 	enum []string) operatorSpec {
 
 	return operatorSpec{op: op, typ: typ, list: true, enum: enum}
 }
 
-func enumOp(op rulepb.Operator, values ...string) operatorSpec {
+func enumOp(op secpb.Operator, values ...string) operatorSpec {
 	return operatorSpec{op: op, typ: _typeEnum, enum: values}
 }
 
-func findSource(source rulepb.FieldSource) (sourceSpec, bool) {
+func findSource(source secpb.FieldSource) (sourceSpec, bool) {
 	for _, s := range _sources {
 		if s.source == source {
 			return s, true
@@ -224,7 +224,7 @@ func findSource(source rulepb.FieldSource) (sourceSpec, bool) {
 	return sourceSpec{}, false
 }
 
-func (v variant) operator(op rulepb.Operator) (operatorSpec, bool) {
+func (v variant) operator(op secpb.Operator) (operatorSpec, bool) {
 	for _, o := range v.ops {
 		if o.op == op {
 			return o, true

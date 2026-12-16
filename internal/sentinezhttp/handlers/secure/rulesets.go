@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
@@ -116,14 +116,14 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 	event := secrulesetpool.Acquire()
 	fillDetections(event, matched, it.RuleID)
 
-	event.Behavior = rulepb.RuleBehavior_RULE_BEHAVIOR_LOG
+	event.Behavior = secpb.RuleBehavior_RULE_BEHAVIOR_LOG
 	if blocked {
-		event.Behavior = rulepb.RuleBehavior_RULE_BEHAVIOR_DENY
+		event.Behavior = secpb.RuleBehavior_RULE_BEHAVIOR_DENY
 	}
 
 	inbound, outbound := szcrs.AnomalyScore(ruleset)
 	event.TotalScore = int32(inbound + outbound)
-	event.RuleType = rulepb.RuleType_RULE_TYPE_SECRULESET
+	event.RuleType = secpb.RuleType_RULE_TYPE_SECRULESET
 
 	req := econtext.RuleRequestOf(ctx)
 	event.MatchedTime = req.MatchedTime

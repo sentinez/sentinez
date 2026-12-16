@@ -17,8 +17,8 @@ package trafficrules
 import (
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,14 +28,14 @@ import (
 const _active = typepb.Status_STATUS_ACTIVE
 
 func ruleOf(id string, status typepb.Status, priority int32,
-) *trafficrulepb.TrafficRule {
-	return &trafficrulepb.TrafficRule{
+) *deliveryrulepb.TrafficRule {
+	return &deliveryrulepb.TrafficRule{
 		Id:       id,
 		Name:     id,
 		Status:   status,
 		Priority: priority,
-		Action: &rulepb.TrafficAction{
-			Type: rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO,
+		Action: &secpb.TrafficAction{
+			Type: secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO,
 		},
 	}
 }
@@ -50,7 +50,7 @@ func idsOf(chain []Entry) []string {
 }
 
 func TestBuildOrdersActiveRules(t *testing.T) {
-	chain, err := Build([]*trafficrulepb.TrafficRule{
+	chain, err := Build([]*deliveryrulepb.TrafficRule{
 		ruleOf("low", _active, 1),
 		ruleOf("off", typepb.Status_STATUS_DISABLE, 9),
 		ruleOf("high", _active, 5),
@@ -65,14 +65,14 @@ func TestBuildRejectsNoAction(t *testing.T) {
 	r := ruleOf("bad", _active, 1)
 	r.Action = nil
 
-	_, err := Build([]*trafficrulepb.TrafficRule{r})
+	_, err := Build([]*deliveryrulepb.TrafficRule{r})
 
 	require.ErrorIs(t, err, errNoAction)
 }
 
 func TestSwap(t *testing.T) {
 	store := New()
-	chain, err := Build([]*trafficrulepb.TrafficRule{ruleOf("a", _active, 1)})
+	chain, err := Build([]*deliveryrulepb.TrafficRule{ruleOf("a", _active, 1)})
 	require.NoError(t, err)
 
 	store.Swap("ns", chain)
@@ -99,12 +99,12 @@ func TestBuildSkipsUnusableRedirect(t *testing.T) {
 			require.NoError(t, err)
 
 			r := ruleOf("bad", _active, 1)
-			r.Action = &rulepb.TrafficAction{
-				Type:   rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT,
+			r.Action = &secpb.TrafficAction{
+				Type:   secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT,
 				Params: params,
 			}
 
-			chain, err := Build([]*trafficrulepb.TrafficRule{r})
+			chain, err := Build([]*deliveryrulepb.TrafficRule{r})
 
 			require.NoError(t, err)
 			assert.Empty(t, chain)

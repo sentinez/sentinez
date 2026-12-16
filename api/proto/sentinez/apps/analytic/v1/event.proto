@@ -17,11 +17,11 @@ syntax = "proto3";
 package sentinez.apps.analytic.v1;
 
 import "google/protobuf/timestamp.proto";
-import "sentinez/types/audit/v1/audit.proto";
+import "sentinez/types/observe/v1/audit.proto";
 import "sentinez/types/net/http/v1/event.proto";
-import "sentinez/types/ruleset/v1/event.proto";
-import "sentinez/types/secrule/v1/event.proto";
-import "sentinez/types/traffic/v1/event.proto";
+import "sentinez/types/security/v1/ruleset_event.proto";
+import "sentinez/types/security/v1/secrule_event.proto";
+import "sentinez/types/delivery/v1/event.proto";
 import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 
@@ -167,19 +167,19 @@ message ListHttpEgressEventsResponse {
 }
 
 message ListSecRuleEventsResponse {
-  repeated sentinez.types.secrule.v1.SecRuleEvent events = 1;
+  repeated sentinez.types.security.v1.SecRuleEvent events = 1;
 }
 
 message ListSecRateLimitEventsResponse {
-  repeated sentinez.types.secrule.v1.SecRuleEvent events = 1;
+  repeated sentinez.types.security.v1.SecRuleEvent events = 1;
 }
 
 message ListSecRulesetEventsResponse {
-  repeated sentinez.types.ruleset.v1.SecRulesetEvent events = 1;
+  repeated sentinez.types.security.v1.SecRulesetEvent events = 1;
 }
 
 message ListTrafficRuleEventsResponse {
-  repeated sentinez.types.traffic.v1.TrafficRuleEvent events = 1;
+  repeated sentinez.types.delivery.v1.TrafficRuleEvent events = 1;
 }
 
 message GetEventHistogramRequest {
@@ -389,7 +389,7 @@ message ListAuditLogsRequest {
 }
 
 message ListAuditLogsResponse {
-  repeated sentinez.types.audit.v1.AuditLog logs = 1;
+  repeated sentinez.types.observe.v1.AuditLog logs = 1;
 }
 
 message GetAuditLogHistogramRequest {

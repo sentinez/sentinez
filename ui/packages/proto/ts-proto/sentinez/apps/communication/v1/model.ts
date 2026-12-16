@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Notification as Notification1 } from "../../../types/notify/v1/notify";
+import { Notification as Notification1 } from "../../../types/observe/v1/notify";
 import { Metadata } from "../../../types/v1/model";
 
 export const protobufPackage = "sentinez.apps.communication.v1";

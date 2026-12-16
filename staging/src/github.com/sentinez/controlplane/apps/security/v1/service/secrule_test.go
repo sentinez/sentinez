@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -28,12 +28,12 @@ import (
 
 // pathExpr an expression with one condition on the path: PREFIX is in the
 // schema, IN is not.
-func pathExpr(op rulepb.Operator) *rulepb.Expression {
-	return &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{{
-			Rules: []*rulepb.Rule{{
-				Condition: &rulepb.Condition{
-					Source:   rulepb.FieldSource_FIELD_SOURCE_PATH,
+func pathExpr(op secpb.Operator) *secpb.Expression {
+	return &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{
+			Rules: []*secpb.Rule{{
+				Condition: &secpb.Condition{
+					Source:   secpb.FieldSource_FIELD_SOURCE_PATH,
 					Operator: op,
 					Value:    structpb.NewStringValue("/api"),
 				},
@@ -43,8 +43,8 @@ func pathExpr(op rulepb.Operator) *rulepb.Expression {
 }
 
 // invalidExpr an expression whose condition is outside of the schema.
-func invalidExpr() *rulepb.Expression {
-	return pathExpr(rulepb.Operator_OPERATOR_IN)
+func invalidExpr() *secpb.Expression {
+	return pathExpr(secpb.Operator_OPERATOR_IN)
 }
 
 func TestValidateSecRule_Valid(t *testing.T) {
@@ -54,7 +54,7 @@ func TestValidateSecRule_Valid(t *testing.T) {
 	}{
 		{"no expr", &securitypb.SecRule{}},
 		{"valid expr", &securitypb.SecRule{
-			Expr: pathExpr(rulepb.Operator_OPERATOR_PREFIX),
+			Expr: pathExpr(secpb.Operator_OPERATOR_PREFIX),
 		}},
 	}
 

@@ -26,8 +26,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
@@ -80,22 +79,22 @@ func benchSetting(ns string, security *edgepb.Security) *edgepb.Setting {
 }
 
 // secRule an active rule of expr taking action typ.
-func secRule(id string, expr *rulepb.Expression,
-	typ rulepb.SecurityActionType) *secrulepb.SecRule {
-	return &secrulepb.SecRule{
+func secRule(id string, expr *secpb.Expression,
+	typ secpb.SecurityActionType) *secpb.SecRule {
+	return &secpb.SecRule{
 		Id:     id,
 		Status: typepb.Status_STATUS_ACTIVE,
 		Expr:   expr,
-		Action: &rulepb.SecurityAction{Type: typ},
+		Action: &secpb.SecurityAction{Type: typ},
 	}
 }
 
 // pathIs an expression matching the requests of path.
-func pathIs(path string) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{{Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_PATH,
-			Operator: rulepb.Operator_OPERATOR_EQ,
+func pathIs(path string) *secpb.Expression {
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{{Condition: &secpb.Condition{
+			Source:   secpb.FieldSource_FIELD_SOURCE_PATH,
+			Operator: secpb.Operator_OPERATOR_EQ,
 			Value:    structpb.NewStringValue(path),
 		}}},
 	}}}
@@ -105,8 +104,8 @@ func pathIs(path string) *rulepb.Expression {
 // security, one whose limiter and rule let the request through, one
 // whose rule blocks it.
 func benchSettings() []*edgepb.Setting {
-	all := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
-	block := rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
+	all := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
+	block := secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
 
 	return []*edgepb.Setting{
 		benchSetting(_benchPlain, nil),

@@ -12,8 +12,8 @@ import {
   SecurityActionType,
   securityActionTypeFromJSON,
   securityActionTypeToJSON,
-} from "../../../types/rule/v1/rule";
-import { Setting } from "../../../types/ruleset/v1/setting";
+} from "../../../types/security/v1/rule";
+import { Setting } from "../../../types/security/v1/ruleset_setting";
 import { Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 import { Owner } from "../../../types/v1/model";
 
@@ -34,7 +34,7 @@ export interface SecRule {
   exprPreview: string;
   /**
    * Parameters of the action, e.g. the tags of SET_TAG: the params of
-   * sentinez.types.rule.v1.SecurityAction.
+   * sentinez.types.security.v1.SecurityAction.
    */
   actionParams?: { [key: string]: any } | undefined;
 }
@@ -60,7 +60,7 @@ export interface SecRateLimit {
   exprPreview: string;
   /**
    * Parameters of the action, e.g. the tags of SET_TAG: the params of
-   * sentinez.types.rule.v1.SecurityAction.
+   * sentinez.types.security.v1.SecurityAction.
    */
   actionParams?: { [key: string]: any } | undefined;
 }

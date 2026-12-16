@@ -21,11 +21,10 @@
 package analyticpb
 
 import (
-	v15 "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	v13 "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	v13 "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	v14 "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	v14 "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -920,7 +919,7 @@ func (x *ListSecRateLimitEventsResponse) GetEvents() []*v12.SecRuleEvent {
 
 type ListSecRulesetEventsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Events        []*v13.SecRulesetEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	Events        []*v12.SecRulesetEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -955,7 +954,7 @@ func (*ListSecRulesetEventsResponse) Descriptor() ([]byte, []int) {
 	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *ListSecRulesetEventsResponse) GetEvents() []*v13.SecRulesetEvent {
+func (x *ListSecRulesetEventsResponse) GetEvents() []*v12.SecRulesetEvent {
 	if x != nil {
 		return x.Events
 	}
@@ -964,7 +963,7 @@ func (x *ListSecRulesetEventsResponse) GetEvents() []*v13.SecRulesetEvent {
 
 type ListTrafficRuleEventsResponse struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
-	Events        []*v14.TrafficRuleEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	Events        []*v13.TrafficRuleEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -999,7 +998,7 @@ func (*ListTrafficRuleEventsResponse) Descriptor() ([]byte, []int) {
 	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *ListTrafficRuleEventsResponse) GetEvents() []*v14.TrafficRuleEvent {
+func (x *ListTrafficRuleEventsResponse) GetEvents() []*v13.TrafficRuleEvent {
 	if x != nil {
 		return x.Events
 	}
@@ -2226,7 +2225,7 @@ func (x *ListAuditLogsRequest) GetWithoutTenant() bool {
 
 type ListAuditLogsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Logs          []*v15.AuditLog        `protobuf:"bytes,1,rep,name=logs,proto3" json:"logs,omitempty"`
+	Logs          []*v14.AuditLog        `protobuf:"bytes,1,rep,name=logs,proto3" json:"logs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2261,7 +2260,7 @@ func (*ListAuditLogsResponse) Descriptor() ([]byte, []int) {
 	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{29}
 }
 
-func (x *ListAuditLogsResponse) GetLogs() []*v15.AuditLog {
+func (x *ListAuditLogsResponse) GetLogs() []*v14.AuditLog {
 	if x != nil {
 		return x.Logs
 	}
@@ -2635,7 +2634,7 @@ var File_sentinez_apps_analytic_v1_event_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/apps/analytic/v1/event.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#sentinez/types/audit/v1/audit.proto\x1a&sentinez/types/net/http/v1/event.proto\x1a%sentinez/types/ruleset/v1/event.proto\x1a%sentinez/types/secrule/v1/event.proto\x1a%sentinez/types/traffic/v1/event.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\"\xca\x01\n" +
+	"%sentinez/apps/analytic/v1/event.proto\x12\x19sentinez.apps.analytic.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a%sentinez/types/observe/v1/audit.proto\x1a&sentinez/types/net/http/v1/event.proto\x1a.sentinez/types/security/v1/ruleset_event.proto\x1a.sentinez/types/security/v1/secrule_event.proto\x1a&sentinez/types/delivery/v1/event.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\"\xca\x01\n" +
 	"\x0eEventSelection\x12!\n" +
 	"\fresource_ids\x18\x01 \x03(\tR\vresourceIds\x12\x1f\n" +
 	"\vrequest_ids\x18\x02 \x03(\tR\n" +
@@ -2694,15 +2693,15 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x1dListHttpIngressEventsResponse\x12@\n" +
 	"\x06events\x18\x01 \x03(\v2(.sentinez.types.net.http.v1.IngressEventR\x06events\"_\n" +
 	"\x1cListHttpEgressEventsResponse\x12?\n" +
-	"\x06events\x18\x01 \x03(\v2'.sentinez.types.net.http.v1.EgressEventR\x06events\"\\\n" +
-	"\x19ListSecRuleEventsResponse\x12?\n" +
-	"\x06events\x18\x01 \x03(\v2'.sentinez.types.secrule.v1.SecRuleEventR\x06events\"a\n" +
-	"\x1eListSecRateLimitEventsResponse\x12?\n" +
-	"\x06events\x18\x01 \x03(\v2'.sentinez.types.secrule.v1.SecRuleEventR\x06events\"b\n" +
-	"\x1cListSecRulesetEventsResponse\x12B\n" +
-	"\x06events\x18\x01 \x03(\v2*.sentinez.types.ruleset.v1.SecRulesetEventR\x06events\"d\n" +
-	"\x1dListTrafficRuleEventsResponse\x12C\n" +
-	"\x06events\x18\x01 \x03(\v2+.sentinez.types.traffic.v1.TrafficRuleEventR\x06events\"\xd6\x02\n" +
+	"\x06events\x18\x01 \x03(\v2'.sentinez.types.net.http.v1.EgressEventR\x06events\"]\n" +
+	"\x19ListSecRuleEventsResponse\x12@\n" +
+	"\x06events\x18\x01 \x03(\v2(.sentinez.types.security.v1.SecRuleEventR\x06events\"b\n" +
+	"\x1eListSecRateLimitEventsResponse\x12@\n" +
+	"\x06events\x18\x01 \x03(\v2(.sentinez.types.security.v1.SecRuleEventR\x06events\"c\n" +
+	"\x1cListSecRulesetEventsResponse\x12C\n" +
+	"\x06events\x18\x01 \x03(\v2+.sentinez.types.security.v1.SecRulesetEventR\x06events\"e\n" +
+	"\x1dListTrafficRuleEventsResponse\x12D\n" +
+	"\x06events\x18\x01 \x03(\v2,.sentinez.types.delivery.v1.TrafficRuleEventR\x06events\"\xd6\x02\n" +
 	"\x18GetEventHistogramRequest\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.sentinez.apps.analytic.v1.EventKindR\x04kind\x12F\n" +
 	"\n" +
@@ -2802,9 +2801,9 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\vrequest_ids\x18\x06 \x03(\tR\n" +
 	"requestIds\x12\x18\n" +
 	"\afilters\x18\a \x03(\tR\afilters\x12%\n" +
-	"\x0ewithout_tenant\x18\b \x01(\bR\rwithoutTenant\"N\n" +
-	"\x15ListAuditLogsResponse\x125\n" +
-	"\x04logs\x18\x01 \x03(\v2!.sentinez.types.audit.v1.AuditLogR\x04logs\"\xe5\x02\n" +
+	"\x0ewithout_tenant\x18\b \x01(\bR\rwithoutTenant\"P\n" +
+	"\x15ListAuditLogsResponse\x127\n" +
+	"\x04logs\x18\x01 \x03(\v2#.sentinez.types.observe.v1.AuditLogR\x04logs\"\xe5\x02\n" +
 	"\x1bGetAuditLogHistogramRequest\x12F\n" +
 	"\n" +
 	"resolution\x18\x01 \x01(\x0e2&.sentinez.types.v1.HistogramResolutionR\n" +
@@ -2902,12 +2901,12 @@ var file_sentinez_apps_analytic_v1_event_proto_goTypes = []any{
 	(*v1.Pages)(nil),                          // 36: sentinez.types.v1.Pages
 	(*v11.IngressEvent)(nil),                  // 37: sentinez.types.net.http.v1.IngressEvent
 	(*v11.EgressEvent)(nil),                   // 38: sentinez.types.net.http.v1.EgressEvent
-	(*v12.SecRuleEvent)(nil),                  // 39: sentinez.types.secrule.v1.SecRuleEvent
-	(*v13.SecRulesetEvent)(nil),               // 40: sentinez.types.ruleset.v1.SecRulesetEvent
-	(*v14.TrafficRuleEvent)(nil),              // 41: sentinez.types.traffic.v1.TrafficRuleEvent
+	(*v12.SecRuleEvent)(nil),                  // 39: sentinez.types.security.v1.SecRuleEvent
+	(*v12.SecRulesetEvent)(nil),               // 40: sentinez.types.security.v1.SecRulesetEvent
+	(*v13.TrafficRuleEvent)(nil),              // 41: sentinez.types.delivery.v1.TrafficRuleEvent
 	(v1.HistogramResolution)(0),               // 42: sentinez.types.v1.HistogramResolution
 	(v1.HistogramInterval)(0),                 // 43: sentinez.types.v1.HistogramInterval
-	(*v15.AuditLog)(nil),                      // 44: sentinez.types.audit.v1.AuditLog
+	(*v14.AuditLog)(nil),                      // 44: sentinez.types.observe.v1.AuditLog
 }
 var file_sentinez_apps_analytic_v1_event_proto_depIdxs = []int32{
 	35, // 0: sentinez.apps.analytic.v1.EventSelection.from:type_name -> google.protobuf.Timestamp
@@ -2932,10 +2931,10 @@ var file_sentinez_apps_analytic_v1_event_proto_depIdxs = []int32{
 	35, // 19: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
 	37, // 20: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse.events:type_name -> sentinez.types.net.http.v1.IngressEvent
 	38, // 21: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse.events:type_name -> sentinez.types.net.http.v1.EgressEvent
-	39, // 22: sentinez.apps.analytic.v1.ListSecRuleEventsResponse.events:type_name -> sentinez.types.secrule.v1.SecRuleEvent
-	39, // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse.events:type_name -> sentinez.types.secrule.v1.SecRuleEvent
-	40, // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse.events:type_name -> sentinez.types.ruleset.v1.SecRulesetEvent
-	41, // 25: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse.events:type_name -> sentinez.types.traffic.v1.TrafficRuleEvent
+	39, // 22: sentinez.apps.analytic.v1.ListSecRuleEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
+	39, // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
+	40, // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse.events:type_name -> sentinez.types.security.v1.SecRulesetEvent
+	41, // 25: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse.events:type_name -> sentinez.types.delivery.v1.TrafficRuleEvent
 	0,  // 26: sentinez.apps.analytic.v1.GetEventHistogramRequest.kind:type_name -> sentinez.apps.analytic.v1.EventKind
 	42, // 27: sentinez.apps.analytic.v1.GetEventHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
 	35, // 28: sentinez.apps.analytic.v1.GetEventHistogramRequest.from:type_name -> google.protobuf.Timestamp
@@ -2972,7 +2971,7 @@ var file_sentinez_apps_analytic_v1_event_proto_depIdxs = []int32{
 	36, // 59: sentinez.apps.analytic.v1.ListAuditLogsRequest.page:type_name -> sentinez.types.v1.Pages
 	35, // 60: sentinez.apps.analytic.v1.ListAuditLogsRequest.from:type_name -> google.protobuf.Timestamp
 	35, // 61: sentinez.apps.analytic.v1.ListAuditLogsRequest.to:type_name -> google.protobuf.Timestamp
-	44, // 62: sentinez.apps.analytic.v1.ListAuditLogsResponse.logs:type_name -> sentinez.types.audit.v1.AuditLog
+	44, // 62: sentinez.apps.analytic.v1.ListAuditLogsResponse.logs:type_name -> sentinez.types.observe.v1.AuditLog
 	42, // 63: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
 	35, // 64: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.from:type_name -> google.protobuf.Timestamp
 	35, // 65: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.to:type_name -> google.protobuf.Timestamp

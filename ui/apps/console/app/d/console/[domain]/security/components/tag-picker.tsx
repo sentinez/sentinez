@@ -16,7 +16,7 @@ import {
 } from '@sentinez/ui/components/dialog';
 import { Input } from '@sentinez/ui/components/input';
 import { RuleTag } from '@sentinez/proto/sentinez/apps/security/v1/security';
-import { CRSVersion } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
+import { CRSVersion } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { useDebounced } from '@/hooks/use-debounced';
 import { listCRSRuleTags } from '@/lib/api/security';
 import { toast } from '@/lib/toast';

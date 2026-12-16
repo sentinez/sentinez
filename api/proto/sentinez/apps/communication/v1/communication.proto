@@ -20,7 +20,7 @@ import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "sentinez/apps/communication/v1/model.proto";
-import "sentinez/types/notify/v1/notify.proto";
+import "sentinez/types/observe/v1/notify.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
 
@@ -116,7 +116,7 @@ message NotifyRequest {
       string: {prefix: "tnt_"}
     }
   ];
-  sentinez.types.notify.v1.Notification event = 2 [(buf.validate.field).required = true];
+  sentinez.types.observe.v1.Notification event = 2 [(buf.validate.field).required = true];
 }
 
 message NotifyResponse {

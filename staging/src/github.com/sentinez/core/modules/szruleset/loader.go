@@ -19,12 +19,12 @@ import (
 	"encoding/base64"
 	"strconv"
 
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // Rewrite changes the configuration (SecLang) of a rule before it is
 // loaded. first loads it in front of the other rules of its Load call.
-type Rewrite func(rule *rulesetpb.Rule, conf []byte) (out []byte, first bool)
+type Rewrite func(rule *secpb.RulesetRule, conf []byte) (out []byte, first bool)
 
 // Loader concatenates the generated rules of a provider into the
 // directives a coraza.WAF is built from, see NewWAF.
@@ -47,7 +47,7 @@ func NewLoader(rewrite Rewrite) *Loader {
 
 // Load appends the rules in order, but the rules the rewrite moves first.
 // A rule whose configuration is not base64 is skipped.
-func (l *Loader) Load(rulesFn []func() *rulesetpb.Rule) {
+func (l *Loader) Load(rulesFn []func() *secpb.RulesetRule) {
 	rest := make([][]byte, 0, len(rulesFn))
 
 	for _, fn := range rulesFn {
@@ -107,7 +107,7 @@ func (l *Loader) write(conf []byte) {
 }
 
 // RuleId the ID of the rule, 0 = not a rule (marker, directive).
-func RuleId(rule *rulesetpb.Rule) uint32 {
+func RuleId(rule *secpb.RulesetRule) uint32 {
 	ids := rule.GetActions().GetFields().GetId()
 	if len(ids) == 0 {
 		return 0

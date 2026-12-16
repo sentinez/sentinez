@@ -3,14 +3,14 @@
 package gen
 
 import (
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const DefaultVersion = ""
 
-var DefaultOrder = []func() *rulesetpb.Rule{}
+var DefaultOrder = []func() *secpb.RulesetRule{}
 
-var Default = map[string]*rulesetpb.Rule{}
+var Default = map[string]*secpb.RulesetRule{}
 
 // DefaultInfo is the catalog of the rules above that have an ID.
-var DefaultInfo = []*rulesetpb.RuleInfo{}
+var DefaultInfo = []*secpb.RuleInfo{}

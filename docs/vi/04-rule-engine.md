@@ -10,7 +10,7 @@ Sentinéz có hai cơ chế lọc request độc lập:
 ## 4.1 Mô hình expression
 
 Định nghĩa trong
-[types/rule/v1/rule.proto](../../api/proto/sentinez/types/rule/v1/rule.proto):
+[types/security/v1/rule.proto](../../api/proto/sentinez/types/security/v1/rule.proto):
 
 ```
 Expression
@@ -35,7 +35,7 @@ Ngữ nghĩa ([core/modules/szrule/rule_expr.go](../../staging/src/github.com/se
 - Edge cũ hơn `and_condition` bỏ qua field này, nên rule khớp rộng hơn ý
   định (rule `BLOCK` chặn nhiều hơn): hãy deploy edge trước khi rule dùng
   nó.
-- ID/tên các rule khớp được ghi vào `rulepb.MatchedRules` (nếu truyền vào).
+- ID/tên các rule khớp được ghi vào `secpb.MatchedRules` (nếu truyền vào).
   Tên là `szrule.ExprString` của biểu thức: điều kiện Lua của nó
   (`ctx:path() == "/login" and ctx:header("X-Debug") ~= ""`, từ
   `rulescript.ToCondition`), hoặc dạng chữ (`path matches "("`) với biểu
@@ -46,7 +46,7 @@ API:
 
 ```go
 eval := szrule.NewEval(expr)            // compile một lần
-ok := eval(ctx szhttp.RequestContext, matched *rulepb.MatchedRules)
+ok := eval(ctx szhttp.RequestContext, matched *secpb.MatchedRules)
 ```
 
 ## 4.2 Nguồn dữ liệu (`FieldSource`) và toán tử
@@ -80,7 +80,7 @@ Ghi chú:
 
 ## 4.3 SecRule
 
-Runtime type: `types.secrule.v1.SecRule{id, name, description, expr, action,
+Runtime type: `types.security.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. Ở edge
 ([internal/sentinezhttp/memory/secrules/secrule.go](../../internal/sentinezhttp/memory/secrules/secrule.go)):
 
@@ -106,7 +106,7 @@ status, priority, script}`. Ở edge
   - Mỗi request log một event `secrule: matched`, mang action kết thúc
     (nếu không có thì action của rule priority cao nhất) và các tag.
 
-Action được tách thành hai enum của `types/rule/v1`: SecRule nhận
+Action được tách thành hai enum của `types/security/v1`: SecRule nhận
 `SecurityAction` (`SecurityActionType`), traffic rule (bên dưới) nhận
 `TrafficAction` (`TrafficActionType`). Mỗi bên validate enum của mình bằng
 protovalidate (`defined_only`, không nhận `UNSPECIFIED`);
@@ -198,30 +198,31 @@ Có ba dạng SecRule trong proto:
 | Type | Dùng ở |
 |---|---|
 | `apps.security.v1.SecRule` | Model API/DB (control plane), có `owner`, `action` (`SecurityActionType`) + `action_params` |
-| `types.secrule.v1.SecRule` | Runtime ở edge và dạng nhập YAML |
+| `types.security.v1.SecRule` | Runtime ở edge và dạng nhập YAML |
 | `dmz.edge.v1.SecRule` | Wrapper trong `Setting`: `{ingress: SecRule}` |
 
 ### Traffic rule
 
-Traffic rule, `types.traffic.v1.TrafficRule{id, name, description, expr,
+Traffic rule, `types.delivery.v1.TrafficRule{id, name, description, expr,
 action, status, priority, expr_preview}`, là một SecRule của traffic: cùng
-các field, action có kiểu `TrafficAction`. Traffic service lưu chúng
-(model API `apps.traffic.v1.TrafficRule`, bảng `traffic.trafficrules`,
-REST `/traffic/rule(s)`, tab console Traffic → Rule); centraldata đồng bộ
+các field, action có kiểu `TrafficAction`. Delivery service lưu chúng
+(model API `apps.delivery.v1.TrafficRule`, bảng `delivery.trafficrules`,
+REST `/delivery/trafficrule(s)`, tab console Delivery → Traffic rule); centraldata đồng bộ
 bảng này, và edge đặt các row của một resource vào
-`setting.traffic_control.ingress`, cạnh phòng chờ. `proxy.yaml` khai báo
-chúng dưới `traffic_control.ingress`, được import vào traffic service theo
+`setting.delivery.trafficRules`, cạnh phòng chờ. `proxy.yaml` khai báo
+chúng dưới `delivery.trafficRules`, được import vào delivery service theo
 tên. Id có prefix `trule_` (`NormalizeEdgeSetting` cấp id cho rule của
 `proxy.yaml` chưa có). `REDIRECT` và `ROUTE_TO` cần một `location` trên một
 dòng. Traffic rule không chạy script.
 
 Node `trafficrule`
-([internal/sentinezhttp/handlers/traffic](../../internal/sentinezhttp/handlers/traffic/rule.go)),
+([internal/sentinezhttp/handlers/delivery](../../internal/sentinezhttp/handlers/delivery/rule.go)),
 sau `secruleset` và trước `router`, giữ các rule active
 ([memory/trafficrules](../../internal/sentinezhttp/memory/trafficrules/trafficrules.go))
 theo priority giảm dần như SecRule. `REDIRECT` khớp đầu tiên trả lời request;
 header và route của các rule khớp khác đều được áp dụng, rule priority cao
-hơn có lời cuối. Node này chưa ghi event.
+hơn có lời cuối. Request khớp log một `TrafficRuleEvent`
+(`LOG_TYPE_TRAFFICRULE`).
 
 | Action | `params` | Tác dụng |
 |---|---|---|
@@ -230,8 +231,8 @@ hơn có lời cuối. Node này chưa ghi event.
 | `ROUTE_TO` | `location` | Proxy tới mục `server.locations` có `location` đó thay vì prefix dài nhất; location không tồn tại thì quay về khớp prefix |
 
 ```yaml
-traffic_control:
-  ingress:
+delivery:
+  trafficRules:
     - name: "Chuyển link cũ sang shop mới"
       status: STATUS_ACTIVE
       expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
@@ -242,7 +243,7 @@ traffic_control:
 
 ## 4.4 CDN rule
 
-`types.cdn.v1.CDN{rule: Rule}` nằm trong
+`types.delivery.v1.CDN{rule: CDNRule}` nằm trong
 `setting.delivery.cdn`. Như SecRule, mỗi namespace giữ một **chuỗi** CDN
 rule
 ([internal/sentinezhttp/memory/cdnrules](../../internal/sentinezhttp/memory/cdnrules/cdnrules.go)):
@@ -407,7 +408,7 @@ phỏng theo middleware HTTP của Coraza. `szcrs` giữ phần riêng của OWA
 | Egress | `ExecEgress` | Phase 3 nếu chưa chạy, rồi phase 4 trên body đang giữ (`ResponseBody()`, `ProcessResponseBody`). Không interrupt: `ReleaseResponse`. Có interrupt: `DropResponse` và một `InterruptedError`, `secure.SecRuleset` trả trang lỗi theo status của nó; body vượt 4 MiB đã được stream nên interrupt của nó chỉ được log |
 | Kết thúc | `Final(cb)` | `ProcessLogging`, callback ghi event, `tx.Close()` |
 
-Event WAF (`rulesetpb.SecRulesetEvent`): danh sách rule ID/severity/message (trừ rule
+Event WAF (`secpb.SecRulesetEvent`): danh sách rule ID/severity/message (trừ rule
 gây interrupt), `score` = data của rule interrupt (anomaly score), IP, domain,
 transaction ID, request ID, thời gian.
 

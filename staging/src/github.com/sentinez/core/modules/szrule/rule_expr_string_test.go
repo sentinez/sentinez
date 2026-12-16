@@ -17,58 +17,58 @@ package szrule
 import (
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const (
-	_path   = rulepb.FieldSource_FIELD_SOURCE_PATH
-	_header = rulepb.FieldSource_FIELD_SOURCE_HEADER
-	_ip     = rulepb.FieldSource_FIELD_SOURCE_IP
-	_eq     = rulepb.Operator_OPERATOR_EQ
-	_notIn  = rulepb.Operator_OPERATOR_NOT_IN
+	_path   = secpb.FieldSource_FIELD_SOURCE_PATH
+	_header = secpb.FieldSource_FIELD_SOURCE_HEADER
+	_ip     = secpb.FieldSource_FIELD_SOURCE_IP
+	_eq     = secpb.Operator_OPERATOR_EQ
+	_notIn  = secpb.Operator_OPERATOR_NOT_IN
 )
 
 func strRule(
-	src rulepb.FieldSource, key string, op rulepb.Operator, v *structpb.Value,
-) *rulepb.Rule {
-	return &rulepb.Rule{Condition: &rulepb.Condition{
+	src secpb.FieldSource, key string, op secpb.Operator, v *structpb.Value,
+) *secpb.Rule {
+	return &secpb.Rule{Condition: &secpb.Condition{
 		Source: src, Key: key, Operator: op, Value: v,
 	}}
 }
 
 func and(
-	or []*rulepb.AndCondition, rules ...*rulepb.Rule,
-) *rulepb.AndCondition {
-	return &rulepb.AndCondition{Rules: rules, OrCondition: or}
+	or []*secpb.AndCondition, rules ...*secpb.Rule,
+) *secpb.AndCondition {
+	return &secpb.AndCondition{Rules: rules, OrCondition: or}
 }
 
 // ofRules the expression matching all of rules.
-func ofRules(rules ...*rulepb.Rule) *rulepb.Expression {
-	return &rulepb.Expression{
-		OrCondition: []*rulepb.AndCondition{and(nil, rules...)},
+func ofRules(rules ...*secpb.Rule) *secpb.Expression {
+	return &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{and(nil, rules...)},
 	}
 }
 
 func TestExprString(t *testing.T) {
 	login := strRule(_path, "", _eq, structpb.NewStringValue("/login"))
 	debug := strRule(_header, "X-Debug", _eq, structpb.NewStringValue("1"))
-	regex := strRule(_path, "", rulepb.Operator_OPERATOR_MATCHES,
+	regex := strRule(_path, "", secpb.Operator_OPERATOR_MATCHES,
 		structpb.NewStringValue("^/a"))
-	invalid := strRule(_path, "", rulepb.Operator_OPERATOR_MATCHES,
+	invalid := strRule(_path, "", secpb.Operator_OPERATOR_MATCHES,
 		structpb.NewStringValue("("))
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 		want string
 	}{
 		{name: "nil", want: "true"},
 		{
 			name: "lua",
-			give: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			give: &secpb.Expression{OrCondition: []*secpb.AndCondition{
 				and(nil, login, debug), and(nil, login),
 			}},
 			want: `ctx:path() == "/login" and ctx:header("X-Debug") == "1"` +
@@ -97,27 +97,27 @@ func TestExprText(t *testing.T) {
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 		want string
 	}{
 		{name: "nil", want: "true"},
 		{
 			name: "empty conjunction",
-			give: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{and(nil)},
+			give: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{and(nil)},
 			},
 			want: "true",
 		},
 		{
 			name: "single conjunction",
-			give: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			give: &secpb.Expression{OrCondition: []*secpb.AndCondition{
 				and(nil, login, apiKey),
 			}},
 			want: `path eq "/login" and header["x-api-key"] eq "k"`,
 		},
 		{
 			name: "disjunction",
-			give: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			give: &secpb.Expression{OrCondition: []*secpb.AndCondition{
 				and(nil, login, apiKey), and(nil, notIps),
 			}},
 			want: `(path eq "/login" and header["x-api-key"] eq "k")` +
@@ -125,8 +125,8 @@ func TestExprText(t *testing.T) {
 		},
 		{
 			name: "nested disjunction",
-			give: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
-				and([]*rulepb.AndCondition{
+			give: &secpb.Expression{OrCondition: []*secpb.AndCondition{
+				and([]*secpb.AndCondition{
 					and(nil, apiKey), and(nil, notIps),
 				}, login),
 			}},
@@ -135,7 +135,7 @@ func TestExprText(t *testing.T) {
 		},
 		{
 			name: "key named after source",
-			give: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			give: &secpb.Expression{OrCondition: []*secpb.AndCondition{
 				and(nil, strRule(
 					_header, "header", _eq, structpb.NewNumberValue(1.5),
 				)),

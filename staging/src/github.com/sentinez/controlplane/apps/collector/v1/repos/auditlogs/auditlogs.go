@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package auditlogsrepo stores the auditpb.AuditLog records consumed from
+// Package auditlogsrepo stores the observepb.AuditLog records consumed from
 // kafka (sztopic.EventActivityAuditLog).
 package auditlogsrepo
 
@@ -25,43 +25,43 @@ import (
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the logs: their histogram is split by grpc code.
-var _spec = eventreader.Spec[auditpb.AuditLog]{
+var _spec = eventreader.Spec[observepb.AuditLog]{
 	Hypertable: hypertable(),
-	Key:        auditpb.AuditLog_Code,
+	Key:        observepb.AuditLog_Code,
 	Columns: eventsql.Columns{
-		RequestId:   auditpb.AuditLog_Id,
-		ResourceId:  auditpb.AuditLog_ResourceId,
-		TenantId:    auditpb.AuditLog_TenantId,
-		MatchedTime: auditpb.AuditLog_Timestamp,
+		RequestId:   observepb.AuditLog_Id,
+		ResourceId:  observepb.AuditLog_ResourceId,
+		TenantId:    observepb.AuditLog_TenantId,
+		MatchedTime: observepb.AuditLog_Timestamp,
 		Fields:      _fields,
 	},
-	Select:   auditpb.AuditLogColumns(),
-	Scan:     auditpb.ScanAuditLog[dbx.Rows],
-	ScanOne:  auditpb.ScanOneAuditLog[dbx.Row],
-	Values:   auditpb.AuditLogValues,
-	IdColumn: auditpb.AuditLog_Id,
+	Select:   observepb.AuditLogColumns(),
+	Scan:     observepb.ScanAuditLog[dbx.Rows],
+	ScanOne:  observepb.ScanOneAuditLog[dbx.Row],
+	Values:   observepb.AuditLogValues,
+	IdColumn: observepb.AuditLog_Id,
 }
 
 // _fields the fields of the logs filters match and top values count, in
 // this order.
 var _fields = []eventsql.Field{
-	eventsql.Column(auditpb.AuditLog_Method),
-	eventsql.Column(auditpb.AuditLog_UserId),
-	eventsql.TypedColumn(auditpb.AuditLog_Code, dbx.Int4),
-	eventsql.TypedColumn(auditpb.AuditLog_ControlPlane, dbx.Int4),
-	eventsql.Column(auditpb.AuditLog_TenantId),
-	eventsql.Column(auditpb.AuditLog_RemoteAddr),
-	eventsql.Column(auditpb.AuditLog_UserAgent),
+	eventsql.Column(observepb.AuditLog_Method),
+	eventsql.Column(observepb.AuditLog_UserId),
+	eventsql.TypedColumn(observepb.AuditLog_Code, dbx.Int4),
+	eventsql.TypedColumn(observepb.AuditLog_ControlPlane, dbx.Int4),
+	eventsql.Column(observepb.AuditLog_TenantId),
+	eventsql.Column(observepb.AuditLog_RemoteAddr),
+	eventsql.Column(observepb.AuditLog_UserAgent),
 }
 
 // AuditLogs the repo of the sztable.AnalyticAuditLogsEvent hypertable.
 type AuditLogs struct {
-	*eventreader.Reader[auditpb.AuditLog]
+	*eventreader.Reader[observepb.AuditLog]
 }
 
 // New returns the repo of the sztable.AnalyticAuditLogsEvent hypertable, and
@@ -79,7 +79,7 @@ func New(ctx context.Context,
 // hypertable the event hypertable of the logs, kept for retention.AuditLogs.
 func hypertable() timescale.Hypertable {
 	ht := schema.EventHypertable(schema.AnalyticAuditLogsEvent(),
-		auditpb.AuditLog_Timestamp)
+		observepb.AuditLog_Timestamp)
 	ht.Retention = retention.AuditLogs
 
 	return ht

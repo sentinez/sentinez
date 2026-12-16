@@ -17,22 +17,22 @@ package secruleset
 
 import (
 	"github.com/sentinez/controlplane/pkg/pools"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
-var _pool = pools.New(rulesetpb.SecRulesetEventFromVTPool)
+var _pool = pools.New(secpb.SecRulesetEventFromVTPool)
 
-// Pool returns the pool of the rulesetpb.SecRulesetEvent.
-func Pool() *pools.Pool[rulesetpb.SecRulesetEvent, *rulesetpb.SecRulesetEvent] {
+// Pool returns the pool of the secpb.SecRulesetEvent.
+func Pool() *pools.Pool[secpb.SecRulesetEvent, *secpb.SecRulesetEvent] {
 	return _pool
 }
 
-// Acquire returns a cleared rulesetpb.SecRulesetEvent.
-func Acquire() *rulesetpb.SecRulesetEvent {
+// Acquire returns a cleared secpb.SecRulesetEvent.
+func Acquire() *secpb.SecRulesetEvent {
 	return _pool.Acquire()
 }
 
 // Release resets obj and puts it back in the pool.
-func Release(obj *rulesetpb.SecRulesetEvent) {
+func Release(obj *secpb.SecRulesetEvent) {
 	_pool.Release(obj)
 }

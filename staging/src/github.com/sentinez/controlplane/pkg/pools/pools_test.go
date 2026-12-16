@@ -20,7 +20,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/pools"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -44,7 +44,7 @@ func TestBatchCloseResets(t *testing.T) {
 }
 
 func TestReleaseKeepsCapacity(t *testing.T) {
-	p := pools.New(secrulepb.SecRuleEventFromVTPool)
+	p := pools.New(secpb.SecRuleEventFromVTPool)
 
 	e := p.Acquire()
 	e.Messages = make([]string, 3, 8)

@@ -5,7 +5,7 @@ import {
   FieldSource,
   Operator,
   Rule,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
 
 // The editor works on the Expression of the API itself, kept flat: an OR of
 // its orCondition, each an AND of its rules. Shown as one line, AND binding

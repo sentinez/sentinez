@@ -16,14 +16,14 @@ package rulescript
 
 import (
 	"github.com/sentinez/core/modules/szscript"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // _listOps the operators taking a list, by source: whether the request
 // must equal one of its values (true) or none of them (false), as szrule
 // matches them.
-var _listOps = map[szscript.Source]map[rulepb.Operator]bool{
+var _listOps = map[szscript.Source]map[secpb.Operator]bool{
 	szscript.SourceIP:     {_in: true, _notIn: false},
 	szscript.SourceMethod: {_in: true, _notIn: false},
 	szscript.SourceHeader: {_eq: true, _in: true, _ne: false, _notIn: false},
@@ -31,15 +31,15 @@ var _listOps = map[szscript.Source]map[rulepb.Operator]bool{
 }
 
 const (
-	_eq    = rulepb.Operator_OPERATOR_EQ
-	_ne    = rulepb.Operator_OPERATOR_NE
-	_in    = rulepb.Operator_OPERATOR_IN
-	_notIn = rulepb.Operator_OPERATOR_NOT_IN
+	_eq    = secpb.Operator_OPERATOR_EQ
+	_ne    = secpb.Operator_OPERATOR_NE
+	_in    = secpb.Operator_OPERATOR_IN
+	_notIn = secpb.Operator_OPERATOR_NOT_IN
 )
 
 // listNode the node of field compared by op to the values: one of the
 // values equal to it, or none of them.
-func listNode(field szscript.Cond, op rulepb.Operator,
+func listNode(field szscript.Cond, op secpb.Operator,
 	values []*structpb.Value) (szscript.Node, error) {
 
 	oneOf, ok := _listOps[field.Source][op]

@@ -22,10 +22,8 @@ package edgepb
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	v14 "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
-	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	v13 "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -201,16 +199,15 @@ func (ProxyProtocol) EnumDescriptor() ([]byte, []int) {
 
 // Setting edge setting per user
 type Setting struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Metadata       *Metadata              `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty" yaml:"metadata"`                                          // @gotags: yaml:"metadata"
-	Ingress        *Ingress               `protobuf:"bytes,2,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                             // @gotags: yaml:"ingress"
-	Security       *Security              `protobuf:"bytes,3,opt,name=security,proto3" json:"security,omitempty" yaml:"security"`                                          // @gotags: yaml:"security"
-	TrafficControl *TrafficControl        `protobuf:"bytes,4,opt,name=traffic_control,json=trafficControl,proto3" json:"traffic_control,omitempty" yaml:"traffic_control"` // @gotags: yaml:"traffic_control"
-	Personal       *Personal              `protobuf:"bytes,5,opt,name=personal,proto3" json:"personal,omitempty" yaml:"personal"`                                          // @gotags: yaml:"personal"
-	Delivery       *Delivery              `protobuf:"bytes,6,opt,name=delivery,proto3" json:"delivery,omitempty" yaml:"delivery"`                                          // @gotags: yaml:"delivery"
-	Scripting      *Scripting             `protobuf:"bytes,7,opt,name=scripting,proto3" json:"scripting,omitempty" yaml:"scripting"`                                       // @gotags: yaml:"scripting"
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Metadata      *Metadata              `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty" yaml:"metadata"`    // @gotags: yaml:"metadata"
+	Ingress       *Ingress               `protobuf:"bytes,2,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`       // @gotags: yaml:"ingress"
+	Security      *Security              `protobuf:"bytes,3,opt,name=security,proto3" json:"security,omitempty" yaml:"security"`    // @gotags: yaml:"security"
+	Personal      *Personal              `protobuf:"bytes,5,opt,name=personal,proto3" json:"personal,omitempty" yaml:"personal"`    // @gotags: yaml:"personal"
+	Delivery      *Delivery              `protobuf:"bytes,6,opt,name=delivery,proto3" json:"delivery,omitempty" yaml:"delivery"`    // @gotags: yaml:"delivery"
+	Scripting     *Scripting             `protobuf:"bytes,7,opt,name=scripting,proto3" json:"scripting,omitempty" yaml:"scripting"` // @gotags: yaml:"scripting"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Setting) Reset() {
@@ -260,13 +257,6 @@ func (x *Setting) GetIngress() *Ingress {
 func (x *Setting) GetSecurity() *Security {
 	if x != nil {
 		return x.Security
-	}
-	return nil
-}
-
-func (x *Setting) GetTrafficControl() *TrafficControl {
-	if x != nil {
-		return x.TrafficControl
 	}
 	return nil
 }
@@ -898,7 +888,7 @@ func (x *Security) GetLimiters() []*RateLimit {
 
 type SecRule struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ingress       *v12.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"` // @gotags: yaml:"ingress"
+	Ingress       *v11.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"` // @gotags: yaml:"ingress"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -933,7 +923,7 @@ func (*SecRule) Descriptor() ([]byte, []int) {
 	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *SecRule) GetIngress() *v12.SecRule {
+func (x *SecRule) GetIngress() *v11.SecRule {
 	if x != nil {
 		return x.Ingress
 	}
@@ -942,7 +932,7 @@ func (x *SecRule) GetIngress() *v12.SecRule {
 
 type RateLimit struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ingress       *v12.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                  // @gotags: yaml:"ingress"
+	Ingress       *v11.SecRule           `protobuf:"bytes,1,opt,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                  // @gotags: yaml:"ingress"
 	TimeWindow    string                 `protobuf:"bytes,11,opt,name=time_window,json=timeWindow,proto3" json:"time_window,omitempty" yaml:"timeWindow"`      //@gotags: yaml:"timeWindow"
 	MaxRequests   int64                  `protobuf:"varint,12,opt,name=max_requests,json=maxRequests,proto3" json:"max_requests,omitempty" yaml:"maxRequests"` //@gotags: yaml:"maxRequests"
 	Timeout       string                 `protobuf:"bytes,13,opt,name=timeout,proto3" json:"timeout,omitempty" yaml:"timeout"`                                 //@gotags: yaml:"timeout"
@@ -980,7 +970,7 @@ func (*RateLimit) Descriptor() ([]byte, []int) {
 	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *RateLimit) GetIngress() *v12.SecRule {
+func (x *RateLimit) GetIngress() *v11.SecRule {
 	if x != nil {
 		return x.Ingress
 	}
@@ -1008,61 +998,6 @@ func (x *RateLimit) GetTimeout() string {
 	return ""
 }
 
-// TrafficControl how many visitors a domain serves at once, and where its
-// requests go: the traffic rules redirect them, set their upstream headers
-// or route them to a location.
-type TrafficControl struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WaitingRoom   *WaitingRoom           `protobuf:"bytes,1,opt,name=waiting_room,json=waitingRoom,proto3" json:"waiting_room,omitempty" yaml:"waitingRoom"` // @gotags: yaml:"waitingRoom"
-	Ingress       []*v13.TrafficRule     `protobuf:"bytes,2,rep,name=ingress,proto3" json:"ingress,omitempty" yaml:"ingress"`                                // @gotags: yaml:"ingress"
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TrafficControl) Reset() {
-	*x = TrafficControl{}
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TrafficControl) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TrafficControl) ProtoMessage() {}
-
-func (x *TrafficControl) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TrafficControl.ProtoReflect.Descriptor instead.
-func (*TrafficControl) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *TrafficControl) GetWaitingRoom() *WaitingRoom {
-	if x != nil {
-		return x.WaitingRoom
-	}
-	return nil
-}
-
-func (x *TrafficControl) GetIngress() []*v13.TrafficRule {
-	if x != nil {
-		return x.Ingress
-	}
-	return nil
-}
-
 // WaitingRoom admits at most max_concurrent active visitors per edge; the
 // others wait behind a page that refreshes itself, and are admitted in the
 // order they came.
@@ -1085,7 +1020,7 @@ type WaitingRoom struct {
 
 func (x *WaitingRoom) Reset() {
 	*x = WaitingRoom{}
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[13]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1097,7 +1032,7 @@ func (x *WaitingRoom) String() string {
 func (*WaitingRoom) ProtoMessage() {}
 
 func (x *WaitingRoom) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[13]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1110,7 +1045,7 @@ func (x *WaitingRoom) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitingRoom.ProtoReflect.Descriptor instead.
 func (*WaitingRoom) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{13}
+	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *WaitingRoom) GetStatus() v1.Status {
@@ -1148,16 +1083,22 @@ func (x *WaitingRoom) GetMessage() string {
 	return ""
 }
 
+// Delivery how a domain delivers its requests: what the CDN caches, how
+// many visitors it serves at once, and where its requests go: the traffic
+// rules redirect them, set their upstream headers or route them to a
+// location.
 type Delivery struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Cdn           []*v14.CDN             `protobuf:"bytes,1,rep,name=cdn,proto3" json:"cdn,omitempty" yaml:"cdn"` // @gotags: yaml:"cdn"
+	Cdn           []*v12.CDN             `protobuf:"bytes,1,rep,name=cdn,proto3" json:"cdn,omitempty" yaml:"cdn"`                                                // @gotags: yaml:"cdn"
+	WaitingRoom   *WaitingRoom           `protobuf:"bytes,2,opt,name=waiting_room,json=waitingRoom,proto3" json:"waiting_room,omitempty" yaml:"waitingRoom"`     // @gotags: yaml:"waitingRoom"
+	TrafficRules  []*v12.TrafficRule     `protobuf:"bytes,3,rep,name=traffic_rules,json=trafficRules,proto3" json:"traffic_rules,omitempty" yaml:"trafficRules"` // @gotags: yaml:"trafficRules"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Delivery) Reset() {
 	*x = Delivery{}
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[14]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1169,7 +1110,7 @@ func (x *Delivery) String() string {
 func (*Delivery) ProtoMessage() {}
 
 func (x *Delivery) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[14]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1182,12 +1123,26 @@ func (x *Delivery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Delivery.ProtoReflect.Descriptor instead.
 func (*Delivery) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{14}
+	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *Delivery) GetCdn() []*v14.CDN {
+func (x *Delivery) GetCdn() []*v12.CDN {
 	if x != nil {
 		return x.Cdn
+	}
+	return nil
+}
+
+func (x *Delivery) GetWaitingRoom() *WaitingRoom {
+	if x != nil {
+		return x.WaitingRoom
+	}
+	return nil
+}
+
+func (x *Delivery) GetTrafficRules() []*v12.TrafficRule {
+	if x != nil {
+		return x.TrafficRules
 	}
 	return nil
 }
@@ -1201,7 +1156,7 @@ type Personal struct {
 
 func (x *Personal) Reset() {
 	*x = Personal{}
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[15]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1213,7 +1168,7 @@ func (x *Personal) String() string {
 func (*Personal) ProtoMessage() {}
 
 func (x *Personal) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[15]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1226,7 +1181,7 @@ func (x *Personal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Personal.ProtoReflect.Descriptor instead.
 func (*Personal) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{15}
+	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{14}
 }
 
 type Upstream struct {
@@ -1242,7 +1197,7 @@ type Upstream struct {
 
 func (x *Upstream) Reset() {
 	*x = Upstream{}
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[16]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1209,7 @@ func (x *Upstream) String() string {
 func (*Upstream) ProtoMessage() {}
 
 func (x *Upstream) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[16]
+	mi := &file_sentinez_dmz_edge_v1_setting_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1222,7 @@ func (x *Upstream) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Upstream.ProtoReflect.Descriptor instead.
 func (*Upstream) Descriptor() ([]byte, []int) {
-	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{16}
+	return file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Upstream) GetServer() string {
@@ -1295,12 +1250,11 @@ var File_sentinez_dmz_edge_v1_setting_proto protoreflect.FileDescriptor
 
 const file_sentinez_dmz_edge_v1_setting_proto_rawDesc = "" +
 	"\n" +
-	"\"sentinez/dmz/edge/v1/setting.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1bbuf/validate/validate.proto\x1a sentinez/types/cdn/v1/rule.proto\x1a'sentinez/types/ruleset/v1/setting.proto\x1a&sentinez/types/secrule/v1/engine.proto\x1a&sentinez/types/traffic/v1/engine.proto\x1a\x1dsentinez/types/v1/known.proto\"\xc0\x03\n" +
+	"\"sentinez/dmz/edge/v1/setting.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1bbuf/validate/validate.proto\x1a$sentinez/types/delivery/v1/cdn.proto\x1a0sentinez/types/security/v1/ruleset_setting.proto\x1a(sentinez/types/security/v1/secrule.proto\x1a'sentinez/types/delivery/v1/engine.proto\x1a\x1dsentinez/types/v1/known.proto\"\xf1\x02\n" +
 	"\aSetting\x12:\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1e.sentinez.dmz.edge.v1.MetadataR\bmetadata\x127\n" +
 	"\aingress\x18\x02 \x01(\v2\x1d.sentinez.dmz.edge.v1.IngressR\aingress\x12:\n" +
-	"\bsecurity\x18\x03 \x01(\v2\x1e.sentinez.dmz.edge.v1.SecurityR\bsecurity\x12M\n" +
-	"\x0ftraffic_control\x18\x04 \x01(\v2$.sentinez.dmz.edge.v1.TrafficControlR\x0etrafficControl\x12:\n" +
+	"\bsecurity\x18\x03 \x01(\v2\x1e.sentinez.dmz.edge.v1.SecurityR\bsecurity\x12:\n" +
 	"\bpersonal\x18\x05 \x01(\v2\x1e.sentinez.dmz.edge.v1.PersonalR\bpersonal\x12:\n" +
 	"\bdelivery\x18\x06 \x01(\v2\x1e.sentinez.dmz.edge.v1.DeliveryR\bdelivery\x12=\n" +
 	"\tscripting\x18\a \x01(\v2\x1f.sentinez.dmz.edge.v1.ScriptingR\tscripting\"C\n" +
@@ -1344,31 +1298,30 @@ const file_sentinez_dmz_edge_v1_setting_proto_rawDesc = "" +
 	"\x11proxy_set_headers\x18\x05 \x03(\v23.sentinez.dmz.edge.v1.Location.ProxySetHeadersEntryR\x0fproxySetHeaders\x1aB\n" +
 	"\x14ProxySetHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc0\x01\n" +
-	"\bSecurity\x12<\n" +
-	"\aruleset\x18\x01 \x01(\v2\".sentinez.types.ruleset.v1.SettingR\aruleset\x129\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc1\x01\n" +
+	"\bSecurity\x12=\n" +
+	"\aruleset\x18\x01 \x01(\v2#.sentinez.types.security.v1.SettingR\aruleset\x129\n" +
 	"\bsecrules\x18\x02 \x03(\v2\x1d.sentinez.dmz.edge.v1.SecRuleR\bsecrules\x12;\n" +
-	"\blimiters\x18\x03 \x03(\v2\x1f.sentinez.dmz.edge.v1.RateLimitR\blimiters\"G\n" +
-	"\aSecRule\x12<\n" +
-	"\aingress\x18\x01 \x01(\v2\".sentinez.types.secrule.v1.SecRuleR\aingress\"\x91\x02\n" +
-	"\tRateLimit\x12<\n" +
-	"\aingress\x18\x01 \x01(\v2\".sentinez.types.secrule.v1.SecRuleR\aingress\x12T\n" +
+	"\blimiters\x18\x03 \x03(\v2\x1f.sentinez.dmz.edge.v1.RateLimitR\blimiters\"H\n" +
+	"\aSecRule\x12=\n" +
+	"\aingress\x18\x01 \x01(\v2#.sentinez.types.security.v1.SecRuleR\aingress\"\x92\x02\n" +
+	"\tRateLimit\x12=\n" +
+	"\aingress\x18\x01 \x01(\v2#.sentinez.types.security.v1.SecRuleR\aingress\x12T\n" +
 	"\vtime_window\x18\v \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\n" +
 	"timeWindow\x12!\n" +
 	"\fmax_requests\x18\f \x01(\x03R\vmaxRequests\x12M\n" +
-	"\atimeout\x18\r \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\atimeout\"\x98\x01\n" +
-	"\x0eTrafficControl\x12D\n" +
-	"\fwaiting_room\x18\x01 \x01(\v2!.sentinez.dmz.edge.v1.WaitingRoomR\vwaitingRoom\x12@\n" +
-	"\aingress\x18\x02 \x03(\v2&.sentinez.types.traffic.v1.TrafficRuleR\aingress\"\xd3\x02\n" +
+	"\atimeout\x18\r \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\atimeout\"\xd3\x02\n" +
 	"\vWaitingRoom\x121\n" +
 	"\x06status\x18\x01 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x121\n" +
 	"\x0emax_concurrent\x18\x02 \x01(\x03B\n" +
 	"\xbaH\a\xd8\x01\x01\"\x02(\x01R\rmaxConcurrent\x12\\\n" +
 	"\x10session_duration\x18\x03 \x01(\tB1\xbaH.r,2*^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$R\x0fsessionDuration\x12\\\n" +
 	"\x10refresh_interval\x18\x04 \x01(\tB1\xbaH.r,2*^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$R\x0frefreshInterval\x12\"\n" +
-	"\amessage\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\amessage\"8\n" +
-	"\bDelivery\x12,\n" +
-	"\x03cdn\x18\x01 \x03(\v2\x1a.sentinez.types.cdn.v1.CDNR\x03cdn\"\n" +
+	"\amessage\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\amessage\"\xd1\x01\n" +
+	"\bDelivery\x121\n" +
+	"\x03cdn\x18\x01 \x03(\v2\x1f.sentinez.types.delivery.v1.CDNR\x03cdn\x12D\n" +
+	"\fwaiting_room\x18\x02 \x01(\v2!.sentinez.dmz.edge.v1.WaitingRoomR\vwaitingRoom\x12L\n" +
+	"\rtraffic_rules\x18\x03 \x03(\v2'.sentinez.types.delivery.v1.TrafficRuleR\ftrafficRules\"\n" +
 	"\n" +
 	"\bPersonal\"\x90\x02\n" +
 	"\bUpstream\x12\x9a\x01\n" +
@@ -1401,7 +1354,7 @@ func file_sentinez_dmz_edge_v1_setting_proto_rawDescGZIP() []byte {
 }
 
 var file_sentinez_dmz_edge_v1_setting_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_sentinez_dmz_edge_v1_setting_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_sentinez_dmz_edge_v1_setting_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_sentinez_dmz_edge_v1_setting_proto_goTypes = []any{
 	(TlsMode)(0),            // 0: sentinez.dmz.edge.v1.TlsMode
 	(BalanceStrategy)(0),    // 1: sentinez.dmz.edge.v1.BalanceStrategy
@@ -1418,54 +1371,52 @@ var file_sentinez_dmz_edge_v1_setting_proto_goTypes = []any{
 	(*Security)(nil),        // 12: sentinez.dmz.edge.v1.Security
 	(*SecRule)(nil),         // 13: sentinez.dmz.edge.v1.SecRule
 	(*RateLimit)(nil),       // 14: sentinez.dmz.edge.v1.RateLimit
-	(*TrafficControl)(nil),  // 15: sentinez.dmz.edge.v1.TrafficControl
-	(*WaitingRoom)(nil),     // 16: sentinez.dmz.edge.v1.WaitingRoom
-	(*Delivery)(nil),        // 17: sentinez.dmz.edge.v1.Delivery
-	(*Personal)(nil),        // 18: sentinez.dmz.edge.v1.Personal
-	(*Upstream)(nil),        // 19: sentinez.dmz.edge.v1.Upstream
-	nil,                     // 20: sentinez.dmz.edge.v1.Location.ProxySetHeadersEntry
-	(v1.Plan)(0),            // 21: sentinez.types.v1.Plan
-	(*v11.Setting)(nil),     // 22: sentinez.types.ruleset.v1.Setting
-	(*v12.SecRule)(nil),     // 23: sentinez.types.secrule.v1.SecRule
-	(*v13.TrafficRule)(nil), // 24: sentinez.types.traffic.v1.TrafficRule
-	(v1.Status)(0),          // 25: sentinez.types.v1.Status
-	(*v14.CDN)(nil),         // 26: sentinez.types.cdn.v1.CDN
+	(*WaitingRoom)(nil),     // 15: sentinez.dmz.edge.v1.WaitingRoom
+	(*Delivery)(nil),        // 16: sentinez.dmz.edge.v1.Delivery
+	(*Personal)(nil),        // 17: sentinez.dmz.edge.v1.Personal
+	(*Upstream)(nil),        // 18: sentinez.dmz.edge.v1.Upstream
+	nil,                     // 19: sentinez.dmz.edge.v1.Location.ProxySetHeadersEntry
+	(v1.Plan)(0),            // 20: sentinez.types.v1.Plan
+	(*v11.Setting)(nil),     // 21: sentinez.types.security.v1.Setting
+	(*v11.SecRule)(nil),     // 22: sentinez.types.security.v1.SecRule
+	(v1.Status)(0),          // 23: sentinez.types.v1.Status
+	(*v12.CDN)(nil),         // 24: sentinez.types.delivery.v1.CDN
+	(*v12.TrafficRule)(nil), // 25: sentinez.types.delivery.v1.TrafficRule
 }
 var file_sentinez_dmz_edge_v1_setting_proto_depIdxs = []int32{
 	9,  // 0: sentinez.dmz.edge.v1.Setting.metadata:type_name -> sentinez.dmz.edge.v1.Metadata
 	6,  // 1: sentinez.dmz.edge.v1.Setting.ingress:type_name -> sentinez.dmz.edge.v1.Ingress
 	12, // 2: sentinez.dmz.edge.v1.Setting.security:type_name -> sentinez.dmz.edge.v1.Security
-	15, // 3: sentinez.dmz.edge.v1.Setting.traffic_control:type_name -> sentinez.dmz.edge.v1.TrafficControl
-	18, // 4: sentinez.dmz.edge.v1.Setting.personal:type_name -> sentinez.dmz.edge.v1.Personal
-	17, // 5: sentinez.dmz.edge.v1.Setting.delivery:type_name -> sentinez.dmz.edge.v1.Delivery
-	4,  // 6: sentinez.dmz.edge.v1.Setting.scripting:type_name -> sentinez.dmz.edge.v1.Scripting
-	5,  // 7: sentinez.dmz.edge.v1.Scripting.scripts:type_name -> sentinez.dmz.edge.v1.Script
-	10, // 8: sentinez.dmz.edge.v1.Ingress.resource:type_name -> sentinez.dmz.edge.v1.Resource
-	7,  // 9: sentinez.dmz.edge.v1.Ingress.tls:type_name -> sentinez.dmz.edge.v1.Tls
-	8,  // 10: sentinez.dmz.edge.v1.Tls.certificates:type_name -> sentinez.dmz.edge.v1.Certificate
-	8,  // 11: sentinez.dmz.edge.v1.Tls.upstream_cas:type_name -> sentinez.dmz.edge.v1.Certificate
-	8,  // 12: sentinez.dmz.edge.v1.Tls.upstream_certificates:type_name -> sentinez.dmz.edge.v1.Certificate
-	21, // 13: sentinez.dmz.edge.v1.Metadata.plan:type_name -> sentinez.types.v1.Plan
-	11, // 14: sentinez.dmz.edge.v1.Resource.locations:type_name -> sentinez.dmz.edge.v1.Location
-	0,  // 15: sentinez.dmz.edge.v1.Resource.tls_mode:type_name -> sentinez.dmz.edge.v1.TlsMode
-	19, // 16: sentinez.dmz.edge.v1.Location.proxy_pass:type_name -> sentinez.dmz.edge.v1.Upstream
-	1,  // 17: sentinez.dmz.edge.v1.Location.balance_strategy:type_name -> sentinez.dmz.edge.v1.BalanceStrategy
-	20, // 18: sentinez.dmz.edge.v1.Location.proxy_set_headers:type_name -> sentinez.dmz.edge.v1.Location.ProxySetHeadersEntry
-	22, // 19: sentinez.dmz.edge.v1.Security.ruleset:type_name -> sentinez.types.ruleset.v1.Setting
-	13, // 20: sentinez.dmz.edge.v1.Security.secrules:type_name -> sentinez.dmz.edge.v1.SecRule
-	14, // 21: sentinez.dmz.edge.v1.Security.limiters:type_name -> sentinez.dmz.edge.v1.RateLimit
-	23, // 22: sentinez.dmz.edge.v1.SecRule.ingress:type_name -> sentinez.types.secrule.v1.SecRule
-	23, // 23: sentinez.dmz.edge.v1.RateLimit.ingress:type_name -> sentinez.types.secrule.v1.SecRule
-	16, // 24: sentinez.dmz.edge.v1.TrafficControl.waiting_room:type_name -> sentinez.dmz.edge.v1.WaitingRoom
-	24, // 25: sentinez.dmz.edge.v1.TrafficControl.ingress:type_name -> sentinez.types.traffic.v1.TrafficRule
-	25, // 26: sentinez.dmz.edge.v1.WaitingRoom.status:type_name -> sentinez.types.v1.Status
-	26, // 27: sentinez.dmz.edge.v1.Delivery.cdn:type_name -> sentinez.types.cdn.v1.CDN
-	2,  // 28: sentinez.dmz.edge.v1.Upstream.protocol:type_name -> sentinez.dmz.edge.v1.ProxyProtocol
-	29, // [29:29] is the sub-list for method output_type
-	29, // [29:29] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	17, // 3: sentinez.dmz.edge.v1.Setting.personal:type_name -> sentinez.dmz.edge.v1.Personal
+	16, // 4: sentinez.dmz.edge.v1.Setting.delivery:type_name -> sentinez.dmz.edge.v1.Delivery
+	4,  // 5: sentinez.dmz.edge.v1.Setting.scripting:type_name -> sentinez.dmz.edge.v1.Scripting
+	5,  // 6: sentinez.dmz.edge.v1.Scripting.scripts:type_name -> sentinez.dmz.edge.v1.Script
+	10, // 7: sentinez.dmz.edge.v1.Ingress.resource:type_name -> sentinez.dmz.edge.v1.Resource
+	7,  // 8: sentinez.dmz.edge.v1.Ingress.tls:type_name -> sentinez.dmz.edge.v1.Tls
+	8,  // 9: sentinez.dmz.edge.v1.Tls.certificates:type_name -> sentinez.dmz.edge.v1.Certificate
+	8,  // 10: sentinez.dmz.edge.v1.Tls.upstream_cas:type_name -> sentinez.dmz.edge.v1.Certificate
+	8,  // 11: sentinez.dmz.edge.v1.Tls.upstream_certificates:type_name -> sentinez.dmz.edge.v1.Certificate
+	20, // 12: sentinez.dmz.edge.v1.Metadata.plan:type_name -> sentinez.types.v1.Plan
+	11, // 13: sentinez.dmz.edge.v1.Resource.locations:type_name -> sentinez.dmz.edge.v1.Location
+	0,  // 14: sentinez.dmz.edge.v1.Resource.tls_mode:type_name -> sentinez.dmz.edge.v1.TlsMode
+	18, // 15: sentinez.dmz.edge.v1.Location.proxy_pass:type_name -> sentinez.dmz.edge.v1.Upstream
+	1,  // 16: sentinez.dmz.edge.v1.Location.balance_strategy:type_name -> sentinez.dmz.edge.v1.BalanceStrategy
+	19, // 17: sentinez.dmz.edge.v1.Location.proxy_set_headers:type_name -> sentinez.dmz.edge.v1.Location.ProxySetHeadersEntry
+	21, // 18: sentinez.dmz.edge.v1.Security.ruleset:type_name -> sentinez.types.security.v1.Setting
+	13, // 19: sentinez.dmz.edge.v1.Security.secrules:type_name -> sentinez.dmz.edge.v1.SecRule
+	14, // 20: sentinez.dmz.edge.v1.Security.limiters:type_name -> sentinez.dmz.edge.v1.RateLimit
+	22, // 21: sentinez.dmz.edge.v1.SecRule.ingress:type_name -> sentinez.types.security.v1.SecRule
+	22, // 22: sentinez.dmz.edge.v1.RateLimit.ingress:type_name -> sentinez.types.security.v1.SecRule
+	23, // 23: sentinez.dmz.edge.v1.WaitingRoom.status:type_name -> sentinez.types.v1.Status
+	24, // 24: sentinez.dmz.edge.v1.Delivery.cdn:type_name -> sentinez.types.delivery.v1.CDN
+	15, // 25: sentinez.dmz.edge.v1.Delivery.waiting_room:type_name -> sentinez.dmz.edge.v1.WaitingRoom
+	25, // 26: sentinez.dmz.edge.v1.Delivery.traffic_rules:type_name -> sentinez.types.delivery.v1.TrafficRule
+	2,  // 27: sentinez.dmz.edge.v1.Upstream.protocol:type_name -> sentinez.dmz.edge.v1.ProxyProtocol
+	28, // [28:28] is the sub-list for method output_type
+	28, // [28:28] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_dmz_edge_v1_setting_proto_init() }
@@ -1479,7 +1430,7 @@ func file_sentinez_dmz_edge_v1_setting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_dmz_edge_v1_setting_proto_rawDesc), len(file_sentinez_dmz_edge_v1_setting_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   18,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

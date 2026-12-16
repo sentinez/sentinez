@@ -7,11 +7,11 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { AuditLog } from "../../../types/audit/v1/audit";
+import { TrafficRuleEvent } from "../../../types/delivery/v1/event";
 import { EgressEvent, IngressEvent } from "../../../types/net/http/v1/event";
-import { SecRulesetEvent } from "../../../types/ruleset/v1/event";
-import { SecRuleEvent } from "../../../types/secrule/v1/event";
-import { TrafficRuleEvent } from "../../../types/traffic/v1/event";
+import { AuditLog } from "../../../types/observe/v1/audit";
+import { SecRulesetEvent } from "../../../types/security/v1/ruleset_event";
+import { SecRuleEvent } from "../../../types/security/v1/secrule_event";
 import {
   HistogramInterval,
   histogramIntervalFromJSON,

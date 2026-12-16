@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"
@@ -56,13 +56,13 @@ func (f *fakeSecurity) ImportSecurity(_ context.Context,
 	return nil
 }
 
-type fakeTraffic struct {
+type fakeDelivery struct {
 	owner *typepb.Owner
-	rules []*trafficrulepb.TrafficRule
+	rules []*deliveryrulepb.TrafficRule
 }
 
-func (f *fakeTraffic) ImportTrafficRules(_ context.Context,
-	owner *typepb.Owner, rules []*trafficrulepb.TrafficRule) error {
+func (f *fakeDelivery) ImportTrafficRules(_ context.Context,
+	owner *typepb.Owner, rules []*deliveryrulepb.TrafficRule) error {
 	f.owner, f.rules = owner, rules
 	return nil
 }
@@ -77,12 +77,12 @@ func readProxy(t *testing.T) []byte {
 }
 
 func TestStoreProxy(t *testing.T) {
-	tenant, security, traffic := &fakeTenant{}, &fakeSecurity{},
-		&fakeTraffic{}
+	tenant, security, delivery := &fakeTenant{}, &fakeSecurity{},
+		&fakeDelivery{}
 
 	err := storeProxy(t.Context(), readProxy(t),
 		importers{
-			console: tenant, security: security, traffic: traffic,
+			console: tenant, security: security, delivery: delivery,
 		})
 
 	require.NoError(t, err)
@@ -100,8 +100,8 @@ func TestStoreProxy(t *testing.T) {
 	require.NotEmpty(t, security.sec.GetSecrules())
 	assert.NotNil(t, security.sec.GetSecrules()[0].GetIngress())
 	assert.NotNil(t, security.sec.GetLimiters()[0].GetIngress())
-	assert.Equal(t, security.owner, traffic.owner)
-	require.NotEmpty(t, traffic.rules)
+	assert.Equal(t, security.owner, delivery.owner)
+	require.NotEmpty(t, delivery.rules)
 	assert.NotNil(t, tenant.room, "the waiting room goes with the resource")
 }
 
@@ -111,7 +111,8 @@ func TestStoreProxyDefaults(t *testing.T) {
 	data := []byte("setting: {ingress: {resource: {name: a}}}")
 	err := storeProxy(t.Context(), data,
 		importers{
-			console: tenant, security: &fakeSecurity{}, traffic: &fakeTraffic{},
+			console: tenant, security: &fakeSecurity{},
+			delivery: &fakeDelivery{},
 		})
 
 	require.NoError(t, err)
@@ -127,7 +128,8 @@ func TestStoreProxyDerivedResourceId(t *testing.T) {
 	data := []byte("setting: {ingress: {resource: {namespace: shop}}}")
 	err := storeProxy(t.Context(), data,
 		importers{
-			console: tenant, security: &fakeSecurity{}, traffic: &fakeTraffic{},
+			console: tenant, security: &fakeSecurity{},
+			delivery: &fakeDelivery{},
 		})
 
 	require.NoError(t, err)
@@ -154,7 +156,7 @@ func TestStoreProxyErrors(t *testing.T) {
 			err := storeProxy(t.Context(), tt.giveData,
 				importers{
 					console: tt.giveTenant, security: security,
-					traffic: &fakeTraffic{},
+					delivery: &fakeDelivery{},
 				})
 
 			require.Error(t, err)

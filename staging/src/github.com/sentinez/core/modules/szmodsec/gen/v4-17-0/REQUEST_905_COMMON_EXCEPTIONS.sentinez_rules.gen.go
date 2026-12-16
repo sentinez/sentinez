@@ -3,44 +3,44 @@
 package gen
 
 import (
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 const Request905CommonExceptionsVersion = "OWASP_CRS/4.17.0"
 
-var Request905CommonExceptionsOrder = []func() *rulesetpb.Rule{
+var Request905CommonExceptionsOrder = []func() *secpb.RulesetRule{
 	R905100,
 	R905110,
 }
 
-var Request905CommonExceptions = map[string]*rulesetpb.Rule{
+var Request905CommonExceptions = map[string]*secpb.RulesetRule{
 	"905100": R905100(),
 
 	"905110": R905110(),
 }
 
 // Request905CommonExceptionsInfo is the catalog of the rules above that have an ID.
-var Request905CommonExceptionsInfo = []*rulesetpb.RuleInfo{
+var Request905CommonExceptionsInfo = []*secpb.RuleInfo{
 	{
 		Id:       905100,
-		Category: rulesetpb.Category_CATEGORY_COMMON_EXCEPTIONS,
+		Category: secpb.Category_CATEGORY_COMMON_EXCEPTIONS,
 		Tags:     []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"},
 		System:   true,
 	},
 	{
 		Id:       905110,
-		Category: rulesetpb.Category_CATEGORY_COMMON_EXCEPTIONS,
+		Category: secpb.Category_CATEGORY_COMMON_EXCEPTIONS,
 		Tags:     []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"},
 		System:   true,
 	},
 }
 
 // R905100 returns rule with ID 905100
-func R905100() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R905100() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBSRVFVRVNUX0xJTkUgIkBzdHJlcSBHRVQgLyIgXAogICAgImlkOjkwNTEwMCxcCiAgICBwaGFzZToxLFwKICAgIHBhc3MsXAogICAgdDpub25lLFwKICAgIG5vbG9nLFwKICAgIHRhZzonYXBwbGljYXRpb24tbXVsdGknLFwKICAgIHRhZzonbGFuZ3VhZ2UtbXVsdGknLFwKICAgIHRhZzoncGxhdGZvcm0tYXBhY2hlJyxcCiAgICB0YWc6J2F0dGFjay1nZW5lcmljJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdmVyOidPV0FTUF9DUlMvNC4xNy4wJyxcCiAgICBjaGFpbiI=",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"905100"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"}, T: []string{"none"}, Ver: []string{"OWASP_CRS/4.17.0"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"905100"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"}, T: []string{"none"}, Ver: []string{"OWASP_CRS/4.17.0"}},
 		},
 		Configuration: "U2VjUnVsZSBSRVFVRVNUX0xJTkUgIkBzdHJlcSBHRVQgLyIgXAogICAgImlkOjkwNTEwMCxcCiAgICBwaGFzZToxLFwKICAgIHBhc3MsXAogICAgdDpub25lLFwKICAgIG5vbG9nLFwKICAgIHRhZzonYXBwbGljYXRpb24tbXVsdGknLFwKICAgIHRhZzonbGFuZ3VhZ2UtbXVsdGknLFwKICAgIHRhZzoncGxhdGZvcm0tYXBhY2hlJyxcCiAgICB0YWc6J2F0dGFjay1nZW5lcmljJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdmVyOidPV0FTUF9DUlMvNC4xNy4wJyxcCiAgICBjaGFpbiIKU2VjUnVsZSBSRU1PVEVfQUREUiAiQGlwTWF0Y2ggMTI3LjAuMC4xLDo6MSIgXAogICAgICAgICJ0Om5vbmUsXAogICAgICAgIGN0bDpydWxlUmVtb3ZlQnlUYWc9T1dBU1BfQ1JTLFwKICAgICAgICBjdGw6YXVkaXRFbmdpbmU9T2ZmIg==",
 		Level:         "",
@@ -48,11 +48,11 @@ func R905100() *rulesetpb.Rule {
 }
 
 // R905110 returns rule with ID 905110
-func R905110() *rulesetpb.Rule {
-	return &rulesetpb.Rule{
-		Actions: &rulesetpb.RuleAction{
+func R905110() *secpb.RulesetRule {
+	return &secpb.RulesetRule{
+		Actions: &secpb.RuleAction{
 			Statement: "U2VjUnVsZSBSRU1PVEVfQUREUiAiQGlwTWF0Y2ggMTI3LjAuMC4xLDo6MSIgXAogICAgImlkOjkwNTExMCxcCiAgICBwaGFzZToxLFwKICAgIHBhc3MsXAogICAgdDpub25lLFwKICAgIG5vbG9nLFwKICAgIHRhZzonYXBwbGljYXRpb24tbXVsdGknLFwKICAgIHRhZzonbGFuZ3VhZ2UtbXVsdGknLFwKICAgIHRhZzoncGxhdGZvcm0tYXBhY2hlJyxcCiAgICB0YWc6J2F0dGFjay1nZW5lcmljJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdmVyOidPV0FTUF9DUlMvNC4xNy4wJyxcCiAgICBjaGFpbiI=",
-			Fields:    &rulesetpb.RuleActionField{Id: []string{"905110"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"}, T: []string{"none"}, Ver: []string{"OWASP_CRS/4.17.0"}},
+			Fields:    &secpb.RuleActionField{Id: []string{"905110"}, Phase: []string{"1"}, Tag: []string{"application-multi", "language-multi", "platform-apache", "attack-generic", "OWASP_CRS"}, T: []string{"none"}, Ver: []string{"OWASP_CRS/4.17.0"}},
 		},
 		Configuration: "U2VjUnVsZSBSRU1PVEVfQUREUiAiQGlwTWF0Y2ggMTI3LjAuMC4xLDo6MSIgXAogICAgImlkOjkwNTExMCxcCiAgICBwaGFzZToxLFwKICAgIHBhc3MsXAogICAgdDpub25lLFwKICAgIG5vbG9nLFwKICAgIHRhZzonYXBwbGljYXRpb24tbXVsdGknLFwKICAgIHRhZzonbGFuZ3VhZ2UtbXVsdGknLFwKICAgIHRhZzoncGxhdGZvcm0tYXBhY2hlJyxcCiAgICB0YWc6J2F0dGFjay1nZW5lcmljJyxcCiAgICB0YWc6J09XQVNQX0NSUycsXAogICAgdmVyOidPV0FTUF9DUlMvNC4xNy4wJyxcCiAgICBjaGFpbiIKU2VjUnVsZSBSRVFVRVNUX0hFQURFUlM6VXNlci1BZ2VudCAiQGVuZHNXaXRoIChpbnRlcm5hbCBkdW1teSBjb25uZWN0aW9uKSIgXAogICAgICAgICJ0Om5vbmUsXAogICAgICAgIGNoYWluIgpTZWNSdWxlIFJFUVVFU1RfTElORSAiQHJ4IF4oPzpHRVQgL3xPUFRJT05TIFwqKSBIVFRQL1sxMl1cLlswMV0kIiBcCiAgICAgICAgICAgICJ0Om5vbmUsXAogICAgICAgICAgICBjdGw6cnVsZVJlbW92ZUJ5VGFnPU9XQVNQX0NSUyxcCiAgICAgICAgICAgIGN0bDphdWRpdEVuZ2luZT1PZmYi",
 		Level:         "",

@@ -23,7 +23,7 @@ import (
 	rulev4160 "github.com/sentinez/core/modules/szmodsec/gen/v4-16-0"
 	rulev4170 "github.com/sentinez/core/modules/szmodsec/gen/v4-17-0"
 	"github.com/sentinez/core/modules/szruleset"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
 // ErrUnsupportedVersion no rulesets are generated for the CRS version.
@@ -32,7 +32,7 @@ var ErrUnsupportedVersion = errors.New("unsupported core ruleset version")
 // ruleGroup a CRS rule file, loaded when its flag is enabled.
 type ruleGroup struct {
 	flag  Flag // 0 = always loaded
-	order []func() *rulesetpb.Rule
+	order []func() *secpb.RulesetRule
 }
 
 // versionGroups rule files of a CRS version, in load order.
@@ -41,8 +41,8 @@ type versionGroups struct {
 	response []ruleGroup
 }
 
-var _versionGroups = map[rulesetpb.CRSVersion]versionGroups{
-	rulesetpb.CRSVersion_CRS_VERSION_V4_16_0: {
+var _versionGroups = map[secpb.CRSVersion]versionGroups{
+	secpb.CRSVersion_CRS_VERSION_V4_16_0: {
 		request: []ruleGroup{
 			{ReqCommonExceptions, rulev4160.Request905CommonExceptionsOrder},
 			{ReqMethodEnforcement, rulev4160.Request911MethodEnforcementOrder},
@@ -81,7 +81,7 @@ var _versionGroups = map[rulesetpb.CRSVersion]versionGroups{
 			{0, rulev4160.Response980CorrelationOrder},
 		},
 	},
-	rulesetpb.CRSVersion_CRS_VERSION_V4_17_0: {
+	secpb.CRSVersion_CRS_VERSION_V4_17_0: {
 		request: []ruleGroup{
 			{ReqCommonExceptions, rulev4170.Request905CommonExceptionsOrder},
 			{ReqMethodEnforcement, rulev4170.Request911MethodEnforcementOrder},
@@ -125,7 +125,7 @@ var _versionGroups = map[rulesetpb.CRSVersion]versionGroups{
 // GenerateRulesets maps the CRS setting to the rule content (SecLang
 // directives) loaded into coraza, from the rule files of its version.
 // The engine off maps to a rule engine without any ruleset.
-func GenerateRulesets(crs *rulesetpb.Crs) (string, error) {
+func GenerateRulesets(crs *secpb.Crs) (string, error) {
 	if !Enabled(crs) {
 		return "SecRuleEngine Off\n", nil
 	}
@@ -159,7 +159,7 @@ func GenerateRulesets(crs *rulesetpb.Crs) (string, error) {
 func loadRulesets(
 	rulesets *szruleset.Loader,
 	groups versionGroups,
-	crs *rulesetpb.Crs,
+	crs *secpb.Crs,
 	scoped []crslang.ChainableDirective,
 ) {
 	flag := FlagOf(crs.GetCategories())

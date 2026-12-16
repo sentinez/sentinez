@@ -10,7 +10,7 @@ Sentinéz has two independent request-filtering mechanisms:
 ## 4.1 Expression model
 
 Defined in
-[types/rule/v1/rule.proto](../api/proto/sentinez/types/rule/v1/rule.proto):
+[types/security/v1/rule.proto](../api/proto/sentinez/types/security/v1/rule.proto):
 
 ```
 Expression
@@ -35,7 +35,7 @@ Semantics ([core/modules/szrule/rule_expr.go](../staging/src/github.com/sentinez
 - An edge older than `and_condition` ignores it, so such a rule matches
   more than it says (a `BLOCK` blocks more): deploy the edges before a rule
   uses it.
-- IDs/names of matching rules are appended to `rulepb.MatchedRules` (if one
+- IDs/names of matching rules are appended to `secpb.MatchedRules` (if one
   is passed in). The name is `szrule.ExprString` of the expression: its Lua
   condition (`ctx:path() == "/login" and ctx:header("X-Debug") ~= ""`, from
   `rulescript.ToCondition`), or a text form (`path matches "("`) for one a
@@ -46,7 +46,7 @@ API:
 
 ```go
 eval := szrule.NewEval(expr)            // compile once
-ok := eval(ctx szhttp.RequestContext, matched *rulepb.MatchedRules)
+ok := eval(ctx szhttp.RequestContext, matched *secpb.MatchedRules)
 ```
 
 ## 4.2 Field sources and operators
@@ -80,7 +80,7 @@ Notes:
 
 ## 4.3 SecRule
 
-Runtime type: `types.secrule.v1.SecRule{id, name, description, expr, action,
+Runtime type: `types.security.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. At the edge
 ([internal/sentinezhttp/memory/secrules/secrule.go](../internal/sentinezhttp/memory/secrules/secrule.go)):
 
@@ -106,7 +106,7 @@ status, priority, script}`. At the edge
   - One `secrule: matched` event is logged per request, with the terminal
     action (else the highest priority one) and the tags.
 
-The actions are split in two enums of `types/rule/v1`: a SecRule takes a
+The actions are split in two enums of `types/security/v1`: a SecRule takes a
 `SecurityAction` (`SecurityActionType`), a traffic rule (below) a
 `TrafficAction` (`TrafficActionType`). Each side validates its enum with
 protovalidate (`defined_only`, no `UNSPECIFIED`); `SECURITY_ACTION_TYPE_RATE_LIMIT`
@@ -199,31 +199,32 @@ There are three SecRule shapes in the protos:
 | Type | Used in |
 |---|---|
 | `apps.security.v1.SecRule` | API/DB model (control plane), with `owner`, `action` (`SecurityActionType`) + `action_params` |
-| `types.secrule.v1.SecRule` | Edge runtime and YAML input form |
+| `types.security.v1.SecRule` | Edge runtime and YAML input form |
 | `dmz.edge.v1.SecRule` | Wrapper inside `Setting`: `{ingress: SecRule}` |
 
 ### Traffic rules
 
-A traffic rule, `types.traffic.v1.TrafficRule{id, name, description, expr,
+A traffic rule, `types.delivery.v1.TrafficRule{id, name, description, expr,
 action, status, priority, expr_preview}`, is a SecRule of the traffic: the
-same fields, a `TrafficAction` for its action. The traffic service
-stores them (API model `apps.traffic.v1.TrafficRule`, table
-`traffic.trafficrules`, REST `/traffic/rule(s)`, console tab Traffic →
-Rule); centraldata syncs the table, and the edge puts the rows of a
-resource in `setting.traffic_control.ingress`, beside the waiting room.
-`proxy.yaml` sets them under `traffic_control.ingress`, imported into the
-traffic service by name. Their ids take the prefix `trule_`
+same fields, a `TrafficAction` for its action. The delivery service
+stores them (API model `apps.delivery.v1.TrafficRule`, table
+`delivery.trafficrules`, REST `/delivery/trafficrule(s)`, console tab Delivery →
+Traffic rule); centraldata syncs the table, and the edge puts the rows of a
+resource in `setting.delivery.trafficRules`, beside the waiting room.
+`proxy.yaml` sets them under `delivery.trafficRules`, imported into the
+delivery service by name. Their ids take the prefix `trule_`
 (`NormalizeEdgeSetting` gives one to a rule of `proxy.yaml` without it).
 A `REDIRECT` or `ROUTE_TO` needs a `location` on one line. They run no
 script.
 
 The `trafficrule` node
-([internal/sentinezhttp/handlers/traffic](../internal/sentinezhttp/handlers/traffic/rule.go)),
+([internal/sentinezhttp/handlers/delivery](../internal/sentinezhttp/handlers/delivery/rule.go)),
 after `secruleset` and before `router`, keeps the active rules
 ([memory/trafficrules](../internal/sentinezhttp/memory/trafficrules/trafficrules.go))
 by descending priority, as the SecRules. The first matched `REDIRECT`
 answers the request; the headers and routes of the other matched rules all
-apply, the higher priority having the last word. It logs no event yet.
+apply, the higher priority having the last word. A matched request logs
+one `TrafficRuleEvent` (`LOG_TYPE_TRAFFICRULE`).
 
 | Action | `params` | Effect |
 |---|---|---|
@@ -232,8 +233,8 @@ apply, the higher priority having the last word. It logs no event yet.
 | `ROUTE_TO` | `location` | Proxies to the `server.locations` entry with that `location` instead of the longest matching prefix; an unknown one falls back to prefix matching |
 
 ```yaml
-traffic_control:
-  ingress:
+delivery:
+  trafficRules:
     - name: "Send old links to the new shop"
       status: STATUS_ACTIVE
       expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
@@ -244,7 +245,7 @@ traffic_control:
 
 ## 4.4 CDN rules
 
-`types.cdn.v1.CDN{rule: Rule}` lives in
+`types.delivery.v1.CDN{rule: CDNRule}` lives in
 `setting.delivery.cdn`. As for SecRules, each namespace keeps a **chain**
 of CDN rules
 ([internal/sentinezhttp/memory/cdnrules](../internal/sentinezhttp/memory/cdnrules/cdnrules.go)): only
@@ -413,7 +414,7 @@ on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 | Egress | `ExecEgress` | Phase 3 if not run yet, then phase 4 on the held body (`ResponseBody()`, `ProcessResponseBody`). No interruption: `ReleaseResponse`. An interruption: `DropResponse` and an `InterruptedError`, which `secure.SecRuleset` answers the error page of its status; a body that outgrew 4 MiB was streamed already, so its interruption is only logged |
 | Finish | `Final(cb)` | `ProcessLogging`, the event-logging callback, `tx.Close()` |
 
-WAF event (`rulesetpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
+WAF event (`secpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
 the interrupting rule), `score` = data of the interrupting rule (anomaly
 score), IP, domain, transaction ID, request ID, time.
 

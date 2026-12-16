@@ -22,16 +22,14 @@ api/proto/sentinez/
 └── types/                   # shared types
     ├── v1/                  # known.proto (enums), model.proto (Pages, Metadata), options.proto
     ├── setting/v1/          # Config, Flag, Sz enum (environment variables)
-    ├── rule/v1/             # Expression, Condition, Operator, Action
-    ├── secrule/v1/          # SecRule runtime, WAF Event
-    ├── cdn/v1/              # CDN rule
-    ├── ruleset/v1/          # Rulesets (rule parser output)
+    ├── security/v1/         # Expression, Condition, Operator, actions; SecRule runtime & event; rulesets (setting, parser output, event)
+    ├── delivery/v1/         # CDN rule, TrafficRule, TrafficRuleEvent
     ├── net/http/v1/         # Request, RequestEvent, Event
-    └── notify/v1/           # Notification (title, type, message), NotiType
+    └── observe/v1/          # AuditLog; Notification (title, type, message), NotiType
 ```
 
 Go packages: `github.com/sentinez/sentinez/api/proto/sentinez/<path>;<alias>pb`
-(e.g. `settingpb`, `rulepb`, `edgepb`, `iampb`).
+(e.g. `settingpb`, `secpb`, `edgepb`, `iampb`).
 
 `buf lint` rules ([api/buf.yaml](../api/buf.yaml)): `STANDARD`, enum zero
 values suffixed `_UNSPECIFIED`, services suffixed `Service`, request and

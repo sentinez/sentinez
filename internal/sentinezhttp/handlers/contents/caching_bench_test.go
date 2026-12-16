@@ -25,8 +25,8 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
@@ -41,11 +41,11 @@ const _benchNamespace = "bench.example.com"
 func newBenchCache() *Caching {
 	store := cdnrules.New()
 	store.Store(_benchNamespace, &edgepb.Delivery{
-		Cdn: []*cdnpb.CDN{{Rule: &cdnpb.Rule{
+		Cdn: []*deliveryrulepb.CDN{{Rule: &deliveryrulepb.CDNRule{
 			Id:     "cdn_bench",
 			Status: typepb.Status_STATUS_ACTIVE,
-			Expr: &rulepb.Expression{
-				OrCondition: []*rulepb.AndCondition{{}},
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
 			},
 		}}},
 	})

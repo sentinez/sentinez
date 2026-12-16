@@ -10,16 +10,16 @@ import {
   type UpstreamLatency,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
-import type { SecRulesetEvent } from '@sentinez/proto/sentinez/types/ruleset/v1/event';
+import type { SecRulesetEvent } from '@sentinez/proto/sentinez/types/security/v1/ruleset_event';
 import type { EgressEvent, IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
 import {
   SecurityActionType,
   RuleBehavior,
   RuleType,
   TrafficActionType,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
-import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
-import type { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/traffic/v1/event';
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
+import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/security/v1/secrule_event';
+import type { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/delivery/v1/event';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
   DAY_MILLIS,

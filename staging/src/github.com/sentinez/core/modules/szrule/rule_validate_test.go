@@ -18,28 +18,28 @@ import (
 	"slices"
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const (
-	_srcQuery  = rulepb.FieldSource_FIELD_SOURCE_QUERY
-	_srcTls    = rulepb.FieldSource_FIELD_SOURCE_TLS
-	_srcMethod = rulepb.FieldSource_FIELD_SOURCE_METHOD
+	_srcQuery  = secpb.FieldSource_FIELD_SOURCE_QUERY
+	_srcTls    = secpb.FieldSource_FIELD_SOURCE_TLS
+	_srcMethod = secpb.FieldSource_FIELD_SOURCE_METHOD
 
-	_opGt      = rulepb.Operator_OPERATOR_GT
-	_opIn      = rulepb.Operator_OPERATOR_IN
-	_opNe      = rulepb.Operator_OPERATOR_NE
-	_opMatches = rulepb.Operator_OPERATOR_MATCHES
-	_opPrefix  = rulepb.Operator_OPERATOR_PREFIX
+	_opGt      = secpb.Operator_OPERATOR_GT
+	_opIn      = secpb.Operator_OPERATOR_IN
+	_opNe      = secpb.Operator_OPERATOR_NE
+	_opMatches = secpb.Operator_OPERATOR_MATCHES
+	_opPrefix  = secpb.Operator_OPERATOR_PREFIX
 )
 
-func cond(source rulepb.FieldSource, key string, op rulepb.Operator,
-	value *structpb.Value) *rulepb.Condition {
+func cond(source secpb.FieldSource, key string, op secpb.Operator,
+	value *structpb.Value) *secpb.Condition {
 
-	return &rulepb.Condition{
+	return &secpb.Condition{
 		Source: source, Key: key, Operator: op, Value: value,
 	}
 }
@@ -60,7 +60,7 @@ func strs(values ...string) *structpb.Value {
 func TestValidateConditionValid(t *testing.T) {
 	tests := []struct {
 		name string
-		give *rulepb.Condition
+		give *secpb.Condition
 	}{
 		{"header value", cond(_header, "User-Agent", _eq, str("curl"))},
 		{"header number", cond(_header, "Content-Length", _opGt,
@@ -87,7 +87,7 @@ func TestValidateConditionValid(t *testing.T) {
 
 type invalidConditionTest struct {
 	name    string
-	give    *rulepb.Condition
+	give    *secpb.Condition
 	wantErr string
 }
 
@@ -107,7 +107,7 @@ func TestValidateConditionInvalid(t *testing.T) {
 func invalidKeyTests() []invalidConditionTest {
 	return []invalidConditionTest{
 		{"missing", nil, "missing"},
-		{"unspecified source", &rulepb.Condition{}, "unsupported source"},
+		{"unspecified source", &secpb.Condition{}, "unsupported source"},
 		{"key on path", cond(_path, "x", _eq, str("/")),
 			`path takes no key, got "x"`},
 		{"bad header name", cond(_header, "User Agent", _eq,
@@ -156,22 +156,22 @@ func TestValidateExpression(t *testing.T) {
 	invalid := strRule(_path, "", _opIn, str("/api"))
 	tests := []struct {
 		name    string
-		give    *rulepb.Expression
+		give    *secpb.Expression
 		wantErr string
 	}{
-		{"nested invalid", &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{
-				{Rules: []*rulepb.Rule{valid}},
+		{"nested invalid", &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{
+				{Rules: []*secpb.Rule{valid}},
 				{
-					Rules: []*rulepb.Rule{valid},
-					OrCondition: []*rulepb.AndCondition{
-						{Rules: []*rulepb.Rule{valid, invalid}},
+					Rules: []*secpb.Rule{valid},
+					OrCondition: []*secpb.AndCondition{
+						{Rules: []*secpb.Rule{valid, invalid}},
 					},
 				},
 			},
 		}, `orCondition[1].orCondition[0].rules[1]: invalid condition`},
-		{"empty group", &rulepb.Expression{
-			OrCondition: []*rulepb.AndCondition{{}},
+		{"empty group", &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{{}},
 		}, "orCondition[0]: invalid condition: empty group"},
 		{"too deep", nested(valid, _maxDepth+1),
 			"groups nested deeper than 8"},
@@ -191,10 +191,10 @@ func TestValidateExpressionValid(t *testing.T) {
 
 	tests := []struct {
 		name string
-		give *rulepb.Expression
+		give *secpb.Expression
 	}{
 		{"nil", nil},
-		{"empty", &rulepb.Expression{}},
+		{"empty", &secpb.Expression{}},
 		{"deepest", nested(valid, _maxDepth)},
 	}
 
@@ -206,16 +206,16 @@ func TestValidateExpressionValid(t *testing.T) {
 }
 
 // nested an expression of depth groups, each nested in the previous one.
-func nested(rule *rulepb.Rule, depth int) *rulepb.Expression {
-	group := &rulepb.AndCondition{Rules: []*rulepb.Rule{rule}}
+func nested(rule *secpb.Rule, depth int) *secpb.Expression {
+	group := &secpb.AndCondition{Rules: []*secpb.Rule{rule}}
 	for range depth - 1 {
-		group = &rulepb.AndCondition{
-			Rules:       []*rulepb.Rule{rule},
-			OrCondition: []*rulepb.AndCondition{group},
+		group = &secpb.AndCondition{
+			Rules:       []*secpb.Rule{rule},
+			OrCondition: []*secpb.AndCondition{group},
 		}
 	}
 
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{group}}
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{group}}
 }
 
 // TestSchemaAccepted every operator of Schema accepts a value of its kind:
@@ -224,7 +224,7 @@ func TestSchemaAccepted(t *testing.T) {
 	for _, src := range Schema().GetSources() {
 		for _, v := range src.GetVariants() {
 			key := ""
-			if v.GetKeyMode() == rulepb.KeyMode_KEY_MODE_REQUIRED {
+			if v.GetKeyMode() == secpb.KeyMode_KEY_MODE_REQUIRED {
 				key = "X-Key"
 			}
 
@@ -238,13 +238,13 @@ func TestSchemaAccepted(t *testing.T) {
 	}
 }
 
-func sample(op *rulepb.OperatorSpec) *structpb.Value {
-	s := map[rulepb.ValueType]string{
-		rulepb.ValueType_VALUE_TYPE_STRING: "a",
-		rulepb.ValueType_VALUE_TYPE_NUMBER: "1.5",
-		rulepb.ValueType_VALUE_TYPE_REGEX:  "^a+$",
-		rulepb.ValueType_VALUE_TYPE_IP:     "192.168.0.0/16",
-		rulepb.ValueType_VALUE_TYPE_NAME:   "X-Name",
+func sample(op *secpb.OperatorSpec) *structpb.Value {
+	s := map[secpb.ValueType]string{
+		secpb.ValueType_VALUE_TYPE_STRING: "a",
+		secpb.ValueType_VALUE_TYPE_NUMBER: "1.5",
+		secpb.ValueType_VALUE_TYPE_REGEX:  "^a+$",
+		secpb.ValueType_VALUE_TYPE_IP:     "192.168.0.0/16",
+		secpb.ValueType_VALUE_TYPE_NAME:   "X-Name",
 	}[op.GetValueType()]
 	if enum := op.GetEnumValues(); len(enum) > 0 {
 		s = enum[0]
@@ -262,7 +262,7 @@ func TestSchemaCopy(t *testing.T) {
 	first.GetSources()[0].GetVariants()[0].Operators = nil
 
 	i := slices.IndexFunc(Schema().GetSources(),
-		func(s *rulepb.SourceSpec) bool {
+		func(s *secpb.SourceSpec) bool {
 			return s.GetSource() == _srcMethod
 		})
 	require.GreaterOrEqual(t, i, 0)
@@ -279,7 +279,7 @@ func TestSchemaCopy(t *testing.T) {
 // to be listed in the schema, or ruled out here: the matchers evaluate
 // them, and the validator would reject every rule using them.
 func TestSchemaCoversEnums(t *testing.T) {
-	ops := make(map[rulepb.Operator]bool)
+	ops := make(map[secpb.Operator]bool)
 
 	for _, src := range Schema().GetSources() {
 		for _, v := range src.GetVariants() {
@@ -289,21 +289,21 @@ func TestSchemaCoversEnums(t *testing.T) {
 		}
 	}
 
-	for n, name := range rulepb.FieldSource_name {
-		if n == int32(rulepb.FieldSource_FIELD_SOURCE_UNSPECIFIED) {
+	for n, name := range secpb.FieldSource_name {
+		if n == int32(secpb.FieldSource_FIELD_SOURCE_UNSPECIFIED) {
 			continue
 		}
 
-		_, ok := findSource(rulepb.FieldSource(n))
+		_, ok := findSource(secpb.FieldSource(n))
 		assert.True(t, ok, "source %s is not in the schema", name)
 	}
 
-	for n, name := range rulepb.Operator_name {
-		if n == int32(rulepb.Operator_OPERATOR_UNSPECIFIED) {
+	for n, name := range secpb.Operator_name {
+		if n == int32(secpb.Operator_OPERATOR_UNSPECIFIED) {
 			continue
 		}
 
-		assert.True(t, ops[rulepb.Operator(n)],
+		assert.True(t, ops[secpb.Operator(n)],
 			"operator %s is not in the schema", name)
 	}
 }

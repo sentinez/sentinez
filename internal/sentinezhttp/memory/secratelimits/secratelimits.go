@@ -22,7 +22,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 )
 
@@ -38,7 +38,7 @@ func New() *Limiter {
 // under the client IP.
 type Entry struct {
 	Eval    szrule.EvalFunc
-	Rule    *secrulepb.SecRule
+	Rule    *secpb.SecRule
 	Limiter *szlimiter.RateLimiter
 	// Transport the limiter counts every request: the clients it blocks
 	// are turned away in the TLS handshake too

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Notification } from "../../../types/notify/v1/notify";
+import { Notification } from "../../../types/observe/v1/notify";
 import { Pages } from "../../../types/v1/model";
 import { Notification as Notification1 } from "./model";
 

@@ -5,7 +5,7 @@ import {
   type HistogramPoint,
   ListAuditLogsRequest,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import type { AuditLog, FieldChange } from '@sentinez/proto/sentinez/types/audit/v1/audit';
+import type { AuditLog, FieldChange } from '@sentinez/proto/sentinez/types/observe/v1/audit';
 import { ControlPlane, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { HOUR_MILLIS, RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';

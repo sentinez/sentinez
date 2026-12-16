@@ -6,10 +6,10 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { CDN } from "../../../types/cdn/v1/rule";
-import { Setting as Setting1 } from "../../../types/ruleset/v1/setting";
-import { SecRule as SecRule2 } from "../../../types/secrule/v1/engine";
-import { TrafficRule } from "../../../types/traffic/v1/engine";
+import { CDN } from "../../../types/delivery/v1/cdn";
+import { TrafficRule } from "../../../types/delivery/v1/engine";
+import { Setting as Setting1 } from "../../../types/security/v1/ruleset_setting";
+import { SecRule as SecRule2 } from "../../../types/security/v1/secrule";
 import { Plan, planFromJSON, planToJSON, Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
@@ -163,10 +163,6 @@ export interface Setting {
   /** @gotags: yaml:"security" */
   security?:
     | Security
-    | undefined;
-  /** @gotags: yaml:"traffic_control" */
-  trafficControl?:
-    | TrafficControl
     | undefined;
   /** @gotags: yaml:"personal" */
   personal?:
@@ -345,20 +341,6 @@ export interface RateLimit {
 }
 
 /**
- * TrafficControl how many visitors a domain serves at once, and where its
- * requests go: the traffic rules redirect them, set their upstream headers
- * or route them to a location.
- */
-export interface TrafficControl {
-  /** @gotags: yaml:"waitingRoom" */
-  waitingRoom?:
-    | WaitingRoom
-    | undefined;
-  /** @gotags: yaml:"ingress" */
-  ingress: TrafficRule[];
-}
-
-/**
  * WaitingRoom admits at most max_concurrent active visitors per edge; the
  * others wait behind a page that refreshes itself, and are admitted in the
  * order they came.
@@ -379,9 +361,21 @@ export interface WaitingRoom {
   message: string;
 }
 
+/**
+ * Delivery how a domain delivers its requests: what the CDN caches, how
+ * many visitors it serves at once, and where its requests go: the traffic
+ * rules redirect them, set their upstream headers or route them to a
+ * location.
+ */
 export interface Delivery {
   /** @gotags: yaml:"cdn" */
   cdn: CDN[];
+  /** @gotags: yaml:"waitingRoom" */
+  waitingRoom?:
+    | WaitingRoom
+    | undefined;
+  /** @gotags: yaml:"trafficRules" */
+  trafficRules: TrafficRule[];
 }
 
 /** Personal defines where the request goes and how the edge processes it */
@@ -405,7 +399,6 @@ function createBaseSetting(): Setting {
     metadata: undefined,
     ingress: undefined,
     security: undefined,
-    trafficControl: undefined,
     personal: undefined,
     delivery: undefined,
     scripting: undefined,
@@ -422,9 +415,6 @@ export const Setting: MessageFns<Setting> = {
     }
     if (message.security !== undefined) {
       Security.encode(message.security, writer.uint32(26).fork()).join();
-    }
-    if (message.trafficControl !== undefined) {
-      TrafficControl.encode(message.trafficControl, writer.uint32(34).fork()).join();
     }
     if (message.personal !== undefined) {
       Personal.encode(message.personal, writer.uint32(42).fork()).join();
@@ -475,14 +465,6 @@ export const Setting: MessageFns<Setting> = {
             message.security = Security.decode(reader, reader.uint32());
             continue;
           }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.trafficControl = TrafficControl.decode(reader, reader.uint32());
-            continue;
-          }
           case 5: {
             if (tag !== 42) {
               break;
@@ -524,11 +506,6 @@ export const Setting: MessageFns<Setting> = {
       metadata: isSet(object.metadata) ? Metadata.fromJSON(object.metadata) : undefined,
       ingress: isSet(object.ingress) ? Ingress.fromJSON(object.ingress) : undefined,
       security: isSet(object.security) ? Security.fromJSON(object.security) : undefined,
-      trafficControl: isSet(object.trafficControl)
-        ? TrafficControl.fromJSON(object.trafficControl)
-        : isSet(object.traffic_control)
-        ? TrafficControl.fromJSON(object.traffic_control)
-        : undefined,
       personal: isSet(object.personal) ? Personal.fromJSON(object.personal) : undefined,
       delivery: isSet(object.delivery) ? Delivery.fromJSON(object.delivery) : undefined,
       scripting: isSet(object.scripting) ? Scripting.fromJSON(object.scripting) : undefined,
@@ -545,9 +522,6 @@ export const Setting: MessageFns<Setting> = {
     }
     if (message.security !== undefined) {
       obj.security = Security.toJSON(message.security);
-    }
-    if (message.trafficControl !== undefined) {
-      obj.trafficControl = TrafficControl.toJSON(message.trafficControl);
     }
     if (message.personal !== undefined) {
       obj.personal = Personal.toJSON(message.personal);
@@ -574,9 +548,6 @@ export const Setting: MessageFns<Setting> = {
       : undefined;
     message.security = (object.security !== undefined && object.security !== null)
       ? Security.fromPartial(object.security)
-      : undefined;
-    message.trafficControl = (object.trafficControl !== undefined && object.trafficControl !== null)
-      ? TrafficControl.fromPartial(object.trafficControl)
       : undefined;
     message.personal = (object.personal !== undefined && object.personal !== null)
       ? Personal.fromPartial(object.personal)
@@ -1920,97 +1891,6 @@ export const RateLimit: MessageFns<RateLimit> = {
   },
 };
 
-function createBaseTrafficControl(): TrafficControl {
-  return { waitingRoom: undefined, ingress: [] };
-}
-
-export const TrafficControl: MessageFns<TrafficControl> = {
-  encode(message: TrafficControl, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.waitingRoom !== undefined) {
-      WaitingRoom.encode(message.waitingRoom, writer.uint32(10).fork()).join();
-    }
-    for (const v of message.ingress) {
-      TrafficRule.encode(v!, writer.uint32(18).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): TrafficControl {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseTrafficControl();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.ingress.push(TrafficRule.decode(reader, reader.uint32()));
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): TrafficControl {
-    return {
-      waitingRoom: isSet(object.waitingRoom)
-        ? WaitingRoom.fromJSON(object.waitingRoom)
-        : isSet(object.waiting_room)
-        ? WaitingRoom.fromJSON(object.waiting_room)
-        : undefined,
-      ingress: globalThis.Array.isArray(object?.ingress) ? object.ingress.map((e: any) => TrafficRule.fromJSON(e)) : [],
-    };
-  },
-
-  toJSON(message: TrafficControl): unknown {
-    const obj: any = {};
-    if (message.waitingRoom !== undefined) {
-      obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
-    }
-    if (message.ingress?.length) {
-      obj.ingress = message.ingress.map((e) => TrafficRule.toJSON(e));
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<TrafficControl>, I>>(base?: I): TrafficControl {
-    return TrafficControl.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<TrafficControl>, I>>(object: I): TrafficControl {
-    const message = createBaseTrafficControl();
-    message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
-      ? WaitingRoom.fromPartial(object.waitingRoom)
-      : undefined;
-    message.ingress = object.ingress?.map((e) => TrafficRule.fromPartial(e)) || [];
-    return message;
-  },
-};
-
 function createBaseWaitingRoom(): WaitingRoom {
   return { status: 0, maxConcurrent: 0, sessionDuration: "", refreshInterval: "", message: "" };
 }
@@ -2157,13 +2037,19 @@ export const WaitingRoom: MessageFns<WaitingRoom> = {
 };
 
 function createBaseDelivery(): Delivery {
-  return { cdn: [] };
+  return { cdn: [], waitingRoom: undefined, trafficRules: [] };
 }
 
 export const Delivery: MessageFns<Delivery> = {
   encode(message: Delivery, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     for (const v of message.cdn) {
       CDN.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.waitingRoom !== undefined) {
+      WaitingRoom.encode(message.waitingRoom, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.trafficRules) {
+      TrafficRule.encode(v!, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -2189,6 +2075,22 @@ export const Delivery: MessageFns<Delivery> = {
             message.cdn.push(CDN.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.trafficRules.push(TrafficRule.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2202,13 +2104,31 @@ export const Delivery: MessageFns<Delivery> = {
   },
 
   fromJSON(object: any): Delivery {
-    return { cdn: globalThis.Array.isArray(object?.cdn) ? object.cdn.map((e: any) => CDN.fromJSON(e)) : [] };
+    return {
+      cdn: globalThis.Array.isArray(object?.cdn) ? object.cdn.map((e: any) => CDN.fromJSON(e)) : [],
+      waitingRoom: isSet(object.waitingRoom)
+        ? WaitingRoom.fromJSON(object.waitingRoom)
+        : isSet(object.waiting_room)
+        ? WaitingRoom.fromJSON(object.waiting_room)
+        : undefined,
+      trafficRules: globalThis.Array.isArray(object?.trafficRules)
+        ? object.trafficRules.map((e: any) => TrafficRule.fromJSON(e))
+        : globalThis.Array.isArray(object?.traffic_rules)
+        ? object.traffic_rules.map((e: any) => TrafficRule.fromJSON(e))
+        : [],
+    };
   },
 
   toJSON(message: Delivery): unknown {
     const obj: any = {};
     if (message.cdn?.length) {
       obj.cdn = message.cdn.map((e) => CDN.toJSON(e));
+    }
+    if (message.waitingRoom !== undefined) {
+      obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
+    }
+    if (message.trafficRules?.length) {
+      obj.trafficRules = message.trafficRules.map((e) => TrafficRule.toJSON(e));
     }
     return obj;
   },
@@ -2219,6 +2139,10 @@ export const Delivery: MessageFns<Delivery> = {
   fromPartial<I extends Exact<DeepPartial<Delivery>, I>>(object: I): Delivery {
     const message = createBaseDelivery();
     message.cdn = object.cdn?.map((e) => CDN.fromPartial(e)) || [];
+    message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
+      ? WaitingRoom.fromPartial(object.waitingRoom)
+      : undefined;
+    message.trafficRules = object.trafficRules?.map((e) => TrafficRule.fromPartial(e)) || [];
     return message;
   },
 };

@@ -29,7 +29,7 @@ import (
 	"text/template"
 
 	"github.com/sentinez/core/modules/szmodsec/ruleparser"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	templatez "github.com/sentinez/tools/internal/template"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -60,8 +60,8 @@ func normalizeVersion(input string) string {
 
 // ruleFile is the data rendered by the rules template.
 type ruleFile struct {
-	*rulesetpb.Rulesets
-	Infos []*rulesetpb.RuleInfo
+	*secpb.Rulesets
+	Infos []*secpb.RuleInfo
 }
 
 func generateRulesGoFile(outputPath string, data *ruleFile) error {
@@ -122,7 +122,7 @@ func parse(filePath string) (*ruleFile, error) {
 		return nil, err
 	}
 
-	rules := rulesetpb.Rulesets{Name: PascalCaseFileName(filePath)}
+	rules := secpb.Rulesets{Name: PascalCaseFileName(filePath)}
 	if err = json.Unmarshal(data, &rules); err != nil {
 		return nil, err
 	}

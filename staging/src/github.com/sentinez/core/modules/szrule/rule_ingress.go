@@ -16,22 +16,22 @@ package szrule
 
 import (
 	chttp "github.com/sentinez/core/szhttp"
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
-type EvalFunc func(ctx chttp.Request, mr *rulepb.MatchedRules) bool
+type EvalFunc func(ctx chttp.Request, mr *secpb.MatchedRules) bool
 
 // NewEval returns the evaluation of expr, which records the rule and the tags
 // of its matched conditions.
-func NewEval(id string, expr *rulepb.Expression) EvalFunc {
+func NewEval(id string, expr *secpb.Expression) EvalFunc {
 	return buildEval(id, expr, true)
 }
 
 // NewUntaggedEval is NewEval without the condition tags.
-func NewUntaggedEval(id string, expr *rulepb.Expression) EvalFunc {
+func NewUntaggedEval(id string, expr *secpb.Expression) EvalFunc {
 	return buildEval(id, expr, false)
 }
 
-func eval(ctx chttp.Request, rule *rulepb.Rule) bool {
+func eval(ctx chttp.Request, rule *secpb.Rule) bool {
 	return accept(ctx, rule.GetCondition())
 }

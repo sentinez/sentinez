@@ -21,14 +21,13 @@ import (
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
-	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
-	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -68,8 +67,8 @@ func scannedColumnsTests() []scannedColumnsTest {
 		},
 		{"rulesets", SecuritySecRulesets(), securitypb.SecRulesetColumns()},
 		{
-			"trafficrules", TrafficTrafficRules(),
-			trafficpb.TrafficRuleColumns(),
+			"trafficrules", DeliveryTrafficRules(),
+			deliverypb.TrafficRuleColumns(),
 		},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
@@ -83,14 +82,14 @@ func scannedColumnsTests() []scannedColumnsTest {
 		{"traffic evt", AnalyticTrafficRulesEvent(), _trafficEventColumns},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
-		{"audit logs", AnalyticAuditLogsEvent(), auditpb.AuditLogColumns()},
+		{"audit logs", AnalyticAuditLogsEvent(), observepb.AuditLogColumns()},
 	}
 }
 
 var (
-	_secRuleEventColumns = secrulepb.SecRuleEventColumns()
-	_rulesetEventColumns = rulesetpb.SecRulesetEventColumns()
-	_trafficEventColumns = trafficrulepb.TrafficRuleEventColumns()
+	_secRuleEventColumns = secpb.SecRuleEventColumns()
+	_rulesetEventColumns = secpb.SecRulesetEventColumns()
+	_trafficEventColumns = deliveryrulepb.TrafficRuleEventColumns()
 	_ingressEventColumns = httppb.IngressEventColumns()
 	_egressEventColumns  = httppb.EgressEventColumns()
 )

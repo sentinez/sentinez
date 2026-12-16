@@ -17,14 +17,14 @@ package trafficrule
 
 import (
 	"github.com/sentinez/controlplane/pkg/pools"
-	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 )
 
-var _pool = pools.New(trafficrulepb.TrafficRuleEventFromVTPool)
+var _pool = pools.New(deliveryrulepb.TrafficRuleEventFromVTPool)
 
-// Pool returns the pool of the trafficrulepb.TrafficRuleEvent.
+// Pool returns the pool of the deliveryrulepb.TrafficRuleEvent.
 func Pool() *pools.Pool[
-	trafficrulepb.TrafficRuleEvent, *trafficrulepb.TrafficRuleEvent,
+	deliveryrulepb.TrafficRuleEvent, *deliveryrulepb.TrafficRuleEvent,
 ] {
 	return _pool
 }

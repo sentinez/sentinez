@@ -17,7 +17,7 @@ package szprotobuf
 import (
 	"testing"
 
-	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
@@ -35,22 +35,22 @@ func withField(m proto.Message, num protowire.Number, v uint64) {
 }
 
 // expr an expression whose second rule tests operator.
-func expr(operator rulepb.Operator) *rulepb.Expression {
-	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{
-		Rules: []*rulepb.Rule{
-			{Condition: &rulepb.Condition{}},
-			{Condition: &rulepb.Condition{Operator: operator}},
+func expr(operator secpb.Operator) *secpb.Expression {
+	return &secpb.Expression{OrCondition: []*secpb.AndCondition{{
+		Rules: []*secpb.Rule{
+			{Condition: &secpb.Condition{}},
+			{Condition: &secpb.Condition{Operator: operator}},
 		},
 	}}}
 }
 
 func TestUnknownNone(t *testing.T) {
-	assert.Nil(t, Unknown(expr(rulepb.Operator_OPERATOR_EQ)))
+	assert.Nil(t, Unknown(expr(secpb.Operator_OPERATOR_EQ)))
 	assert.Nil(t, Unknown(nil))
 }
 
 func TestUnknownField(t *testing.T) {
-	e := expr(rulepb.Operator_OPERATOR_EQ)
+	e := expr(secpb.Operator_OPERATOR_EQ)
 	withField(e, 90, 1)
 	withField(e.OrCondition[0].Rules[1], 91, 1)
 	withField(e.OrCondition[0].Rules[1], 91, 2)
@@ -64,16 +64,16 @@ func TestUnknownField(t *testing.T) {
 func TestUnknownEnumValue(t *testing.T) {
 	assert.Equal(t,
 		[]string{"or_condition[0].rules[1].condition.operator: enum value 999"},
-		Unknown(expr(rulepb.Operator(999))))
+		Unknown(expr(secpb.Operator(999))))
 }
 
 func TestUnknownSurvivesBinaryDecoding(t *testing.T) {
-	e := expr(rulepb.Operator_OPERATOR_EQ)
+	e := expr(secpb.Operator_OPERATOR_EQ)
 	withField(e, 90, 1)
 	raw, err := proto.Marshal(e)
 	require.NoError(t, err)
 
-	var got rulepb.Expression
+	var got secpb.Expression
 	require.NoError(t, proto.Unmarshal(raw, &got))
 
 	assert.Equal(t, []string{"field 90"}, Unknown(&got))

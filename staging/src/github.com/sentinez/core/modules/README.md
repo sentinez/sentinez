@@ -23,7 +23,7 @@ go get github.com/sentinez/core/modules
 
 | Package | Contents |
 |---|---|
-| `szrule` | The rule expressions of a SecRule, a rate limit or a CDN rule (`types.rule.v1.Expression`): `NewEval` compiles one to an `EvalFunc` run on a request, `ValidateExpression` checks it, `Schema` the conditions `ValidateExpression` accepts, `ExprString` renders it |
+| `szrule` | The rule expressions of a SecRule, a rate limit or a CDN rule (`types.security.v1.Expression`): `NewEval` compiles one to an `EvalFunc` run on a request, `ValidateExpression` checks it, `Schema` the conditions `ValidateExpression` accepts, `ExprString` renders it |
 | `szrule/rulescript` | Converts an expression and its action to the declarative Lua form of `szscript` and back (`ToScript` / `FromScript`, `ToKeyScript` / `FromKeyScript` for a rate limit key) |
 | `szruleset` | Runs the rulesets of any provider on Coraza: `NewLoader` builds the directives from the generated rules (with a `Rewrite` hook), `NewWAF` the WAF, `NewRulesets` runs a request through it |
 | `szcrs` | The OWASP CRS provider: rule files per version, paranoia levels, anomaly scores (`AnomalyScore`), exclusions and overrides, `GenerateRulesets` from a `types.ruleset.v1.Crs` setting |

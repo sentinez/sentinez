@@ -236,11 +236,11 @@ stage that produced them; the stage names are exported constants (e.g.
 | 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+path+query+Accept-Encoding`; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
-| 5 | `waitingroom` | `traffic.WaitingRoom` | If the namespace has an active `traffic_control.waitingRoom` (store `memory/rooms`, queue `pkg/szqueue`): at most `maxConcurrent` active visitors per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console sets it on the Traffic → Waiting room page of the domain, as the `waiting_room` of the resource, which centraldata puts in place of the one of `proxy.yaml` |
+| 5 | `waitingroom` | `delivery.WaitingRoom` | If the namespace has an active `delivery.waitingRoom` (store `memory/rooms`, queue `pkg/szqueue`): at most `maxConcurrent` active visitors per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console sets it on the Delivery → Waiting room page of the domain, as the `waiting_room` of the resource, which centraldata puts in place of the one of `proxy.yaml` |
 | 6 | `staticassets` | `contents.StaticAssets` | If the path has a static extension (`.css .js .png ...`), sets `Cache-Control: public, max-age=3600, immutable` on a 2xx response the origin sent no `Cache-Control` with; set before the response is sent (`OnResponseHeader`; on Hertz after the rest of the chain), so the client and `caching` see the same one |
 | 7 | `secrule` | `secure.SecRule` | Walks the active SecRules (an `expr` + `action`, or a `match(ctx)` script converted to them at load) by descending priority and applies the matched actions, see [04-rule-engine.md](04-rule-engine.md#43-secrule) |
-| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phases 1–2 on the headers and the `Body()` of the request, then holds the response) → rest of chain → `ExecEgress` (phases 3–4 on the held response). An interruption of either side is answered the error page of its status, the client never getting the upstream response. Finally logs a `rulesetpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) if the transaction was interrupted, see [04-rule-engine.md](04-rule-engine.md#per-request-processing) |
-| 9 | `trafficrule` | `traffic.TrafficRule` | Walks the active traffic rules of `traffic_control.ingress` (store `memory/trafficrules`) by descending priority: the first matched `REDIRECT` answers the request, the `MODIFY_HEADER` and `ROUTE_TO` of the others apply, see [04-rule-engine.md](04-rule-engine.md#traffic-rules). The console sets them on the Traffic → Rule page of the domain, rows of the traffic service (`traffic.trafficrules`) that centraldata puts in `traffic_control.ingress`. A request matching any rule logs one `trafficrulepb.TrafficRuleEvent` (`LOG_TYPE_TRAFFICRULE`): the matched rules, and the redirect, else the action of the matched rule of the higher priority |
+| 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phases 1–2 on the headers and the `Body()` of the request, then holds the response) → rest of chain → `ExecEgress` (phases 3–4 on the held response). An interruption of either side is answered the error page of its status, the client never getting the upstream response. Finally logs a `secpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) if the transaction was interrupted, see [04-rule-engine.md](04-rule-engine.md#per-request-processing) |
+| 9 | `trafficrule` | `delivery.TrafficRule` | Walks the active traffic rules of `delivery.trafficRules` (store `memory/trafficrules`) by descending priority: the first matched `REDIRECT` answers the request, the `MODIFY_HEADER` and `ROUTE_TO` of the others apply, see [04-rule-engine.md](04-rule-engine.md#traffic-rules). The console sets them on the Delivery → Traffic rule page of the domain, rows of the delivery service (`delivery.trafficrules`) that centraldata puts in `delivery.trafficRules`. A request matching any rule logs one `deliveryrulepb.TrafficRuleEvent` (`LOG_TYPE_TRAFFICRULE`): the matched rules, and the redirect, else the action of the matched rule of the higher priority |
 | 10 | `router` | `routing.StandardRouter` | Ends the chain: finds the route, rewrites the path, sets headers, calls `ReverseProxy.Serve` of the namespace's proxy to the upstream; none → `502` |
 
 The stages after `domain` also run the Lua hooks of the namespace: the wrap
@@ -270,7 +270,7 @@ no Consul, no goroutine.
 ```mermaid
 sequenceDiagram
     participant B as Browser
-    participant R as traffic.WaitingRoom
+    participant R as delivery.WaitingRoom
     participant M as memory/rooms.Room
     participant Q as szqueue.Queue
     participant U as Upstream
@@ -297,12 +297,12 @@ sequenceDiagram
 
 | Layer | Where | Role |
 |---|---|---|
-| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`traffic_control.waitingRoom`) or the console (`Resource.waiting_room`, JSONB, put in place by `sznormalize.EdgeSetting`); `sznormalize.NormalizeEdgeSetting` fills 5m and 10s |
+| Setting | `dmz.edge.v1.Delivery.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`delivery.waitingRoom`) or the console (`Resource.waiting_room`, JSONB, put in place by `sznormalize.EdgeSetting`); `sznormalize.NormalizeEdgeSetting` fills 5m and 10s |
 | Build | [memory/rooms.go](../internal/sentinezhttp/memory/rooms.go) | `buildRoom`: nil unless `STATUS_ACTIVE`, parses the durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
 | Store | [memory/rooms](../internal/sentinezhttp/memory/rooms/) | One `Room` per namespace. `Swap` on a reload keeps the queue and the HMAC key and only calls `SetLimits`, so the line survives a setting change; an inactive room or `unload` deletes it |
 | Queue | [pkg/szqueue](../staging/src/github.com/sentinez/pkg/szqueue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
 | Ticket | cookie `sz-room` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
-| Stage | [handlers/traffic](../internal/sentinezhttp/handlers/traffic/room.go) | No room: `next`, one map lookup. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
+| Stage | [handlers/delivery](../internal/sentinezhttp/handlers/delivery/room.go) | No room: `next`, one map lookup. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
 | Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script of the page | Polls `HEAD` every `refreshInterval`: a `503` with `X-Queue-Position` updates the position, anything else reloads the page. Without JavaScript a `<noscript>` meta refresh reloads it. A canvas mini-game (the CC0 gopher sprite of egonelbre/gophers) keeps the visitor company, its best score in `localStorage` |
 
@@ -408,7 +408,6 @@ setting:
       - timeWindow: 5s
         maxRequests: 500
         timeout: 5s
-  traffic_control: {}
   delivery:
     cdn:
       - rule:
@@ -421,7 +420,7 @@ setting:
 Notes:
 
 - `security.ruleset` is a `ruleset.v1.Setting`
-  ([setting.proto](../api/proto/sentinez/types/ruleset/v1/setting.proto)):
+  ([setting.proto](../api/proto/sentinez/types/security/v1/ruleset_setting.proto)):
   `status`, `provider`, the OWASP CRS block `crs` (`ruleset.v1.Crs`) and the
   `managed` ruleset (`ruleset.v1.Managed`). The edge runs the CRS when
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
