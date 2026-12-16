@@ -27,6 +27,7 @@ import (
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
 	secruleseteventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secrulesetevents"
+	trafficruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/trafficruleevents"
 	"github.com/sentinez/pkg/szkafka"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sztls"
@@ -97,6 +98,32 @@ func newSinks(ctx context.Context,
 // newEdgeSinks the sink of each topic of an edge event table.
 func newEdgeSinks(ctx context.Context,
 	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
+	sinks, err := newRuleSinks(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	ingress, err := httpingresseventrepo.New(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+	egress, err := httpegresseventsrepo.New(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	sinks[sztopic.EventHTTPIngress] = ingest.NewHttpIngressEventSink(
+		ingress.Create)
+	sinks[sztopic.EventHTTPEgress] = ingest.NewHttpEgressEventSink(
+		egress.Create)
+
+	return sinks, nil
+}
+
+// newRuleSinks the sink of each topic of the events of the edge rules:
+// secrules, rate limits, rulesets and traffic rules.
+func newRuleSinks(ctx context.Context,
+	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
 	secRules, err := secruleeventsrepo.NewSecRules(ctx, conf)
 	if err != nil {
 		return nil, err
@@ -109,11 +136,7 @@ func newEdgeSinks(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	ingress, err := httpingresseventrepo.New(ctx, conf)
-	if err != nil {
-		return nil, err
-	}
-	egress, err := httpegresseventsrepo.New(ctx, conf)
+	trafficRules, err := trafficruleeventsrepo.New(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
@@ -125,9 +148,7 @@ func newEdgeSinks(ctx context.Context,
 			secRateLimits.Create),
 		sztopic.EventHTTPSecRuleset: ingest.NewSecRulesetEventSink(
 			secRulesets.Create),
-		sztopic.EventHTTPIngress: ingest.NewHttpIngressEventSink(
-			ingress.Create),
-		sztopic.EventHTTPEgress: ingest.NewHttpEgressEventSink(
-			egress.Create),
+		sztopic.EventHTTPTrafficRule: ingest.NewTrafficRuleEventSink(
+			trafficRules.Create),
 	}, nil
 }

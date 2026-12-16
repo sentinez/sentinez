@@ -97,6 +97,7 @@ Table names ([pkg/sztable](../staging/src/github.com/sentinez/pkg/sztable/tables
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
+`analytic.trafficrules.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (see
 [Collector](#collector-edge-event-ingest)).
 
@@ -722,6 +723,7 @@ batches, in the analytic event tables.
 | `sentinez.event.http.secrule` | `secrulepb.SecRuleEvent` | `analytic.secrules.events` | `secruleeventsrepo.NewSecRules` |
 | `sentinez.event.http.secratelimit` | `secrulepb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
 | `sentinez.event.http.secruleset` | `rulesetpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
+| `sentinez.event.http.trafficrule` | `trafficrulepb.TrafficRuleEvent` (one per request matched by traffic rules, from the `trafficrule` stage) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (one per request, from the `logging` handler) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (one per request proxied to its upstream origin, from the `logging` handler) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
 
@@ -898,6 +900,7 @@ Building it syncs the tables and views, as the collector does.
 | `ListSecRuleEvents` | `GET /analytic/events/secrule` | `analytic.secrules.events` |
 | `ListSecRateLimitEvents` | `GET /analytic/events/secratelimit` | `analytic.secratelimits.events` |
 | `ListSecRulesetEvents` | `GET /analytic/events/secruleset` | `analytic.secrulesets.events` |
+| `ListTrafficRuleEvents` | `GET /analytic/events/trafficrule` | `analytic.trafficrules.events` |
 | `GetEventHistogram` | `GET /analytic/events/histogram` | the views or table of `kind` |
 | `GetEventTopValues` | `GET /analytic/events/top-values` | the table of `kind` |
 | `GetEgressLatency` | `GET /analytic/events/http-egress/latency` | `analytic.httpegress.events` |
@@ -922,7 +925,7 @@ Building it syncs the tables and views, as the collector does.
 
 #### Analytic: charts and dashboards
 
-The users draw their own charts of the five event tables, in dashboards of a
+The users draw their own charts of the event tables, in dashboards of a
 resource.
 
 | RPC | REST | Access |
@@ -992,6 +995,7 @@ The sinks decode into recycled messages
 |---|---|---|
 | `pools/secrule` | `secrulepb.SecRuleEvent` | secrule, ratelimit |
 | `pools/secruleset` | `rulesetpb.SecRulesetEvent` | rulesets |
+| `pools/trafficrule` | `trafficrulepb.TrafficRuleEvent` | traffic rules |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 

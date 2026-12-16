@@ -79,7 +79,7 @@ export function drawnSeries(
     label: s.other
       ? otherLabel
       : query.groupBy
-        ? labels.value(query.groupBy, s.key)
+        ? labels.value(query.groupBy, s.key, query.kind)
         : labels.metric(query),
     color: s.other
       ? OTHER_COLOR

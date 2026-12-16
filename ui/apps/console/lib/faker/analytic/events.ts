@@ -16,8 +16,10 @@ import {
   SecurityActionType,
   RuleBehavior,
   RuleType,
+  TrafficActionType,
 } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
+import type { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/traffic/v1/event';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
   DAY_MILLIS,
@@ -52,6 +54,12 @@ const SAMPLE_AGENTS = [
 const SAMPLE_SECRULE_IDS = ['srule_sample-block-admin', 'srule_sample-challenge-login'];
 const SAMPLE_RATELIMIT_ID = 'srule_sample-api-limit';
 const SAMPLE_ADMIN_PATH = '/wp-admin.php';
+// The traffic rules the sample requests match
+const SAMPLE_TRAFFICRULE_IDS = {
+  redirect: 'trule_sample-redirect-moved',
+  route: 'trule_sample-route-api',
+  header: 'trule_sample-cache-header',
+};
 // The anomaly score CRS adds per severity of a matched rule
 const SEVERITY_SCORE = { critical: 5, warning: 3, notice: 2 };
 // The CRS rules the sample requests match
@@ -214,6 +222,13 @@ const requestOf = (e: IngressEvent) => ({
   matchedTime: e.timestamp,
 });
 
+// The request fields a rule event is filtered and counted by
+const ruleRequestFieldsOf = (e: Record<'requestIp' | 'requestDomain' | 'requestPath', string>) => ({
+  request_ip: e.requestIp,
+  request_domain: e.requestDomain,
+  request_path: e.requestPath,
+});
+
 // The secrule match of a sample request blocked by a secrule
 export function sampleSecRuleOf(e: IngressEvent): SecRuleEvent | null {
   if (e.status !== 403 || e.path === SAMPLE_ADMIN_PATH) return null;
@@ -243,6 +258,41 @@ export function sampleRateLimitOf(e: IngressEvent): SecRuleEvent | null {
     ruleType: RuleType.RULE_TYPE_SECRATELIMIT,
     tags: {},
   };
+}
+
+// The traffic rules a sample request matched: a redirect answered 301, the
+// api routed to its origin with a header, the static files with a header
+export function sampleTrafficRuleOf(e: IngressEvent): TrafficRuleEvent | null {
+  const event = (action: TrafficActionType, ids: string[], messages: string[]) => ({
+    ...requestOf(e),
+    id: e.id.replace('req_', 'trevt_'),
+    matchedTrafficruleIds: ids,
+    messages,
+    action,
+  });
+  if (e.status === 301) {
+    return event(
+      TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT,
+      [SAMPLE_TRAFFICRULE_IDS.redirect],
+      ['status eq 301'],
+    );
+  }
+  if (e.status === 403 || e.status === 429) return null;
+  if (e.path.startsWith('/api')) {
+    return event(
+      TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO,
+      [SAMPLE_TRAFFICRULE_IDS.route, SAMPLE_TRAFFICRULE_IDS.header],
+      ['path prefix "/api"', 'path prefix "/"'],
+    );
+  }
+  if (e.path.startsWith('/static')) {
+    return event(
+      TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER,
+      [SAMPLE_TRAFFICRULE_IDS.header],
+      ['path prefix "/static"'],
+    );
+  }
+  return null;
 }
 
 // The CRS rules a sample request matches: an attack on the admin page,
@@ -348,9 +398,7 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
           fields: {
             matched_secrule_ids: e.matchedSecruleIds,
             action: String(e.action),
-            request_ip: e.requestIp,
-            request_domain: e.requestDomain,
-            request_path: e.requestPath,
+            ...ruleRequestFieldsOf(e),
           },
         }));
     case EventKind.EVENT_KIND_SECRULESET:
@@ -366,11 +414,23 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
             severities: e.severities,
             behavior: String(e.behavior),
             total_score: String(e.totalScore),
-            request_ip: e.requestIp,
-            request_domain: e.requestDomain,
-            request_path: e.requestPath,
+            ...ruleRequestFieldsOf(e),
           },
           measures: { total_score: e.totalScore },
+        }));
+    case EventKind.EVENT_KIND_TRAFFICRULE:
+      return requests
+        .map(sampleTrafficRuleOf)
+        .filter(present)
+        .map((e) => ({
+          time: e.matchedTime,
+          resourceId: e.resourceId,
+          key: e.action,
+          fields: {
+            matched_trafficrule_ids: e.matchedTrafficruleIds,
+            action: String(e.action),
+            ...ruleRequestFieldsOf(e),
+          },
         }));
     default:
       return [];

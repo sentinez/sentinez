@@ -26,11 +26,15 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/core/szhttp/variable"
+	"github.com/sentinez/pkg/szlog"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
+	"github.com/sentinez/sentinez/pkg/pools/matchedrule"
+	"github.com/sentinez/sentinez/pkg/pools/trafficrule"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -61,8 +65,10 @@ var (
 	_ chains.Provisioner[*envhandlers.Env] = (*TrafficRule)(nil)
 )
 
-// TrafficRule runs the traffic rules of the namespace of a request.
+// TrafficRule runs the traffic rules of the namespace of a request, and
+// logs a traffic rule event for each request they match.
 type TrafficRule struct {
+	log   szlog.LogCloser
 	store *trafficrules.TrafficRules
 }
 
@@ -70,20 +76,30 @@ func (*TrafficRule) ID() string { return TrafficRuleId }
 
 func (tr *TrafficRule) Provision(env *envhandlers.Env) error {
 	tr.store = env.Store().TrafficRules()
+	tr.log = env.Logger(typepb.LogType_LOG_TYPE_TRAFFICRULE)
 	return nil
 }
 
 // Handle runs the active rules of the namespace in priority order (see
 // evaluate): the first matched redirect answers the request; else the
 // headers and routes of the matched rules apply and the request goes on.
+// A request matching any rule is logged.
 func (tr *TrafficRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 	chain := tr.store.LoadContext(ctx)
 	if len(chain) == 0 {
 		return next.Handle(ctx)
 	}
 
+	matched := matchedrule.Acquire()
+	defer func() { _ = matched.Close() }()
+
 	var buf [_maxActions]*rulepb.TrafficAction
-	redirectTo, acts := evaluate(ctx, chain, buf[:0])
+	redirectTo, acts := evaluate(ctx, chain, matched.MatchedRules, buf[:0])
+	if len(matched.GetIds()) > 0 {
+		tr.logMatched(ctx, loggedAction(redirectTo, acts),
+			matched.MatchedRules)
+	}
+
 	if redirectTo != nil {
 		return redirect(ctx, redirectTo)
 	}
@@ -93,16 +109,17 @@ func (tr *TrafficRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 	return next.Handle(ctx)
 }
 
-// evaluate runs chain in priority order. It stops at the first matched
-// redirect rule and returns its action; else it appends the matched actions
-// to acts.
+// evaluate runs chain in priority order, recording the matched rules in
+// mr. It stops at the first matched redirect rule and returns its action;
+// else it appends the matched actions to acts.
 func evaluate(
 	ctx szhttp.Context,
 	chain []trafficrules.Entry,
+	mr *rulepb.MatchedRules,
 	acts []*rulepb.TrafficAction,
 ) (*rulepb.TrafficAction, []*rulepb.TrafficAction) {
 	for _, e := range chain {
-		if !e.Eval(ctx, nil) {
+		if !e.Eval(ctx, mr) {
 			continue
 		}
 
@@ -115,6 +132,42 @@ func evaluate(
 	}
 
 	return nil, acts
+}
+
+// loggedAction is the action a match is logged with: the redirect, else
+// the action of the matched rule of the higher priority.
+func loggedAction(
+	redirectTo *rulepb.TrafficAction, acts []*rulepb.TrafficAction,
+) rulepb.TrafficActionType {
+	if redirectTo == nil && len(acts) > 0 {
+		return acts[0].GetType()
+	}
+
+	return redirectTo.GetType()
+}
+
+// logMatched emits a traffic rule event for the request matched by mr.
+func (tr *TrafficRule) logMatched(
+	ctx szhttp.Context,
+	action rulepb.TrafficActionType,
+	mr *rulepb.MatchedRules,
+) {
+	event := trafficrule.Acquire()
+
+	event.Action = action
+	event.MatchedTrafficruleIds = append(event.MatchedTrafficruleIds,
+		mr.GetIds()...)
+	event.Messages = append(event.Messages, mr.GetNames()...)
+
+	req := econtext.RuleRequestOf(ctx)
+	event.MatchedTime = req.MatchedTime
+	event.RequestId, event.RequestIp = req.Id, req.Ip
+	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
+	event.RequestPath, event.RequestQuery = req.Path, req.Query
+	event.ResourceId, event.TenantId = req.ResourceId, req.TenantId
+
+	// Info releases the event back to the pool.
+	tr.log.Info("trafficrule: matched", event, event)
 }
 
 // applyActions applies the actions in reverse, so the rule with the higher

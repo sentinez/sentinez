@@ -89,7 +89,8 @@
     "account": "Account",
     "traffic": "Traffic",
     "trafficRule": "Rule",
-    "waitingRoom": "Waiting room"
+    "waitingRoom": "Waiting room",
+    "trafficRuleLog": "Traffic rule"
   },
   "Home": {
     "greetings": [
@@ -962,6 +963,10 @@
       "title": "Ruleset",
       "subtitle": "Requests that matched the rulesets (OWASP CRS) of this domain"
     },
+    "trafficRule": {
+      "title": "Traffic rule",
+      "subtitle": "Requests that matched the traffic rules of this domain"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -992,6 +997,7 @@
       "action": "Action",
       "secRules": "SecRules",
       "rateLimiters": "Rate limiters",
+      "trafficRules": "Traffic rules",
       "rules": "Rules",
       "severities": "Severities",
       "score": "Score",
@@ -1093,7 +1099,8 @@
       "egress": "Egress",
       "secRule": "SecRule",
       "rateLimit": "Rate limiter",
-      "ruleset": "Ruleset"
+      "ruleset": "Ruleset",
+      "trafficRule": "Traffic rule"
     },
     "metricName": {
       "count": "Count",
@@ -1158,7 +1165,8 @@
       "egress": "The answers of the upstreams, with their latency and size.",
       "secRule": "The requests that matched a security rule.",
       "rateLimit": "The requests that went over a rate limiter.",
-      "ruleset": "The requests the rulesets (OWASP CRS, managed) inspected and matched."
+      "ruleset": "The requests the rulesets (OWASP CRS, managed) inspected and matched.",
+      "trafficRule": "The requests that matched a traffic rule."
     },
     "metricHint": {
       "count": "The number of events.",

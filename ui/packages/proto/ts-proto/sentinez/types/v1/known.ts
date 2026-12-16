@@ -265,6 +265,7 @@ export enum LogType {
   LOG_TYPE_CDN_RULE = 5,
   LOG_TYPE_HTTP_EGRESS = 6,
   LOG_TYPE_AUDIT = 7,
+  LOG_TYPE_TRAFFICRULE = 8,
   UNRECOGNIZED = -1,
 }
 
@@ -294,6 +295,9 @@ export function logTypeFromJSON(object: any): LogType {
     case 7:
     case "LOG_TYPE_AUDIT":
       return LogType.LOG_TYPE_AUDIT;
+    case 8:
+    case "LOG_TYPE_TRAFFICRULE":
+      return LogType.LOG_TYPE_TRAFFICRULE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -319,6 +323,8 @@ export function logTypeToJSON(object: LogType): string {
       return "LOG_TYPE_HTTP_EGRESS";
     case LogType.LOG_TYPE_AUDIT:
       return "LOG_TYPE_AUDIT";
+    case LogType.LOG_TYPE_TRAFFICRULE:
+      return "LOG_TYPE_TRAFFICRULE";
     case LogType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

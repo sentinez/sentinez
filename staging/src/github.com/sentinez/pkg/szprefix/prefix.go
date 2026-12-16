@@ -63,12 +63,14 @@ const (
 	SecRuleset   Prefix = "srs"   // ruleset
 
 	// ── Analytic (analytic.activities, .dashboards, .secrules,
-	// .secrulesets) ──
+	// .secrulesets, .trafficrules) ──
 	Activity     Prefix = "actv"  // tenant activity
 	Dashboard    Prefix = "dash"  // dashboard of a resource
 	SecRuleEvent Prefix = "srevt" // SecRule match event
 	// SecRulesetEvent ruleset match event (5 letters max, so not "srsevt").
 	SecRulesetEvent Prefix = "rsevt"
+	// TrafficRuleEvent traffic rule match event.
+	TrafficRuleEvent Prefix = "trevt"
 
 	// ── Identity & access ──
 	Team          Prefix = "team" // team

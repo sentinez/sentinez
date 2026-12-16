@@ -158,6 +158,7 @@ header `Authorization: Bearer <JWT>`.
 | GET | `/analytic/events/secrule` | `AnalyticService.ListSecRuleEvents` | ignore |
 | GET | `/analytic/events/secratelimit` | `AnalyticService.ListSecRateLimitEvents` | ignore |
 | GET | `/analytic/events/secruleset` | `AnalyticService.ListSecRulesetEvents` | ignore |
+| GET | `/analytic/events/trafficrule` | `AnalyticService.ListTrafficRuleEvents` | ignore |
 | GET | `/analytic/events/histogram` | `AnalyticService.GetEventHistogram` | ignore |
 | GET | `/analytic/events/top-values` | `AnalyticService.GetEventTopValues` | ignore |
 | GET | `/analytic/events/http-egress/latency` | `AnalyticService.GetEgressLatency` | ignore |
@@ -225,6 +226,7 @@ field của context (xem [03-edge.md](03-edge.md#33-szhttpcontext)).
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Node `logging` ở edge, với request được proxy tới upstream origin; cùng `id` với event ingress của nó. Trường `headers` ghi nhận các header được gửi tới upstream |
 | `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Stage `secrule` ở edge, cho các rule mà request khớp |
 | `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
+| `traffic.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Stage `trafficrule` ở edge, cho các traffic rule mà request khớp: `action` là redirect, nếu không thì action của rule khớp có priority cao nhất |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), nằm trong slot `X()` của
 `szhttp.Context` và được đọc bằng `econtext.Extra(ctx)`, lưu metadata theo
@@ -233,7 +235,7 @@ bao gồm `set_headers` (trường 20), được điền qua `econtext.SetUpstre
 edge thêm hoặc sửa đổi header chuyển tiếp tới origin.
 
 Event được tái sử dụng qua pool trong
-`pkg/pools/{ingress,egress,secrule,secruleset,matchedrule}`: mỗi wrapper giữ sẵn
+`pkg/pools/{ingress,egress,secrule,secruleset,trafficrule,matchedrule}`: mỗi wrapper giữ sẵn
 message của nó, và `Release` gọi `ResetVT` nên các trường repeated giữ
 dung lượng. `LogCloser` tự trả object về pool sau khi log. Collector có
 pool riêng, xem [07-controlplane.md](07-controlplane.md#pool-event).

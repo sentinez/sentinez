@@ -261,6 +261,11 @@ export const dashboard: {
               url: '/d/console/analytic/logs/sec-ruleset',
               icon: BrickWallFire,
             },
+            {
+              titleKey: 'trafficRuleLog',
+              url: '/d/console/analytic/logs/traffic-rule',
+              icon: Route,
+            },
           ],
         },
       ],

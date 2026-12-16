@@ -49,6 +49,8 @@ connectors:
         pipelines: [logs/secratelimit]
       - statement: route() where attributes["kind"] == "LOG_TYPE_CDN_RULE"
         pipelines: [logs/cdn]
+      - statement: route() where attributes["kind"] == "LOG_TYPE_TRAFFICRULE"
+        pipelines: [logs/trafficrule]
 
 exporters:
   kafka/logs: &kafka_logs
@@ -86,6 +88,9 @@ exporters:
   kafka/logs_cdn:
     <<: *kafka_logs
     topic: sentinez.event.http.cdnrule.otlp
+  kafka/logs_trafficrule:
+    <<: *kafka_logs
+    topic: sentinez.event.http.trafficrule.otlp
 
   kafka/traces:
     brokers: [sentinez.kafka:9092]
@@ -159,6 +164,10 @@ service:
       receivers: [routing/logs]
       processors: [batch]
       exporters: [kafka/logs_cdn]
+    logs/trafficrule:
+      receivers: [routing/logs]
+      processors: [batch]
+      exporters: [kafka/logs_trafficrule]
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]

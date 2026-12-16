@@ -21,6 +21,7 @@ export const KINDS = [
   { key: 'secRule', value: EventKind.EVENT_KIND_SECRULE },
   { key: 'rateLimit', value: EventKind.EVENT_KIND_SECRATELIMIT },
   { key: 'ruleset', value: EventKind.EVENT_KIND_SECRULESET },
+  { key: 'trafficRule', value: EventKind.EVENT_KIND_TRAFFICRULE },
 ] as const;
 
 export const METRICS = [

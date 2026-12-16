@@ -26,6 +26,7 @@ import (
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
 	secruleseteventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secrulesetevents"
+	trafficruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/trafficruleevents"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -46,19 +47,8 @@ func New(ctx context.Context,
 		return nil, fmt.Errorf("http egress: %w", err)
 	}
 
-	events.SecRule, err = secruleeventsrepo.NewSecRules(ctx, appConf)
-	if err != nil {
-		return nil, fmt.Errorf("secrule: %w", err)
-	}
-
-	events.SecRateLimit, err = secruleeventsrepo.NewSecRateLimits(ctx, appConf)
-	if err != nil {
-		return nil, fmt.Errorf("rate limit: %w", err)
-	}
-
-	events.SecRuleset, err = secruleseteventsrepo.New(ctx, appConf)
-	if err != nil {
-		return nil, fmt.Errorf("ruleset: %w", err)
+	if err = newRules(ctx, appConf, events); err != nil {
+		return nil, err
 	}
 
 	events.AuditLog, err = auditlogsrepo.New(ctx, appConf)
@@ -67,4 +57,32 @@ func New(ctx context.Context,
 	}
 
 	return events, nil
+}
+
+// newRules sets the readers of the events of the edge rules in events.
+func newRules(ctx context.Context, appConf *settingpb.Config,
+	events *analyticrepos.Events) error {
+	var err error
+
+	events.SecRule, err = secruleeventsrepo.NewSecRules(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("secrule: %w", err)
+	}
+
+	events.SecRateLimit, err = secruleeventsrepo.NewSecRateLimits(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("rate limit: %w", err)
+	}
+
+	events.SecRuleset, err = secruleseteventsrepo.New(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("ruleset: %w", err)
+	}
+
+	events.TrafficRule, err = trafficruleeventsrepo.New(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("traffic rule: %w", err)
+	}
+
+	return nil
 }

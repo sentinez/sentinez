@@ -99,6 +99,18 @@ func (hdl *AnalyticHandler) ListSecRulesetEvents(ctx context.Context,
 	return hdl.service.ListSecRulesetEvents(ctx, req)
 }
 
+// ListTrafficRuleEvents implements pb.AnalyticServiceServer.
+func (hdl *AnalyticHandler) ListTrafficRuleEvents(ctx context.Context,
+	req *pb.ListTrafficRuleEventsRequest,
+) (*pb.ListTrafficRuleEventsResponse, error) {
+	req, ok, err := authz.Scoped(ctx, hdl.authz, req)
+	if err != nil || !ok {
+		return &pb.ListTrafficRuleEventsResponse{}, err
+	}
+
+	return hdl.service.ListTrafficRuleEvents(ctx, req)
+}
+
 // GetEventHistogram implements pb.AnalyticServiceServer.
 func (hdl *AnalyticHandler) GetEventHistogram(ctx context.Context,
 	req *pb.GetEventHistogramRequest,

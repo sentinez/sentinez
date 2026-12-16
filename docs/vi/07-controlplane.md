@@ -96,6 +96,7 @@ Tên bảng ([pkg/sztable](../../staging/src/github.com/sentinez/pkg/sztable/tab
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
+`analytic.trafficrules.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (xem
 [Collector](#collector-thu-nạp-event-của-edge)).
 
@@ -709,6 +710,7 @@ bảng event analytic.
 | `sentinez.event.http.secrule` | `secrulepb.SecRuleEvent` | `analytic.secrules.events` | `secruleeventsrepo.NewSecRules` |
 | `sentinez.event.http.secratelimit` | `secrulepb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
 | `sentinez.event.http.secruleset` | `rulesetpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
+| `sentinez.event.http.trafficrule` | `trafficrulepb.TrafficRuleEvent` (một event cho mỗi request khớp traffic rule, từ stage `trafficrule`) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (mỗi request một event, từ handler `logging`) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (mỗi request được proxy tới upstream origin một event, từ handler `logging`) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
 
@@ -877,6 +879,7 @@ Khi dựng, nó sync bảng và view như collector.
 | `ListSecRuleEvents` | `GET /analytic/events/secrule` | `analytic.secrules.events` |
 | `ListSecRateLimitEvents` | `GET /analytic/events/secratelimit` | `analytic.secratelimits.events` |
 | `ListSecRulesetEvents` | `GET /analytic/events/secruleset` | `analytic.secrulesets.events` |
+| `ListTrafficRuleEvents` | `GET /analytic/events/trafficrule` | `analytic.trafficrules.events` |
 | `GetEventHistogram` | `GET /analytic/events/histogram` | các view hoặc bảng của `kind` |
 | `GetEventTopValues` | `GET /analytic/events/top-values` | bảng của `kind` |
 | `GetEgressLatency` | `GET /analytic/events/http-egress/latency` | `analytic.httpegress.events` |
@@ -900,7 +903,7 @@ Khi dựng, nó sync bảng và view như collector.
 
 #### Analytic: chart và dashboard
 
-User tự vẽ chart từ năm bảng event, gom trong dashboard của một resource.
+User tự vẽ chart từ các bảng event, gom trong dashboard của một resource.
 
 | RPC | REST | Quyền |
 |---|---|---|
@@ -965,6 +968,7 @@ Sink decode vào các message được tái sử dụng
 |---|---|---|
 | `pools/secrule` | `secrulepb.SecRuleEvent` | secrule, ratelimit |
 | `pools/secruleset` | `rulesetpb.SecRulesetEvent` | rulesets |
+| `pools/trafficrule` | `trafficrulepb.TrafficRuleEvent` | traffic rule |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 

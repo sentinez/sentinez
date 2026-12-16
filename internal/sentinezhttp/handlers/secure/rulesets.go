@@ -26,6 +26,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrulesets"
 	secrulesetpool "github.com/sentinez/sentinez/pkg/pools/secruleset"
@@ -123,17 +124,13 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 	inbound, outbound := szcrs.AnomalyScore(ruleset)
 	event.TotalScore = int32(inbound + outbound)
 	event.RuleType = rulepb.RuleType_RULE_TYPE_SECRULESET
-	event.MatchedTime = ctx.RequestTime().UnixMilli()
 
-	// exported after the request: Keep copies what does not outlive it
-	event.RequestId = ctx.RequestId()
-	event.RequestDomain = szhttp.Keep(ctx, ctx.Host())
-	event.RequestPath = szhttp.Keep(ctx, ctx.URI())
-	event.RequestIp = szhttp.Keep(ctx, ctx.RequestIP())
-	event.RequestQuery = szhttp.Keep(ctx, ctx.QueryStr())
-	event.RequestScheme = ctx.Scheme()
-	event.ResourceId = ctx.ResourceId()
-	event.TenantId = ctx.TenantId()
+	req := econtext.RuleRequestOf(ctx)
+	event.MatchedTime = req.MatchedTime
+	event.RequestId, event.RequestIp = req.Id, req.Ip
+	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
+	event.RequestPath, event.RequestQuery = req.Path, req.Query
+	event.ResourceId, event.TenantId = req.ResourceId, req.TenantId
 
 	rs.log.Info("rulesets: matched", event, event)
 }

@@ -80,6 +80,7 @@ enum LogType {
   LOG_TYPE_CDN_RULE = 5;
   LOG_TYPE_HTTP_EGRESS = 6;
   LOG_TYPE_AUDIT = 7;
+  LOG_TYPE_TRAFFICRULE = 8;
 }
 
 enum Errors {

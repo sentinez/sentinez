@@ -158,6 +158,7 @@ func DefaultTopics() map[typepb.LogType]sztopic.Topic {
 		typepb.LogType_LOG_TYPE_SECRULE:      sztopic.EventHTTPSecRule,
 		typepb.LogType_LOG_TYPE_SECRATELIMIT: sztopic.EventHTTPSecRateLimit,
 		typepb.LogType_LOG_TYPE_CDN_RULE:     sztopic.EventHTTPCDNRule,
+		typepb.LogType_LOG_TYPE_TRAFFICRULE:  sztopic.EventHTTPTrafficRule,
 	}
 }
 

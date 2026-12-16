@@ -78,6 +78,12 @@ func GetAnalyticServiceListSecRulesetEvents() *v1.XMethod {
 	}
 }
 
+func GetAnalyticServiceListTrafficRuleEvents() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
 func GetAnalyticServiceGetEventHistogram() *v1.XMethod {
 	return &v1.XMethod{
 		IgnoreControlPlane: true,

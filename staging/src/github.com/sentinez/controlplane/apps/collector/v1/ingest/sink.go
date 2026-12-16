@@ -26,12 +26,14 @@ import (
 	httpingresspool "github.com/sentinez/controlplane/pkg/pools/httpingress"
 	secrulepool "github.com/sentinez/controlplane/pkg/pools/secrule"
 	secrulesetpool "github.com/sentinez/controlplane/pkg/pools/secruleset"
+	trafficrulepool "github.com/sentinez/controlplane/pkg/pools/trafficrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
 	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -67,6 +69,15 @@ func NewSecRuleEventSink(create CreateFn[secrulepb.SecRuleEvent]) Sink {
 func NewSecRulesetEventSink(create CreateFn[rulesetpb.SecRulesetEvent]) Sink {
 	return newSink(secrulesetpool.Pool(), szprefix.SecRulesetEvent, create,
 		func(e *rulesetpb.SecRulesetEvent, id string) { e.Id = id })
+}
+
+// NewTrafficRuleEventSink returns the sink of the
+// trafficrulepb.TrafficRuleEvent records, inserted by create.
+func NewTrafficRuleEventSink(
+	create CreateFn[trafficrulepb.TrafficRuleEvent],
+) Sink {
+	return newSink(trafficrulepool.Pool(), szprefix.TrafficRuleEvent, create,
+		func(e *trafficrulepb.TrafficRuleEvent, id string) { e.Id = id })
 }
 
 // NewHttpIngressEventSink returns the sink of the httppb.IngressEvent

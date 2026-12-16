@@ -5,7 +5,11 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ChartUnit, type ChartQuery } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { RuleBehavior, type SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import {
+  RuleBehavior,
+  type SecurityActionType,
+  type TrafficActionType,
+} from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { latencyMs } from '@/lib/latency';
@@ -28,6 +32,7 @@ const FIELD_COLUMNS: Record<string, ColumnKey> = {
   latency_micros: 'latency',
   matched_secrule_ids: 'secRules',
   matched_rule_ids: 'rules',
+  matched_trafficrule_ids: 'trafficRules',
   severities: 'severities',
   action: 'action',
   behavior: 'behavior',
@@ -48,7 +53,7 @@ export function useChartLabels() {
   const t = useTranslations('Dashboard');
   const tl = useTranslations('Logs');
   const format = useFormatter();
-  const { actionTypeLabel } = useSecurityOptions();
+  const { actionTypeLabel, trafficActionTypeLabel } = useSecurityOptions();
 
   return useMemo(() => {
     const field = (name: string, kind?: EventKind) => {
@@ -59,8 +64,12 @@ export function useChartLabels() {
       return key ? tl(`column.${key}`) : name;
     };
     // The value of a field, as its logs show it
-    const value = (name: string, raw: string) => {
-      if (name === 'action') return actionTypeLabel(Number(raw) as SecurityActionType);
+    const value = (name: string, raw: string, kind?: EventKind) => {
+      if (name === 'action') {
+        return kind === EventKind.EVENT_KIND_TRAFFICRULE
+          ? trafficActionTypeLabel(Number(raw) as TrafficActionType)
+          : actionTypeLabel(Number(raw) as SecurityActionType);
+      }
       if (name === 'behavior') {
         const key = BEHAVIOR_KEYS[Number(raw) as RuleBehavior];
         return key ? tl(`series.${key}`) : raw;
@@ -90,7 +99,7 @@ export function useChartLabels() {
       }
     };
     return { field, value, metric, query, number };
-  }, [t, tl, format, actionTypeLabel]);
+  }, [t, tl, format, actionTypeLabel, trafficActionTypeLabel]);
 }
 
 export type ChartLabels = ReturnType<typeof useChartLabels>;

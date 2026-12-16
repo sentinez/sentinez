@@ -31,7 +31,7 @@ var _all = []szprefix.Prefix{
 	szprefix.SecRule, szprefix.Condition, szprefix.SecRateLimit,
 	szprefix.SecRuleset, szprefix.TrafficRule,
 	szprefix.Activity, szprefix.Dashboard,
-	szprefix.SecRuleEvent, szprefix.SecRulesetEvent,
+	szprefix.SecRuleEvent, szprefix.SecRulesetEvent, szprefix.TrafficRuleEvent,
 	szprefix.Team, szprefix.Role, szprefix.Invitation, szprefix.Session,
 	szprefix.APIKey, szprefix.AccessToken, szprefix.SSOConnection,
 	szprefix.Project, szprefix.Environment, szprefix.Region, szprefix.Tag,
