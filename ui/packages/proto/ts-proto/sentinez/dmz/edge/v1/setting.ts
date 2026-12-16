@@ -9,6 +9,7 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { CDN } from "../../../types/cdn/v1/rule";
 import { Setting as Setting1 } from "../../../types/ruleset/v1/setting";
 import { SecRule as SecRule2 } from "../../../types/secrule/v1/engine";
+import { TrafficRule } from "../../../types/traffic/v1/engine";
 import { Plan, planFromJSON, planToJSON, Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
@@ -182,8 +183,8 @@ export interface Setting {
 /**
  * Scripting the Lua scripts of a domain. A ---@stage <phase>/<stage> line
  * hooks the global function it precedes before or after a stage of the
- * edge chain, by plugin id: caching, secratelimit, waitingroom, staticassets, secrule, secruleset
- * or router.
+ * edge chain, by plugin id: caching, secratelimit, waitingroom, staticassets, secrule, secruleset,
+ * trafficrule or router.
  */
 export interface Scripting {
   /** @gotags: yaml:"scripts" */
@@ -343,10 +344,18 @@ export interface RateLimit {
   timeout: string;
 }
 
-/** TrafficControl how many visitors a domain serves at once. */
+/**
+ * TrafficControl how many visitors a domain serves at once, and where its
+ * requests go: the traffic rules redirect them, set their upstream headers
+ * or route them to a location.
+ */
 export interface TrafficControl {
   /** @gotags: yaml:"waitingRoom" */
-  waitingRoom?: WaitingRoom | undefined;
+  waitingRoom?:
+    | WaitingRoom
+    | undefined;
+  /** @gotags: yaml:"ingress" */
+  ingress: TrafficRule[];
 }
 
 /**
@@ -1912,13 +1921,16 @@ export const RateLimit: MessageFns<RateLimit> = {
 };
 
 function createBaseTrafficControl(): TrafficControl {
-  return { waitingRoom: undefined };
+  return { waitingRoom: undefined, ingress: [] };
 }
 
 export const TrafficControl: MessageFns<TrafficControl> = {
   encode(message: TrafficControl, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.waitingRoom !== undefined) {
       WaitingRoom.encode(message.waitingRoom, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.ingress) {
+      TrafficRule.encode(v!, writer.uint32(18).fork()).join();
     }
     return writer;
   },
@@ -1944,6 +1956,14 @@ export const TrafficControl: MessageFns<TrafficControl> = {
             message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ingress.push(TrafficRule.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1963,6 +1983,7 @@ export const TrafficControl: MessageFns<TrafficControl> = {
         : isSet(object.waiting_room)
         ? WaitingRoom.fromJSON(object.waiting_room)
         : undefined,
+      ingress: globalThis.Array.isArray(object?.ingress) ? object.ingress.map((e: any) => TrafficRule.fromJSON(e)) : [],
     };
   },
 
@@ -1970,6 +1991,9 @@ export const TrafficControl: MessageFns<TrafficControl> = {
     const obj: any = {};
     if (message.waitingRoom !== undefined) {
       obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
+    }
+    if (message.ingress?.length) {
+      obj.ingress = message.ingress.map((e) => TrafficRule.toJSON(e));
     }
     return obj;
   },
@@ -1982,6 +2006,7 @@ export const TrafficControl: MessageFns<TrafficControl> = {
     message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
       ? WaitingRoom.fromPartial(object.waitingRoom)
       : undefined;
+    message.ingress = object.ingress?.map((e) => TrafficRule.fromPartial(e)) || [];
     return message;
   },
 };

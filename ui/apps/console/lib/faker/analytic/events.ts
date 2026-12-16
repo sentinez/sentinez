@@ -12,7 +12,11 @@ import {
 import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import type { SecRulesetEvent } from '@sentinez/proto/sentinez/types/ruleset/v1/event';
 import type { EgressEvent, IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
-import { ActionType, RuleBehavior, RuleType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import {
+  SecurityActionType,
+  RuleBehavior,
+  RuleType,
+} from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
@@ -219,7 +223,9 @@ export function sampleSecRuleOf(e: IngressEvent): SecRuleEvent | null {
     id: e.id.replace('req_', 'srevt_'),
     matchedSecruleIds: [pick(SAMPLE_SECRULE_IDS, login ? 1 : 0)],
     messages: [login ? 'path prefix "/login"' : 'path prefix "/api"'],
-    action: login ? ActionType.ACTION_TYPE_CHALLENGE : ActionType.ACTION_TYPE_BLOCK,
+    action: login
+      ? SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE
+      : SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
     ruleType: RuleType.RULE_TYPE_SECRULE,
     tags: login ? { flow: 'login' } : {},
   };
@@ -233,7 +239,7 @@ export function sampleRateLimitOf(e: IngressEvent): SecRuleEvent | null {
     id: e.id.replace('req_', 'srevt_'),
     matchedSecruleIds: [SAMPLE_RATELIMIT_ID],
     messages: ['client ip over 100 requests / minute'],
-    action: ActionType.ACTION_TYPE_RATE_LIMIT,
+    action: SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT,
     ruleType: RuleType.RULE_TYPE_SECRATELIMIT,
     tags: {},
   };

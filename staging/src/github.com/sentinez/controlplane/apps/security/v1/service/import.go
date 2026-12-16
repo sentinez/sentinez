@@ -16,19 +16,15 @@ package securitysvc
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
+	"github.com/sentinez/controlplane/pkg/byname"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
-
-// errUnnamedRule is returned for a proxy.yaml rule without a name: rules
-// are matched by name on import, so it would be duplicated every time.
-var errUnnamedRule = errors.New("rule without a name")
 
 // ImportSecurity stores the security block of a proxy.yaml under owner:
 // the ruleset (one per resource, named name) and the secrules and
@@ -103,7 +99,7 @@ func (srv *SecurityService) importSecRules(ctx context.Context,
 		return err
 	}
 
-	return upsertByName(ctx, stored, models,
+	return byname.Upsert(ctx, stored, models,
 		func(ctx context.Context, m *securitypb.SecRule, id string) error {
 			if id == "" {
 				_, err := srv.secRuleRepo.Create(ctx, m)
@@ -136,7 +132,7 @@ func (srv *SecurityService) importRateLimits(ctx context.Context,
 		models = append(models, model)
 	}
 
-	return upsertByName(ctx, stored, models,
+	return byname.Upsert(ctx, stored, models,
 		func(ctx context.Context, m *securitypb.SecRateLimit, id string) error {
 			if id == "" {
 				_, err := srv.secRateLimitRepo.Create(ctx, m)
@@ -145,35 +141,6 @@ func (srv *SecurityService) importRateLimits(ctx context.Context,
 			m.Id = id
 			return srv.secRateLimitRepo.Update(ctx, m, _rateLimitUpdatable)
 		})
-}
-
-// namedModel is a rule matched by name on import.
-type namedModel interface {
-	GetId() string
-	GetName() string
-}
-
-// upsertByName writes each of models with write, given the id of the
-// stored model of the same name: empty when none has it, to create it.
-func upsertByName[M namedModel](ctx context.Context, stored, models []M,
-	write func(ctx context.Context, m M, id string) error) error {
-
-	ids := make(map[string]string, len(stored))
-	for _, m := range stored {
-		ids[m.GetName()] = m.GetId()
-	}
-
-	for _, m := range models {
-		if m.GetName() == "" {
-			return errUnnamedRule
-		}
-
-		if err := write(ctx, m, ids[m.GetName()]); err != nil {
-			return fmt.Errorf("%q: %w", m.GetName(), err)
-		}
-	}
-
-	return nil
 }
 
 // secRuleFromEdge maps the runtime of a proxy.yaml sec rule to the API
@@ -186,7 +153,7 @@ func secRuleFromEdge(owner *typepb.Owner,
 		Name:         rule.GetName(),
 		Description:  rule.GetDescription(),
 		Expr:         rule.GetExpr(),
-		Action:       actionName(rule),
+		Action:       rule.GetAction().GetType(),
 		ActionParams: rule.GetAction().GetParams(),
 		Status:       rule.GetStatus(),
 		Priority:     rule.GetPriority(),
@@ -203,7 +170,7 @@ func rateLimitFromEdge(owner *typepb.Owner,
 		Name:         rule.GetName(),
 		Description:  rule.GetDescription(),
 		Expr:         rule.GetExpr(),
-		Action:       actionName(rule),
+		Action:       rule.GetAction().GetType(),
 		ActionParams: rule.GetAction().GetParams(),
 		Status:       rule.GetStatus(),
 		Priority:     rule.GetPriority(),
@@ -216,14 +183,4 @@ func rateLimitFromEdge(owner *typepb.Owner,
 	}
 
 	return model, nil
-}
-
-// actionName is the enum name of the action of rule, as the console
-// stores it; empty without an action.
-func actionName(rule *secrulepb.SecRule) string {
-	if rule.GetAction() == nil {
-		return ""
-	}
-
-	return rule.GetAction().GetType().String()
 }

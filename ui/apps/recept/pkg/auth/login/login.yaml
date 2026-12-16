@@ -28,7 +28,7 @@ secrules:
                 operator: OPERATOR_EQ
                 value: GET
     action:
-      type: ACTION_TYPE_CHALLENGE
+      type: SECURITY_ACTION_TYPE_CHALLENGE
 
 limiters:
   # The sign-in requests, counted per client IP.

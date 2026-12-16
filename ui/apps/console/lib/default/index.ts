@@ -23,6 +23,9 @@ import {
   Workflow,
   Network,
   ServerCog,
+  TrafficCone,
+  Route,
+  Hourglass,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -195,6 +198,24 @@ export const dashboard: {
           titleKey: 'rulesets',
           url: '/d/console/security/sec-ruleset',
           icon: BrickWallFire,
+        },
+      ],
+    },
+    {
+      titleKey: 'traffic',
+      url: '/d/console/traffic/traffic-rule',
+      icon: TrafficCone,
+      isActive: false,
+      items: [
+        {
+          titleKey: 'trafficRule',
+          url: '/d/console/traffic/traffic-rule',
+          icon: Route,
+        },
+        {
+          titleKey: 'waitingRoom',
+          url: '/d/console/traffic/waiting-room',
+          icon: Hourglass,
         },
       ],
     },

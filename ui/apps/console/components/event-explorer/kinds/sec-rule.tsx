@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { ActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { SecRuleEvent } from '@sentinez/proto/sentinez/types/secrule/v1/event';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { listSecRateLimitEvents, listSecRuleEvents, type ApiOptions } from '@/lib/api/analytic';
@@ -36,10 +36,10 @@ const KINDS = {
     rulesColumn: 'secRules',
     // the actions drawn as a series, the others as `other`
     actions: [
-      [ActionType.ACTION_TYPE_BLOCK, STATUS_COLORS.s5xx],
-      [ActionType.ACTION_TYPE_CHALLENGE, STATUS_COLORS.s4xx],
-      [ActionType.ACTION_TYPE_REDIRECT, STATUS_COLORS.s3xx],
-      [ActionType.ACTION_TYPE_LOG, STATUS_COLORS.s2xx],
+      [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK, STATUS_COLORS.s5xx],
+      [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE, STATUS_COLORS.s4xx],
+      [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG, STATUS_COLORS.s3xx],
+      [SecurityActionType.SECURITY_ACTION_TYPE_LOG, STATUS_COLORS.s2xx],
     ],
   },
   rateLimit: {
@@ -48,7 +48,7 @@ const KINDS = {
       (await listSecRateLimitEvents(req, options)).events,
     rulePage: 'sec-rate-limit',
     rulesColumn: 'rateLimiters',
-    actions: [[ActionType.ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx]],
+    actions: [[SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx]],
   },
 } as const;
 
@@ -66,7 +66,7 @@ export function useSecRuleConfig(which: SecRuleKind): EventConfig<SecRuleEvent> 
       <Badge variant={ACTION_TYPE_BADGE_VARIANT[e.action]}>{actionTypeLabel(e.action)}</Badge>
     );
     // the action is the key of the histogram of a rule table
-    const drawn: readonly ActionType[] = spec.actions.map(([a]) => a);
+    const drawn: readonly SecurityActionType[] = spec.actions.map(([a]) => a);
     return {
       ...eventApis(spec.kind),
       title: t(`${which}.title`),
@@ -108,7 +108,7 @@ export function useSecRuleConfig(which: SecRuleKind): EventConfig<SecRuleEvent> 
           name: 'action',
           label: c('action'),
           get: (e) => String(e.action),
-          format: (v) => actionTypeLabel(Number(v) as ActionType),
+          format: (v) => actionTypeLabel(Number(v) as SecurityActionType),
         },
         ...ruleRequestFields<SecRuleEvent>(c),
       ],

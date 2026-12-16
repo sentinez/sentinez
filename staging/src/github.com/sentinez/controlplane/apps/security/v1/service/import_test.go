@@ -108,7 +108,9 @@ func newImportService(rules *fakeRepo[*securitypb.SecRule],
 // importSecurity is a normalized proxy.yaml security block with a core
 // ruleset, the sec rules "block" and "challenge" and the limiter "limit".
 func importSecurity() *edgepb.Security {
-	block := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	block := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 
 	return &edgepb.Security{
 		Ruleset: &rulesetpb.Setting{
@@ -140,7 +142,8 @@ func TestImportSecurityCreates(t *testing.T) {
 	assert.Equal(t, "shop", crs.created[0].GetName())
 	assert.Equal(t, _owner, crs.created[0].GetOwner())
 	require.Len(t, rules.created, 2)
-	assert.Equal(t, "ACTION_TYPE_BLOCK", rules.created[0].GetAction())
+	assert.Equal(t, rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+		rules.created[0].GetAction())
 	assert.Equal(t, _owner, rules.created[1].GetOwner())
 	require.Len(t, limits.created, 1)
 	assert.Equal(t, int64(100), limits.created[0].GetMaxRequests())
@@ -148,11 +151,11 @@ func TestImportSecurityCreates(t *testing.T) {
 
 func TestImportSecurityKeepsTheActionParams(t *testing.T) {
 	rules := &fakeRepo[*securitypb.SecRule]{}
-	params, err := structpb.NewStruct(map[string]any{"location": "/"})
+	params, err := structpb.NewStruct(map[string]any{"bot": "yes"})
 	require.NoError(t, err)
 	sec := importSecurity()
-	sec.Secrules[0].Ingress.Action = &rulepb.Action{
-		Type:   rulepb.ActionType_ACTION_TYPE_REDIRECT,
+	sec.Secrules[0].Ingress.Action = &rulepb.SecurityAction{
+		Type:   rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
 		Params: params,
 	}
 
@@ -162,7 +165,8 @@ func TestImportSecurityKeepsTheActionParams(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, rules.created, 2)
-	assert.Equal(t, "ACTION_TYPE_REDIRECT", rules.created[0].GetAction())
+	assert.Equal(t, rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
+		rules.created[0].GetAction())
 	assert.Same(t, params, rules.created[0].GetActionParams())
 }
 

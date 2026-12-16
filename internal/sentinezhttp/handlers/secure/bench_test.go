@@ -137,7 +137,10 @@ func BenchmarkSecRuleChallenge(b *testing.B) {
 // benchSecRule a rule of expr taking action typ, on a request it does not
 // answer: one context for every iteration.
 func benchSecRule(
-	b *testing.B, ns string, expr *rulepb.Expression, typ rulepb.ActionType,
+	b *testing.B,
+	ns string,
+	expr *rulepb.Expression,
+	typ rulepb.SecurityActionType,
 ) {
 	b.Helper()
 
@@ -153,7 +156,9 @@ func benchSecRule(
 
 // benchSecRuleAnswer a rule matching every request, answering it with
 // action typ.
-func benchSecRuleAnswer(b *testing.B, ns string, typ rulepb.ActionType) {
+func benchSecRuleAnswer(
+	b *testing.B, ns string, typ rulepb.SecurityActionType,
+) {
 	b.Helper()
 
 	plugin := newBenchSecRule(b, ns, &rulepb.Expression{
@@ -168,18 +173,23 @@ func benchSecRuleAnswer(b *testing.B, ns string, typ rulepb.ActionType) {
 // newBenchSecRule the SecRule stage of namespace ns running one rule of
 // expr taking action typ.
 func newBenchSecRule(
-	b *testing.B, ns string, expr *rulepb.Expression, typ rulepb.ActionType,
+	b *testing.B,
+	ns string,
+	expr *rulepb.Expression,
+	typ rulepb.SecurityActionType,
 ) *SecRule {
 	b.Helper()
 
-	store := secrules.New()
-	err := store.Store(ns, []*secrulepb.SecRule{{
+	chain, err := secrules.Build([]*secrulepb.SecRule{{
 		Id:     "srule_bench",
 		Status: typepb.Status_STATUS_ACTIVE,
 		Expr:   expr,
-		Action: &rulepb.Action{Type: typ},
+		Action: &rulepb.SecurityAction{Type: typ},
 	}})
 	require.NoError(b, err)
+
+	store := secrules.New()
+	store.Swap(ns, chain)
 	b.Cleanup(func() { store.Delete(ns) })
 
 	return &SecRule{
@@ -278,10 +288,10 @@ func BenchmarkEvaluate(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	chain := chainOf([]rule{
 		{_none, false}, {_tag, true}, {_log, true},
-		{_redirect, true}, {_challenge, true}, {_block, false},
+		{_challenge, true}, {_block, false},
 	})
 	var mr rulepb.MatchedRules
-	var buf [_maxActions]*rulepb.Action
+	var buf [_maxActions]*rulepb.SecurityAction
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -291,13 +301,12 @@ func BenchmarkEvaluate(b *testing.B) {
 
 // BenchmarkApplyActions the non-terminal actions of a match.
 func BenchmarkApplyActions(b *testing.B) {
-	headers, _ := structpb.NewStruct(map[string]any{"X-Bench": "1"})
 	tags, _ := structpb.NewStruct(map[string]any{"bench": "yes"})
-	route, _ := structpb.NewStruct(map[string]any{_paramLocation: "/v2"})
-	acts := []*rulepb.Action{
-		{Type: _modifyHeader, Params: headers},
+	more, _ := structpb.NewStruct(map[string]any{"bot": "no"})
+	acts := []*rulepb.SecurityAction{
 		{Type: _tag, Params: tags},
-		{Type: _routeTo, Params: route},
+		{Type: _log},
+		{Type: _tag, Params: more},
 	}
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
 	b.ReportAllocs()
@@ -305,18 +314,6 @@ func BenchmarkApplyActions(b *testing.B) {
 	for b.Loop() {
 		applyActions(ctx, acts)
 	}
-}
-
-// BenchmarkRedirect the REDIRECT answer of a rule.
-func BenchmarkRedirect(b *testing.B) {
-	params, _ := structpb.NewStruct(map[string]any{
-		_paramLocation: "https://example.com/", _paramStatus: 301,
-	})
-	action := &rulepb.Action{Type: _redirect, Params: params}
-
-	benchAnswer(b, "", "/", func(ctx szhttp.Context) {
-		_, _ = redirect(ctx, action)
-	})
 }
 
 // BenchmarkNewSecRuleEvent the event of a matched rule.

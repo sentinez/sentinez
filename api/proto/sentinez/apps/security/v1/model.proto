@@ -42,14 +42,17 @@ message SecRule {
   string name = 3;
   string description = 4;
   sentinez.types.rule.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
-  string action = 6;
-  ActionValue action_value = 7 [(sentinez.types.v1.x_field).ignore = true];
+  // RATE_LIMIT is the action of the rate limit events alone.
+  sentinez.types.rule.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0, 5]
+  }];
   sentinez.types.v1.Status status = 8;
   int32 priority = 9;
   string expr_preview = 10 [(sentinez.types.v1.x_field).ignore = true];
 
-  // Parameters of the action, e.g. the target of a redirect: the params
-  // of sentinez.types.rule.v1.Action.
+  // Parameters of the action, e.g. the tags of SET_TAG: the params of
+  // sentinez.types.rule.v1.SecurityAction.
   google.protobuf.Struct action_params = 11 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
@@ -69,8 +72,11 @@ message SecRateLimit {
   string name = 3;
   string description = 4;
   sentinez.types.rule.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
-  string action = 6;
-  ActionValue action_value = 7 [(sentinez.types.v1.x_field).ignore = true];
+  // What a client over the limit gets: BLOCK (429) or LOG.
+  sentinez.types.rule.v1.SecurityActionType action = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    in: [1, 2]
+  }];
   sentinez.types.v1.Status status = 8;
   int32 priority = 9;
 
@@ -89,14 +95,9 @@ message SecRateLimit {
 
   string expr_preview = 13 [(sentinez.types.v1.x_field).ignore = true];
 
-  // Parameters of the action, e.g. the target of a redirect: the params
-  // of sentinez.types.rule.v1.Action.
+  // Parameters of the action, e.g. the tags of SET_TAG: the params of
+  // sentinez.types.rule.v1.SecurityAction.
   google.protobuf.Struct action_params = 14 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
-}
-
-message ActionValue {
-  string str_value = 1;
-  map<string, string> map_value = 2;
 }
 
 message SecRuleset {

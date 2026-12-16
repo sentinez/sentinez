@@ -30,6 +30,9 @@ import (
 	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
+	trafficfac "github.com/sentinez/controlplane/apps/traffic/v1/factory"
+	traffichdl "github.com/sentinez/controlplane/apps/traffic/v1/handler"
+	trafficsvc "github.com/sentinez/controlplane/apps/traffic/v1/service"
 	"github.com/sentinez/pkg/szlog"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
@@ -37,6 +40,7 @@ import (
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -50,14 +54,15 @@ type Handlers struct {
 	Greeter       greeterpb.GreeterServiceServer
 	IAM           iampb.IdentityAccessManagementServiceServer
 	Security      securitypb.SecurityServiceServer
+	Traffic       trafficpb.TrafficServiceServer
 	Console       consolepb.ConsoleServiceServer
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
-// Consul is imported into the console and security services.
+// Consul is imported into the console, security and traffic services.
 func NewHandlers(ctx context.Context,
 	conf *settingpb.Config) (*Handlers, error) {
-	security, console, err := importedServices(ctx, conf)
+	imported, err := importedServices(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
@@ -77,29 +82,45 @@ func NewHandlers(ctx context.Context,
 		Communication: communication,
 		Greeter:       greeterfac.NewDefaultHandler(conf),
 		IAM:           iamfac.NewDefaultHandler(ctx, conf),
-		Security:      securityhdl.New(security),
-		Console:       consolehdl.New(console),
+		Security:      securityhdl.New(imported.security),
+		Traffic:       traffichdl.New(imported.traffic),
+		Console:       consolehdl.New(imported.console),
 	}, nil
 }
 
-// importedServices the security and console services of conf, the
-// proxy.yaml of its Consul imported into them.
-func importedServices(ctx context.Context, conf *settingpb.Config,
-) (*securitysvc.SecurityService, *consolesvc.Service, error) {
+// services the services the proxy.yaml is imported into.
+type services struct {
+	security *securitysvc.SecurityService
+	traffic  *trafficsvc.TrafficService
+	console  *consolesvc.Service
+}
+
+// importedServices the security, traffic and console services of conf,
+// the proxy.yaml of its Consul imported into them.
+func importedServices(ctx context.Context,
+	conf *settingpb.Config) (*services, error) {
 	security, err := securityfac.NewDefaultService(ctx, conf)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
+	}
+
+	traffic, err := trafficfac.NewDefaultService(ctx, conf)
+	if err != nil {
+		return nil, err
 	}
 
 	console, err := consolefac.NewDefaultService(ctx, conf)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
+	svc := &services{security: security, traffic: traffic, console: console}
 	// Consul down or a bad proxy.yaml must not stop the services.
-	if err := importProxy(ctx, conf, console, security); err != nil {
+	if err := importProxy(ctx, conf, importers{
+		console: console, security: security, traffic: traffic,
+	}); err != nil {
 		szlog.Warnf("proxy import: %v", err)
 	}
 
-	return security, console, nil
+	return svc, nil
 }

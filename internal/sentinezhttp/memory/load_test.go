@@ -100,8 +100,8 @@ func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
 	addr := netip.MustParseAddr("10.1.2.3")
 	m := newSyncStore()
 	blocking := securedSetting(ns, "srule_1", "srlim_1", false)
-	blocking.Security.Secrules[0].Ingress.Action = &rulepb.Action{
-		Type: rulepb.ActionType_ACTION_TYPE_BLOCK,
+	blocking.Security.Secrules[0].Ingress.Action = &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
 	blocking.Security.Secrules[0].Ingress.Expr = exprOf(condRule(
 		rulepb.FieldSource_FIELD_SOURCE_IP, rulepb.Operator_OPERATOR_EQ,

@@ -59,6 +59,7 @@ const (
 	SecRule      Prefix = "srule" // WAF SecRule
 	Condition    Prefix = "cond"  // SecRule expression condition
 	SecRateLimit Prefix = "srlim" // rate limit
+	TrafficRule  Prefix = "trule" // traffic rule (TrafficControl)
 	SecRuleset   Prefix = "srs"   // ruleset
 
 	// ── Analytic (analytic.activities, .dashboards, .secrules,

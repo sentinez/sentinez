@@ -1,0 +1,174 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+syntax = "proto3";
+
+package sentinez.apps.traffic.v1;
+
+import "buf/validate/validate.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "sentinez/apps/traffic/v1/model.proto";
+import "sentinez/types/v1/model.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1;trafficpb";
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Traffic Service"
+    version: "1.0"
+  }
+  schemes: HTTP
+  schemes: HTTPS
+  consumes: "application/json"
+  security_definitions: {
+    security: {
+      key: "ApiKeyAuth"
+      value: {
+        type: TYPE_API_KEY
+        in: IN_HEADER
+        name: "Authorization"
+      }
+    }
+  }
+  security: {
+    security_requirement: {
+      key: "ApiKeyAuth"
+      value: {}
+    }
+  }
+};
+option (sentinez.types.v1.x_meta) = {
+  service_name: "SENTINEZ // TRAFFIC"
+  service_zone: ZONE_INTERNAL
+  service_key: "sentinez.apps.traffic.v1"
+};
+
+// TrafficService handles CRUD operations for the traffic rules of the
+// TrafficControl of a resource: redirects, upstream headers and routes.
+service TrafficService {
+  // CreateTrafficRule creates a new traffic rule
+  rpc CreateTrafficRule(CreateTrafficRuleRequest) returns (CreateTrafficRuleResponse) {
+    option (google.api.http) = {
+      post: "/traffic/rule"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // GetTrafficRule retrieves a traffic rule by ID
+  rpc GetTrafficRule(GetTrafficRuleRequest) returns (GetTrafficRuleResponse) {
+    option (google.api.http) = {get: "/traffic/rule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // UpdateTrafficRule updates an existing traffic rule
+  rpc UpdateTrafficRule(UpdateTrafficRuleRequest) returns (UpdateTrafficRuleResponse) {
+    option (google.api.http) = {
+      put: "/traffic/rule/{id}"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // DeleteTrafficRule removes a traffic rule by ID
+  rpc DeleteTrafficRule(DeleteTrafficRuleRequest) returns (DeleteTrafficRuleResponse) {
+    option (google.api.http) = {delete: "/traffic/rule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // ListTrafficRules lists traffic rules with optional filters
+  rpc ListTrafficRules(ListTrafficRulesRequest) returns (ListTrafficRulesResponse) {
+    option (google.api.http) = {get: "/traffic/rules"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // ── Status ────────────────────────────────────────────────────────────────
+
+  // Status returns the health status of the traffic service
+  rpc Status(StatusRequest) returns (StatusResponse) {
+    option (google.api.http) = {get: "/traffic/status"};
+
+    option (sentinez.types.v1.x_method) = {public: true};
+  }
+}
+
+// ── TrafficRule Messages ─────────────────────────────────────────────────
+
+message CreateTrafficRuleRequest {
+  TrafficRule trafficrule = 1 [(buf.validate.field).required = true];
+}
+
+message CreateTrafficRuleResponse {
+  string id = 1;
+}
+
+message GetTrafficRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetTrafficRuleResponse {
+  TrafficRule trafficrule = 1;
+}
+
+message UpdateTrafficRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  TrafficRule trafficrule = 2 [(buf.validate.field).required = true];
+  // Fields of trafficrule to update, among name, description, expr,
+  // status, priority, action and action_params ("*" for all of them);
+  // without one, those set in trafficrule. A named field unset in
+  // trafficrule is cleared.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateTrafficRuleResponse {
+  TrafficRule trafficrule = 1;
+}
+
+message DeleteTrafficRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message DeleteTrafficRuleResponse {}
+
+message ListTrafficRulesRequest {
+  sentinez.types.v1.Pages page = 1;
+  repeated string ids = 10;
+
+  // metadata.resource_id of the rows, any of them.
+  repeated string resource_ids = 11;
+}
+
+message ListTrafficRulesResponse {
+  repeated TrafficRule trafficrules = 1;
+  int64 total = 2;
+}
+
+// ── Status Messages ──────────────────────────────────────────────────────
+
+message StatusRequest {}
+
+message StatusResponse {
+  string msg = 1;
+}

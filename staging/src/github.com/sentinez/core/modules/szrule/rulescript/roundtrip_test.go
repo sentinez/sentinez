@@ -77,7 +77,9 @@ func TestRoundTripEval(t *testing.T) {
 				Value:    one("/api")})},
 	}
 
-	block := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	block := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 	reqs := requests()
 
 	for _, tt := range tests {

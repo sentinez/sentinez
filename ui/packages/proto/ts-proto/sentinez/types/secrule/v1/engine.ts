@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { Action, Expression } from "../../rule/v1/rule";
+import { Expression, SecurityAction } from "../../rule/v1/rule";
 import { Status, statusFromJSON, statusToJSON } from "../../v1/known";
 
 export const protobufPackage = "sentinez.types.secrule.v1";
@@ -16,7 +16,7 @@ export interface SecRule {
   name: string;
   description: string;
   expr?: Expression | undefined;
-  action?: Action | undefined;
+  action?: SecurityAction | undefined;
   status: Status;
   priority: number;
   exprPreview: string;
@@ -60,7 +60,7 @@ export const SecRule: MessageFns<SecRule> = {
       Expression.encode(message.expr, writer.uint32(34).fork()).join();
     }
     if (message.action !== undefined) {
-      Action.encode(message.action, writer.uint32(42).fork()).join();
+      SecurityAction.encode(message.action, writer.uint32(42).fork()).join();
     }
     if (message.status !== 0) {
       writer.uint32(48).int32(message.status);
@@ -127,7 +127,7 @@ export const SecRule: MessageFns<SecRule> = {
               break;
             }
 
-            message.action = Action.decode(reader, reader.uint32());
+            message.action = SecurityAction.decode(reader, reader.uint32());
             continue;
           }
           case 6: {
@@ -180,7 +180,7 @@ export const SecRule: MessageFns<SecRule> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       description: isSet(object.description) ? globalThis.String(object.description) : "",
       expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
-      action: isSet(object.action) ? Action.fromJSON(object.action) : undefined,
+      action: isSet(object.action) ? SecurityAction.fromJSON(object.action) : undefined,
       status: isSet(object.status) ? statusFromJSON(object.status) : 0,
       priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
       exprPreview: isSet(object.exprPreview)
@@ -207,7 +207,7 @@ export const SecRule: MessageFns<SecRule> = {
       obj.expr = Expression.toJSON(message.expr);
     }
     if (message.action !== undefined) {
-      obj.action = Action.toJSON(message.action);
+      obj.action = SecurityAction.toJSON(message.action);
     }
     if (message.status !== 0) {
       obj.status = statusToJSON(message.status);
@@ -236,7 +236,7 @@ export const SecRule: MessageFns<SecRule> = {
       ? Expression.fromPartial(object.expr)
       : undefined;
     message.action = (object.action !== undefined && object.action !== null)
-      ? Action.fromPartial(object.action)
+      ? SecurityAction.fromPartial(object.action)
       : undefined;
     message.status = object.status ?? 0;
     message.priority = object.priority ?? 0;

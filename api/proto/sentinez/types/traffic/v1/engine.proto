@@ -1,0 +1,44 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+syntax = "proto3";
+
+package sentinez.types.traffic.v1;
+
+import "buf/validate/validate.proto";
+import "sentinez/types/rule/v1/rule.proto";
+import "sentinez/types/v1/known.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1;trafficrulepb";
+
+// TrafficRule a SecRule (types.secrule.v1.SecRule) of the traffic: it runs
+// its action on the requests expr matches, after the security stages and
+// before the router. The active rules run by priority, the higher first:
+// the first redirect ends the request; the headers and routes of the
+// others all apply, the higher priority having the last word.
+message TrafficRule {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "trule_"}
+  }]; // @gotags: yaml:"id"
+  string name = 2 [(buf.validate.field).string.max_len = 128]; // @gotags: yaml:"name"
+  string description = 3 [(buf.validate.field).string.max_len = 512]; // @gotags: yaml:"description"
+
+  sentinez.types.rule.v1.Expression expr = 4; // @gotags: yaml:"expr"
+  sentinez.types.rule.v1.TrafficAction action = 5 [(buf.validate.field).required = true]; // @gotags: yaml:"action"
+  sentinez.types.v1.Status status = 6; // @gotags: yaml:"status"
+  int32 priority = 7; // @gotags: yaml:"priority"
+  string expr_preview = 8; // @gotags: yaml:"exprPreview"
+}

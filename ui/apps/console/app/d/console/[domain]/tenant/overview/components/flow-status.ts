@@ -4,6 +4,7 @@ import type {
   SecRuleset,
 } from '@sentinez/proto/sentinez/apps/security/v1/model';
 import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { TrafficRule } from '@sentinez/proto/sentinez/apps/traffic/v1/model';
 import { ProxyProtocol, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { EngineMode } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
@@ -27,6 +28,7 @@ export type StageId =
   | 'waitingroom'
   | 'secrule'
   | 'ruleset'
+  | 'trafficrule'
   | 'router'
   | 'upstream';
 
@@ -81,6 +83,7 @@ export type FlowData = {
   secrules?: SecRule[];
   rateLimits?: SecRateLimit[];
   rulesets?: SecRuleset[];
+  trafficRules?: TrafficRule[];
   serverCertificates?: number;
 };
 
@@ -99,6 +102,7 @@ const CHAIN: ReadonlySet<StageId> = new Set([
   'waitingroom',
   'secrule',
   'ruleset',
+  'trafficrule',
   'router',
 ]);
 
@@ -121,9 +125,10 @@ export function flowOf(data: FlowData): Flow {
     tlsStage(data.serverCertificates),
     { id: 'caching', state: 'yamlOnly', links: [], exits: 'HIT', hooks: true },
     ruleStage('ratelimit', 'security/sec-rate-limit', '429', data.rateLimits),
-    { id: 'waitingroom', state: 'unsupported', links: [], hooks: true },
-    ruleStage('secrule', 'security/sec-rule', '403 · challenge · 302', data.secrules),
+    waitingRoomStage(resource),
+    ruleStage('secrule', 'security/sec-rule', '403 · challenge', data.secrules),
     rulesetStage(data.rulesets),
+    ruleStage('trafficrule', 'traffic/traffic-rule', '301 · 302 · 307 · 308', data.trafficRules),
     routerStage(resource),
     upstreamStage(resource),
   ];
@@ -206,6 +211,20 @@ function rulesetStage(rulesets?: SecRuleset[]): Stage {
     key: mode === EngineMode.ENGINE_MODE_ON ? 'crsBlock' : 'crsDetect',
     values: { version, paranoia: setting.crs?.paranoiaLevel || 1 },
   });
+}
+
+// The waiting room of the resource: on when active
+function waitingRoomStage(resource: Resource): Stage {
+  const room = resource.waitingRoom;
+  const on = room?.status === Status.STATUS_ACTIVE;
+  return {
+    id: 'waitingroom',
+    state: on ? 'active' : 'inactive',
+    summary: on ? { key: 'roomMax', values: { count: room.maxConcurrent } } : { key: 'roomOff' },
+    links: [{ key: 'configure', path: 'traffic/waiting-room' }],
+    exits: '200',
+    hooks: true,
+  };
 }
 
 // The router: the locations that proxy somewhere

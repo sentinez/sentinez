@@ -1,4 +1,5 @@
 export * from './query-builder';
+export * from './rule-common-fields';
 export * from './sec-rule-fields';
 export * from './rate-limit-fields';
 export * from './ruleset-form';

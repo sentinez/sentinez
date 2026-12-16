@@ -27,6 +27,7 @@
 ---| "staticassets" # static assets
 ---| "secrule" # secrules
 ---| "secruleset" # OWASP CRS
+---| "trafficrule" # traffic rules
 ---| "router" # to the upstream
 
 ---Writes lines to the logs of the request, with the request id and the
@@ -146,14 +147,12 @@ function Context:respond(status, body) end
 ---| "block"
 ---| "challenge"
 ---| "log"
----| "modify_header"
----| "redirect"
----| "route_to"
 ---| "set_tag"
 
 -- The actions a secrule script returns, as an eBPF program returns
--- XDP_DROP: return SZ_BLOCK, or {type = SZ_REDIRECT, params = {...}}. The
--- name ("block") is the same.
+-- XDP_DROP: return SZ_BLOCK, or {type = SZ_SET_TAG, params = {...}}. The
+-- name ("block") is the same. Redirects, upstream headers and routes are
+-- the actions of the traffic rules, not of a script.
 
 ---@type sz.Action
 SZ_BLOCK = "block"
@@ -161,12 +160,6 @@ SZ_BLOCK = "block"
 SZ_CHALLENGE = "challenge"
 ---@type sz.Action
 SZ_LOG = "log"
----@type sz.Action
-SZ_MODIFY_HEADER = "modify_header"
----@type sz.Action
-SZ_REDIRECT = "redirect"
----@type sz.Action
-SZ_ROUTE_TO = "route_to"
 ---@type sz.Action
 SZ_SET_TAG = "set_tag"
 

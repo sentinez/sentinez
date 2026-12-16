@@ -412,7 +412,7 @@ export interface GetEventTopValuesRequest {
    *   - http egress: upstream, status, method, path, content_type,
    *     protocol.
    *   - sec rule, rate limit: matched_secrule_ids, action (its type, a
-   *     rule.v1.ActionType number), request_ip, request_domain,
+   *     rule.v1.SecurityActionType number), request_ip, request_domain,
    *     request_path.
    *   - ruleset: matched_rule_ids, severities, behavior, total_score,
    *     request_ip, request_domain, request_path.

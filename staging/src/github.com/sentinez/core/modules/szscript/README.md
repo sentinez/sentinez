@@ -45,10 +45,11 @@ The stages, in the order of the edge chain
 |---|---|
 | `caching` | `contents.Caching` |
 | `secratelimit` | `secure.SecLimiter` |
-| `waitingroom` | `room.WaitingRoom` |
+| `waitingroom` | `traffic.WaitingRoom` |
 | `staticassets` | `contents.StaticAssets` |
 | `secrule` | `secure.SecRule` |
 | `secruleset` | `secure.SecRuleset` (OWASP CRS) |
+| `trafficrule` | `traffic.TrafficRule` |
 | `router` | `routing.StandardRouter`, to the upstream |
 
 The stages before the namespace of the request is known
@@ -117,7 +118,7 @@ function match(ctx)
     return SZ_BLOCK
   end
   if ctx:path() == "/old" then
-    return {type = SZ_REDIRECT, params = {location = "/new"}}
+    return {type = SZ_SET_TAG, params = {legacy = "yes"}}
   end
 end
 ```
@@ -127,13 +128,12 @@ end
 | `SZ_BLOCK` | `"block"` |
 | `SZ_CHALLENGE` | `"challenge"` |
 | `SZ_LOG` | `"log"` |
-| `SZ_MODIFY_HEADER` | `"modify_header"` |
-| `SZ_REDIRECT` | `"redirect"` |
-| `SZ_ROUTE_TO` | `"route_to"` |
 | `SZ_SET_TAG` | `"set_tag"` |
 
 The constants hold the action names, so `return "block"` is the same. A
-table `{type = SZ_REDIRECT, params = {...}}` adds the params of the action.
+table `{type = SZ_SET_TAG, params = {...}}` adds the params of the action.
+These are the security actions; redirects, upstream headers and routes are
+the actions of the traffic rules, which run no script.
 
 A rate limiter defines `key(ctx)`: the key to count the request under (a
 string), `true` for the client IP, `nil` or `false` not to count it. The

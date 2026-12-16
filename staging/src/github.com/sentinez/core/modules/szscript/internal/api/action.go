@@ -22,11 +22,10 @@ import (
 )
 
 // _actions the actions a secrule script may return, by name or by their
-// global constant (SZ_BLOCK, as an eBPF program returns XDP_DROP).
-var _actions = []string{
-	"block", "challenge", "log", "modify_header", "redirect", "route_to",
-	"set_tag",
-}
+// global constant (SZ_BLOCK, as an eBPF program returns XDP_DROP): the
+// security actions. The traffic ones (redirect, headers, route) are those
+// of the traffic rules, which run no script.
+var _actions = []string{"block", "challenge", "log", "set_tag"}
 
 // Actions the names of the actions a secrule script may return, sorted.
 func Actions() []string { return slices.Clone(_actions) }

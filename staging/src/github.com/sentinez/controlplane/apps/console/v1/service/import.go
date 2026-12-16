@@ -25,19 +25,19 @@ import (
 
 // ImportResource stores the resource of a proxy.yaml: tenant, whose name and
 // plan are updated when it exists, and the resource of srv, with the
-// traffic control of the file, under its resource id, replaced so that
+// waiting room of the file, under its resource id, replaced so that
 // importing again updates it. The resource is keyed by srv.namespace,
 // else srv.domain: errNoNamespace without either.
 func (svc *Service) ImportResource(ctx context.Context,
 	tenant *consolepb.Tenant, srv *edgepb.Resource,
-	traffic *edgepb.TrafficControl) error {
+	room *edgepb.WaitingRoom) error {
 
 	rsrc, err := resourceOf(srv)
 	if err != nil {
 		return err
 	}
 
-	rsrc.TrafficControl = traffic
+	rsrc.WaitingRoom = room
 
 	if err = svc.claim(ctx, rsrc); err != nil {
 		return err

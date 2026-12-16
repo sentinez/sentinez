@@ -66,6 +66,7 @@ func (srv *Server) visitServices(ctx context.Context,
 		registrar.NewGreeter(h.Greeter, audit),
 		registrar.NewIAM(h.IAM, audit),
 		registrar.NewSecurity(h.Security, audit),
+		registrar.NewTraffic(h.Traffic, audit),
 		registrar.NewConsole(h.Console, audit),
 	)
 }
@@ -93,7 +94,7 @@ func (srv *Server) useMiddleware(conf *settingpb.Config) {
 
 	srv.server.Use(middleware.CORS(origins))
 	srv.server.Use(middleware.SwaggerDefaultRoot)
-	// security is left out: SecRule payloads legitimately carry attack
-	// patterns and would be rejected.
+	// security and traffic are left out: the expressions of their rules
+	// legitimately carry attack patterns and would be rejected.
 	srv.server.Use(middleware.Scope(middleware.Injection, _scope...))
 }

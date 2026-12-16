@@ -191,7 +191,7 @@ function ingressRule(
     doc,
     status: enumText(ingress.status, 'STATUS_'),
     actions: action
-      ? [enumText(action, 'ACTION_TYPE_')!]
+      ? [enumText(action, 'SECURITY_ACTION_TYPE_')!]
       : (script?.actions ?? (kind === 'limiter' ? ['rate limit'] : [])),
     when: ingress.expr?.orCondition
       ? orText(ingress.expr.orCondition).t
@@ -333,7 +333,7 @@ export function luaRules(source: string, file: string): Rule[] {
         : name === 'key'
           ? 'limiter'
           : 'function';
-    // the actions a match returns: SZ_BLOCK or {type = SZ_REDIRECT, …}
+    // the actions a match returns: SZ_BLOCK or {type = SZ_SET_TAG, …}
     const actions = [
       ...new Set(
         [...body.matchAll(/return\s+(?:\{\s*type\s*=\s*)?SZ_([A-Z_]+)/g)].map((a) =>

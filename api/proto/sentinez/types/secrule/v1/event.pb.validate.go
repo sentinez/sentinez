@@ -34,7 +34,7 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 
-	_ = rulepb.ActionType(0)
+	_ = rulepb.SecurityActionType(0)
 
 	_ = rulepb.RuleType(0)
 )

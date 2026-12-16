@@ -21,6 +21,7 @@ import (
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,14 +30,16 @@ import (
 func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
 	t.Helper()
 
-	store := secrules.New()
-	err := store.Store(ns, []*secrulepb.SecRule{{
+	chain, err := secrules.Build([]*secrulepb.SecRule{{
 		Id:     "srule_script",
 		Name:   "script",
 		Status: typepb.Status_STATUS_ACTIVE,
 		Script: src,
 	}})
 	require.NoError(t, err)
+
+	store := secrules.New()
+	store.Swap(ns, chain)
 	t.Cleanup(func() { store.Delete(ns) })
 
 	return store.Load(ns)
@@ -45,7 +48,7 @@ func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
 type scriptEvalTest struct {
 	name     string
 	give     string
-	want     rulepb.ActionType
+	want     rulepb.SecurityActionType
 	wantMeta string
 }
 
@@ -55,8 +58,8 @@ func scriptEvalTests() []scriptEvalTest {
 		{"named", `function match(ctx) return "block" end`, _block,
 			"true"},
 		{"table", `function match(ctx)
-			return {type = "redirect", params = {location = "/new"}}
-		end`, _redirect, "true"},
+			return {type = "challenge", params = {level = 2}}
+		end`, _challenge, "true"},
 		{"path", `function match(ctx)
 			if ctx:path() == "/x" then return "block" end
 		end`, _block, `ctx:path() == "/x"`},
@@ -88,13 +91,14 @@ func TestEvaluateScript(t *testing.T) {
 
 func TestEvaluateScriptParams(t *testing.T) {
 	chain := scriptRule(t, "script-params", `function match(ctx)
-		return {type = "redirect", params = {location = "/new"}}
+		return {type = "set_tag", params = {bot = "yes"}}
 	end`)
 	ctx := newTestContext(http.MethodGet, "/", "", nil)
 
-	got, _ := evaluate(ctx, chain, &rulepb.MatchedRules{}, nil)
+	_, acts := evaluate(ctx, chain, &rulepb.MatchedRules{}, nil)
 
-	assert.Equal(t, "/new", paramString(got, _paramLocation))
+	require.Len(t, acts, 1)
+	assert.Equal(t, "yes", actionparam.String(acts[0].GetParams(), "bot"))
 }
 
 // TestScriptRuleRejected a script that does not convert to an expr fails
@@ -119,12 +123,11 @@ func TestScriptRuleRejected(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := secrules.New().Store("script-reject", []*secrulepb.SecRule{{
+			_, err := secrules.Build([]*secrulepb.SecRule{{
 				Status: typepb.Status_STATUS_ACTIVE, Script: tt.give,
 			}})
 
 			require.Error(t, err)
-			assert.Empty(t, secrules.New().Load("script-reject"))
 		})
 	}
 }

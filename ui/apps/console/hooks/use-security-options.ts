@@ -8,10 +8,16 @@ import {
   RuleState,
   CRSVersion,
 } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
-import { ActionType, FieldSource } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import {
+  FieldSource,
+  SecurityActionType,
+  TrafficActionType,
+} from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import {
   ACTION_TYPES,
   ACTION_TYPE_KEY,
+  TRAFFIC_ACTION_TYPES,
+  TRAFFIC_ACTION_TYPE_KEY,
   CRS_CATEGORIES,
   CRS_RESPONSE_CODE,
   CRS_VERSIONS,
@@ -30,7 +36,9 @@ export function useSecurityOptions() {
   const t = useTranslations('Enum');
 
   return useMemo(() => {
-    const actionTypeLabel = (type: ActionType) => t(`actionType.${ACTION_TYPE_KEY[type]}`);
+    const actionTypeLabel = (type: SecurityActionType) => t(`actionType.${ACTION_TYPE_KEY[type]}`);
+    const trafficActionTypeLabel = (type: TrafficActionType) =>
+      t(`actionType.${TRAFFIC_ACTION_TYPE_KEY[type]}`);
 
     const fieldSourceOptions: { label: string; value: FieldSource }[] = FIELD_SOURCES.map(
       ({ key, value }) => ({ label: t(`fieldSource.${key}`), value }),
@@ -50,11 +58,18 @@ export function useSecurityOptions() {
       value,
       description: t('priorityDescription.custom'),
     });
-    const actionTypeOptions: SelectOption<ActionType>[] = ACTION_TYPES.map((value) => ({
+    const actionTypeOptions: SelectOption<SecurityActionType>[] = ACTION_TYPES.map((value) => ({
       label: actionTypeLabel(value),
       value,
       description: t(`actionTypeDescription.${ACTION_TYPE_KEY[value]}`),
     }));
+    const trafficActionTypeOptions: SelectOption<TrafficActionType>[] = TRAFFIC_ACTION_TYPES.map(
+      (value) => ({
+        label: trafficActionTypeLabel(value),
+        value,
+        description: t(`actionTypeDescription.${TRAFFIC_ACTION_TYPE_KEY[value]}`),
+      }),
+    );
 
     // ── OWASP Core Rule Set ──
     const engineModeOptions: SelectOption<EngineMode>[] = ENGINE_MODES.map(({ key, value }) => ({
@@ -117,6 +132,8 @@ export function useSecurityOptions() {
       priorityOptions,
       customPriorityOption,
       actionTypeOptions,
+      trafficActionTypeLabel,
+      trafficActionTypeOptions,
     };
   }, [t]);
 }

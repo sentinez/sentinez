@@ -23,7 +23,7 @@ secrules:
                 operator: OPERATOR_MATCHES
                 value: "(?i)(sqlmap|nikto|nmap|masscan|zgrab|nuclei|wpscan)"
     action:
-      type: ACTION_TYPE_BLOCK
+      type: SECURITY_ACTION_TYPE_BLOCK
 
   # A browser always sends a User-Agent: challenge the clients that do not.
   # Only GETs, since the client comes back with a GET.
@@ -43,4 +43,4 @@ secrules:
                 operator: OPERATOR_EQ
                 value: GET
     action:
-      type: ACTION_TYPE_CHALLENGE
+      type: SECURITY_ACTION_TYPE_CHALLENGE

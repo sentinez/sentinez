@@ -140,7 +140,7 @@ Thư mục cấp root:
 4. Server (mặc định `quichttpx`) gọi handler → tạo `httpx.Context` (lấy từ
    pool), gán fingerprint.
 5. Chain middleware chạy theo thứ tự `tracing → logging → domain → caching →
-   secratelimit → waitingroom → staticassets → secrule → secruleset → router` (xem [03-edge.md](03-edge.md)).
+   secratelimit → waitingroom → staticassets → secrule → secruleset → trafficrule → router` (xem [03-edge.md](03-edge.md)).
 6. `router` tìm location theo longest-prefix, rewrite path, set header, gọi
    reverse proxy tới upstream.
 

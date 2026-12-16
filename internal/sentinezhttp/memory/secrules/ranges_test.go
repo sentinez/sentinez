@@ -27,8 +27,8 @@ import (
 )
 
 const (
-	_block = rulepb.ActionType_ACTION_TYPE_BLOCK
-	_log   = rulepb.ActionType_ACTION_TYPE_LOG
+	_block = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
+	_log   = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_LOG
 )
 
 func TestBlockedPrefixes(t *testing.T) {
@@ -80,11 +80,11 @@ end`,
 		BlockedPrefixes(chain))
 }
 
-func rule(action rulepb.ActionType, groups ...*rulepb.AndCondition,
+func rule(action rulepb.SecurityActionType, groups ...*rulepb.AndCondition,
 ) *secrulepb.SecRule {
 	return &secrulepb.SecRule{
 		Status: typepb.Status_STATUS_ACTIVE,
-		Action: &rulepb.Action{Type: action},
+		Action: &rulepb.SecurityAction{Type: action},
 		Expr:   &rulepb.Expression{OrCondition: groups},
 	}
 }

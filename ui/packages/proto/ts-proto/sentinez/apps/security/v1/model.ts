@@ -7,7 +7,12 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Struct } from "../../../../google/protobuf/struct";
-import { Expression } from "../../../types/rule/v1/rule";
+import {
+  Expression,
+  SecurityActionType,
+  securityActionTypeFromJSON,
+  securityActionTypeToJSON,
+} from "../../../types/rule/v1/rule";
 import { Setting } from "../../../types/ruleset/v1/setting";
 import { Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
 import { Owner } from "../../../types/v1/model";
@@ -19,15 +24,17 @@ export interface SecRule {
   id: string;
   name: string;
   description: string;
-  expr?: Expression | undefined;
-  action: string;
-  actionValue?: ActionValue | undefined;
+  expr?:
+    | Expression
+    | undefined;
+  /** RATE_LIMIT is the action of the rate limit events alone. */
+  action: SecurityActionType;
   status: Status;
   priority: number;
   exprPreview: string;
   /**
-   * Parameters of the action, e.g. the target of a redirect: the params
-   * of sentinez.types.rule.v1.Action.
+   * Parameters of the action, e.g. the tags of SET_TAG: the params of
+   * sentinez.types.rule.v1.SecurityAction.
    */
   actionParams?: { [key: string]: any } | undefined;
 }
@@ -37,9 +44,11 @@ export interface SecRateLimit {
   id: string;
   name: string;
   description: string;
-  expr?: Expression | undefined;
-  action: string;
-  actionValue?: ActionValue | undefined;
+  expr?:
+    | Expression
+    | undefined;
+  /** What a client over the limit gets: BLOCK (429) or LOG. */
+  action: SecurityActionType;
   status: Status;
   priority: number;
   /** Counting window, as a Go duration string (e.g. "10s", "1m"). */
@@ -50,20 +59,10 @@ export interface SecRateLimit {
   timeout: string;
   exprPreview: string;
   /**
-   * Parameters of the action, e.g. the target of a redirect: the params
-   * of sentinez.types.rule.v1.Action.
+   * Parameters of the action, e.g. the tags of SET_TAG: the params of
+   * sentinez.types.rule.v1.SecurityAction.
    */
   actionParams?: { [key: string]: any } | undefined;
-}
-
-export interface ActionValue {
-  strValue: string;
-  mapValue: { [key: string]: string };
-}
-
-export interface ActionValue_MapValueEntry {
-  key: string;
-  value: string;
 }
 
 export interface SecRuleset {
@@ -81,8 +80,7 @@ function createBaseSecRule(): SecRule {
     name: "",
     description: "",
     expr: undefined,
-    action: "",
-    actionValue: undefined,
+    action: 0,
     status: 0,
     priority: 0,
     exprPreview: "",
@@ -107,11 +105,8 @@ export const SecRule: MessageFns<SecRule> = {
     if (message.expr !== undefined) {
       Expression.encode(message.expr, writer.uint32(42).fork()).join();
     }
-    if (message.action !== "") {
-      writer.uint32(50).string(message.action);
-    }
-    if (message.actionValue !== undefined) {
-      ActionValue.encode(message.actionValue, writer.uint32(58).fork()).join();
+    if (message.action !== 0) {
+      writer.uint32(48).int32(message.action);
     }
     if (message.status !== 0) {
       writer.uint32(64).int32(message.status);
@@ -182,19 +177,11 @@ export const SecRule: MessageFns<SecRule> = {
             continue;
           }
           case 6: {
-            if (tag !== 50) {
+            if (tag !== 48) {
               break;
             }
 
-            message.action = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.actionValue = ActionValue.decode(reader, reader.uint32());
+            message.action = reader.int32() as any;
             continue;
           }
           case 8: {
@@ -248,12 +235,7 @@ export const SecRule: MessageFns<SecRule> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       description: isSet(object.description) ? globalThis.String(object.description) : "",
       expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
-      action: isSet(object.action) ? globalThis.String(object.action) : "",
-      actionValue: isSet(object.actionValue)
-        ? ActionValue.fromJSON(object.actionValue)
-        : isSet(object.action_value)
-        ? ActionValue.fromJSON(object.action_value)
-        : undefined,
+      action: isSet(object.action) ? securityActionTypeFromJSON(object.action) : 0,
       status: isSet(object.status) ? statusFromJSON(object.status) : 0,
       priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
       exprPreview: isSet(object.exprPreview)
@@ -286,11 +268,8 @@ export const SecRule: MessageFns<SecRule> = {
     if (message.expr !== undefined) {
       obj.expr = Expression.toJSON(message.expr);
     }
-    if (message.action !== "") {
-      obj.action = message.action;
-    }
-    if (message.actionValue !== undefined) {
-      obj.actionValue = ActionValue.toJSON(message.actionValue);
+    if (message.action !== 0) {
+      obj.action = securityActionTypeToJSON(message.action);
     }
     if (message.status !== 0) {
       obj.status = statusToJSON(message.status);
@@ -319,10 +298,7 @@ export const SecRule: MessageFns<SecRule> = {
     message.expr = (object.expr !== undefined && object.expr !== null)
       ? Expression.fromPartial(object.expr)
       : undefined;
-    message.action = object.action ?? "";
-    message.actionValue = (object.actionValue !== undefined && object.actionValue !== null)
-      ? ActionValue.fromPartial(object.actionValue)
-      : undefined;
+    message.action = object.action ?? 0;
     message.status = object.status ?? 0;
     message.priority = object.priority ?? 0;
     message.exprPreview = object.exprPreview ?? "";
@@ -338,8 +314,7 @@ function createBaseSecRateLimit(): SecRateLimit {
     name: "",
     description: "",
     expr: undefined,
-    action: "",
-    actionValue: undefined,
+    action: 0,
     status: 0,
     priority: 0,
     timeWindow: "",
@@ -367,11 +342,8 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     if (message.expr !== undefined) {
       Expression.encode(message.expr, writer.uint32(42).fork()).join();
     }
-    if (message.action !== "") {
-      writer.uint32(50).string(message.action);
-    }
-    if (message.actionValue !== undefined) {
-      ActionValue.encode(message.actionValue, writer.uint32(58).fork()).join();
+    if (message.action !== 0) {
+      writer.uint32(48).int32(message.action);
     }
     if (message.status !== 0) {
       writer.uint32(64).int32(message.status);
@@ -451,19 +423,11 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
             continue;
           }
           case 6: {
-            if (tag !== 50) {
+            if (tag !== 48) {
               break;
             }
 
-            message.action = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.actionValue = ActionValue.decode(reader, reader.uint32());
+            message.action = reader.int32() as any;
             continue;
           }
           case 8: {
@@ -541,12 +505,7 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       description: isSet(object.description) ? globalThis.String(object.description) : "",
       expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
-      action: isSet(object.action) ? globalThis.String(object.action) : "",
-      actionValue: isSet(object.actionValue)
-        ? ActionValue.fromJSON(object.actionValue)
-        : isSet(object.action_value)
-        ? ActionValue.fromJSON(object.action_value)
-        : undefined,
+      action: isSet(object.action) ? securityActionTypeFromJSON(object.action) : 0,
       status: isSet(object.status) ? statusFromJSON(object.status) : 0,
       priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
       timeWindow: isSet(object.timeWindow)
@@ -590,11 +549,8 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     if (message.expr !== undefined) {
       obj.expr = Expression.toJSON(message.expr);
     }
-    if (message.action !== "") {
-      obj.action = message.action;
-    }
-    if (message.actionValue !== undefined) {
-      obj.actionValue = ActionValue.toJSON(message.actionValue);
+    if (message.action !== 0) {
+      obj.action = securityActionTypeToJSON(message.action);
     }
     if (message.status !== 0) {
       obj.status = statusToJSON(message.status);
@@ -632,10 +588,7 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     message.expr = (object.expr !== undefined && object.expr !== null)
       ? Expression.fromPartial(object.expr)
       : undefined;
-    message.action = object.action ?? "";
-    message.actionValue = (object.actionValue !== undefined && object.actionValue !== null)
-      ? ActionValue.fromPartial(object.actionValue)
-      : undefined;
+    message.action = object.action ?? 0;
     message.status = object.status ?? 0;
     message.priority = object.priority ?? 0;
     message.timeWindow = object.timeWindow ?? "";
@@ -643,223 +596,6 @@ export const SecRateLimit: MessageFns<SecRateLimit> = {
     message.timeout = object.timeout ?? "";
     message.exprPreview = object.exprPreview ?? "";
     message.actionParams = object.actionParams ?? undefined;
-    return message;
-  },
-};
-
-function createBaseActionValue(): ActionValue {
-  return { strValue: "", mapValue: {} };
-}
-
-export const ActionValue: MessageFns<ActionValue> = {
-  encode(message: ActionValue, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.strValue !== "") {
-      writer.uint32(10).string(message.strValue);
-    }
-    globalThis.Object.entries(message.mapValue).forEach(([key, value]: [string, string]) => {
-      ActionValue_MapValueEntry.encode({ key: key as any, value }, writer.uint32(18).fork()).join();
-    });
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ActionValue {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseActionValue();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.strValue = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            const entry2 = ActionValue_MapValueEntry.decode(reader, reader.uint32());
-            if (entry2.value !== undefined) {
-              message.mapValue[entry2.key] = entry2.value;
-            }
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ActionValue {
-    return {
-      strValue: isSet(object.strValue)
-        ? globalThis.String(object.strValue)
-        : isSet(object.str_value)
-        ? globalThis.String(object.str_value)
-        : "",
-      mapValue: isObject(object.mapValue)
-        ? (globalThis.Object.entries(object.mapValue) as [string, any][]).reduce(
-          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
-            globalThis.Object.defineProperty(acc, key, {
-              value: globalThis.String(value),
-              enumerable: true,
-              configurable: true,
-              writable: true,
-            });
-            return acc;
-          },
-          {},
-        )
-        : isObject(object.map_value)
-        ? (globalThis.Object.entries(object.map_value) as [string, any][]).reduce(
-          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
-            globalThis.Object.defineProperty(acc, key, {
-              value: globalThis.String(value),
-              enumerable: true,
-              configurable: true,
-              writable: true,
-            });
-            return acc;
-          },
-          {},
-        )
-        : {},
-    };
-  },
-
-  toJSON(message: ActionValue): unknown {
-    const obj: any = {};
-    if (message.strValue !== "") {
-      obj.strValue = message.strValue;
-    }
-    if (message.mapValue) {
-      const entries = globalThis.Object.entries(message.mapValue) as [string, string][];
-      if (entries.length > 0) {
-        obj.mapValue = {};
-        entries.forEach(([k, v]) => {
-          obj.mapValue[k] = v;
-        });
-      }
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<ActionValue>, I>>(base?: I): ActionValue {
-    return ActionValue.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<ActionValue>, I>>(object: I): ActionValue {
-    const message = createBaseActionValue();
-    message.strValue = object.strValue ?? "";
-    message.mapValue = (globalThis.Object.entries(object.mapValue ?? {}) as [string, string][]).reduce(
-      (acc: { [key: string]: string }, [key, value]: [string, string]) => {
-        if (value !== undefined) {
-          acc[key] = globalThis.String(value);
-        }
-        return acc;
-      },
-      {},
-    );
-    return message;
-  },
-};
-
-function createBaseActionValue_MapValueEntry(): ActionValue_MapValueEntry {
-  return { key: "", value: "" };
-}
-
-export const ActionValue_MapValueEntry: MessageFns<ActionValue_MapValueEntry> = {
-  encode(message: ActionValue_MapValueEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.key !== "") {
-      writer.uint32(10).string(message.key);
-    }
-    if (message.value !== "") {
-      writer.uint32(18).string(message.value);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): ActionValue_MapValueEntry {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseActionValue_MapValueEntry();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.key = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.value = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): ActionValue_MapValueEntry {
-    return {
-      key: isSet(object.key) ? globalThis.String(object.key) : "",
-      value: isSet(object.value) ? globalThis.String(object.value) : "",
-    };
-  },
-
-  toJSON(message: ActionValue_MapValueEntry): unknown {
-    const obj: any = {};
-    if (message.key !== "") {
-      obj.key = message.key;
-    }
-    if (message.value !== "") {
-      obj.value = message.value;
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<ActionValue_MapValueEntry>, I>>(base?: I): ActionValue_MapValueEntry {
-    return ActionValue_MapValueEntry.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<ActionValue_MapValueEntry>, I>>(object: I): ActionValue_MapValueEntry {
-    const message = createBaseActionValue_MapValueEntry();
-    message.key = object.key ?? "";
-    message.value = object.value ?? "";
     return message;
   },
 };

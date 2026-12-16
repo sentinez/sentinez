@@ -36,6 +36,7 @@ var _stages = []string{
 	"staticassets",
 	"secrule",
 	"secruleset",
+	"trafficrule",
 	"router",
 }
 

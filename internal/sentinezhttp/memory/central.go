@@ -31,9 +31,11 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -192,18 +194,13 @@ func diff(old, next rows) map[string]struct{} {
 	return dirty
 }
 
-// resourceOf the resource a row belongs to.
+// resourceOf the resource a row belongs to: the resource itself, or the
+// owner of the other rows.
 func resourceOf(msg proto.Message) string {
 	switch row := msg.(type) {
 	case *consolepb.Resource:
 		return row.GetId()
-	case *securitypb.SecRule:
-		return row.GetOwner().GetResourceId()
-	case *securitypb.SecRateLimit:
-		return row.GetOwner().GetResourceId()
-	case *securitypb.SecRuleset:
-		return row.GetOwner().GetResourceId()
-	case *consolepb.CaCertificate:
+	case interface{ GetOwner() *typepb.Owner }:
 		return row.GetOwner().GetResourceId()
 	}
 
@@ -282,7 +279,8 @@ func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,
-// with the resource, the certificates and the security of the rows.
+// with the resource, the certificates, the security and the traffic
+// rules of the rows.
 func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
 	cur, _ := c.m.setting.Load(sznormalize.TenantNamespace(res))
@@ -290,6 +288,7 @@ func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	st := sznormalize.EdgeSetting(res, cur)
 	st.Ingress.Tls = c.tls(res.GetId())
 	st.Security = c.security(res.GetId(), st.GetSecurity())
+	st.TrafficControl = c.trafficControl(res.GetId(), st.GetTrafficControl())
 
 	return st
 }
@@ -366,6 +365,24 @@ func (c *CentralSink) security(id string, base *edgepb.Security,
 	return sec
 }
 
+// trafficControl the traffic control of resource id: the waiting room of
+// base, the traffic rules of the rows.
+func (c *CentralSink) trafficControl(id string, base *edgepb.TrafficControl,
+) *edgepb.TrafficControl {
+	tc := &edgepb.TrafficControl{WaitingRoom: base.GetWaitingRoom()}
+
+	for _, msg := range c.sorted(sztable.TrafficTrafficRules, id) {
+		tc.Ingress = append(tc.Ingress,
+			trafficRuleOf(msg.(*trafficpb.TrafficRule)))
+	}
+
+	if tc.GetWaitingRoom() == nil && len(tc.GetIngress()) == 0 {
+		return nil
+	}
+
+	return tc
+}
+
 // sorted the rows of table of resource id, by id.
 func (c *CentralSink) sorted(table dbx.Table, id string) []proto.Message {
 	var list []proto.Message
@@ -396,7 +413,7 @@ type securityRow interface {
 	GetName() string
 	GetDescription() string
 	GetExpr() *rulepb.Expression
-	GetAction() string
+	GetAction() rulepb.SecurityActionType
 	GetActionParams() *structpb.Struct
 	GetStatus() typepb.Status
 	GetPriority() int32
@@ -424,14 +441,40 @@ func rateLimitOf(row *securitypb.SecRateLimit) *edgepb.RateLimit {
 	}
 }
 
-// actionOf the action of the type name with params, nil without a type.
-func actionOf(name string, params *structpb.Struct) *rulepb.Action {
-	if name == "" {
+// actionOf the action of type typ with params, nil without a type.
+func actionOf(
+	typ rulepb.SecurityActionType, params *structpb.Struct,
+) *rulepb.SecurityAction {
+	if typ == rulepb.SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED {
 		return nil
 	}
 
-	return &rulepb.Action{
-		Type:   rulepb.ActionType(rulepb.ActionType_value[name]),
-		Params: params,
+	return &rulepb.SecurityAction{Type: typ, Params: params}
+}
+
+// trafficRuleOf the runtime rule of a traffic rule row.
+func trafficRuleOf(row *trafficpb.TrafficRule) *trafficrulepb.TrafficRule {
+	action := trafficActionOf(row.GetAction(), row.GetActionParams())
+
+	return &trafficrulepb.TrafficRule{
+		Id:          row.GetId(),
+		Name:        row.GetName(),
+		Description: row.GetDescription(),
+		Expr:        row.GetExpr(),
+		Action:      action,
+		Status:      row.GetStatus(),
+		Priority:    row.GetPriority(),
 	}
+}
+
+// trafficActionOf the traffic action of type typ with params, nil without
+// a type.
+func trafficActionOf(
+	typ rulepb.TrafficActionType, params *structpb.Struct,
+) *rulepb.TrafficAction {
+	if typ == rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_UNSPECIFIED {
+		return nil
+	}
+
+	return &rulepb.TrafficAction{Type: typ, Params: params}
 }

@@ -7,6 +7,7 @@ import IsLoading from '@sentinez/ui/components/common/loading';
 import { CaCertificateUsage, type Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { listSecRateLimits, listSecRules, listSecRulesets } from '@/lib/api/security';
 import { listCaCertificates } from '@/lib/api/console';
+import { listTrafficRules } from '@/lib/api/traffic';
 import { toast } from '@/lib/toast';
 import { ResourceUnavailable } from '../../../components/resource-unavailable';
 import { useResource } from '../../resource-context';
@@ -45,7 +46,8 @@ function ResourceFlow({ resource }: { resource: Resource }) {
   );
 }
 
-// The rules, rate limits and rulesets of a resource, all of them (no page),
+// The rules, rate limits, rulesets and traffic rules of a resource, all of
+// them (no page),
 // and the count of its server certificates: null while loading
 function useResourceLists(resourceId: string): Lists | null {
   const t = useTranslations('TenantOverview');
@@ -59,6 +61,7 @@ function useResourceLists(resourceId: string): Lists | null {
       listSecRules(req, options),
       listSecRateLimits(req, options),
       listSecRulesets(req, options),
+      listTrafficRules(req, options),
       // the count only: one row, and the total
       listCaCertificates(
         {
@@ -68,7 +71,7 @@ function useResourceLists(resourceId: string): Lists | null {
         },
         options,
       ),
-    ]).then(([rules, limits, rulesets, certs]) => {
+    ]).then(([rules, limits, rulesets, traffic, certs]) => {
       if (controller.signal.aborted) return;
       const valueOf = <T,>(r: PromiseSettledResult<T>) =>
         r.status === 'fulfilled' ? r.value : undefined;
@@ -76,6 +79,7 @@ function useResourceLists(resourceId: string): Lists | null {
         secrules: valueOf(rules)?.secrules,
         rateLimits: valueOf(limits)?.secratelimits,
         rulesets: valueOf(rulesets)?.secrulesets,
+        trafficRules: valueOf(traffic)?.trafficrules,
         serverCertificates: valueOf(certs)?.total,
       };
       if (Object.values(next).some((v) => v === undefined)) toast.error(t('loadFailed'));

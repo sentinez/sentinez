@@ -37,7 +37,7 @@ var _filterColumns = eventsql.Columns{
 }
 
 // _fields the fields of the events filters match and top values count,
-// in this order; the action is a rule.v1.ActionType number.
+// in this order; the action is a rule.v1.SecurityActionType number.
 var _fields = []eventsql.Field{
 	eventsql.TypedColumn(
 		secrulepb.SecRuleEvent_MatchedSecruleIds, dbx.TextArr),

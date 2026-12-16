@@ -398,7 +398,7 @@ func (m *SecRule) UnmarshalVT(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if m.Action == nil {
-				m.Action = &v1.Action{}
+				m.Action = &v1.SecurityAction{}
 			}
 			if unmarshal, ok := interface{}(m.Action).(interface {
 				UnmarshalVT([]byte) error

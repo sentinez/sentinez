@@ -103,9 +103,9 @@ func (rsc *Resources) Create(
 
 // resourceRow is the stored columns of rs.
 func resourceRow(rs *consolepb.Resource) (postgres.M, error) {
-	traffic, err := postgres.ProtoJSON(rs.GetTrafficControl())
+	room, err := postgres.ProtoJSON(rs.GetWaitingRoom())
 	if err != nil {
-		return nil, fmt.Errorf("traffic control: %w", err)
+		return nil, fmt.Errorf("waiting room: %w", err)
 	}
 
 	return postgres.M{
@@ -118,7 +118,7 @@ func resourceRow(rs *consolepb.Resource) (postgres.M, error) {
 		consolepb.Resource_TlsMode:   rs.GetTlsMode(),
 		consolepb.Resource_Namespace: rs.GetNamespace(),
 
-		consolepb.Resource_TrafficControl: traffic,
+		consolepb.Resource_WaitingRoom: room,
 	}, nil
 }
 

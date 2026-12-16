@@ -301,12 +301,13 @@ type Resource struct {
 	// never changed; NULL in the rows stored before it, which the edge keys
 	// by their domain.
 	Namespace string `protobuf:"bytes,9,opt,name=namespace,proto3" json:"namespace,omitempty"`
-	// How many visitors the edge serves at once (the waiting room), stored
-	// as JSONB; NULL: none. The edge runs it in place of the one of its
-	// proxy.yaml.
-	TrafficControl *v11.TrafficControl `protobuf:"bytes,10,opt,name=traffic_control,json=trafficControl,proto3" json:"traffic_control,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// How many visitors the edge serves at once, stored as JSONB; NULL:
+	// none. The edge runs it as the waiting room of its traffic control, in
+	// place of the one of its proxy.yaml; the traffic rules are rows of the
+	// traffic service.
+	WaitingRoom   *v11.WaitingRoom `protobuf:"bytes,10,opt,name=waiting_room,json=waitingRoom,proto3" json:"waiting_room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Resource) Reset() {
@@ -402,9 +403,9 @@ func (x *Resource) GetNamespace() string {
 	return ""
 }
 
-func (x *Resource) GetTrafficControl() *v11.TrafficControl {
+func (x *Resource) GetWaitingRoom() *v11.WaitingRoom {
 	if x != nil {
-		return x.TrafficControl
+		return x.WaitingRoom
 	}
 	return nil
 }
@@ -1012,7 +1013,7 @@ var File_sentinez_apps_console_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x05\n" +
+	"$sentinez/apps/console/v1/model.proto\x12\x18sentinez.apps.console.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xa4\x05\n" +
 	"\bResource\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12'\n" +
 	"\x02id\x18\x02 \x01(\tB\x17\xbaH\f\xc8\x01\x01r\a:\x05rsrc_\xca\xf0\x19\x04*\x02\x10\x01R\x02id\x125\n" +
@@ -1022,9 +1023,9 @@ const file_sentinez_apps_console_v1_model_proto_rawDesc = "" +
 	"\tlocations\x18\x06 \x03(\v2\x1e.sentinez.dmz.edge.v1.LocationR\tlocations\x121\n" +
 	"\x06status\x18\a \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12H\n" +
 	"\btls_mode\x18\b \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\x0e\xbaH\x05\x82\x01\x02\x10\x01\xca\xf0\x19\x02 \x01R\atlsMode\x12R\n" +
-	"\tnamespace\x18\t \x01(\tB4\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$\xca\xf0\x19\x02 \x01R\tnamespace\x12U\n" +
-	"\x0ftraffic_control\x18\n" +
-	" \x01(\v2$.sentinez.dmz.edge.v1.TrafficControlB\x06\xca\xf0\x19\x02\x18\x02R\x0etrafficControl:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
+	"\tnamespace\x18\t \x01(\tB4\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$\xca\xf0\x19\x02 \x01R\tnamespace\x12L\n" +
+	"\fwaiting_room\x18\n" +
+	" \x01(\v2!.sentinez.dmz.edge.v1.WaitingRoomB\x06\xca\xf0\x19\x02\x18\x02R\vwaitingRoom:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x87\x02\n" +
 	"\x06Tenant\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12&\n" +
 	"\x02id\x18\x02 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\x02id\x12!\n" +
@@ -1138,7 +1139,7 @@ var file_sentinez_apps_console_v1_model_proto_goTypes = []any{
 	(*v11.Location)(nil),          // 12: sentinez.dmz.edge.v1.Location
 	(v1.Status)(0),                // 13: sentinez.types.v1.Status
 	(v11.TlsMode)(0),              // 14: sentinez.dmz.edge.v1.TlsMode
-	(*v11.TrafficControl)(nil),    // 15: sentinez.dmz.edge.v1.TrafficControl
+	(*v11.WaitingRoom)(nil),       // 15: sentinez.dmz.edge.v1.WaitingRoom
 	(v1.Plan)(0),                  // 16: sentinez.types.v1.Plan
 	(v1.Role)(0),                  // 17: sentinez.types.v1.Role
 	(*v1.Owner)(nil),              // 18: sentinez.types.v1.Owner
@@ -1149,7 +1150,7 @@ var file_sentinez_apps_console_v1_model_proto_depIdxs = []int32{
 	12, // 1: sentinez.apps.console.v1.Resource.locations:type_name -> sentinez.dmz.edge.v1.Location
 	13, // 2: sentinez.apps.console.v1.Resource.status:type_name -> sentinez.types.v1.Status
 	14, // 3: sentinez.apps.console.v1.Resource.tls_mode:type_name -> sentinez.dmz.edge.v1.TlsMode
-	15, // 4: sentinez.apps.console.v1.Resource.traffic_control:type_name -> sentinez.dmz.edge.v1.TrafficControl
+	15, // 4: sentinez.apps.console.v1.Resource.waiting_room:type_name -> sentinez.dmz.edge.v1.WaitingRoom
 	11, // 5: sentinez.apps.console.v1.Tenant.metadata:type_name -> sentinez.types.v1.Metadata
 	16, // 6: sentinez.apps.console.v1.Tenant.plan:type_name -> sentinez.types.v1.Plan
 	11, // 7: sentinez.apps.console.v1.Member.metadata:type_name -> sentinez.types.v1.Metadata

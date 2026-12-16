@@ -22,7 +22,7 @@ import { HTTP_METHODS, isManagedProvider, SelectOption, sourceOf } from '@/lib/t
 import { RulesetFormValue, sourcePatch } from './ruleset-form';
 import { ExclusionsEditor, OverridesEditor, SwitchField } from './ruleset-rules';
 import { useCRSRuleInfos } from './rule-picker';
-import { OptionSelect } from './sec-rule-fields';
+import { OptionSelect } from './rule-common-fields';
 import { FieldGrid } from '@/components/field-grid';
 import { FormSection } from '@/components/form-section';
 

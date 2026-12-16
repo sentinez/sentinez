@@ -7,12 +7,12 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import {
-  ActionType,
-  actionTypeFromJSON,
-  actionTypeToJSON,
   RuleType,
   ruleTypeFromJSON,
   ruleTypeToJSON,
+  SecurityActionType,
+  securityActionTypeFromJSON,
+  securityActionTypeToJSON,
 } from "../../rule/v1/rule";
 
 export const protobufPackage = "sentinez.types.secrule.v1";
@@ -25,7 +25,7 @@ export interface SecRuleEvent {
   tenantId: string;
   /** milisec */
   matchedTime: number;
-  action: ActionType;
+  action: SecurityActionType;
   ruleType: RuleType;
   requestDomain: string;
   requestScheme: string;
@@ -287,7 +287,7 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
         : isSet(object.matched_time)
         ? globalThis.Number(object.matched_time)
         : 0,
-      action: isSet(object.action) ? actionTypeFromJSON(object.action) : 0,
+      action: isSet(object.action) ? securityActionTypeFromJSON(object.action) : 0,
       ruleType: isSet(object.ruleType)
         ? ruleTypeFromJSON(object.ruleType)
         : isSet(object.rule_type)
@@ -361,7 +361,7 @@ export const SecRuleEvent: MessageFns<SecRuleEvent> = {
       obj.matchedTime = Math.round(message.matchedTime);
     }
     if (message.action !== 0) {
-      obj.action = actionTypeToJSON(message.action);
+      obj.action = securityActionTypeToJSON(message.action);
     }
     if (message.ruleType !== 0) {
       obj.ruleType = ruleTypeToJSON(message.ruleType);

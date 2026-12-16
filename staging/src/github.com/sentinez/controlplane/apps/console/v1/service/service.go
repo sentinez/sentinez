@@ -159,7 +159,7 @@ var _resourceUpdatable = []string{
 	consolepb.Resource_Name, consolepb.Resource_Domain,
 	consolepb.Resource_Locations, consolepb.Resource_Status,
 	consolepb.Resource_TlsMode, consolepb.Resource_Namespace,
-	consolepb.Resource_TrafficControl,
+	consolepb.Resource_WaitingRoom,
 }
 
 // resourceOf is the tenant resource of the edge resource srv, normalized

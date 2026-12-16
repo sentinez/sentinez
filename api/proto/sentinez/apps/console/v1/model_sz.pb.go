@@ -22,7 +22,7 @@ const (
 	Resource_Status            = "status"
 	Resource_TlsMode           = "tls_mode"
 	Resource_Namespace         = "namespace"
-	Resource_TrafficControl    = "traffic_control"
+	Resource_WaitingRoom       = "waiting_room"
 )
 
 const (
@@ -102,7 +102,7 @@ func ResourceColumns() []string {
 		Resource_Status,
 		Resource_TlsMode,
 		Resource_Namespace,
-		Resource_TrafficControl,
+		Resource_WaitingRoom,
 	}
 }
 
@@ -116,13 +116,13 @@ func ResourceValues(m *Resource) ([]any, error) {
 	if v := m.GetMetadata().GetUpdatedAt(); v != nil {
 		colMetadataUpdatedAt = v.AsTime()
 	}
-	var colTrafficControl []byte
-	if v := m.GetTrafficControl(); v != nil {
+	var colWaitingRoom []byte
+	if v := m.GetWaitingRoom(); v != nil {
 		b, err := protojson.Marshal(v)
 		if err != nil {
 			return nil, err
 		}
-		colTrafficControl = b
+		colWaitingRoom = b
 	}
 	return []any{
 		colMetadataCreatedAt,
@@ -135,7 +135,7 @@ func ResourceValues(m *Resource) ([]any, error) {
 		m.GetStatus(),
 		m.GetTlsMode(),
 		m.GetNamespace(),
-		colTrafficControl,
+		colWaitingRoom,
 	}, nil
 }
 
@@ -148,7 +148,7 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		colTenantId          *string
 		colTlsMode           *v11.TlsMode
 		colNamespace         *string
-		colTrafficControl    []byte
+		colWaitingRoom       []byte
 	)
 	if err := row.Scan(
 		&colMetadataCreatedAt,
@@ -161,7 +161,7 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		&m.Status,
 		&colTlsMode,
 		&colNamespace,
-		&colTrafficControl,
+		&colWaitingRoom,
 	); err != nil {
 		return nil, err
 	}
@@ -176,9 +176,9 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 	if colNamespace != nil {
 		m.Namespace = *colNamespace
 	}
-	if len(colTrafficControl) != 0 {
-		m.TrafficControl = &v11.TrafficControl{}
-		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colTrafficControl, m.TrafficControl); err != nil {
+	if len(colWaitingRoom) != 0 {
+		m.WaitingRoom = &v11.WaitingRoom{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colWaitingRoom, m.WaitingRoom); err != nil {
 			return nil, err
 		}
 	}

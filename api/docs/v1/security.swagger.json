@@ -1177,20 +1177,6 @@
       "default": "STATUS_UNSPECIFIED",
       "description": " - STATUS_PENDING: Asked to be active, but waiting for what it needs to be served, as a\nresource for certificates that fit its TLS mode: served as disabled,\nand made active once it has them."
     },
-    "v1ActionValue": {
-      "type": "object",
-      "properties": {
-        "strValue": {
-          "type": "string"
-        },
-        "mapValue": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        }
-      }
-    },
     "v1AndCondition": {
       "type": "object",
       "properties": {
@@ -1876,10 +1862,8 @@
           "$ref": "#/definitions/v1Expression"
         },
         "action": {
-          "type": "string"
-        },
-        "actionValue": {
-          "$ref": "#/definitions/v1ActionValue"
+          "$ref": "#/definitions/v1SecurityActionType",
+          "description": "What a client over the limit gets: BLOCK (429) or LOG."
         },
         "status": {
           "$ref": "#/definitions/typesv1Status"
@@ -1906,7 +1890,7 @@
         },
         "actionParams": {
           "type": "object",
-          "description": "Parameters of the action, e.g. the target of a redirect: the params\nof sentinez.types.rule.v1.Action."
+          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.rule.v1.SecurityAction."
         }
       }
     },
@@ -1929,10 +1913,8 @@
           "$ref": "#/definitions/v1Expression"
         },
         "action": {
-          "type": "string"
-        },
-        "actionValue": {
-          "$ref": "#/definitions/v1ActionValue"
+          "$ref": "#/definitions/v1SecurityActionType",
+          "description": "RATE_LIMIT is the action of the rate limit events alone."
         },
         "status": {
           "$ref": "#/definitions/typesv1Status"
@@ -1946,7 +1928,7 @@
         },
         "actionParams": {
           "type": "object",
-          "description": "Parameters of the action, e.g. the target of a redirect: the params\nof sentinez.types.rule.v1.Action."
+          "description": "Parameters of the action, e.g. the tags of SET_TAG: the params of\nsentinez.types.rule.v1.SecurityAction."
         }
       }
     },
@@ -1969,6 +1951,19 @@
           "$ref": "#/definitions/v1Setting"
         }
       }
+    },
+    "v1SecurityActionType": {
+      "type": "string",
+      "enum": [
+        "SECURITY_ACTION_TYPE_UNSPECIFIED",
+        "SECURITY_ACTION_TYPE_BLOCK",
+        "SECURITY_ACTION_TYPE_LOG",
+        "SECURITY_ACTION_TYPE_CHALLENGE",
+        "SECURITY_ACTION_TYPE_SET_TAG",
+        "SECURITY_ACTION_TYPE_RATE_LIMIT"
+      ],
+      "default": "SECURITY_ACTION_TYPE_UNSPECIFIED",
+      "description": " - SECURITY_ACTION_TYPE_RATE_LIMIT: The request was over a rate limiter and answered 429 Too Many\nRequests: the action of the rate limit events, set by the edge; not\none a rule is configured with."
     },
     "v1Setting": {
       "type": "object",

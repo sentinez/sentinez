@@ -35,6 +35,7 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrulesets"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/settings"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
@@ -133,6 +134,7 @@ func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
 		blocklist: blocklist.New(),
 		rulesets:  secrulesets.New(),
 		rooms:     rooms.New(),
+		traffic:   trafficrules.New(),
 		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
@@ -159,6 +161,8 @@ type Memory struct {
 	rulesets  *secrulesets.Rulesets
 	// rooms the waiting rooms of the namespaces
 	rooms *rooms.Rooms
+	// traffic the traffic rules of the namespaces
+	traffic *trafficrules.TrafficRules
 }
 
 // sources the settings the stores are built from.
@@ -272,6 +276,15 @@ func (m *Memory) Rooms() *rooms.Rooms {
 	}
 
 	return m.rooms
+}
+
+// TrafficRules returns the traffic rules of the namespaces.
+func (m *Memory) TrafficRules() *trafficrules.TrafficRules {
+	if m == nil {
+		return nil
+	}
+
+	return m.traffic
 }
 
 func (m *Memory) Setting() *settings.Setting {

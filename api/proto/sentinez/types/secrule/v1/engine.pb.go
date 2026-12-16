@@ -43,7 +43,7 @@ type SecRule struct {
 	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	Expr        *v1.Expression         `protobuf:"bytes,4,opt,name=expr,proto3" json:"expr,omitempty"`
-	Action      *v1.Action             `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	Action      *v1.SecurityAction     `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
 	Status      v11.Status             `protobuf:"varint,6,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
 	Priority    int32                  `protobuf:"varint,7,opt,name=priority,proto3" json:"priority,omitempty"`
 	ExprPreview string                 `protobuf:"bytes,8,opt,name=expr_preview,json=exprPreview,proto3" json:"expr_preview,omitempty"`
@@ -116,7 +116,7 @@ func (x *SecRule) GetExpr() *v1.Expression {
 	return nil
 }
 
-func (x *SecRule) GetAction() *v1.Action {
+func (x *SecRule) GetAction() *v1.SecurityAction {
 	if x != nil {
 		return x.Action
 	}
@@ -155,13 +155,13 @@ var File_sentinez_types_secrule_v1_engine_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_secrule_v1_engine_proto_rawDesc = "" +
 	"\n" +
-	"&sentinez/types/secrule/v1/engine.proto\x12\x19sentinez.types.secrule.v1\x1a!sentinez/types/rule/v1/rule.proto\x1a\x1dsentinez/types/v1/known.proto\"\xc9\x02\n" +
+	"&sentinez/types/secrule/v1/engine.proto\x12\x19sentinez.types.secrule.v1\x1a!sentinez/types/rule/v1/rule.proto\x1a\x1dsentinez/types/v1/known.proto\"\xd1\x02\n" +
 	"\aSecRule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x126\n" +
-	"\x04expr\x18\x04 \x01(\v2\".sentinez.types.rule.v1.ExpressionR\x04expr\x126\n" +
-	"\x06action\x18\x05 \x01(\v2\x1e.sentinez.types.rule.v1.ActionR\x06action\x121\n" +
+	"\x04expr\x18\x04 \x01(\v2\".sentinez.types.rule.v1.ExpressionR\x04expr\x12>\n" +
+	"\x06action\x18\x05 \x01(\v2&.sentinez.types.rule.v1.SecurityActionR\x06action\x121\n" +
 	"\x06status\x18\x06 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
 	"\bpriority\x18\a \x01(\x05R\bpriority\x12!\n" +
 	"\fexpr_preview\x18\b \x01(\tR\vexprPreview\x12\x16\n" +
@@ -181,14 +181,14 @@ func file_sentinez_types_secrule_v1_engine_proto_rawDescGZIP() []byte {
 
 var file_sentinez_types_secrule_v1_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_sentinez_types_secrule_v1_engine_proto_goTypes = []any{
-	(*SecRule)(nil),       // 0: sentinez.types.secrule.v1.SecRule
-	(*v1.Expression)(nil), // 1: sentinez.types.rule.v1.Expression
-	(*v1.Action)(nil),     // 2: sentinez.types.rule.v1.Action
-	(v11.Status)(0),       // 3: sentinez.types.v1.Status
+	(*SecRule)(nil),           // 0: sentinez.types.secrule.v1.SecRule
+	(*v1.Expression)(nil),     // 1: sentinez.types.rule.v1.Expression
+	(*v1.SecurityAction)(nil), // 2: sentinez.types.rule.v1.SecurityAction
+	(v11.Status)(0),           // 3: sentinez.types.v1.Status
 }
 var file_sentinez_types_secrule_v1_engine_proto_depIdxs = []int32{
 	1, // 0: sentinez.types.secrule.v1.SecRule.expr:type_name -> sentinez.types.rule.v1.Expression
-	2, // 1: sentinez.types.secrule.v1.SecRule.action:type_name -> sentinez.types.rule.v1.Action
+	2, // 1: sentinez.types.secrule.v1.SecRule.action:type_name -> sentinez.types.rule.v1.SecurityAction
 	3, // 2: sentinez.types.secrule.v1.SecRule.status:type_name -> sentinez.types.v1.Status
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type

@@ -68,7 +68,7 @@ func roundTripRules() map[string]Rule {
 		}), Action: Action{Name: "challenge"}},
 		"params": {Match: all(
 			Cond{Source: SourcePath, Op: OpEq, Value: "/old"},
-		), Action: Action{Name: "redirect", Params: map[string]any{
+		), Action: Action{Name: "set_tag", Params: map[string]any{
 			"location": "/new", "status": float64(301), "end": true,
 			"X-Tier": map[string]any{"n": float64(-1.5)},
 		}}},
@@ -243,10 +243,10 @@ func TestMatchSourceReturnsConstant(t *testing.T) {
 	assert.Contains(t, src, "return SZ_BLOCK")
 
 	src, err = MatchSource(Rule{Match: All(), Action: Action{
-		Name: "redirect", Params: map[string]any{"location": "/"},
+		Name: "set_tag", Params: map[string]any{"bot": "yes"},
 	}})
 	require.NoError(t, err)
-	assert.Contains(t, src, "{type = SZ_REDIRECT, params =")
+	assert.Contains(t, src, "{type = SZ_SET_TAG, params =")
 }
 
 func TestCondSource(t *testing.T) {

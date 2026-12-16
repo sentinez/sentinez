@@ -64,8 +64,8 @@ end`
 end`
 	_luaSrc = `function match(ctx) return ctx:header("X") end`
 
-	_none  = rulepb.ActionType_ACTION_TYPE_UNSPECIFIED
-	_block = rulepb.ActionType_ACTION_TYPE_BLOCK
+	_none  = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED
+	_block = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
 )
 
 func TestRule(t *testing.T) {
@@ -73,7 +73,7 @@ func TestRule(t *testing.T) {
 		name       string
 		give       *secrulepb.SecRule
 		wantErr    error
-		wantAction rulepb.ActionType
+		wantAction rulepb.SecurityActionType
 	}{
 		{"match", &secrulepb.SecRule{Script: _matchSrc}, nil, _block},
 		{"no script", &secrulepb.SecRule{}, nil, _none},

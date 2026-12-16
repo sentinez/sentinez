@@ -1165,9 +1165,9 @@
           "type": "string",
           "description": "Namespace of the resource on the edge, a DNS label: its internal\ndomain is \u003cnamespace\u003e.\u003cSZ_EDGE_DOMAIN\u003e. Unique, set at creation and\nnever changed; NULL in the rows stored before it, which the edge keys\nby their domain."
         },
-        "trafficControl": {
-          "$ref": "#/definitions/v1TrafficControl",
-          "description": "How many visitors the edge serves at once (the waiting room), stored\nas JSONB; NULL: none. The edge runs it in place of the one of its\nproxy.yaml."
+        "waitingRoom": {
+          "$ref": "#/definitions/v1WaitingRoom",
+          "description": "How many visitors the edge serves at once, stored as JSONB; NULL:\nnone. The edge runs it as the waiting room of its traffic control, in\nplace of the one of its proxy.yaml; the traffic rules are rows of the\ntraffic service."
         }
       },
       "description": "Resource is a resource of a tenant: a domain the edge serves and the\nlocations it routes to the origins. Its id is the one the edge fills\ninto the events of its requests; the edge takes it as the\nsentinez.dmz.edge.v1.Resource of its setting."
@@ -1935,16 +1935,6 @@
       ],
       "default": "TLS_MODE_UNSPECIFIED",
       "description": "TlsMode how the edge carries the TLS of a domain to its upstreams.\n\n - TLS_MODE_UNSPECIFIED: Each upstream as its protocol says: HTTP terminates, HTTPS\nre-encrypts.\n - TLS_MODE_TERMINATE: The edge decrypts the TLS, processes the HTTP request, and sends it\nto the upstreams in clear (HTTP), whatever their protocol.\n - TLS_MODE_PASSTHROUGH: The edge forwards the TLS untouched, by the server name (SNI) of the\nclient hello, to port 443 of the upstreams: it holds no certificate\nof the domain and sees no HTTP, so no rule, limit or cache applies.\n - TLS_MODE_REENCRYPT: The edge decrypts the TLS, processes the HTTP request, then opens a\nnew TLS connection to the upstreams (HTTPS), whatever their protocol,\nwith the upstream CAs and client certificate of the resource."
-    },
-    "v1TrafficControl": {
-      "type": "object",
-      "properties": {
-        "waitingRoom": {
-          "$ref": "#/definitions/v1WaitingRoom",
-          "title": "@gotags: yaml:\"waitingRoom\""
-        }
-      },
-      "description": "TrafficControl how many visitors a domain serves at once."
     },
     "v1UpdateEdgeClusterRequest": {
       "type": "object",

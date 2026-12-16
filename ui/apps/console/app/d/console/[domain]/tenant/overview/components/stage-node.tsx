@@ -13,6 +13,7 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  TrafficCone,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -39,6 +40,7 @@ export const STAGE_ICONS: Record<StageId, LucideIcon> = {
   waitingroom: Hourglass,
   secrule: ShieldCheck,
   ruleset: ShieldAlert,
+  trafficrule: TrafficCone,
   router: Route,
   upstream: Server,
 };

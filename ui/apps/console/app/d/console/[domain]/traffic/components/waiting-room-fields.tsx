@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
-import { TrafficControl, WaitingRoom } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { WaitingRoom } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { FieldGrid } from '@/components/field-grid';
-import { DURATION_RE } from '../[domain]/security/components/rate-limit-fields';
-import { SwitchField } from '../[domain]/security/components/ruleset-rules';
+import { DURATION_RE } from '../../security/components/rate-limit-fields';
+import { SwitchField } from '../../security/components/ruleset-rules';
 
 type ValidationTranslator = ReturnType<typeof useTranslations<'Validation'>>;
 
@@ -38,16 +38,14 @@ export function waitingRoomFormOf(room: WaitingRoom | undefined): WaitingRoomFor
   };
 }
 
-/** Form value -> the traffic control of a resource (API) */
-export function trafficControlOf(f: WaitingRoomFormValue): TrafficControl {
-  return TrafficControl.fromPartial({
-    waitingRoom: {
-      status: f.enabled ? Status.STATUS_ACTIVE : Status.STATUS_DISABLE,
-      maxConcurrent: f.maxConcurrent,
-      sessionDuration: f.sessionDuration.trim(),
-      refreshInterval: f.refreshInterval.trim(),
-      message: f.message.trim(),
-    },
+/** Form value -> the waiting room of a resource (API) */
+export function waitingRoomOf(f: WaitingRoomFormValue): WaitingRoom {
+  return WaitingRoom.fromPartial({
+    status: f.enabled ? Status.STATUS_ACTIVE : Status.STATUS_DISABLE,
+    maxConcurrent: f.maxConcurrent,
+    sessionDuration: f.sessionDuration.trim(),
+    refreshInterval: f.refreshInterval.trim(),
+    message: f.message.trim(),
   });
 }
 

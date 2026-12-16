@@ -1,0 +1,59 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+syntax = "proto3";
+
+package sentinez.apps.traffic.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "sentinez/types/rule/v1/rule.proto";
+import "sentinez/types/v1/known.proto";
+import "sentinez/types/v1/model.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1;trafficpb";
+
+// TrafficRule a rule of the TrafficControl of a resource: the fields of
+// a SecRule with a traffic action (redirect, upstream headers, route).
+// The edge runs it as sentinez.types.traffic.v1.TrafficRule.
+message TrafficRule {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  sentinez.types.v1.Owner owner = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  string id = 2 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "trule_"}
+  }];
+
+  string name = 3 [(buf.validate.field).string.max_len = 128];
+  string description = 4 [(buf.validate.field).string.max_len = 512];
+  sentinez.types.rule.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
+  sentinez.types.rule.v1.TrafficActionType action = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  sentinez.types.v1.Status status = 7;
+  int32 priority = 8;
+  string expr_preview = 9 [(sentinez.types.v1.x_field).ignore = true];
+
+  // Parameters of the action, e.g. the location and status of REDIRECT:
+  // the params of sentinez.types.rule.v1.TrafficAction.
+  google.protobuf.Struct action_params = 10 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
+}

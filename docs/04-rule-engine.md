@@ -91,12 +91,11 @@ status, priority, script}`. At the edge
   ([internal/sentinezhttp/handlers/secure](../internal/sentinezhttp/handlers/secure/action.go))
   walks the chain in that order and keeps every matching rule:
   - **Terminal** actions end the request; the strongest one matched wins,
-    `BLOCK` > `CHALLENGE` > `REDIRECT`, ties going to the higher priority.
-    `BLOCK` stops the scan; `CHALLENGE` and `REDIRECT` do not, so a later
-    `BLOCK` still applies to a client holding a challenge pass.
+    `BLOCK` > `CHALLENGE`, ties going to the higher priority. `BLOCK` stops
+    the scan; `CHALLENGE` does not, so a later `BLOCK` still applies to a
+    client holding a challenge pass.
   - **Non-terminal** actions of every matched rule are applied, before the
-    terminal one. When rules set the same header, tag or route, the higher
-    priority wins.
+    terminal one. When rules set the same tag, the higher priority wins.
   - **Condition tags**: each `Rule` of the expression may carry `tags`
     (console: the Tags input under each condition, shown for `SET_TAG`).
     For a `SET_TAG` rule, the tags of the conditions a match went through
@@ -107,41 +106,40 @@ status, priority, script}`. At the edge
   - One `secrule: matched` event is logged per request, with the terminal
     action (else the highest priority one) and the tags.
 
-Actions and their `params` (`Action.params`, a `Struct`; numbers and
-booleans are formatted as strings):
+The actions are split in two enums of `types/rule/v1`: a SecRule takes a
+`SecurityAction` (`SecurityActionType`), a traffic rule (below) a
+`TrafficAction` (`TrafficActionType`). Each side validates its enum with
+protovalidate (`defined_only`, no `UNSPECIFIED`); `SECURITY_ACTION_TYPE_RATE_LIMIT`
+is the action of the rate limit events only, refused on a rule, and a rate
+limit takes `BLOCK` or `LOG`. The API model stores the enum
+(`apps.security.v1.SecRule.action`) and its `action_params`.
+
+Security actions and their `params` (`SecurityAction.params`, a `Struct`;
+numbers and booleans are formatted as strings):
 
 | Action | `params` | Effect |
 |---|---|---|
 | `BLOCK` | — | `403` page |
 | `CHALLENGE` | — | Proof-of-work page until the client holds a `pow-pass` cookie |
-| `REDIRECT` | `location` (required), `status` (301, 302, 303, 307, 308; default 302) | Redirects the client. Without a usable `location` the rule is ignored |
 | `LOG` | — | Only the matched event |
-| `MODIFY_HEADER` | header → value | Sets request headers sent upstream. A location's `proxySetHeaders` are applied later and win on the same header |
-| `SET_TAG` | key → value | Adds to `ContextExtra.tags` and the matched event |
-| `ROUTE_TO` | `location` | Proxies to the `server.locations` entry with that `location` instead of the longest matching prefix; an unknown one falls back to prefix matching |
+| `SET_TAG` | key → value | Adds to `ContextExtra.tags` and the matched event, over the condition tags |
 
 ```yaml
 secrules:
   - ingress:
-      name: "Send old links to the new shop"
+      name: "Block the admin from outside"
       status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
+      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
       action:
-        type: ACTION_TYPE_REDIRECT
-        params: {location: "/shop", status: 301}
+        type: SECURITY_ACTION_TYPE_BLOCK
   - ingress:
-      name: "Tag and route large pages"
+      name: "Tag large pages"
       status: STATUS_ACTIVE
       expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
       action:
-        type: ACTION_TYPE_SET_TAG
+        type: SECURITY_ACTION_TYPE_SET_TAG
         params: {deep_paging: true}
 ```
-
-The control plane stores the action value as `ActionValue{str_value,
-map_value}` (console: one value for `REDIRECT`/`ROUTE_TO`, key/value rows for
-`MODIFY_HEADER`/`SET_TAG`); there is no sync to the edge yet, so the edge
-only reads `params` from `proxy.yaml`.
 
 ### Lua rule scripts
 
@@ -161,17 +159,17 @@ secrules:
             return SZ_BLOCK
           end
           if ctx:path() == "/old" then
-            return {type = SZ_REDIRECT, params = {location = "/new"}}
+            return {type = SZ_SET_TAG, params = {legacy = "yes"}}
           end
         end
 ```
 
 - `nil` or `false`: the rule does not match.
-- An action constant, as an eBPF program returns `XDP_DROP`: `SZ_BLOCK`,
-  `SZ_CHALLENGE`, `SZ_REDIRECT`, `SZ_LOG`, `SZ_MODIFY_HEADER`, `SZ_SET_TAG`,
-  `SZ_ROUTE_TO` (`RATE_LIMIT` is not one). Each holds the action name
+- A security action constant, as an eBPF program returns `XDP_DROP`:
+  `SZ_BLOCK`, `SZ_CHALLENGE`, `SZ_LOG`, `SZ_SET_TAG` (`RATE_LIMIT` is not
+  one, nor the traffic actions). Each holds the action name
   (`SZ_BLOCK == "block"`), which a script may return as well.
-- A table `{type = SZ_REDIRECT, params = {...}}`: the action with the
+- A table `{type = SZ_SET_TAG, params = {...}}`: the action with the
   `params` of the table above.
 
 The edge runs no Lua for a rule. When the setting loads,
@@ -200,9 +198,49 @@ There are three SecRule shapes in the protos:
 
 | Type | Used in |
 |---|---|
-| `apps.security.v1.SecRule` | API/DB model (control plane), with `metadata`, `action` as a string + `action_value` |
+| `apps.security.v1.SecRule` | API/DB model (control plane), with `owner`, `action` (`SecurityActionType`) + `action_params` |
 | `types.secrule.v1.SecRule` | Edge runtime and YAML input form |
 | `dmz.edge.v1.SecRule` | Wrapper inside `Setting`: `{ingress: SecRule}` |
+
+### Traffic rules
+
+A traffic rule, `types.traffic.v1.TrafficRule{id, name, description, expr,
+action, status, priority, expr_preview}`, is a SecRule of the traffic: the
+same fields, a `TrafficAction` for its action. The traffic service
+stores them (API model `apps.traffic.v1.TrafficRule`, table
+`traffic.trafficrules`, REST `/traffic/rule(s)`, console tab Traffic →
+Rule); centraldata syncs the table, and the edge puts the rows of a
+resource in `setting.traffic_control.ingress`, beside the waiting room.
+`proxy.yaml` sets them under `traffic_control.ingress`, imported into the
+traffic service by name. Their ids take the prefix `trule_`
+(`NormalizeEdgeSetting` gives one to a rule of `proxy.yaml` without it).
+A `REDIRECT` or `ROUTE_TO` needs a `location` on one line. They run no
+script.
+
+The `trafficrule` node
+([internal/sentinezhttp/handlers/traffic](../internal/sentinezhttp/handlers/traffic/rule.go)),
+after `secruleset` and before `router`, keeps the active rules
+([memory/trafficrules](../internal/sentinezhttp/memory/trafficrules/trafficrules.go))
+by descending priority, as the SecRules. The first matched `REDIRECT`
+answers the request; the headers and routes of the other matched rules all
+apply, the higher priority having the last word. It logs no event yet.
+
+| Action | `params` | Effect |
+|---|---|---|
+| `REDIRECT` | `location` (required), `status` (301, 302, 303, 307, 308; default 302) | Redirects the client. Without a usable `location` the rule is ignored |
+| `MODIFY_HEADER` | header → value | Sets request headers sent upstream. A location's `proxySetHeaders` are applied later and win on the same header |
+| `ROUTE_TO` | `location` | Proxies to the `server.locations` entry with that `location` instead of the longest matching prefix; an unknown one falls back to prefix matching |
+
+```yaml
+traffic_control:
+  ingress:
+    - name: "Send old links to the new shop"
+      status: STATUS_ACTIVE
+      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
+      action:
+        type: TRAFFIC_ACTION_TYPE_REDIRECT
+        params: {location: "/shop", status: 301}
+```
 
 ## 4.4 CDN rules
 

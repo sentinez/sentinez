@@ -21,7 +21,7 @@ import (
 )
 
 // parseAction the action e returns: a constant (SZ_BLOCK), a name, or
-// {type = SZ_REDIRECT, params = t}.
+// {type = SZ_SET_TAG, params = t}.
 func parseAction(e ast.Expr) (Action, error) {
 	if t, ok := e.(*ast.TableExpr); ok {
 		return tableAction(t)
