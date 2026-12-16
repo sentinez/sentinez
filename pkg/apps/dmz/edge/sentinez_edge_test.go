@@ -27,10 +27,10 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/contents"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/logging"
-	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/room"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/routing"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/secure"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/tracing"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/traffic"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
 	"github.com/sentinez/sentinez/pkg/option"
@@ -111,7 +111,7 @@ func newTestChain(tb testing.TB) *chains.Chain {
 	)
 	chain, err := chains.Build(env, nil,
 		&tracing.Tracer{},
-		&room.WaitingRoom{},
+		&traffic.WaitingRoom{},
 		&contents.StaticAssets{},
 		&logging.Logging{},
 		&secure.DomainBased{},

@@ -8,11 +8,10 @@ import { RuleInfo } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
 import { providerOf } from '@/lib/type/security';
 import { createCondition } from '@/lib/type/rule-expr';
 import {
-  ActionType,
+  SecurityActionType,
   AndCondition,
   FieldSource,
   Operator,
-  actionTypeToJSON,
   Expression,
   ConditionSchema,
   KeyMode,
@@ -44,7 +43,7 @@ const sampleRule = (
   priority: number,
   status: Status,
   expr: Expression,
-  action: ActionType = ActionType.ACTION_TYPE_BLOCK,
+  action: SecurityActionType = SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
 ): SecRule => ({
   id,
   name,
@@ -52,7 +51,7 @@ const sampleRule = (
   priority,
   status,
   expr,
-  action: actionTypeToJSON(action),
+  action,
   exprPreview: '',
 });
 
@@ -135,7 +134,7 @@ const SAMPLE_RULES: SecRule[] = [
         },
       ],
     }),
-    ActionType.ACTION_TYPE_LOG,
+    SecurityActionType.SECURITY_ACTION_TYPE_LOG,
   ),
   sampleRule(
     'sample-rule-4',
@@ -206,10 +205,10 @@ const SAMPLE_RULES: SecRule[] = [
 
 // Extra generated rules so the list has several pages to page through
 const GENERATED_ACTIONS = [
-  ActionType.ACTION_TYPE_BLOCK,
-  ActionType.ACTION_TYPE_LOG,
-  ActionType.ACTION_TYPE_REDIRECT,
-  ActionType.ACTION_TYPE_SET_TAG,
+  SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
+  SecurityActionType.SECURITY_ACTION_TYPE_LOG,
+  SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE,
+  SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG,
 ];
 
 const generatedExpr = (id: string, path: string): Expression =>
@@ -245,7 +244,8 @@ const generateRules = (prefix: string, from: number, count: number): SecRule[] =
         [10, 50, 100][n % 3] ?? 50,
         n % 5 === 0 ? Status.STATUS_DISABLE : Status.STATUS_ACTIVE,
         generatedExpr(id, `/sample/${n}`),
-        GENERATED_ACTIONS[n % GENERATED_ACTIONS.length] ?? ActionType.ACTION_TYPE_BLOCK,
+        GENERATED_ACTIONS[n % GENERATED_ACTIONS.length] ??
+          SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
       ),
       n,
     );
@@ -330,7 +330,7 @@ const SAMPLE_RATE_LIMITS: SecRateLimit[] = [
           },
         ],
       }),
-      ActionType.ACTION_TYPE_LOG,
+      SecurityActionType.SECURITY_ACTION_TYPE_LOG,
     ),
     '1s',
     50,

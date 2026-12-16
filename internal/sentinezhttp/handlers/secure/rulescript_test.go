@@ -118,7 +118,9 @@ func requests() []*http.Request {
 // TestToScriptMatchesExpr the script of an expr matches the requests the
 // expr does, and its expr read back too.
 func TestToScriptMatchesExpr(t *testing.T) {
-	action := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	action := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 
 	for name, expr := range exprs(t) {
 		t.Run(name, func(t *testing.T) {

@@ -65,14 +65,12 @@ export const SAMPLE_RESOURCES: Resource[] = [
       },
     ],
     // The waiting room of cmd/szedge/v1/proxy.yaml
-    trafficControl: {
-      waitingRoom: {
-        status: 'STATUS_ACTIVE',
-        maxConcurrent: 1,
-        sessionDuration: '30s',
-        refreshInterval: '5s',
-        message: 'Server is busy, please wait...',
-      },
+    waitingRoom: {
+      status: 'STATUS_ACTIVE',
+      maxConcurrent: 1,
+      sessionDuration: '30s',
+      refreshInterval: '5s',
+      message: 'Server is busy, please wait...',
     },
   },
   {

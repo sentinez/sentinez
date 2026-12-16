@@ -47,13 +47,13 @@ type SecRule struct {
 	Name        string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	Expr        *v11.Expression        `protobuf:"bytes,5,opt,name=expr,proto3" json:"expr,omitempty"`
-	Action      string                 `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
-	ActionValue *ActionValue           `protobuf:"bytes,7,opt,name=action_value,json=actionValue,proto3" json:"action_value,omitempty"`
+	// RATE_LIMIT is the action of the rate limit events alone.
+	Action      v11.SecurityActionType `protobuf:"varint,6,opt,name=action,proto3,enum=sentinez.types.rule.v1.SecurityActionType" json:"action,omitempty"`
 	Status      v1.Status              `protobuf:"varint,8,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
 	Priority    int32                  `protobuf:"varint,9,opt,name=priority,proto3" json:"priority,omitempty"`
 	ExprPreview string                 `protobuf:"bytes,10,opt,name=expr_preview,json=exprPreview,proto3" json:"expr_preview,omitempty"`
-	// Parameters of the action, e.g. the target of a redirect: the params
-	// of sentinez.types.rule.v1.Action.
+	// Parameters of the action, e.g. the tags of SET_TAG: the params of
+	// sentinez.types.rule.v1.SecurityAction.
 	ActionParams  *structpb.Struct `protobuf:"bytes,11,opt,name=action_params,json=actionParams,proto3" json:"action_params,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -124,18 +124,11 @@ func (x *SecRule) GetExpr() *v11.Expression {
 	return nil
 }
 
-func (x *SecRule) GetAction() string {
+func (x *SecRule) GetAction() v11.SecurityActionType {
 	if x != nil {
 		return x.Action
 	}
-	return ""
-}
-
-func (x *SecRule) GetActionValue() *ActionValue {
-	if x != nil {
-		return x.ActionValue
-	}
-	return nil
+	return v11.SecurityActionType(0)
 }
 
 func (x *SecRule) GetStatus() v1.Status {
@@ -173,10 +166,10 @@ type SecRateLimit struct {
 	Name        string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Description string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	Expr        *v11.Expression        `protobuf:"bytes,5,opt,name=expr,proto3" json:"expr,omitempty"`
-	Action      string                 `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`
-	ActionValue *ActionValue           `protobuf:"bytes,7,opt,name=action_value,json=actionValue,proto3" json:"action_value,omitempty"`
-	Status      v1.Status              `protobuf:"varint,8,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
-	Priority    int32                  `protobuf:"varint,9,opt,name=priority,proto3" json:"priority,omitempty"`
+	// What a client over the limit gets: BLOCK (429) or LOG.
+	Action   v11.SecurityActionType `protobuf:"varint,6,opt,name=action,proto3,enum=sentinez.types.rule.v1.SecurityActionType" json:"action,omitempty"`
+	Status   v1.Status              `protobuf:"varint,8,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
+	Priority int32                  `protobuf:"varint,9,opt,name=priority,proto3" json:"priority,omitempty"`
 	// Counting window, as a Go duration string (e.g. "10s", "1m").
 	TimeWindow string `protobuf:"bytes,10,opt,name=time_window,json=timeWindow,proto3" json:"time_window,omitempty"`
 	// Maximum number of requests allowed within time_window.
@@ -184,8 +177,8 @@ type SecRateLimit struct {
 	// Block duration once the limit is exceeded, as a Go duration string.
 	Timeout     string `protobuf:"bytes,12,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	ExprPreview string `protobuf:"bytes,13,opt,name=expr_preview,json=exprPreview,proto3" json:"expr_preview,omitempty"`
-	// Parameters of the action, e.g. the target of a redirect: the params
-	// of sentinez.types.rule.v1.Action.
+	// Parameters of the action, e.g. the tags of SET_TAG: the params of
+	// sentinez.types.rule.v1.SecurityAction.
 	ActionParams  *structpb.Struct `protobuf:"bytes,14,opt,name=action_params,json=actionParams,proto3" json:"action_params,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -256,18 +249,11 @@ func (x *SecRateLimit) GetExpr() *v11.Expression {
 	return nil
 }
 
-func (x *SecRateLimit) GetAction() string {
+func (x *SecRateLimit) GetAction() v11.SecurityActionType {
 	if x != nil {
 		return x.Action
 	}
-	return ""
-}
-
-func (x *SecRateLimit) GetActionValue() *ActionValue {
-	if x != nil {
-		return x.ActionValue
-	}
-	return nil
+	return v11.SecurityActionType(0)
 }
 
 func (x *SecRateLimit) GetStatus() v1.Status {
@@ -319,58 +305,6 @@ func (x *SecRateLimit) GetActionParams() *structpb.Struct {
 	return nil
 }
 
-type ActionValue struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StrValue      string                 `protobuf:"bytes,1,opt,name=str_value,json=strValue,proto3" json:"str_value,omitempty"`
-	MapValue      map[string]string      `protobuf:"bytes,2,rep,name=map_value,json=mapValue,proto3" json:"map_value,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ActionValue) Reset() {
-	*x = ActionValue{}
-	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ActionValue) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ActionValue) ProtoMessage() {}
-
-func (x *ActionValue) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ActionValue.ProtoReflect.Descriptor instead.
-func (*ActionValue) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_model_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ActionValue) GetStrValue() string {
-	if x != nil {
-		return x.StrValue
-	}
-	return ""
-}
-
-func (x *ActionValue) GetMapValue() map[string]string {
-	if x != nil {
-		return x.MapValue
-	}
-	return nil
-}
-
 type SecRuleset struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Owner         *v1.Owner              `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
@@ -384,7 +318,7 @@ type SecRuleset struct {
 
 func (x *SecRuleset) Reset() {
 	*x = SecRuleset{}
-	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[3]
+	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +330,7 @@ func (x *SecRuleset) String() string {
 func (*SecRuleset) ProtoMessage() {}
 
 func (x *SecRuleset) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[3]
+	mi := &file_sentinez_apps_security_v1_model_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +343,7 @@ func (x *SecRuleset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecRuleset.ProtoReflect.Descriptor instead.
 func (*SecRuleset) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_model_proto_rawDescGZIP(), []int{3}
+	return file_sentinez_apps_security_v1_model_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SecRuleset) GetOwner() *v1.Owner {
@@ -451,28 +385,26 @@ var File_sentinez_apps_security_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_security_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/apps/security/v1/model.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a!sentinez/types/rule/v1/rule.proto\x1a'sentinez/types/ruleset/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\x8e\x04\n" +
+	"%sentinez/apps/security/v1/model.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a!sentinez/types/rule/v1/rule.proto\x1a'sentinez/types/ruleset/v1/setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xf5\x03\n" +
 	"\aSecRule\x126\n" +
 	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12 \n" +
 	"\x02id\x18\x02 \x01(\tB\x10\xbaH\r\xc8\x01\x01r\b:\x06srule_R\x02id\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12>\n" +
-	"\x04expr\x18\x05 \x01(\v2\".sentinez.types.rule.v1.ExpressionB\x06\xca\xf0\x19\x02\x18\x03R\x04expr\x12\x16\n" +
-	"\x06action\x18\x06 \x01(\tR\x06action\x12Q\n" +
-	"\faction_value\x18\a \x01(\v2&.sentinez.apps.security.v1.ActionValueB\x06\xca\xf0\x19\x02\x10\x01R\vactionValue\x121\n" +
+	"\x04expr\x18\x05 \x01(\v2\".sentinez.types.rule.v1.ExpressionB\x06\xca\xf0\x19\x02\x18\x03R\x04expr\x12P\n" +
+	"\x06action\x18\x06 \x01(\x0e2*.sentinez.types.rule.v1.SecurityActionTypeB\f\xbaH\t\x82\x01\x06\x10\x01 \x00 \x05R\x06action\x121\n" +
 	"\x06status\x18\b \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
 	"\bpriority\x18\t \x01(\x05R\bpriority\x12)\n" +
 	"\fexpr_preview\x18\n" +
 	" \x01(\tB\x06\xca\xf0\x19\x02\x10\x01R\vexprPreview\x12D\n" +
-	"\raction_params\x18\v \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xdb\x05\n" +
+	"\raction_params\x18\v \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xc2\x05\n" +
 	"\fSecRateLimit\x126\n" +
 	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12 \n" +
 	"\x02id\x18\x02 \x01(\tB\x10\xbaH\r\xc8\x01\x01r\b:\x06srlim_R\x02id\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12>\n" +
-	"\x04expr\x18\x05 \x01(\v2\".sentinez.types.rule.v1.ExpressionB\x06\xca\xf0\x19\x02\x18\x03R\x04expr\x12\x16\n" +
-	"\x06action\x18\x06 \x01(\tR\x06action\x12Q\n" +
-	"\faction_value\x18\a \x01(\v2&.sentinez.apps.security.v1.ActionValueB\x06\xca\xf0\x19\x02\x10\x01R\vactionValue\x121\n" +
+	"\x04expr\x18\x05 \x01(\v2\".sentinez.types.rule.v1.ExpressionB\x06\xca\xf0\x19\x02\x18\x03R\x04expr\x12P\n" +
+	"\x06action\x18\x06 \x01(\x0e2*.sentinez.types.rule.v1.SecurityActionTypeB\f\xbaH\t\x82\x01\x06\x10\x01\x18\x01\x18\x02R\x06action\x121\n" +
 	"\x06status\x18\b \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
 	"\bpriority\x18\t \x01(\x05R\bpriority\x12T\n" +
 	"\vtime_window\x18\n" +
@@ -481,13 +413,7 @@ const file_sentinez_apps_security_v1_model_proto_rawDesc = "" +
 	"\fmax_requests\x18\v \x01(\x03R\vmaxRequests\x12M\n" +
 	"\atimeout\x18\f \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\atimeout\x12)\n" +
 	"\fexpr_preview\x18\r \x01(\tB\x06\xca\xf0\x19\x02\x10\x01R\vexprPreview\x12D\n" +
-	"\raction_params\x18\x0e \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xba\x01\n" +
-	"\vActionValue\x12\x1b\n" +
-	"\tstr_value\x18\x01 \x01(\tR\bstrValue\x12Q\n" +
-	"\tmap_value\x18\x02 \x03(\v24.sentinez.apps.security.v1.ActionValue.MapValueEntryR\bmapValue\x1a;\n" +
-	"\rMapValueEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xea\x01\n" +
+	"\raction_params\x18\x0e \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xea\x01\n" +
 	"\n" +
 	"SecRuleset\x126\n" +
 	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12\x1e\n" +
@@ -508,38 +434,36 @@ func file_sentinez_apps_security_v1_model_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_security_v1_model_proto_rawDescData
 }
 
-var file_sentinez_apps_security_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_sentinez_apps_security_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_sentinez_apps_security_v1_model_proto_goTypes = []any{
-	(*SecRule)(nil),         // 0: sentinez.apps.security.v1.SecRule
-	(*SecRateLimit)(nil),    // 1: sentinez.apps.security.v1.SecRateLimit
-	(*ActionValue)(nil),     // 2: sentinez.apps.security.v1.ActionValue
-	(*SecRuleset)(nil),      // 3: sentinez.apps.security.v1.SecRuleset
-	nil,                     // 4: sentinez.apps.security.v1.ActionValue.MapValueEntry
-	(*v1.Owner)(nil),        // 5: sentinez.types.v1.Owner
-	(*v11.Expression)(nil),  // 6: sentinez.types.rule.v1.Expression
-	(v1.Status)(0),          // 7: sentinez.types.v1.Status
-	(*structpb.Struct)(nil), // 8: google.protobuf.Struct
-	(*v12.Setting)(nil),     // 9: sentinez.types.ruleset.v1.Setting
+	(*SecRule)(nil),             // 0: sentinez.apps.security.v1.SecRule
+	(*SecRateLimit)(nil),        // 1: sentinez.apps.security.v1.SecRateLimit
+	(*SecRuleset)(nil),          // 2: sentinez.apps.security.v1.SecRuleset
+	(*v1.Owner)(nil),            // 3: sentinez.types.v1.Owner
+	(*v11.Expression)(nil),      // 4: sentinez.types.rule.v1.Expression
+	(v11.SecurityActionType)(0), // 5: sentinez.types.rule.v1.SecurityActionType
+	(v1.Status)(0),              // 6: sentinez.types.v1.Status
+	(*structpb.Struct)(nil),     // 7: google.protobuf.Struct
+	(*v12.Setting)(nil),         // 8: sentinez.types.ruleset.v1.Setting
 }
 var file_sentinez_apps_security_v1_model_proto_depIdxs = []int32{
-	5,  // 0: sentinez.apps.security.v1.SecRule.owner:type_name -> sentinez.types.v1.Owner
-	6,  // 1: sentinez.apps.security.v1.SecRule.expr:type_name -> sentinez.types.rule.v1.Expression
-	2,  // 2: sentinez.apps.security.v1.SecRule.action_value:type_name -> sentinez.apps.security.v1.ActionValue
-	7,  // 3: sentinez.apps.security.v1.SecRule.status:type_name -> sentinez.types.v1.Status
-	8,  // 4: sentinez.apps.security.v1.SecRule.action_params:type_name -> google.protobuf.Struct
-	5,  // 5: sentinez.apps.security.v1.SecRateLimit.owner:type_name -> sentinez.types.v1.Owner
-	6,  // 6: sentinez.apps.security.v1.SecRateLimit.expr:type_name -> sentinez.types.rule.v1.Expression
-	2,  // 7: sentinez.apps.security.v1.SecRateLimit.action_value:type_name -> sentinez.apps.security.v1.ActionValue
-	7,  // 8: sentinez.apps.security.v1.SecRateLimit.status:type_name -> sentinez.types.v1.Status
-	8,  // 9: sentinez.apps.security.v1.SecRateLimit.action_params:type_name -> google.protobuf.Struct
-	4,  // 10: sentinez.apps.security.v1.ActionValue.map_value:type_name -> sentinez.apps.security.v1.ActionValue.MapValueEntry
-	5,  // 11: sentinez.apps.security.v1.SecRuleset.owner:type_name -> sentinez.types.v1.Owner
-	9,  // 12: sentinez.apps.security.v1.SecRuleset.setting:type_name -> sentinez.types.ruleset.v1.Setting
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	3,  // 0: sentinez.apps.security.v1.SecRule.owner:type_name -> sentinez.types.v1.Owner
+	4,  // 1: sentinez.apps.security.v1.SecRule.expr:type_name -> sentinez.types.rule.v1.Expression
+	5,  // 2: sentinez.apps.security.v1.SecRule.action:type_name -> sentinez.types.rule.v1.SecurityActionType
+	6,  // 3: sentinez.apps.security.v1.SecRule.status:type_name -> sentinez.types.v1.Status
+	7,  // 4: sentinez.apps.security.v1.SecRule.action_params:type_name -> google.protobuf.Struct
+	3,  // 5: sentinez.apps.security.v1.SecRateLimit.owner:type_name -> sentinez.types.v1.Owner
+	4,  // 6: sentinez.apps.security.v1.SecRateLimit.expr:type_name -> sentinez.types.rule.v1.Expression
+	5,  // 7: sentinez.apps.security.v1.SecRateLimit.action:type_name -> sentinez.types.rule.v1.SecurityActionType
+	6,  // 8: sentinez.apps.security.v1.SecRateLimit.status:type_name -> sentinez.types.v1.Status
+	7,  // 9: sentinez.apps.security.v1.SecRateLimit.action_params:type_name -> google.protobuf.Struct
+	3,  // 10: sentinez.apps.security.v1.SecRuleset.owner:type_name -> sentinez.types.v1.Owner
+	8,  // 11: sentinez.apps.security.v1.SecRuleset.setting:type_name -> sentinez.types.ruleset.v1.Setting
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_security_v1_model_proto_init() }
@@ -553,7 +477,7 @@ func file_sentinez_apps_security_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_security_v1_model_proto_rawDesc), len(file_sentinez_apps_security_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

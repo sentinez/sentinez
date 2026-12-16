@@ -86,7 +86,10 @@
     "egress": "Egress",
     "activity": "Activity",
     "setting": "Settings",
-    "account": "Account"
+    "account": "Account",
+    "traffic": "Traffic",
+    "trafficRule": "Rule",
+    "waitingRoom": "Waiting room"
   },
   "Home": {
     "greetings": [
@@ -399,9 +402,7 @@
     "tls": "Status and TLS",
     "tlsDescription": "Active, the domain is served once its certificates fit its TLS mode; until then it is pending, and the edge does not serve it.",
     "savedPending": "Saved: the domain is pending its certificate",
-    "tlsPending": "Pending: it becomes active on its own once its certificates fit its TLS mode: a server certificate for the domain, with its private key, for any mode but passthrough, and valid upstream CAs and client certificate, if any, when it re-encrypts.",
-    "waitingRoom": "Waiting room",
-    "waitingRoomDescription": "At most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A visitor without the waiting room cookie takes a new place on each request, so pair it with a rate limit."
+    "tlsPending": "Pending: it becomes active on its own once its certificates fit its TLS mode: a server certificate for the domain, with its private key, for any mode but passthrough, and valid upstream CAs and client certificate, if any, when it re-encrypts."
   },
   "Delivery": {
     "cdnTitle": "CDN Rule",
@@ -751,21 +752,66 @@
     "updated": "Rate limit rule updated successfully",
     "saveFailed": "Failed to save rate limit rule"
   },
-  "SecRuleFields": {
+  "RuleFields": {
     "name": "Name",
     "namePlaceholder": "Rule Name",
     "description": "Description",
     "status": "Status",
     "priority": "Priority",
-    "conditionLogic": "Condition Logic",
+    "conditionLogic": "Condition Logic"
+  },
+  "SecRuleFields": {
     "action": "Action",
     "actionValue": "Action value",
-    "headerName": "Header name",
     "tagKey": "Tag key",
-    "headerValuePlaceholder": "header value",
     "tagValuePlaceholder": "tag value",
     "valueN": "Value {n}",
     "keyN": "{key} {n}"
+  },
+  "TrafficRule": {
+    "title": "Traffic Rule",
+    "subtitle": "Redirect requests, set their upstream headers or route them to a location.",
+    "name": "Name",
+    "description": "Description",
+    "action": "Action",
+    "status": "Status",
+    "priority": "Priority",
+    "copyRuleId": "Copy Rule ID",
+    "loadFailed": "Failed to load traffic rules",
+    "deleted": "Traffic rule deleted",
+    "deleteFailed": "Failed to delete the traffic rule",
+    "deleteTitle": "Delete traffic rule",
+    "createTitle": "Create Traffic Rule",
+    "createSubtitle": "Run a traffic action on the requests its conditions match, after the security rules.",
+    "created": "Traffic rule created",
+    "createFailed": "Failed to create the traffic rule",
+    "editTitle": "Edit Traffic Rule",
+    "editSubtitle": "Modify the traffic rule configuration and logic.",
+    "loadDetailFailed": "Failed to load the traffic rule",
+    "updated": "Traffic rule updated",
+    "saveFailed": "Failed to save the traffic rule"
+  },
+  "TrafficRuleFields": {
+    "action": "Action",
+    "location": "Location",
+    "redirectLocationHint": "A path of the domain, or a full http(s) URL.",
+    "routeLocationHint": "A location of the resource; its origins serve the request.",
+    "redirectStatus": "Redirect status",
+    "headerName": "Header name",
+    "headerValuePlaceholder": "header value",
+    "redirectStatusDescription": {
+      "s301": "Moved Permanently: browsers and search engines remember it.",
+      "s302": "Found: a temporary redirect, the default.",
+      "s303": "See Other: the client follows it with a GET.",
+      "s307": "Temporary Redirect: the method and body are kept.",
+      "s308": "Permanent Redirect: the method and body are kept."
+    }
+  },
+  "WaitingRoom": {
+    "title": "Waiting room",
+    "subtitle": "At most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A visitor without the waiting room cookie takes a new place on each request, so pair it with a rate limit.",
+    "saved": "Waiting room saved",
+    "saveFailed": "Failed to save the waiting room"
   },
   "RateLimitFields": {
     "blockDescription": "Reject requests over the limit with 429 Too Many Requests.",
@@ -850,7 +896,9 @@
     "roomMaxConcurrent": "Active visitors must be a whole number of at least 1",
     "roomSessionDuration": "Session duration must be a positive duration, e.g. 5m",
     "roomRefreshInterval": "Refresh interval must be a positive duration, e.g. 10s",
-    "roomMessageTooLong": "The message is longer than {max} characters"
+    "roomMessageTooLong": "The message is longer than {max} characters",
+    "redirectLocation": "Redirect location must be a path starting with \"/\" or an http(s) URL",
+    "trafficRuleTooLong": "Name must be at most {name} characters and description at most {description}"
   },
   "Explorer": {
     "timeRange": "Time range",
@@ -1167,15 +1215,19 @@
       },
       "waitingroom": {
         "name": "Waiting room",
-        "description": "Queues requests under load: not implemented yet"
+        "description": "Lets in a number of active visitors per edge; the others wait behind a page that refreshes itself"
       },
       "secrule": {
         "name": "Rules",
-        "description": "Custom rules by priority: block, challenge, redirect, headers, tags, route"
+        "description": "Custom security rules by priority: block, challenge, log, tags"
       },
       "ruleset": {
         "name": "Rulesets",
         "description": "A ruleset of a provider, run on the request and the response"
+      },
+      "trafficrule": {
+        "name": "Traffic rules",
+        "description": "Traffic rules by priority: redirect, upstream headers, route to a location"
       },
       "router": {
         "name": "Router",
@@ -1201,7 +1253,9 @@
       "crsDetect": "CRS {version} · PL{paranoia} · detection only",
       "routes": "{count, plural, =0 {No route to an upstream} one {# location} other {# locations}}",
       "noUpstream": "No upstream",
-      "managedNotRun": "Managed: the edge does not run it yet"
+      "managedNotRun": "Managed: the edge does not run it yet",
+      "roomMax": "{count, plural, one {# active visitor} other {# active visitors}} per edge",
+      "roomOff": "Off"
     },
     "links": {
       "tls": "TLS mode",

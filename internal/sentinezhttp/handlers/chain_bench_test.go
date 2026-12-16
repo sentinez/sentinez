@@ -81,12 +81,12 @@ func benchSetting(ns string, security *edgepb.Security) *edgepb.Setting {
 
 // secRule an active rule of expr taking action typ.
 func secRule(id string, expr *rulepb.Expression,
-	typ rulepb.ActionType) *secrulepb.SecRule {
+	typ rulepb.SecurityActionType) *secrulepb.SecRule {
 	return &secrulepb.SecRule{
 		Id:     id,
 		Status: typepb.Status_STATUS_ACTIVE,
 		Expr:   expr,
-		Action: &rulepb.Action{Type: typ},
+		Action: &rulepb.SecurityAction{Type: typ},
 	}
 }
 
@@ -106,12 +106,13 @@ func pathIs(path string) *rulepb.Expression {
 // whose rule blocks it.
 func benchSettings() []*edgepb.Setting {
 	all := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}}
+	block := rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
 
 	return []*edgepb.Setting{
 		benchSetting(_benchPlain, nil),
 		benchSetting(_benchSecured, &edgepb.Security{
 			Secrules: []*edgepb.SecRule{{Ingress: secRule("srule_bench",
-				pathIs("/never"), rulepb.ActionType_ACTION_TYPE_BLOCK)}},
+				pathIs("/never"), block)}},
 			Limiters: []*edgepb.RateLimit{{
 				Ingress:     secRule("srlim_bench", all, 0),
 				TimeWindow:  "1s",
@@ -121,7 +122,7 @@ func benchSettings() []*edgepb.Setting {
 		}),
 		benchSetting(_benchBlocked, &edgepb.Security{
 			Secrules: []*edgepb.SecRule{{Ingress: secRule("srule_bench",
-				all, rulepb.ActionType_ACTION_TYPE_BLOCK)}},
+				all, block)}},
 		}),
 	}
 }

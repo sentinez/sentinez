@@ -39,9 +39,9 @@ func TestInvokeResult(t *testing.T) {
 		{"constant", `function match(ctx) return SZ_BLOCK end`,
 			Value{Kind: KindString, Str: "block"}},
 		{"table", `function match(ctx)
-			return {type = SZ_REDIRECT, params = {n = 1, ok = true}}
+			return {type = SZ_SET_TAG, params = {n = 1, ok = true}}
 		end`, Value{Kind: KindTable, Table: map[string]any{
-			"type":   "redirect",
+			"type":   "set_tag",
 			"params": map[string]any{"n": float64(1), "ok": true},
 		}}},
 	}

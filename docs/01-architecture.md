@@ -141,7 +141,7 @@ Top-level directories:
 4. The server (`quichttpx` by default) calls the handler → an `httpx.Context`
    is taken from a pool and given the fingerprint.
 5. The middleware chain runs in order `tracing → logging → domain → caching →
-   secratelimit → waitingroom → staticassets → secrule → secruleset → router` (see [03-edge.md](03-edge.md)).
+   secratelimit → waitingroom → staticassets → secrule → secruleset → trafficrule → router` (see [03-edge.md](03-edge.md)).
 6. `router` finds the location by longest prefix, rewrites the path, sets
    headers and reverse-proxies to the upstream.
 

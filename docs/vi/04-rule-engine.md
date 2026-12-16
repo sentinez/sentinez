@@ -90,12 +90,12 @@ status, priority, script}`. Ở edge
   ([internal/sentinezhttp/handlers/secure](../../internal/sentinezhttp/handlers/secure/action.go))
   duyệt chuỗi theo thứ tự trên và giữ mọi rule khớp:
   - Action **kết thúc** dừng request; action mạnh nhất trong các rule khớp
-    thắng, `BLOCK` > `CHALLENGE` > `REDIRECT`, bằng nhau thì rule priority
-    cao hơn thắng. `BLOCK` dừng việc duyệt; `CHALLENGE` và `REDIRECT` thì
-    không, nên một `BLOCK` phía sau vẫn áp dụng cho client đã có pass.
+    thắng, `BLOCK` > `CHALLENGE`, bằng nhau thì rule priority cao hơn thắng.
+    `BLOCK` dừng việc duyệt; `CHALLENGE` thì không, nên một `BLOCK` phía sau
+    vẫn áp dụng cho client đã có pass.
   - Action **không kết thúc** của mọi rule khớp đều được áp dụng, trước
-    action kết thúc. Khi nhiều rule đặt cùng header, tag hay route, rule
-    priority cao hơn thắng.
+    action kết thúc. Khi nhiều rule đặt cùng tag, rule priority cao hơn
+    thắng.
   - **Tag của condition**: mỗi `Rule` của biểu thức có thể mang `tags`
     (console: ô Tags dưới mỗi condition, chỉ hiện với `SET_TAG`). Với rule
     `SET_TAG`, tag của các condition mà lần khớp đi qua (các nhóm and đã
@@ -106,41 +106,40 @@ status, priority, script}`. Ở edge
   - Mỗi request log một event `secrule: matched`, mang action kết thúc
     (nếu không có thì action của rule priority cao nhất) và các tag.
 
-Các action và `params` (`Action.params`, kiểu `Struct`; số và boolean được
-đổi thành chuỗi):
+Action được tách thành hai enum của `types/rule/v1`: SecRule nhận
+`SecurityAction` (`SecurityActionType`), traffic rule (bên dưới) nhận
+`TrafficAction` (`TrafficActionType`). Mỗi bên validate enum của mình bằng
+protovalidate (`defined_only`, không nhận `UNSPECIFIED`);
+`SECURITY_ACTION_TYPE_RATE_LIMIT` chỉ là action của event rate limit, rule
+không được dùng, và rate limit chỉ nhận `BLOCK` hoặc `LOG`. Model API lưu
+enum (`apps.security.v1.SecRule.action`) cùng `action_params`.
+
+Các action bảo mật và `params` (`SecurityAction.params`, kiểu `Struct`; số và
+boolean được đổi thành chuỗi):
 
 | Action | `params` | Tác dụng |
 |---|---|---|
 | `BLOCK` | — | Trang `403` |
 | `CHALLENGE` | — | Trang proof-of-work cho tới khi client có cookie `pow-pass` |
-| `REDIRECT` | `location` (bắt buộc), `status` (301, 302, 303, 307, 308; mặc định 302) | Chuyển hướng client. Không có `location` dùng được thì rule bị bỏ qua |
 | `LOG` | — | Chỉ ghi event |
-| `MODIFY_HEADER` | header → giá trị | Đặt header của request gửi lên upstream. `proxySetHeaders` của location chạy sau và thắng nếu trùng header |
-| `SET_TAG` | key → giá trị | Thêm vào `ContextExtra.tags` và event |
-| `ROUTE_TO` | `location` | Proxy tới mục `server.locations` có `location` đó thay vì prefix dài nhất; location không tồn tại thì quay về khớp prefix |
+| `SET_TAG` | key → giá trị | Thêm vào `ContextExtra.tags` và event, ghi đè tag của condition |
 
 ```yaml
 secrules:
   - ingress:
-      name: "Chuyển link cũ sang shop mới"
+      name: "Chặn trang admin từ bên ngoài"
       status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
+      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
       action:
-        type: ACTION_TYPE_REDIRECT
-        params: {location: "/shop", status: 301}
+        type: SECURITY_ACTION_TYPE_BLOCK
   - ingress:
       name: "Gắn tag trang phân trang sâu"
       status: STATUS_ACTIVE
       expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
       action:
-        type: ACTION_TYPE_SET_TAG
+        type: SECURITY_ACTION_TYPE_SET_TAG
         params: {deep_paging: true}
 ```
-
-Control plane lưu giá trị action dạng `ActionValue{str_value, map_value}`
-(console: một giá trị cho `REDIRECT`/`ROUTE_TO`, các dòng key/value cho
-`MODIFY_HEADER`/`SET_TAG`); chưa có kênh đồng bộ xuống edge, nên edge chỉ đọc
-`params` từ `proxy.yaml`.
 
 ### Rule viết bằng Lua
 
@@ -160,17 +159,17 @@ secrules:
             return SZ_BLOCK
           end
           if ctx:path() == "/old" then
-            return {type = SZ_REDIRECT, params = {location = "/new"}}
+            return {type = SZ_SET_TAG, params = {legacy = "yes"}}
           end
         end
 ```
 
 - `nil` hoặc `false`: rule không khớp.
-- Một hằng action, như chương trình eBPF trả `XDP_DROP`: `SZ_BLOCK`,
-  `SZ_CHALLENGE`, `SZ_REDIRECT`, `SZ_LOG`, `SZ_MODIFY_HEADER`, `SZ_SET_TAG`,
-  `SZ_ROUTE_TO` (không có `RATE_LIMIT`). Mỗi hằng chứa tên action
+- Một hằng action bảo mật, như chương trình eBPF trả `XDP_DROP`:
+  `SZ_BLOCK`, `SZ_CHALLENGE`, `SZ_LOG`, `SZ_SET_TAG` (không có `RATE_LIMIT`,
+  cũng không có các action traffic). Mỗi hằng chứa tên action
   (`SZ_BLOCK == "block"`), script trả thẳng tên cũng được.
-- Một table `{type = SZ_REDIRECT, params = {...}}`: action kèm `params` như
+- Một table `{type = SZ_SET_TAG, params = {...}}`: action kèm `params` như
   bảng trên.
 
 Edge không chạy Lua cho rule. Lúc nạp setting,
@@ -198,9 +197,48 @@ Có ba dạng SecRule trong proto:
 
 | Type | Dùng ở |
 |---|---|
-| `apps.security.v1.SecRule` | Model API/DB (control plane), có `metadata`, `action` dạng string + `action_value` |
+| `apps.security.v1.SecRule` | Model API/DB (control plane), có `owner`, `action` (`SecurityActionType`) + `action_params` |
 | `types.secrule.v1.SecRule` | Runtime ở edge và dạng nhập YAML |
 | `dmz.edge.v1.SecRule` | Wrapper trong `Setting`: `{ingress: SecRule}` |
+
+### Traffic rule
+
+Traffic rule, `types.traffic.v1.TrafficRule{id, name, description, expr,
+action, status, priority, expr_preview}`, là một SecRule của traffic: cùng
+các field, action có kiểu `TrafficAction`. Traffic service lưu chúng
+(model API `apps.traffic.v1.TrafficRule`, bảng `traffic.trafficrules`,
+REST `/traffic/rule(s)`, tab console Traffic → Rule); centraldata đồng bộ
+bảng này, và edge đặt các row của một resource vào
+`setting.traffic_control.ingress`, cạnh phòng chờ. `proxy.yaml` khai báo
+chúng dưới `traffic_control.ingress`, được import vào traffic service theo
+tên. Id có prefix `trule_` (`NormalizeEdgeSetting` cấp id cho rule của
+`proxy.yaml` chưa có). `REDIRECT` và `ROUTE_TO` cần một `location` trên một
+dòng. Traffic rule không chạy script.
+
+Node `trafficrule`
+([internal/sentinezhttp/handlers/traffic](../../internal/sentinezhttp/handlers/traffic/rule.go)),
+sau `secruleset` và trước `router`, giữ các rule active
+([memory/trafficrules](../../internal/sentinezhttp/memory/trafficrules/trafficrules.go))
+theo priority giảm dần như SecRule. `REDIRECT` khớp đầu tiên trả lời request;
+header và route của các rule khớp khác đều được áp dụng, rule priority cao
+hơn có lời cuối. Node này chưa ghi event.
+
+| Action | `params` | Tác dụng |
+|---|---|---|
+| `REDIRECT` | `location` (bắt buộc), `status` (301, 302, 303, 307, 308; mặc định 302) | Chuyển hướng client. Không có `location` dùng được thì rule bị bỏ qua |
+| `MODIFY_HEADER` | header → giá trị | Đặt header của request gửi lên upstream. `proxySetHeaders` của location chạy sau và thắng nếu trùng header |
+| `ROUTE_TO` | `location` | Proxy tới mục `server.locations` có `location` đó thay vì prefix dài nhất; location không tồn tại thì quay về khớp prefix |
+
+```yaml
+traffic_control:
+  ingress:
+    - name: "Chuyển link cũ sang shop mới"
+      status: STATUS_ACTIVE
+      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/old-shop"}}]}]}
+      action:
+        type: TRAFFIC_ACTION_TYPE_REDIRECT
+        params: {location: "/shop", status: 301}
+```
 
 ## 4.4 CDN rule
 

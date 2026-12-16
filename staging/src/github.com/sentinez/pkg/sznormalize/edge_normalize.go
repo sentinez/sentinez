@@ -25,6 +25,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -58,6 +59,10 @@ func NormalizeEdgeSetting(edge *edgepb.Setting) {
 
 	normalizeEdgeSecurity(edge.GetSecurity())
 	normalizeWaitingRoom(edge.GetTrafficControl().GetWaitingRoom())
+
+	for _, rule := range edge.GetTrafficControl().GetIngress() {
+		normalizeTrafficRule(rule)
+	}
 }
 
 // ResourceDomain is domain as the edge keys a setting by and matches the
@@ -120,15 +125,31 @@ func normalizeWaitingRoom(room *edgepb.WaitingRoom) {
 // normalizeSecRule gives rule an id if it has none: a rule of proxy.yaml,
 // one of the database keeps its own.
 func normalizeSecRule(rule *secrulepb.SecRule) {
-	if rule == nil {
-		return
+	if rule != nil {
+		normalizeRule(&rule.Id, rule.GetExpr(), szprefix.SecRule)
+	}
+}
+
+// normalizeTrafficRule gives rule an id if it has none, as
+// normalizeSecRule does.
+func normalizeTrafficRule(rule *trafficrulepb.TrafficRule) {
+	if rule != nil {
+		normalizeRule(&rule.Id, rule.GetExpr(), szprefix.TrafficRule)
+	}
+}
+
+// normalizeRule gives a rule the id of prefix if it has none, and
+// normalizes its expression.
+func normalizeRule(
+	id *string,
+	expr *rulepb.Expression,
+	prefix szprefix.Prefix,
+) {
+	if *id == "" {
+		*id = szrand.NewUUID(prefix)
 	}
 
-	if rule.GetId() == "" {
-		rule.Id = szrand.NewUUID(szprefix.SecRule)
-	}
-
-	normalizeOrCond(rule.GetExpr().GetOrCondition())
+	normalizeOrCond(expr.GetOrCondition())
 }
 
 func normalizeOrCond(orCond []*rulepb.AndCondition) {

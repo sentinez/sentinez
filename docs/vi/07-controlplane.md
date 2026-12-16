@@ -501,10 +501,34 @@ ghi rồi ghi các trường mà `update_mask` nêu (xem
 [Cập nhật](#cập-nhật-và-update_mask)). Rule lưu ở đây tới
 edge qua centraldata (xem [CentralData](#centraldata-đồng-bộ-các-bảng-xuống-edge)).
 
+### Traffic
+
+Proto: [apps/traffic/v1](../../api/proto/sentinez/apps/traffic/v1/),
+module `controlplane/apps/traffic/v1`, chạy in-process trong apiserver.
+Bảng `traffic.trafficrules` (`id, name, description, expr JSONB, status,
+priority, action, action_params JSONB`, các cột owner): các traffic rule
+của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)).
+
+| RPC | REST |
+|---|---|
+| `CreateTrafficRule` | `POST /traffic/rule` |
+| `GetTrafficRule` | `GET /traffic/rule/{id}` |
+| `UpdateTrafficRule` | `PUT /traffic/rule/{id}` |
+| `DeleteTrafficRule` | `DELETE /traffic/rule/{id}` |
+| `ListTrafficRules` | `GET /traffic/rules` (lọc `ids`, `resource_ids`, phân trang) |
+| `Status` | `GET /traffic/status` |
+
+Quyền truy cập theo resource, như rule của security. `REDIRECT` và
+`ROUTE_TO` cần `action_params.location` trên một dòng. Khi khởi động,
+`traffic_control.ingress` của `proxy.yaml` được import vào đây theo tên;
+phòng chờ của file được lưu vào `waiting_room` của resource. Centraldata đồng
+bộ bảng này, và edge đặt các row của một resource làm
+`traffic_control.ingress` của nó.
+
 ### Cập nhật và update_mask
 
-`UpdateResource`, `UpdateTenant`, `UpdateSecRule`, `UpdateSecRateLimit` và
-`UpdateSecRuleset` nhận model (`resource`, `tenant`, `secrule`, ...) và
+`UpdateResource`, `UpdateTenant`, `UpdateSecRule`, `UpdateSecRateLimit`,
+`UpdateSecRuleset` và `UpdateTrafficRule` nhận model (`resource`, `tenant`, `secrule`, ...) và
 một `google.protobuf.FieldMask` `update_mask`, đọc theo AIP-134:
 
 - không có path: các trường được set trong model (mask ngầm định)
@@ -536,7 +560,8 @@ nên không nhận mask.
 
 `szcentraldata` giữ các bảng trong `SZ_SYNC_TABLES` (mặc định:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`console.resources`, `console.cacertificates`) trong go-memdb, và edge leader
+`traffic.trafficrules`, `console.resources`,
+`console.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
 ```

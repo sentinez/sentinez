@@ -27,16 +27,16 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-// _actionPrefix the prefix of the ActionType names, ACTION_TYPE_BLOCK
-// for the script action "block".
-const _actionPrefix = "ACTION_TYPE_"
+// _actionPrefix the prefix of the SecurityActionType names,
+// SECURITY_ACTION_TYPE_BLOCK for the script action "block".
+const _actionPrefix = "SECURITY_ACTION_TYPE_"
 
 var errNoCondition = errors.New("rule without condition")
 
 // ToScript the secrule script of expr and action: FromScript reads them
 // back. A condition a script cannot write (an invalid regex, a value that
 // is not a string...) returns an error wrapping szscript.ErrNotDeclarative.
-func ToScript(expr *rulepb.Expression, action *rulepb.Action,
+func ToScript(expr *rulepb.Expression, action *rulepb.SecurityAction,
 ) (string, error) {
 	match, err := nodeOf(expr)
 	if err != nil {
@@ -53,7 +53,7 @@ func ToScript(expr *rulepb.Expression, action *rulepb.Action,
 
 // FromScript the expr and action of a secrule script of the declarative
 // form (szscript.ParseMatch), hand written or from ToScript.
-func FromScript(source string) (*rulepb.Expression, *rulepb.Action,
+func FromScript(source string) (*rulepb.Expression, *rulepb.SecurityAction,
 	error) {
 
 	r, err := szscript.ParseMatch(source)
@@ -154,14 +154,14 @@ func rulesOf(n szscript.Node) []*rulepb.Rule {
 
 // ActionName the name a script returns the action type t by, ok false
 // when no script action has t.
-func ActionName(t rulepb.ActionType) (name string, ok bool) {
+func ActionName(t rulepb.SecurityActionType) (name string, ok bool) {
 	name = strings.ToLower(strings.TrimPrefix(t.String(), _actionPrefix))
 
 	return name, szscript.IsAction(name)
 }
 
 // actionOf the script action of a.
-func actionOf(a *rulepb.Action) (szscript.Action, error) {
+func actionOf(a *rulepb.SecurityAction) (szscript.Action, error) {
 	name, ok := ActionName(a.GetType())
 	if !ok {
 		return szscript.Action{}, fmt.Errorf("%w: action %s",
@@ -177,14 +177,15 @@ func actionOf(a *rulepb.Action) (szscript.Action, error) {
 }
 
 // actionPb the action of the script action a.
-func actionPb(a szscript.Action) (*rulepb.Action, error) {
-	typ, ok := rulepb.ActionType_value[_actionPrefix+strings.ToUpper(a.Name)]
+func actionPb(a szscript.Action) (*rulepb.SecurityAction, error) {
+	typ, ok := rulepb.SecurityActionType_value[_actionPrefix+
+		strings.ToUpper(a.Name)]
 	if !ok {
 		return nil, fmt.Errorf("%w: action %q",
 			szscript.ErrNotDeclarative, a.Name)
 	}
 
-	action := &rulepb.Action{Type: rulepb.ActionType(typ)}
+	action := &rulepb.SecurityAction{Type: rulepb.SecurityActionType(typ)}
 	if len(a.Params) == 0 {
 		return action, nil
 	}

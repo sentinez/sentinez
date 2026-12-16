@@ -40,20 +40,12 @@ import (
 const (
 	_testDifficulty = 2
 
-	_block     = rulepb.ActionType_ACTION_TYPE_BLOCK
-	_challenge = rulepb.ActionType_ACTION_TYPE_CHALLENGE
-	_log       = rulepb.ActionType_ACTION_TYPE_LOG
-	_redirect  = rulepb.ActionType_ACTION_TYPE_REDIRECT
-	_tag       = rulepb.ActionType_ACTION_TYPE_SET_TAG
-
-	_modifyHeader = rulepb.ActionType_ACTION_TYPE_MODIFY_HEADER
-	_routeTo      = rulepb.ActionType_ACTION_TYPE_ROUTE_TO
-	_none         = rulepb.ActionType_ACTION_TYPE_UNSPECIFIED
+	_none = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED
 )
 
 // rule is one chain entry: its action and whether it matches.
 type rule struct {
-	action rulepb.ActionType
+	action rulepb.SecurityActionType
 	match  bool
 }
 
@@ -61,22 +53,22 @@ func TestEvaluate(t *testing.T) {
 	tests := []struct {
 		name      string
 		giveRules []rule
-		want      rulepb.ActionType
-		wantActs  []rulepb.ActionType
+		want      rulepb.SecurityActionType
+		wantActs  []rulepb.SecurityActionType
 	}{
 		{"no rules", nil, _none, nil},
 		{"no match", []rule{{_block, false}}, _none, nil},
 		{"non-terminal only", []rule{{_log, true}, {_tag, true}}, _none,
-			[]rulepb.ActionType{_log, _tag}},
+			[]rulepb.SecurityActionType{_log, _tag}},
 		{"block stops scan", []rule{{_log, true}, {_block, true}, {_tag, true}},
-			_block, []rulepb.ActionType{_log}},
+			_block, []rulepb.SecurityActionType{_log}},
 		{"challenge keeps scanning", []rule{{_challenge, true}, {_log, true}},
-			_challenge, []rulepb.ActionType{_log}},
+			_challenge, []rulepb.SecurityActionType{_log}},
 		{"block after challenge", []rule{{_challenge, true}, {_block, true}},
 			_block, nil},
-		{"challenge beats redirect",
-			[]rule{{_redirect, true}, {_challenge, true}},
-			_challenge, nil},
+		{"block beats an earlier challenge",
+			[]rule{{_challenge, true}, {_log, true}, {_block, true}},
+			_block, []rulepb.SecurityActionType{_log}},
 		{"unmatched block", []rule{{_challenge, true}, {_block, false}},
 			_challenge, nil},
 	}
@@ -200,15 +192,55 @@ func chainOf(rules []rule) []secrules.Entry {
 			Eval: func(szhttp.Request, *rulepb.MatchedRules) bool {
 				return r.match
 			},
-			Rule: &secrulepb.SecRule{Action: &rulepb.Action{Type: r.action}},
+			Rule: &secrulepb.SecRule{
+				Action: &rulepb.SecurityAction{Type: r.action},
+			},
 		})
 	}
 
 	return chain
 }
 
-func typesOf(acts []*rulepb.Action) []rulepb.ActionType {
-	var types []rulepb.ActionType
+// TestEvaluateTags keeps the tags of the matched conditions of the SET_TAG
+// rules only.
+func TestEvaluateTags(t *testing.T) {
+	ctx := newTestContext(http.MethodGet, "/", "", nil)
+	mr := &rulepb.MatchedRules{}
+	chain, err := secrules.Build([]*secrulepb.SecRule{
+		taggedRule(_tag, "set"), taggedRule(_log, "log"),
+		taggedRule(_challenge, "challenge"),
+	})
+	require.NoError(t, err)
+
+	evaluate(ctx, chain, mr, nil)
+
+	assert.Equal(t, []string{"set"}, mr.GetTags())
+}
+
+// taggedRule is an active rule of action matching GET, its condition tagged.
+func taggedRule(
+	action rulepb.SecurityActionType, tag string,
+) *secrulepb.SecRule {
+	method := &rulepb.Rule{
+		Condition: &rulepb.Condition{
+			Source:   rulepb.FieldSource_FIELD_SOURCE_METHOD,
+			Operator: rulepb.Operator_OPERATOR_EQ,
+			Value:    structpb.NewStringValue(http.MethodGet),
+		},
+		Tags: []string{tag},
+	}
+
+	return &secrulepb.SecRule{
+		Status: typepb.Status_STATUS_ACTIVE,
+		Action: &rulepb.SecurityAction{Type: action},
+		Expr: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+			{Rules: []*rulepb.Rule{method}},
+		}},
+	}
+}
+
+func typesOf(acts []*rulepb.SecurityAction) []rulepb.SecurityActionType {
+	var types []rulepb.SecurityActionType
 	for _, a := range acts {
 		types = append(types, a.GetType())
 	}
@@ -261,42 +293,4 @@ func firstNonce(c *pow.Challenge, ch string, want bool) string {
 	}
 
 	return strconv.FormatUint(nonce, 10)
-}
-
-// TestEvaluateTags keeps the tags of the matched conditions of the SET_TAG
-// rules only.
-func TestEvaluateTags(t *testing.T) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
-	mr := &rulepb.MatchedRules{}
-	chain, err := secrules.Build([]*secrulepb.SecRule{
-		taggedRule(_tag, "set"), taggedRule(_log, "log"),
-		taggedRule(_challenge, "challenge"),
-	})
-	require.NoError(t, err)
-
-	evaluate(ctx, chain, mr, nil)
-
-	assert.Equal(t, []string{"set"}, mr.GetTags())
-}
-
-// taggedRule is an active rule of action matching GET, its condition tagged.
-func taggedRule(
-	action rulepb.ActionType, tag string,
-) *secrulepb.SecRule {
-	method := &rulepb.Rule{
-		Condition: &rulepb.Condition{
-			Source:   rulepb.FieldSource_FIELD_SOURCE_METHOD,
-			Operator: rulepb.Operator_OPERATOR_EQ,
-			Value:    structpb.NewStringValue(http.MethodGet),
-		},
-		Tags: []string{tag},
-	}
-
-	return &secrulepb.SecRule{
-		Status: typepb.Status_STATUS_ACTIVE,
-		Action: &rulepb.Action{Type: action},
-		Expr: &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
-			{Rules: []*rulepb.Rule{method}},
-		}},
-	}
 }

@@ -23,6 +23,7 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
@@ -32,6 +33,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/structpb"
+)
+
+const (
+	_setTag   = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG
+	_redirect = rulepb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
 )
 
 func upsertOf(t *testing.T, table dbx.Table, id string,
@@ -68,7 +74,7 @@ func ruleRow(t *testing.T, id, resource string,
 		Id:     id,
 		Owner:  &typepb.Owner{ResourceId: resource},
 		Name:   id,
-		Action: "ACTION_TYPE_BLOCK",
+		Action: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 		Status: status,
 		Expr:   &rulepb.Expression{OrCondition: []*rulepb.AndCondition{{}}},
 	})
@@ -106,14 +112,14 @@ func TestReplaceLoadsTheResource(t *testing.T) {
 func TestReplaceKeepsTheActionParams(t *testing.T) {
 	m := newSyncStore()
 	params, err := structpb.NewStruct(map[string]any{
-		"location": "https://example.com/blocked",
+		"bot": "yes",
 	})
 	require.NoError(t, err)
 	rule := upsertOf(t, sztable.SecuritySecRules, "srule_1",
 		&securitypb.SecRule{
 			Id:           "srule_1",
 			Owner:        &typepb.Owner{ResourceId: "rsrc_1"},
-			Action:       "ACTION_TYPE_REDIRECT",
+			Action:       _setTag,
 			ActionParams: params,
 			Status:       typepb.Status_STATUS_ACTIVE,
 			Expr: &rulepb.Expression{
@@ -130,7 +136,38 @@ func TestReplaceKeepsTheActionParams(t *testing.T) {
 	rules := m.secRule.Load("central-params.example")
 	require.Len(t, rules, 1)
 	action := rules[0].Rule.GetAction()
-	assert.Equal(t, rulepb.ActionType_ACTION_TYPE_REDIRECT, action.GetType())
+	assert.Equal(t, _setTag,
+		action.GetType())
+	assert.True(t, proto.Equal(params, action.GetParams()))
+}
+
+func TestReplaceLoadsTheTrafficRules(t *testing.T) {
+	m := newSyncStore()
+	params, err := structpb.NewStruct(map[string]any{"location": "/docs"})
+	require.NoError(t, err)
+	rule := upsertOf(t, sztable.TrafficTrafficRules, "trule_1",
+		&trafficpb.TrafficRule{
+			Id:           "trule_1",
+			Owner:        &typepb.Owner{ResourceId: "rsrc_1"},
+			Action:       _redirect,
+			ActionParams: params,
+			Status:       typepb.Status_STATUS_ACTIVE,
+			Expr: &rulepb.Expression{
+				OrCondition: []*rulepb.AndCondition{{}},
+			},
+		})
+
+	err = m.CentralSink().Replace([]*centraldatapb.Change{
+		resourceRow(t, "rsrc_1", "tnt_1", "central-traffic.example"),
+		rule,
+	})
+
+	require.NoError(t, err)
+	rules := m.traffic.Load("central-traffic.example")
+	require.Len(t, rules, 1)
+	assert.Equal(t, "trule_1", rules[0].Rule.GetId())
+	action := rules[0].Rule.GetAction()
+	assert.Equal(t, _redirect, action.GetType())
 	assert.True(t, proto.Equal(params, action.GetParams()))
 }
 

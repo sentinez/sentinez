@@ -31,6 +31,7 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrulesets"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/settings"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -49,6 +50,8 @@ type stores struct {
 	cert   *tls.Certificate
 	// room the waiting room; nil: none
 	room *rooms.Config
+	// traffic the traffic rule chain
+	traffic []trafficrules.Entry
 }
 
 // load normalizes a copy of s and rebuilds the stores of its namespace,
@@ -158,6 +161,7 @@ func (m *Memory) unload(id, ns string) bool {
 	m.blocklist.StoreRanges(ns, nil)
 	m.rulesets.Delete(ns)
 	m.rooms.Delete(ns)
+	m.traffic.Delete(ns)
 
 	return true
 }
@@ -169,7 +173,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 		b                            stores
 		errProxy, errRule, errScript error
 		errLimiter, errWAF, errCert  error
-		errRoom                      error
+		errRoom, errTraffic          error
 	)
 
 	b.proxies, errProxy = m.buildProxies(st)
@@ -180,9 +184,11 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.waf, errWAF = buildRulesets(st)
 	b.cert, errCert = m.buildCertificate(ns, st)
 	b.room, errRoom = buildRoom(st)
+	b.traffic, errTraffic = trafficrules.Build(
+		st.GetTrafficControl().GetIngress())
 
 	err := errors.Join(errProxy, errRule, errScript, errLimiter, errWAF,
-		errCert, errRoom)
+		errCert, errRoom, errTraffic)
 	if err != nil {
 		// not swapped in: the proxies it holds are released
 		m.proxy.pool.release(b.proxies.held)
@@ -211,6 +217,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.rulesets.Swap(ns, b.waf)
 	m.swapCertificate(domain, b.cert)
 	m.rooms.Swap(ns, b.room)
+	m.traffic.Swap(ns, b.traffic)
 	m.setting.Store(st)
 }
 

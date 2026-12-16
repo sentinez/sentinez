@@ -29,7 +29,7 @@ import (
 func TestFromScriptFlat(t *testing.T) {
 	src := `function match(ctx)
   if ctx:path() == "/old" or ctx:header("X-Old") ~= "" then
-    return {type = "redirect", params = {location = "/new", status = 301}}
+    return {type = "set_tag", params = {legacy = "yes", n = 301}}
   end
 end`
 
@@ -37,7 +37,7 @@ end`
 	require.NoError(t, err)
 
 	params, err := structpb.NewStruct(map[string]any{
-		"location": "/new", "status": 301,
+		"legacy": "yes", "n": 301,
 	})
 	require.NoError(t, err)
 
@@ -45,8 +45,9 @@ end`
 		{Rules: []*rulepb.Rule{cond(_path, "", _eq, str("/old"))}},
 		{Rules: []*rulepb.Rule{cond(_header, "X-Old", _ne, str(""))}},
 	}}
-	wantAction := &rulepb.Action{
-		Type: rulepb.ActionType_ACTION_TYPE_REDIRECT, Params: params,
+	wantAction := &rulepb.SecurityAction{
+		Type:   rulepb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
+		Params: params,
 	}
 
 	assert.True(t, proto.Equal(wantExpr, expr), "%v", expr)
@@ -77,7 +78,9 @@ func TestKeyScriptRoundTrip(t *testing.T) {
 }
 
 func TestToScriptUnsupported(t *testing.T) {
-	block := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	block := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 	tests := map[string]*rulepb.Rule{
 		"ip contains": cond(_ip, "", rulepb.Operator_OPERATOR_CONTAINS,
 			str("10.")),
@@ -120,7 +123,9 @@ func TestReadsRoundTrip(t *testing.T) {
 	expr := &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
 		{Rules: rules},
 	}}
-	block := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	block := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 
 	src, err := ToScript(expr, block)
 	require.NoError(t, err)
@@ -169,7 +174,9 @@ func nestedExpr() *rulepb.Expression {
 // comes back from its script as it was, with no branch repeated.
 func TestNestedRoundTrip(t *testing.T) {
 	expr := nestedExpr()
-	block := &rulepb.Action{Type: rulepb.ActionType_ACTION_TYPE_BLOCK}
+	block := &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
 
 	src, err := ToScript(expr, block)
 	require.NoError(t, err)
@@ -236,9 +243,19 @@ func TestToConditionLists(t *testing.T) {
 }
 
 func TestToScriptRateLimitAction(t *testing.T) {
-	_, err := ToScript(nil, &rulepb.Action{
-		Type: rulepb.ActionType_ACTION_TYPE_RATE_LIMIT,
+	_, err := ToScript(nil, &rulepb.SecurityAction{
+		Type: rulepb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT,
 	})
 
 	require.ErrorIs(t, err, szscript.ErrNotDeclarative)
+}
+
+func TestFromScriptTrafficAction(t *testing.T) {
+	src := `function match(ctx)
+  return {type = "redirect", params = {location = "/new"}}
+end`
+
+	_, _, err := FromScript(src)
+
+	require.Error(t, err)
 }

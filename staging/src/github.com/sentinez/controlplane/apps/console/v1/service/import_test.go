@@ -49,12 +49,10 @@ func importTenants(t *testing.T) *tenantmock.MockITenant {
 	return repo
 }
 
-// _importTraffic the traffic control of the imported proxy.yaml.
-var _importTraffic = &edgepb.TrafficControl{
-	WaitingRoom: &edgepb.WaitingRoom{
-		Status:        typepb.Status_STATUS_ACTIVE,
-		MaxConcurrent: 100,
-	},
+// _importRoom the waiting room of the imported proxy.yaml.
+var _importRoom = &edgepb.WaitingRoom{
+	Status:        typepb.Status_STATUS_ACTIVE,
+	MaxConcurrent: 100,
 }
 
 func TestImportResource(t *testing.T) {
@@ -63,15 +61,15 @@ func TestImportResource(t *testing.T) {
 	want := &consolepb.Resource{
 		Id: "rsrc_shop", TenantId: _tenantId,
 		Name: "badcheese", Domain: "badcheese.s6z.io.vn",
-		Status:         typepb.Status_STATUS_ACTIVE,
-		TrafficControl: _importTraffic,
+		Status:      typepb.Status_STATUS_ACTIVE,
+		WaitingRoom: _importRoom,
 	}
 	resources := resourcemock.NewMockIResource(t)
 	domainHeld(resources, want.GetDomain(), want.GetId())
 	resources.EXPECT().Upsert(_inTx, want).Return(nil)
 
 	err := New(tx, resources, nil, importTenants(t), nil).ImportResource(
-		t.Context(), _importTenant, _importServer, _importTraffic)
+		t.Context(), _importTenant, _importServer, _importRoom)
 
 	require.NoError(t, err)
 	assert.Equal(t, 1, tx.Committed)

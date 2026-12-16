@@ -16,7 +16,6 @@ package secure
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
@@ -26,28 +25,13 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-func TestApplyActionsHeaders(t *testing.T) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
-
-	applyActions(ctx, []*rulepb.Action{
-		newAction(t, _modifyHeader, map[string]any{
-			"X-Tier": "gold", "X-Score": 7, "Bad Key": "x",
-		}),
-		newAction(t, _modifyHeader, map[string]any{"X-Tier": "silver"}),
-	})
-
-	assert.Equal(t, "gold", string(ctx.Header([]byte("X-Tier"))),
-		"the higher priority rule wins")
-	assert.Equal(t, "7", string(ctx.Header([]byte("X-Score"))))
-	assert.Empty(t, ctx.Header([]byte("Bad Key")))
-	assert.Equal(t, map[string]string{"X-Tier": "gold", "X-Score": "7"},
-		econtext.Extra(ctx).GetSetHeaders(), "the egress log records them")
-}
+// _log the action of a rule that only logs its match.
+const _log = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_LOG
 
 func TestApplyActionsTags(t *testing.T) {
 	ctx := newTestContext(http.MethodGet, "/", "", nil)
 
-	applyActions(ctx, []*rulepb.Action{
+	applyActions(ctx, []*rulepb.SecurityAction{
 		newAction(t, _tag, map[string]any{"risk": "high", "bot": true}),
 		newAction(t, _tag, map[string]any{"risk": "low", "team": "a"}),
 	})
@@ -56,92 +40,25 @@ func TestApplyActionsTags(t *testing.T) {
 	assert.Equal(t, want, econtext.Extra(ctx).GetTags())
 }
 
-func TestApplyActionsRoute(t *testing.T) {
-	ctx := newTestContext(http.MethodGet, "/", "", nil)
-
-	applyActions(ctx, []*rulepb.Action{
-		newAction(t, _routeTo, map[string]any{"location": "/api"}),
-		newAction(t, _routeTo, map[string]any{"location": "/local"}),
-		newAction(t, _routeTo, nil),
-	})
-
-	assert.Equal(t, "/api", econtext.Extra(ctx).GetRouteLocation())
-}
-
-func TestRedirect(t *testing.T) {
-	tests := []struct {
-		name         string
-		giveParams   map[string]any
-		wantStatus   int
-		wantLocation string
-	}{
-		{"default status", map[string]any{"location": "/new"},
-			http.StatusFound, "/new"},
-		{"permanent", map[string]any{"location": "https://x.example/",
-			"status": 301}, http.StatusMovedPermanently, "https://x.example/"},
-		{"status as string", map[string]any{"location": "/new",
-			"status": "307"}, http.StatusTemporaryRedirect, "/new"},
-		{"not a redirect status", map[string]any{"location": "/new",
-			"status": 200}, http.StatusFound, "/new"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			ctx := newTestContext(http.MethodGet, "/", "", rec)
-
-			done, err := redirect(ctx, newAction(t, _redirect, tt.giveParams))
-
-			require.NoError(t, err)
-			assert.True(t, done)
-			assert.Equal(t, tt.wantStatus, rec.Code)
-			assert.Equal(t, tt.wantLocation, rec.Header().Get("Location"))
-		})
-	}
-}
-
-func TestRedirectUnusable(t *testing.T) {
-	tests := []struct {
-		name       string
-		giveParams map[string]any
-	}{
-		{"no location", nil},
-		{"header injection", map[string]any{"location": "/a\r\nX: y"}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			ctx := newTestContext(http.MethodGet, "/", "", rec)
-
-			done, err := redirect(ctx, newAction(t, _redirect, tt.giveParams))
-
-			require.NoError(t, err)
-			assert.False(t, done)
-			assert.Empty(t, rec.Header().Get("Location"))
-		})
-	}
-}
-
 func TestLoggedAction(t *testing.T) {
-	block := &rulepb.Action{Type: _block}
-	log := &rulepb.Action{Type: _log}
-	tag := &rulepb.Action{Type: _tag}
+	block := &rulepb.SecurityAction{Type: _block}
+	log := &rulepb.SecurityAction{Type: _log}
+	tag := &rulepb.SecurityAction{Type: _tag}
 
-	assert.Equal(t, block, loggedAction(block, []*rulepb.Action{log}))
-	assert.Equal(t, log, loggedAction(nil, []*rulepb.Action{log, tag}))
+	assert.Equal(t, block, loggedAction(block, []*rulepb.SecurityAction{log}))
+	assert.Equal(t, log, loggedAction(nil, []*rulepb.SecurityAction{log, tag}))
 	assert.Nil(t, loggedAction(nil, nil))
 }
 
 func newAction(
-	t *testing.T, typ rulepb.ActionType, params map[string]any,
-) *rulepb.Action {
+	t *testing.T, typ rulepb.SecurityActionType, params map[string]any,
+) *rulepb.SecurityAction {
 	t.Helper()
 
 	s, err := structpb.NewStruct(params)
 	require.NoError(t, err)
 
-	return &rulepb.Action{Type: typ, Params: s}
+	return &rulepb.SecurityAction{Type: typ, Params: s}
 }
 
 func TestSetRuleTags(t *testing.T) {
@@ -149,7 +66,7 @@ func TestSetRuleTags(t *testing.T) {
 	econtext.Extra(ctx).Tags = map[string]string{"risk": "high"}
 
 	setRuleTags(ctx, []string{"risk", "bot", "bot"})
-	applyActions(ctx, []*rulepb.Action{
+	applyActions(ctx, []*rulepb.SecurityAction{
 		newAction(t, _tag, map[string]any{"bot": "yes"}),
 	})
 

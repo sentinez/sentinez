@@ -16,6 +16,7 @@ syntax = "proto3";
 
 package sentinez.types.rule.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1;rulepb";
@@ -64,29 +65,53 @@ enum Operator {
   OPERATOR_NOT_IN = 12;
 }
 
-// An action to execute when a rule matches
-message Action {
-  // Example types: "block", "log", "modify_header",
-  // "redirect", "set_tag", "route_to"
-  ActionType type = 1; // @gotags: yaml:"type"
+// An action a security rule (SecRule) runs when it matches.
+message SecurityAction {
+  // The rate limit events alone carry RATE_LIMIT: no rule is configured
+  // with it.
+  SecurityActionType type = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0, 5]
+  }]; // @gotags: yaml:"type"
 
-  // Dynamic parameters, e.g., { "status": 403, "message": "Forbidden" }
+  // Dynamic parameters, e.g. the tags of SET_TAG: { "bot": "yes" }
   google.protobuf.Struct params = 2; // @gotags: yaml:"params"
 }
 
-enum ActionType {
-  ACTION_TYPE_UNSPECIFIED = 0;
-  ACTION_TYPE_BLOCK = 1;
-  ACTION_TYPE_LOG = 2;
-  ACTION_TYPE_MODIFY_HEADER = 3;
-  ACTION_TYPE_REDIRECT = 4;
-  ACTION_TYPE_SET_TAG = 5;
-  ACTION_TYPE_ROUTE_TO = 6;
-  ACTION_TYPE_CHALLENGE = 7;
+enum SecurityActionType {
+  SECURITY_ACTION_TYPE_UNSPECIFIED = 0;
+  SECURITY_ACTION_TYPE_BLOCK = 1;
+  SECURITY_ACTION_TYPE_LOG = 2;
+  SECURITY_ACTION_TYPE_CHALLENGE = 3;
+  SECURITY_ACTION_TYPE_SET_TAG = 4;
   // The request was over a rate limiter and answered 429 Too Many
   // Requests: the action of the rate limit events, set by the edge; not
   // one a rule is configured with.
-  ACTION_TYPE_RATE_LIMIT = 8;
+  SECURITY_ACTION_TYPE_RATE_LIMIT = 5;
+}
+
+// An action a traffic rule (types.traffic.v1.TrafficRule) runs when it
+// matches.
+message TrafficAction {
+  TrafficActionType type = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }]; // @gotags: yaml:"type"
+
+  // Dynamic parameters, e.g. the target of a redirect:
+  // { "location": "/", "status": 301 }
+  google.protobuf.Struct params = 2; // @gotags: yaml:"params"
+}
+
+enum TrafficActionType {
+  TRAFFIC_ACTION_TYPE_UNSPECIFIED = 0;
+  // Sets each param as a request header sent upstream.
+  TRAFFIC_ACTION_TYPE_MODIFY_HEADER = 1;
+  // Answers with a redirect to the location param, with the status param
+  // (302 by default).
+  TRAFFIC_ACTION_TYPE_REDIRECT = 2;
+  // Proxies the request to the location param of the resource.
+  TRAFFIC_ACTION_TYPE_ROUTE_TO = 3;
 }
 
 // A complete rule definition

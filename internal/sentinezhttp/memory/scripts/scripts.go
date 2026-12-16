@@ -183,7 +183,7 @@ func checkScript(r *secrulepb.SecRule) error {
 
 // converted a copy of r with expr and action in place of its script.
 func converted(r *secrulepb.SecRule, expr *rulepb.Expression,
-	action *rulepb.Action) *secrulepb.SecRule {
+	action *rulepb.SecurityAction) *secrulepb.SecRule {
 
 	c := proto.CloneOf(r)
 	c.Script, c.Expr, c.Action = "", expr, action

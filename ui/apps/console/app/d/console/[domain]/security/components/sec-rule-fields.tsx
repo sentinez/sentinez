@@ -2,35 +2,21 @@
 
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
-import { Textarea } from '@sentinez/ui/components/textarea';
 import { Button } from '@sentinez/ui/components/button';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@sentinez/ui/components/select';
-import { ActionValue, SecRule } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import {
-  ActionType,
-  Expression,
-  actionTypeFromJSON,
-  actionTypeToJSON,
-} from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecRule } from '@sentinez/proto/sentinez/apps/security/v1/model';
+import { Expression, SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
-import { ACTIONS_WITHOUT_VALUE, SelectOption } from '@/lib/type/security';
+import type { SelectOption } from '@/lib/type/security';
 import { useSecurityOptions } from '@/hooks/use-security-options';
-import { useConditionSchema } from '@/hooks/use-condition-schema';
-import { QueryBuilder } from './query-builder';
 import {
   createEmptyExpression,
   hasConditionTags,
   withoutConditionTags,
 } from '@/lib/type/rule-expr';
 import { FieldGrid } from '@/components/field-grid';
+import { OptionSelect, RuleCommonFields } from './rule-common-fields';
 
 export interface ParamRow {
   key: string;
@@ -42,45 +28,31 @@ export interface SecRuleFormValue {
   description: string;
   priority: number;
   status: Status;
-  action: ActionType;
-  /** Action value rows: single-value actions use `rows[0].value`; Set Tag / Modify Header use key/value rows */
+  action: SecurityActionType;
+  /** The tags of Set Tag, as key/value rows */
   actionParams: ParamRow[];
   expr: Expression;
 }
 
 export const DEFAULT_PRIORITY = 50;
 
-const MAP_ACTIONS = [ActionType.ACTION_TYPE_SET_TAG, ActionType.ACTION_TYPE_MODIFY_HEADER];
-
 /** Whether the action sets the tags of its conditions: only Set Tag does */
-const setsConditionTags = (action: ActionType) => action === ActionType.ACTION_TYPE_SET_TAG;
+const setsConditionTags = (action: SecurityActionType) =>
+  action === SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG;
 
 export type ValidationTranslator = ReturnType<typeof useTranslations<'Validation'>>;
 
-/** Rows -> ActionValue: Set Tag / Modify Header use mapValue, other actions strValue */
-export function actionValueOf(f: SecRuleFormValue): ActionValue | undefined {
-  if (ACTIONS_WITHOUT_VALUE.includes(f.action)) return undefined;
-  if (MAP_ACTIONS.includes(f.action)) {
-    const entries = f.actionParams
-      .filter((r) => r.key.trim() && r.value.trim())
-      .map((r) => [r.key.trim(), r.value] as const);
-    return entries.length ? { strValue: '', mapValue: Object.fromEntries(entries) } : undefined;
-  }
-  const v = f.actionParams[0]?.value?.trim();
-  return v ? { strValue: v, mapValue: {} } : undefined;
+/** Key/value rows -> action params, the rows with a key and a value */
+export function paramsOfRows(rows: ParamRow[]): { [key: string]: string } | undefined {
+  const entries = rows
+    .filter((r) => r.key.trim() && r.value.trim())
+    .map((r) => [r.key.trim(), r.value] as const);
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
-/** ActionValue -> rows */
-export function paramRowsOf(action: ActionType, v?: ActionValue): ParamRow[] {
-  const entries = Object.entries(v?.mapValue ?? {});
-  if (MAP_ACTIONS.includes(action)) return entries.map(([key, value]) => ({ key, value }));
-  const value = v?.strValue || entries[0]?.[1];
-  return value ? [{ key: 'value', value }] : [];
-}
-
-/** SecRule.action (ActionType name) -> ActionType, defaulting to Block */
-export function actionTypeOf(action?: string): ActionType {
-  return action ? actionTypeFromJSON(action) : ActionType.ACTION_TYPE_BLOCK;
+/** Action params -> key/value rows */
+export function rowsOfParams(params?: { [key: string]: unknown }): ParamRow[] {
+  return Object.entries(params ?? {}).map(([key, value]) => ({ key, value: String(value) }));
 }
 
 export function createEmptySecRuleForm(): SecRuleFormValue {
@@ -89,7 +61,7 @@ export function createEmptySecRuleForm(): SecRuleFormValue {
     description: '',
     priority: DEFAULT_PRIORITY,
     status: Status.STATUS_ACTIVE,
-    action: ActionType.ACTION_TYPE_BLOCK,
+    action: SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
     actionParams: [],
     expr: createEmptyExpression(),
   };
@@ -97,19 +69,23 @@ export function createEmptySecRuleForm(): SecRuleFormValue {
 
 /** SecRule (API) -> form value */
 export function secRuleFormOf(r: SecRule): SecRuleFormValue {
-  const action = actionTypeOf(r.action);
+  const action = r.action || SecurityActionType.SECURITY_ACTION_TYPE_BLOCK;
   return {
     name: r.name,
     description: r.description,
     priority: r.priority || DEFAULT_PRIORITY,
     status: r.status || Status.STATUS_ACTIVE,
     action,
-    actionParams: paramRowsOf(action, r.actionValue),
+    actionParams: setsConditionTags(action) ? rowsOfParams(r.actionParams) : [],
     expr: r.expr ?? createEmptyExpression(),
   };
 }
 
-/** Form value -> SecRule (API) */
+/**
+ * Form value -> SecRule (API). The tags of the conditions are kept for Set
+ * Tag only: the form keeps them while another action is picked, so picking
+ * Set Tag again shows them.
+ */
 export function secRuleOf(f: SecRuleFormValue, id = ''): SecRule {
   return {
     id,
@@ -118,18 +94,22 @@ export function secRuleOf(f: SecRuleFormValue, id = ''): SecRule {
     priority: f.priority,
     status: f.status,
     expr: setsConditionTags(f.action) ? f.expr : withoutConditionTags(f.expr),
-    action: actionTypeToJSON(f.action),
-    actionValue: actionValueOf(f),
+    action: f.action,
+    actionParams: setsConditionTags(f.action) ? paramsOfRows(f.actionParams) : undefined,
     exprPreview: '', // filled by the server
   };
 }
 
-/** Returns an error message, or null when the form is valid */
+/**
+ * Returns an error message, or null when the form is valid. Set Tag needs a
+ * key and value, or a tag on one of its conditions.
+ */
 export function validateSecRuleForm(f: SecRuleFormValue, t: ValidationTranslator): string | null {
   if (!f.name || !f.description) return t('nameDescriptionRequired');
-  if (setsConditionTags(f.action) && hasConditionTags(f.expr)) return null;
-  if (ACTIONS_WITHOUT_VALUE.includes(f.action) || actionValueOf(f)) return null;
-  return MAP_ACTIONS.includes(f.action) ? t('keyValueRequired') : t('actionValueRequired');
+  if (!setsConditionTags(f.action) || paramsOfRows(f.actionParams) || hasConditionTags(f.expr)) {
+    return null;
+  }
+  return t('keyValueRequired');
 }
 
 interface Props {
@@ -137,47 +117,10 @@ interface Props {
   onChange: (patch: Partial<SecRuleFormValue>) => void;
   idPrefix?: string;
   /** Restrict the selectable actions (defaults to every action type) */
-  actionOptions?: SelectOption<ActionType>[];
+  actionOptions?: SelectOption<SecurityActionType>[];
 }
 
-export function OptionSelect<T extends number>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: SelectOption<T>[];
-  onChange: (v: T) => void;
-}) {
-  const selected = options.find((o) => o.value === value);
-  return (
-    <div className="grid grid-cols-1 gap-2 content-start">
-      <Label>{label}</Label>
-      <Select value={String(value)} onValueChange={(v) => onChange(Number(v) as T)}>
-        <SelectTrigger className="w-full">
-          {/* the value is a flex box, which cannot end its text with an ellipsis */}
-          <SelectValue>
-            <span className="truncate">{selected?.label}</span>
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((o) => (
-            <SelectItem key={o.value} value={String(o.value)}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {selected?.description && (
-        <p className="text-sm text-muted-foreground">{selected.description}</p>
-      )}
-    </div>
-  );
-}
-
-function KeyValueRows({
+export function KeyValueRows({
   rows,
   onChange,
   keyLabel,
@@ -246,61 +189,14 @@ function KeyValueRows({
 export function SecRuleFields({ value, onChange, idPrefix = 'rule', actionOptions }: Props) {
   const t = useTranslations('SecRuleFields');
   const options = useSecurityOptions();
-  const schema = useConditionSchema();
-  // keep a rule's existing custom priority selectable
-  const priorityOptions = options.priorityOptions.some((o) => o.value === value.priority)
-    ? options.priorityOptions
-    : [...options.priorityOptions, options.customPriorityOption(value.priority)];
-
-  const needsValue = !ACTIONS_WITHOUT_VALUE.includes(value.action);
-  const isHeader = value.action === ActionType.ACTION_TYPE_MODIFY_HEADER;
-  const isMap = MAP_ACTIONS.includes(value.action);
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor={`${idPrefix}-name`}>{t('name')}</Label>
-        <Input
-          id={`${idPrefix}-name`}
-          placeholder={t('namePlaceholder')}
-          value={value.name}
-          onChange={(e) => onChange({ name: e.target.value })}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor={`${idPrefix}-description`}>{t('description')}</Label>
-        <Textarea
-          id={`${idPrefix}-description`}
-          placeholder={t('description')}
-          value={value.description}
-          onChange={(e) => onChange({ description: e.target.value })}
-        />
-      </div>
-
-      <FieldGrid>
-        <OptionSelect
-          label={t('status')}
-          value={value.status}
-          options={options.statusOptions}
-          onChange={(status) => onChange({ status })}
-        />
-        <OptionSelect
-          label={t('priority')}
-          value={value.priority}
-          options={priorityOptions}
-          onChange={(priority) => onChange({ priority })}
-        />
-      </FieldGrid>
-
-      <div className="grid gap-2 mt-2">
-        <Label>{t('conditionLogic')}</Label>
-        <QueryBuilder
-          value={value.expr}
-          onValueChange={(expr) => onChange({ expr })}
-          schema={schema}
-          tags={setsConditionTags(value.action)}
-        />
-      </div>
+      <RuleCommonFields
+        idPrefix={idPrefix}
+        value={value}
+        onChange={onChange}
+        tags={setsConditionTags(value.action)}
+      />
 
       <FieldGrid>
         <OptionSelect
@@ -309,34 +205,16 @@ export function SecRuleFields({ value, onChange, idPrefix = 'rule', actionOption
           options={actionOptions ?? options.actionTypeOptions}
           onChange={(action) => onChange({ action, actionParams: [] })}
         />
-
-        {needsValue && !isMap && (
-          <div className="grid grid-cols-1 gap-2 content-start">
-            <Label htmlFor={`${idPrefix}-action-value`}>{t('actionValue')}</Label>
-            <Input
-              id={`${idPrefix}-action-value`}
-              placeholder={
-                value.action === ActionType.ACTION_TYPE_REDIRECT
-                  ? 'https://example.com/blocked'
-                  : 'upstream-name'
-              }
-              value={value.actionParams[0]?.value ?? ''}
-              onChange={(e) =>
-                onChange({ actionParams: [{ key: 'value', value: e.target.value }] })
-              }
-            />
-          </div>
-        )}
       </FieldGrid>
 
-      {needsValue && isMap && (
+      {setsConditionTags(value.action) && (
         <KeyValueRows
           idPrefix={idPrefix}
           rows={value.actionParams}
           onChange={(actionParams) => onChange({ actionParams })}
-          keyLabel={isHeader ? t('headerName') : t('tagKey')}
-          keyPlaceholder={isHeader ? 'X-Custom-Header' : 'tag-key'}
-          valuePlaceholder={isHeader ? t('headerValuePlaceholder') : t('tagValuePlaceholder')}
+          keyLabel={t('tagKey')}
+          keyPlaceholder="tag-key"
+          valuePlaceholder={t('tagValuePlaceholder')}
         />
       )}
     </div>

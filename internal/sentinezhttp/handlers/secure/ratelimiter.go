@@ -37,7 +37,7 @@ var (
 
 // _rateLimited the action of a rate limit event, whatever the limiter is
 // configured with: the request is always answered 429.
-const _rateLimited = rulepb.ActionType_ACTION_TYPE_RATE_LIMIT
+const _rateLimited = rulepb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT
 
 type SecLimiter struct {
 	store *secratelimits.Limiter

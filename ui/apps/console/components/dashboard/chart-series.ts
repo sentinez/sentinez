@@ -1,4 +1,4 @@
-import { ActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecurityActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type {
   ChartQuery,
   ChartSeries as ApiSeries,
@@ -16,15 +16,15 @@ export type DrawnSeries = ChartSeries & ApiSeries;
 function meaningOf(field: string, key: string): string | undefined {
   if (field === 'status') return STATUS_COLORS[statusClassOf(Number(key))];
   if (field === 'action') {
-    switch (Number(key) as ActionType) {
-      case ActionType.ACTION_TYPE_BLOCK:
+    switch (Number(key) as SecurityActionType) {
+      case SecurityActionType.SECURITY_ACTION_TYPE_BLOCK:
         return STATUS_COLORS.s5xx;
-      case ActionType.ACTION_TYPE_CHALLENGE:
-      case ActionType.ACTION_TYPE_RATE_LIMIT:
+      case SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE:
+      case SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT:
         return STATUS_COLORS.s4xx;
-      case ActionType.ACTION_TYPE_REDIRECT:
+      case SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG:
         return STATUS_COLORS.s3xx;
-      case ActionType.ACTION_TYPE_LOG:
+      case SecurityActionType.SECURITY_ACTION_TYPE_LOG:
         return STATUS_COLORS.s2xx;
     }
   }

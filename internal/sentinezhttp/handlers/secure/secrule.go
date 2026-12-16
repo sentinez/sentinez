@@ -67,11 +67,11 @@ func (sr *SecRule) Provision(env *envhandlers.Env) error {
 
 // Handle runs the active rules of the namespace in priority order (see
 // evaluate). The tags of the matched conditions are recorded, every matched
-// non-terminal action is applied (headers, tags,
-// route), then the terminal one decides: block ends the chain, challenge
-// serves the proof-of-work page until the client holds a pass, redirect
-// sends the client elsewhere. A solved challenge posted to ChallengePath
-// is answered here, before any rule.
+// non-terminal action is applied (tags), then the terminal one decides:
+// block ends the chain, challenge serves the proof-of-work page until the
+// client holds a pass.
+// A solved challenge posted to ChallengePath is answered here, before any
+// rule.
 func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 	if challenge.IsVerify(ctx) {
 		return sr.verify(ctx)
@@ -85,7 +85,7 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 	matched := matchedrule.Acquire()
 	defer func() { _ = matched.Close() }()
 
-	var buf [_maxActions]*rulepb.Action
+	var buf [_maxActions]*rulepb.SecurityAction
 	terminal, acts := evaluate(ctx, chain, matched.MatchedRules, buf[:0])
 	if terminal == nil && len(acts) == 0 {
 		return next.Handle(ctx)
@@ -101,17 +101,13 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 
 // enforce ends the request as terminal says, or passes it on.
 func (sr *SecRule) enforce(
-	ctx szhttp.Context, terminal *rulepb.Action, next chains.Handler,
+	ctx szhttp.Context, terminal *rulepb.SecurityAction, next chains.Handler,
 ) error {
 	switch terminal.GetType() {
-	case rulepb.ActionType_ACTION_TYPE_BLOCK:
+	case _block:
 		return szhttp.Forbidden(ctx)
-	case rulepb.ActionType_ACTION_TYPE_CHALLENGE:
+	case _challenge:
 		return sr.challenge(ctx, next)
-	case rulepb.ActionType_ACTION_TYPE_REDIRECT:
-		if done, err := redirect(ctx, terminal); done {
-			return err
-		}
 	}
 
 	return next.Handle(ctx)
@@ -119,7 +115,9 @@ func (sr *SecRule) enforce(
 
 // logMatched emits a secrule event for the request matched by mr.
 func (sr *SecRule) logMatched(
-	ctx szhttp.Context, action rulepb.ActionType, mr *rulepb.MatchedRules,
+	ctx szhttp.Context,
+	action rulepb.SecurityActionType,
+	mr *rulepb.MatchedRules,
 ) {
 	event := newSecRuleEvent(ctx,
 		rulepb.RuleType_RULE_TYPE_SECRULE, action, mr)
@@ -135,7 +133,7 @@ func (sr *SecRule) logMatched(
 func newSecRuleEvent(
 	ctx szhttp.Context,
 	ruleType rulepb.RuleType,
-	action rulepb.ActionType,
+	action rulepb.SecurityActionType,
 	mr *rulepb.MatchedRules,
 ) *secrule.SecRuleEvent {
 	event := secrule.Acquire()

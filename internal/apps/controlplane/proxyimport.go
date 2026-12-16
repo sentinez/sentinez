@@ -27,6 +27,7 @@ import (
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	edgeyaml "github.com/sentinez/sentinez/pkg/apps/dmz/edge/yaml"
@@ -38,10 +39,11 @@ var errNoResource = errors.New("proxy.yaml has no ingress.resource")
 // start.
 const _proxyImportTimeout = 10 * time.Second
 
-// consoleImporter stores the tenant and resource of a proxy.yaml.
+// consoleImporter stores the tenant and resource of a proxy.yaml, with
+// its waiting room.
 type consoleImporter interface {
 	ImportResource(ctx context.Context, tenant *consolepb.Tenant,
-		srv *edgepb.Resource, traffic *edgepb.TrafficControl) error
+		srv *edgepb.Resource, room *edgepb.WaitingRoom) error
 }
 
 // securityImporter stores the security block of a proxy.yaml.
@@ -50,11 +52,24 @@ type securityImporter interface {
 		sec *edgepb.Security) error
 }
 
+// trafficImporter stores the traffic rules of a proxy.yaml.
+type trafficImporter interface {
+	ImportTrafficRules(ctx context.Context, owner *typepb.Owner,
+		rules []*trafficrulepb.TrafficRule) error
+}
+
+// importers the services a proxy.yaml is stored into.
+type importers struct {
+	console  consoleImporter
+	security securityImporter
+	traffic  trafficImporter
+}
+
 // importProxy reads proxy.yaml from the Consul key of the proxy_config
-// flag and stores it into the console and security services. Without
-// SZ_CONSUL_URI or the key there is nothing to import.
+// flag and stores it into the console, security and traffic services.
+// Without SZ_CONSUL_URI or the key there is nothing to import.
 func importProxy(ctx context.Context, conf *settingpb.Config,
-	console consoleImporter, security securityImporter) error {
+	imp importers) error {
 
 	uri := conf.Get(settingpb.Sz_SZ_CONSUL_URI)
 	if uri == "" {
@@ -81,13 +96,13 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 		return err
 	}
 
-	return storeProxy(ctx, data, console, security)
+	return storeProxy(ctx, data, imp)
 }
 
-// storeProxy stores the proxy.yaml data into the console and security
-// services.
-func storeProxy(ctx context.Context, data []byte,
-	console consoleImporter, security securityImporter) error {
+// storeProxy stores the proxy.yaml data into the console, security and
+// traffic services: the waiting room goes with the resource, the traffic
+// rules to the traffic service.
+func storeProxy(ctx context.Context, data []byte, imp importers) error {
 
 	setting, err := edgeyaml.Parse(data)
 	if err != nil {
@@ -105,23 +120,40 @@ func storeProxy(ctx context.Context, data []byte,
 	meta := setting.GetMetadata()
 	tenantId := cmp.Or(meta.GetTenantId(), defaults.TenantId)
 
-	err = console.ImportResource(ctx, &consolepb.Tenant{
+	err = imp.console.ImportResource(ctx, &consolepb.Tenant{
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),
-	}, srv, setting.GetTrafficControl())
+	}, srv, setting.GetTrafficControl().GetWaitingRoom())
 	if err != nil {
 		return fmt.Errorf("import resource: %w", err)
 	}
 
 	owner := &typepb.Owner{TenantId: tenantId, ResourceId: srv.GetId()}
-	err = security.ImportSecurity(ctx, owner, srv.GetName(),
-		setting.GetSecurity())
-	if err != nil {
+	if err = importRules(ctx, imp, owner, srv.GetName(), setting); err != nil {
 		return err
 	}
 
 	szlog.Infof("proxy import: resource %q stored as %s",
 		srv.GetName(), srv.GetId())
+	return nil
+}
+
+// importRules stores the security and the traffic rules of setting
+// under owner.
+func importRules(ctx context.Context, imp importers, owner *typepb.Owner,
+	name string, setting *edgepb.Setting) error {
+	err := imp.security.ImportSecurity(ctx, owner, name,
+		setting.GetSecurity())
+	if err != nil {
+		return err
+	}
+
+	err = imp.traffic.ImportTrafficRules(ctx, owner,
+		setting.GetTrafficControl().GetIngress())
+	if err != nil {
+		return fmt.Errorf("import traffic rules: %w", err)
+	}
+
 	return nil
 }

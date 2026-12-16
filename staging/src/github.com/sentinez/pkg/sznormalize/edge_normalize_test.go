@@ -15,12 +15,14 @@
 package sznormalize
 
 import (
+	"strings"
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	cdnpb "github.com/sentinez/sentinez/api/proto/sentinez/types/cdn/v1"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -40,6 +42,20 @@ func TestNormalizeEdgeSettingRuleIdKept(t *testing.T) {
 	normalizeSecRule(rule)
 
 	assert.Equal(t, "srule_1", rule.GetId())
+}
+
+func TestNormalizeEdgeSettingTrafficRuleIds(t *testing.T) {
+	kept := &trafficrulepb.TrafficRule{Id: "trule_1"}
+	filled := &trafficrulepb.TrafficRule{}
+	edge := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
+		Ingress: []*trafficrulepb.TrafficRule{kept, filled},
+	}}
+
+	NormalizeEdgeSetting(edge)
+
+	assert.Equal(t, "trule_1", kept.GetId())
+	assert.True(t, strings.HasPrefix(filled.GetId(), "trule_"),
+		filled.GetId())
 }
 
 func TestNormalizeEdgeSettingResourceId(t *testing.T) {

@@ -86,7 +86,10 @@
     "egress": "Egress",
     "activity": "Hoạt động",
     "setting": "Cài đặt",
-    "account": "Tài khoản"
+    "account": "Tài khoản",
+    "traffic": "Lưu lượng",
+    "trafficRule": "Quy tắc",
+    "waitingRoom": "Phòng chờ"
   },
   "Home": {
     "greetings": [
@@ -399,9 +402,7 @@
     "tls": "Trạng thái và TLS",
     "tlsDescription": "Khi bật, tên miền chỉ được phục vụ khi chứng chỉ phù hợp với chế độ TLS; trước đó nó ở trạng thái đang chờ và edge không phục vụ.",
     "savedPending": "Đã lưu: tên miền đang chờ chứng chỉ",
-    "tlsPending": "Đang chờ: tên miền tự bật khi chứng chỉ phù hợp với chế độ TLS: cần chứng chỉ server của tên miền kèm private key với mọi chế độ trừ passthrough, và CA upstream cùng chứng chỉ client (nếu có) còn hạn khi mã hoá lại.",
-    "waitingRoom": "Phòng chờ",
-    "waitingRoomDescription": "Mỗi edge chỉ phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Khách không giữ cookie của phòng chờ sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit."
+    "tlsPending": "Đang chờ: tên miền tự bật khi chứng chỉ phù hợp với chế độ TLS: cần chứng chỉ server của tên miền kèm private key với mọi chế độ trừ passthrough, và CA upstream cùng chứng chỉ client (nếu có) còn hạn khi mã hoá lại."
   },
   "Delivery": {
     "cdnTitle": "Quy tắc CDN",
@@ -751,21 +752,66 @@
     "updated": "Cập nhật quy tắc giới hạn tốc độ thành công",
     "saveFailed": "Lưu quy tắc giới hạn tốc độ thất bại"
   },
-  "SecRuleFields": {
+  "RuleFields": {
     "name": "Tên",
     "namePlaceholder": "Tên quy tắc",
     "description": "Mô tả",
     "status": "Trạng thái",
     "priority": "Độ ưu tiên",
-    "conditionLogic": "Logic điều kiện",
+    "conditionLogic": "Logic điều kiện"
+  },
+  "SecRuleFields": {
     "action": "Hành động",
     "actionValue": "Giá trị hành động",
-    "headerName": "Tên header",
     "tagKey": "Khóa tag",
-    "headerValuePlaceholder": "giá trị header",
     "tagValuePlaceholder": "giá trị tag",
     "valueN": "Giá trị {n}",
     "keyN": "{key} {n}"
+  },
+  "TrafficRule": {
+    "title": "Quy tắc lưu lượng",
+    "subtitle": "Chuyển hướng request, đặt header gửi lên upstream hoặc định tuyến tới một location.",
+    "name": "Tên",
+    "description": "Mô tả",
+    "action": "Hành động",
+    "status": "Trạng thái",
+    "priority": "Độ ưu tiên",
+    "copyRuleId": "Sao chép ID quy tắc",
+    "loadFailed": "Không tải được danh sách quy tắc lưu lượng",
+    "deleted": "Đã xóa quy tắc lưu lượng",
+    "deleteFailed": "Xóa quy tắc lưu lượng thất bại",
+    "deleteTitle": "Xóa quy tắc lưu lượng",
+    "createTitle": "Tạo quy tắc lưu lượng",
+    "createSubtitle": "Chạy một hành động lưu lượng trên các request khớp điều kiện, sau các quy tắc bảo mật.",
+    "created": "Đã tạo quy tắc lưu lượng",
+    "createFailed": "Tạo quy tắc lưu lượng thất bại",
+    "editTitle": "Sửa quy tắc lưu lượng",
+    "editSubtitle": "Chỉnh sửa cấu hình và logic của quy tắc lưu lượng.",
+    "loadDetailFailed": "Không tải được quy tắc lưu lượng",
+    "updated": "Đã cập nhật quy tắc lưu lượng",
+    "saveFailed": "Lưu quy tắc lưu lượng thất bại"
+  },
+  "TrafficRuleFields": {
+    "action": "Hành động",
+    "location": "Location",
+    "redirectLocationHint": "Một đường dẫn của tên miền, hoặc một URL http(s) đầy đủ.",
+    "routeLocationHint": "Một location của tài nguyên; các origin của nó phục vụ request.",
+    "redirectStatus": "Mã chuyển hướng",
+    "headerName": "Tên header",
+    "headerValuePlaceholder": "giá trị header",
+    "redirectStatusDescription": {
+      "s301": "Moved Permanently: trình duyệt và công cụ tìm kiếm ghi nhớ nó.",
+      "s302": "Found: chuyển hướng tạm thời, mặc định.",
+      "s303": "See Other: client theo nó bằng một GET.",
+      "s307": "Temporary Redirect: giữ nguyên method và body.",
+      "s308": "Permanent Redirect: giữ nguyên method và body."
+    }
+  },
+  "WaitingRoom": {
+    "title": "Phòng chờ",
+    "subtitle": "Mỗi edge chỉ phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Khách không giữ cookie của phòng chờ sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit.",
+    "saved": "Đã lưu phòng chờ",
+    "saveFailed": "Không lưu được phòng chờ"
   },
   "RateLimitFields": {
     "blockDescription": "Từ chối các request vượt giới hạn với mã 429 Too Many Requests.",
@@ -850,7 +896,9 @@
     "roomMaxConcurrent": "Số khách đang hoạt động phải là số nguyên, tối thiểu 1",
     "roomSessionDuration": "Thời lượng phiên phải là một khoảng thời gian dương, ví dụ 5m",
     "roomRefreshInterval": "Chu kỳ làm mới phải là một khoảng thời gian dương, ví dụ 10s",
-    "roomMessageTooLong": "Thông điệp dài hơn {max} ký tự"
+    "roomMessageTooLong": "Thông điệp dài hơn {max} ký tự",
+    "redirectLocation": "Đích chuyển hướng phải là đường dẫn bắt đầu bằng \"/\" hoặc một URL http(s)",
+    "trafficRuleTooLong": "Tên tối đa {name} ký tự và mô tả tối đa {description} ký tự"
   },
   "Explorer": {
     "timeRange": "Khoảng thời gian",
@@ -1167,15 +1215,19 @@
       },
       "waitingroom": {
         "name": "Phòng chờ",
-        "description": "Xếp hàng request khi quá tải: chưa được triển khai"
+        "description": "Cho vào một số khách đang hoạt động mỗi edge; những người còn lại chờ sau một trang tự làm mới"
       },
       "secrule": {
         "name": "Quy tắc",
-        "description": "Quy tắc tùy chỉnh theo độ ưu tiên: chặn, thử thách, chuyển hướng, header, tag, route"
+        "description": "Quy tắc bảo mật tùy chỉnh theo độ ưu tiên: chặn, thử thách, ghi log, tag"
       },
       "ruleset": {
         "name": "Rulesets",
         "description": "Bộ quy tắc của một provider, chạy trên request và response"
+      },
+      "trafficrule": {
+        "name": "Quy tắc lưu lượng",
+        "description": "Quy tắc lưu lượng theo độ ưu tiên: chuyển hướng, header upstream, định tuyến tới location"
       },
       "router": {
         "name": "Định tuyến",
@@ -1201,7 +1253,9 @@
       "crsDetect": "CRS {version} · PL{paranoia} · chỉ phát hiện",
       "routes": "{count, plural, =0 {Chưa có route tới upstream} other {# location}}",
       "noUpstream": "Chưa có upstream",
-      "managedNotRun": "Managed: edge chưa chạy provider này"
+      "managedNotRun": "Managed: edge chưa chạy provider này",
+      "roomMax": "{count} khách hoạt động mỗi edge",
+      "roomOff": "Tắt"
     },
     "links": {
       "tls": "Chế độ TLS",

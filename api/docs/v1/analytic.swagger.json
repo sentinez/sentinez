@@ -1372,7 +1372,7 @@
           },
           {
             "name": "fields",
-            "description": "The fields to count, in this order, each once, named as in the event\nmessage of the kind (e.g. client_ip): all those of the kind when empty.\n  - http ingress: method, status, host, client_ip, country, protocol,\n    path, user_agent.\n  - http egress: upstream, status, method, path, content_type,\n    protocol.\n  - sec rule, rate limit: matched_secrule_ids, action (its type, a\n    rule.v1.ActionType number), request_ip, request_domain,\n    request_path.\n  - ruleset: matched_rule_ids, severities, behavior, total_score,\n    request_ip, request_domain, request_path.\nAn event counts once per element of a repeated field it holds.",
+            "description": "The fields to count, in this order, each once, named as in the event\nmessage of the kind (e.g. client_ip): all those of the kind when empty.\n  - http ingress: method, status, host, client_ip, country, protocol,\n    path, user_agent.\n  - http egress: upstream, status, method, path, content_type,\n    protocol.\n  - sec rule, rate limit: matched_secrule_ids, action (its type, a\n    rule.v1.SecurityActionType number), request_ip, request_domain,\n    request_path.\n  - ruleset: matched_rule_ids, severities, behavior, total_score,\n    request_ip, request_domain, request_path.\nAn event counts once per element of a repeated field it holds.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -1616,22 +1616,6 @@
       ],
       "default": "NULL_VALUE",
       "description": "`NullValue` is a singleton enumeration to represent the null value for the\n`Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.\n\n - NULL_VALUE: Null value."
-    },
-    "v1ActionType": {
-      "type": "string",
-      "enum": [
-        "ACTION_TYPE_UNSPECIFIED",
-        "ACTION_TYPE_BLOCK",
-        "ACTION_TYPE_LOG",
-        "ACTION_TYPE_MODIFY_HEADER",
-        "ACTION_TYPE_REDIRECT",
-        "ACTION_TYPE_SET_TAG",
-        "ACTION_TYPE_ROUTE_TO",
-        "ACTION_TYPE_CHALLENGE",
-        "ACTION_TYPE_RATE_LIMIT"
-      ],
-      "default": "ACTION_TYPE_UNSPECIFIED",
-      "description": " - ACTION_TYPE_RATE_LIMIT: The request was over a rate limiter and answered 429 Too Many\nRequests: the action of the rate limit events, set by the edge; not\none a rule is configured with."
     },
     "v1Activity": {
       "type": "object",
@@ -2722,7 +2706,7 @@
           "title": "milisec"
         },
         "action": {
-          "$ref": "#/definitions/v1ActionType"
+          "$ref": "#/definitions/v1SecurityActionType"
         },
         "ruleType": {
           "$ref": "#/definitions/v1RuleType"
@@ -2819,6 +2803,19 @@
           "$ref": "#/definitions/v1RuleBehavior"
         }
       }
+    },
+    "v1SecurityActionType": {
+      "type": "string",
+      "enum": [
+        "SECURITY_ACTION_TYPE_UNSPECIFIED",
+        "SECURITY_ACTION_TYPE_BLOCK",
+        "SECURITY_ACTION_TYPE_LOG",
+        "SECURITY_ACTION_TYPE_CHALLENGE",
+        "SECURITY_ACTION_TYPE_SET_TAG",
+        "SECURITY_ACTION_TYPE_RATE_LIMIT"
+      ],
+      "default": "SECURITY_ACTION_TYPE_UNSPECIFIED",
+      "description": " - SECURITY_ACTION_TYPE_RATE_LIMIT: The request was over a rate limiter and answered 429 Too Many\nRequests: the action of the rate limit events, set by the edge; not\none a rule is configured with."
     },
     "v1StatusResponse": {
       "type": "object",

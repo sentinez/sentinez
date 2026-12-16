@@ -115,23 +115,22 @@ func TestEdgeSettingKeepsBaseTenant(t *testing.T) {
 	assert.Equal(t, "tnt_old", got.GetMetadata().GetTenantId())
 }
 
-func TestEdgeSettingTakesTheTrafficControlOfTheResource(t *testing.T) {
-	room := &edgepb.TrafficControl{
-		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 10},
-	}
+func TestEdgeSettingTakesTheWaitingRoomOfTheResource(t *testing.T) {
+	room := &edgepb.WaitingRoom{MaxConcurrent: 10}
 	res := tenantResource()
-	res.TrafficControl = room
+	res.WaitingRoom = room
 	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
 		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
 	}}
 
 	got := EdgeSetting(res, base)
 
-	assert.True(t, proto.Equal(room, got.GetTrafficControl()))
-	assert.NotSame(t, room, got.GetTrafficControl())
+	want := &edgepb.TrafficControl{WaitingRoom: room}
+	assert.True(t, proto.Equal(want, got.GetTrafficControl()))
+	assert.NotSame(t, room, got.GetTrafficControl().GetWaitingRoom())
 }
 
-func TestEdgeSettingWithoutTrafficControlDropsTheBaseOne(t *testing.T) {
+func TestEdgeSettingWithoutWaitingRoomDropsTheBaseOne(t *testing.T) {
 	base := &edgepb.Setting{TrafficControl: &edgepb.TrafficControl{
 		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
 	}}

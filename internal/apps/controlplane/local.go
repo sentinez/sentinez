@@ -22,6 +22,7 @@ import (
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 )
 
 // Clients the RPC clients of the control plane, over the in-process conn
@@ -32,6 +33,7 @@ type Clients struct {
 	Greeter       greeterpb.GreeterServiceClient
 	IAM           iampb.IdentityAccessManagementServiceClient
 	Security      securitypb.SecurityServiceClient
+	Traffic       trafficpb.TrafficServiceClient
 	Console       consolepb.ConsoleServiceClient
 }
 
@@ -47,6 +49,7 @@ func (h *Handlers) Local(
 	greeterpb.RegisterGreeterServiceServer(conn, h.Greeter)
 	iampb.RegisterIdentityAccessManagementServiceServer(conn, h.IAM)
 	securitypb.RegisterSecurityServiceServer(conn, h.Security)
+	trafficpb.RegisterTrafficServiceServer(conn, h.Traffic)
 	consolepb.RegisterConsoleServiceServer(conn, h.Console)
 
 	return &Clients{
@@ -55,6 +58,7 @@ func (h *Handlers) Local(
 		Greeter:       greeterpb.NewGreeterServiceClient(conn),
 		IAM:           iampb.NewIdentityAccessManagementServiceClient(conn),
 		Security:      securitypb.NewSecurityServiceClient(conn),
+		Traffic:       trafficpb.NewTrafficServiceClient(conn),
 		Console:       consolepb.NewConsoleServiceClient(conn),
 	}, conn
 }

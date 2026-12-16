@@ -29,7 +29,8 @@ import (
 func BlockedPrefixes(chain []Entry) []netip.Prefix {
 	var prefixes []netip.Prefix
 	for _, e := range chain {
-		if e.Rule.GetAction().GetType() != rulepb.ActionType_ACTION_TYPE_BLOCK {
+		action := e.Rule.GetAction().GetType()
+		if action != rulepb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK {
 			continue
 		}
 

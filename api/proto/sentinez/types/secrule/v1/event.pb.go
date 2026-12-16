@@ -46,7 +46,7 @@ type SecRuleEvent struct {
 	ResourceId        string                 `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
 	TenantId          string                 `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	MatchedTime       int64                  `protobuf:"varint,6,opt,name=matched_time,json=matchedTime,proto3" json:"matched_time,omitempty"` // milisec
-	Action            v1.ActionType          `protobuf:"varint,7,opt,name=action,proto3,enum=sentinez.types.rule.v1.ActionType" json:"action,omitempty"`
+	Action            v1.SecurityActionType  `protobuf:"varint,7,opt,name=action,proto3,enum=sentinez.types.rule.v1.SecurityActionType" json:"action,omitempty"`
 	RuleType          v1.RuleType            `protobuf:"varint,8,opt,name=rule_type,json=ruleType,proto3,enum=sentinez.types.rule.v1.RuleType" json:"rule_type,omitempty"`
 	RequestDomain     string                 `protobuf:"bytes,10,opt,name=request_domain,json=requestDomain,proto3" json:"request_domain,omitempty"`
 	RequestScheme     string                 `protobuf:"bytes,11,opt,name=request_scheme,json=requestScheme,proto3" json:"request_scheme,omitempty"`
@@ -133,11 +133,11 @@ func (x *SecRuleEvent) GetMatchedTime() int64 {
 	return 0
 }
 
-func (x *SecRuleEvent) GetAction() v1.ActionType {
+func (x *SecRuleEvent) GetAction() v1.SecurityActionType {
 	if x != nil {
 		return x.Action
 	}
-	return v1.ActionType(0)
+	return v1.SecurityActionType(0)
 }
 
 func (x *SecRuleEvent) GetRuleType() v1.RuleType {
@@ -200,7 +200,7 @@ var File_sentinez_types_secrule_v1_event_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_secrule_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/types/secrule/v1/event.proto\x12\x19sentinez.types.secrule.v1\x1a\x1bbuf/validate/validate.proto\x1a!sentinez/types/rule/v1/rule.proto\x1a\x1fsentinez/types/v1/options.proto\"\x92\x06\n" +
+	"%sentinez/types/secrule/v1/event.proto\x12\x19sentinez.types.secrule.v1\x1a\x1bbuf/validate/validate.proto\x1a!sentinez/types/rule/v1/rule.proto\x1a\x1fsentinez/types/v1/options.proto\"\xa4\x06\n" +
 	"\fSecRuleEvent\x12F\n" +
 	"\x02id\x18\x01 \x01(\tB6\xbaH3r12/^([a-zA-Z0-9-]+-)?srevt_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12.\n" +
 	"\x13matched_secrule_ids\x18\x02 \x03(\tR\x11matchedSecruleIds\x12\x1a\n" +
@@ -208,8 +208,8 @@ const file_sentinez_types_secrule_v1_event_proto_rawDesc = "" +
 	"\vresource_id\x18\x04 \x01(\tR\n" +
 	"resourceId\x12\x1b\n" +
 	"\ttenant_id\x18\x05 \x01(\tR\btenantId\x12!\n" +
-	"\fmatched_time\x18\x06 \x01(\x03R\vmatchedTime\x12:\n" +
-	"\x06action\x18\a \x01(\x0e2\".sentinez.types.rule.v1.ActionTypeR\x06action\x12=\n" +
+	"\fmatched_time\x18\x06 \x01(\x03R\vmatchedTime\x12L\n" +
+	"\x06action\x18\a \x01(\x0e2*.sentinez.types.rule.v1.SecurityActionTypeB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06action\x12=\n" +
 	"\trule_type\x18\b \x01(\x0e2 .sentinez.types.rule.v1.RuleTypeR\bruleType\x12%\n" +
 	"\x0erequest_domain\x18\n" +
 	" \x01(\tR\rrequestDomain\x12%\n" +
@@ -239,13 +239,13 @@ func file_sentinez_types_secrule_v1_event_proto_rawDescGZIP() []byte {
 
 var file_sentinez_types_secrule_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sentinez_types_secrule_v1_event_proto_goTypes = []any{
-	(*SecRuleEvent)(nil), // 0: sentinez.types.secrule.v1.SecRuleEvent
-	nil,                  // 1: sentinez.types.secrule.v1.SecRuleEvent.TagsEntry
-	(v1.ActionType)(0),   // 2: sentinez.types.rule.v1.ActionType
-	(v1.RuleType)(0),     // 3: sentinez.types.rule.v1.RuleType
+	(*SecRuleEvent)(nil),       // 0: sentinez.types.secrule.v1.SecRuleEvent
+	nil,                        // 1: sentinez.types.secrule.v1.SecRuleEvent.TagsEntry
+	(v1.SecurityActionType)(0), // 2: sentinez.types.rule.v1.SecurityActionType
+	(v1.RuleType)(0),           // 3: sentinez.types.rule.v1.RuleType
 }
 var file_sentinez_types_secrule_v1_event_proto_depIdxs = []int32{
-	2, // 0: sentinez.types.secrule.v1.SecRuleEvent.action:type_name -> sentinez.types.rule.v1.ActionType
+	2, // 0: sentinez.types.secrule.v1.SecRuleEvent.action:type_name -> sentinez.types.rule.v1.SecurityActionType
 	3, // 1: sentinez.types.secrule.v1.SecRuleEvent.rule_type:type_name -> sentinez.types.rule.v1.RuleType
 	1, // 2: sentinez.types.secrule.v1.SecRuleEvent.tags:type_name -> sentinez.types.secrule.v1.SecRuleEvent.TagsEntry
 	3, // [3:3] is the sub-list for method output_type

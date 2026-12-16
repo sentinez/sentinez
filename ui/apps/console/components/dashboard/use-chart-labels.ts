@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ChartUnit, type ChartQuery } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { RuleBehavior, type ActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { RuleBehavior, type SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { latencyMs } from '@/lib/latency';
@@ -60,7 +60,7 @@ export function useChartLabels() {
     };
     // The value of a field, as its logs show it
     const value = (name: string, raw: string) => {
-      if (name === 'action') return actionTypeLabel(Number(raw) as ActionType);
+      if (name === 'action') return actionTypeLabel(Number(raw) as SecurityActionType);
       if (name === 'behavior') {
         const key = BEHAVIOR_KEYS[Number(raw) as RuleBehavior];
         return key ? tl(`series.${key}`) : raw;

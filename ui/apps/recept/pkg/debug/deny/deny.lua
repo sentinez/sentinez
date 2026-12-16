@@ -16,6 +16,6 @@ function match(ctx)
     return SZ_BLOCK
   end
   if ctx:path() == "/old" then
-    return {type = SZ_REDIRECT, params = {location = "/new"}}
+    return SZ_CHALLENGE
   end
 end

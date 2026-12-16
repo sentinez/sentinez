@@ -211,11 +211,12 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
-| 5 | `waitingroom` | `room.WaitingRoom` | Nếu namespace có `traffic_control.waitingRoom` active (store `memory/rooms`, hàng đợi `pkg/szqueue`): tối đa `maxConcurrent` khách active trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console cấu hình nó ở trang Setting của domain, lưu thành `traffic_control` của resource, và centraldata dùng nó thay cho cấu hình trong `proxy.yaml` |
+| 5 | `waitingroom` | `traffic.WaitingRoom` | Nếu namespace có `traffic_control.waitingRoom` active (store `memory/rooms`, hàng đợi `pkg/szqueue`): tối đa `maxConcurrent` khách active trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console cấu hình nó ở trang Traffic → Phòng chờ của domain, lưu thành `waiting_room` của resource, và centraldata dùng nó thay cho cấu hình trong `proxy.yaml` |
 | 6 | `staticassets` | `contents.StaticAssets` | Nếu path có đuôi tĩnh (`.css .js .png ...`), set `Cache-Control: public, max-age=3600, immutable` cho response 2xx mà origin không gửi `Cache-Control`; set trước khi response được gửi (`OnResponseHeader`; trên Hertz thì sau phần còn lại của chain), nên client và `caching` thấy cùng một giá trị |
 | 7 | `secrule` | `secure.SecRule` | Duyệt các SecRule active (`expr` + `action`, hoặc script `match(ctx)` được chuyển thành chúng lúc nạp) theo priority giảm dần và áp dụng các action khớp, xem [04-rule-engine.md](04-rule-engine.md#43-secrule) |
 | 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phase 1–2 trên header và `Body()` của request, rồi giữ response) → chạy tiếp → `ExecEgress` (phase 3–4 trên response đang giữ). Interrupt ở bất kỳ phía nào được trả trang lỗi theo status của nó, client không bao giờ nhận response của upstream. Cuối cùng log `rulesetpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) nếu bị interrupt, xem [04-rule-engine.md](04-rule-engine.md#xử-lý-trong-request) |
-| 9 | `router` | `routing.StandardRouter` | Kết thúc chain: tìm route, rewrite path, set header, gọi `ReverseProxy.Serve` của proxy tới upstream thuộc namespace; không có → `502` |
+| 9 | `trafficrule` | `traffic.TrafficRule` | Duyệt các traffic rule active của `traffic_control.ingress` (store `memory/trafficrules`) theo priority giảm dần: `REDIRECT` khớp đầu tiên trả lời request, `MODIFY_HEADER` và `ROUTE_TO` của các rule khác được áp dụng, xem [04-rule-engine.md](04-rule-engine.md#traffic-rule). Console cấu hình chúng ở trang Traffic → Rule của domain, là các row của traffic service (`traffic.trafficrules`) mà centraldata đặt vào `traffic_control.ingress` |
+| 10 | `router` | `routing.StandardRouter` | Kết thúc chain: tìm route, rewrite path, set header, gọi `ReverseProxy.Serve` của proxy tới upstream thuộc namespace; không có → `502` |
 
 Các stage sau `domain` còn chạy hook Lua của namespace: wrap của chain là
 `wrapStage(id, hooks.wrap(id, h))`, với `hooks` thuộc
@@ -225,7 +226,7 @@ setting (`scripting.scripts`, được compile vào
 [internal/sentinezhttp/memory/scripts](../../internal/sentinezhttp/memory/scripts/)) gắn một hàm
 global vào trước hoặc sau một stage bằng `---@stage http.request/<stage>` hoặc
 `http.response/<stage>`, với các tên `caching`, `secratelimit`, `waitingroom`,
-`staticassets`, `secrule`, `secruleset` và `router`. Hook `before` có thể trả
+`staticassets`, `secrule`, `secruleset`, `trafficrule` và `router`. Hook `before` có thể trả
 lời request, khi đó stage bị bỏ qua; hook `after` chạy khi stage và các
 stage sau nó đã trả về. Script lỗi được log rồi bỏ qua. Xem
 [README của szscript](../../staging/src/github.com/sentinez/core/modules/szscript/README.md).
@@ -243,7 +244,7 @@ Olric, không Consul, không goroutine.
 ```mermaid
 sequenceDiagram
     participant B as Trình duyệt
-    participant R as room.WaitingRoom
+    participant R as traffic.WaitingRoom
     participant M as memory/rooms.Room
     participant Q as szqueue.Queue
     participant U as Upstream
@@ -270,12 +271,12 @@ sequenceDiagram
 
 | Tầng | Ở đâu | Vai trò |
 |---|---|---|
-| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`traffic_control.waitingRoom`) hoặc console (`Resource.traffic_control`, JSONB, được `sznormalize.EdgeSetting` đặt vào); `sznormalize.NormalizeEdgeSetting` điền 5m và 10s |
+| Setting | `dmz.edge.v1.TrafficControl.waiting_room` | `status`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`traffic_control.waitingRoom`) hoặc console (`Resource.waiting_room`, JSONB, được `sznormalize.EdgeSetting` đặt vào); `sznormalize.NormalizeEdgeSetting` điền 5m và 10s |
 | Build | [memory/rooms.go](../../internal/sentinezhttp/memory/rooms.go) | `buildRoom`: nil trừ khi `STATUS_ACTIVE`, parse các duration, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
 | Store | [memory/rooms](../../internal/sentinezhttp/memory/rooms/) | Một `Room` mỗi namespace. Khi reload, `Swap` giữ hàng đợi và key HMAC, chỉ gọi `SetLimits`, nên hàng chờ còn nguyên khi setting đổi; room không active hoặc `unload` thì xoá |
 | Hàng đợi | [pkg/szqueue](../../staging/src/github.com/sentinez/pkg/szqueue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
 | Vé | cookie `sz-room` | `<số>.<hex HMAC-SHA256>` với key ngẫu nhiên 32 byte mỗi room, nên restart hay edge khác không nhận; `HttpOnly`, `SameSite=Lax`, `Secure` khi có TLS. Chỉ đặt khi cấp vé mới, thêm sau các cookie của upstream (`chains.BeforeResponse`) |
-| Stage | [handlers/room](../../internal/sentinezhttp/handlers/room/) | Không có room: `next`, một lần tra map. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
+| Stage | [handlers/traffic](../../internal/sentinezhttp/handlers/traffic/room.go) | Không có room: `next`, một lần tra map. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
 | Trang | [core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compile một lần với marker (`pages.go`); mỗi request chỉ chép và điền request id, message, vị trí và refresh, không cấp phát. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script của trang | Poll `HEAD` mỗi `refreshInterval`: `503` có `X-Queue-Position` thì cập nhật vị trí, còn lại thì tải lại trang. Không có JavaScript thì meta refresh trong `<noscript>` tải lại. Một mini-game canvas (sprite gopher CC0 của egonelbre/gophers) giúp khách đỡ chán, điểm cao nhất lưu trong `localStorage` |
 
@@ -373,7 +374,7 @@ setting:
                       operator: OPERATOR_EQ
                       value: "/block"
           action:
-            type: ACTION_TYPE_BLOCK
+            type: SECURITY_ACTION_TYPE_BLOCK
     limiters:
       - timeWindow: 5s
         maxRequests: 500

@@ -57,3 +57,7 @@ const (
 	SecuritySecRateLimits dbx.Table = "security.secratelimits"
 	SecuritySecRulesets   dbx.Table = "security.secrulesets"
 )
+
+const (
+	TrafficTrafficRules dbx.Table = "traffic.trafficrules"
+)

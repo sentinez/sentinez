@@ -32,7 +32,7 @@ import {
 } from './ruleset-form';
 import { QueryBuilder, QueryBuilderEditor } from './query-builder';
 import { RuleCatalog, RulePicker } from './rule-picker';
-import { OptionSelect } from './sec-rule-fields';
+import { OptionSelect } from './rule-common-fields';
 import { TagPicker } from './tag-picker';
 import { FieldGrid } from '@/components/field-grid';
 import { splitList } from '@/lib/utils';

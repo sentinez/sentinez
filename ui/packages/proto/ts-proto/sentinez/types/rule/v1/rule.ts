@@ -191,81 +191,114 @@ export function operatorToJSON(object: Operator): string {
   }
 }
 
-export enum ActionType {
-  ACTION_TYPE_UNSPECIFIED = 0,
-  ACTION_TYPE_BLOCK = 1,
-  ACTION_TYPE_LOG = 2,
-  ACTION_TYPE_MODIFY_HEADER = 3,
-  ACTION_TYPE_REDIRECT = 4,
-  ACTION_TYPE_SET_TAG = 5,
-  ACTION_TYPE_ROUTE_TO = 6,
-  ACTION_TYPE_CHALLENGE = 7,
+export enum SecurityActionType {
+  SECURITY_ACTION_TYPE_UNSPECIFIED = 0,
+  SECURITY_ACTION_TYPE_BLOCK = 1,
+  SECURITY_ACTION_TYPE_LOG = 2,
+  SECURITY_ACTION_TYPE_CHALLENGE = 3,
+  SECURITY_ACTION_TYPE_SET_TAG = 4,
   /**
-   * ACTION_TYPE_RATE_LIMIT - The request was over a rate limiter and answered 429 Too Many
+   * SECURITY_ACTION_TYPE_RATE_LIMIT - The request was over a rate limiter and answered 429 Too Many
    * Requests: the action of the rate limit events, set by the edge; not
    * one a rule is configured with.
    */
-  ACTION_TYPE_RATE_LIMIT = 8,
+  SECURITY_ACTION_TYPE_RATE_LIMIT = 5,
   UNRECOGNIZED = -1,
 }
 
-export function actionTypeFromJSON(object: any): ActionType {
+export function securityActionTypeFromJSON(object: any): SecurityActionType {
   switch (object) {
     case 0:
-    case "ACTION_TYPE_UNSPECIFIED":
-      return ActionType.ACTION_TYPE_UNSPECIFIED;
+    case "SECURITY_ACTION_TYPE_UNSPECIFIED":
+      return SecurityActionType.SECURITY_ACTION_TYPE_UNSPECIFIED;
     case 1:
-    case "ACTION_TYPE_BLOCK":
-      return ActionType.ACTION_TYPE_BLOCK;
+    case "SECURITY_ACTION_TYPE_BLOCK":
+      return SecurityActionType.SECURITY_ACTION_TYPE_BLOCK;
     case 2:
-    case "ACTION_TYPE_LOG":
-      return ActionType.ACTION_TYPE_LOG;
+    case "SECURITY_ACTION_TYPE_LOG":
+      return SecurityActionType.SECURITY_ACTION_TYPE_LOG;
     case 3:
-    case "ACTION_TYPE_MODIFY_HEADER":
-      return ActionType.ACTION_TYPE_MODIFY_HEADER;
+    case "SECURITY_ACTION_TYPE_CHALLENGE":
+      return SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE;
     case 4:
-    case "ACTION_TYPE_REDIRECT":
-      return ActionType.ACTION_TYPE_REDIRECT;
+    case "SECURITY_ACTION_TYPE_SET_TAG":
+      return SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG;
     case 5:
-    case "ACTION_TYPE_SET_TAG":
-      return ActionType.ACTION_TYPE_SET_TAG;
-    case 6:
-    case "ACTION_TYPE_ROUTE_TO":
-      return ActionType.ACTION_TYPE_ROUTE_TO;
-    case 7:
-    case "ACTION_TYPE_CHALLENGE":
-      return ActionType.ACTION_TYPE_CHALLENGE;
-    case 8:
-    case "ACTION_TYPE_RATE_LIMIT":
-      return ActionType.ACTION_TYPE_RATE_LIMIT;
+    case "SECURITY_ACTION_TYPE_RATE_LIMIT":
+      return SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT;
     case -1:
     case "UNRECOGNIZED":
     default:
-      return ActionType.UNRECOGNIZED;
+      return SecurityActionType.UNRECOGNIZED;
   }
 }
 
-export function actionTypeToJSON(object: ActionType): string {
+export function securityActionTypeToJSON(object: SecurityActionType): string {
   switch (object) {
-    case ActionType.ACTION_TYPE_UNSPECIFIED:
-      return "ACTION_TYPE_UNSPECIFIED";
-    case ActionType.ACTION_TYPE_BLOCK:
-      return "ACTION_TYPE_BLOCK";
-    case ActionType.ACTION_TYPE_LOG:
-      return "ACTION_TYPE_LOG";
-    case ActionType.ACTION_TYPE_MODIFY_HEADER:
-      return "ACTION_TYPE_MODIFY_HEADER";
-    case ActionType.ACTION_TYPE_REDIRECT:
-      return "ACTION_TYPE_REDIRECT";
-    case ActionType.ACTION_TYPE_SET_TAG:
-      return "ACTION_TYPE_SET_TAG";
-    case ActionType.ACTION_TYPE_ROUTE_TO:
-      return "ACTION_TYPE_ROUTE_TO";
-    case ActionType.ACTION_TYPE_CHALLENGE:
-      return "ACTION_TYPE_CHALLENGE";
-    case ActionType.ACTION_TYPE_RATE_LIMIT:
-      return "ACTION_TYPE_RATE_LIMIT";
-    case ActionType.UNRECOGNIZED:
+    case SecurityActionType.SECURITY_ACTION_TYPE_UNSPECIFIED:
+      return "SECURITY_ACTION_TYPE_UNSPECIFIED";
+    case SecurityActionType.SECURITY_ACTION_TYPE_BLOCK:
+      return "SECURITY_ACTION_TYPE_BLOCK";
+    case SecurityActionType.SECURITY_ACTION_TYPE_LOG:
+      return "SECURITY_ACTION_TYPE_LOG";
+    case SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE:
+      return "SECURITY_ACTION_TYPE_CHALLENGE";
+    case SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG:
+      return "SECURITY_ACTION_TYPE_SET_TAG";
+    case SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT:
+      return "SECURITY_ACTION_TYPE_RATE_LIMIT";
+    case SecurityActionType.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum TrafficActionType {
+  TRAFFIC_ACTION_TYPE_UNSPECIFIED = 0,
+  /** TRAFFIC_ACTION_TYPE_MODIFY_HEADER - Sets each param as a request header sent upstream. */
+  TRAFFIC_ACTION_TYPE_MODIFY_HEADER = 1,
+  /**
+   * TRAFFIC_ACTION_TYPE_REDIRECT - Answers with a redirect to the location param, with the status param
+   * (302 by default).
+   */
+  TRAFFIC_ACTION_TYPE_REDIRECT = 2,
+  /** TRAFFIC_ACTION_TYPE_ROUTE_TO - Proxies the request to the location param of the resource. */
+  TRAFFIC_ACTION_TYPE_ROUTE_TO = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function trafficActionTypeFromJSON(object: any): TrafficActionType {
+  switch (object) {
+    case 0:
+    case "TRAFFIC_ACTION_TYPE_UNSPECIFIED":
+      return TrafficActionType.TRAFFIC_ACTION_TYPE_UNSPECIFIED;
+    case 1:
+    case "TRAFFIC_ACTION_TYPE_MODIFY_HEADER":
+      return TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER;
+    case 2:
+    case "TRAFFIC_ACTION_TYPE_REDIRECT":
+      return TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT;
+    case 3:
+    case "TRAFFIC_ACTION_TYPE_ROUTE_TO":
+      return TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return TrafficActionType.UNRECOGNIZED;
+  }
+}
+
+export function trafficActionTypeToJSON(object: TrafficActionType): string {
+  switch (object) {
+    case TrafficActionType.TRAFFIC_ACTION_TYPE_UNSPECIFIED:
+      return "TRAFFIC_ACTION_TYPE_UNSPECIFIED";
+    case TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER:
+      return "TRAFFIC_ACTION_TYPE_MODIFY_HEADER";
+    case TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT:
+      return "TRAFFIC_ACTION_TYPE_REDIRECT";
+    case TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO:
+      return "TRAFFIC_ACTION_TYPE_ROUTE_TO";
+    case TrafficActionType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -501,14 +534,28 @@ export interface Condition {
   value?: any | undefined;
 }
 
-/** An action to execute when a rule matches */
-export interface Action {
+/** An action a security rule (SecRule) runs when it matches. */
+export interface SecurityAction {
   /**
-   * Example types: "block", "log", "modify_header",
-   * "redirect", "set_tag", "route_to"
+   * The rate limit events alone carry RATE_LIMIT: no rule is configured
+   * with it.
    */
-  type: ActionType;
-  /** Dynamic parameters, e.g., { "status": 403, "message": "Forbidden" } */
+  type: SecurityActionType;
+  /** Dynamic parameters, e.g. the tags of SET_TAG: { "bot": "yes" } */
+  params?: { [key: string]: any } | undefined;
+}
+
+/**
+ * An action a traffic rule (types.traffic.v1.TrafficRule) runs when it
+ * matches.
+ */
+export interface TrafficAction {
+  /** @gotags: yaml:"type" */
+  type: TrafficActionType;
+  /**
+   * Dynamic parameters, e.g. the target of a redirect:
+   * { "location": "/", "status": 301 }
+   */
   params?: { [key: string]: any } | undefined;
 }
 
@@ -717,12 +764,12 @@ export const Condition: MessageFns<Condition> = {
   },
 };
 
-function createBaseAction(): Action {
+function createBaseSecurityAction(): SecurityAction {
   return { type: 0, params: undefined };
 }
 
-export const Action: MessageFns<Action> = {
-  encode(message: Action, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const SecurityAction: MessageFns<SecurityAction> = {
+  encode(message: SecurityAction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.type !== 0) {
       writer.uint32(8).int32(message.type);
     }
@@ -732,7 +779,7 @@ export const Action: MessageFns<Action> = {
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): Action {
+  decode(input: BinaryReader | Uint8Array, length?: number): SecurityAction {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -741,7 +788,7 @@ export const Action: MessageFns<Action> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseAction();
+      const message = createBaseSecurityAction();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -773,17 +820,17 @@ export const Action: MessageFns<Action> = {
     }
   },
 
-  fromJSON(object: any): Action {
+  fromJSON(object: any): SecurityAction {
     return {
-      type: isSet(object.type) ? actionTypeFromJSON(object.type) : 0,
+      type: isSet(object.type) ? securityActionTypeFromJSON(object.type) : 0,
       params: isObject(object.params) ? object.params : undefined,
     };
   },
 
-  toJSON(message: Action): unknown {
+  toJSON(message: SecurityAction): unknown {
     const obj: any = {};
     if (message.type !== 0) {
-      obj.type = actionTypeToJSON(message.type);
+      obj.type = securityActionTypeToJSON(message.type);
     }
     if (message.params !== undefined) {
       obj.params = message.params;
@@ -791,11 +838,96 @@ export const Action: MessageFns<Action> = {
     return obj;
   },
 
-  create<I extends Exact<DeepPartial<Action>, I>>(base?: I): Action {
-    return Action.fromPartial(base ?? ({} as any));
+  create<I extends Exact<DeepPartial<SecurityAction>, I>>(base?: I): SecurityAction {
+    return SecurityAction.fromPartial(base ?? ({} as any));
   },
-  fromPartial<I extends Exact<DeepPartial<Action>, I>>(object: I): Action {
-    const message = createBaseAction();
+  fromPartial<I extends Exact<DeepPartial<SecurityAction>, I>>(object: I): SecurityAction {
+    const message = createBaseSecurityAction();
+    message.type = object.type ?? 0;
+    message.params = object.params ?? undefined;
+    return message;
+  },
+};
+
+function createBaseTrafficAction(): TrafficAction {
+  return { type: 0, params: undefined };
+}
+
+export const TrafficAction: MessageFns<TrafficAction> = {
+  encode(message: TrafficAction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.type !== 0) {
+      writer.uint32(8).int32(message.type);
+    }
+    if (message.params !== undefined) {
+      Struct.encode(Struct.wrap(message.params), writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): TrafficAction {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseTrafficAction();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.type = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.params = Struct.unwrap(Struct.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): TrafficAction {
+    return {
+      type: isSet(object.type) ? trafficActionTypeFromJSON(object.type) : 0,
+      params: isObject(object.params) ? object.params : undefined,
+    };
+  },
+
+  toJSON(message: TrafficAction): unknown {
+    const obj: any = {};
+    if (message.type !== 0) {
+      obj.type = trafficActionTypeToJSON(message.type);
+    }
+    if (message.params !== undefined) {
+      obj.params = message.params;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<TrafficAction>, I>>(base?: I): TrafficAction {
+    return TrafficAction.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<TrafficAction>, I>>(object: I): TrafficAction {
+    const message = createBaseTrafficAction();
     message.type = object.type ?? 0;
     message.params = object.params ?? undefined;
     return message;

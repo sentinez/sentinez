@@ -3,7 +3,7 @@
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { SecRateLimit } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import { ActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import { SecurityActionType } from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useSecurityOptions } from '@/hooks/use-security-options';
@@ -86,9 +86,14 @@ export function RateLimitFields({ value, onChange, idPrefix = 'ratelimit' }: Pro
   const actionOptions = useMemo(
     () =>
       actionTypeOptions
-        .filter((o) => [ActionType.ACTION_TYPE_BLOCK, ActionType.ACTION_TYPE_LOG].includes(o.value))
+        .filter((o) =>
+          [
+            SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
+            SecurityActionType.SECURITY_ACTION_TYPE_LOG,
+          ].includes(o.value),
+        )
         .map((o) =>
-          o.value === ActionType.ACTION_TYPE_BLOCK
+          o.value === SecurityActionType.SECURITY_ACTION_TYPE_BLOCK
             ? { ...o, description: t('blockDescription') }
             : o,
         ),

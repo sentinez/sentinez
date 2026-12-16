@@ -27,7 +27,7 @@ message SecRule {
   string description = 3;
 
   sentinez.types.rule.v1.Expression expr = 4;
-  sentinez.types.rule.v1.Action action = 5;
+  sentinez.types.rule.v1.SecurityAction action = 5;
   sentinez.types.v1.Status status = 6;
   int32 priority = 7;
   string expr_preview = 8;

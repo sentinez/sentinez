@@ -1,0 +1,585 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Traffic Service",
+    "version": "1.0"
+  },
+  "tags": [
+    {
+      "name": "TrafficService"
+    }
+  ],
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/traffic/rule": {
+      "post": {
+        "summary": "CreateTrafficRule creates a new traffic rule",
+        "operationId": "TrafficService_CreateTrafficRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateTrafficRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateTrafficRuleRequest"
+            }
+          }
+        ],
+        "tags": [
+          "TrafficService"
+        ]
+      }
+    },
+    "/traffic/rule/{id}": {
+      "get": {
+        "summary": "GetTrafficRule retrieves a traffic rule by ID",
+        "operationId": "TrafficService_GetTrafficRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetTrafficRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TrafficService"
+        ]
+      },
+      "delete": {
+        "summary": "DeleteTrafficRule removes a traffic rule by ID",
+        "operationId": "TrafficService_DeleteTrafficRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteTrafficRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "TrafficService"
+        ]
+      },
+      "put": {
+        "summary": "UpdateTrafficRule updates an existing traffic rule",
+        "operationId": "TrafficService_UpdateTrafficRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateTrafficRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TrafficServiceUpdateTrafficRuleBody"
+            }
+          }
+        ],
+        "tags": [
+          "TrafficService"
+        ]
+      }
+    },
+    "/traffic/rules": {
+      "get": {
+        "summary": "ListTrafficRules lists traffic rules with optional filters",
+        "operationId": "TrafficService_ListTrafficRules",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTrafficRulesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "resourceIds",
+            "description": "metadata.resource_id of the rows, any of them.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "TrafficService"
+        ]
+      }
+    },
+    "/traffic/status": {
+      "get": {
+        "summary": "Status returns the health status of the traffic service",
+        "operationId": "TrafficService_Status",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1StatusResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "TrafficService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "TrafficServiceUpdateTrafficRuleBody": {
+      "type": "object",
+      "properties": {
+        "trafficrule": {
+          "$ref": "#/definitions/v1TrafficRule"
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of trafficrule to update, among name, description, expr,\nstatus, priority, action and action_params (\"*\" for all of them);\nwithout one, those set in trafficrule. A named field unset in\ntrafficrule is cleared."
+        }
+      }
+    },
+    "googlerpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "protobufNullValue": {
+      "type": "string",
+      "enum": [
+        "NULL_VALUE"
+      ],
+      "default": "NULL_VALUE",
+      "description": "`NullValue` is a singleton enumeration to represent the null value for the\n`Value` type union.\n\n The JSON representation for `NullValue` is JSON `null`.\n\n - NULL_VALUE: Null value."
+    },
+    "rulev1Rule": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "$ref": "#/definitions/v1Condition",
+          "title": "@gotags: yaml:\"condition\""
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "@gotags: yaml:\"tags\""
+        }
+      },
+      "title": "A complete rule definition"
+    },
+    "typesv1Status": {
+      "type": "string",
+      "enum": [
+        "STATUS_UNSPECIFIED",
+        "STATUS_ACTIVE",
+        "STATUS_DISABLE",
+        "STATUS_PENDING"
+      ],
+      "default": "STATUS_UNSPECIFIED",
+      "description": " - STATUS_PENDING: Asked to be active, but waiting for what it needs to be served, as a\nresource for certificates that fit its TLS mode: served as disabled,\nand made active once it has them."
+    },
+    "v1AndCondition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "@gotags: yaml:\"-\"",
+          "title": "Identifies the group in the editor of the console: the edge ignores it"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/rulev1Rule"
+          }
+        },
+        "orCondition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AndCondition"
+          }
+        },
+        "andCondition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AndCondition"
+          }
+        }
+      },
+      "description": "rules AND (one of or_condition) AND (every one of and_condition)\n\nAn empty or_condition matches. and_condition holds the groups of a second\n(or third...) or group, each one carrying its own: (a or b) and (c or d)\nis {or_condition: [a, b], and_condition: [{or_condition: [c, d]}]}.",
+      "title": "A group matching when its rules, its or group and all its and groups do:"
+    },
+    "v1Condition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "@gotags: yaml:\"-\""
+        },
+        "source": {
+          "$ref": "#/definitions/v1FieldSource",
+          "description": "@gotags: yaml:\"source\"",
+          "title": "The source of the field\nExample: \"User-Agent\" or \"country\""
+        },
+        "key": {
+          "type": "string",
+          "title": "@gotags: yaml:\"key\""
+        },
+        "operator": {
+          "$ref": "#/definitions/v1Operator",
+          "description": "@gotags: yaml:\"operator\"",
+          "title": "Supported operators: \"eq\", \"ne\", \"contains\",\n\"matches\", \"in\", \"prefix\", \"suffix\", \"gt\", \"lt\""
+        },
+        "value": {
+          "description": "@gotags: yaml:\"value\"",
+          "title": "The value to compare against"
+        }
+      },
+      "title": "A logical condition expression"
+    },
+    "v1CreateTrafficRuleRequest": {
+      "type": "object",
+      "properties": {
+        "trafficrule": {
+          "$ref": "#/definitions/v1TrafficRule"
+        }
+      }
+    },
+    "v1CreateTrafficRuleResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "v1DeleteTrafficRuleResponse": {
+      "type": "object"
+    },
+    "v1Expression": {
+      "type": "object",
+      "properties": {
+        "orCondition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1AndCondition"
+          }
+        }
+      }
+    },
+    "v1FieldSource": {
+      "type": "string",
+      "enum": [
+        "FIELD_SOURCE_UNSPECIFIED",
+        "FIELD_SOURCE_HEADER",
+        "FIELD_SOURCE_QUERY",
+        "FIELD_SOURCE_PATH",
+        "FIELD_SOURCE_BODY",
+        "FIELD_SOURCE_IP",
+        "FIELD_SOURCE_JA4",
+        "FIELD_SOURCE_TLS",
+        "FIELD_SOURCE_METHOD",
+        "FIELD_SOURCE_HOST"
+      ],
+      "default": "FIELD_SOURCE_UNSPECIFIED",
+      "title": "The possible sources from which a field can be extracted in a request"
+    },
+    "v1GetTrafficRuleResponse": {
+      "type": "object",
+      "properties": {
+        "trafficrule": {
+          "$ref": "#/definitions/v1TrafficRule"
+        }
+      }
+    },
+    "v1ListTrafficRulesResponse": {
+      "type": "object",
+      "properties": {
+        "trafficrules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TrafficRule"
+          }
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1Operator": {
+      "type": "string",
+      "enum": [
+        "OPERATOR_UNSPECIFIED",
+        "OPERATOR_EQ",
+        "OPERATOR_NE",
+        "OPERATOR_CONTAINS",
+        "OPERATOR_MATCHES",
+        "OPERATOR_IN",
+        "OPERATOR_PREFIX",
+        "OPERATOR_SUFFIX",
+        "OPERATOR_GT",
+        "OPERATOR_GTE",
+        "OPERATOR_LT",
+        "OPERATOR_LTE",
+        "OPERATOR_NOT_IN"
+      ],
+      "default": "OPERATOR_UNSPECIFIED"
+    },
+    "v1Owner": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resourceId": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        }
+      }
+    },
+    "v1Pages": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "size": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1StatusResponse": {
+      "type": "object",
+      "properties": {
+        "msg": {
+          "type": "string"
+        }
+      }
+    },
+    "v1TrafficActionType": {
+      "type": "string",
+      "enum": [
+        "TRAFFIC_ACTION_TYPE_UNSPECIFIED",
+        "TRAFFIC_ACTION_TYPE_MODIFY_HEADER",
+        "TRAFFIC_ACTION_TYPE_REDIRECT",
+        "TRAFFIC_ACTION_TYPE_ROUTE_TO"
+      ],
+      "default": "TRAFFIC_ACTION_TYPE_UNSPECIFIED",
+      "description": " - TRAFFIC_ACTION_TYPE_MODIFY_HEADER: Sets each param as a request header sent upstream.\n - TRAFFIC_ACTION_TYPE_REDIRECT: Answers with a redirect to the location param, with the status param\n(302 by default).\n - TRAFFIC_ACTION_TYPE_ROUTE_TO: Proxies the request to the location param of the resource."
+    },
+    "v1TrafficRule": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expr": {
+          "$ref": "#/definitions/v1Expression"
+        },
+        "action": {
+          "$ref": "#/definitions/v1TrafficActionType"
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status"
+        },
+        "priority": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exprPreview": {
+          "type": "string"
+        },
+        "actionParams": {
+          "type": "object",
+          "description": "Parameters of the action, e.g. the location and status of REDIRECT:\nthe params of sentinez.types.rule.v1.TrafficAction."
+        }
+      },
+      "description": "TrafficRule a rule of the TrafficControl of a resource: the fields of\na SecRule with a traffic action (redirect, upstream headers, route).\nThe edge runs it as sentinez.types.traffic.v1.TrafficRule."
+    },
+    "v1UpdateTrafficRuleResponse": {
+      "type": "object",
+      "properties": {
+        "trafficrule": {
+          "$ref": "#/definitions/v1TrafficRule"
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "ApiKeyAuth": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header"
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ]
+}

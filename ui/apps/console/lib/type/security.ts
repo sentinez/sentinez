@@ -6,7 +6,12 @@ import {
   Provider,
   Setting,
 } from '@sentinez/proto/sentinez/types/ruleset/v1/setting';
-import { ActionType, FieldSource, Operator } from '@sentinez/proto/sentinez/types/rule/v1/rule';
+import {
+  FieldSource,
+  Operator,
+  SecurityActionType,
+  TrafficActionType,
+} from '@sentinez/proto/sentinez/types/rule/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 
 // Labels and descriptions live in the "Enum" messages namespace; translate them
@@ -76,33 +81,48 @@ export const OPERATOR_LABEL: Record<Operator, string> = {
 
 /** Key into Enum.actionType / Enum.actionTypeDescription */
 export const ACTION_TYPE_KEY = {
-  [ActionType.ACTION_TYPE_UNSPECIFIED]: 'unspecified',
-  [ActionType.ACTION_TYPE_BLOCK]: 'block',
-  [ActionType.ACTION_TYPE_LOG]: 'log',
-  [ActionType.ACTION_TYPE_MODIFY_HEADER]: 'modifyHeader',
-  [ActionType.ACTION_TYPE_REDIRECT]: 'redirect',
-  [ActionType.ACTION_TYPE_SET_TAG]: 'setTag',
-  [ActionType.ACTION_TYPE_ROUTE_TO]: 'routeTo',
-  [ActionType.ACTION_TYPE_CHALLENGE]: 'challenge',
-  [ActionType.ACTION_TYPE_RATE_LIMIT]: 'rateLimit',
-  [ActionType.UNRECOGNIZED]: 'unknown',
-} as const satisfies Record<ActionType, string>;
+  [SecurityActionType.SECURITY_ACTION_TYPE_UNSPECIFIED]: 'unspecified',
+  [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK]: 'block',
+  [SecurityActionType.SECURITY_ACTION_TYPE_LOG]: 'log',
+  [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE]: 'challenge',
+  [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG]: 'setTag',
+  [SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT]: 'rateLimit',
+  [SecurityActionType.UNRECOGNIZED]: 'unknown',
+} as const satisfies Record<SecurityActionType, string>;
 
 /** shadcn Badge variant per action, used in rule tables */
 export const ACTION_TYPE_BADGE_VARIANT: Record<
-  ActionType,
+  SecurityActionType,
   'default' | 'secondary' | 'destructive' | 'outline'
 > = {
-  [ActionType.ACTION_TYPE_UNSPECIFIED]: 'outline',
-  [ActionType.ACTION_TYPE_BLOCK]: 'destructive',
-  [ActionType.ACTION_TYPE_LOG]: 'secondary',
-  [ActionType.ACTION_TYPE_MODIFY_HEADER]: 'outline',
-  [ActionType.ACTION_TYPE_REDIRECT]: 'outline',
-  [ActionType.ACTION_TYPE_SET_TAG]: 'outline',
-  [ActionType.ACTION_TYPE_ROUTE_TO]: 'default',
-  [ActionType.ACTION_TYPE_CHALLENGE]: 'secondary',
-  [ActionType.ACTION_TYPE_RATE_LIMIT]: 'destructive',
-  [ActionType.UNRECOGNIZED]: 'outline',
+  [SecurityActionType.SECURITY_ACTION_TYPE_UNSPECIFIED]: 'outline',
+  [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK]: 'destructive',
+  [SecurityActionType.SECURITY_ACTION_TYPE_LOG]: 'secondary',
+  [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE]: 'secondary',
+  [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG]: 'outline',
+  [SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT]: 'destructive',
+  [SecurityActionType.UNRECOGNIZED]: 'outline',
+};
+
+/** Key into Enum.actionType / Enum.actionTypeDescription, per traffic action */
+export const TRAFFIC_ACTION_TYPE_KEY = {
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_UNSPECIFIED]: 'unspecified',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER]: 'modifyHeader',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT]: 'redirect',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO]: 'routeTo',
+  [TrafficActionType.UNRECOGNIZED]: 'unknown',
+} as const satisfies Record<TrafficActionType, string>;
+
+/** shadcn Badge variant per traffic action, used in rule tables */
+export const TRAFFIC_ACTION_TYPE_BADGE_VARIANT: Record<
+  TrafficActionType,
+  'default' | 'secondary' | 'destructive' | 'outline'
+> = {
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_UNSPECIFIED]: 'outline',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER]: 'outline',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT]: 'secondary',
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO]: 'default',
+  [TrafficActionType.UNRECOGNIZED]: 'outline',
 };
 
 export interface SelectOption<T> {
@@ -125,22 +145,19 @@ export const STATUSES = [
   { key: 'disable', value: Status.STATUS_DISABLE },
 ] as const;
 
-/** Actions that take no extra value */
-export const ACTIONS_WITHOUT_VALUE: ActionType[] = [
-  ActionType.ACTION_TYPE_BLOCK,
-  ActionType.ACTION_TYPE_CHALLENGE,
-  ActionType.ACTION_TYPE_LOG,
+/** Selectable actions of a SecRule, in display order */
+export const ACTION_TYPES: SecurityActionType[] = [
+  SecurityActionType.SECURITY_ACTION_TYPE_BLOCK,
+  SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE,
+  SecurityActionType.SECURITY_ACTION_TYPE_LOG,
+  SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG,
 ];
 
-/** Selectable actions, in display order */
-export const ACTION_TYPES: ActionType[] = [
-  ActionType.ACTION_TYPE_BLOCK,
-  ActionType.ACTION_TYPE_CHALLENGE,
-  ActionType.ACTION_TYPE_LOG,
-  ActionType.ACTION_TYPE_MODIFY_HEADER,
-  ActionType.ACTION_TYPE_REDIRECT,
-  ActionType.ACTION_TYPE_SET_TAG,
-  ActionType.ACTION_TYPE_ROUTE_TO,
+/** Selectable actions of a traffic rule, in display order */
+export const TRAFFIC_ACTION_TYPES: TrafficActionType[] = [
+  TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT,
+  TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER,
+  TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO,
 ];
 
 // ─── OWASP Core Rule Set ─────────────────────────────────────────────────────

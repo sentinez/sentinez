@@ -254,7 +254,7 @@ setting:
                     operator: OPERATOR_EQ
                     value: "1.1.1.1"
           action:
-            type: ACTION_TYPE_BLOCK
+            type: SECURITY_ACTION_TYPE_BLOCK
 
       # Proof-of-work challenge: the client ticks a checkbox and its
       # browser solves a hash puzzle, then a pass cookie lets it
@@ -276,7 +276,7 @@ setting:
                     operator: OPERATOR_EQ
                     value: "GET"
           action:
-            type: ACTION_TYPE_CHALLENGE
+            type: SECURITY_ACTION_TYPE_CHALLENGE
 
       # Several or groups in one rule: (GET or HEAD) and (path /a or /b)
       # takes a second group in andCondition, which must match as well
@@ -310,13 +310,13 @@ setting:
                             operator: OPERATOR_PREFIX
                             value: "/b"
           action:
-            type: ACTION_TYPE_CHALLENGE
+            type: SECURITY_ACTION_TYPE_CHALLENGE
 
       # Lua rule: a script in place of expr and action. It defines a
       # global match(ctx) returning nil or false (no match), an action
-      # constant (SZ_BLOCK, SZ_CHALLENGE, SZ_REDIRECT, SZ_LOG,
-      # SZ_MODIFY_HEADER, SZ_SET_TAG, SZ_ROUTE_TO), as an eBPF program
-      # returns XDP_DROP, or a table {type = SZ_REDIRECT, params = {...}}.
+      # constant (SZ_BLOCK, SZ_CHALLENGE, SZ_LOG, SZ_SET_TAG), as an eBPF
+      # program returns XDP_DROP, or a table {type = SZ_SET_TAG,
+      # params = {...}}.
       # ctx only reads the request here, and no ---@stage line is allowed.
       - ingress:
           name: "Script: block X-Debug"
@@ -381,6 +381,25 @@ setting:
       sessionDuration: 30s             # Idle time an admitted visitor keeps its place
       refreshInterval: 5s              # How often the waiting page refreshes
       message: "Server is busy, please wait..."  # Message shown to waiting users
+    # Traffic rules: by priority, the first matching redirect answers the
+    # request; the headers and routes of the others all apply.
+    ingress:
+      - id: trule_old_docs
+        name: "Redirect /old-docs to /docs"
+        status: STATUS_DISABLE
+        priority: 10
+        expr:
+          orCondition:
+            - rules:
+                - condition:
+                    source: FIELD_SOURCE_PATH
+                    operator: OPERATOR_PREFIX
+                    value: "/old-docs"
+        action:
+          type: TRAFFIC_ACTION_TYPE_REDIRECT
+          params:
+            location: "/docs"
+            status: 301
 
   # ----------------------------------------------------------
   # DELIVERY — CDN, CACHING

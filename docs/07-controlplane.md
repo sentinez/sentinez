@@ -509,10 +509,35 @@ The service requires `secrule` on create/update; `UpdateSecRule` loads the
 record and writes the fields its `update_mask` names (see
 [Updates](#updates-and-their-update_mask)). Rules stored here reach the edges through [centraldata](#centraldata-sync-of-the-tables-to-the-edges).
 
+### Traffic
+
+Protos: [apps/traffic/v1](../api/proto/sentinez/apps/traffic/v1/),
+module `controlplane/apps/traffic/v1`, served in-process by the apiserver.
+Table `traffic.trafficrules` (`id, name, description, expr JSONB, status,
+priority, action, action_params JSONB`, owner columns): the traffic rules
+of the resources (see
+[04-rule-engine.md](04-rule-engine.md#traffic-rules)).
+
+| RPC | REST |
+|---|---|
+| `CreateTrafficRule` | `POST /traffic/rule` |
+| `GetTrafficRule` | `GET /traffic/rule/{id}` |
+| `UpdateTrafficRule` | `PUT /traffic/rule/{id}` |
+| `DeleteTrafficRule` | `DELETE /traffic/rule/{id}` |
+| `ListTrafficRules` | `GET /traffic/rules` (filter `ids`, `resource_ids`, paging) |
+| `Status` | `GET /traffic/status` |
+
+Access follows the resource, as for the security rules. A `REDIRECT` or
+`ROUTE_TO` needs an `action_params.location` on one line. The
+`traffic_control.ingress` of the `proxy.yaml` is imported here by name at
+startup; its waiting room goes to the `waiting_room` of the resource.
+Centraldata syncs the table, and the edge sets the rows of a
+resource as its `traffic_control.ingress`.
+
 ### Updates and their update_mask
 
-`UpdateResource`, `UpdateTenant`, `UpdateSecRule`, `UpdateSecRateLimit` and
-`UpdateSecRuleset` take the model (`resource`, `tenant`, `secrule`, ...)
+`UpdateResource`, `UpdateTenant`, `UpdateSecRule`, `UpdateSecRateLimit`,
+`UpdateSecRuleset` and `UpdateTrafficRule` take the model (`resource`, `tenant`, `secrule`, ...)
 and a `google.protobuf.FieldMask` `update_mask`, read as AIP-134 reads it:
 
 - no path: the fields set in the model (an implied mask)
@@ -544,7 +569,8 @@ field (`roles`, `full_name`) and take no mask.
 
 `szcentraldata` keeps the tables of `SZ_SYNC_TABLES` (default:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`console.resources`, `console.cacertificates`) in go-memdb, and the leader
+`traffic.trafficrules`, `console.resources`,
+`console.cacertificates`) in go-memdb, and the leader
 edge of each zone follows it for the others:
 
 ```

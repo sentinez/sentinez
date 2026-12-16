@@ -20,6 +20,7 @@ import "buf/validate/validate.proto";
 import "sentinez/types/cdn/v1/rule.proto";
 import "sentinez/types/ruleset/v1/setting.proto";
 import "sentinez/types/secrule/v1/engine.proto";
+import "sentinez/types/traffic/v1/engine.proto";
 import "sentinez/types/v1/known.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
@@ -37,8 +38,8 @@ message Setting {
 
 // Scripting the Lua scripts of a domain. A ---@stage <phase>/<stage> line
 // hooks the global function it precedes before or after a stage of the
-// edge chain, by plugin id: caching, secratelimit, waitingroom, staticassets, secrule, secruleset
-// or router.
+// edge chain, by plugin id: caching, secratelimit, waitingroom, staticassets, secrule, secruleset,
+// trafficrule or router.
 message Scripting {
   repeated Script scripts = 1; // @gotags: yaml:"scripts"
 }
@@ -192,9 +193,12 @@ message RateLimit {
   }]; //@gotags: yaml:"timeout"
 }
 
-// TrafficControl how many visitors a domain serves at once.
+// TrafficControl how many visitors a domain serves at once, and where its
+// requests go: the traffic rules redirect them, set their upstream headers
+// or route them to a location.
 message TrafficControl {
   WaitingRoom waiting_room = 1; // @gotags: yaml:"waitingRoom"
+  repeated sentinez.types.traffic.v1.TrafficRule ingress = 2; // @gotags: yaml:"ingress"
 }
 
 // WaitingRoom admits at most max_concurrent active visitors per edge; the

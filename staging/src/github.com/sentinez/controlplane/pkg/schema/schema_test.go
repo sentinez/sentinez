@@ -23,6 +23,7 @@ import (
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	trafficpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/traffic/v1"
 	auditpb "github.com/sentinez/sentinez/api/proto/sentinez/types/audit/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
@@ -65,6 +66,10 @@ func scannedColumnsTests() []scannedColumnsTest {
 			securitypb.SecRateLimitColumns(),
 		},
 		{"rulesets", SecuritySecRulesets(), securitypb.SecRulesetColumns()},
+		{
+			"trafficrules", TrafficTrafficRules(),
+			trafficpb.TrafficRuleColumns(),
+		},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{

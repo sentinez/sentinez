@@ -12,8 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package room is the waiting room stage of the edge chain.
-package room
+package traffic
 
 import (
 	"net/http"

@@ -91,10 +91,10 @@ func (m *Resource) Validate() error {
 
 	// no validation rules for Namespace
 
-	if v, ok := interface{}(m.GetTrafficControl()).(interface{ Validate() error }); ok {
+	if v, ok := interface{}(m.GetWaitingRoom()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
 			return ResourceValidationError{
-				field:  "TrafficControl",
+				field:  "WaitingRoom",
 				reason: "embedded message failed validation",
 				cause:  err,
 			}

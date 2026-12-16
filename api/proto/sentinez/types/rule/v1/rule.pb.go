@@ -21,6 +21,7 @@
 package rulepb
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	structpb "google.golang.org/protobuf/types/known/structpb"
@@ -186,74 +187,121 @@ func (Operator) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{1}
 }
 
-type ActionType int32
+type SecurityActionType int32
 
 const (
-	ActionType_ACTION_TYPE_UNSPECIFIED   ActionType = 0
-	ActionType_ACTION_TYPE_BLOCK         ActionType = 1
-	ActionType_ACTION_TYPE_LOG           ActionType = 2
-	ActionType_ACTION_TYPE_MODIFY_HEADER ActionType = 3
-	ActionType_ACTION_TYPE_REDIRECT      ActionType = 4
-	ActionType_ACTION_TYPE_SET_TAG       ActionType = 5
-	ActionType_ACTION_TYPE_ROUTE_TO      ActionType = 6
-	ActionType_ACTION_TYPE_CHALLENGE     ActionType = 7
+	SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED SecurityActionType = 0
+	SecurityActionType_SECURITY_ACTION_TYPE_BLOCK       SecurityActionType = 1
+	SecurityActionType_SECURITY_ACTION_TYPE_LOG         SecurityActionType = 2
+	SecurityActionType_SECURITY_ACTION_TYPE_CHALLENGE   SecurityActionType = 3
+	SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG     SecurityActionType = 4
 	// The request was over a rate limiter and answered 429 Too Many
 	// Requests: the action of the rate limit events, set by the edge; not
 	// one a rule is configured with.
-	ActionType_ACTION_TYPE_RATE_LIMIT ActionType = 8
+	SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT SecurityActionType = 5
 )
 
-// Enum value maps for ActionType.
+// Enum value maps for SecurityActionType.
 var (
-	ActionType_name = map[int32]string{
-		0: "ACTION_TYPE_UNSPECIFIED",
-		1: "ACTION_TYPE_BLOCK",
-		2: "ACTION_TYPE_LOG",
-		3: "ACTION_TYPE_MODIFY_HEADER",
-		4: "ACTION_TYPE_REDIRECT",
-		5: "ACTION_TYPE_SET_TAG",
-		6: "ACTION_TYPE_ROUTE_TO",
-		7: "ACTION_TYPE_CHALLENGE",
-		8: "ACTION_TYPE_RATE_LIMIT",
+	SecurityActionType_name = map[int32]string{
+		0: "SECURITY_ACTION_TYPE_UNSPECIFIED",
+		1: "SECURITY_ACTION_TYPE_BLOCK",
+		2: "SECURITY_ACTION_TYPE_LOG",
+		3: "SECURITY_ACTION_TYPE_CHALLENGE",
+		4: "SECURITY_ACTION_TYPE_SET_TAG",
+		5: "SECURITY_ACTION_TYPE_RATE_LIMIT",
 	}
-	ActionType_value = map[string]int32{
-		"ACTION_TYPE_UNSPECIFIED":   0,
-		"ACTION_TYPE_BLOCK":         1,
-		"ACTION_TYPE_LOG":           2,
-		"ACTION_TYPE_MODIFY_HEADER": 3,
-		"ACTION_TYPE_REDIRECT":      4,
-		"ACTION_TYPE_SET_TAG":       5,
-		"ACTION_TYPE_ROUTE_TO":      6,
-		"ACTION_TYPE_CHALLENGE":     7,
-		"ACTION_TYPE_RATE_LIMIT":    8,
+	SecurityActionType_value = map[string]int32{
+		"SECURITY_ACTION_TYPE_UNSPECIFIED": 0,
+		"SECURITY_ACTION_TYPE_BLOCK":       1,
+		"SECURITY_ACTION_TYPE_LOG":         2,
+		"SECURITY_ACTION_TYPE_CHALLENGE":   3,
+		"SECURITY_ACTION_TYPE_SET_TAG":     4,
+		"SECURITY_ACTION_TYPE_RATE_LIMIT":  5,
 	}
 )
 
-func (x ActionType) Enum() *ActionType {
-	p := new(ActionType)
+func (x SecurityActionType) Enum() *SecurityActionType {
+	p := new(SecurityActionType)
 	*p = x
 	return p
 }
 
-func (x ActionType) String() string {
+func (x SecurityActionType) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ActionType) Descriptor() protoreflect.EnumDescriptor {
+func (SecurityActionType) Descriptor() protoreflect.EnumDescriptor {
 	return file_sentinez_types_rule_v1_rule_proto_enumTypes[2].Descriptor()
 }
 
-func (ActionType) Type() protoreflect.EnumType {
+func (SecurityActionType) Type() protoreflect.EnumType {
 	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[2]
 }
 
-func (x ActionType) Number() protoreflect.EnumNumber {
+func (x SecurityActionType) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ActionType.Descriptor instead.
-func (ActionType) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use SecurityActionType.Descriptor instead.
+func (SecurityActionType) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{2}
+}
+
+type TrafficActionType int32
+
+const (
+	TrafficActionType_TRAFFIC_ACTION_TYPE_UNSPECIFIED TrafficActionType = 0
+	// Sets each param as a request header sent upstream.
+	TrafficActionType_TRAFFIC_ACTION_TYPE_MODIFY_HEADER TrafficActionType = 1
+	// Answers with a redirect to the location param, with the status param
+	// (302 by default).
+	TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT TrafficActionType = 2
+	// Proxies the request to the location param of the resource.
+	TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO TrafficActionType = 3
+)
+
+// Enum value maps for TrafficActionType.
+var (
+	TrafficActionType_name = map[int32]string{
+		0: "TRAFFIC_ACTION_TYPE_UNSPECIFIED",
+		1: "TRAFFIC_ACTION_TYPE_MODIFY_HEADER",
+		2: "TRAFFIC_ACTION_TYPE_REDIRECT",
+		3: "TRAFFIC_ACTION_TYPE_ROUTE_TO",
+	}
+	TrafficActionType_value = map[string]int32{
+		"TRAFFIC_ACTION_TYPE_UNSPECIFIED":   0,
+		"TRAFFIC_ACTION_TYPE_MODIFY_HEADER": 1,
+		"TRAFFIC_ACTION_TYPE_REDIRECT":      2,
+		"TRAFFIC_ACTION_TYPE_ROUTE_TO":      3,
+	}
+)
+
+func (x TrafficActionType) Enum() *TrafficActionType {
+	p := new(TrafficActionType)
+	*p = x
+	return p
+}
+
+func (x TrafficActionType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TrafficActionType) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_rule_v1_rule_proto_enumTypes[3].Descriptor()
+}
+
+func (TrafficActionType) Type() protoreflect.EnumType {
+	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[3]
+}
+
+func (x TrafficActionType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TrafficActionType.Descriptor instead.
+func (TrafficActionType) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{3}
 }
 
 type RuleType int32
@@ -292,11 +340,11 @@ func (x RuleType) String() string {
 }
 
 func (RuleType) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_rule_v1_rule_proto_enumTypes[3].Descriptor()
+	return file_sentinez_types_rule_v1_rule_proto_enumTypes[4].Descriptor()
 }
 
 func (RuleType) Type() protoreflect.EnumType {
-	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[3]
+	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[4]
 }
 
 func (x RuleType) Number() protoreflect.EnumNumber {
@@ -305,7 +353,7 @@ func (x RuleType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RuleType.Descriptor instead.
 func (RuleType) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{3}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{4}
 }
 
 type RuleBehavior int32
@@ -346,11 +394,11 @@ func (x RuleBehavior) String() string {
 }
 
 func (RuleBehavior) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_rule_v1_rule_proto_enumTypes[4].Descriptor()
+	return file_sentinez_types_rule_v1_rule_proto_enumTypes[5].Descriptor()
 }
 
 func (RuleBehavior) Type() protoreflect.EnumType {
-	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[4]
+	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[5]
 }
 
 func (x RuleBehavior) Number() protoreflect.EnumNumber {
@@ -359,7 +407,7 @@ func (x RuleBehavior) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RuleBehavior.Descriptor instead.
 func (RuleBehavior) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{4}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{5}
 }
 
 // How a variant of a source uses the key of the condition.
@@ -398,11 +446,11 @@ func (x KeyMode) String() string {
 }
 
 func (KeyMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_rule_v1_rule_proto_enumTypes[5].Descriptor()
+	return file_sentinez_types_rule_v1_rule_proto_enumTypes[6].Descriptor()
 }
 
 func (KeyMode) Type() protoreflect.EnumType {
-	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[5]
+	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[6]
 }
 
 func (x KeyMode) Number() protoreflect.EnumNumber {
@@ -411,7 +459,7 @@ func (x KeyMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use KeyMode.Descriptor instead.
 func (KeyMode) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{5}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{6}
 }
 
 // The type of the value of a condition. The value is always a string, or a
@@ -468,11 +516,11 @@ func (x ValueType) String() string {
 }
 
 func (ValueType) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_rule_v1_rule_proto_enumTypes[6].Descriptor()
+	return file_sentinez_types_rule_v1_rule_proto_enumTypes[7].Descriptor()
 }
 
 func (ValueType) Type() protoreflect.EnumType {
-	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[6]
+	return &file_sentinez_types_rule_v1_rule_proto_enumTypes[7]
 }
 
 func (x ValueType) Number() protoreflect.EnumNumber {
@@ -481,7 +529,7 @@ func (x ValueType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ValueType.Descriptor instead.
 func (ValueType) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{6}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{7}
 }
 
 // A logical condition expression
@@ -566,32 +614,32 @@ func (x *Condition) GetValue() *structpb.Value {
 	return nil
 }
 
-// An action to execute when a rule matches
-type Action struct {
+// An action a security rule (SecRule) runs when it matches.
+type SecurityAction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Example types: "block", "log", "modify_header",
-	// "redirect", "set_tag", "route_to"
-	Type ActionType `protobuf:"varint,1,opt,name=type,proto3,enum=sentinez.types.rule.v1.ActionType" json:"type,omitempty" yaml:"type"` // @gotags: yaml:"type"
-	// Dynamic parameters, e.g., { "status": 403, "message": "Forbidden" }
+	// The rate limit events alone carry RATE_LIMIT: no rule is configured
+	// with it.
+	Type SecurityActionType `protobuf:"varint,1,opt,name=type,proto3,enum=sentinez.types.rule.v1.SecurityActionType" json:"type,omitempty" yaml:"type"` // @gotags: yaml:"type"
+	// Dynamic parameters, e.g. the tags of SET_TAG: { "bot": "yes" }
 	Params        *structpb.Struct `protobuf:"bytes,2,opt,name=params,proto3" json:"params,omitempty" yaml:"params"` // @gotags: yaml:"params"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Action) Reset() {
-	*x = Action{}
+func (x *SecurityAction) Reset() {
+	*x = SecurityAction{}
 	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Action) String() string {
+func (x *SecurityAction) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Action) ProtoMessage() {}
+func (*SecurityAction) ProtoMessage() {}
 
-func (x *Action) ProtoReflect() protoreflect.Message {
+func (x *SecurityAction) ProtoReflect() protoreflect.Message {
 	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -603,19 +651,75 @@ func (x *Action) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Action.ProtoReflect.Descriptor instead.
-func (*Action) Descriptor() ([]byte, []int) {
+// Deprecated: Use SecurityAction.ProtoReflect.Descriptor instead.
+func (*SecurityAction) Descriptor() ([]byte, []int) {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Action) GetType() ActionType {
+func (x *SecurityAction) GetType() SecurityActionType {
 	if x != nil {
 		return x.Type
 	}
-	return ActionType_ACTION_TYPE_UNSPECIFIED
+	return SecurityActionType_SECURITY_ACTION_TYPE_UNSPECIFIED
 }
 
-func (x *Action) GetParams() *structpb.Struct {
+func (x *SecurityAction) GetParams() *structpb.Struct {
+	if x != nil {
+		return x.Params
+	}
+	return nil
+}
+
+// An action a traffic rule (types.traffic.v1.TrafficRule) runs when it
+// matches.
+type TrafficAction struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Type  TrafficActionType      `protobuf:"varint,1,opt,name=type,proto3,enum=sentinez.types.rule.v1.TrafficActionType" json:"type,omitempty" yaml:"type"` // @gotags: yaml:"type"
+	// Dynamic parameters, e.g. the target of a redirect:
+	// { "location": "/", "status": 301 }
+	Params        *structpb.Struct `protobuf:"bytes,2,opt,name=params,proto3" json:"params,omitempty" yaml:"params"` // @gotags: yaml:"params"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficAction) Reset() {
+	*x = TrafficAction{}
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficAction) ProtoMessage() {}
+
+func (x *TrafficAction) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficAction.ProtoReflect.Descriptor instead.
+func (*TrafficAction) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TrafficAction) GetType() TrafficActionType {
+	if x != nil {
+		return x.Type
+	}
+	return TrafficActionType_TRAFFIC_ACTION_TYPE_UNSPECIFIED
+}
+
+func (x *TrafficAction) GetParams() *structpb.Struct {
 	if x != nil {
 		return x.Params
 	}
@@ -633,7 +737,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[2]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +749,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[2]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +762,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{2}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Rule) GetCondition() *Condition {
@@ -695,7 +799,7 @@ type AndCondition struct {
 
 func (x *AndCondition) Reset() {
 	*x = AndCondition{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[3]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +811,7 @@ func (x *AndCondition) String() string {
 func (*AndCondition) ProtoMessage() {}
 
 func (x *AndCondition) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[3]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +824,7 @@ func (x *AndCondition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AndCondition.ProtoReflect.Descriptor instead.
 func (*AndCondition) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{3}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *AndCondition) GetId() string {
@@ -760,7 +864,7 @@ type Expression struct {
 
 func (x *Expression) Reset() {
 	*x = Expression{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[4]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -772,7 +876,7 @@ func (x *Expression) String() string {
 func (*Expression) ProtoMessage() {}
 
 func (x *Expression) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[4]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -785,7 +889,7 @@ func (x *Expression) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Expression.ProtoReflect.Descriptor instead.
 func (*Expression) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{4}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Expression) GetOrCondition() []*AndCondition {
@@ -808,7 +912,7 @@ type MatchedRules struct {
 
 func (x *MatchedRules) Reset() {
 	*x = MatchedRules{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[5]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +924,7 @@ func (x *MatchedRules) String() string {
 func (*MatchedRules) ProtoMessage() {}
 
 func (x *MatchedRules) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[5]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +937,7 @@ func (x *MatchedRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchedRules.ProtoReflect.Descriptor instead.
 func (*MatchedRules) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{5}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MatchedRules) GetIds() []string {
@@ -872,7 +976,7 @@ type OperatorSpec struct {
 
 func (x *OperatorSpec) Reset() {
 	*x = OperatorSpec{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[6]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +988,7 @@ func (x *OperatorSpec) String() string {
 func (*OperatorSpec) ProtoMessage() {}
 
 func (x *OperatorSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[6]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +1001,7 @@ func (x *OperatorSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperatorSpec.ProtoReflect.Descriptor instead.
 func (*OperatorSpec) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{6}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OperatorSpec) GetOperator() Operator {
@@ -941,7 +1045,7 @@ type SourceVariant struct {
 
 func (x *SourceVariant) Reset() {
 	*x = SourceVariant{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[7]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -953,7 +1057,7 @@ func (x *SourceVariant) String() string {
 func (*SourceVariant) ProtoMessage() {}
 
 func (x *SourceVariant) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[7]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -966,7 +1070,7 @@ func (x *SourceVariant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceVariant.ProtoReflect.Descriptor instead.
 func (*SourceVariant) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{7}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SourceVariant) GetName() string {
@@ -1002,7 +1106,7 @@ type SourceSpec struct {
 
 func (x *SourceSpec) Reset() {
 	*x = SourceSpec{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[8]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1014,7 +1118,7 @@ func (x *SourceSpec) String() string {
 func (*SourceSpec) ProtoMessage() {}
 
 func (x *SourceSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[8]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1131,7 @@ func (x *SourceSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceSpec.ProtoReflect.Descriptor instead.
 func (*SourceSpec) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{8}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SourceSpec) GetSource() FieldSource {
@@ -1053,7 +1157,7 @@ type ConditionSchema struct {
 
 func (x *ConditionSchema) Reset() {
 	*x = ConditionSchema{}
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[9]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1169,7 @@ func (x *ConditionSchema) String() string {
 func (*ConditionSchema) ProtoMessage() {}
 
 func (x *ConditionSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[9]
+	mi := &file_sentinez_types_rule_v1_rule_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1182,7 @@ func (x *ConditionSchema) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConditionSchema.ProtoReflect.Descriptor instead.
 func (*ConditionSchema) Descriptor() ([]byte, []int) {
-	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{9}
+	return file_sentinez_types_rule_v1_rule_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ConditionSchema) GetSources() []*SourceSpec {
@@ -1092,15 +1196,19 @@ var File_sentinez_types_rule_v1_rule_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\n" +
-	"!sentinez/types/rule/v1/rule.proto\x12\x16sentinez.types.rule.v1\x1a\x1cgoogle/protobuf/struct.proto\"\xd6\x01\n" +
+	"!sentinez/types/rule/v1/rule.proto\x12\x16sentinez.types.rule.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xd6\x01\n" +
 	"\tCondition\x12\x0e\n" +
 	"\x02id\x18\x05 \x01(\tR\x02id\x12;\n" +
 	"\x06source\x18\x01 \x01(\x0e2#.sentinez.types.rule.v1.FieldSourceR\x06source\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12<\n" +
 	"\boperator\x18\x03 \x01(\x0e2 .sentinez.types.rule.v1.OperatorR\boperator\x12,\n" +
-	"\x05value\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\x05value\"q\n" +
-	"\x06Action\x126\n" +
-	"\x04type\x18\x01 \x01(\x0e2\".sentinez.types.rule.v1.ActionTypeR\x04type\x12/\n" +
+	"\x05value\x18\x04 \x01(\v2\x16.google.protobuf.ValueR\x05value\"\x8f\x01\n" +
+	"\x0eSecurityAction\x12L\n" +
+	"\x04type\x18\x01 \x01(\x0e2*.sentinez.types.rule.v1.SecurityActionTypeB\f\xbaH\t\x82\x01\x06\x10\x01 \x00 \x05R\x04type\x12/\n" +
+	"\x06params\x18\x02 \x01(\v2\x17.google.protobuf.StructR\x06params\"\x8b\x01\n" +
+	"\rTrafficAction\x12I\n" +
+	"\x04type\x18\x01 \x01(\x0e2).sentinez.types.rule.v1.TrafficActionTypeB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04type\x12/\n" +
 	"\x06params\x18\x02 \x01(\v2\x17.google.protobuf.StructR\x06params\"[\n" +
 	"\x04Rule\x12?\n" +
 	"\tcondition\x18\x01 \x01(\v2!.sentinez.types.rule.v1.ConditionR\tcondition\x12\x12\n" +
@@ -1159,18 +1267,19 @@ const file_sentinez_types_rule_v1_rule_proto_rawDesc = "" +
 	"\vOPERATOR_LT\x10\n" +
 	"\x12\x10\n" +
 	"\fOPERATOR_LTE\x10\v\x12\x13\n" +
-	"\x0fOPERATOR_NOT_IN\x10\f*\xf8\x01\n" +
-	"\n" +
-	"ActionType\x12\x1b\n" +
-	"\x17ACTION_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11ACTION_TYPE_BLOCK\x10\x01\x12\x13\n" +
-	"\x0fACTION_TYPE_LOG\x10\x02\x12\x1d\n" +
-	"\x19ACTION_TYPE_MODIFY_HEADER\x10\x03\x12\x18\n" +
-	"\x14ACTION_TYPE_REDIRECT\x10\x04\x12\x17\n" +
-	"\x13ACTION_TYPE_SET_TAG\x10\x05\x12\x18\n" +
-	"\x14ACTION_TYPE_ROUTE_TO\x10\x06\x12\x19\n" +
-	"\x15ACTION_TYPE_CHALLENGE\x10\a\x12\x1a\n" +
-	"\x16ACTION_TYPE_RATE_LIMIT\x10\b*r\n" +
+	"\x0fOPERATOR_NOT_IN\x10\f*\xe3\x01\n" +
+	"\x12SecurityActionType\x12$\n" +
+	" SECURITY_ACTION_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aSECURITY_ACTION_TYPE_BLOCK\x10\x01\x12\x1c\n" +
+	"\x18SECURITY_ACTION_TYPE_LOG\x10\x02\x12\"\n" +
+	"\x1eSECURITY_ACTION_TYPE_CHALLENGE\x10\x03\x12 \n" +
+	"\x1cSECURITY_ACTION_TYPE_SET_TAG\x10\x04\x12#\n" +
+	"\x1fSECURITY_ACTION_TYPE_RATE_LIMIT\x10\x05*\xa3\x01\n" +
+	"\x11TrafficActionType\x12#\n" +
+	"\x1fTRAFFIC_ACTION_TYPE_UNSPECIFIED\x10\x00\x12%\n" +
+	"!TRAFFIC_ACTION_TYPE_MODIFY_HEADER\x10\x01\x12 \n" +
+	"\x1cTRAFFIC_ACTION_TYPE_REDIRECT\x10\x02\x12 \n" +
+	"\x1cTRAFFIC_ACTION_TYPE_ROUTE_TO\x10\x03*r\n" +
 	"\bRuleType\x12\x19\n" +
 	"\x15RULE_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14RULE_TYPE_SECRULESET\x10\x01\x12\x15\n" +
@@ -1206,52 +1315,56 @@ func file_sentinez_types_rule_v1_rule_proto_rawDescGZIP() []byte {
 	return file_sentinez_types_rule_v1_rule_proto_rawDescData
 }
 
-var file_sentinez_types_rule_v1_rule_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_sentinez_types_rule_v1_rule_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_sentinez_types_rule_v1_rule_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_sentinez_types_rule_v1_rule_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_sentinez_types_rule_v1_rule_proto_goTypes = []any{
 	(FieldSource)(0),        // 0: sentinez.types.rule.v1.FieldSource
 	(Operator)(0),           // 1: sentinez.types.rule.v1.Operator
-	(ActionType)(0),         // 2: sentinez.types.rule.v1.ActionType
-	(RuleType)(0),           // 3: sentinez.types.rule.v1.RuleType
-	(RuleBehavior)(0),       // 4: sentinez.types.rule.v1.RuleBehavior
-	(KeyMode)(0),            // 5: sentinez.types.rule.v1.KeyMode
-	(ValueType)(0),          // 6: sentinez.types.rule.v1.ValueType
-	(*Condition)(nil),       // 7: sentinez.types.rule.v1.Condition
-	(*Action)(nil),          // 8: sentinez.types.rule.v1.Action
-	(*Rule)(nil),            // 9: sentinez.types.rule.v1.Rule
-	(*AndCondition)(nil),    // 10: sentinez.types.rule.v1.AndCondition
-	(*Expression)(nil),      // 11: sentinez.types.rule.v1.Expression
-	(*MatchedRules)(nil),    // 12: sentinez.types.rule.v1.MatchedRules
-	(*OperatorSpec)(nil),    // 13: sentinez.types.rule.v1.OperatorSpec
-	(*SourceVariant)(nil),   // 14: sentinez.types.rule.v1.SourceVariant
-	(*SourceSpec)(nil),      // 15: sentinez.types.rule.v1.SourceSpec
-	(*ConditionSchema)(nil), // 16: sentinez.types.rule.v1.ConditionSchema
-	(*structpb.Value)(nil),  // 17: google.protobuf.Value
-	(*structpb.Struct)(nil), // 18: google.protobuf.Struct
+	(SecurityActionType)(0), // 2: sentinez.types.rule.v1.SecurityActionType
+	(TrafficActionType)(0),  // 3: sentinez.types.rule.v1.TrafficActionType
+	(RuleType)(0),           // 4: sentinez.types.rule.v1.RuleType
+	(RuleBehavior)(0),       // 5: sentinez.types.rule.v1.RuleBehavior
+	(KeyMode)(0),            // 6: sentinez.types.rule.v1.KeyMode
+	(ValueType)(0),          // 7: sentinez.types.rule.v1.ValueType
+	(*Condition)(nil),       // 8: sentinez.types.rule.v1.Condition
+	(*SecurityAction)(nil),  // 9: sentinez.types.rule.v1.SecurityAction
+	(*TrafficAction)(nil),   // 10: sentinez.types.rule.v1.TrafficAction
+	(*Rule)(nil),            // 11: sentinez.types.rule.v1.Rule
+	(*AndCondition)(nil),    // 12: sentinez.types.rule.v1.AndCondition
+	(*Expression)(nil),      // 13: sentinez.types.rule.v1.Expression
+	(*MatchedRules)(nil),    // 14: sentinez.types.rule.v1.MatchedRules
+	(*OperatorSpec)(nil),    // 15: sentinez.types.rule.v1.OperatorSpec
+	(*SourceVariant)(nil),   // 16: sentinez.types.rule.v1.SourceVariant
+	(*SourceSpec)(nil),      // 17: sentinez.types.rule.v1.SourceSpec
+	(*ConditionSchema)(nil), // 18: sentinez.types.rule.v1.ConditionSchema
+	(*structpb.Value)(nil),  // 19: google.protobuf.Value
+	(*structpb.Struct)(nil), // 20: google.protobuf.Struct
 }
 var file_sentinez_types_rule_v1_rule_proto_depIdxs = []int32{
 	0,  // 0: sentinez.types.rule.v1.Condition.source:type_name -> sentinez.types.rule.v1.FieldSource
 	1,  // 1: sentinez.types.rule.v1.Condition.operator:type_name -> sentinez.types.rule.v1.Operator
-	17, // 2: sentinez.types.rule.v1.Condition.value:type_name -> google.protobuf.Value
-	2,  // 3: sentinez.types.rule.v1.Action.type:type_name -> sentinez.types.rule.v1.ActionType
-	18, // 4: sentinez.types.rule.v1.Action.params:type_name -> google.protobuf.Struct
-	7,  // 5: sentinez.types.rule.v1.Rule.condition:type_name -> sentinez.types.rule.v1.Condition
-	9,  // 6: sentinez.types.rule.v1.AndCondition.rules:type_name -> sentinez.types.rule.v1.Rule
-	10, // 7: sentinez.types.rule.v1.AndCondition.or_condition:type_name -> sentinez.types.rule.v1.AndCondition
-	10, // 8: sentinez.types.rule.v1.AndCondition.and_condition:type_name -> sentinez.types.rule.v1.AndCondition
-	10, // 9: sentinez.types.rule.v1.Expression.or_condition:type_name -> sentinez.types.rule.v1.AndCondition
-	1,  // 10: sentinez.types.rule.v1.OperatorSpec.operator:type_name -> sentinez.types.rule.v1.Operator
-	6,  // 11: sentinez.types.rule.v1.OperatorSpec.value_type:type_name -> sentinez.types.rule.v1.ValueType
-	5,  // 12: sentinez.types.rule.v1.SourceVariant.key_mode:type_name -> sentinez.types.rule.v1.KeyMode
-	13, // 13: sentinez.types.rule.v1.SourceVariant.operators:type_name -> sentinez.types.rule.v1.OperatorSpec
-	0,  // 14: sentinez.types.rule.v1.SourceSpec.source:type_name -> sentinez.types.rule.v1.FieldSource
-	14, // 15: sentinez.types.rule.v1.SourceSpec.variants:type_name -> sentinez.types.rule.v1.SourceVariant
-	15, // 16: sentinez.types.rule.v1.ConditionSchema.sources:type_name -> sentinez.types.rule.v1.SourceSpec
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	19, // 2: sentinez.types.rule.v1.Condition.value:type_name -> google.protobuf.Value
+	2,  // 3: sentinez.types.rule.v1.SecurityAction.type:type_name -> sentinez.types.rule.v1.SecurityActionType
+	20, // 4: sentinez.types.rule.v1.SecurityAction.params:type_name -> google.protobuf.Struct
+	3,  // 5: sentinez.types.rule.v1.TrafficAction.type:type_name -> sentinez.types.rule.v1.TrafficActionType
+	20, // 6: sentinez.types.rule.v1.TrafficAction.params:type_name -> google.protobuf.Struct
+	8,  // 7: sentinez.types.rule.v1.Rule.condition:type_name -> sentinez.types.rule.v1.Condition
+	11, // 8: sentinez.types.rule.v1.AndCondition.rules:type_name -> sentinez.types.rule.v1.Rule
+	12, // 9: sentinez.types.rule.v1.AndCondition.or_condition:type_name -> sentinez.types.rule.v1.AndCondition
+	12, // 10: sentinez.types.rule.v1.AndCondition.and_condition:type_name -> sentinez.types.rule.v1.AndCondition
+	12, // 11: sentinez.types.rule.v1.Expression.or_condition:type_name -> sentinez.types.rule.v1.AndCondition
+	1,  // 12: sentinez.types.rule.v1.OperatorSpec.operator:type_name -> sentinez.types.rule.v1.Operator
+	7,  // 13: sentinez.types.rule.v1.OperatorSpec.value_type:type_name -> sentinez.types.rule.v1.ValueType
+	6,  // 14: sentinez.types.rule.v1.SourceVariant.key_mode:type_name -> sentinez.types.rule.v1.KeyMode
+	15, // 15: sentinez.types.rule.v1.SourceVariant.operators:type_name -> sentinez.types.rule.v1.OperatorSpec
+	0,  // 16: sentinez.types.rule.v1.SourceSpec.source:type_name -> sentinez.types.rule.v1.FieldSource
+	16, // 17: sentinez.types.rule.v1.SourceSpec.variants:type_name -> sentinez.types.rule.v1.SourceVariant
+	17, // 18: sentinez.types.rule.v1.ConditionSchema.sources:type_name -> sentinez.types.rule.v1.SourceSpec
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_rule_v1_rule_proto_init() }
@@ -1264,8 +1377,8 @@ func file_sentinez_types_rule_v1_rule_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_types_rule_v1_rule_proto_rawDesc), len(file_sentinez_types_rule_v1_rule_proto_rawDesc)),
-			NumEnums:      7,
-			NumMessages:   10,
+			NumEnums:      8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
