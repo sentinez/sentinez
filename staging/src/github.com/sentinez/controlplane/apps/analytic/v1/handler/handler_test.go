@@ -68,6 +68,11 @@ var _noResourceCalls = []struct {
 		_, err := h.ListSecRuleEvents(c, &pb.ListSecRuleEventsRequest{})
 		return err
 	}},
+	{"traffic rule events", func(h *AnalyticHandler, c context.Context) error {
+		_, err := h.ListTrafficRuleEvents(c,
+			&pb.ListTrafficRuleEventsRequest{})
+		return err
+	}},
 	{"histogram", func(h *AnalyticHandler, c context.Context) error {
 		_, err := h.GetEventHistogram(c, &pb.GetEventHistogramRequest{})
 		return err

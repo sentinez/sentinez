@@ -28,6 +28,7 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -79,6 +80,7 @@ func scannedColumnsTests() []scannedColumnsTest {
 		{"secrule evt", AnalyticSecRulesEvent(), _secRuleEventColumns},
 		{"ratelimit evt", AnalyticSecRateLimitsEvent(), _secRuleEventColumns},
 		{"ruleset evt", AnalyticSecRulesetsEvent(), _rulesetEventColumns},
+		{"traffic evt", AnalyticTrafficRulesEvent(), _trafficEventColumns},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
 		{"audit logs", AnalyticAuditLogsEvent(), auditpb.AuditLogColumns()},
@@ -88,6 +90,7 @@ func scannedColumnsTests() []scannedColumnsTest {
 var (
 	_secRuleEventColumns = secrulepb.SecRuleEventColumns()
 	_rulesetEventColumns = rulesetpb.SecRulesetEventColumns()
+	_trafficEventColumns = trafficrulepb.TrafficRuleEventColumns()
 	_ingressEventColumns = httppb.IngressEventColumns()
 	_egressEventColumns  = httppb.EgressEventColumns()
 )
@@ -116,6 +119,7 @@ func TestEventResourceTimeIndex(t *testing.T) {
 		{"secrule", AnalyticSecRulesEvent(), "matched_time"},
 		{"ratelimit", AnalyticSecRateLimitsEvent(), "matched_time"},
 		{"ruleset", AnalyticSecRulesetsEvent(), "matched_time"},
+		{"traffic rule", AnalyticTrafficRulesEvent(), "matched_time"},
 		{"ingress", AnalyticHttpIngressEvent(), "timestamp"},
 		{"egress", AnalyticHttpEgressEvent(), "timestamp"},
 		{"audit logs", AnalyticAuditLogsEvent(), "timestamp"},
@@ -137,6 +141,7 @@ func TestRuleEventRequestIndex(t *testing.T) {
 		{name: "secrule", giveSchema: AnalyticSecRulesEvent()},
 		{name: "ratelimit", giveSchema: AnalyticSecRateLimitsEvent()},
 		{name: "ruleset", giveSchema: AnalyticSecRulesetsEvent()},
+		{name: "traffic rule", giveSchema: AnalyticTrafficRulesEvent()},
 	}
 
 	for _, tt := range tests {

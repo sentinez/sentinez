@@ -31,6 +31,7 @@ const (
 	EventHTTPSecRule      Topic = "sentinez.event.http.secrule"
 	EventHTTPSecRateLimit Topic = "sentinez.event.http.secratelimit"
 	EventHTTPCDNRule      Topic = "sentinez.event.http.cdnrule"
+	EventHTTPTrafficRule  Topic = "sentinez.event.http.trafficrule"
 
 	EventActivityAuditLog Topic = "sentinez.auditlog.activities"
 )

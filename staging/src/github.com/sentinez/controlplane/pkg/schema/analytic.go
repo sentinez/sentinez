@@ -26,6 +26,7 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 )
 
 const _eventChunkInterval = 24 * time.Hour
@@ -49,6 +50,17 @@ func resourceTime(resourceColumn, timeColumn string) dbx.Index {
 	return dbx.Index{
 		Columns: []string{resourceColumn, timeColumn},
 		Method:  dbx.BTree,
+	}
+}
+
+// ruleEventIndexes the indexes of a table of rule events: by time, by
+// resource over time and by request.
+func ruleEventIndexes(resourceColumn, timeColumn,
+	requestColumn string) []dbx.Index {
+	return []dbx.Index{
+		{Column: timeColumn, Method: dbx.BTree},
+		resourceTime(resourceColumn, timeColumn),
+		{Column: requestColumn, Method: dbx.BTree},
 	}
 }
 
@@ -126,12 +138,47 @@ func AnalyticSecRulesetsEvent() dbx.Schema {
 			{Name: rulesetpb.SecRulesetEvent_RequestId, Type: dbx.Text},
 			{Name: rulesetpb.SecRulesetEvent_Behavior, Type: dbx.Int4},
 		},
-		Indexes: []dbx.Index{
-			{Column: rulesetpb.SecRulesetEvent_MatchedTime, Method: dbx.BTree},
-			resourceTime(rulesetpb.SecRulesetEvent_ResourceId,
-				rulesetpb.SecRulesetEvent_MatchedTime),
-			{Column: rulesetpb.SecRulesetEvent_RequestId, Method: dbx.BTree},
+		Indexes: ruleEventIndexes(rulesetpb.SecRulesetEvent_ResourceId,
+			rulesetpb.SecRulesetEvent_MatchedTime,
+			rulesetpb.SecRulesetEvent_RequestId),
+	}
+}
+
+// AnalyticTrafficRulesEvent the schema of the
+// sztable.AnalyticTrafficRulesEvent table: the
+// trafficrulepb.TrafficRuleEvent records of the
+// sztopic.EventHTTPTrafficRule topic, one per request matched by traffic
+// rules.
+func AnalyticTrafficRulesEvent() dbx.Schema {
+	return dbx.Schema{
+		Table:   sztable.AnalyticTrafficRulesEvent,
+		Columns: trafficRuleEventColumns(),
+		Indexes: ruleEventIndexes(
+			trafficrulepb.TrafficRuleEvent_ResourceId,
+			trafficrulepb.TrafficRuleEvent_MatchedTime,
+			trafficrulepb.TrafficRuleEvent_RequestId),
+	}
+}
+
+// trafficRuleEventColumns the columns of trafficrulepb.TrafficRuleEvent.
+func trafficRuleEventColumns() []dbx.Column {
+	return []dbx.Column{
+		{Name: trafficrulepb.TrafficRuleEvent_Id, Type: dbx.Text},
+		{
+			Name: trafficrulepb.TrafficRuleEvent_MatchedTrafficruleIds,
+			Type: dbx.TextArr,
 		},
+		{Name: trafficrulepb.TrafficRuleEvent_Messages, Type: dbx.TextArr},
+		{Name: trafficrulepb.TrafficRuleEvent_ResourceId, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_TenantId, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_MatchedTime, Type: dbx.Int8},
+		{Name: trafficrulepb.TrafficRuleEvent_Action, Type: dbx.Int4},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestDomain, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestScheme, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestPath, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestQuery, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestIp, Type: dbx.Text},
+		{Name: trafficrulepb.TrafficRuleEvent_RequestId, Type: dbx.Text},
 	}
 }
 
@@ -257,11 +304,8 @@ func secRuleEvents(table dbx.Table) dbx.Schema {
 			{Name: secrulepb.SecRuleEvent_RequestId, Type: dbx.Text},
 			{Name: secrulepb.SecRuleEvent_Tags, Type: dbx.JSONB},
 		},
-		Indexes: []dbx.Index{
-			{Column: secrulepb.SecRuleEvent_MatchedTime, Method: dbx.BTree},
-			resourceTime(secrulepb.SecRuleEvent_ResourceId,
-				secrulepb.SecRuleEvent_MatchedTime),
-			{Column: secrulepb.SecRuleEvent_RequestId, Method: dbx.BTree},
-		},
+		Indexes: ruleEventIndexes(secrulepb.SecRuleEvent_ResourceId,
+			secrulepb.SecRuleEvent_MatchedTime,
+			secrulepb.SecRuleEvent_RequestId),
 	}
 }

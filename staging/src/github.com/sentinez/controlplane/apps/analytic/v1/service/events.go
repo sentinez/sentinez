@@ -87,6 +87,18 @@ func (srv *AnalyticService) ListSecRulesetEvents(ctx context.Context,
 	return &pb.ListSecRulesetEventsResponse{Events: events}, nil
 }
 
+// ListTrafficRuleEvents implements pb.AnalyticServiceServer.
+func (srv *AnalyticService) ListTrafficRuleEvents(ctx context.Context,
+	req *pb.ListTrafficRuleEventsRequest,
+) (*pb.ListTrafficRuleEventsResponse, error) {
+	events, err := listEvents(ctx, req, srv.events.TrafficRule.List)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ListTrafficRuleEventsResponse{Events: events}, nil
+}
+
 // GetEventHistogram implements pb.AnalyticServiceServer.
 func (srv *AnalyticService) GetEventHistogram(ctx context.Context,
 	req *pb.GetEventHistogramRequest) (*pb.GetEventHistogramResponse, error) {

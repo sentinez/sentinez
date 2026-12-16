@@ -28,7 +28,12 @@ import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 
 const dimension = (name: string) => ({
   name,
-  array: ['matched_secrule_ids', 'matched_rule_ids', 'severities'].includes(name),
+  array: [
+    'matched_secrule_ids',
+    'matched_rule_ids',
+    'matched_trafficrule_ids',
+    'severities',
+  ].includes(name),
   unit: ChartUnit.CHART_UNIT_UNSPECIFIED,
 });
 const measure = (name: string, unit = ChartUnit.CHART_UNIT_UNSPECIFIED) => ({
@@ -70,6 +75,11 @@ export const SAMPLE_CHART_SOURCES: ChartSource[] = [
     ['matched_rule_ids', 'severities', 'behavior', 'total_score', ...RULE_REQUEST],
     [measure('total_score')],
   ),
+  sourceOf(EventKind.EVENT_KIND_TRAFFICRULE, [
+    'matched_trafficrule_ids',
+    'action',
+    ...RULE_REQUEST,
+  ]),
 ];
 
 // ---- The charts of the sample events, computed as the API does ----

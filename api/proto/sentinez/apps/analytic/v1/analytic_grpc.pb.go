@@ -41,6 +41,7 @@ const (
 	AnalyticService_ListSecRuleEvents_FullMethodName         = "/sentinez.apps.analytic.v1.AnalyticService/ListSecRuleEvents"
 	AnalyticService_ListSecRateLimitEvents_FullMethodName    = "/sentinez.apps.analytic.v1.AnalyticService/ListSecRateLimitEvents"
 	AnalyticService_ListSecRulesetEvents_FullMethodName      = "/sentinez.apps.analytic.v1.AnalyticService/ListSecRulesetEvents"
+	AnalyticService_ListTrafficRuleEvents_FullMethodName     = "/sentinez.apps.analytic.v1.AnalyticService/ListTrafficRuleEvents"
 	AnalyticService_GetEventHistogram_FullMethodName         = "/sentinez.apps.analytic.v1.AnalyticService/GetEventHistogram"
 	AnalyticService_GetUniqueVisitorHistogram_FullMethodName = "/sentinez.apps.analytic.v1.AnalyticService/GetUniqueVisitorHistogram"
 	AnalyticService_GetEventTopValues_FullMethodName         = "/sentinez.apps.analytic.v1.AnalyticService/GetEventTopValues"
@@ -74,6 +75,7 @@ type AnalyticServiceClient interface {
 	ListSecRuleEvents(ctx context.Context, in *ListSecRuleEventsRequest, opts ...grpc.CallOption) (*ListSecRuleEventsResponse, error)
 	ListSecRateLimitEvents(ctx context.Context, in *ListSecRateLimitEventsRequest, opts ...grpc.CallOption) (*ListSecRateLimitEventsResponse, error)
 	ListSecRulesetEvents(ctx context.Context, in *ListSecRulesetEventsRequest, opts ...grpc.CallOption) (*ListSecRulesetEventsResponse, error)
+	ListTrafficRuleEvents(ctx context.Context, in *ListTrafficRuleEventsRequest, opts ...grpc.CallOption) (*ListTrafficRuleEventsResponse, error)
 	// GetEventHistogram counts the events of a kind per time bucket,
 	// resource and key.
 	GetEventHistogram(ctx context.Context, in *GetEventHistogramRequest, opts ...grpc.CallOption) (*GetEventHistogramResponse, error)
@@ -195,6 +197,16 @@ func (c *analyticServiceClient) ListSecRulesetEvents(ctx context.Context, in *Li
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListSecRulesetEventsResponse)
 	err := c.cc.Invoke(ctx, AnalyticService_ListSecRulesetEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) ListTrafficRuleEvents(ctx context.Context, in *ListTrafficRuleEventsRequest, opts ...grpc.CallOption) (*ListTrafficRuleEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTrafficRuleEventsResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_ListTrafficRuleEvents_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -358,6 +370,7 @@ type AnalyticServiceServer interface {
 	ListSecRuleEvents(context.Context, *ListSecRuleEventsRequest) (*ListSecRuleEventsResponse, error)
 	ListSecRateLimitEvents(context.Context, *ListSecRateLimitEventsRequest) (*ListSecRateLimitEventsResponse, error)
 	ListSecRulesetEvents(context.Context, *ListSecRulesetEventsRequest) (*ListSecRulesetEventsResponse, error)
+	ListTrafficRuleEvents(context.Context, *ListTrafficRuleEventsRequest) (*ListTrafficRuleEventsResponse, error)
 	// GetEventHistogram counts the events of a kind per time bucket,
 	// resource and key.
 	GetEventHistogram(context.Context, *GetEventHistogramRequest) (*GetEventHistogramResponse, error)
@@ -427,6 +440,9 @@ func (UnimplementedAnalyticServiceServer) ListSecRateLimitEvents(context.Context
 }
 func (UnimplementedAnalyticServiceServer) ListSecRulesetEvents(context.Context, *ListSecRulesetEventsRequest) (*ListSecRulesetEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListSecRulesetEvents not implemented")
+}
+func (UnimplementedAnalyticServiceServer) ListTrafficRuleEvents(context.Context, *ListTrafficRuleEventsRequest) (*ListTrafficRuleEventsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTrafficRuleEvents not implemented")
 }
 func (UnimplementedAnalyticServiceServer) GetEventHistogram(context.Context, *GetEventHistogramRequest) (*GetEventHistogramResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetEventHistogram not implemented")
@@ -630,6 +646,24 @@ func _AnalyticService_ListSecRulesetEvents_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AnalyticServiceServer).ListSecRulesetEvents(ctx, req.(*ListSecRulesetEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_ListTrafficRuleEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTrafficRuleEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).ListTrafficRuleEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_ListTrafficRuleEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).ListTrafficRuleEvents(ctx, req.(*ListTrafficRuleEventsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -924,6 +958,10 @@ var AnalyticService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListSecRulesetEvents",
 			Handler:    _AnalyticService_ListSecRulesetEvents_Handler,
+		},
+		{
+			MethodName: "ListTrafficRuleEvents",
+			Handler:    _AnalyticService_ListTrafficRuleEvents_Handler,
 		},
 		{
 			MethodName: "GetEventHistogram",

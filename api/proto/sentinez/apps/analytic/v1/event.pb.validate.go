@@ -625,6 +625,104 @@ var _ interface {
 	ErrorName() string
 } = ListSecRulesetEventsRequestValidationError{}
 
+// Validate checks the field values on ListTrafficRuleEventsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListTrafficRuleEventsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListTrafficRuleEventsRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetFrom()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListTrafficRuleEventsRequestValidationError{
+				field:  "From",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetTo()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListTrafficRuleEventsRequestValidationError{
+				field:  "To",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListTrafficRuleEventsRequestValidationError is the validation error returned
+// by ListTrafficRuleEventsRequest.Validate if the designated constraints
+// aren't met.
+type ListTrafficRuleEventsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListTrafficRuleEventsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListTrafficRuleEventsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListTrafficRuleEventsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListTrafficRuleEventsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListTrafficRuleEventsRequestValidationError) ErrorName() string {
+	return "ListTrafficRuleEventsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListTrafficRuleEventsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListTrafficRuleEventsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListTrafficRuleEventsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListTrafficRuleEventsRequestValidationError{}
+
 // Validate checks the field values on ListHttpIngressEventsResponse with the
 // rules defined in the proto definition for this message. If any rules are
 // violated, an error is returned.
@@ -1038,6 +1136,89 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListSecRulesetEventsResponseValidationError{}
+
+// Validate checks the field values on ListTrafficRuleEventsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListTrafficRuleEventsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetEvents() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListTrafficRuleEventsResponseValidationError{
+					field:  fmt.Sprintf("Events[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListTrafficRuleEventsResponseValidationError is the validation error
+// returned by ListTrafficRuleEventsResponse.Validate if the designated
+// constraints aren't met.
+type ListTrafficRuleEventsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListTrafficRuleEventsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListTrafficRuleEventsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListTrafficRuleEventsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListTrafficRuleEventsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListTrafficRuleEventsResponseValidationError) ErrorName() string {
+	return "ListTrafficRuleEventsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListTrafficRuleEventsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListTrafficRuleEventsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListTrafficRuleEventsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListTrafficRuleEventsResponseValidationError{}
 
 // Validate checks the field values on GetEventHistogramRequest with the rules
 // defined in the proto definition for this message. If any rules are

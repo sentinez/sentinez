@@ -89,7 +89,8 @@
     "account": "Tài khoản",
     "traffic": "Lưu lượng",
     "trafficRule": "Quy tắc",
-    "waitingRoom": "Phòng chờ"
+    "waitingRoom": "Phòng chờ",
+    "trafficRuleLog": "Quy tắc lưu lượng"
   },
   "Home": {
     "greetings": [
@@ -962,6 +963,10 @@
       "title": "Bộ quy tắc",
       "subtitle": "Các request khớp bộ quy tắc (OWASP CRS) của tên miền này"
     },
+    "trafficRule": {
+      "title": "Quy tắc lưu lượng",
+      "subtitle": "Các request khớp quy tắc lưu lượng của tên miền này"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -992,6 +997,7 @@
       "action": "Hành động",
       "secRules": "SecRule",
       "rateLimiters": "Bộ giới hạn",
+      "trafficRules": "Quy tắc lưu lượng",
       "rules": "Quy tắc",
       "severities": "Mức độ",
       "score": "Điểm",
@@ -1093,7 +1099,8 @@
       "egress": "Egress",
       "secRule": "SecRule",
       "rateLimit": "Giới hạn tốc độ",
-      "ruleset": "Bộ quy tắc"
+      "ruleset": "Bộ quy tắc",
+      "trafficRule": "Quy tắc lưu lượng"
     },
     "metricName": {
       "count": "Số lượng",
@@ -1158,7 +1165,8 @@
       "egress": "Phản hồi của upstream, kèm độ trễ và kích thước.",
       "secRule": "Các request khớp một quy tắc bảo mật.",
       "rateLimit": "Các request vượt giới hạn tốc độ.",
-      "ruleset": "Các request mà bộ quy tắc (OWASP CRS, managed) kiểm tra và khớp."
+      "ruleset": "Các request mà bộ quy tắc (OWASP CRS, managed) kiểm tra và khớp.",
+      "trafficRule": "Các request khớp một quy tắc lưu lượng."
     },
     "metricHint": {
       "count": "Số sự kiện.",

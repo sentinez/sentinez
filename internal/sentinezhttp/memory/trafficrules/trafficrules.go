@@ -70,7 +70,9 @@ func newEntry(r *trafficrulepb.TrafficRule) (Entry, error) {
 			errNoAction)
 	}
 
-	return Entry{Eval: szrule.NewEval(r.GetId(), r.GetExpr()), Rule: r}, nil
+	eval := szrule.NewUntaggedEval(r.GetId(), r.GetExpr())
+
+	return Entry{Eval: eval, Rule: r}, nil
 }
 
 func unusableRedirect(e Entry) bool {

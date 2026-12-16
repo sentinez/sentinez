@@ -21,6 +21,7 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szlog"
 	rulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/rule/v1"
 	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -29,6 +30,7 @@ import (
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -47,11 +49,35 @@ func TestEvaluate(t *testing.T) {
 	got, acts := evaluate(newTestContext(nil), chainOf([]rule{
 		{route, true}, {second, false}, {first, true}, {second, true},
 		{header, true},
-	}), nil)
+	}), nil, nil)
 
 	assert.Same(t, first, got, "the first matched redirect")
 	assert.Equal(t, []*rulepb.TrafficAction{route}, acts,
 		"the scan stops at the redirect")
+}
+
+func TestLoggedAction(t *testing.T) {
+	redirectTo := newAction(t, _redirect, map[string]any{"location": "/a"})
+	route := newAction(t, _routeTo, map[string]any{"location": "/api"})
+	header := newAction(t, _modifyHeader, map[string]any{"X-A": "1"})
+
+	tests := []struct {
+		name         string
+		giveRedirect *rulepb.TrafficAction
+		giveActs     []*rulepb.TrafficAction
+		want         rulepb.TrafficActionType
+	}{
+		{"redirect", redirectTo, []*rulepb.TrafficAction{route}, _redirect},
+		{"first matched", nil, []*rulepb.TrafficAction{header, route},
+			_modifyHeader},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want,
+				loggedAction(tt.giveRedirect, tt.giveActs))
+		})
+	}
 }
 
 func TestApplyActionsHeaders(t *testing.T) {
@@ -116,7 +142,7 @@ func TestRedirect(t *testing.T) {
 }
 
 func TestHandleRedirects(t *testing.T) {
-	tr := storeOf(t, &trafficrulepb.TrafficRule{
+	tr, events := storeOf(t, &trafficrulepb.TrafficRule{
 		Id:     "trule_1",
 		Action: newAction(t, _redirect, map[string]any{"location": "/b"}),
 	})
@@ -127,10 +153,36 @@ func TestHandleRedirects(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusFound, rec.Code)
 	assert.Equal(t, "/b", rec.Header().Get("Location"))
+
+	require.Len(t, events.got, 1)
+	event := events.got[0]
+	assert.Equal(t, _redirect, event.GetAction())
+	assert.Equal(t, []string{"trule_1"}, event.GetMatchedTrafficruleIds())
+	assert.Equal(t, "a.example.com", event.GetRequestDomain())
+	assert.NotEmpty(t, event.GetId())
+}
+
+func TestHandleNoMatchLogsNothing(t *testing.T) {
+	tr, events := storeOf(t, &trafficrulepb.TrafficRule{
+		Id:     "trule_1",
+		Action: newAction(t, _redirect, map[string]any{"location": "/b"}),
+		Expr:   noMatchExpr(),
+	})
+	called := false
+
+	err := tr.Handle(newTestContext(nil),
+		chains.HandlerFunc(func(szhttp.Context) error {
+			called = true
+			return nil
+		}))
+
+	require.NoError(t, err)
+	assert.True(t, called)
+	assert.Empty(t, events.got)
 }
 
 func TestHandleRoutesOn(t *testing.T) {
-	tr := storeOf(t, &trafficrulepb.TrafficRule{
+	tr, events := storeOf(t, &trafficrulepb.TrafficRule{
 		Id:     "trule_1",
 		Action: newAction(t, _routeTo, map[string]any{"location": "/api"}),
 	})
@@ -145,11 +197,15 @@ func TestHandleRoutesOn(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, called)
 	assert.Equal(t, "/api", econtext.Extra(ctx).GetRouteLocation())
+	require.Len(t, events.got, 1)
+	assert.Equal(t, _routeTo, events.got[0].GetAction())
 }
 
 // storeOf a TrafficRule running the active rule r for every request of
-// the namespace of newTestContext.
-func storeOf(t *testing.T, r *trafficrulepb.TrafficRule) *TrafficRule {
+// the namespace of newTestContext, and the events it logs.
+func storeOf(
+	t *testing.T, r *trafficrulepb.TrafficRule,
+) (*TrafficRule, *eventRecorder) {
 	t.Helper()
 
 	r.Status = typepb.Status_STATUS_ACTIVE
@@ -159,7 +215,26 @@ func storeOf(t *testing.T, r *trafficrulepb.TrafficRule) *TrafficRule {
 	store := trafficrules.New()
 	store.Swap("", chain)
 
-	return &TrafficRule{store: store}
+	events := &eventRecorder{}
+	log := szlog.NewLogCloser("test",
+		typepb.LogType_LOG_TYPE_TRAFFICRULE, szlog.LevelInfo,
+		szlog.WithEventExporter(events))
+
+	return &TrafficRule{store: store, log: log}, events
+}
+
+// eventRecorder a szlog.EventExporter keeping a copy of each event.
+type eventRecorder struct {
+	got []*trafficrulepb.TrafficRuleEvent
+}
+
+func (r *eventRecorder) Export(
+	_ typepb.LogType, _ szlog.Level, _ string, event proto.Message,
+) {
+	e, ok := proto.Clone(event).(*trafficrulepb.TrafficRuleEvent)
+	if ok {
+		r.got = append(r.got, e)
+	}
 }
 
 func chainOf(rules []rule) []trafficrules.Entry {
@@ -203,4 +278,19 @@ func failNext(t *testing.T) chains.Handler {
 		t.Error("next called")
 		return nil
 	})
+}
+
+// noMatchExpr matches the POST requests only: none of newTestContext.
+func noMatchExpr() *rulepb.Expression {
+	method := &rulepb.Rule{
+		Condition: &rulepb.Condition{
+			Source:   rulepb.FieldSource_FIELD_SOURCE_METHOD,
+			Operator: rulepb.Operator_OPERATOR_EQ,
+			Value:    structpb.NewStringValue(http.MethodPost),
+		},
+	}
+
+	return &rulepb.Expression{OrCondition: []*rulepb.AndCondition{
+		{Rules: []*rulepb.Rule{method}},
+	}}
 }

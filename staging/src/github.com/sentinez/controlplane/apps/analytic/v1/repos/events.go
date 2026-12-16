@@ -27,6 +27,7 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	rulesetpb "github.com/sentinez/sentinez/api/proto/sentinez/types/ruleset/v1"
 	secrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/secrule/v1"
+	trafficrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1"
 )
 
 // Reader the read-only view of the repo of an event table: the collector
@@ -69,6 +70,7 @@ type Events struct {
 	SecRule      Reader[secrulepb.SecRuleEvent]
 	SecRateLimit Reader[secrulepb.SecRuleEvent]
 	SecRuleset   Reader[rulesetpb.SecRulesetEvent]
+	TrafficRule  Reader[trafficrulepb.TrafficRuleEvent]
 	// AuditLog the audit logs of the control plane calls, listed by
 	// tenant: not an EventKind, whose reads are scoped by resource.
 	AuditLog Reader[auditpb.AuditLog]
@@ -116,6 +118,7 @@ func (e *Events) kinds() []kindOf {
 		{analyticpb.EventKind_EVENT_KIND_SECRULE, e.SecRule},
 		{analyticpb.EventKind_EVENT_KIND_SECRATELIMIT, e.SecRateLimit},
 		{analyticpb.EventKind_EVENT_KIND_SECRULESET, e.SecRuleset},
+		{analyticpb.EventKind_EVENT_KIND_TRAFFICRULE, e.TrafficRule},
 	}
 }
 

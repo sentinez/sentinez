@@ -1,0 +1,49 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.types.traffic.v1;
+
+import "buf/validate/validate.proto";
+import "sentinez/types/rule/v1/rule.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/traffic/v1;trafficrulepb";
+
+// TrafficRuleEvent the traffic rules a request matched, one per request.
+message TrafficRuleEvent {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  string id = 1 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?trevt_[0-9A-HJKMNP-TV-Z]{26}$"];
+  // The matched rules, the higher priority first.
+  repeated string matched_trafficrule_ids = 2;
+  repeated string messages = 3;
+  string resource_id = 4;
+  string tenant_id = 5;
+  int64 matched_time = 6; // milisec
+  // REDIRECT when a rule redirected the request, else the action of the
+  // matched rule of the higher priority.
+  sentinez.types.rule.v1.TrafficActionType action = 7 [(buf.validate.field).enum.defined_only = true];
+
+  string request_domain = 10;
+  string request_scheme = 11;
+  string request_path = 12;
+  string request_query = 13;
+  string request_ip = 14;
+  string request_id = 15 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$"];
+}

@@ -142,17 +142,13 @@ func newSecRuleEvent(
 	event.MatchedSecruleIds = append(event.MatchedSecruleIds, mr.GetIds()...)
 	event.Messages = append(event.Messages, mr.GetNames()...)
 	event.RuleType = ruleType
-	event.MatchedTime = ctx.RequestTime().UnixMilli()
 
-	// exported after the request: Keep copies what does not outlive it
-	event.RequestId = ctx.RequestId()
-	event.RequestDomain = szhttp.Keep(ctx, ctx.Host())
-	event.RequestPath = szhttp.Keep(ctx, ctx.URI())
-	event.RequestIp = szhttp.Keep(ctx, ctx.RequestIP())
-	event.RequestQuery = szhttp.Keep(ctx, ctx.QueryStr())
-	event.RequestScheme = ctx.Scheme()
-	event.ResourceId = ctx.ResourceId()
-	event.TenantId = ctx.TenantId()
+	req := econtext.RuleRequestOf(ctx)
+	event.MatchedTime = req.MatchedTime
+	event.RequestId, event.RequestIp = req.Id, req.Ip
+	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
+	event.RequestPath, event.RequestQuery = req.Path, req.Query
+	event.ResourceId, event.TenantId = req.ResourceId, req.TenantId
 
 	return event
 }

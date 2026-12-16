@@ -158,6 +158,7 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | GET | `/analytic/events/secrule` | `AnalyticService.ListSecRuleEvents` | ignore |
 | GET | `/analytic/events/secratelimit` | `AnalyticService.ListSecRateLimitEvents` | ignore |
 | GET | `/analytic/events/secruleset` | `AnalyticService.ListSecRulesetEvents` | ignore |
+| GET | `/analytic/events/trafficrule` | `AnalyticService.ListTrafficRuleEvents` | ignore |
 | GET | `/analytic/events/histogram` | `AnalyticService.GetEventHistogram` | ignore |
 | GET | `/analytic/events/top-values` | `AnalyticService.GetEventTopValues` | ignore |
 | GET | `/analytic/events/http-egress/latency` | `AnalyticService.GetEgressLatency` | ignore |
@@ -228,6 +229,7 @@ request state is fields of the context (see
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Edge `logging` node, for a request proxied to its upstream origin; same `id` as its ingress event. Field `headers` records the request headers set on the upstream |
 | `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Edge `secrule` stage, for the rules a request matched |
 | `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
+| `traffic.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Edge `trafficrule` stage, for the traffic rules a request matched: `action` is the redirect, else the action of the matched rule of the higher priority |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), kept in the `X()` slot of
 `szhttp.Context` and read with `econtext.Extra(ctx)`, records per-request
@@ -236,7 +238,7 @@ including `set_headers` (field 20), populated via `econtext.SetUpstreamHeader`
 when the edge mutates or injects headers forwarded to an origin.
 
 Events are reused through pools in
-`pkg/pools/{ingress,egress,secrule,secruleset,matchedrule}`: each wrapper keeps
+`pkg/pools/{ingress,egress,secrule,secruleset,trafficrule,matchedrule}`: each wrapper keeps
 its message, and `Release` calls `ResetVT` so the repeated fields keep
 their capacity. `LogCloser` returns the object to its pool after logging.
 The collector has its own pools, see

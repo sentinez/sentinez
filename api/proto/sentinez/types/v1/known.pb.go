@@ -318,6 +318,7 @@ const (
 	LogType_LOG_TYPE_CDN_RULE     LogType = 5
 	LogType_LOG_TYPE_HTTP_EGRESS  LogType = 6
 	LogType_LOG_TYPE_AUDIT        LogType = 7
+	LogType_LOG_TYPE_TRAFFICRULE  LogType = 8
 )
 
 // Enum value maps for LogType.
@@ -331,6 +332,7 @@ var (
 		5: "LOG_TYPE_CDN_RULE",
 		6: "LOG_TYPE_HTTP_EGRESS",
 		7: "LOG_TYPE_AUDIT",
+		8: "LOG_TYPE_TRAFFICRULE",
 	}
 	LogType_value = map[string]int32{
 		"LOG_TYPE_UNSPECIFIED":  0,
@@ -341,6 +343,7 @@ var (
 		"LOG_TYPE_CDN_RULE":     5,
 		"LOG_TYPE_HTTP_EGRESS":  6,
 		"LOG_TYPE_AUDIT":        7,
+		"LOG_TYPE_TRAFFICRULE":  8,
 	}
 )
 
@@ -732,7 +735,7 @@ const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\x10PLAN_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tPLAN_FREE\x10\x01\x12\x11\n" +
 	"\rPLAN_STANDARD\x10\x02\x12\f\n" +
-	"\bPLAN_PRO\x10\x03*\xcd\x01\n" +
+	"\bPLAN_PRO\x10\x03*\xe7\x01\n" +
 	"\aLogType\x12\x18\n" +
 	"\x14LOG_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15LOG_TYPE_HTTP_INGRESS\x10\x01\x12\x17\n" +
@@ -741,7 +744,8 @@ const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\x15LOG_TYPE_SECRATELIMIT\x10\x04\x12\x15\n" +
 	"\x11LOG_TYPE_CDN_RULE\x10\x05\x12\x18\n" +
 	"\x14LOG_TYPE_HTTP_EGRESS\x10\x06\x12\x12\n" +
-	"\x0eLOG_TYPE_AUDIT\x10\a*\xb3\x01\n" +
+	"\x0eLOG_TYPE_AUDIT\x10\a\x12\x18\n" +
+	"\x14LOG_TYPE_TRAFFICRULE\x10\b*\xb3\x01\n" +
 	"\x06Errors\x12\x16\n" +
 	"\x12ERRORS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ERRORS_INTERNAL_ERROR\x10\x01\x12\x14\n" +

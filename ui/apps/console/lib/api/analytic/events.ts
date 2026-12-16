@@ -16,7 +16,10 @@ import {
   ListSecRateLimitEventsResponse,
   ListSecRuleEventsRequest,
   ListSecRuleEventsResponse,
+  ListTrafficRuleEventsRequest,
+  ListTrafficRuleEventsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
+import type { IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
 import { paginate } from '@/lib/api/pages';
 import {
   ofFilters,
@@ -29,9 +32,26 @@ import {
   sampleRulesetOf,
   sampleSecRuleOf,
   sampleTopValues,
+  sampleTrafficRuleOf,
 } from '@/lib/faker/analytic/events';
 import { ofRequests } from '@/lib/faker/analytic/records';
 import { type ApiOptions, getJSON, intervalOf } from './common';
+
+// A page of the sample rule events of kind, each made of a sample request
+function sampleRuleEvents<T extends { requestId: string }>(
+  kind: EventKind,
+  req: ListSecRuleEventsRequest,
+  sampleOf: (e: IngressEvent) => T | null,
+): T[] {
+  return paginate(
+    sampleIngressRange(req)
+      .filter(ofFilters(kind, req.filters))
+      .map(sampleOf)
+      .filter(present)
+      .filter(ofRequests(req.requestIds, (e) => e.requestId)),
+    req.page,
+  );
+}
 
 // GET /analytic/events/histogram
 export async function getEventHistogram(
@@ -131,16 +151,7 @@ export async function listSecRuleEvents(
     '/analytic/events/secrule',
     full,
     { req: ListSecRuleEventsRequest, resp: ListSecRuleEventsResponse },
-    () => ({
-      events: paginate(
-        sampleIngressRange(full)
-          .filter(ofFilters(EventKind.EVENT_KIND_SECRULE, full.filters))
-          .map(sampleSecRuleOf)
-          .filter(present)
-          .filter(ofRequests(full.requestIds, (e) => e.requestId)),
-        full.page,
-      ),
-    }),
+    () => ({ events: sampleRuleEvents(EventKind.EVENT_KIND_SECRULE, full, sampleSecRuleOf) }),
     options,
   );
 }
@@ -156,14 +167,7 @@ export async function listSecRateLimitEvents(
     full,
     { req: ListSecRateLimitEventsRequest, resp: ListSecRateLimitEventsResponse },
     () => ({
-      events: paginate(
-        sampleIngressRange(full)
-          .filter(ofFilters(EventKind.EVENT_KIND_SECRATELIMIT, full.filters))
-          .map(sampleRateLimitOf)
-          .filter(present)
-          .filter(ofRequests(full.requestIds, (e) => e.requestId)),
-        full.page,
-      ),
+      events: sampleRuleEvents(EventKind.EVENT_KIND_SECRATELIMIT, full, sampleRateLimitOf),
     }),
     options,
   );
@@ -179,15 +183,23 @@ export async function listSecRulesetEvents(
     '/analytic/events/secruleset',
     full,
     { req: ListSecRulesetEventsRequest, resp: ListSecRulesetEventsResponse },
+    () => ({ events: sampleRuleEvents(EventKind.EVENT_KIND_SECRULESET, full, sampleRulesetOf) }),
+    options,
+  );
+}
+
+// GET /analytic/events/trafficrule
+export async function listTrafficRuleEvents(
+  req: Partial<ListTrafficRuleEventsRequest> = {},
+  options?: ApiOptions,
+): Promise<ListTrafficRuleEventsResponse> {
+  const full = ListTrafficRuleEventsRequest.fromPartial(req);
+  return getJSON(
+    '/analytic/events/trafficrule',
+    full,
+    { req: ListTrafficRuleEventsRequest, resp: ListTrafficRuleEventsResponse },
     () => ({
-      events: paginate(
-        sampleIngressRange(full)
-          .filter(ofFilters(EventKind.EVENT_KIND_SECRULESET, full.filters))
-          .map(sampleRulesetOf)
-          .filter(present)
-          .filter(ofRequests(full.requestIds, (e) => e.requestId)),
-        full.page,
-      ),
+      events: sampleRuleEvents(EventKind.EVENT_KIND_TRAFFICRULE, full, sampleTrafficRuleOf),
     }),
     options,
   );
