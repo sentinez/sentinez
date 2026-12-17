@@ -1543,6 +1543,769 @@ var _ interface {
 	ErrorName() string
 } = ListCDNRulesResponseValidationError{}
 
+// Validate checks the field values on CreateWaitingRoomRuleRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateWaitingRoomRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetWaitingroomrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateWaitingRoomRuleRequestValidationError{
+				field:  "Waitingroomrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// CreateWaitingRoomRuleRequestValidationError is the validation error returned
+// by CreateWaitingRoomRuleRequest.Validate if the designated constraints
+// aren't met.
+type CreateWaitingRoomRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateWaitingRoomRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateWaitingRoomRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateWaitingRoomRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateWaitingRoomRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateWaitingRoomRuleRequestValidationError) ErrorName() string {
+	return "CreateWaitingRoomRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateWaitingRoomRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateWaitingRoomRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateWaitingRoomRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateWaitingRoomRuleRequestValidationError{}
+
+// Validate checks the field values on CreateWaitingRoomRuleResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateWaitingRoomRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// CreateWaitingRoomRuleResponseValidationError is the validation error
+// returned by CreateWaitingRoomRuleResponse.Validate if the designated
+// constraints aren't met.
+type CreateWaitingRoomRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateWaitingRoomRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateWaitingRoomRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateWaitingRoomRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateWaitingRoomRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateWaitingRoomRuleResponseValidationError) ErrorName() string {
+	return "CreateWaitingRoomRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateWaitingRoomRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateWaitingRoomRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateWaitingRoomRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateWaitingRoomRuleResponseValidationError{}
+
+// Validate checks the field values on GetWaitingRoomRuleRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetWaitingRoomRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// GetWaitingRoomRuleRequestValidationError is the validation error returned by
+// GetWaitingRoomRuleRequest.Validate if the designated constraints aren't met.
+type GetWaitingRoomRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetWaitingRoomRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetWaitingRoomRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetWaitingRoomRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetWaitingRoomRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetWaitingRoomRuleRequestValidationError) ErrorName() string {
+	return "GetWaitingRoomRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetWaitingRoomRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetWaitingRoomRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetWaitingRoomRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetWaitingRoomRuleRequestValidationError{}
+
+// Validate checks the field values on GetWaitingRoomRuleResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetWaitingRoomRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetWaitingroomrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetWaitingRoomRuleResponseValidationError{
+				field:  "Waitingroomrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// GetWaitingRoomRuleResponseValidationError is the validation error returned
+// by GetWaitingRoomRuleResponse.Validate if the designated constraints aren't met.
+type GetWaitingRoomRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetWaitingRoomRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetWaitingRoomRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetWaitingRoomRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetWaitingRoomRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetWaitingRoomRuleResponseValidationError) ErrorName() string {
+	return "GetWaitingRoomRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetWaitingRoomRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetWaitingRoomRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetWaitingRoomRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetWaitingRoomRuleResponseValidationError{}
+
+// Validate checks the field values on UpdateWaitingRoomRuleRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateWaitingRoomRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	if v, ok := interface{}(m.GetWaitingroomrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateWaitingRoomRuleRequestValidationError{
+				field:  "Waitingroomrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetUpdateMask()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateWaitingRoomRuleRequestValidationError{
+				field:  "UpdateMask",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateWaitingRoomRuleRequestValidationError is the validation error returned
+// by UpdateWaitingRoomRuleRequest.Validate if the designated constraints
+// aren't met.
+type UpdateWaitingRoomRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateWaitingRoomRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateWaitingRoomRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateWaitingRoomRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateWaitingRoomRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateWaitingRoomRuleRequestValidationError) ErrorName() string {
+	return "UpdateWaitingRoomRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateWaitingRoomRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateWaitingRoomRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateWaitingRoomRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateWaitingRoomRuleRequestValidationError{}
+
+// Validate checks the field values on UpdateWaitingRoomRuleResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateWaitingRoomRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetWaitingroomrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateWaitingRoomRuleResponseValidationError{
+				field:  "Waitingroomrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateWaitingRoomRuleResponseValidationError is the validation error
+// returned by UpdateWaitingRoomRuleResponse.Validate if the designated
+// constraints aren't met.
+type UpdateWaitingRoomRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateWaitingRoomRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateWaitingRoomRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateWaitingRoomRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateWaitingRoomRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateWaitingRoomRuleResponseValidationError) ErrorName() string {
+	return "UpdateWaitingRoomRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateWaitingRoomRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateWaitingRoomRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateWaitingRoomRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateWaitingRoomRuleResponseValidationError{}
+
+// Validate checks the field values on DeleteWaitingRoomRuleRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteWaitingRoomRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// DeleteWaitingRoomRuleRequestValidationError is the validation error returned
+// by DeleteWaitingRoomRuleRequest.Validate if the designated constraints
+// aren't met.
+type DeleteWaitingRoomRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteWaitingRoomRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteWaitingRoomRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteWaitingRoomRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteWaitingRoomRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteWaitingRoomRuleRequestValidationError) ErrorName() string {
+	return "DeleteWaitingRoomRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteWaitingRoomRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteWaitingRoomRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteWaitingRoomRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteWaitingRoomRuleRequestValidationError{}
+
+// Validate checks the field values on DeleteWaitingRoomRuleResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteWaitingRoomRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// DeleteWaitingRoomRuleResponseValidationError is the validation error
+// returned by DeleteWaitingRoomRuleResponse.Validate if the designated
+// constraints aren't met.
+type DeleteWaitingRoomRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteWaitingRoomRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteWaitingRoomRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteWaitingRoomRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteWaitingRoomRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteWaitingRoomRuleResponseValidationError) ErrorName() string {
+	return "DeleteWaitingRoomRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteWaitingRoomRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteWaitingRoomRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteWaitingRoomRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteWaitingRoomRuleResponseValidationError{}
+
+// Validate checks the field values on ListWaitingRoomRulesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListWaitingRoomRulesRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListWaitingRoomRulesRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListWaitingRoomRulesRequestValidationError is the validation error returned
+// by ListWaitingRoomRulesRequest.Validate if the designated constraints
+// aren't met.
+type ListWaitingRoomRulesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListWaitingRoomRulesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListWaitingRoomRulesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListWaitingRoomRulesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListWaitingRoomRulesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListWaitingRoomRulesRequestValidationError) ErrorName() string {
+	return "ListWaitingRoomRulesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListWaitingRoomRulesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListWaitingRoomRulesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListWaitingRoomRulesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListWaitingRoomRulesRequestValidationError{}
+
+// Validate checks the field values on ListWaitingRoomRulesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListWaitingRoomRulesResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetWaitingroomrules() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListWaitingRoomRulesResponseValidationError{
+					field:  fmt.Sprintf("Waitingroomrules[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	return nil
+}
+
+// ListWaitingRoomRulesResponseValidationError is the validation error returned
+// by ListWaitingRoomRulesResponse.Validate if the designated constraints
+// aren't met.
+type ListWaitingRoomRulesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListWaitingRoomRulesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListWaitingRoomRulesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListWaitingRoomRulesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListWaitingRoomRulesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListWaitingRoomRulesResponseValidationError) ErrorName() string {
+	return "ListWaitingRoomRulesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListWaitingRoomRulesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListWaitingRoomRulesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListWaitingRoomRulesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListWaitingRoomRulesResponseValidationError{}
+
 // Validate checks the field values on StatusRequest with the rules defined in
 // the proto definition for this message. If any rules are violated, an error
 // is returned.

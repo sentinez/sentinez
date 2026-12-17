@@ -24,11 +24,13 @@ web console at one version.
   body, JA4 and TLS fields. Actions: `BLOCK`, `CHALLENGE` (proof-of-work
   page with a `pow-pass` cookie) and `REDIRECT`.
 - Rate limiters scoped per key, each selected by an ingress expression.
-- Waiting room (`traffic_control.waitingRoom`): at most `maxConcurrent`
-  active visitors per namespace and edge; the others wait behind a
+- Waiting rooms (`delivery.waitingRooms`, rows of the delivery service
+  managed from the console): each room has an optional condition, a
+  priority and at most `maxConcurrent` active visitors per edge; a request
+  goes to the first matching room by priority. The others wait behind a
   self-refreshing `503` page (with a gopher run mini-game to pass the
   time, the page polling with `HEAD` and reading `X-Queue-Position`), with
-  a ticket in the `sz-room` cookie, and are admitted in the order they
+  a ticket in the `sz-room-<id>` cookie, and are admitted in the order they
   came. The error pages fit a narrow screen (viewport, wrapping request
   id).
 - Lua rule scripts: a secrule or a rate limiter may set `script` in place of

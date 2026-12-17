@@ -41,6 +41,8 @@ var (
 	_ = typepb.Status(0)
 
 	_ = typepb.Status(0)
+
+	_ = typepb.Status(0)
 )
 
 // Validate checks the field values on TrafficRule with the rules defined in
@@ -247,3 +249,108 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CDNRuleValidationError{}
+
+// Validate checks the field values on WaitingRoomRule with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *WaitingRoomRule) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetOwner()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return WaitingRoomRuleValidationError{
+				field:  "Owner",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Id
+
+	// no validation rules for Name
+
+	// no validation rules for Description
+
+	if v, ok := interface{}(m.GetExpr()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return WaitingRoomRuleValidationError{
+				field:  "Expr",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Status
+
+	// no validation rules for Priority
+
+	// no validation rules for MaxConcurrent
+
+	// no validation rules for SessionDuration
+
+	// no validation rules for RefreshInterval
+
+	// no validation rules for Message
+
+	// no validation rules for ExprPreview
+
+	return nil
+}
+
+// WaitingRoomRuleValidationError is the validation error returned by
+// WaitingRoomRule.Validate if the designated constraints aren't met.
+type WaitingRoomRuleValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e WaitingRoomRuleValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e WaitingRoomRuleValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e WaitingRoomRuleValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e WaitingRoomRuleValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e WaitingRoomRuleValidationError) ErrorName() string { return "WaitingRoomRuleValidationError" }
+
+// Error satisfies the builtin error interface
+func (e WaitingRoomRuleValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sWaitingRoomRule.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = WaitingRoomRuleValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = WaitingRoomRuleValidationError{}

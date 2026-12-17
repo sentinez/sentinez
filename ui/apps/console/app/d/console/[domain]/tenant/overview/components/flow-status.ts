@@ -4,7 +4,7 @@ import type {
   SecRuleset,
 } from '@sentinez/proto/sentinez/apps/security/v1/model';
 import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
-import type { TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import type { TrafficRule, WaitingRoomRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 import { ProxyProtocol, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
 import { EngineMode } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
@@ -84,6 +84,7 @@ export type FlowData = {
   rateLimits?: SecRateLimit[];
   rulesets?: SecRuleset[];
   trafficRules?: TrafficRule[];
+  waitingRooms?: WaitingRoomRule[];
   serverCertificates?: number;
 };
 
@@ -125,7 +126,7 @@ export function flowOf(data: FlowData): Flow {
     tlsStage(data.serverCertificates),
     { id: 'caching', state: 'yamlOnly', links: [], exits: 'HIT', hooks: true },
     ruleStage('ratelimit', 'security/sec-rate-limit', '429', data.rateLimits),
-    waitingRoomStage(resource),
+    ruleStage('waitingroom', 'delivery/waiting-room', '503', data.waitingRooms),
     ruleStage('secrule', 'security/sec-rule', '403 · challenge', data.secrules),
     rulesetStage(data.rulesets),
     ruleStage('trafficrule', 'delivery/traffic-rule', '301 · 302 · 307 · 308', data.trafficRules),
@@ -211,20 +212,6 @@ function rulesetStage(rulesets?: SecRuleset[]): Stage {
     key: mode === EngineMode.ENGINE_MODE_ON ? 'crsBlock' : 'crsDetect',
     values: { version, paranoia: setting.crs?.paranoiaLevel || 1 },
   });
-}
-
-// The waiting room of the resource: on when active
-function waitingRoomStage(resource: Resource): Stage {
-  const room = resource.waitingRoom;
-  const on = room?.status === Status.STATUS_ACTIVE;
-  return {
-    id: 'waitingroom',
-    state: on ? 'active' : 'inactive',
-    summary: on ? { key: 'roomMax', values: { count: room.maxConcurrent } } : { key: 'roomOff' },
-    links: [{ key: 'configure', path: 'delivery/waiting-room' }],
-    exits: '200',
-    hooks: true,
-  };
 }
 
 // The router: the locations that proxy somewhere

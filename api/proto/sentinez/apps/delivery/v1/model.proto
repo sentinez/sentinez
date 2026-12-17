@@ -80,3 +80,49 @@ message CDNRule {
   int32 priority = 7;
   string expr_preview = 8 [(sentinez.types.v1.x_field).ignore = true];
 }
+
+// WaitingRoomRule a waiting room of a resource: the requests its
+// expression matches share a room that admits at most max_concurrent
+// active visitors per edge, the others wait their turn. The edge runs it
+// as sentinez.types.delivery.v1.WaitingRoomRule.
+message WaitingRoomRule {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  sentinez.types.v1.Owner owner = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  string id = 2 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "wroom_"}
+  }];
+
+  string name = 3 [(buf.validate.field).string.max_len = 128];
+  string description = 4 [(buf.validate.field).string.max_len = 512];
+  sentinez.types.security.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
+  sentinez.types.v1.Status status = 6;
+  int32 priority = 7;
+
+  // At least 1 for an active rule.
+  int64 max_concurrent = 8 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    int64: {gte: 1}
+  }];
+
+  // How long an admitted visitor keeps its place without a request;
+  // empty: 5m.
+  string session_duration = 9 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }];
+
+  // How often the waiting page refreshes itself; empty: 10s.
+  string refresh_interval = 10 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }];
+
+  // The message the waiting page shows.
+  string message = 11 [(buf.validate.field).string.max_len = 512];
+
+  string expr_preview = 12 [(sentinez.types.v1.x_field).ignore = true];
+}

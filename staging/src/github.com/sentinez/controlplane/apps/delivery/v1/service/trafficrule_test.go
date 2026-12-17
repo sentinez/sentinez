@@ -120,7 +120,7 @@ func edgeRule(t *testing.T, name string) *deliveryrulepb.TrafficRule {
 
 func TestImportTrafficRulesCreates(t *testing.T) {
 	repo := &fakeRepo{}
-	srv := New(repo, nil, nil)
+	srv := New(Repos{TrafficRule: repo}, nil)
 
 	err := srv.importTrafficRules(t.Context(), _owner,
 		[]*deliveryrulepb.TrafficRule{edgeRule(t, "docs")})
@@ -141,7 +141,7 @@ func TestImportTrafficRulesUpdatesByName(t *testing.T) {
 	repo := &fakeRepo{stored: []*deliverypb.TrafficRule{
 		{Id: "trule_stored", Name: "docs"},
 	}}
-	srv := New(repo, nil, nil)
+	srv := New(Repos{TrafficRule: repo}, nil)
 
 	err := srv.importTrafficRules(t.Context(), _owner,
 		[]*deliveryrulepb.TrafficRule{edgeRule(t, "docs")})
@@ -168,8 +168,9 @@ func TestImportTrafficRulesInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := &fakeRepo{}
 
-			err := New(repo, nil, nil).importTrafficRules(t.Context(),
-				_owner, []*deliveryrulepb.TrafficRule{tt.giveRule})
+			srv := New(Repos{TrafficRule: repo}, nil)
+			err := srv.importTrafficRules(t.Context(), _owner,
+				[]*deliveryrulepb.TrafficRule{tt.giveRule})
 
 			require.Error(t, err)
 			assert.Empty(t, repo.created)

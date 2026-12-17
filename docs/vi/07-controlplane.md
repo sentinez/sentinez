@@ -511,6 +511,10 @@ priority, action, action_params JSONB`, các cột owner): các traffic rule
 của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)). Bảng
 `delivery.cdnrules` (`id, name, description, expr JSONB, status, priority`,
 các cột owner): các CDN rule, edge cache các request GET mà chúng khớp.
+Bảng `delivery.waitingroomrules` (`id, name, description, expr JSONB,
+status, priority, max_concurrent, session_duration, refresh_interval,
+message`, các cột owner): các phòng chờ, mỗi phòng là hàng đợi của các
+request mà expression của nó khớp (mọi request nếu không có expression).
 
 | RPC | REST |
 |---|---|
@@ -524,14 +528,20 @@ các cột owner): các CDN rule, edge cache các request GET mà chúng khớp.
 | `UpdateCDNRule` | `PUT /delivery/cdnrule/{id}` |
 | `DeleteCDNRule` | `DELETE /delivery/cdnrule/{id}` |
 | `ListCDNRules` | `GET /delivery/cdnrules` (lọc `ids`, `resource_ids`, phân trang) |
+| `CreateWaitingRoomRule` | `POST /delivery/waitingroomrule` |
+| `GetWaitingRoomRule` | `GET /delivery/waitingroomrule/{id}` |
+| `UpdateWaitingRoomRule` | `PUT /delivery/waitingroomrule/{id}` |
+| `DeleteWaitingRoomRule` | `DELETE /delivery/waitingroomrule/{id}` |
+| `ListWaitingRoomRules` | `GET /delivery/waitingroomrules` (lọc `ids`, `resource_ids`, phân trang) |
 | `Status` | `GET /delivery/status` |
 
 Quyền truy cập theo resource, như rule của security. `REDIRECT` và
-`ROUTE_TO` cần `action_params.location` trên một dòng. Khi khởi động,
-`delivery.trafficRules` và `delivery.cdn` của `proxy.yaml` được import vào
-đây theo tên; phòng chờ của file được lưu vào `waiting_room` của resource.
-Centraldata đồng bộ cả hai bảng, và edge đặt các row của một resource làm
-`delivery.trafficRules` và `delivery.cdn` của nó.
+`ROUTE_TO` cần `action_params.location` trên một dòng. Một phòng chờ active
+cần `max_concurrent` tối thiểu 1, và các khoảng thời gian, nếu có, phải
+dương. Khi khởi động, `delivery.trafficRules`, `delivery.cdn` và
+`delivery.waitingRooms` của `proxy.yaml` được import vào đây theo tên.
+Centraldata đồng bộ cả ba bảng, và edge đặt các row của một resource làm
+`delivery.trafficRules`, `delivery.cdn` và `delivery.waitingRooms` của nó.
 
 ### Cập nhật và update_mask
 

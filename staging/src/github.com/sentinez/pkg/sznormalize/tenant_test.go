@@ -116,41 +116,20 @@ func TestEdgeSettingKeepsBaseTenant(t *testing.T) {
 	assert.Equal(t, "tnt_old", got.GetMetadata().GetTenantId())
 }
 
-func TestEdgeSettingTakesTheWaitingRoomOfTheResource(t *testing.T) {
-	room := &edgepb.WaitingRoom{MaxConcurrent: 10}
-	res := tenantResource()
-	res.WaitingRoom = room
-	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
-		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
-	}}
-
-	got := EdgeSetting(res, base)
-
-	assert.True(t, proto.Equal(room, got.GetDelivery().GetWaitingRoom()))
-	assert.NotSame(t, room, got.GetDelivery().GetWaitingRoom())
-}
-
-func TestEdgeSettingWithoutWaitingRoomDropsTheBaseOne(t *testing.T) {
-	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
-		WaitingRoom: &edgepb.WaitingRoom{MaxConcurrent: 99},
-	}}
-
-	got := EdgeSetting(tenantResource(), base)
-
-	assert.Nil(t, got.GetDelivery().GetWaitingRoom())
-}
-
-func TestEdgeSettingDropsTheCDNAndTrafficRules(t *testing.T) {
+func TestEdgeSettingDropsTheDeliveryRules(t *testing.T) {
 	cdn := []*deliveryrulepb.CDN{{Rule: &deliveryrulepb.CDNRule{Id: "c"}}}
 	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
 		Cdn:          cdn,
+		WaitingRooms: []*deliveryrulepb.WaitingRoomRule{{Id: "wroom_1"}},
 		TrafficRules: []*deliveryrulepb.TrafficRule{{Id: "trule_1"}},
 	}}
 
 	got := EdgeSetting(tenantResource(), base)
 
 	assert.Empty(t, got.GetDelivery().GetCdn())
+	assert.Empty(t, got.GetDelivery().GetWaitingRooms())
 	assert.Empty(t, got.GetDelivery().GetTrafficRules())
 	assert.Len(t, base.GetDelivery().GetCdn(), 1)
+	assert.Len(t, base.GetDelivery().GetWaitingRooms(), 1)
 	assert.Len(t, base.GetDelivery().GetTrafficRules(), 1)
 }

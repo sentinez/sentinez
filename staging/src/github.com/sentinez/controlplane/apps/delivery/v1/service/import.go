@@ -25,8 +25,8 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// ImportDelivery stores the traffic and CDN rules of the Delivery of a
-// proxy.yaml under owner; its waiting room goes with the resource.
+// ImportDelivery stores the traffic, CDN and waiting room rules of the
+// Delivery of a proxy.yaml under owner.
 func (srv *DeliveryService) ImportDelivery(ctx context.Context,
 	owner *typepb.Owner, delivery *edgepb.Delivery) error {
 	err := srv.importTrafficRules(ctx, owner, delivery.GetTrafficRules())
@@ -36,6 +36,11 @@ func (srv *DeliveryService) ImportDelivery(ctx context.Context,
 
 	if err = srv.importCDNRules(ctx, owner, delivery.GetCdn()); err != nil {
 		return fmt.Errorf("cdn rules: %w", err)
+	}
+
+	err = srv.importRoomRules(ctx, owner, delivery.GetWaitingRooms())
+	if err != nil {
+		return fmt.Errorf("waiting rooms: %w", err)
 	}
 
 	return nil
@@ -152,5 +157,65 @@ func cdnRuleFromEdge(owner *typepb.Owner,
 		Expr:        rule.GetExpr(),
 		Status:      rule.GetStatus(),
 		Priority:    rule.GetPriority(),
+	}
+}
+
+// importRoomRules stores the waiting rooms of the Delivery of a proxy.yaml
+// under owner, matched by name against the rules owner already has.
+// Stored rules missing from rooms are left untouched.
+func (srv *DeliveryService) importRoomRules(ctx context.Context,
+	owner *typepb.Owner, rooms []*deliveryrulepb.WaitingRoomRule) error {
+	if len(rooms) == 0 {
+		return nil
+	}
+
+	models := make([]*deliverypb.WaitingRoomRule, 0, len(rooms))
+	for _, room := range rooms {
+		model := roomRuleFromEdge(owner, room)
+		if err := validateRoomRule(model); err != nil {
+			return fmt.Errorf("%q: %w", model.GetName(), err)
+		}
+
+		models = append(models, model)
+	}
+
+	stored, _, err := srv.roomRuleRepo.List(ctx,
+		&deliverypb.ListWaitingRoomRulesRequest{
+			ResourceIds: []string{owner.GetResourceId()},
+		})
+	if err != nil {
+		return err
+	}
+
+	return byname.Upsert(ctx, stored, models, srv.upsertRoomRule)
+}
+
+// upsertRoomRule creates model, or updates the stored rule id when there
+// is one.
+func (srv *DeliveryService) upsertRoomRule(ctx context.Context,
+	model *deliverypb.WaitingRoomRule, id string) error {
+	if id == "" {
+		_, err := srv.roomRuleRepo.Create(ctx, model)
+		return err
+	}
+
+	model.Id = id
+	return srv.roomRuleRepo.Update(ctx, model, _roomRuleUpdatable)
+}
+
+// roomRuleFromEdge maps a proxy.yaml waiting room to the API model.
+func roomRuleFromEdge(owner *typepb.Owner,
+	room *deliveryrulepb.WaitingRoomRule) *deliverypb.WaitingRoomRule {
+	return &deliverypb.WaitingRoomRule{
+		Owner:           owner,
+		Name:            room.GetName(),
+		Description:     room.GetDescription(),
+		Expr:            room.GetExpr(),
+		Status:          room.GetStatus(),
+		Priority:        room.GetPriority(),
+		MaxConcurrent:   room.GetMaxConcurrent(),
+		SessionDuration: room.GetSessionDuration(),
+		RefreshInterval: room.GetRefreshInterval(),
+		Message:         room.GetMessage(),
 	}
 }

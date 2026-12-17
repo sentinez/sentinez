@@ -113,11 +113,12 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 
 | Id | Các bước | Kết quả mong đợi |
 |---|---|---|
-| ROOM-01 | `make sz.edge.standalone` với `waitingRoom` active, `maxConcurrent: 1`; mở site trên hai trình duyệt | Trình duyệt đầu vào được. Trình duyệt thứ hai nhận trang chờ `503` kèm vị trí, `Retry-After`, `X-Queue-Position` và game gopher chạy |
+| ROOM-01 | `make sz.edge.standalone` với một phòng `waitingRooms` active, `maxConcurrent: 1`; mở site trên hai trình duyệt | Trình duyệt đầu vào được. Trình duyệt thứ hai nhận trang chờ `503` kèm vị trí, `Retry-After`, `X-Queue-Position` và game gopher chạy |
 | ROOM-02 | Để trình duyệt đầu không gửi request trong `sessionDuration` | Trình duyệt thứ hai vào được trong vòng một `refreshInterval`, không tải lại trang trong lúc chờ |
 | ROOM-03 | Đang chờ, nhấn space hoặc chạm vào game | Gopher nhảy; điểm và kỷ lục (lưu trong `localStorage`) hiện bên dưới. Vị trí vẫn được cập nhật |
 | ROOM-04 | Đang chờ, tắt JavaScript | Trang tự tải lại mỗi `refreshInterval` (meta refresh) |
-| ROOM-05 | Sửa hoặc xoá cookie `sz-room` | Một vé mới ở cuối hàng |
+| ROOM-05 | Sửa hoặc xoá cookie `sz-room-<id>` | Một vé mới ở cuối hàng |
+| ROOM-06 | Trên console, thêm một phòng chờ `maxConcurrent: 1` có điều kiện path bắt đầu bằng `/checkout`, priority cao hơn một phòng của cả site; mở `/checkout` trên hai trình duyệt, rồi `/` trên trình duyệt thứ ba | Khách `/checkout` thứ hai phải chờ; khách thứ ba vào qua phòng của cả site, với cookie `sz-room-<id>` riêng |
 
 ### LUA: hook scripting
 

@@ -69,7 +69,9 @@ export interface ListedRule {
   actionParams?: { [key: string]: unknown } | undefined;
 }
 
-type RuleTranslator = ReturnType<typeof useTranslations<'SecRule' | 'TrafficRule' | 'CDNRule'>>;
+type RuleTranslator = ReturnType<
+  typeof useTranslations<'SecRule' | 'TrafficRule' | 'CDNRule' | 'WaitingRoomRule'>
+>;
 type CommonTranslator = ReturnType<typeof useTranslations<'Common'>>;
 
 /** The badge of the action of a rule */
@@ -178,7 +180,7 @@ function getColumns<R extends ListedRule>(
 
 interface Props<R extends ListedRule> {
   /** The messages of the rules */
-  namespace: 'SecRule' | 'TrafficRule' | 'CDNRule';
+  namespace: 'SecRule' | 'TrafficRule' | 'CDNRule' | 'WaitingRoomRule';
   /** The route of their pages, under the current one */
   path: string;
   /** The rules of the resource, a page at a time */

@@ -391,18 +391,22 @@ setting:
                     operator: OPERATOR_NE
                     value: "/login"
 
-    # The waiting room admits at most maxConcurrent active visitors per
-    # edge (an admitted visitor keeps its place until it sends no request
-    # for sessionDuration); the others get a ticket in the sz-room cookie
+    # Waiting rooms: a request goes to the room of the matching rule of
+    # the higher priority (a rule without expr matches every request).
+    # A room admits at most maxConcurrent active visitors per edge (an
+    # admitted visitor keeps its place until it sends no request for
+    # sessionDuration); the others get a ticket in the sz-room-<id> cookie
     # and a 503 page refreshing every refreshInterval, and are admitted in
     # the order they came. Clients that drop the cookie take a new ticket
     # on each request: pair the room with a rate limiter.
-    waitingRoom:
-      status: STATUS_ACTIVE
-      maxConcurrent: 1                 # Active visitors per edge
-      sessionDuration: 30s             # Idle time an admitted visitor keeps its place
-      refreshInterval: 5s              # How often the waiting page refreshes
-      message: "Server is busy, please wait..."  # Message shown to waiting users
+    waitingRooms:
+      - name: "Whole site"
+        status: STATUS_ACTIVE
+        priority: 1
+        maxConcurrent: 1                 # Active visitors per edge
+        sessionDuration: 30s             # Idle time an admitted visitor keeps its place
+        refreshInterval: 5s              # How often the waiting page refreshes
+        message: "Server is busy, please wait..."  # Message shown to waiting users
     # Traffic rules: by priority, the first matching redirect answers the
     # request; the headers and routes of the others all apply.
     trafficRules:

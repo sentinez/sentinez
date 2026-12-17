@@ -266,17 +266,17 @@ func TestNormalizeAndConditions(t *testing.T) {
 func TestNormalizeWaitingRoomDurations(t *testing.T) {
 	tests := []struct {
 		name string
-		give *edgepb.WaitingRoom
+		give *deliveryrulepb.WaitingRoomRule
 		want [2]string
 	}{
 		{
 			name: "defaults",
-			give: &edgepb.WaitingRoom{},
+			give: &deliveryrulepb.WaitingRoomRule{},
 			want: [2]string{"5m", "10s"},
 		},
 		{
 			name: "kept",
-			give: &edgepb.WaitingRoom{
+			give: &deliveryrulepb.WaitingRoomRule{
 				SessionDuration: "1m",
 				RefreshInterval: "3s",
 			},
@@ -286,15 +286,42 @@ func TestNormalizeWaitingRoomDurations(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			NormalizeEdgeSetting(&edgepb.Setting{
-				Delivery: &edgepb.Delivery{WaitingRoom: tt.give},
-			})
+			NormalizeEdgeSetting(roomsSetting(tt.give))
 
 			got := [2]string{tt.give.GetSessionDuration(),
 				tt.give.GetRefreshInterval()}
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func roomsSetting(rooms ...*deliveryrulepb.WaitingRoomRule) *edgepb.Setting {
+	return &edgepb.Setting{
+		Delivery: &edgepb.Delivery{WaitingRooms: rooms},
+	}
+}
+
+// The id of a room of proxy.yaml is the same at every load, so that a
+// reload keeps its queue, and differs from the one of another room.
+func TestNormalizeWaitingRoomIdIsStable(t *testing.T) {
+	first := &deliveryrulepb.WaitingRoomRule{Name: "shop"}
+	again := &deliveryrulepb.WaitingRoomRule{Name: "shop"}
+	other := &deliveryrulepb.WaitingRoomRule{}
+
+	NormalizeEdgeSetting(roomsSetting(first, other))
+	NormalizeEdgeSetting(roomsSetting(again))
+
+	assert.True(t, strings.HasPrefix(first.GetId(), "wroom_"))
+	assert.Equal(t, first.GetId(), again.GetId())
+	assert.NotEqual(t, first.GetId(), other.GetId())
+}
+
+func TestNormalizeWaitingRoomKeepsItsId(t *testing.T) {
+	room := &deliveryrulepb.WaitingRoomRule{Id: "wroom_db", Name: "shop"}
+
+	NormalizeEdgeSetting(roomsSetting(room))
+
+	assert.Equal(t, "wroom_db", room.GetId())
 }
 
 func TestNormalizeWaitingRoomNone(t *testing.T) {

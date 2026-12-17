@@ -23,6 +23,7 @@ import (
 	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/cdnrule"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
+	"github.com/sentinez/controlplane/apps/delivery/v1/repos/waitingroomrule"
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -45,14 +46,9 @@ func NewDefaultHandler(ctx context.Context,
 func NewDefaultService(ctx context.Context,
 	appConf *settingpb.Config,
 ) (*deliverysvc.DeliveryService, error) {
-	trafficRuleRepo, err := trafficrule.New(ctx, appConf)
+	repos, err := newRepos(ctx, appConf)
 	if err != nil {
-		return nil, fmt.Errorf("trafficrule repo: %w", err)
-	}
-
-	cdnRuleRepo, err := cdnrule.New(ctx, appConf)
-	if err != nil {
-		return nil, fmt.Errorf("cdnrule repo: %w", err)
+		return nil, err
 	}
 
 	// who may touch a rule follows the memberships of the tenants
@@ -61,5 +57,31 @@ func NewDefaultService(ctx context.Context,
 		return nil, err
 	}
 
-	return deliverysvc.New(trafficRuleRepo, cdnRuleRepo, az), nil
+	return deliverysvc.New(repos, az), nil
+}
+
+// newRepos the repositories of the delivery rules of appConf.
+func newRepos(ctx context.Context,
+	appConf *settingpb.Config) (deliverysvc.Repos, error) {
+	traffic, err := trafficrule.New(ctx, appConf)
+	if err != nil {
+		return deliverysvc.Repos{}, fmt.Errorf("trafficrule repo: %w", err)
+	}
+
+	cdn, err := cdnrule.New(ctx, appConf)
+	if err != nil {
+		return deliverysvc.Repos{}, fmt.Errorf("cdnrule repo: %w", err)
+	}
+
+	room, err := waitingroomrule.New(ctx, appConf)
+	if err != nil {
+		return deliverysvc.Repos{},
+			fmt.Errorf("waitingroomrule repo: %w", err)
+	}
+
+	return deliverysvc.Repos{
+		TrafficRule:     traffic,
+		CDNRule:         cdn,
+		WaitingRoomRule: room,
+	}, nil
 }

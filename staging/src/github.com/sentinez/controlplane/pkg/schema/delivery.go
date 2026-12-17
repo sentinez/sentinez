@@ -60,3 +60,36 @@ func DeliveryCDNRules() dbx.Schema {
 		},
 	}
 }
+
+// DeliveryWaitingRoomRules the schema of the
+// sztable.DeliveryWaitingRoomRules table.
+func DeliveryWaitingRoomRules() dbx.Schema {
+	return dbx.Schema{
+		Table:     sztable.DeliveryWaitingRoomRules,
+		CreatedAt: deliverypb.WaitingRoomRule_OwnerCreatedAt,
+		UpdatedAt: deliverypb.WaitingRoomRule_OwnerUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: deliverypb.WaitingRoomRule_Id, Type: dbx.Text},
+			{Name: deliverypb.WaitingRoomRule_Name, Type: dbx.Text},
+			{Name: deliverypb.WaitingRoomRule_Description, Type: dbx.Text},
+			{Name: deliverypb.WaitingRoomRule_Expr, Type: dbx.JSONB},
+			{Name: deliverypb.WaitingRoomRule_Status, Type: dbx.Int4},
+			{Name: deliverypb.WaitingRoomRule_Priority, Type: dbx.Int4},
+			{Name: deliverypb.WaitingRoomRule_MaxConcurrent, Type: dbx.Int8},
+			{
+				Name: deliverypb.WaitingRoomRule_SessionDuration,
+				Type: dbx.Text,
+			},
+			{
+				Name: deliverypb.WaitingRoomRule_RefreshInterval,
+				Type: dbx.Text,
+			},
+			{Name: deliverypb.WaitingRoomRule_Message, Type: dbx.Text},
+			{
+				Name: deliverypb.WaitingRoomRule_OwnerResourceId,
+				Type: dbx.Text,
+			},
+			{Name: deliverypb.WaitingRoomRule_OwnerTenantId, Type: dbx.Text},
+		},
+	}
+}

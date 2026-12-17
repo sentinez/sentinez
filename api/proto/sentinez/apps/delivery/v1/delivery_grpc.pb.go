@@ -33,17 +33,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DeliveryService_CreateTrafficRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/CreateTrafficRule"
-	DeliveryService_GetTrafficRule_FullMethodName    = "/sentinez.apps.delivery.v1.DeliveryService/GetTrafficRule"
-	DeliveryService_UpdateTrafficRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/UpdateTrafficRule"
-	DeliveryService_DeleteTrafficRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/DeleteTrafficRule"
-	DeliveryService_ListTrafficRules_FullMethodName  = "/sentinez.apps.delivery.v1.DeliveryService/ListTrafficRules"
-	DeliveryService_CreateCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/CreateCDNRule"
-	DeliveryService_GetCDNRule_FullMethodName        = "/sentinez.apps.delivery.v1.DeliveryService/GetCDNRule"
-	DeliveryService_UpdateCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/UpdateCDNRule"
-	DeliveryService_DeleteCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/DeleteCDNRule"
-	DeliveryService_ListCDNRules_FullMethodName      = "/sentinez.apps.delivery.v1.DeliveryService/ListCDNRules"
-	DeliveryService_Status_FullMethodName            = "/sentinez.apps.delivery.v1.DeliveryService/Status"
+	DeliveryService_CreateTrafficRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/CreateTrafficRule"
+	DeliveryService_GetTrafficRule_FullMethodName        = "/sentinez.apps.delivery.v1.DeliveryService/GetTrafficRule"
+	DeliveryService_UpdateTrafficRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/UpdateTrafficRule"
+	DeliveryService_DeleteTrafficRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/DeleteTrafficRule"
+	DeliveryService_ListTrafficRules_FullMethodName      = "/sentinez.apps.delivery.v1.DeliveryService/ListTrafficRules"
+	DeliveryService_CreateCDNRule_FullMethodName         = "/sentinez.apps.delivery.v1.DeliveryService/CreateCDNRule"
+	DeliveryService_GetCDNRule_FullMethodName            = "/sentinez.apps.delivery.v1.DeliveryService/GetCDNRule"
+	DeliveryService_UpdateCDNRule_FullMethodName         = "/sentinez.apps.delivery.v1.DeliveryService/UpdateCDNRule"
+	DeliveryService_DeleteCDNRule_FullMethodName         = "/sentinez.apps.delivery.v1.DeliveryService/DeleteCDNRule"
+	DeliveryService_ListCDNRules_FullMethodName          = "/sentinez.apps.delivery.v1.DeliveryService/ListCDNRules"
+	DeliveryService_CreateWaitingRoomRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/CreateWaitingRoomRule"
+	DeliveryService_GetWaitingRoomRule_FullMethodName    = "/sentinez.apps.delivery.v1.DeliveryService/GetWaitingRoomRule"
+	DeliveryService_UpdateWaitingRoomRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/UpdateWaitingRoomRule"
+	DeliveryService_DeleteWaitingRoomRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/DeleteWaitingRoomRule"
+	DeliveryService_ListWaitingRoomRules_FullMethodName  = "/sentinez.apps.delivery.v1.DeliveryService/ListWaitingRoomRules"
+	DeliveryService_Status_FullMethodName                = "/sentinez.apps.delivery.v1.DeliveryService/Status"
 )
 
 // DeliveryServiceClient is the client API for DeliveryService service.
@@ -51,8 +56,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes) and
-// of their CDN rules (the requests the edge caches).
+// CRUD of their traffic rules (redirects, upstream headers and routes), of
+// their CDN rules (the requests the edge caches) and of their waiting room
+// rules (how many visitors the edge serves at once).
 type DeliveryServiceClient interface {
 	// CreateTrafficRule creates a new traffic rule
 	CreateTrafficRule(ctx context.Context, in *CreateTrafficRuleRequest, opts ...grpc.CallOption) (*CreateTrafficRuleResponse, error)
@@ -74,6 +80,16 @@ type DeliveryServiceClient interface {
 	DeleteCDNRule(ctx context.Context, in *DeleteCDNRuleRequest, opts ...grpc.CallOption) (*DeleteCDNRuleResponse, error)
 	// ListCDNRules lists CDN rules with optional filters
 	ListCDNRules(ctx context.Context, in *ListCDNRulesRequest, opts ...grpc.CallOption) (*ListCDNRulesResponse, error)
+	// CreateWaitingRoomRule creates a new waiting room rule
+	CreateWaitingRoomRule(ctx context.Context, in *CreateWaitingRoomRuleRequest, opts ...grpc.CallOption) (*CreateWaitingRoomRuleResponse, error)
+	// GetWaitingRoomRule retrieves a waiting room rule by ID
+	GetWaitingRoomRule(ctx context.Context, in *GetWaitingRoomRuleRequest, opts ...grpc.CallOption) (*GetWaitingRoomRuleResponse, error)
+	// UpdateWaitingRoomRule updates an existing waiting room rule
+	UpdateWaitingRoomRule(ctx context.Context, in *UpdateWaitingRoomRuleRequest, opts ...grpc.CallOption) (*UpdateWaitingRoomRuleResponse, error)
+	// DeleteWaitingRoomRule removes a waiting room rule by ID
+	DeleteWaitingRoomRule(ctx context.Context, in *DeleteWaitingRoomRuleRequest, opts ...grpc.CallOption) (*DeleteWaitingRoomRuleResponse, error)
+	// ListWaitingRoomRules lists waiting room rules with optional filters
+	ListWaitingRoomRules(ctx context.Context, in *ListWaitingRoomRulesRequest, opts ...grpc.CallOption) (*ListWaitingRoomRulesResponse, error)
 	// Status returns the health status of the delivery service
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
 }
@@ -186,6 +202,56 @@ func (c *deliveryServiceClient) ListCDNRules(ctx context.Context, in *ListCDNRul
 	return out, nil
 }
 
+func (c *deliveryServiceClient) CreateWaitingRoomRule(ctx context.Context, in *CreateWaitingRoomRuleRequest, opts ...grpc.CallOption) (*CreateWaitingRoomRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateWaitingRoomRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_CreateWaitingRoomRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) GetWaitingRoomRule(ctx context.Context, in *GetWaitingRoomRuleRequest, opts ...grpc.CallOption) (*GetWaitingRoomRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWaitingRoomRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_GetWaitingRoomRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) UpdateWaitingRoomRule(ctx context.Context, in *UpdateWaitingRoomRuleRequest, opts ...grpc.CallOption) (*UpdateWaitingRoomRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateWaitingRoomRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_UpdateWaitingRoomRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) DeleteWaitingRoomRule(ctx context.Context, in *DeleteWaitingRoomRuleRequest, opts ...grpc.CallOption) (*DeleteWaitingRoomRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteWaitingRoomRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_DeleteWaitingRoomRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) ListWaitingRoomRules(ctx context.Context, in *ListWaitingRoomRulesRequest, opts ...grpc.CallOption) (*ListWaitingRoomRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListWaitingRoomRulesResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_ListWaitingRoomRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *deliveryServiceClient) Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StatusResponse)
@@ -201,8 +267,9 @@ func (c *deliveryServiceClient) Status(ctx context.Context, in *StatusRequest, o
 // for forward compatibility.
 //
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes) and
-// of their CDN rules (the requests the edge caches).
+// CRUD of their traffic rules (redirects, upstream headers and routes), of
+// their CDN rules (the requests the edge caches) and of their waiting room
+// rules (how many visitors the edge serves at once).
 type DeliveryServiceServer interface {
 	// CreateTrafficRule creates a new traffic rule
 	CreateTrafficRule(context.Context, *CreateTrafficRuleRequest) (*CreateTrafficRuleResponse, error)
@@ -224,6 +291,16 @@ type DeliveryServiceServer interface {
 	DeleteCDNRule(context.Context, *DeleteCDNRuleRequest) (*DeleteCDNRuleResponse, error)
 	// ListCDNRules lists CDN rules with optional filters
 	ListCDNRules(context.Context, *ListCDNRulesRequest) (*ListCDNRulesResponse, error)
+	// CreateWaitingRoomRule creates a new waiting room rule
+	CreateWaitingRoomRule(context.Context, *CreateWaitingRoomRuleRequest) (*CreateWaitingRoomRuleResponse, error)
+	// GetWaitingRoomRule retrieves a waiting room rule by ID
+	GetWaitingRoomRule(context.Context, *GetWaitingRoomRuleRequest) (*GetWaitingRoomRuleResponse, error)
+	// UpdateWaitingRoomRule updates an existing waiting room rule
+	UpdateWaitingRoomRule(context.Context, *UpdateWaitingRoomRuleRequest) (*UpdateWaitingRoomRuleResponse, error)
+	// DeleteWaitingRoomRule removes a waiting room rule by ID
+	DeleteWaitingRoomRule(context.Context, *DeleteWaitingRoomRuleRequest) (*DeleteWaitingRoomRuleResponse, error)
+	// ListWaitingRoomRules lists waiting room rules with optional filters
+	ListWaitingRoomRules(context.Context, *ListWaitingRoomRulesRequest) (*ListWaitingRoomRulesResponse, error)
 	// Status returns the health status of the delivery service
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
 }
@@ -264,6 +341,21 @@ func (UnimplementedDeliveryServiceServer) DeleteCDNRule(context.Context, *Delete
 }
 func (UnimplementedDeliveryServiceServer) ListCDNRules(context.Context, *ListCDNRulesRequest) (*ListCDNRulesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCDNRules not implemented")
+}
+func (UnimplementedDeliveryServiceServer) CreateWaitingRoomRule(context.Context, *CreateWaitingRoomRuleRequest) (*CreateWaitingRoomRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateWaitingRoomRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) GetWaitingRoomRule(context.Context, *GetWaitingRoomRuleRequest) (*GetWaitingRoomRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWaitingRoomRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) UpdateWaitingRoomRule(context.Context, *UpdateWaitingRoomRuleRequest) (*UpdateWaitingRoomRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateWaitingRoomRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) DeleteWaitingRoomRule(context.Context, *DeleteWaitingRoomRuleRequest) (*DeleteWaitingRoomRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteWaitingRoomRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) ListWaitingRoomRules(context.Context, *ListWaitingRoomRulesRequest) (*ListWaitingRoomRulesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListWaitingRoomRules not implemented")
 }
 func (UnimplementedDeliveryServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
@@ -468,6 +560,96 @@ func _DeliveryService_ListCDNRules_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DeliveryService_CreateWaitingRoomRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateWaitingRoomRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).CreateWaitingRoomRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_CreateWaitingRoomRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).CreateWaitingRoomRule(ctx, req.(*CreateWaitingRoomRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_GetWaitingRoomRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWaitingRoomRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).GetWaitingRoomRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_GetWaitingRoomRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).GetWaitingRoomRule(ctx, req.(*GetWaitingRoomRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_UpdateWaitingRoomRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateWaitingRoomRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).UpdateWaitingRoomRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_UpdateWaitingRoomRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).UpdateWaitingRoomRule(ctx, req.(*UpdateWaitingRoomRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_DeleteWaitingRoomRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteWaitingRoomRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).DeleteWaitingRoomRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_DeleteWaitingRoomRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).DeleteWaitingRoomRule(ctx, req.(*DeleteWaitingRoomRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_ListWaitingRoomRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWaitingRoomRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).ListWaitingRoomRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_ListWaitingRoomRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).ListWaitingRoomRules(ctx, req.(*ListWaitingRoomRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _DeliveryService_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StatusRequest)
 	if err := dec(in); err != nil {
@@ -532,6 +714,26 @@ var DeliveryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCDNRules",
 			Handler:    _DeliveryService_ListCDNRules_Handler,
+		},
+		{
+			MethodName: "CreateWaitingRoomRule",
+			Handler:    _DeliveryService_CreateWaitingRoomRule_Handler,
+		},
+		{
+			MethodName: "GetWaitingRoomRule",
+			Handler:    _DeliveryService_GetWaitingRoomRule_Handler,
+		},
+		{
+			MethodName: "UpdateWaitingRoomRule",
+			Handler:    _DeliveryService_UpdateWaitingRoomRule_Handler,
+		},
+		{
+			MethodName: "DeleteWaitingRoomRule",
+			Handler:    _DeliveryService_DeleteWaitingRoomRule_Handler,
+		},
+		{
+			MethodName: "ListWaitingRoomRules",
+			Handler:    _DeliveryService_ListWaitingRoomRules_Handler,
 		},
 		{
 			MethodName: "Status",

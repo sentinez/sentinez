@@ -38,11 +38,10 @@ var errNoResource = errors.New("proxy.yaml has no ingress.resource")
 // start.
 const _proxyImportTimeout = 10 * time.Second
 
-// consoleImporter stores the tenant and resource of a proxy.yaml, with
-// its waiting room.
+// consoleImporter stores the tenant and resource of a proxy.yaml.
 type consoleImporter interface {
 	ImportResource(ctx context.Context, tenant *consolepb.Tenant,
-		srv *edgepb.Resource, room *edgepb.WaitingRoom) error
+		srv *edgepb.Resource) error
 }
 
 // securityImporter stores the security block of a proxy.yaml.
@@ -51,7 +50,8 @@ type securityImporter interface {
 		sec *edgepb.Security) error
 }
 
-// deliveryImporter stores the traffic and CDN rules of a proxy.yaml.
+// deliveryImporter stores the traffic, CDN and waiting room rules of a
+// proxy.yaml.
 type deliveryImporter interface {
 	ImportDelivery(ctx context.Context, owner *typepb.Owner,
 		delivery *edgepb.Delivery) error
@@ -99,8 +99,8 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 }
 
 // storeProxy stores the proxy.yaml data into the console, security and
-// delivery services: the waiting room goes with the resource, the traffic
-// and CDN rules to the delivery service.
+// delivery services: the traffic, CDN and waiting room rules go to the
+// delivery service.
 func storeProxy(ctx context.Context, data []byte, imp importers) error {
 
 	setting, err := edgeyaml.Parse(data)
@@ -123,7 +123,7 @@ func storeProxy(ctx context.Context, data []byte, imp importers) error {
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),
-	}, srv, setting.GetDelivery().GetWaitingRoom())
+	}, srv)
 	if err != nil {
 		return fmt.Errorf("import resource: %w", err)
 	}

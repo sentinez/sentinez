@@ -33,7 +33,7 @@ var (
 	_ chains.Provisioner[*envhandlers.Env] = (*WaitingRoom)(nil)
 )
 
-// WaitingRoom admits the visitors of a namespace with a waiting room up
+// WaitingRoom admits the visitors of the waiting room a request matches up
 // to its limit, and lines up the others behind the waiting page.
 type WaitingRoom struct {
 	rooms *rooms.Rooms
@@ -50,11 +50,11 @@ func (w *WaitingRoom) Provision(env *envhandlers.Env) error {
 	return nil
 }
 
-// Handle passes the request of a namespace without a waiting room, and
-// of an admitted visitor; it answers the others with the waiting page,
+// Handle passes the request that matches no waiting room, and the one of
+// an admitted visitor; it answers the others with the waiting page,
 // their position in it. A visitor given a new ticket gets its cookie.
 func (w *WaitingRoom) Handle(ctx szhttp.Context, next chains.Handler) error {
-	room := w.rooms.LoadContext(ctx)
+	room := w.rooms.Match(ctx)
 	if room == nil {
 		return next.Handle(ctx)
 	}

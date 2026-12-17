@@ -825,10 +825,26 @@
       "s308": "Permanent Redirect: the method and body are kept."
     }
   },
-  "WaitingRoom": {
-    "title": "Waiting room",
-    "subtitle": "At most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A visitor without the waiting room cookie takes a new place on each request, so pair it with a rate limit.",
-    "saved": "Waiting room saved",
+  "WaitingRoomRule": {
+    "title": "Waiting Room",
+    "subtitle": "The requests a rule matches share a room of at most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A request goes to the room of the matching rule of the higher priority. A visitor without the cookie of the room takes a new place on each request, so pair it with a rate limit.",
+    "name": "Name",
+    "description": "Description",
+    "status": "Status",
+    "priority": "Priority",
+    "copyRuleId": "Copy Rule ID",
+    "loadFailed": "Failed to load waiting rooms",
+    "deleted": "Waiting room deleted",
+    "deleteFailed": "Failed to delete the waiting room",
+    "deleteTitle": "Delete waiting room",
+    "createTitle": "Create Waiting Room",
+    "createSubtitle": "Queue the visitors of the requests its conditions match over a limit; no condition matches every request.",
+    "created": "Waiting room created",
+    "createFailed": "Failed to create the waiting room",
+    "editTitle": "Edit Waiting Room",
+    "editSubtitle": "Modify the waiting room limit, durations and conditions.",
+    "loadDetailFailed": "Failed to load the waiting room",
+    "updated": "Waiting room updated",
     "saveFailed": "Failed to save the waiting room"
   },
   "RateLimitFields": {
@@ -1278,9 +1294,7 @@
       "crsDetect": "CRS {version} · PL{paranoia} · detection only",
       "routes": "{count, plural, =0 {No route to an upstream} one {# location} other {# locations}}",
       "noUpstream": "No upstream",
-      "managedNotRun": "Managed: the edge does not run it yet",
-      "roomMax": "{count, plural, one {# active visitor} other {# active visitors}} per edge",
-      "roomOff": "Off"
+      "managedNotRun": "Managed: the edge does not run it yet"
     },
     "links": {
       "tls": "TLS mode",
@@ -1438,8 +1452,6 @@
     "gophers": "Gophers by Egon Elbre · CC0"
   },
   "WaitingRoomFields": {
-    "enabled": "Enabled",
-    "enabledHint": "Queue the visitors over the limit instead of serving them all.",
     "maxConcurrent": "Active visitors",
     "maxConcurrentHint": "Per edge, at least 1.",
     "sessionDuration": "Session duration",

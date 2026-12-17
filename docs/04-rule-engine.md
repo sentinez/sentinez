@@ -210,7 +210,7 @@ same fields, a `TrafficAction` for its action. The delivery service
 stores them (API model `apps.delivery.v1.TrafficRule`, table
 `delivery.trafficrules`, REST `/delivery/trafficrule(s)`, console tab Delivery →
 Traffic rule); centraldata syncs the table, and the edge puts the rows of a
-resource in `setting.delivery.trafficRules`, beside the waiting room.
+resource in `setting.delivery.trafficRules`, beside the waiting rooms.
 `proxy.yaml` sets them under `delivery.trafficRules`, imported into the
 delivery service by name. Their ids take the prefix `trule_`
 (`NormalizeEdgeSetting` gives one to a rule of `proxy.yaml` without it).

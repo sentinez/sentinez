@@ -71,6 +71,10 @@ func scannedColumnsTests() []scannedColumnsTest {
 			deliverypb.TrafficRuleColumns(),
 		},
 		{"cdnrules", DeliveryCDNRules(), deliverypb.CDNRuleColumns()},
+		{
+			"waitingroomrules", DeliveryWaitingRoomRules(),
+			deliverypb.WaitingRoomRuleColumns(),
+		},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{

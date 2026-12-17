@@ -92,6 +92,37 @@ func GetDeliveryServiceListCDNRules() *v1.XMethod {
 	}
 }
 
+func GetDeliveryServiceCreateWaitingRoomRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceGetWaitingRoomRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceUpdateWaitingRoomRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceDeleteWaitingRoomRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetDeliveryServiceListWaitingRoomRules() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
 func GetDeliveryServiceStatus() *v1.XMethod {
 	return &v1.XMethod{
 		Public: true,

@@ -196,6 +196,32 @@ func TestReplaceLoadsTheCDNRules(t *testing.T) {
 	assert.Equal(t, int32(4), rules[0].Rule.GetPriority())
 }
 
+func TestReplaceLoadsTheWaitingRoomRules(t *testing.T) {
+	m := newSyncStore()
+	room := upsertOf(t, sztable.DeliveryWaitingRoomRules, "wroom_1",
+		&deliverypb.WaitingRoomRule{
+			Id:              "wroom_1",
+			Owner:           &typepb.Owner{ResourceId: "rsrc_1"},
+			Status:          typepb.Status_STATUS_ACTIVE,
+			MaxConcurrent:   3,
+			SessionDuration: "1m",
+			RefreshInterval: "5s",
+			Message:         "busy",
+		})
+
+	err := m.CentralSink().Replace([]*centraldatapb.Change{
+		resourceRow(t, "rsrc_1", "tnt_1", "central-room.example"),
+		room,
+	})
+
+	require.NoError(t, err)
+	rooms := m.rooms.Load("central-room.example")
+	require.Len(t, rooms, 1)
+	assert.Equal(t, "wroom_1", rooms[0].Id())
+	assert.Equal(t, "busy", rooms[0].Message())
+	assert.Equal(t, 5, rooms[0].RefreshSeconds())
+}
+
 func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 	m := newSyncStore()
 	sink := m.CentralSink()

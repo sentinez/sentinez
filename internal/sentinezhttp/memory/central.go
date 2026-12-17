@@ -287,7 +287,7 @@ func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	st := sznormalize.EdgeSetting(res, cur)
 	st.Ingress.Tls = c.tls(res.GetId())
 	st.Security = c.security(res.GetId(), st.GetSecurity())
-	st.Delivery = c.delivery(res.GetId(), st.GetDelivery())
+	st.Delivery = c.delivery(res.GetId())
 
 	return st
 }
@@ -364,16 +364,20 @@ func (c *CentralSink) security(id string, base *edgepb.Security,
 	return sec
 }
 
-// delivery the delivery of resource id: the waiting room of base, the
-// CDN and traffic rules of the rows.
-func (c *CentralSink) delivery(id string, base *edgepb.Delivery,
-) *edgepb.Delivery {
-	d := &edgepb.Delivery{WaitingRoom: base.GetWaitingRoom()}
+// delivery the delivery of resource id: the CDN, waiting room and traffic
+// rules of the rows.
+func (c *CentralSink) delivery(id string) *edgepb.Delivery {
+	d := &edgepb.Delivery{}
 
 	for _, msg := range c.sorted(sztable.DeliveryCDNRules, id) {
 		d.Cdn = append(d.Cdn, &deliveryrulepb.CDN{
 			Rule: cdnRuleOf(msg.(*deliverypb.CDNRule)),
 		})
+	}
+
+	for _, msg := range c.sorted(sztable.DeliveryWaitingRoomRules, id) {
+		d.WaitingRooms = append(d.WaitingRooms,
+			roomRuleOf(msg.(*deliverypb.WaitingRoomRule)))
 	}
 
 	for _, msg := range c.sorted(sztable.DeliveryTrafficRules, id) {
@@ -462,6 +466,23 @@ func cdnRuleOf(row *deliverypb.CDNRule) *deliveryrulepb.CDNRule {
 		Expr:        row.GetExpr(),
 		Status:      row.GetStatus(),
 		Priority:    row.GetPriority(),
+	}
+}
+
+// roomRuleOf the runtime rule of a waiting room rule row.
+func roomRuleOf(
+	row *deliverypb.WaitingRoomRule) *deliveryrulepb.WaitingRoomRule {
+	return &deliveryrulepb.WaitingRoomRule{
+		Id:              row.GetId(),
+		Name:            row.GetName(),
+		Description:     row.GetDescription(),
+		Expr:            row.GetExpr(),
+		Status:          row.GetStatus(),
+		Priority:        row.GetPriority(),
+		MaxConcurrent:   row.GetMaxConcurrent(),
+		SessionDuration: row.GetSessionDuration(),
+		RefreshInterval: row.GetRefreshInterval(),
+		Message:         row.GetMessage(),
 	}
 }
 

@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON, WaitingRoom } from "../../../dmz/edge/v1/setting";
+import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON } from "../../../dmz/edge/v1/setting";
 import {
   Plan,
   planFromJSON,
@@ -276,13 +276,6 @@ export interface Resource {
    * by their domain.
    */
   namespace: string;
-  /**
-   * How many visitors the edge serves at once, stored as JSONB; NULL:
-   * none. The edge runs it as the waiting room of its delivery, in place
-   * of the one of its proxy.yaml; the traffic rules are rows of the
-   * delivery service.
-   */
-  waitingRoom?: WaitingRoom | undefined;
 }
 
 export interface Tenant {
@@ -416,7 +409,6 @@ function createBaseResource(): Resource {
     status: 0,
     tlsMode: 0,
     namespace: "",
-    waitingRoom: undefined,
   };
 }
 
@@ -448,9 +440,6 @@ export const Resource: MessageFns<Resource> = {
     }
     if (message.namespace !== "") {
       writer.uint32(74).string(message.namespace);
-    }
-    if (message.waitingRoom !== undefined) {
-      WaitingRoom.encode(message.waitingRoom, writer.uint32(82).fork()).join();
     }
     return writer;
   },
@@ -540,14 +529,6 @@ export const Resource: MessageFns<Resource> = {
             message.namespace = reader.string();
             continue;
           }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
-            continue;
-          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -581,11 +562,6 @@ export const Resource: MessageFns<Resource> = {
         ? tlsModeFromJSON(object.tls_mode)
         : 0,
       namespace: isSet(object.namespace) ? globalThis.String(object.namespace) : "",
-      waitingRoom: isSet(object.waitingRoom)
-        ? WaitingRoom.fromJSON(object.waitingRoom)
-        : isSet(object.waiting_room)
-        ? WaitingRoom.fromJSON(object.waiting_room)
-        : undefined,
     };
   },
 
@@ -618,9 +594,6 @@ export const Resource: MessageFns<Resource> = {
     if (message.namespace !== "") {
       obj.namespace = message.namespace;
     }
-    if (message.waitingRoom !== undefined) {
-      obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
-    }
     return obj;
   },
 
@@ -640,9 +613,6 @@ export const Resource: MessageFns<Resource> = {
     message.status = object.status ?? 0;
     message.tlsMode = object.tlsMode ?? 0;
     message.namespace = object.namespace ?? "";
-    message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
-      ? WaitingRoom.fromPartial(object.waitingRoom)
-      : undefined;
     return message;
   },
 };

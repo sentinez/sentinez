@@ -209,7 +209,7 @@ các field, action có kiểu `TrafficAction`. Delivery service lưu chúng
 (model API `apps.delivery.v1.TrafficRule`, bảng `delivery.trafficrules`,
 REST `/delivery/trafficrule(s)`, tab console Delivery → Traffic rule); centraldata đồng bộ
 bảng này, và edge đặt các row của một resource vào
-`setting.delivery.trafficRules`, cạnh phòng chờ. `proxy.yaml` khai báo
+`setting.delivery.trafficRules`, cạnh các phòng chờ. `proxy.yaml` khai báo
 chúng dưới `delivery.trafficRules`, được import vào delivery service theo
 tên. Id có prefix `trule_` (`NormalizeEdgeSetting` cấp id cho rule của
 `proxy.yaml` chưa có). `REDIRECT` và `ROUTE_TO` cần một `location` trên một

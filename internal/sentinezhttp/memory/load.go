@@ -48,8 +48,8 @@ type stores struct {
 	ranges []netip.Prefix
 	waf    coraza.WAF
 	cert   *tls.Certificate
-	// room the waiting room; nil: none
-	room *rooms.Config
+	// rooms the waiting rooms, by priority
+	rooms []rooms.Config
 	// traffic the traffic rule chain
 	traffic []trafficrules.Entry
 }
@@ -183,7 +183,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
 	b.cert, errCert = m.buildCertificate(ns, st)
-	b.room, errRoom = buildRoom(st)
+	b.rooms, errRoom = buildRooms(st)
 	b.traffic, errTraffic = trafficrules.Build(
 		st.GetDelivery().GetTrafficRules())
 
@@ -216,7 +216,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.storeLimiters(ns, b.limiters)
 	m.rulesets.Swap(ns, b.waf)
 	m.swapCertificate(domain, b.cert)
-	m.rooms.Swap(ns, b.room)
+	m.rooms.Swap(ns, b.rooms)
 	m.traffic.Swap(ns, b.traffic)
 	m.setting.Store(st)
 }

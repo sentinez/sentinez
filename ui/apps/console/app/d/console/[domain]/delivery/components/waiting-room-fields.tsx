@@ -5,17 +5,25 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
-import { WaitingRoom } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { WaitingRoomRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import { Expression } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { FieldGrid } from '@/components/field-grid';
+import { createEmptyExpression, withoutConditionTags } from '@/lib/type/rule-expr';
+import {
+  DEFAULT_PRIORITY,
+  RuleCommonFields,
+  type ValidationTranslator,
+} from '../../security/components';
 import { DURATION_RE } from '../../security/components/rate-limit-fields';
-import { SwitchField } from '../../security/components/ruleset-rules';
 
-type ValidationTranslator = ReturnType<typeof useTranslations<'Validation'>>;
-
-/** The waiting room of a resource, as its form edits it */
-export interface WaitingRoomFormValue {
-  enabled: boolean;
+/** A waiting room rule, as its form edits it */
+export interface WaitingRoomRuleFormValue {
+  name: string;
+  description: string;
+  priority: number;
+  status: Status;
+  expr: Expression;
   maxConcurrent: number;
   /** Go duration string, e.g. "5m" */
   sessionDuration: string;
@@ -24,24 +32,57 @@ export interface WaitingRoomFormValue {
   message: string;
 }
 
-// The message of the waiting page, as the proto bounds it
+// The lengths of the name, description and message, as the proto bounds them
+const NAME_MAX_LEN = 128;
+const DESCRIPTION_MAX_LEN = 512;
 const MESSAGE_MAX_LEN = 512;
 
-/** The waiting room of a resource (API) -> form value; the edge defaults when it has none */
-export function waitingRoomFormOf(room: WaitingRoom | undefined): WaitingRoomFormValue {
+// The defaults of the edge (sznormalize)
+const DEFAULT_MAX_CONCURRENT = 500;
+const DEFAULT_SESSION_DURATION = '5m';
+const DEFAULT_REFRESH_INTERVAL = '10s';
+
+export function createEmptyWaitingRoomRuleForm(): WaitingRoomRuleFormValue {
   return {
-    enabled: room?.status === Status.STATUS_ACTIVE,
-    maxConcurrent: room?.maxConcurrent || 500,
-    sessionDuration: room?.sessionDuration || '5m',
-    refreshInterval: room?.refreshInterval || '10s',
-    message: room?.message ?? '',
+    name: '',
+    description: '',
+    priority: DEFAULT_PRIORITY,
+    status: Status.STATUS_ACTIVE,
+    expr: createEmptyExpression(),
+    maxConcurrent: DEFAULT_MAX_CONCURRENT,
+    sessionDuration: DEFAULT_SESSION_DURATION,
+    refreshInterval: DEFAULT_REFRESH_INTERVAL,
+    message: '',
   };
 }
 
-/** Form value -> the waiting room of a resource (API) */
-export function waitingRoomOf(f: WaitingRoomFormValue): WaitingRoom {
-  return WaitingRoom.fromPartial({
-    status: f.enabled ? Status.STATUS_ACTIVE : Status.STATUS_DISABLE,
+/** WaitingRoomRule (API) -> form value; the edge defaults for what it leaves out */
+export function waitingRoomRuleFormOf(r: WaitingRoomRule): WaitingRoomRuleFormValue {
+  return {
+    name: r.name,
+    description: r.description,
+    priority: r.priority || DEFAULT_PRIORITY,
+    status: r.status || Status.STATUS_ACTIVE,
+    expr: r.expr ?? createEmptyExpression(),
+    maxConcurrent: r.maxConcurrent || DEFAULT_MAX_CONCURRENT,
+    sessionDuration: r.sessionDuration || DEFAULT_SESSION_DURATION,
+    refreshInterval: r.refreshInterval || DEFAULT_REFRESH_INTERVAL,
+    message: r.message,
+  };
+}
+
+/**
+ * Form value -> WaitingRoomRule (API); a waiting room carries no condition
+ * tags. The server gives a new rule its id.
+ */
+export function waitingRoomRuleOf(f: WaitingRoomRuleFormValue, id = ''): WaitingRoomRule {
+  return WaitingRoomRule.fromPartial({
+    id,
+    name: f.name.trim(),
+    description: f.description.trim(),
+    priority: f.priority,
+    status: f.status,
+    expr: withoutConditionTags(f.expr),
     maxConcurrent: f.maxConcurrent,
     sessionDuration: f.sessionDuration.trim(),
     refreshInterval: f.refreshInterval.trim(),
@@ -53,10 +94,14 @@ export function waitingRoomOf(f: WaitingRoomFormValue): WaitingRoom {
 const positiveDuration = (v: string) => DURATION_RE.test(v.trim()) && /[1-9]/.test(v);
 
 /** Returns an error message, or null when the form is valid */
-export function validateWaitingRoomForm(
-  f: WaitingRoomFormValue,
+export function validateWaitingRoomRuleForm(
+  f: WaitingRoomRuleFormValue,
   t: ValidationTranslator,
 ): string | null {
+  if (!f.name.trim() || !f.description.trim()) return t('nameDescriptionRequired');
+  if (f.name.trim().length > NAME_MAX_LEN || f.description.trim().length > DESCRIPTION_MAX_LEN) {
+    return t('ruleTooLong', { name: NAME_MAX_LEN, description: DESCRIPTION_MAX_LEN });
+  }
   if (!Number.isInteger(f.maxConcurrent) || f.maxConcurrent < 1) {
     return t('roomMaxConcurrent');
   }
@@ -73,23 +118,27 @@ export function validateWaitingRoomForm(
 }
 
 interface Props {
-  value: WaitingRoomFormValue;
-  onChange: (patch: Partial<WaitingRoomFormValue>) => void;
+  value: WaitingRoomRuleFormValue;
+  onChange: (patch: Partial<WaitingRoomRuleFormValue>) => void;
   idPrefix?: string;
 }
 
-/** The fields of the waiting room: on or off, its limit, its durations and its message */
-export function WaitingRoomFields({ value, onChange, idPrefix = 'waiting-room' }: Props) {
+/**
+ * Form fields of a waiting room rule (apps.delivery.v1.WaitingRoomRule):
+ * the requests its conditions match share a room of a limit of active
+ * visitors, its durations and the message of its waiting page.
+ */
+export function WaitingRoomRuleFields({ value, onChange, idPrefix = 'waiting-room' }: Props) {
   const t = useTranslations('WaitingRoomFields');
 
   return (
     <div className="flex flex-col gap-4">
-      <SwitchField
-        id={`${idPrefix}-enabled`}
-        label={t('enabled')}
-        hint={t('enabledHint')}
-        checked={value.enabled}
-        onChange={(enabled) => onChange({ enabled })}
+      <RuleCommonFields
+        idPrefix={idPrefix}
+        value={value}
+        onChange={onChange}
+        nameMaxLength={NAME_MAX_LEN}
+        descriptionMaxLength={DESCRIPTION_MAX_LEN}
       />
       <FieldGrid cols={3}>
         <div className="grid grid-cols-1 gap-2 content-start">
@@ -109,7 +158,7 @@ export function WaitingRoomFields({ value, onChange, idPrefix = 'waiting-room' }
           <Label htmlFor={`${idPrefix}-session`}>{t('sessionDuration')}</Label>
           <Input
             id={`${idPrefix}-session`}
-            placeholder="5m"
+            placeholder={DEFAULT_SESSION_DURATION}
             spellCheck={false}
             autoComplete="off"
             value={value.sessionDuration}
@@ -121,7 +170,7 @@ export function WaitingRoomFields({ value, onChange, idPrefix = 'waiting-room' }
           <Label htmlFor={`${idPrefix}-refresh`}>{t('refreshInterval')}</Label>
           <Input
             id={`${idPrefix}-refresh`}
-            placeholder="10s"
+            placeholder={DEFAULT_REFRESH_INTERVAL}
             spellCheck={false}
             autoComplete="off"
             value={value.refreshInterval}

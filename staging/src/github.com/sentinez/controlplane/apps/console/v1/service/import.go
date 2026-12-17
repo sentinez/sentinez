@@ -23,21 +23,18 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// ImportResource stores the resource of a proxy.yaml: tenant, whose name and
-// plan are updated when it exists, and the resource of srv, with the
-// waiting room of the file, under its resource id, replaced so that
-// importing again updates it. The resource is keyed by srv.namespace,
-// else srv.domain: errNoNamespace without either.
+// ImportResource stores the resource of a proxy.yaml: tenant, whose name
+// and plan are updated when it exists, and the resource of srv under its
+// resource id, replaced so that importing again updates it. The resource
+// is keyed by srv.namespace, else srv.domain: errNoNamespace without
+// either.
 func (svc *Service) ImportResource(ctx context.Context,
-	tenant *consolepb.Tenant, srv *edgepb.Resource,
-	room *edgepb.WaitingRoom) error {
+	tenant *consolepb.Tenant, srv *edgepb.Resource) error {
 
 	rsrc, err := resourceOf(srv)
 	if err != nil {
 		return err
 	}
-
-	rsrc.WaitingRoom = room
 
 	if err = svc.claim(ctx, rsrc); err != nil {
 		return err

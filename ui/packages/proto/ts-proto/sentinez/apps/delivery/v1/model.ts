@@ -56,6 +56,34 @@ export interface CDNRule {
   exprPreview: string;
 }
 
+/**
+ * WaitingRoomRule a waiting room of a resource: the requests its
+ * expression matches share a room that admits at most max_concurrent
+ * active visitors per edge, the others wait their turn. The edge runs it
+ * as sentinez.types.delivery.v1.WaitingRoomRule.
+ */
+export interface WaitingRoomRule {
+  owner?: Owner | undefined;
+  id: string;
+  name: string;
+  description: string;
+  expr?: Expression | undefined;
+  status: Status;
+  priority: number;
+  /** At least 1 for an active rule. */
+  maxConcurrent: number;
+  /**
+   * How long an admitted visitor keeps its place without a request;
+   * empty: 5m.
+   */
+  sessionDuration: string;
+  /** How often the waiting page refreshes itself; empty: 10s. */
+  refreshInterval: string;
+  /** The message the waiting page shows. */
+  message: string;
+  exprPreview: string;
+}
+
 function createBaseTrafficRule(): TrafficRule {
   return {
     owner: undefined,
@@ -486,6 +514,282 @@ export const CDNRule: MessageFns<CDNRule> = {
   },
 };
 
+function createBaseWaitingRoomRule(): WaitingRoomRule {
+  return {
+    owner: undefined,
+    id: "",
+    name: "",
+    description: "",
+    expr: undefined,
+    status: 0,
+    priority: 0,
+    maxConcurrent: 0,
+    sessionDuration: "",
+    refreshInterval: "",
+    message: "",
+    exprPreview: "",
+  };
+}
+
+export const WaitingRoomRule: MessageFns<WaitingRoomRule> = {
+  encode(message: WaitingRoomRule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.owner !== undefined) {
+      Owner.encode(message.owner, writer.uint32(10).fork()).join();
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.description !== "") {
+      writer.uint32(34).string(message.description);
+    }
+    if (message.expr !== undefined) {
+      Expression.encode(message.expr, writer.uint32(42).fork()).join();
+    }
+    if (message.status !== 0) {
+      writer.uint32(48).int32(message.status);
+    }
+    if (message.priority !== 0) {
+      writer.uint32(56).int32(message.priority);
+    }
+    if (message.maxConcurrent !== 0) {
+      writer.uint32(64).int64(message.maxConcurrent);
+    }
+    if (message.sessionDuration !== "") {
+      writer.uint32(74).string(message.sessionDuration);
+    }
+    if (message.refreshInterval !== "") {
+      writer.uint32(82).string(message.refreshInterval);
+    }
+    if (message.message !== "") {
+      writer.uint32(90).string(message.message);
+    }
+    if (message.exprPreview !== "") {
+      writer.uint32(98).string(message.exprPreview);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaitingRoomRule {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaitingRoomRule();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.owner = Owner.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.expr = Expression.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.priority = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.maxConcurrent = longToNumber(reader.int64());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.sessionDuration = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.refreshInterval = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.exprPreview = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaitingRoomRule {
+    return {
+      owner: isSet(object.owner) ? Owner.fromJSON(object.owner) : undefined,
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      description: isSet(object.description) ? globalThis.String(object.description) : "",
+      expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
+      status: isSet(object.status) ? statusFromJSON(object.status) : 0,
+      priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
+      maxConcurrent: isSet(object.maxConcurrent)
+        ? globalThis.Number(object.maxConcurrent)
+        : isSet(object.max_concurrent)
+        ? globalThis.Number(object.max_concurrent)
+        : 0,
+      sessionDuration: isSet(object.sessionDuration)
+        ? globalThis.String(object.sessionDuration)
+        : isSet(object.session_duration)
+        ? globalThis.String(object.session_duration)
+        : "",
+      refreshInterval: isSet(object.refreshInterval)
+        ? globalThis.String(object.refreshInterval)
+        : isSet(object.refresh_interval)
+        ? globalThis.String(object.refresh_interval)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      exprPreview: isSet(object.exprPreview)
+        ? globalThis.String(object.exprPreview)
+        : isSet(object.expr_preview)
+        ? globalThis.String(object.expr_preview)
+        : "",
+    };
+  },
+
+  toJSON(message: WaitingRoomRule): unknown {
+    const obj: any = {};
+    if (message.owner !== undefined) {
+      obj.owner = Owner.toJSON(message.owner);
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.description !== "") {
+      obj.description = message.description;
+    }
+    if (message.expr !== undefined) {
+      obj.expr = Expression.toJSON(message.expr);
+    }
+    if (message.status !== 0) {
+      obj.status = statusToJSON(message.status);
+    }
+    if (message.priority !== 0) {
+      obj.priority = Math.round(message.priority);
+    }
+    if (message.maxConcurrent !== 0) {
+      obj.maxConcurrent = Math.round(message.maxConcurrent);
+    }
+    if (message.sessionDuration !== "") {
+      obj.sessionDuration = message.sessionDuration;
+    }
+    if (message.refreshInterval !== "") {
+      obj.refreshInterval = message.refreshInterval;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.exprPreview !== "") {
+      obj.exprPreview = message.exprPreview;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<WaitingRoomRule>, I>>(base?: I): WaitingRoomRule {
+    return WaitingRoomRule.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<WaitingRoomRule>, I>>(object: I): WaitingRoomRule {
+    const message = createBaseWaitingRoomRule();
+    message.owner = (object.owner !== undefined && object.owner !== null) ? Owner.fromPartial(object.owner) : undefined;
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.description = object.description ?? "";
+    message.expr = (object.expr !== undefined && object.expr !== null)
+      ? Expression.fromPartial(object.expr)
+      : undefined;
+    message.status = object.status ?? 0;
+    message.priority = object.priority ?? 0;
+    message.maxConcurrent = object.maxConcurrent ?? 0;
+    message.sessionDuration = object.sessionDuration ?? "";
+    message.refreshInterval = object.refreshInterval ?? "";
+    message.message = object.message ?? "";
+    message.exprPreview = object.exprPreview ?? "";
+    return message;
+  },
+};
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
@@ -497,6 +801,17 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(int64: { toString(): string }): number {
+  const num = globalThis.Number(int64.toString());
+  if (num > globalThis.Number.MAX_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (num < globalThis.Number.MIN_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return num;
+}
 
 function isObject(value: any): boolean {
   return typeof value === "object" && value !== null;

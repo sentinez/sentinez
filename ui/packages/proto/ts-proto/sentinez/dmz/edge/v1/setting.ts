@@ -8,9 +8,10 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { CDN } from "../../../types/delivery/v1/cdn";
 import { TrafficRule } from "../../../types/delivery/v1/engine";
+import { WaitingRoomRule } from "../../../types/delivery/v1/waitingroom";
 import { Setting as Setting1 } from "../../../types/security/v1/ruleset_setting";
 import { SecRule as SecRule2 } from "../../../types/security/v1/secrule";
-import { Plan, planFromJSON, planToJSON, Status, statusFromJSON, statusToJSON } from "../../../types/v1/known";
+import { Plan, planFromJSON, planToJSON } from "../../../types/v1/known";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
 
@@ -341,39 +342,16 @@ export interface RateLimit {
 }
 
 /**
- * WaitingRoom admits at most max_concurrent active visitors per edge; the
- * others wait behind a page that refreshes itself, and are admitted in the
- * order they came.
- */
-export interface WaitingRoom {
-  /** only STATUS_ACTIVE runs the room */
-  status: Status;
-  /** At least 1 when set; an active room without it is refused by the edge. */
-  maxConcurrent: number;
-  /**
-   * How long an admitted visitor keeps its place without a request.
-   * Default 5m.
-   */
-  sessionDuration: string;
-  /** How often the waiting page refreshes itself. Default 10s. */
-  refreshInterval: string;
-  /** The message the waiting page shows. */
-  message: string;
-}
-
-/**
  * Delivery how a domain delivers its requests: what the CDN caches, how
- * many visitors it serves at once, and where its requests go: the traffic
- * rules redirect them, set their upstream headers or route them to a
- * location.
+ * many visitors its waiting rooms serve at once, and where its requests
+ * go: the traffic rules redirect them, set their upstream headers or
+ * route them to a location.
  */
 export interface Delivery {
   /** @gotags: yaml:"cdn" */
   cdn: CDN[];
-  /** @gotags: yaml:"waitingRoom" */
-  waitingRoom?:
-    | WaitingRoom
-    | undefined;
+  /** @gotags: yaml:"waitingRooms" */
+  waitingRooms: WaitingRoomRule[];
   /** @gotags: yaml:"trafficRules" */
   trafficRules: TrafficRule[];
 }
@@ -1891,153 +1869,8 @@ export const RateLimit: MessageFns<RateLimit> = {
   },
 };
 
-function createBaseWaitingRoom(): WaitingRoom {
-  return { status: 0, maxConcurrent: 0, sessionDuration: "", refreshInterval: "", message: "" };
-}
-
-export const WaitingRoom: MessageFns<WaitingRoom> = {
-  encode(message: WaitingRoom, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.status !== 0) {
-      writer.uint32(8).int32(message.status);
-    }
-    if (message.maxConcurrent !== 0) {
-      writer.uint32(16).int64(message.maxConcurrent);
-    }
-    if (message.sessionDuration !== "") {
-      writer.uint32(26).string(message.sessionDuration);
-    }
-    if (message.refreshInterval !== "") {
-      writer.uint32(34).string(message.refreshInterval);
-    }
-    if (message.message !== "") {
-      writer.uint32(42).string(message.message);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): WaitingRoom {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseWaitingRoom();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.status = reader.int32() as any;
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.maxConcurrent = longToNumber(reader.int64());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.sessionDuration = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.refreshInterval = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.message = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-
-  fromJSON(object: any): WaitingRoom {
-    return {
-      status: isSet(object.status) ? statusFromJSON(object.status) : 0,
-      maxConcurrent: isSet(object.maxConcurrent)
-        ? globalThis.Number(object.maxConcurrent)
-        : isSet(object.max_concurrent)
-        ? globalThis.Number(object.max_concurrent)
-        : 0,
-      sessionDuration: isSet(object.sessionDuration)
-        ? globalThis.String(object.sessionDuration)
-        : isSet(object.session_duration)
-        ? globalThis.String(object.session_duration)
-        : "",
-      refreshInterval: isSet(object.refreshInterval)
-        ? globalThis.String(object.refreshInterval)
-        : isSet(object.refresh_interval)
-        ? globalThis.String(object.refresh_interval)
-        : "",
-      message: isSet(object.message) ? globalThis.String(object.message) : "",
-    };
-  },
-
-  toJSON(message: WaitingRoom): unknown {
-    const obj: any = {};
-    if (message.status !== 0) {
-      obj.status = statusToJSON(message.status);
-    }
-    if (message.maxConcurrent !== 0) {
-      obj.maxConcurrent = Math.round(message.maxConcurrent);
-    }
-    if (message.sessionDuration !== "") {
-      obj.sessionDuration = message.sessionDuration;
-    }
-    if (message.refreshInterval !== "") {
-      obj.refreshInterval = message.refreshInterval;
-    }
-    if (message.message !== "") {
-      obj.message = message.message;
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<WaitingRoom>, I>>(base?: I): WaitingRoom {
-    return WaitingRoom.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<WaitingRoom>, I>>(object: I): WaitingRoom {
-    const message = createBaseWaitingRoom();
-    message.status = object.status ?? 0;
-    message.maxConcurrent = object.maxConcurrent ?? 0;
-    message.sessionDuration = object.sessionDuration ?? "";
-    message.refreshInterval = object.refreshInterval ?? "";
-    message.message = object.message ?? "";
-    return message;
-  },
-};
-
 function createBaseDelivery(): Delivery {
-  return { cdn: [], waitingRoom: undefined, trafficRules: [] };
+  return { cdn: [], waitingRooms: [], trafficRules: [] };
 }
 
 export const Delivery: MessageFns<Delivery> = {
@@ -2045,8 +1878,8 @@ export const Delivery: MessageFns<Delivery> = {
     for (const v of message.cdn) {
       CDN.encode(v!, writer.uint32(10).fork()).join();
     }
-    if (message.waitingRoom !== undefined) {
-      WaitingRoom.encode(message.waitingRoom, writer.uint32(18).fork()).join();
+    for (const v of message.waitingRooms) {
+      WaitingRoomRule.encode(v!, writer.uint32(18).fork()).join();
     }
     for (const v of message.trafficRules) {
       TrafficRule.encode(v!, writer.uint32(26).fork()).join();
@@ -2080,7 +1913,7 @@ export const Delivery: MessageFns<Delivery> = {
               break;
             }
 
-            message.waitingRoom = WaitingRoom.decode(reader, reader.uint32());
+            message.waitingRooms.push(WaitingRoomRule.decode(reader, reader.uint32()));
             continue;
           }
           case 3: {
@@ -2106,11 +1939,11 @@ export const Delivery: MessageFns<Delivery> = {
   fromJSON(object: any): Delivery {
     return {
       cdn: globalThis.Array.isArray(object?.cdn) ? object.cdn.map((e: any) => CDN.fromJSON(e)) : [],
-      waitingRoom: isSet(object.waitingRoom)
-        ? WaitingRoom.fromJSON(object.waitingRoom)
-        : isSet(object.waiting_room)
-        ? WaitingRoom.fromJSON(object.waiting_room)
-        : undefined,
+      waitingRooms: globalThis.Array.isArray(object?.waitingRooms)
+        ? object.waitingRooms.map((e: any) => WaitingRoomRule.fromJSON(e))
+        : globalThis.Array.isArray(object?.waiting_rooms)
+        ? object.waiting_rooms.map((e: any) => WaitingRoomRule.fromJSON(e))
+        : [],
       trafficRules: globalThis.Array.isArray(object?.trafficRules)
         ? object.trafficRules.map((e: any) => TrafficRule.fromJSON(e))
         : globalThis.Array.isArray(object?.traffic_rules)
@@ -2124,8 +1957,8 @@ export const Delivery: MessageFns<Delivery> = {
     if (message.cdn?.length) {
       obj.cdn = message.cdn.map((e) => CDN.toJSON(e));
     }
-    if (message.waitingRoom !== undefined) {
-      obj.waitingRoom = WaitingRoom.toJSON(message.waitingRoom);
+    if (message.waitingRooms?.length) {
+      obj.waitingRooms = message.waitingRooms.map((e) => WaitingRoomRule.toJSON(e));
     }
     if (message.trafficRules?.length) {
       obj.trafficRules = message.trafficRules.map((e) => TrafficRule.toJSON(e));
@@ -2139,9 +1972,7 @@ export const Delivery: MessageFns<Delivery> = {
   fromPartial<I extends Exact<DeepPartial<Delivery>, I>>(object: I): Delivery {
     const message = createBaseDelivery();
     message.cdn = object.cdn?.map((e) => CDN.fromPartial(e)) || [];
-    message.waitingRoom = (object.waitingRoom !== undefined && object.waitingRoom !== null)
-      ? WaitingRoom.fromPartial(object.waitingRoom)
-      : undefined;
+    message.waitingRooms = object.waitingRooms?.map((e) => WaitingRoomRule.fromPartial(e)) || [];
     message.trafficRules = object.trafficRules?.map((e) => TrafficRule.fromPartial(e)) || [];
     return message;
   },
