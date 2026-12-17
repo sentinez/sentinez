@@ -36,9 +36,6 @@ Remove an entry once it is fixed.
   creates the event topics with 3 partitions and disables topic auto-create,
   so the producer's `DefaultTopicPartitions` (6) never applies in that
   setup.
-- [#397](https://github.com/sentinez/sentinez/issues/397) `szcentraldata` sync: the tables hold no CDN, so a
-  resource the tables load keeps the CDN of the setting of the file that held
-  its namespace, and has none without one.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.

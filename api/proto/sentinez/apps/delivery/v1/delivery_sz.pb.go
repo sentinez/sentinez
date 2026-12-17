@@ -61,6 +61,37 @@ func GetDeliveryServiceListTrafficRules() *v1.XMethod {
 	}
 }
 
+func GetDeliveryServiceCreateCDNRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceGetCDNRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceUpdateCDNRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
+func GetDeliveryServiceDeleteCDNRule() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetDeliveryServiceListCDNRules() *v1.XMethod {
+	return &v1.XMethod{
+		Audit: true,
+	}
+}
+
 func GetDeliveryServiceStatus() *v1.XMethod {
 	return &v1.XMethod{
 		Public: true,

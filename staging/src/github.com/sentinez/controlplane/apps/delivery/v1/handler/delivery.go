@@ -66,6 +66,36 @@ func (h *Delivery) ListTrafficRules(ctx context.Context,
 	return h.service.ListTrafficRules(ctx, req)
 }
 
+func (h *Delivery) CreateCDNRule(ctx context.Context,
+	req *deliverypb.CreateCDNRuleRequest,
+) (*deliverypb.CreateCDNRuleResponse, error) {
+	return h.service.CreateCDNRule(ctx, req)
+}
+
+func (h *Delivery) GetCDNRule(ctx context.Context,
+	req *deliverypb.GetCDNRuleRequest,
+) (*deliverypb.GetCDNRuleResponse, error) {
+	return h.service.GetCDNRule(ctx, req)
+}
+
+func (h *Delivery) UpdateCDNRule(ctx context.Context,
+	req *deliverypb.UpdateCDNRuleRequest,
+) (*deliverypb.UpdateCDNRuleResponse, error) {
+	return h.service.UpdateCDNRule(ctx, req)
+}
+
+func (h *Delivery) DeleteCDNRule(ctx context.Context,
+	req *deliverypb.DeleteCDNRuleRequest,
+) (*deliverypb.DeleteCDNRuleResponse, error) {
+	return h.service.DeleteCDNRule(ctx, req)
+}
+
+func (h *Delivery) ListCDNRules(ctx context.Context,
+	req *deliverypb.ListCDNRulesRequest,
+) (*deliverypb.ListCDNRulesResponse, error) {
+	return h.service.ListCDNRules(ctx, req)
+}
+
 func (h *Delivery) Status(ctx context.Context,
 	req *deliverypb.StatusRequest,
 ) (*deliverypb.StatusResponse, error) {

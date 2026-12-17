@@ -517,6 +517,482 @@ func (x *ListTrafficRulesResponse) GetTotal() int64 {
 	return 0
 }
 
+type CreateCDNRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cdnrule       *CDNRule               `protobuf:"bytes,1,opt,name=cdnrule,proto3" json:"cdnrule,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCDNRuleRequest) Reset() {
+	*x = CreateCDNRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCDNRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCDNRuleRequest) ProtoMessage() {}
+
+func (x *CreateCDNRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCDNRuleRequest.ProtoReflect.Descriptor instead.
+func (*CreateCDNRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CreateCDNRuleRequest) GetCdnrule() *CDNRule {
+	if x != nil {
+		return x.Cdnrule
+	}
+	return nil
+}
+
+type CreateCDNRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCDNRuleResponse) Reset() {
+	*x = CreateCDNRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCDNRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCDNRuleResponse) ProtoMessage() {}
+
+func (x *CreateCDNRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCDNRuleResponse.ProtoReflect.Descriptor instead.
+func (*CreateCDNRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateCDNRuleResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetCDNRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCDNRuleRequest) Reset() {
+	*x = GetCDNRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCDNRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCDNRuleRequest) ProtoMessage() {}
+
+func (x *GetCDNRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCDNRuleRequest.ProtoReflect.Descriptor instead.
+func (*GetCDNRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetCDNRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetCDNRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cdnrule       *CDNRule               `protobuf:"bytes,1,opt,name=cdnrule,proto3" json:"cdnrule,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCDNRuleResponse) Reset() {
+	*x = GetCDNRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCDNRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCDNRuleResponse) ProtoMessage() {}
+
+func (x *GetCDNRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCDNRuleResponse.ProtoReflect.Descriptor instead.
+func (*GetCDNRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetCDNRuleResponse) GetCdnrule() *CDNRule {
+	if x != nil {
+		return x.Cdnrule
+	}
+	return nil
+}
+
+type UpdateCDNRuleRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Cdnrule *CDNRule               `protobuf:"bytes,2,opt,name=cdnrule,proto3" json:"cdnrule,omitempty"`
+	// Fields of cdnrule to update, among name, description, expr, status
+	// and priority ("*" for all of them); without one, those set in
+	// cdnrule. A named field unset in cdnrule is cleared.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCDNRuleRequest) Reset() {
+	*x = UpdateCDNRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCDNRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCDNRuleRequest) ProtoMessage() {}
+
+func (x *UpdateCDNRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCDNRuleRequest.ProtoReflect.Descriptor instead.
+func (*UpdateCDNRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdateCDNRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateCDNRuleRequest) GetCdnrule() *CDNRule {
+	if x != nil {
+		return x.Cdnrule
+	}
+	return nil
+}
+
+func (x *UpdateCDNRuleRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateCDNRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cdnrule       *CDNRule               `protobuf:"bytes,1,opt,name=cdnrule,proto3" json:"cdnrule,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCDNRuleResponse) Reset() {
+	*x = UpdateCDNRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCDNRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCDNRuleResponse) ProtoMessage() {}
+
+func (x *UpdateCDNRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCDNRuleResponse.ProtoReflect.Descriptor instead.
+func (*UpdateCDNRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *UpdateCDNRuleResponse) GetCdnrule() *CDNRule {
+	if x != nil {
+		return x.Cdnrule
+	}
+	return nil
+}
+
+type DeleteCDNRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCDNRuleRequest) Reset() {
+	*x = DeleteCDNRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCDNRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCDNRuleRequest) ProtoMessage() {}
+
+func (x *DeleteCDNRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCDNRuleRequest.ProtoReflect.Descriptor instead.
+func (*DeleteCDNRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DeleteCDNRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteCDNRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCDNRuleResponse) Reset() {
+	*x = DeleteCDNRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCDNRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCDNRuleResponse) ProtoMessage() {}
+
+func (x *DeleteCDNRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCDNRuleResponse.ProtoReflect.Descriptor instead.
+func (*DeleteCDNRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{17}
+}
+
+type ListCDNRulesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	Ids   []string               `protobuf:"bytes,10,rep,name=ids,proto3" json:"ids,omitempty"`
+	// metadata.resource_id of the rows, any of them.
+	ResourceIds   []string `protobuf:"bytes,11,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCDNRulesRequest) Reset() {
+	*x = ListCDNRulesRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCDNRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCDNRulesRequest) ProtoMessage() {}
+
+func (x *ListCDNRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCDNRulesRequest.ProtoReflect.Descriptor instead.
+func (*ListCDNRulesRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListCDNRulesRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListCDNRulesRequest) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *ListCDNRulesRequest) GetResourceIds() []string {
+	if x != nil {
+		return x.ResourceIds
+	}
+	return nil
+}
+
+type ListCDNRulesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Cdnrules      []*CDNRule             `protobuf:"bytes,1,rep,name=cdnrules,proto3" json:"cdnrules,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCDNRulesResponse) Reset() {
+	*x = ListCDNRulesResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCDNRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCDNRulesResponse) ProtoMessage() {}
+
+func (x *ListCDNRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCDNRulesResponse.ProtoReflect.Descriptor instead.
+func (*ListCDNRulesResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ListCDNRulesResponse) GetCdnrules() []*CDNRule {
+	if x != nil {
+		return x.Cdnrules
+	}
+	return nil
+}
+
+func (x *ListCDNRulesResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 type StatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -525,7 +1001,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[10]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -537,7 +1013,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[10]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -550,7 +1026,7 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{10}
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{20}
 }
 
 type StatusResponse struct {
@@ -562,7 +1038,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[11]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -574,7 +1050,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[11]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -587,7 +1063,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{11}
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StatusResponse) GetMsg() string {
@@ -627,16 +1103,48 @@ const file_sentinez_apps_delivery_v1_delivery_proto_rawDesc = "" +
 	"\fresource_ids\x18\v \x03(\tR\vresourceIds\"|\n" +
 	"\x18ListTrafficRulesResponse\x12J\n" +
 	"\ftrafficrules\x18\x01 \x03(\v2&.sentinez.apps.delivery.v1.TrafficRuleR\ftrafficrules\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\\\n" +
+	"\x14CreateCDNRuleRequest\x12D\n" +
+	"\acdnrule\x18\x01 \x01(\v2\".sentinez.apps.delivery.v1.CDNRuleB\x06\xbaH\x03\xc8\x01\x01R\acdnrule\"'\n" +
+	"\x15CreateCDNRuleResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\",\n" +
+	"\x11GetCDNRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"R\n" +
+	"\x12GetCDNRuleResponse\x12<\n" +
+	"\acdnrule\x18\x01 \x01(\v2\".sentinez.apps.delivery.v1.CDNRuleR\acdnrule\"\xb2\x01\n" +
+	"\x14UpdateCDNRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\x12D\n" +
+	"\acdnrule\x18\x02 \x01(\v2\".sentinez.apps.delivery.v1.CDNRuleB\x06\xbaH\x03\xc8\x01\x01R\acdnrule\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"U\n" +
+	"\x15UpdateCDNRuleResponse\x12<\n" +
+	"\acdnrule\x18\x01 \x01(\v2\".sentinez.apps.delivery.v1.CDNRuleR\acdnrule\"/\n" +
+	"\x14DeleteCDNRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"\x17\n" +
+	"\x15DeleteCDNRuleResponse\"x\n" +
+	"\x13ListCDNRulesRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x10\n" +
+	"\x03ids\x18\n" +
+	" \x03(\tR\x03ids\x12!\n" +
+	"\fresource_ids\x18\v \x03(\tR\vresourceIds\"l\n" +
+	"\x14ListCDNRulesResponse\x12>\n" +
+	"\bcdnrules\x18\x01 \x03(\v2\".sentinez.apps.delivery.v1.CDNRuleR\bcdnrules\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2\xda\a\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg2\xd4\r\n" +
 	"\x0fDeliveryService\x12\xa6\x01\n" +
 	"\x11CreateTrafficRule\x123.sentinez.apps.delivery.v1.CreateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.CreateTrafficRuleResponse\"&\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/delivery/trafficrule\x12\x9f\x01\n" +
 	"\x0eGetTrafficRule\x120.sentinez.apps.delivery.v1.GetTrafficRuleRequest\x1a1.sentinez.apps.delivery.v1.GetTrafficRuleResponse\"(\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/trafficrule/{id}\x12\xab\x01\n" +
 	"\x11UpdateTrafficRule\x123.sentinez.apps.delivery.v1.UpdateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.UpdateTrafficRuleResponse\"+\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1f:\x01*\x1a\x1a/delivery/trafficrule/{id}\x12\xaa\x01\n" +
 	"\x11DeleteTrafficRule\x123.sentinez.apps.delivery.v1.DeleteTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.DeleteTrafficRuleResponse\"*\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x1c*\x1a/delivery/trafficrule/{id}\x12\xa1\x01\n" +
-	"\x10ListTrafficRules\x122.sentinez.apps.delivery.v1.ListTrafficRulesRequest\x1a3.sentinez.apps.delivery.v1.ListTrafficRulesResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/trafficrules\x12}\n" +
+	"\x10ListTrafficRules\x122.sentinez.apps.delivery.v1.ListTrafficRulesRequest\x1a3.sentinez.apps.delivery.v1.ListTrafficRulesResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/trafficrules\x12\x96\x01\n" +
+	"\rCreateCDNRule\x12/.sentinez.apps.delivery.v1.CreateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.CreateCDNRuleResponse\"\"\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/delivery/cdnrule\x12\x8f\x01\n" +
+	"\n" +
+	"GetCDNRule\x12,.sentinez.apps.delivery.v1.GetCDNRuleRequest\x1a-.sentinez.apps.delivery.v1.GetCDNRuleResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/cdnrule/{id}\x12\x9b\x01\n" +
+	"\rUpdateCDNRule\x12/.sentinez.apps.delivery.v1.UpdateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.UpdateCDNRuleResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/delivery/cdnrule/{id}\x12\x9a\x01\n" +
+	"\rDeleteCDNRule\x12/.sentinez.apps.delivery.v1.DeleteCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.DeleteCDNRuleResponse\"&\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x18*\x16/delivery/cdnrule/{id}\x12\x91\x01\n" +
+	"\fListCDNRules\x12..sentinez.apps.delivery.v1.ListCDNRulesRequest\x1a/.sentinez.apps.delivery.v1.ListCDNRulesResponse\" \x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/delivery/cdnrules\x12}\n" +
 	"\x06Status\x12(.sentinez.apps.delivery.v1.StatusRequest\x1a).sentinez.apps.delivery.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/delivery/statusB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Delivery Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
@@ -659,7 +1167,7 @@ func file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescData
 }
 
-var file_sentinez_apps_delivery_v1_delivery_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_sentinez_apps_delivery_v1_delivery_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_sentinez_apps_delivery_v1_delivery_proto_goTypes = []any{
 	(*CreateTrafficRuleRequest)(nil),  // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest
 	(*CreateTrafficRuleResponse)(nil), // 1: sentinez.apps.delivery.v1.CreateTrafficRuleResponse
@@ -671,37 +1179,65 @@ var file_sentinez_apps_delivery_v1_delivery_proto_goTypes = []any{
 	(*DeleteTrafficRuleResponse)(nil), // 7: sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
 	(*ListTrafficRulesRequest)(nil),   // 8: sentinez.apps.delivery.v1.ListTrafficRulesRequest
 	(*ListTrafficRulesResponse)(nil),  // 9: sentinez.apps.delivery.v1.ListTrafficRulesResponse
-	(*StatusRequest)(nil),             // 10: sentinez.apps.delivery.v1.StatusRequest
-	(*StatusResponse)(nil),            // 11: sentinez.apps.delivery.v1.StatusResponse
-	(*TrafficRule)(nil),               // 12: sentinez.apps.delivery.v1.TrafficRule
-	(*fieldmaskpb.FieldMask)(nil),     // 13: google.protobuf.FieldMask
-	(*v1.Pages)(nil),                  // 14: sentinez.types.v1.Pages
+	(*CreateCDNRuleRequest)(nil),      // 10: sentinez.apps.delivery.v1.CreateCDNRuleRequest
+	(*CreateCDNRuleResponse)(nil),     // 11: sentinez.apps.delivery.v1.CreateCDNRuleResponse
+	(*GetCDNRuleRequest)(nil),         // 12: sentinez.apps.delivery.v1.GetCDNRuleRequest
+	(*GetCDNRuleResponse)(nil),        // 13: sentinez.apps.delivery.v1.GetCDNRuleResponse
+	(*UpdateCDNRuleRequest)(nil),      // 14: sentinez.apps.delivery.v1.UpdateCDNRuleRequest
+	(*UpdateCDNRuleResponse)(nil),     // 15: sentinez.apps.delivery.v1.UpdateCDNRuleResponse
+	(*DeleteCDNRuleRequest)(nil),      // 16: sentinez.apps.delivery.v1.DeleteCDNRuleRequest
+	(*DeleteCDNRuleResponse)(nil),     // 17: sentinez.apps.delivery.v1.DeleteCDNRuleResponse
+	(*ListCDNRulesRequest)(nil),       // 18: sentinez.apps.delivery.v1.ListCDNRulesRequest
+	(*ListCDNRulesResponse)(nil),      // 19: sentinez.apps.delivery.v1.ListCDNRulesResponse
+	(*StatusRequest)(nil),             // 20: sentinez.apps.delivery.v1.StatusRequest
+	(*StatusResponse)(nil),            // 21: sentinez.apps.delivery.v1.StatusResponse
+	(*TrafficRule)(nil),               // 22: sentinez.apps.delivery.v1.TrafficRule
+	(*fieldmaskpb.FieldMask)(nil),     // 23: google.protobuf.FieldMask
+	(*v1.Pages)(nil),                  // 24: sentinez.types.v1.Pages
+	(*CDNRule)(nil),                   // 25: sentinez.apps.delivery.v1.CDNRule
 }
 var file_sentinez_apps_delivery_v1_delivery_proto_depIdxs = []int32{
-	12, // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	12, // 1: sentinez.apps.delivery.v1.GetTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	12, // 2: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	13, // 3: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
-	12, // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	14, // 5: sentinez.apps.delivery.v1.ListTrafficRulesRequest.page:type_name -> sentinez.types.v1.Pages
-	12, // 6: sentinez.apps.delivery.v1.ListTrafficRulesResponse.trafficrules:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	0,  // 7: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:input_type -> sentinez.apps.delivery.v1.CreateTrafficRuleRequest
-	2,  // 8: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:input_type -> sentinez.apps.delivery.v1.GetTrafficRuleRequest
-	4,  // 9: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:input_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
-	6,  // 10: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:input_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
-	8,  // 11: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:input_type -> sentinez.apps.delivery.v1.ListTrafficRulesRequest
-	10, // 12: sentinez.apps.delivery.v1.DeliveryService.Status:input_type -> sentinez.apps.delivery.v1.StatusRequest
-	1,  // 13: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:output_type -> sentinez.apps.delivery.v1.CreateTrafficRuleResponse
-	3,  // 14: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:output_type -> sentinez.apps.delivery.v1.GetTrafficRuleResponse
-	5,  // 15: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:output_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
-	7,  // 16: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:output_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
-	9,  // 17: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:output_type -> sentinez.apps.delivery.v1.ListTrafficRulesResponse
-	11, // 18: sentinez.apps.delivery.v1.DeliveryService.Status:output_type -> sentinez.apps.delivery.v1.StatusResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	22, // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	22, // 1: sentinez.apps.delivery.v1.GetTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	22, // 2: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	23, // 3: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	22, // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	24, // 5: sentinez.apps.delivery.v1.ListTrafficRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	22, // 6: sentinez.apps.delivery.v1.ListTrafficRulesResponse.trafficrules:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	25, // 7: sentinez.apps.delivery.v1.CreateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	25, // 8: sentinez.apps.delivery.v1.GetCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	25, // 9: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	23, // 10: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	25, // 11: sentinez.apps.delivery.v1.UpdateCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	24, // 12: sentinez.apps.delivery.v1.ListCDNRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	25, // 13: sentinez.apps.delivery.v1.ListCDNRulesResponse.cdnrules:type_name -> sentinez.apps.delivery.v1.CDNRule
+	0,  // 14: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:input_type -> sentinez.apps.delivery.v1.CreateTrafficRuleRequest
+	2,  // 15: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:input_type -> sentinez.apps.delivery.v1.GetTrafficRuleRequest
+	4,  // 16: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:input_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
+	6,  // 17: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:input_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
+	8,  // 18: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:input_type -> sentinez.apps.delivery.v1.ListTrafficRulesRequest
+	10, // 19: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:input_type -> sentinez.apps.delivery.v1.CreateCDNRuleRequest
+	12, // 20: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:input_type -> sentinez.apps.delivery.v1.GetCDNRuleRequest
+	14, // 21: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:input_type -> sentinez.apps.delivery.v1.UpdateCDNRuleRequest
+	16, // 22: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:input_type -> sentinez.apps.delivery.v1.DeleteCDNRuleRequest
+	18, // 23: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:input_type -> sentinez.apps.delivery.v1.ListCDNRulesRequest
+	20, // 24: sentinez.apps.delivery.v1.DeliveryService.Status:input_type -> sentinez.apps.delivery.v1.StatusRequest
+	1,  // 25: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:output_type -> sentinez.apps.delivery.v1.CreateTrafficRuleResponse
+	3,  // 26: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:output_type -> sentinez.apps.delivery.v1.GetTrafficRuleResponse
+	5,  // 27: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:output_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
+	7,  // 28: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:output_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
+	9,  // 29: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:output_type -> sentinez.apps.delivery.v1.ListTrafficRulesResponse
+	11, // 30: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:output_type -> sentinez.apps.delivery.v1.CreateCDNRuleResponse
+	13, // 31: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:output_type -> sentinez.apps.delivery.v1.GetCDNRuleResponse
+	15, // 32: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:output_type -> sentinez.apps.delivery.v1.UpdateCDNRuleResponse
+	17, // 33: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:output_type -> sentinez.apps.delivery.v1.DeleteCDNRuleResponse
+	19, // 34: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:output_type -> sentinez.apps.delivery.v1.ListCDNRulesResponse
+	21, // 35: sentinez.apps.delivery.v1.DeliveryService.Status:output_type -> sentinez.apps.delivery.v1.StatusResponse
+	25, // [25:36] is the sub-list for method output_type
+	14, // [14:25] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_delivery_v1_delivery_proto_init() }
@@ -716,7 +1252,7 @@ func file_sentinez_apps_delivery_v1_delivery_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_delivery_v1_delivery_proto_rawDesc), len(file_sentinez_apps_delivery_v1_delivery_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

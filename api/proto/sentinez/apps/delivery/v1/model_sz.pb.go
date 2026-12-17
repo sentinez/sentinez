@@ -27,6 +27,20 @@ const (
 	TrafficRule_ActionParams    = "action_params"
 )
 
+const (
+	CDNRule_OwnerCreatedAt  = "owner_created_at"
+	CDNRule_OwnerUpdatedAt  = "owner_updated_at"
+	CDNRule_OwnerResourceId = "owner_resource_id"
+	CDNRule_OwnerTenantId   = "owner_tenant_id"
+	CDNRule_Id              = "id"
+	CDNRule_Name            = "name"
+	CDNRule_Description     = "description"
+	CDNRule_Expr            = "expr"
+	CDNRule_Status          = "status"
+	CDNRule_Priority        = "priority"
+	CDNRule_ExprPreview     = "expr_preview"
+)
+
 // TrafficRuleColumns returns the columns of TrafficRule, in the order ScanOneTrafficRule scans them.
 func TrafficRuleColumns() []string {
 	return []string{
@@ -131,6 +145,97 @@ func ScanTrafficRule[R interface {
 	var ms []*TrafficRule
 	for rows.Next() {
 		m, err := ScanOneTrafficRule(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// CDNRuleColumns returns the columns of CDNRule, in the order ScanOneCDNRule scans them.
+func CDNRuleColumns() []string {
+	return []string{
+		CDNRule_OwnerCreatedAt,
+		CDNRule_OwnerUpdatedAt,
+		CDNRule_OwnerResourceId,
+		CDNRule_OwnerTenantId,
+		CDNRule_Id,
+		CDNRule_Name,
+		CDNRule_Description,
+		CDNRule_Expr,
+		CDNRule_Status,
+		CDNRule_Priority,
+	}
+}
+
+// CDNRuleValues returns the values of m, in the order of CDNRuleColumns.
+func CDNRuleValues(m *CDNRule) ([]any, error) {
+	var colOwnerCreatedAt any
+	if v := m.GetOwner().GetCreatedAt(); v != nil {
+		colOwnerCreatedAt = v.AsTime()
+	}
+	var colOwnerUpdatedAt any
+	if v := m.GetOwner().GetUpdatedAt(); v != nil {
+		colOwnerUpdatedAt = v.AsTime()
+	}
+	return []any{
+		colOwnerCreatedAt,
+		colOwnerUpdatedAt,
+		m.GetOwner().GetResourceId(),
+		m.GetOwner().GetTenantId(),
+		m.GetId(),
+		m.GetName(),
+		m.GetDescription(),
+		m.GetExpr(),
+		m.GetStatus(),
+		m.GetPriority(),
+	}, nil
+}
+
+// ScanOneCDNRule scans row, holding the columns of CDNRuleColumns, into a CDNRule.
+func ScanOneCDNRule[R interface{ Scan(dest ...any) error }](row R) (*CDNRule, error) {
+	m := &CDNRule{Owner: &v1.Owner{}}
+	var (
+		colOwnerCreatedAt  time.Time
+		colOwnerUpdatedAt  time.Time
+		colOwnerResourceId *string
+		colOwnerTenantId   *string
+	)
+	if err := row.Scan(
+		&colOwnerCreatedAt,
+		&colOwnerUpdatedAt,
+		&colOwnerResourceId,
+		&colOwnerTenantId,
+		&m.Id,
+		&m.Name,
+		&m.Description,
+		&m.Expr,
+		&m.Status,
+		&m.Priority,
+	); err != nil {
+		return nil, err
+	}
+	m.Owner.CreatedAt = timestamppb.New(colOwnerCreatedAt)
+	m.Owner.UpdatedAt = timestamppb.New(colOwnerUpdatedAt)
+	if colOwnerResourceId != nil {
+		m.Owner.ResourceId = *colOwnerResourceId
+	}
+	if colOwnerTenantId != nil {
+		m.Owner.TenantId = *colOwnerTenantId
+	}
+	return m, nil
+}
+
+// ScanCDNRule scans each row of rows with ScanOneCDNRule.
+func ScanCDNRule[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*CDNRule, error) {
+	var ms []*CDNRule
+	for rows.Next() {
+		m, err := ScanOneCDNRule(rows)
 		if err != nil {
 			return nil, err
 		}

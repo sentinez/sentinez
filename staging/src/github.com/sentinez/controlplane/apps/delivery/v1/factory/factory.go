@@ -21,6 +21,7 @@ import (
 
 	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
 	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
+	"github.com/sentinez/controlplane/apps/delivery/v1/repos/cdnrule"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
@@ -49,11 +50,16 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("trafficrule repo: %w", err)
 	}
 
+	cdnRuleRepo, err := cdnrule.New(ctx, appConf)
+	if err != nil {
+		return nil, fmt.Errorf("cdnrule repo: %w", err)
+	}
+
 	// who may touch a rule follows the memberships of the tenants
 	az, err := consolefac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}
 
-	return deliverysvc.New(trafficRuleRepo, az), nil
+	return deliverysvc.New(trafficRuleRepo, cdnRuleRepo, az), nil
 }

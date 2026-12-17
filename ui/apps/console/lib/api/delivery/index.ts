@@ -1,5 +1,15 @@
-import { TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import { CDNRule, TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 import {
+  CreateCDNRuleRequest,
+  CreateCDNRuleResponse,
+  DeleteCDNRuleRequest,
+  DeleteCDNRuleResponse,
+  GetCDNRuleRequest,
+  GetCDNRuleResponse,
+  ListCDNRulesRequest,
+  ListCDNRulesResponse,
+  UpdateCDNRuleRequest,
+  UpdateCDNRuleResponse,
   CreateTrafficRuleRequest,
   CreateTrafficRuleResponse,
   DeleteTrafficRuleRequest,
@@ -18,7 +28,7 @@ import { API_BASE_PATH } from '@/lib/api/base';
 import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { type Pages, paginate, toQuery } from '@/lib/api/pages';
-import { trafficRuleStore } from '@/lib/faker/delivery';
+import { cdnRuleStore, trafficRuleStore } from '@/lib/faker/delivery';
 import { byIds, byResources } from '@/lib/faker/store';
 
 export type { Pages };
@@ -112,6 +122,94 @@ export async function deleteTrafficRule(
     const endpoint = `${API_BASE_PATH}/delivery/trafficrule/${encodeURIComponent(req.id)}`;
     const resp = await axios.delete(endpoint, { signal: options?.signal });
     return DeleteTrafficRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /delivery/cdnrules
+export async function listCDNRules(
+  req: Partial<ListCDNRulesRequest> = {},
+  options?: ApiOptions,
+): Promise<ListCDNRulesResponse> {
+  return withFallback('listCDNRules', () => {
+    const list = byResources(byIds(cdnRuleStore.all(), req.ids), req.resourceIds);
+    return { cdnrules: paginate(list, req.page), total: list.length };
+  })(async () => {
+    const resp = await axios.get(`${API_BASE_PATH}/delivery/cdnrules`, {
+      params: toQuery(ListCDNRulesRequest.toJSON(ListCDNRulesRequest.fromPartial(req))),
+      // repeat the `ids` / `resourceIds` keys (collectionFormat: multi)
+      paramsSerializer: { indexes: null },
+      signal: options?.signal,
+    });
+    return ListCDNRulesResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /delivery/cdnrule/{id}
+export async function getCDNRule(
+  req: GetCDNRuleRequest,
+  options?: ApiOptions,
+): Promise<GetCDNRuleResponse> {
+  return withFallback<GetCDNRuleResponse>('getCDNRule', () => ({
+    cdnrule: cdnRuleStore.find(req.id) ?? cdnRuleStore.all()[0],
+  }))(async () => {
+    const endpoint = `${API_BASE_PATH}/delivery/cdnrule/${encodeURIComponent(req.id)}`;
+    const resp = await axios.get(endpoint, { signal: options?.signal });
+    return GetCDNRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// POST /delivery/cdnrule
+export async function createCDNRule(
+  req: CreateCDNRuleRequest,
+  options?: ApiOptions,
+): Promise<CreateCDNRuleResponse> {
+  return withFallback('createCDNRule', () => {
+    const id = `cdnr_sample-${Date.now()}`;
+    cdnRuleStore.add(CDNRule.fromPartial({ ...req.cdnrule, id }));
+    return { id };
+  })(async () => {
+    const resp = await axios.post(
+      `${API_BASE_PATH}/delivery/cdnrule`,
+      CreateCDNRuleRequest.toJSON(req),
+      { signal: options?.signal },
+    );
+    return CreateCDNRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// PUT /delivery/cdnrule/{id}
+export async function updateCDNRule(
+  req: UpdateCDNRuleRequest,
+  options?: ApiOptions,
+): Promise<UpdateCDNRuleResponse> {
+  return withFallback<UpdateCDNRuleResponse>('updateCDNRule', () => {
+    // The owner of a row never changes
+    const owner = cdnRuleStore.find(req.id)?.owner;
+    const next = CDNRule.fromPartial({ ...req.cdnrule, id: req.id, owner });
+    cdnRuleStore.replace(req.id, next);
+    return { cdnrule: next };
+  })(async () => {
+    const resp = await axios.put(
+      `${API_BASE_PATH}/delivery/cdnrule/${encodeURIComponent(req.id)}`,
+      UpdateCDNRuleRequest.toJSON(req),
+      { signal: options?.signal },
+    );
+    return UpdateCDNRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// DELETE /delivery/cdnrule/{id}
+export async function deleteCDNRule(
+  req: DeleteCDNRuleRequest,
+  options?: ApiOptions,
+): Promise<DeleteCDNRuleResponse> {
+  return withFallback<DeleteCDNRuleResponse>('deleteCDNRule', () => {
+    cdnRuleStore.remove(req.id);
+    return {};
+  })(async () => {
+    const endpoint = `${API_BASE_PATH}/delivery/cdnrule/${encodeURIComponent(req.id)}`;
+    const resp = await axios.delete(endpoint, { signal: options?.signal });
+    return DeleteCDNRuleResponse.fromJSON(resp.data ?? {});
   });
 }
 

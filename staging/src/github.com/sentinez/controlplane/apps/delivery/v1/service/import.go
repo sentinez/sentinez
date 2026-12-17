@@ -20,14 +20,31 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/byname"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// ImportTrafficRules stores the traffic rules of the Delivery of a
+// ImportDelivery stores the traffic and CDN rules of the Delivery of a
+// proxy.yaml under owner; its waiting room goes with the resource.
+func (srv *DeliveryService) ImportDelivery(ctx context.Context,
+	owner *typepb.Owner, delivery *edgepb.Delivery) error {
+	err := srv.importTrafficRules(ctx, owner, delivery.GetTrafficRules())
+	if err != nil {
+		return fmt.Errorf("traffic rules: %w", err)
+	}
+
+	if err = srv.importCDNRules(ctx, owner, delivery.GetCdn()); err != nil {
+		return fmt.Errorf("cdn rules: %w", err)
+	}
+
+	return nil
+}
+
+// importTrafficRules stores the traffic rules of the Delivery of a
 // proxy.yaml under owner, matched by name against the rules owner already
 // has. Stored rules missing from rules are left untouched.
-func (srv *DeliveryService) ImportTrafficRules(ctx context.Context,
+func (srv *DeliveryService) importTrafficRules(ctx context.Context,
 	owner *typepb.Owner, rules []*deliveryrulepb.TrafficRule) error {
 	if len(rules) == 0 {
 		return nil
@@ -51,11 +68,12 @@ func (srv *DeliveryService) ImportTrafficRules(ctx context.Context,
 		return err
 	}
 
-	return byname.Upsert(ctx, stored, models, srv.upsert)
+	return byname.Upsert(ctx, stored, models, srv.upsertTrafficRule)
 }
 
-// upsert creates model, or updates the stored rule id when there is one.
-func (srv *DeliveryService) upsert(ctx context.Context,
+// upsertTrafficRule creates model, or updates the stored rule id when
+// there is one.
+func (srv *DeliveryService) upsertTrafficRule(ctx context.Context,
 	model *deliverypb.TrafficRule, id string) error {
 	if id == "" {
 		_, err := srv.trafficRuleRepo.Create(ctx, model)
@@ -78,5 +96,61 @@ func trafficRuleFromEdge(owner *typepb.Owner,
 		ActionParams: rule.GetAction().GetParams(),
 		Status:       rule.GetStatus(),
 		Priority:     rule.GetPriority(),
+	}
+}
+
+// importCDNRules stores the CDN rules of the Delivery of a proxy.yaml
+// under owner, matched by name against the rules owner already has.
+// Stored rules missing from cdn are left untouched.
+func (srv *DeliveryService) importCDNRules(ctx context.Context,
+	owner *typepb.Owner, cdn []*deliveryrulepb.CDN) error {
+	if len(cdn) == 0 {
+		return nil
+	}
+
+	models := make([]*deliverypb.CDNRule, 0, len(cdn))
+	for _, c := range cdn {
+		model := cdnRuleFromEdge(owner, c.GetRule())
+		if err := validateCDNRule(model); err != nil {
+			return fmt.Errorf("%q: %w", model.GetName(), err)
+		}
+
+		models = append(models, model)
+	}
+
+	stored, _, err := srv.cdnRuleRepo.List(ctx,
+		&deliverypb.ListCDNRulesRequest{
+			ResourceIds: []string{owner.GetResourceId()},
+		})
+	if err != nil {
+		return err
+	}
+
+	return byname.Upsert(ctx, stored, models, srv.upsertCDNRule)
+}
+
+// upsertCDNRule creates model, or updates the stored rule id when there
+// is one.
+func (srv *DeliveryService) upsertCDNRule(ctx context.Context,
+	model *deliverypb.CDNRule, id string) error {
+	if id == "" {
+		_, err := srv.cdnRuleRepo.Create(ctx, model)
+		return err
+	}
+
+	model.Id = id
+	return srv.cdnRuleRepo.Update(ctx, model, _cdnRuleUpdatable)
+}
+
+// cdnRuleFromEdge maps a proxy.yaml CDN rule to the API model.
+func cdnRuleFromEdge(owner *typepb.Owner,
+	rule *deliveryrulepb.CDNRule) *deliverypb.CDNRule {
+	return &deliverypb.CDNRule{
+		Owner:       owner,
+		Name:        rule.GetName(),
+		Description: rule.GetDescription(),
+		Expr:        rule.GetExpr(),
+		Status:      rule.GetStatus(),
+		Priority:    rule.GetPriority(),
 	}
 }

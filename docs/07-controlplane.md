@@ -517,7 +517,9 @@ module `controlplane/apps/delivery/v1`, served in-process by the apiserver.
 Table `delivery.trafficrules` (`id, name, description, expr JSONB, status,
 priority, action, action_params JSONB`, owner columns): the traffic rules
 of the resources (see
-[04-rule-engine.md](04-rule-engine.md#traffic-rules)).
+[04-rule-engine.md](04-rule-engine.md#traffic-rules)). Table
+`delivery.cdnrules` (`id, name, description, expr JSONB, status, priority`,
+owner columns): the CDN rules, whose matched GET requests the edge caches.
 
 | RPC | REST |
 |---|---|
@@ -526,14 +528,20 @@ of the resources (see
 | `UpdateTrafficRule` | `PUT /delivery/trafficrule/{id}` |
 | `DeleteTrafficRule` | `DELETE /delivery/trafficrule/{id}` |
 | `ListTrafficRules` | `GET /delivery/trafficrules` (filter `ids`, `resource_ids`, paging) |
+| `CreateCDNRule` | `POST /delivery/cdnrule` |
+| `GetCDNRule` | `GET /delivery/cdnrule/{id}` |
+| `UpdateCDNRule` | `PUT /delivery/cdnrule/{id}` |
+| `DeleteCDNRule` | `DELETE /delivery/cdnrule/{id}` |
+| `ListCDNRules` | `GET /delivery/cdnrules` (filter `ids`, `resource_ids`, paging) |
 | `Status` | `GET /delivery/status` |
 
 Access follows the resource, as for the security rules. A `REDIRECT` or
 `ROUTE_TO` needs an `action_params.location` on one line. The
-`delivery.trafficRules` of the `proxy.yaml` is imported here by name at
-startup; its waiting room goes to the `waiting_room` of the resource.
-Centraldata syncs the table, and the edge sets the rows of a
-resource as its `delivery.trafficRules`.
+`delivery.trafficRules` and `delivery.cdn` of the `proxy.yaml` are
+imported here by name at startup; its waiting room goes to the
+`waiting_room` of the resource. Centraldata syncs both tables, and the edge
+sets the rows of a resource as its `delivery.trafficRules` and
+`delivery.cdn`.
 
 ### Updates and their update_mask
 
@@ -570,7 +578,7 @@ field (`roles`, `full_name`) and take no mask.
 
 `szcentraldata` keeps the tables of `SZ_SYNC_TABLES` (default:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`delivery.trafficrules`, `console.resources`,
+`delivery.trafficrules`, `delivery.cdnrules`, `console.resources`,
 `console.cacertificates`) in go-memdb, and the leader
 edge of each zone follows it for the others:
 
@@ -621,7 +629,7 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   `memory.CentralSink` keeps the rows and rebuilds the `edgepb.Setting` of
   each resource whose rows change (the server of the resource, its rules,
   limiters and ruleset), on top of the setting already loaded for its
-  domain, so the CDN of the file stays. It writes the setting to the
+  domain, whose base ruleset stays. It writes the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
   holds (`MemStore.applyCentral`); the setting of the tables takes the domain

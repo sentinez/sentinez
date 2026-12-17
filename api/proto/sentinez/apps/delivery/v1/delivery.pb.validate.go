@@ -788,6 +788,761 @@ var _ interface {
 	ErrorName() string
 } = ListTrafficRulesResponseValidationError{}
 
+// Validate checks the field values on CreateCDNRuleRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateCDNRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetCdnrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateCDNRuleRequestValidationError{
+				field:  "Cdnrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// CreateCDNRuleRequestValidationError is the validation error returned by
+// CreateCDNRuleRequest.Validate if the designated constraints aren't met.
+type CreateCDNRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateCDNRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateCDNRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateCDNRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateCDNRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateCDNRuleRequestValidationError) ErrorName() string {
+	return "CreateCDNRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateCDNRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateCDNRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateCDNRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateCDNRuleRequestValidationError{}
+
+// Validate checks the field values on CreateCDNRuleResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *CreateCDNRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// CreateCDNRuleResponseValidationError is the validation error returned by
+// CreateCDNRuleResponse.Validate if the designated constraints aren't met.
+type CreateCDNRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateCDNRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateCDNRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateCDNRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateCDNRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateCDNRuleResponseValidationError) ErrorName() string {
+	return "CreateCDNRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateCDNRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateCDNRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateCDNRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateCDNRuleResponseValidationError{}
+
+// Validate checks the field values on GetCDNRuleRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *GetCDNRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// GetCDNRuleRequestValidationError is the validation error returned by
+// GetCDNRuleRequest.Validate if the designated constraints aren't met.
+type GetCDNRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetCDNRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetCDNRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetCDNRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetCDNRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetCDNRuleRequestValidationError) ErrorName() string {
+	return "GetCDNRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetCDNRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetCDNRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetCDNRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetCDNRuleRequestValidationError{}
+
+// Validate checks the field values on GetCDNRuleResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetCDNRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetCdnrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetCDNRuleResponseValidationError{
+				field:  "Cdnrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// GetCDNRuleResponseValidationError is the validation error returned by
+// GetCDNRuleResponse.Validate if the designated constraints aren't met.
+type GetCDNRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetCDNRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetCDNRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetCDNRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetCDNRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetCDNRuleResponseValidationError) ErrorName() string {
+	return "GetCDNRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetCDNRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetCDNRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetCDNRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetCDNRuleResponseValidationError{}
+
+// Validate checks the field values on UpdateCDNRuleRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateCDNRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	if v, ok := interface{}(m.GetCdnrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateCDNRuleRequestValidationError{
+				field:  "Cdnrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetUpdateMask()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateCDNRuleRequestValidationError{
+				field:  "UpdateMask",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateCDNRuleRequestValidationError is the validation error returned by
+// UpdateCDNRuleRequest.Validate if the designated constraints aren't met.
+type UpdateCDNRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateCDNRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateCDNRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateCDNRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateCDNRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateCDNRuleRequestValidationError) ErrorName() string {
+	return "UpdateCDNRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateCDNRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateCDNRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateCDNRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateCDNRuleRequestValidationError{}
+
+// Validate checks the field values on UpdateCDNRuleResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *UpdateCDNRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetCdnrule()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateCDNRuleResponseValidationError{
+				field:  "Cdnrule",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateCDNRuleResponseValidationError is the validation error returned by
+// UpdateCDNRuleResponse.Validate if the designated constraints aren't met.
+type UpdateCDNRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateCDNRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateCDNRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateCDNRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateCDNRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateCDNRuleResponseValidationError) ErrorName() string {
+	return "UpdateCDNRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateCDNRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateCDNRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateCDNRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateCDNRuleResponseValidationError{}
+
+// Validate checks the field values on DeleteCDNRuleRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteCDNRuleRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// DeleteCDNRuleRequestValidationError is the validation error returned by
+// DeleteCDNRuleRequest.Validate if the designated constraints aren't met.
+type DeleteCDNRuleRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteCDNRuleRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteCDNRuleRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteCDNRuleRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteCDNRuleRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteCDNRuleRequestValidationError) ErrorName() string {
+	return "DeleteCDNRuleRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteCDNRuleRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteCDNRuleRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteCDNRuleRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteCDNRuleRequestValidationError{}
+
+// Validate checks the field values on DeleteCDNRuleResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteCDNRuleResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// DeleteCDNRuleResponseValidationError is the validation error returned by
+// DeleteCDNRuleResponse.Validate if the designated constraints aren't met.
+type DeleteCDNRuleResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteCDNRuleResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteCDNRuleResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteCDNRuleResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteCDNRuleResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteCDNRuleResponseValidationError) ErrorName() string {
+	return "DeleteCDNRuleResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteCDNRuleResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteCDNRuleResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteCDNRuleResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteCDNRuleResponseValidationError{}
+
+// Validate checks the field values on ListCDNRulesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListCDNRulesRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListCDNRulesRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListCDNRulesRequestValidationError is the validation error returned by
+// ListCDNRulesRequest.Validate if the designated constraints aren't met.
+type ListCDNRulesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListCDNRulesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListCDNRulesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListCDNRulesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListCDNRulesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListCDNRulesRequestValidationError) ErrorName() string {
+	return "ListCDNRulesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListCDNRulesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListCDNRulesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListCDNRulesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListCDNRulesRequestValidationError{}
+
+// Validate checks the field values on ListCDNRulesResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListCDNRulesResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetCdnrules() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListCDNRulesResponseValidationError{
+					field:  fmt.Sprintf("Cdnrules[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	return nil
+}
+
+// ListCDNRulesResponseValidationError is the validation error returned by
+// ListCDNRulesResponse.Validate if the designated constraints aren't met.
+type ListCDNRulesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListCDNRulesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListCDNRulesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListCDNRulesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListCDNRulesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListCDNRulesResponseValidationError) ErrorName() string {
+	return "ListCDNRulesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListCDNRulesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListCDNRulesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListCDNRulesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListCDNRulesResponseValidationError{}
+
 // Validate checks the field values on StatusRequest with the rules defined in
 // the proto definition for this message. If any rules are violated, an error
 // is returned.

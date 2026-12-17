@@ -34,6 +34,7 @@ func All() []dbx.Schema {
 		SecuritySecRateLimits(),
 		SecuritySecRulesets(),
 		DeliveryTrafficRules(),
+		DeliveryCDNRules(),
 		AnalyticActivities(),
 		AnalyticDashboards(),
 		CommunicationNotifications(),

@@ -41,3 +41,22 @@ func DeliveryTrafficRules() dbx.Schema {
 		},
 	}
 }
+
+// DeliveryCDNRules the schema of the sztable.DeliveryCDNRules table.
+func DeliveryCDNRules() dbx.Schema {
+	return dbx.Schema{
+		Table:     sztable.DeliveryCDNRules,
+		CreatedAt: deliverypb.CDNRule_OwnerCreatedAt,
+		UpdatedAt: deliverypb.CDNRule_OwnerUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: deliverypb.CDNRule_Id, Type: dbx.Text},
+			{Name: deliverypb.CDNRule_Name, Type: dbx.Text},
+			{Name: deliverypb.CDNRule_Description, Type: dbx.Text},
+			{Name: deliverypb.CDNRule_Expr, Type: dbx.JSONB},
+			{Name: deliverypb.CDNRule_Status, Type: dbx.Int4},
+			{Name: deliverypb.CDNRule_Priority, Type: dbx.Int4},
+			{Name: deliverypb.CDNRule_OwnerResourceId, Type: dbx.Text},
+			{Name: deliverypb.CDNRule_OwnerTenantId, Type: dbx.Text},
+		},
+	}
+}

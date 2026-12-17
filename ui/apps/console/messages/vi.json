@@ -404,10 +404,6 @@
     "savedPending": "Đã lưu: tên miền đang chờ chứng chỉ",
     "tlsPending": "Đang chờ: tên miền tự bật khi chứng chỉ phù hợp với chế độ TLS: cần chứng chỉ server của tên miền kèm private key với mọi chế độ trừ passthrough, và CA upstream cùng chứng chỉ client (nếu có) còn hạn khi mã hoá lại."
   },
-  "Delivery": {
-    "cdnTitle": "Quy tắc CDN",
-    "cdnSubtitle": "Quản lý các quy tắc mạng phân phối nội dung đang hoạt động"
-  },
   "Rulesets": {
     "title": "Bộ quy tắc",
     "subtitle": "Quản lý các bộ quy tắc OWASP Core Rule Set đang hoạt động.",
@@ -791,6 +787,28 @@
     "updated": "Đã cập nhật quy tắc lưu lượng",
     "saveFailed": "Lưu quy tắc lưu lượng thất bại"
   },
+  "CDNRule": {
+    "title": "Quy tắc CDN",
+    "subtitle": "Lưu cache tại edge các request GET khớp điều kiện của quy tắc.",
+    "name": "Tên",
+    "description": "Mô tả",
+    "status": "Trạng thái",
+    "priority": "Độ ưu tiên",
+    "copyRuleId": "Sao chép ID quy tắc",
+    "loadFailed": "Không tải được danh sách quy tắc CDN",
+    "deleted": "Đã xóa quy tắc CDN",
+    "deleteFailed": "Xóa quy tắc CDN thất bại",
+    "deleteTitle": "Xóa quy tắc CDN",
+    "createTitle": "Tạo quy tắc CDN",
+    "createSubtitle": "Lưu cache tại edge các request GET khớp điều kiện.",
+    "created": "Đã tạo quy tắc CDN",
+    "createFailed": "Tạo quy tắc CDN thất bại",
+    "editTitle": "Sửa quy tắc CDN",
+    "editSubtitle": "Chỉnh cấu hình và điều kiện của quy tắc CDN.",
+    "loadDetailFailed": "Không tải được quy tắc CDN",
+    "updated": "Đã cập nhật quy tắc CDN",
+    "saveFailed": "Lưu quy tắc CDN thất bại"
+  },
   "TrafficRuleFields": {
     "action": "Hành động",
     "location": "Location",
@@ -898,7 +916,7 @@
     "roomRefreshInterval": "Chu kỳ làm mới phải là một khoảng thời gian dương, ví dụ 10s",
     "roomMessageTooLong": "Thông điệp dài hơn {max} ký tự",
     "redirectLocation": "Đích chuyển hướng phải là đường dẫn bắt đầu bằng \"/\" hoặc một URL http(s)",
-    "trafficRuleTooLong": "Tên tối đa {name} ký tự và mô tả tối đa {description} ký tự"
+    "ruleTooLong": "Tên tối đa {name} ký tự và mô tả tối đa {description} ký tự"
   },
   "Explorer": {
     "timeRange": "Khoảng thời gian",

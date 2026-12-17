@@ -54,7 +54,7 @@ const _centralWriteTimeout = 30 * time.Second
 // (MemStore.applyCentral). Only the leader of the zone runs one. The
 // setting of a resource that is already loaded, by the proxy.yaml for
 // instance, is the base the rows are applied to, so what the tables do not
-// hold (the CDN) stays.
+// hold (the base ruleset) stays.
 type CentralSink struct {
 	m *Memory
 
@@ -364,13 +364,16 @@ func (c *CentralSink) security(id string, base *edgepb.Security,
 	return sec
 }
 
-// delivery the delivery of resource id: the CDN and the waiting room of
-// base, the traffic rules of the rows.
+// delivery the delivery of resource id: the waiting room of base, the
+// CDN and traffic rules of the rows.
 func (c *CentralSink) delivery(id string, base *edgepb.Delivery,
 ) *edgepb.Delivery {
-	d := &edgepb.Delivery{
-		Cdn:         base.GetCdn(),
-		WaitingRoom: base.GetWaitingRoom(),
+	d := &edgepb.Delivery{WaitingRoom: base.GetWaitingRoom()}
+
+	for _, msg := range c.sorted(sztable.DeliveryCDNRules, id) {
+		d.Cdn = append(d.Cdn, &deliveryrulepb.CDN{
+			Rule: cdnRuleOf(msg.(*deliverypb.CDNRule)),
+		})
 	}
 
 	for _, msg := range c.sorted(sztable.DeliveryTrafficRules, id) {
@@ -448,6 +451,18 @@ func actionOf(
 	}
 
 	return &secpb.SecurityAction{Type: typ, Params: params}
+}
+
+// cdnRuleOf the runtime rule of a CDN rule row.
+func cdnRuleOf(row *deliverypb.CDNRule) *deliveryrulepb.CDNRule {
+	return &deliveryrulepb.CDNRule{
+		Id:          row.GetId(),
+		Name:        row.GetName(),
+		Description: row.GetDescription(),
+		Expr:        row.GetExpr(),
+		Status:      row.GetStatus(),
+		Priority:    row.GetPriority(),
+	}
 }
 
 // trafficRuleOf the runtime rule of a traffic rule row.
