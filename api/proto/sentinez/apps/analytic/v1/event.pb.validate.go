@@ -723,6 +723,201 @@ var _ interface {
 	ErrorName() string
 } = ListTrafficRuleEventsRequestValidationError{}
 
+// Validate checks the field values on ListCDNRuleEventsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListCDNRuleEventsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListCDNRuleEventsRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetFrom()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListCDNRuleEventsRequestValidationError{
+				field:  "From",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetTo()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListCDNRuleEventsRequestValidationError{
+				field:  "To",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListCDNRuleEventsRequestValidationError is the validation error returned by
+// ListCDNRuleEventsRequest.Validate if the designated constraints aren't met.
+type ListCDNRuleEventsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListCDNRuleEventsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListCDNRuleEventsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListCDNRuleEventsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListCDNRuleEventsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListCDNRuleEventsRequestValidationError) ErrorName() string {
+	return "ListCDNRuleEventsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListCDNRuleEventsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListCDNRuleEventsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListCDNRuleEventsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListCDNRuleEventsRequestValidationError{}
+
+// Validate checks the field values on ListWaitingRoomEventsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListWaitingRoomEventsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListWaitingRoomEventsRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetFrom()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListWaitingRoomEventsRequestValidationError{
+				field:  "From",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetTo()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListWaitingRoomEventsRequestValidationError{
+				field:  "To",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// ListWaitingRoomEventsRequestValidationError is the validation error returned
+// by ListWaitingRoomEventsRequest.Validate if the designated constraints
+// aren't met.
+type ListWaitingRoomEventsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListWaitingRoomEventsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListWaitingRoomEventsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListWaitingRoomEventsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListWaitingRoomEventsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListWaitingRoomEventsRequestValidationError) ErrorName() string {
+	return "ListWaitingRoomEventsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListWaitingRoomEventsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListWaitingRoomEventsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListWaitingRoomEventsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListWaitingRoomEventsRequestValidationError{}
+
 // Validate checks the field values on ListHttpIngressEventsResponse with the
 // rules defined in the proto definition for this message. If any rules are
 // violated, an error is returned.
@@ -1219,6 +1414,171 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListTrafficRuleEventsResponseValidationError{}
+
+// Validate checks the field values on ListCDNRuleEventsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListCDNRuleEventsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetEvents() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListCDNRuleEventsResponseValidationError{
+					field:  fmt.Sprintf("Events[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListCDNRuleEventsResponseValidationError is the validation error returned by
+// ListCDNRuleEventsResponse.Validate if the designated constraints aren't met.
+type ListCDNRuleEventsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListCDNRuleEventsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListCDNRuleEventsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListCDNRuleEventsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListCDNRuleEventsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListCDNRuleEventsResponseValidationError) ErrorName() string {
+	return "ListCDNRuleEventsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListCDNRuleEventsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListCDNRuleEventsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListCDNRuleEventsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListCDNRuleEventsResponseValidationError{}
+
+// Validate checks the field values on ListWaitingRoomEventsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListWaitingRoomEventsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetEvents() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListWaitingRoomEventsResponseValidationError{
+					field:  fmt.Sprintf("Events[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListWaitingRoomEventsResponseValidationError is the validation error
+// returned by ListWaitingRoomEventsResponse.Validate if the designated
+// constraints aren't met.
+type ListWaitingRoomEventsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListWaitingRoomEventsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListWaitingRoomEventsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListWaitingRoomEventsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListWaitingRoomEventsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListWaitingRoomEventsResponseValidationError) ErrorName() string {
+	return "ListWaitingRoomEventsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListWaitingRoomEventsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListWaitingRoomEventsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListWaitingRoomEventsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListWaitingRoomEventsResponseValidationError{}
 
 // Validate checks the field values on GetEventHistogramRequest with the rules
 // defined in the proto definition for this message. If any rules are

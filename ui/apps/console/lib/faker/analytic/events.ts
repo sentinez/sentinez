@@ -19,7 +19,13 @@ import {
   TrafficActionType,
 } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import type { SecRuleEvent } from '@sentinez/proto/sentinez/types/security/v1/secrule_event';
-import type { TrafficRuleEvent } from '@sentinez/proto/sentinez/types/delivery/v1/event';
+import {
+  CacheStatus,
+  WaitingRoomOutcome,
+  type CDNRuleEvent,
+  type TrafficRuleEvent,
+  type WaitingRoomEvent,
+} from '@sentinez/proto/sentinez/types/delivery/v1/event';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
   DAY_MILLIS,
@@ -60,6 +66,12 @@ const SAMPLE_TRAFFICRULE_IDS = {
   route: 'trule_sample-route-api',
   header: 'trule_sample-cache-header',
 };
+// The CDN rules and the waiting room the sample requests match
+const SAMPLE_CDNRULE_IDS = {
+  assets: 'cdnr_sample-static-assets',
+  catalog: 'cdnr_sample-catalog',
+};
+const SAMPLE_WAITINGROOM_ID = 'wroom_sample-flash-sale';
 // The anomaly score CRS adds per severity of a matched rule
 const SEVERITY_SCORE = { critical: 5, warning: 3, notice: 2 };
 // The CRS rules the sample requests match
@@ -229,6 +241,29 @@ const ruleRequestFieldsOf = (e: Record<'requestIp' | 'requestDomain' | 'requestP
   request_path: e.requestPath,
 });
 
+// The records of the rule events a sampler makes of requests: the key and
+// fields of the kind, and those of the request
+function ruleRecordsOf<
+  T extends { matchedTime: number; resourceId: string } & Parameters<typeof ruleRequestFieldsOf>[0],
+>(
+  requests: IngressEvent[],
+  sampleOf: (e: IngressEvent) => T | null,
+  kindOf: (e: T) => Pick<SampleRecord, 'key' | 'fields'>,
+): SampleRecord[] {
+  return requests
+    .map(sampleOf)
+    .filter(present)
+    .map((e) => {
+      const { key, fields } = kindOf(e);
+      return {
+        time: e.matchedTime,
+        resourceId: e.resourceId,
+        key,
+        fields: { ...fields, ...ruleRequestFieldsOf(e) },
+      };
+    });
+}
+
 // The secrule match of a sample request blocked by a secrule
 export function sampleSecRuleOf(e: IngressEvent): SecRuleEvent | null {
   if (e.status !== 403 || e.path === SAMPLE_ADMIN_PATH) return null;
@@ -293,6 +328,47 @@ export function sampleTrafficRuleOf(e: IngressEvent): TrafficRuleEvent | null {
     );
   }
   return null;
+}
+
+// The CDN rule match of a sample GET: the static files and the catalog
+// are cached, the answers that are not a 200 bypass the cache and 7 of 10
+// of the others are hits
+export function sampleCDNRuleOf(e: IngressEvent): CDNRuleEvent | null {
+  if (e.method !== 'GET') return null;
+  const assets = e.path.startsWith('/static');
+  if (!assets && e.path !== '/api/products') return null;
+  let cacheStatus = CacheStatus.CACHE_STATUS_BYPASS;
+  if (e.status === 200) {
+    cacheStatus =
+      hashOf(e.id) % 10 < 7 ? CacheStatus.CACHE_STATUS_HIT : CacheStatus.CACHE_STATUS_MISS;
+  }
+  return {
+    ...requestOf(e),
+    id: e.id.replace('req_', 'cdevt_'),
+    matchedCdnruleId: assets ? SAMPLE_CDNRULE_IDS.assets : SAMPLE_CDNRULE_IDS.catalog,
+    message: assets ? 'Static assets' : 'Catalog',
+    cacheStatus,
+    responseStatus: e.status,
+  };
+}
+
+// The waiting room visit of a sample request of the cart: a new ticket
+// admitted at once, or a visitor on the waiting page
+export function sampleWaitingRoomOf(e: IngressEvent): WaitingRoomEvent | null {
+  if (e.method !== 'GET' || e.path !== '/cart') return null;
+  const h = hashOf(e.id);
+  const queued = h % 10 < 6;
+  return {
+    ...requestOf(e),
+    id: e.id.replace('req_', 'wrevt_'),
+    matchedWaitingroomId: SAMPLE_WAITINGROOM_ID,
+    message: 'Flash sale',
+    outcome: queued
+      ? WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED
+      : WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED,
+    position: queued ? (h % 200) + 1 : 0,
+    ticket: (h % 5000) + 1,
+  };
 }
 
 // The CRS rules a sample request matches: an attack on the admin page,
@@ -432,6 +508,22 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
             ...ruleRequestFieldsOf(e),
           },
         }));
+    case EventKind.EVENT_KIND_CDNRULE:
+      return ruleRecordsOf(requests, sampleCDNRuleOf, (e) => ({
+        key: e.cacheStatus,
+        fields: {
+          matched_cdnrule_id: e.matchedCdnruleId,
+          cache_status: String(e.cacheStatus),
+        },
+      }));
+    case EventKind.EVENT_KIND_WAITINGROOM:
+      return ruleRecordsOf(requests, sampleWaitingRoomOf, (e) => ({
+        key: e.outcome,
+        fields: {
+          matched_waitingroom_id: e.matchedWaitingroomId,
+          outcome: String(e.outcome),
+        },
+      }));
     default:
       return [];
   }

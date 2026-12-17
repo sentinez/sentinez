@@ -54,6 +54,22 @@ func TestScannedColumnsInSchema(t *testing.T) {
 }
 
 func scannedColumnsTests() []scannedColumnsTest {
+	return append(tableColumnsTests(), ruleEventColumnsTests()...)
+}
+
+// ruleEventColumnsTests the event tables of the rules of the edge.
+func ruleEventColumnsTests() []scannedColumnsTest {
+	return []scannedColumnsTest{
+		{"secrule evt", AnalyticSecRulesEvent(), _secRuleEventColumns},
+		{"ratelimit evt", AnalyticSecRateLimitsEvent(), _secRuleEventColumns},
+		{"ruleset evt", AnalyticSecRulesetsEvent(), _rulesetEventColumns},
+		{"traffic evt", AnalyticTrafficRulesEvent(), _trafficEventColumns},
+		{"cdn evt", AnalyticCDNRulesEvent(), _cdnEventColumns},
+		{"room evt", AnalyticWaitingRoomsEvent(), _roomEventColumns},
+	}
+}
+
+func tableColumnsTests() []scannedColumnsTest {
 	return []scannedColumnsTest{
 		{"users", IAMUsers(), iampb.UserColumns()},
 		{"accounts", IAMAccounts(), iampb.AccountColumns()},
@@ -81,10 +97,6 @@ func scannedColumnsTests() []scannedColumnsTest {
 			"notifications", CommunicationNotifications(),
 			communicationpb.NotificationColumns(),
 		},
-		{"secrule evt", AnalyticSecRulesEvent(), _secRuleEventColumns},
-		{"ratelimit evt", AnalyticSecRateLimitsEvent(), _secRuleEventColumns},
-		{"ruleset evt", AnalyticSecRulesetsEvent(), _rulesetEventColumns},
-		{"traffic evt", AnalyticTrafficRulesEvent(), _trafficEventColumns},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
 		{"audit logs", AnalyticAuditLogsEvent(), observepb.AuditLogColumns()},
@@ -95,6 +107,8 @@ var (
 	_secRuleEventColumns = secpb.SecRuleEventColumns()
 	_rulesetEventColumns = secpb.SecRulesetEventColumns()
 	_trafficEventColumns = deliveryrulepb.TrafficRuleEventColumns()
+	_cdnEventColumns     = deliveryrulepb.CDNRuleEventColumns()
+	_roomEventColumns    = deliveryrulepb.WaitingRoomEventColumns()
 	_ingressEventColumns = httppb.IngressEventColumns()
 	_egressEventColumns  = httppb.EgressEventColumns()
 )
@@ -124,6 +138,8 @@ func TestEventResourceTimeIndex(t *testing.T) {
 		{"ratelimit", AnalyticSecRateLimitsEvent(), "matched_time"},
 		{"ruleset", AnalyticSecRulesetsEvent(), "matched_time"},
 		{"traffic rule", AnalyticTrafficRulesEvent(), "matched_time"},
+		{"cdn rule", AnalyticCDNRulesEvent(), "matched_time"},
+		{"waiting room", AnalyticWaitingRoomsEvent(), "matched_time"},
 		{"ingress", AnalyticHttpIngressEvent(), "timestamp"},
 		{"egress", AnalyticHttpEgressEvent(), "timestamp"},
 		{"audit logs", AnalyticAuditLogsEvent(), "timestamp"},
@@ -146,6 +162,8 @@ func TestRuleEventRequestIndex(t *testing.T) {
 		{name: "ratelimit", giveSchema: AnalyticSecRateLimitsEvent()},
 		{name: "ruleset", giveSchema: AnalyticSecRulesetsEvent()},
 		{name: "traffic rule", giveSchema: AnalyticTrafficRulesEvent()},
+		{name: "cdn rule", giveSchema: AnalyticCDNRulesEvent()},
+		{name: "waiting room", giveSchema: AnalyticWaitingRoomsEvent()},
 	}
 
 	for _, tt := range tests {

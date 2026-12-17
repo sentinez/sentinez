@@ -84,6 +84,18 @@ func GetAnalyticServiceListTrafficRuleEvents() *v1.XMethod {
 	}
 }
 
+func GetAnalyticServiceListCDNRuleEvents() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceListWaitingRoomEvents() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
 func GetAnalyticServiceGetEventHistogram() *v1.XMethod {
 	return &v1.XMethod{
 		IgnoreControlPlane: true,

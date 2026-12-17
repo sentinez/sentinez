@@ -123,3 +123,191 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = TrafficRuleEventValidationError{}
+
+// Validate checks the field values on CDNRuleEvent with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *CDNRuleEvent) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	// no validation rules for MatchedCdnruleId
+
+	// no validation rules for Message
+
+	// no validation rules for ResourceId
+
+	// no validation rules for TenantId
+
+	// no validation rules for MatchedTime
+
+	// no validation rules for CacheStatus
+
+	// no validation rules for ResponseStatus
+
+	// no validation rules for RequestDomain
+
+	// no validation rules for RequestScheme
+
+	// no validation rules for RequestPath
+
+	// no validation rules for RequestQuery
+
+	// no validation rules for RequestIp
+
+	// no validation rules for RequestId
+
+	return nil
+}
+
+// CDNRuleEventValidationError is the validation error returned by
+// CDNRuleEvent.Validate if the designated constraints aren't met.
+type CDNRuleEventValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CDNRuleEventValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CDNRuleEventValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CDNRuleEventValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CDNRuleEventValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CDNRuleEventValidationError) ErrorName() string { return "CDNRuleEventValidationError" }
+
+// Error satisfies the builtin error interface
+func (e CDNRuleEventValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCDNRuleEvent.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CDNRuleEventValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CDNRuleEventValidationError{}
+
+// Validate checks the field values on WaitingRoomEvent with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *WaitingRoomEvent) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	// no validation rules for MatchedWaitingroomId
+
+	// no validation rules for Message
+
+	// no validation rules for ResourceId
+
+	// no validation rules for TenantId
+
+	// no validation rules for MatchedTime
+
+	// no validation rules for Outcome
+
+	// no validation rules for Position
+
+	// no validation rules for Ticket
+
+	// no validation rules for RequestDomain
+
+	// no validation rules for RequestScheme
+
+	// no validation rules for RequestPath
+
+	// no validation rules for RequestQuery
+
+	// no validation rules for RequestIp
+
+	// no validation rules for RequestId
+
+	return nil
+}
+
+// WaitingRoomEventValidationError is the validation error returned by
+// WaitingRoomEvent.Validate if the designated constraints aren't met.
+type WaitingRoomEventValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e WaitingRoomEventValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e WaitingRoomEventValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e WaitingRoomEventValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e WaitingRoomEventValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e WaitingRoomEventValidationError) ErrorName() string { return "WaitingRoomEventValidationError" }
+
+// Error satisfies the builtin error interface
+func (e WaitingRoomEventValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sWaitingRoomEvent.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = WaitingRoomEventValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = WaitingRoomEventValidationError{}

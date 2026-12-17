@@ -22,11 +22,13 @@ import (
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
+	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
 	secruleseteventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secrulesetevents"
 	trafficruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/trafficruleevents"
+	waitingroomeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/waitingroomevents"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -82,6 +84,16 @@ func newRules(ctx context.Context, appConf *settingpb.Config,
 	events.TrafficRule, err = trafficruleeventsrepo.New(ctx, appConf)
 	if err != nil {
 		return fmt.Errorf("traffic rule: %w", err)
+	}
+
+	events.CDNRule, err = cdnruleeventsrepo.New(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("cdn rule: %w", err)
+	}
+
+	events.WaitingRoom, err = waitingroomeventsrepo.New(ctx, appConf)
+	if err != nil {
+		return fmt.Errorf("waiting room: %w", err)
 	}
 
 	return nil

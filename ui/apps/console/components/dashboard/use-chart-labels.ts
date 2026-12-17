@@ -10,6 +10,12 @@ import {
   type SecurityActionType,
   type TrafficActionType,
 } from '@sentinez/proto/sentinez/types/security/v1/rule';
+import type {
+  CacheStatus,
+  WaitingRoomOutcome,
+} from '@sentinez/proto/sentinez/types/delivery/v1/event';
+import { cacheStatusLabel } from '@/components/event-explorer/kinds/cdn-rule';
+import { outcomeLabel } from '@/components/event-explorer/kinds/waiting-room';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { latencyMs } from '@/lib/latency';
@@ -33,6 +39,10 @@ const FIELD_COLUMNS: Record<string, ColumnKey> = {
   matched_secrule_ids: 'secRules',
   matched_rule_ids: 'rules',
   matched_trafficrule_ids: 'trafficRules',
+  matched_cdnrule_id: 'cdnRules',
+  matched_waitingroom_id: 'waitingRooms',
+  cache_status: 'cacheStatus',
+  outcome: 'outcome',
   severities: 'severities',
   action: 'action',
   behavior: 'behavior',
@@ -70,6 +80,8 @@ export function useChartLabels() {
           ? trafficActionTypeLabel(Number(raw) as TrafficActionType)
           : actionTypeLabel(Number(raw) as SecurityActionType);
       }
+      if (name === 'cache_status') return cacheStatusLabel(tl, Number(raw) as CacheStatus);
+      if (name === 'outcome') return outcomeLabel(tl, Number(raw) as WaitingRoomOutcome);
       if (name === 'behavior') {
         const key = BEHAVIOR_KEYS[Number(raw) as RuleBehavior];
         return key ? tl(`series.${key}`) : raw;

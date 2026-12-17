@@ -38,6 +38,115 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// CacheStatus how the edge answered a request matched by a CDN rule.
+type CacheStatus int32
+
+const (
+	CacheStatus_CACHE_STATUS_UNSPECIFIED CacheStatus = 0
+	// Served from the cache.
+	CacheStatus_CACHE_STATUS_HIT CacheStatus = 1
+	// Fetched from the upstream, then stored.
+	CacheStatus_CACHE_STATUS_MISS CacheStatus = 2
+	// Fetched from the upstream, not storable (not a 200, a Set-Cookie, a
+	// no-store...).
+	CacheStatus_CACHE_STATUS_BYPASS CacheStatus = 3
+)
+
+// Enum value maps for CacheStatus.
+var (
+	CacheStatus_name = map[int32]string{
+		0: "CACHE_STATUS_UNSPECIFIED",
+		1: "CACHE_STATUS_HIT",
+		2: "CACHE_STATUS_MISS",
+		3: "CACHE_STATUS_BYPASS",
+	}
+	CacheStatus_value = map[string]int32{
+		"CACHE_STATUS_UNSPECIFIED": 0,
+		"CACHE_STATUS_HIT":         1,
+		"CACHE_STATUS_MISS":        2,
+		"CACHE_STATUS_BYPASS":      3,
+	}
+)
+
+func (x CacheStatus) Enum() *CacheStatus {
+	p := new(CacheStatus)
+	*p = x
+	return p
+}
+
+func (x CacheStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CacheStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_delivery_v1_event_proto_enumTypes[0].Descriptor()
+}
+
+func (CacheStatus) Type() protoreflect.EnumType {
+	return &file_sentinez_types_delivery_v1_event_proto_enumTypes[0]
+}
+
+func (x CacheStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CacheStatus.Descriptor instead.
+func (CacheStatus) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_delivery_v1_event_proto_rawDescGZIP(), []int{0}
+}
+
+// WaitingRoomOutcome what a waiting room did with a visitor.
+type WaitingRoomOutcome int32
+
+const (
+	WaitingRoomOutcome_WAITING_ROOM_OUTCOME_UNSPECIFIED WaitingRoomOutcome = 0
+	// A new ticket went through at once.
+	WaitingRoomOutcome_WAITING_ROOM_OUTCOME_ADMITTED WaitingRoomOutcome = 1
+	// The visitor got the waiting page.
+	WaitingRoomOutcome_WAITING_ROOM_OUTCOME_QUEUED WaitingRoomOutcome = 2
+)
+
+// Enum value maps for WaitingRoomOutcome.
+var (
+	WaitingRoomOutcome_name = map[int32]string{
+		0: "WAITING_ROOM_OUTCOME_UNSPECIFIED",
+		1: "WAITING_ROOM_OUTCOME_ADMITTED",
+		2: "WAITING_ROOM_OUTCOME_QUEUED",
+	}
+	WaitingRoomOutcome_value = map[string]int32{
+		"WAITING_ROOM_OUTCOME_UNSPECIFIED": 0,
+		"WAITING_ROOM_OUTCOME_ADMITTED":    1,
+		"WAITING_ROOM_OUTCOME_QUEUED":      2,
+	}
+)
+
+func (x WaitingRoomOutcome) Enum() *WaitingRoomOutcome {
+	p := new(WaitingRoomOutcome)
+	*p = x
+	return p
+}
+
+func (x WaitingRoomOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaitingRoomOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_delivery_v1_event_proto_enumTypes[1].Descriptor()
+}
+
+func (WaitingRoomOutcome) Type() protoreflect.EnumType {
+	return &file_sentinez_types_delivery_v1_event_proto_enumTypes[1]
+}
+
+func (x WaitingRoomOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaitingRoomOutcome.Descriptor instead.
+func (WaitingRoomOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_delivery_v1_event_proto_rawDescGZIP(), []int{1}
+}
+
 // TrafficRuleEvent the traffic rules a request matched, one per request.
 type TrafficRuleEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -182,6 +291,320 @@ func (x *TrafficRuleEvent) GetRequestId() string {
 	return ""
 }
 
+// CDNRuleEvent a GET request matched by a CDN rule, one per request.
+type CDNRuleEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The first matched rule, the one the chain stopped at.
+	MatchedCdnruleId string `protobuf:"bytes,2,opt,name=matched_cdnrule_id,json=matchedCdnruleId,proto3" json:"matched_cdnrule_id,omitempty"`
+	// The name of the matched rule.
+	Message     string      `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	ResourceId  string      `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId    string      `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	MatchedTime int64       `protobuf:"varint,6,opt,name=matched_time,json=matchedTime,proto3" json:"matched_time,omitempty"` // milisec
+	CacheStatus CacheStatus `protobuf:"varint,7,opt,name=cache_status,json=cacheStatus,proto3,enum=sentinez.types.delivery.v1.CacheStatus" json:"cache_status,omitempty"`
+	// The http status of the response.
+	ResponseStatus int32  `protobuf:"varint,8,opt,name=response_status,json=responseStatus,proto3" json:"response_status,omitempty"`
+	RequestDomain  string `protobuf:"bytes,10,opt,name=request_domain,json=requestDomain,proto3" json:"request_domain,omitempty"`
+	RequestScheme  string `protobuf:"bytes,11,opt,name=request_scheme,json=requestScheme,proto3" json:"request_scheme,omitempty"`
+	RequestPath    string `protobuf:"bytes,12,opt,name=request_path,json=requestPath,proto3" json:"request_path,omitempty"`
+	RequestQuery   string `protobuf:"bytes,13,opt,name=request_query,json=requestQuery,proto3" json:"request_query,omitempty"`
+	RequestIp      string `protobuf:"bytes,14,opt,name=request_ip,json=requestIp,proto3" json:"request_ip,omitempty"`
+	RequestId      string `protobuf:"bytes,15,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CDNRuleEvent) Reset() {
+	*x = CDNRuleEvent{}
+	mi := &file_sentinez_types_delivery_v1_event_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CDNRuleEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CDNRuleEvent) ProtoMessage() {}
+
+func (x *CDNRuleEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_delivery_v1_event_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CDNRuleEvent.ProtoReflect.Descriptor instead.
+func (*CDNRuleEvent) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_delivery_v1_event_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CDNRuleEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetMatchedCdnruleId() string {
+	if x != nil {
+		return x.MatchedCdnruleId
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetMatchedTime() int64 {
+	if x != nil {
+		return x.MatchedTime
+	}
+	return 0
+}
+
+func (x *CDNRuleEvent) GetCacheStatus() CacheStatus {
+	if x != nil {
+		return x.CacheStatus
+	}
+	return CacheStatus_CACHE_STATUS_UNSPECIFIED
+}
+
+func (x *CDNRuleEvent) GetResponseStatus() int32 {
+	if x != nil {
+		return x.ResponseStatus
+	}
+	return 0
+}
+
+func (x *CDNRuleEvent) GetRequestDomain() string {
+	if x != nil {
+		return x.RequestDomain
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetRequestScheme() string {
+	if x != nil {
+		return x.RequestScheme
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetRequestPath() string {
+	if x != nil {
+		return x.RequestPath
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetRequestQuery() string {
+	if x != nil {
+		return x.RequestQuery
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetRequestIp() string {
+	if x != nil {
+		return x.RequestIp
+	}
+	return ""
+}
+
+func (x *CDNRuleEvent) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// WaitingRoomEvent a visitor admitted by a waiting room with a new ticket,
+// or answered with its waiting page. The requests of a visitor admitted on
+// an earlier ticket are not logged.
+type WaitingRoomEvent struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	MatchedWaitingroomId string                 `protobuf:"bytes,2,opt,name=matched_waitingroom_id,json=matchedWaitingroomId,proto3" json:"matched_waitingroom_id,omitempty"`
+	// The name of the room.
+	Message     string             `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	ResourceId  string             `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId    string             `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	MatchedTime int64              `protobuf:"varint,6,opt,name=matched_time,json=matchedTime,proto3" json:"matched_time,omitempty"` // milisec
+	Outcome     WaitingRoomOutcome `protobuf:"varint,7,opt,name=outcome,proto3,enum=sentinez.types.delivery.v1.WaitingRoomOutcome" json:"outcome,omitempty"`
+	// The place in the queue, 1 is next; 0 when admitted.
+	Position uint64 `protobuf:"varint,8,opt,name=position,proto3" json:"position,omitempty"`
+	// The number of the ticket of the visitor.
+	Ticket        uint64 `protobuf:"varint,9,opt,name=ticket,proto3" json:"ticket,omitempty"`
+	RequestDomain string `protobuf:"bytes,10,opt,name=request_domain,json=requestDomain,proto3" json:"request_domain,omitempty"`
+	RequestScheme string `protobuf:"bytes,11,opt,name=request_scheme,json=requestScheme,proto3" json:"request_scheme,omitempty"`
+	RequestPath   string `protobuf:"bytes,12,opt,name=request_path,json=requestPath,proto3" json:"request_path,omitempty"`
+	RequestQuery  string `protobuf:"bytes,13,opt,name=request_query,json=requestQuery,proto3" json:"request_query,omitempty"`
+	RequestIp     string `protobuf:"bytes,14,opt,name=request_ip,json=requestIp,proto3" json:"request_ip,omitempty"`
+	RequestId     string `protobuf:"bytes,15,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaitingRoomEvent) Reset() {
+	*x = WaitingRoomEvent{}
+	mi := &file_sentinez_types_delivery_v1_event_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaitingRoomEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaitingRoomEvent) ProtoMessage() {}
+
+func (x *WaitingRoomEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_delivery_v1_event_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaitingRoomEvent.ProtoReflect.Descriptor instead.
+func (*WaitingRoomEvent) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_delivery_v1_event_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *WaitingRoomEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetMatchedWaitingroomId() string {
+	if x != nil {
+		return x.MatchedWaitingroomId
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetMatchedTime() int64 {
+	if x != nil {
+		return x.MatchedTime
+	}
+	return 0
+}
+
+func (x *WaitingRoomEvent) GetOutcome() WaitingRoomOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return WaitingRoomOutcome_WAITING_ROOM_OUTCOME_UNSPECIFIED
+}
+
+func (x *WaitingRoomEvent) GetPosition() uint64 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *WaitingRoomEvent) GetTicket() uint64 {
+	if x != nil {
+		return x.Ticket
+	}
+	return 0
+}
+
+func (x *WaitingRoomEvent) GetRequestDomain() string {
+	if x != nil {
+		return x.RequestDomain
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetRequestScheme() string {
+	if x != nil {
+		return x.RequestScheme
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetRequestPath() string {
+	if x != nil {
+		return x.RequestPath
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetRequestQuery() string {
+	if x != nil {
+		return x.RequestQuery
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetRequestIp() string {
+	if x != nil {
+		return x.RequestIp
+	}
+	return ""
+}
+
+func (x *WaitingRoomEvent) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 var File_sentinez_types_delivery_v1_event_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_delivery_v1_event_proto_rawDesc = "" +
@@ -204,7 +627,55 @@ const file_sentinez_types_delivery_v1_event_proto_rawDesc = "" +
 	"\n" +
 	"request_ip\x18\x0e \x01(\tR\trequestIp\x12S\n" +
 	"\n" +
-	"request_id\x18\x0f \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\trequestId:\b\xca\xf3\x18\x04\b\x01\x18\x01BRZPgithub.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1;deliveryrulepbb\x06proto3"
+	"request_id\x18\x0f \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\trequestId:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x92\x05\n" +
+	"\fCDNRuleEvent\x12F\n" +
+	"\x02id\x18\x01 \x01(\tB6\xbaH3r12/^([a-zA-Z0-9-]+-)?cdevt_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12,\n" +
+	"\x12matched_cdnrule_id\x18\x02 \x01(\tR\x10matchedCdnruleId\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1f\n" +
+	"\vresource_id\x18\x04 \x01(\tR\n" +
+	"resourceId\x12\x1b\n" +
+	"\ttenant_id\x18\x05 \x01(\tR\btenantId\x12!\n" +
+	"\fmatched_time\x18\x06 \x01(\x03R\vmatchedTime\x12T\n" +
+	"\fcache_status\x18\a \x01(\x0e2'.sentinez.types.delivery.v1.CacheStatusB\b\xbaH\x05\x82\x01\x02\x10\x01R\vcacheStatus\x12'\n" +
+	"\x0fresponse_status\x18\b \x01(\x05R\x0eresponseStatus\x12%\n" +
+	"\x0erequest_domain\x18\n" +
+	" \x01(\tR\rrequestDomain\x12%\n" +
+	"\x0erequest_scheme\x18\v \x01(\tR\rrequestScheme\x12!\n" +
+	"\frequest_path\x18\f \x01(\tR\vrequestPath\x12#\n" +
+	"\rrequest_query\x18\r \x01(\tR\frequestQuery\x12\x1d\n" +
+	"\n" +
+	"request_ip\x18\x0e \x01(\tR\trequestIp\x12S\n" +
+	"\n" +
+	"request_id\x18\x0f \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\trequestId:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xa7\x05\n" +
+	"\x10WaitingRoomEvent\x12F\n" +
+	"\x02id\x18\x01 \x01(\tB6\xbaH3r12/^([a-zA-Z0-9-]+-)?wrevt_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x124\n" +
+	"\x16matched_waitingroom_id\x18\x02 \x01(\tR\x14matchedWaitingroomId\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\x12\x1f\n" +
+	"\vresource_id\x18\x04 \x01(\tR\n" +
+	"resourceId\x12\x1b\n" +
+	"\ttenant_id\x18\x05 \x01(\tR\btenantId\x12!\n" +
+	"\fmatched_time\x18\x06 \x01(\x03R\vmatchedTime\x12R\n" +
+	"\aoutcome\x18\a \x01(\x0e2..sentinez.types.delivery.v1.WaitingRoomOutcomeB\b\xbaH\x05\x82\x01\x02\x10\x01R\aoutcome\x12\x1a\n" +
+	"\bposition\x18\b \x01(\x04R\bposition\x12\x16\n" +
+	"\x06ticket\x18\t \x01(\x04R\x06ticket\x12%\n" +
+	"\x0erequest_domain\x18\n" +
+	" \x01(\tR\rrequestDomain\x12%\n" +
+	"\x0erequest_scheme\x18\v \x01(\tR\rrequestScheme\x12!\n" +
+	"\frequest_path\x18\f \x01(\tR\vrequestPath\x12#\n" +
+	"\rrequest_query\x18\r \x01(\tR\frequestQuery\x12\x1d\n" +
+	"\n" +
+	"request_ip\x18\x0e \x01(\tR\trequestIp\x12S\n" +
+	"\n" +
+	"request_id\x18\x0f \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\trequestId:\b\xca\xf3\x18\x04\b\x01\x18\x01*q\n" +
+	"\vCacheStatus\x12\x1c\n" +
+	"\x18CACHE_STATUS_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10CACHE_STATUS_HIT\x10\x01\x12\x15\n" +
+	"\x11CACHE_STATUS_MISS\x10\x02\x12\x17\n" +
+	"\x13CACHE_STATUS_BYPASS\x10\x03*~\n" +
+	"\x12WaitingRoomOutcome\x12$\n" +
+	" WAITING_ROOM_OUTCOME_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dWAITING_ROOM_OUTCOME_ADMITTED\x10\x01\x12\x1f\n" +
+	"\x1bWAITING_ROOM_OUTCOME_QUEUED\x10\x02BRZPgithub.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1;deliveryrulepbb\x06proto3"
 
 var (
 	file_sentinez_types_delivery_v1_event_proto_rawDescOnce sync.Once
@@ -218,18 +689,25 @@ func file_sentinez_types_delivery_v1_event_proto_rawDescGZIP() []byte {
 	return file_sentinez_types_delivery_v1_event_proto_rawDescData
 }
 
-var file_sentinez_types_delivery_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_sentinez_types_delivery_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_sentinez_types_delivery_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_sentinez_types_delivery_v1_event_proto_goTypes = []any{
-	(*TrafficRuleEvent)(nil),  // 0: sentinez.types.delivery.v1.TrafficRuleEvent
-	(v1.TrafficActionType)(0), // 1: sentinez.types.security.v1.TrafficActionType
+	(CacheStatus)(0),          // 0: sentinez.types.delivery.v1.CacheStatus
+	(WaitingRoomOutcome)(0),   // 1: sentinez.types.delivery.v1.WaitingRoomOutcome
+	(*TrafficRuleEvent)(nil),  // 2: sentinez.types.delivery.v1.TrafficRuleEvent
+	(*CDNRuleEvent)(nil),      // 3: sentinez.types.delivery.v1.CDNRuleEvent
+	(*WaitingRoomEvent)(nil),  // 4: sentinez.types.delivery.v1.WaitingRoomEvent
+	(v1.TrafficActionType)(0), // 5: sentinez.types.security.v1.TrafficActionType
 }
 var file_sentinez_types_delivery_v1_event_proto_depIdxs = []int32{
-	1, // 0: sentinez.types.delivery.v1.TrafficRuleEvent.action:type_name -> sentinez.types.security.v1.TrafficActionType
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 0: sentinez.types.delivery.v1.TrafficRuleEvent.action:type_name -> sentinez.types.security.v1.TrafficActionType
+	0, // 1: sentinez.types.delivery.v1.CDNRuleEvent.cache_status:type_name -> sentinez.types.delivery.v1.CacheStatus
+	1, // 2: sentinez.types.delivery.v1.WaitingRoomEvent.outcome:type_name -> sentinez.types.delivery.v1.WaitingRoomOutcome
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_delivery_v1_event_proto_init() }
@@ -242,13 +720,14 @@ func file_sentinez_types_delivery_v1_event_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_types_delivery_v1_event_proto_rawDesc), len(file_sentinez_types_delivery_v1_event_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   1,
+			NumEnums:      2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_sentinez_types_delivery_v1_event_proto_goTypes,
 		DependencyIndexes: file_sentinez_types_delivery_v1_event_proto_depIdxs,
+		EnumInfos:         file_sentinez_types_delivery_v1_event_proto_enumTypes,
 		MessageInfos:      file_sentinez_types_delivery_v1_event_proto_msgTypes,
 	}.Build()
 	File_sentinez_types_delivery_v1_event_proto = out.File

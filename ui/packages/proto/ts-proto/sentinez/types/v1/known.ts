@@ -262,10 +262,11 @@ export enum LogType {
   LOG_TYPE_SECRULESET = 2,
   LOG_TYPE_SECRULE = 3,
   LOG_TYPE_SECRATELIMIT = 4,
-  LOG_TYPE_CDN_RULE = 5,
+  LOG_TYPE_CDNRULE = 5,
   LOG_TYPE_HTTP_EGRESS = 6,
   LOG_TYPE_AUDIT = 7,
   LOG_TYPE_TRAFFICRULE = 8,
+  LOG_TYPE_WAITINGROOM = 9,
   UNRECOGNIZED = -1,
 }
 
@@ -287,8 +288,8 @@ export function logTypeFromJSON(object: any): LogType {
     case "LOG_TYPE_SECRATELIMIT":
       return LogType.LOG_TYPE_SECRATELIMIT;
     case 5:
-    case "LOG_TYPE_CDN_RULE":
-      return LogType.LOG_TYPE_CDN_RULE;
+    case "LOG_TYPE_CDNRULE":
+      return LogType.LOG_TYPE_CDNRULE;
     case 6:
     case "LOG_TYPE_HTTP_EGRESS":
       return LogType.LOG_TYPE_HTTP_EGRESS;
@@ -298,6 +299,9 @@ export function logTypeFromJSON(object: any): LogType {
     case 8:
     case "LOG_TYPE_TRAFFICRULE":
       return LogType.LOG_TYPE_TRAFFICRULE;
+    case 9:
+    case "LOG_TYPE_WAITINGROOM":
+      return LogType.LOG_TYPE_WAITINGROOM;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -317,14 +321,16 @@ export function logTypeToJSON(object: LogType): string {
       return "LOG_TYPE_SECRULE";
     case LogType.LOG_TYPE_SECRATELIMIT:
       return "LOG_TYPE_SECRATELIMIT";
-    case LogType.LOG_TYPE_CDN_RULE:
-      return "LOG_TYPE_CDN_RULE";
+    case LogType.LOG_TYPE_CDNRULE:
+      return "LOG_TYPE_CDNRULE";
     case LogType.LOG_TYPE_HTTP_EGRESS:
       return "LOG_TYPE_HTTP_EGRESS";
     case LogType.LOG_TYPE_AUDIT:
       return "LOG_TYPE_AUDIT";
     case LogType.LOG_TYPE_TRAFFICRULE:
       return "LOG_TYPE_TRAFFICRULE";
+    case LogType.LOG_TYPE_WAITINGROOM:
+      return "LOG_TYPE_WAITINGROOM";
     case LogType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

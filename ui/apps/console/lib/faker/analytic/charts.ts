@@ -80,6 +80,12 @@ export const SAMPLE_CHART_SOURCES: ChartSource[] = [
     'action',
     ...RULE_REQUEST,
   ]),
+  sourceOf(EventKind.EVENT_KIND_CDNRULE, ['matched_cdnrule_id', 'cache_status', ...RULE_REQUEST]),
+  sourceOf(EventKind.EVENT_KIND_WAITINGROOM, [
+    'matched_waitingroom_id',
+    'outcome',
+    ...RULE_REQUEST,
+  ]),
 ];
 
 // ---- The charts of the sample events, computed as the API does ----

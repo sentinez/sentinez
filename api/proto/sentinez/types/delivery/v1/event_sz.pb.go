@@ -19,6 +19,41 @@ const (
 	TrafficRuleEvent_RequestId             = "request_id"
 )
 
+const (
+	CDNRuleEvent_Id               = "id"
+	CDNRuleEvent_MatchedCdnruleId = "matched_cdnrule_id"
+	CDNRuleEvent_Message          = "message"
+	CDNRuleEvent_ResourceId       = "resource_id"
+	CDNRuleEvent_TenantId         = "tenant_id"
+	CDNRuleEvent_MatchedTime      = "matched_time"
+	CDNRuleEvent_CacheStatus      = "cache_status"
+	CDNRuleEvent_ResponseStatus   = "response_status"
+	CDNRuleEvent_RequestDomain    = "request_domain"
+	CDNRuleEvent_RequestScheme    = "request_scheme"
+	CDNRuleEvent_RequestPath      = "request_path"
+	CDNRuleEvent_RequestQuery     = "request_query"
+	CDNRuleEvent_RequestIp        = "request_ip"
+	CDNRuleEvent_RequestId        = "request_id"
+)
+
+const (
+	WaitingRoomEvent_Id                   = "id"
+	WaitingRoomEvent_MatchedWaitingroomId = "matched_waitingroom_id"
+	WaitingRoomEvent_Message              = "message"
+	WaitingRoomEvent_ResourceId           = "resource_id"
+	WaitingRoomEvent_TenantId             = "tenant_id"
+	WaitingRoomEvent_MatchedTime          = "matched_time"
+	WaitingRoomEvent_Outcome              = "outcome"
+	WaitingRoomEvent_Position             = "position"
+	WaitingRoomEvent_Ticket               = "ticket"
+	WaitingRoomEvent_RequestDomain        = "request_domain"
+	WaitingRoomEvent_RequestScheme        = "request_scheme"
+	WaitingRoomEvent_RequestPath          = "request_path"
+	WaitingRoomEvent_RequestQuery         = "request_query"
+	WaitingRoomEvent_RequestIp            = "request_ip"
+	WaitingRoomEvent_RequestId            = "request_id"
+)
+
 // TrafficRuleEventColumns returns the columns of TrafficRuleEvent, in the order ScanOneTrafficRuleEvent scans them.
 func TrafficRuleEventColumns() []string {
 	return []string{
@@ -89,6 +124,171 @@ func ScanTrafficRuleEvent[R interface {
 	var ms []*TrafficRuleEvent
 	for rows.Next() {
 		m, err := ScanOneTrafficRuleEvent(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// CDNRuleEventColumns returns the columns of CDNRuleEvent, in the order ScanOneCDNRuleEvent scans them.
+func CDNRuleEventColumns() []string {
+	return []string{
+		CDNRuleEvent_Id,
+		CDNRuleEvent_MatchedCdnruleId,
+		CDNRuleEvent_Message,
+		CDNRuleEvent_ResourceId,
+		CDNRuleEvent_TenantId,
+		CDNRuleEvent_MatchedTime,
+		CDNRuleEvent_CacheStatus,
+		CDNRuleEvent_ResponseStatus,
+		CDNRuleEvent_RequestDomain,
+		CDNRuleEvent_RequestScheme,
+		CDNRuleEvent_RequestPath,
+		CDNRuleEvent_RequestQuery,
+		CDNRuleEvent_RequestIp,
+		CDNRuleEvent_RequestId,
+	}
+}
+
+// CDNRuleEventValues returns the values of m, in the order of CDNRuleEventColumns.
+func CDNRuleEventValues(m *CDNRuleEvent) ([]any, error) {
+	return []any{
+		m.GetId(),
+		m.GetMatchedCdnruleId(),
+		m.GetMessage(),
+		m.GetResourceId(),
+		m.GetTenantId(),
+		m.GetMatchedTime(),
+		m.GetCacheStatus(),
+		m.GetResponseStatus(),
+		m.GetRequestDomain(),
+		m.GetRequestScheme(),
+		m.GetRequestPath(),
+		m.GetRequestQuery(),
+		m.GetRequestIp(),
+		m.GetRequestId(),
+	}, nil
+}
+
+// ScanOneCDNRuleEvent scans row, holding the columns of CDNRuleEventColumns, into a CDNRuleEvent.
+func ScanOneCDNRuleEvent[R interface{ Scan(dest ...any) error }](row R) (*CDNRuleEvent, error) {
+	m := &CDNRuleEvent{}
+	if err := row.Scan(
+		&m.Id,
+		&m.MatchedCdnruleId,
+		&m.Message,
+		&m.ResourceId,
+		&m.TenantId,
+		&m.MatchedTime,
+		&m.CacheStatus,
+		&m.ResponseStatus,
+		&m.RequestDomain,
+		&m.RequestScheme,
+		&m.RequestPath,
+		&m.RequestQuery,
+		&m.RequestIp,
+		&m.RequestId,
+	); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// ScanCDNRuleEvent scans each row of rows with ScanOneCDNRuleEvent.
+func ScanCDNRuleEvent[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*CDNRuleEvent, error) {
+	var ms []*CDNRuleEvent
+	for rows.Next() {
+		m, err := ScanOneCDNRuleEvent(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// WaitingRoomEventColumns returns the columns of WaitingRoomEvent, in the order ScanOneWaitingRoomEvent scans them.
+func WaitingRoomEventColumns() []string {
+	return []string{
+		WaitingRoomEvent_Id,
+		WaitingRoomEvent_MatchedWaitingroomId,
+		WaitingRoomEvent_Message,
+		WaitingRoomEvent_ResourceId,
+		WaitingRoomEvent_TenantId,
+		WaitingRoomEvent_MatchedTime,
+		WaitingRoomEvent_Outcome,
+		WaitingRoomEvent_Position,
+		WaitingRoomEvent_Ticket,
+		WaitingRoomEvent_RequestDomain,
+		WaitingRoomEvent_RequestScheme,
+		WaitingRoomEvent_RequestPath,
+		WaitingRoomEvent_RequestQuery,
+		WaitingRoomEvent_RequestIp,
+		WaitingRoomEvent_RequestId,
+	}
+}
+
+// WaitingRoomEventValues returns the values of m, in the order of WaitingRoomEventColumns.
+func WaitingRoomEventValues(m *WaitingRoomEvent) ([]any, error) {
+	return []any{
+		m.GetId(),
+		m.GetMatchedWaitingroomId(),
+		m.GetMessage(),
+		m.GetResourceId(),
+		m.GetTenantId(),
+		m.GetMatchedTime(),
+		m.GetOutcome(),
+		m.GetPosition(),
+		m.GetTicket(),
+		m.GetRequestDomain(),
+		m.GetRequestScheme(),
+		m.GetRequestPath(),
+		m.GetRequestQuery(),
+		m.GetRequestIp(),
+		m.GetRequestId(),
+	}, nil
+}
+
+// ScanOneWaitingRoomEvent scans row, holding the columns of WaitingRoomEventColumns, into a WaitingRoomEvent.
+func ScanOneWaitingRoomEvent[R interface{ Scan(dest ...any) error }](row R) (*WaitingRoomEvent, error) {
+	m := &WaitingRoomEvent{}
+	if err := row.Scan(
+		&m.Id,
+		&m.MatchedWaitingroomId,
+		&m.Message,
+		&m.ResourceId,
+		&m.TenantId,
+		&m.MatchedTime,
+		&m.Outcome,
+		&m.Position,
+		&m.Ticket,
+		&m.RequestDomain,
+		&m.RequestScheme,
+		&m.RequestPath,
+		&m.RequestQuery,
+		&m.RequestIp,
+		&m.RequestId,
+	); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// ScanWaitingRoomEvent scans each row of rows with ScanOneWaitingRoomEvent.
+func ScanWaitingRoomEvent[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*WaitingRoomEvent, error) {
+	var ms []*WaitingRoomEvent
+	for rows.Next() {
+		m, err := ScanOneWaitingRoomEvent(rows)
 		if err != nil {
 			return nil, err
 		}

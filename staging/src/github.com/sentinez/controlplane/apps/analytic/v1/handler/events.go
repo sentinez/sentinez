@@ -111,6 +111,30 @@ func (hdl *AnalyticHandler) ListTrafficRuleEvents(ctx context.Context,
 	return hdl.service.ListTrafficRuleEvents(ctx, req)
 }
 
+// ListCDNRuleEvents implements pb.AnalyticServiceServer.
+func (hdl *AnalyticHandler) ListCDNRuleEvents(ctx context.Context,
+	req *pb.ListCDNRuleEventsRequest,
+) (*pb.ListCDNRuleEventsResponse, error) {
+	req, ok, err := authz.Scoped(ctx, hdl.authz, req)
+	if err != nil || !ok {
+		return &pb.ListCDNRuleEventsResponse{}, err
+	}
+
+	return hdl.service.ListCDNRuleEvents(ctx, req)
+}
+
+// ListWaitingRoomEvents implements pb.AnalyticServiceServer.
+func (hdl *AnalyticHandler) ListWaitingRoomEvents(ctx context.Context,
+	req *pb.ListWaitingRoomEventsRequest,
+) (*pb.ListWaitingRoomEventsResponse, error) {
+	req, ok, err := authz.Scoped(ctx, hdl.authz, req)
+	if err != nil || !ok {
+		return &pb.ListWaitingRoomEventsResponse{}, err
+	}
+
+	return hdl.service.ListWaitingRoomEvents(ctx, req)
+}
+
 // GetEventHistogram implements pb.AnalyticServiceServer.
 func (hdl *AnalyticHandler) GetEventHistogram(ctx context.Context,
 	req *pb.GetEventHistogramRequest,

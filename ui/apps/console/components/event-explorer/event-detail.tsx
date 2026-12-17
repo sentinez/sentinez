@@ -64,7 +64,7 @@ export function EventDetail<T>({ config, event, onClose }: Props<T>) {
 
   return (
     <Sheet open={!!event} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full gap-0 sm:max-w-2xl">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         <SheetHeader className="border-b">
           <SheetTitle className="flex min-w-0 items-center gap-2 pr-6">
             {event && detail.title(event)}

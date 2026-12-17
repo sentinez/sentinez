@@ -97,7 +97,10 @@ web console at one version.
 - Security: CRUD for SecRules, rate limits (`SecRateLimit`) and rulesets
   (`SecRuleset`), a rule catalog, and import of `proxy.yaml`.
 - Analytic: event lists, histograms over resolution windows, top values,
-  egress latency and activities.
+  egress latency and activities. CDN rule events (keyed by `HIT`, `MISS`,
+  `BYPASS`) and waiting room events (`ADMITTED`, `QUEUED` with the
+  position) are logged by the edge, ingested by `szcollector` and listed
+  at `/analytic/events/cdnrule` and `/analytic/events/waitingroom`.
 - `szcollector`: moves the edge events from Kafka into the analytic event
   tables.
 - `szcentraldata`: syncs the chosen tables to the edges over mTLS.

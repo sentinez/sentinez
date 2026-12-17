@@ -26,7 +26,7 @@ const KINDS = {
     rulePage: 'sec-rule',
     rulesColumn: 'secRules',
     // the actions drawn as a series, the others as `other`
-    actions: [
+    keys: [
       [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK, STATUS_COLORS.s5xx],
       [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE, STATUS_COLORS.s4xx],
       [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG, STATUS_COLORS.s3xx],
@@ -39,7 +39,7 @@ const KINDS = {
       (await listSecRateLimitEvents(req, options)).events,
     rulePage: 'sec-rate-limit',
     rulesColumn: 'rateLimiters',
-    actions: [[SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx]],
+    keys: [[SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx]],
   },
 } as const;
 
@@ -57,7 +57,11 @@ export function useSecRuleConfig(which: SecRuleKind): EventConfig<SecRuleEvent> 
       rulesField: 'matched_secrule_ids',
       idsOf: (e) => e.matchedSecruleIds,
       ruleHref: (id) => `/d/console/${domain}/security/${spec.rulePage}/${encodeURIComponent(id)}`,
-      actionLabel: actionTypeLabel,
+      keyField: 'action',
+      keyColumn: 'action',
+      keyOf: (e) => e.action,
+      keyLabel: actionTypeLabel,
+      messagesOf: (e) => e.messages,
       badgeVariant: ACTION_TYPE_BADGE_VARIANT,
       toJSON: (e) => SecRuleEvent.toJSON(e),
       sections: (e) => [{ title: t('detail.tags'), pairs: Object.entries(e.tags) }],

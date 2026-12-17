@@ -73,6 +73,10 @@ const (
 	SecRulesetEvent Prefix = "rsevt"
 	// TrafficRuleEvent traffic rule match event.
 	TrafficRuleEvent Prefix = "trevt"
+	// CDNRuleEvent CDN rule match event.
+	CDNRuleEvent Prefix = "cdevt"
+	// WaitingRoomEvent waiting room admit and queue event.
+	WaitingRoomEvent Prefix = "wrevt"
 
 	// ── Identity & access ──
 	Team          Prefix = "team" // team

@@ -798,7 +798,7 @@ const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"\n" +
 	"dashboards\x18\x01 \x03(\v2$.sentinez.apps.analytic.v1.DashboardR\n" +
 	"dashboards\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\xa5\x1e\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total2\x87!\n" +
 	"\x0fAnalyticService\x12e\n" +
 	"\x06Status\x12(.sentinez.apps.analytic.v1.StatusRequest\x1a).sentinez.apps.analytic.v1.StatusResponse\"\x06\x8a\xb5\x18\x02\x18\x01\x12\x99\x01\n" +
 	"\x0eListActivities\x120.sentinez.apps.analytic.v1.ListActivitiesRequest\x1a1.sentinez.apps.analytic.v1.ListActivitiesResponse\"\"\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x16\x12\x14/analytic/activities\x12\xb7\x01\n" +
@@ -808,7 +808,9 @@ const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"\x11ListSecRuleEvents\x123.sentinez.apps.analytic.v1.ListSecRuleEventsRequest\x1a4.sentinez.apps.analytic.v1.ListSecRuleEventsResponse\"&\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1a\x12\x18/analytic/events/secrule\x12\xba\x01\n" +
 	"\x16ListSecRateLimitEvents\x128.sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest\x1a9.sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse\"+\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1f\x12\x1d/analytic/events/secratelimit\x12\xb2\x01\n" +
 	"\x14ListSecRulesetEvents\x126.sentinez.apps.analytic.v1.ListSecRulesetEventsRequest\x1a7.sentinez.apps.analytic.v1.ListSecRulesetEventsResponse\")\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/analytic/events/secruleset\x12\xb6\x01\n" +
-	"\x15ListTrafficRuleEvents\x127.sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest\x1a8.sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse\"*\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/analytic/events/trafficrule\x12\xa8\x01\n" +
+	"\x15ListTrafficRuleEvents\x127.sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest\x1a8.sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse\"*\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/analytic/events/trafficrule\x12\xa6\x01\n" +
+	"\x11ListCDNRuleEvents\x123.sentinez.apps.analytic.v1.ListCDNRuleEventsRequest\x1a4.sentinez.apps.analytic.v1.ListCDNRuleEventsResponse\"&\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1a\x12\x18/analytic/events/cdnrule\x12\xb6\x01\n" +
+	"\x15ListWaitingRoomEvents\x127.sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest\x1a8.sentinez.apps.analytic.v1.ListWaitingRoomEventsResponse\"*\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/analytic/events/waitingroom\x12\xa8\x01\n" +
 	"\x11GetEventHistogram\x123.sentinez.apps.analytic.v1.GetEventHistogramRequest\x1a4.sentinez.apps.analytic.v1.GetEventHistogramResponse\"(\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/analytic/events/histogram\x12\xc2\x01\n" +
 	"\x19GetUniqueVisitorHistogram\x12;.sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest\x1a<.sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse\"*\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/analytic/visitors/histogram\x12\xa9\x01\n" +
 	"\x11GetEventTopValues\x123.sentinez.apps.analytic.v1.GetEventTopValuesRequest\x1a4.sentinez.apps.analytic.v1.GetEventTopValuesResponse\")\x8a\xb5\x18\x02\b\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/analytic/events/top-values\x12\x91\x01\n" +
@@ -866,31 +868,35 @@ var file_sentinez_apps_analytic_v1_analytic_proto_goTypes = []any{
 	(*ListSecRateLimitEventsRequest)(nil),     // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
 	(*ListSecRulesetEventsRequest)(nil),       // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
 	(*ListTrafficRuleEventsRequest)(nil),      // 25: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest
-	(*GetEventHistogramRequest)(nil),          // 26: sentinez.apps.analytic.v1.GetEventHistogramRequest
-	(*GetUniqueVisitorHistogramRequest)(nil),  // 27: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
-	(*GetEventTopValuesRequest)(nil),          // 28: sentinez.apps.analytic.v1.GetEventTopValuesRequest
-	(*ListVisitorsRequest)(nil),               // 29: sentinez.apps.analytic.v1.ListVisitorsRequest
-	(*ListAuditLogsRequest)(nil),              // 30: sentinez.apps.analytic.v1.ListAuditLogsRequest
-	(*GetAuditLogHistogramRequest)(nil),       // 31: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
-	(*GetAuditLogTopValuesRequest)(nil),       // 32: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
-	(*ListChartSourcesRequest)(nil),           // 33: sentinez.apps.analytic.v1.ListChartSourcesRequest
-	(*QueryChartRequest)(nil),                 // 34: sentinez.apps.analytic.v1.QueryChartRequest
-	(*ListHttpIngressEventsResponse)(nil),     // 35: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
-	(*ListHttpEgressEventsResponse)(nil),      // 36: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
-	(*GetEgressLatencyResponse)(nil),          // 37: sentinez.apps.analytic.v1.GetEgressLatencyResponse
-	(*ListSecRuleEventsResponse)(nil),         // 38: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
-	(*ListSecRateLimitEventsResponse)(nil),    // 39: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
-	(*ListSecRulesetEventsResponse)(nil),      // 40: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
-	(*ListTrafficRuleEventsResponse)(nil),     // 41: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
-	(*GetEventHistogramResponse)(nil),         // 42: sentinez.apps.analytic.v1.GetEventHistogramResponse
-	(*GetUniqueVisitorHistogramResponse)(nil), // 43: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
-	(*GetEventTopValuesResponse)(nil),         // 44: sentinez.apps.analytic.v1.GetEventTopValuesResponse
-	(*ListVisitorsResponse)(nil),              // 45: sentinez.apps.analytic.v1.ListVisitorsResponse
-	(*ListAuditLogsResponse)(nil),             // 46: sentinez.apps.analytic.v1.ListAuditLogsResponse
-	(*GetAuditLogHistogramResponse)(nil),      // 47: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
-	(*GetAuditLogTopValuesResponse)(nil),      // 48: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
-	(*ListChartSourcesResponse)(nil),          // 49: sentinez.apps.analytic.v1.ListChartSourcesResponse
-	(*QueryChartResponse)(nil),                // 50: sentinez.apps.analytic.v1.QueryChartResponse
+	(*ListCDNRuleEventsRequest)(nil),          // 26: sentinez.apps.analytic.v1.ListCDNRuleEventsRequest
+	(*ListWaitingRoomEventsRequest)(nil),      // 27: sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest
+	(*GetEventHistogramRequest)(nil),          // 28: sentinez.apps.analytic.v1.GetEventHistogramRequest
+	(*GetUniqueVisitorHistogramRequest)(nil),  // 29: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
+	(*GetEventTopValuesRequest)(nil),          // 30: sentinez.apps.analytic.v1.GetEventTopValuesRequest
+	(*ListVisitorsRequest)(nil),               // 31: sentinez.apps.analytic.v1.ListVisitorsRequest
+	(*ListAuditLogsRequest)(nil),              // 32: sentinez.apps.analytic.v1.ListAuditLogsRequest
+	(*GetAuditLogHistogramRequest)(nil),       // 33: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
+	(*GetAuditLogTopValuesRequest)(nil),       // 34: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
+	(*ListChartSourcesRequest)(nil),           // 35: sentinez.apps.analytic.v1.ListChartSourcesRequest
+	(*QueryChartRequest)(nil),                 // 36: sentinez.apps.analytic.v1.QueryChartRequest
+	(*ListHttpIngressEventsResponse)(nil),     // 37: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
+	(*ListHttpEgressEventsResponse)(nil),      // 38: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
+	(*GetEgressLatencyResponse)(nil),          // 39: sentinez.apps.analytic.v1.GetEgressLatencyResponse
+	(*ListSecRuleEventsResponse)(nil),         // 40: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
+	(*ListSecRateLimitEventsResponse)(nil),    // 41: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
+	(*ListSecRulesetEventsResponse)(nil),      // 42: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
+	(*ListTrafficRuleEventsResponse)(nil),     // 43: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
+	(*ListCDNRuleEventsResponse)(nil),         // 44: sentinez.apps.analytic.v1.ListCDNRuleEventsResponse
+	(*ListWaitingRoomEventsResponse)(nil),     // 45: sentinez.apps.analytic.v1.ListWaitingRoomEventsResponse
+	(*GetEventHistogramResponse)(nil),         // 46: sentinez.apps.analytic.v1.GetEventHistogramResponse
+	(*GetUniqueVisitorHistogramResponse)(nil), // 47: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
+	(*GetEventTopValuesResponse)(nil),         // 48: sentinez.apps.analytic.v1.GetEventTopValuesResponse
+	(*ListVisitorsResponse)(nil),              // 49: sentinez.apps.analytic.v1.ListVisitorsResponse
+	(*ListAuditLogsResponse)(nil),             // 50: sentinez.apps.analytic.v1.ListAuditLogsResponse
+	(*GetAuditLogHistogramResponse)(nil),      // 51: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
+	(*GetAuditLogTopValuesResponse)(nil),      // 52: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	(*ListChartSourcesResponse)(nil),          // 53: sentinez.apps.analytic.v1.ListChartSourcesResponse
+	(*QueryChartResponse)(nil),                // 54: sentinez.apps.analytic.v1.QueryChartResponse
 }
 var file_sentinez_apps_analytic_v1_analytic_proto_depIdxs = []int32{
 	14, // 0: sentinez.apps.analytic.v1.ListActivitiesRequest.page:type_name -> sentinez.types.v1.Pages
@@ -911,45 +917,49 @@ var file_sentinez_apps_analytic_v1_analytic_proto_depIdxs = []int32{
 	23, // 15: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:input_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
 	24, // 16: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:input_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
 	25, // 17: sentinez.apps.analytic.v1.AnalyticService.ListTrafficRuleEvents:input_type -> sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest
-	26, // 18: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:input_type -> sentinez.apps.analytic.v1.GetEventHistogramRequest
-	27, // 19: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:input_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
-	28, // 20: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:input_type -> sentinez.apps.analytic.v1.GetEventTopValuesRequest
-	29, // 21: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:input_type -> sentinez.apps.analytic.v1.ListVisitorsRequest
-	30, // 22: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:input_type -> sentinez.apps.analytic.v1.ListAuditLogsRequest
-	31, // 23: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:input_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
-	32, // 24: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:input_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
-	33, // 25: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:input_type -> sentinez.apps.analytic.v1.ListChartSourcesRequest
-	34, // 26: sentinez.apps.analytic.v1.AnalyticService.QueryChart:input_type -> sentinez.apps.analytic.v1.QueryChartRequest
-	4,  // 27: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:input_type -> sentinez.apps.analytic.v1.CreateDashboardRequest
-	6,  // 28: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:input_type -> sentinez.apps.analytic.v1.GetDashboardRequest
-	8,  // 29: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:input_type -> sentinez.apps.analytic.v1.UpdateDashboardRequest
-	10, // 30: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:input_type -> sentinez.apps.analytic.v1.DeleteDashboardRequest
-	12, // 31: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:input_type -> sentinez.apps.analytic.v1.ListDashboardsRequest
-	1,  // 32: sentinez.apps.analytic.v1.AnalyticService.Status:output_type -> sentinez.apps.analytic.v1.StatusResponse
-	3,  // 33: sentinez.apps.analytic.v1.AnalyticService.ListActivities:output_type -> sentinez.apps.analytic.v1.ListActivitiesResponse
-	35, // 34: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
-	36, // 35: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
-	37, // 36: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:output_type -> sentinez.apps.analytic.v1.GetEgressLatencyResponse
-	38, // 37: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:output_type -> sentinez.apps.analytic.v1.ListSecRuleEventsResponse
-	39, // 38: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:output_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
-	40, // 39: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:output_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
-	41, // 40: sentinez.apps.analytic.v1.AnalyticService.ListTrafficRuleEvents:output_type -> sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
-	42, // 41: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:output_type -> sentinez.apps.analytic.v1.GetEventHistogramResponse
-	43, // 42: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:output_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
-	44, // 43: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:output_type -> sentinez.apps.analytic.v1.GetEventTopValuesResponse
-	45, // 44: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:output_type -> sentinez.apps.analytic.v1.ListVisitorsResponse
-	46, // 45: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:output_type -> sentinez.apps.analytic.v1.ListAuditLogsResponse
-	47, // 46: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:output_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
-	48, // 47: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:output_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
-	49, // 48: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:output_type -> sentinez.apps.analytic.v1.ListChartSourcesResponse
-	50, // 49: sentinez.apps.analytic.v1.AnalyticService.QueryChart:output_type -> sentinez.apps.analytic.v1.QueryChartResponse
-	5,  // 50: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:output_type -> sentinez.apps.analytic.v1.CreateDashboardResponse
-	7,  // 51: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:output_type -> sentinez.apps.analytic.v1.GetDashboardResponse
-	9,  // 52: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:output_type -> sentinez.apps.analytic.v1.UpdateDashboardResponse
-	11, // 53: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:output_type -> sentinez.apps.analytic.v1.DeleteDashboardResponse
-	13, // 54: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:output_type -> sentinez.apps.analytic.v1.ListDashboardsResponse
-	32, // [32:55] is the sub-list for method output_type
-	9,  // [9:32] is the sub-list for method input_type
+	26, // 18: sentinez.apps.analytic.v1.AnalyticService.ListCDNRuleEvents:input_type -> sentinez.apps.analytic.v1.ListCDNRuleEventsRequest
+	27, // 19: sentinez.apps.analytic.v1.AnalyticService.ListWaitingRoomEvents:input_type -> sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest
+	28, // 20: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:input_type -> sentinez.apps.analytic.v1.GetEventHistogramRequest
+	29, // 21: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:input_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
+	30, // 22: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:input_type -> sentinez.apps.analytic.v1.GetEventTopValuesRequest
+	31, // 23: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:input_type -> sentinez.apps.analytic.v1.ListVisitorsRequest
+	32, // 24: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:input_type -> sentinez.apps.analytic.v1.ListAuditLogsRequest
+	33, // 25: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:input_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
+	34, // 26: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:input_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
+	35, // 27: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:input_type -> sentinez.apps.analytic.v1.ListChartSourcesRequest
+	36, // 28: sentinez.apps.analytic.v1.AnalyticService.QueryChart:input_type -> sentinez.apps.analytic.v1.QueryChartRequest
+	4,  // 29: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:input_type -> sentinez.apps.analytic.v1.CreateDashboardRequest
+	6,  // 30: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:input_type -> sentinez.apps.analytic.v1.GetDashboardRequest
+	8,  // 31: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:input_type -> sentinez.apps.analytic.v1.UpdateDashboardRequest
+	10, // 32: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:input_type -> sentinez.apps.analytic.v1.DeleteDashboardRequest
+	12, // 33: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:input_type -> sentinez.apps.analytic.v1.ListDashboardsRequest
+	1,  // 34: sentinez.apps.analytic.v1.AnalyticService.Status:output_type -> sentinez.apps.analytic.v1.StatusResponse
+	3,  // 35: sentinez.apps.analytic.v1.AnalyticService.ListActivities:output_type -> sentinez.apps.analytic.v1.ListActivitiesResponse
+	37, // 36: sentinez.apps.analytic.v1.AnalyticService.ListHttpIngressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
+	38, // 37: sentinez.apps.analytic.v1.AnalyticService.ListHttpEgressEvents:output_type -> sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
+	39, // 38: sentinez.apps.analytic.v1.AnalyticService.GetEgressLatency:output_type -> sentinez.apps.analytic.v1.GetEgressLatencyResponse
+	40, // 39: sentinez.apps.analytic.v1.AnalyticService.ListSecRuleEvents:output_type -> sentinez.apps.analytic.v1.ListSecRuleEventsResponse
+	41, // 40: sentinez.apps.analytic.v1.AnalyticService.ListSecRateLimitEvents:output_type -> sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
+	42, // 41: sentinez.apps.analytic.v1.AnalyticService.ListSecRulesetEvents:output_type -> sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
+	43, // 42: sentinez.apps.analytic.v1.AnalyticService.ListTrafficRuleEvents:output_type -> sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
+	44, // 43: sentinez.apps.analytic.v1.AnalyticService.ListCDNRuleEvents:output_type -> sentinez.apps.analytic.v1.ListCDNRuleEventsResponse
+	45, // 44: sentinez.apps.analytic.v1.AnalyticService.ListWaitingRoomEvents:output_type -> sentinez.apps.analytic.v1.ListWaitingRoomEventsResponse
+	46, // 45: sentinez.apps.analytic.v1.AnalyticService.GetEventHistogram:output_type -> sentinez.apps.analytic.v1.GetEventHistogramResponse
+	47, // 46: sentinez.apps.analytic.v1.AnalyticService.GetUniqueVisitorHistogram:output_type -> sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
+	48, // 47: sentinez.apps.analytic.v1.AnalyticService.GetEventTopValues:output_type -> sentinez.apps.analytic.v1.GetEventTopValuesResponse
+	49, // 48: sentinez.apps.analytic.v1.AnalyticService.ListVisitors:output_type -> sentinez.apps.analytic.v1.ListVisitorsResponse
+	50, // 49: sentinez.apps.analytic.v1.AnalyticService.ListAuditLogs:output_type -> sentinez.apps.analytic.v1.ListAuditLogsResponse
+	51, // 50: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogHistogram:output_type -> sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
+	52, // 51: sentinez.apps.analytic.v1.AnalyticService.GetAuditLogTopValues:output_type -> sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	53, // 52: sentinez.apps.analytic.v1.AnalyticService.ListChartSources:output_type -> sentinez.apps.analytic.v1.ListChartSourcesResponse
+	54, // 53: sentinez.apps.analytic.v1.AnalyticService.QueryChart:output_type -> sentinez.apps.analytic.v1.QueryChartResponse
+	5,  // 54: sentinez.apps.analytic.v1.AnalyticService.CreateDashboard:output_type -> sentinez.apps.analytic.v1.CreateDashboardResponse
+	7,  // 55: sentinez.apps.analytic.v1.AnalyticService.GetDashboard:output_type -> sentinez.apps.analytic.v1.GetDashboardResponse
+	9,  // 56: sentinez.apps.analytic.v1.AnalyticService.UpdateDashboard:output_type -> sentinez.apps.analytic.v1.UpdateDashboardResponse
+	11, // 57: sentinez.apps.analytic.v1.AnalyticService.DeleteDashboard:output_type -> sentinez.apps.analytic.v1.DeleteDashboardResponse
+	13, // 58: sentinez.apps.analytic.v1.AnalyticService.ListDashboards:output_type -> sentinez.apps.analytic.v1.ListDashboardsResponse
+	34, // [34:59] is the sub-list for method output_type
+	9,  // [9:34] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name

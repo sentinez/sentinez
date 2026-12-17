@@ -42,6 +42,10 @@ enum EventKind {
   EVENT_KIND_SECRULESET = 5;
   // Requests matched by traffic rules; keyed by the action.
   EVENT_KIND_TRAFFICRULE = 6;
+  // GET requests matched by CDN rules; keyed by the cache status.
+  EVENT_KIND_CDNRULE = 7;
+  // Visitors admitted by or queued in a waiting room; keyed by the outcome.
+  EVENT_KIND_WAITINGROOM = 8;
 }
 
 // EventSelection selects the events of a kind: those of any of the
@@ -158,6 +162,38 @@ message ListTrafficRuleEventsRequest {
   repeated string filters = 6;
 }
 
+// ListCDNRuleEventsRequest selects the events of a list, the latest first.
+message ListCDNRuleEventsRequest {
+  sentinez.types.v1.Pages page = 1;
+  // Resources of the events, any of them; all when empty.
+  repeated string resource_ids = 2;
+  // Bound the time of the events, from inclusive, to exclusive.
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  // Requests of the events, by request id (an ingress or egress event
+  // id, the request_id of a rule event), any of them; all when empty.
+  repeated string request_ids = 5;
+  // Field filters, all of them, each "field:value" (see
+  // GetEventTopValuesRequest.filters).
+  repeated string filters = 6;
+}
+
+// ListWaitingRoomEventsRequest selects the events of a list, the latest first.
+message ListWaitingRoomEventsRequest {
+  sentinez.types.v1.Pages page = 1;
+  // Resources of the events, any of them; all when empty.
+  repeated string resource_ids = 2;
+  // Bound the time of the events, from inclusive, to exclusive.
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  // Requests of the events, by request id (an ingress or egress event
+  // id, the request_id of a rule event), any of them; all when empty.
+  repeated string request_ids = 5;
+  // Field filters, all of them, each "field:value" (see
+  // GetEventTopValuesRequest.filters).
+  repeated string filters = 6;
+}
+
 message ListHttpIngressEventsResponse {
   repeated sentinez.types.net.http.v1.IngressEvent events = 1;
 }
@@ -180,6 +216,14 @@ message ListSecRulesetEventsResponse {
 
 message ListTrafficRuleEventsResponse {
   repeated sentinez.types.delivery.v1.TrafficRuleEvent events = 1;
+}
+
+message ListCDNRuleEventsResponse {
+  repeated sentinez.types.delivery.v1.CDNRuleEvent events = 1;
+}
+
+message ListWaitingRoomEventsResponse {
+  repeated sentinez.types.delivery.v1.WaitingRoomEvent events = 1;
 }
 
 message GetEventHistogramRequest {
@@ -308,6 +352,12 @@ message GetEventTopValuesRequest {
   //   - traffic rule: matched_trafficrule_ids, action (its type, a
   //     rule.v1.TrafficActionType number), request_ip, request_domain,
   //     request_path.
+  //   - cdn rule: matched_cdnrule_id, cache_status (a
+  //     delivery.v1.CacheStatus number), request_ip, request_domain,
+  //     request_path.
+  //   - waiting room: matched_waitingroom_id, outcome (a
+  //     delivery.v1.WaitingRoomOutcome number), request_ip,
+  //     request_domain, request_path.
   // An event counts once per element of a repeated field it holds.
   repeated string fields = 5;
   // The values per field: 5 when 0, at most 20.

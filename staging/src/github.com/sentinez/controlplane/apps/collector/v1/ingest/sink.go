@@ -22,11 +22,13 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/pools"
 	auditlogpool "github.com/sentinez/controlplane/pkg/pools/auditlog"
+	cdnrulepool "github.com/sentinez/controlplane/pkg/pools/cdnrule"
 	httpegresspool "github.com/sentinez/controlplane/pkg/pools/httpegress"
 	httpingresspool "github.com/sentinez/controlplane/pkg/pools/httpingress"
 	secrulepool "github.com/sentinez/controlplane/pkg/pools/secrule"
 	secrulesetpool "github.com/sentinez/controlplane/pkg/pools/secruleset"
 	trafficrulepool "github.com/sentinez/controlplane/pkg/pools/trafficrule"
+	waitingroompool "github.com/sentinez/controlplane/pkg/pools/waitingroom"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szprefix"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -77,6 +79,24 @@ func NewTrafficRuleEventSink(
 ) Sink {
 	return newSink(trafficrulepool.Pool(), szprefix.TrafficRuleEvent, create,
 		func(e *deliveryrulepb.TrafficRuleEvent, id string) { e.Id = id })
+}
+
+// NewCDNRuleEventSink returns the sink of the
+// deliveryrulepb.CDNRuleEvent records, inserted by create.
+func NewCDNRuleEventSink(
+	create CreateFn[deliveryrulepb.CDNRuleEvent],
+) Sink {
+	return newSink(cdnrulepool.Pool(), szprefix.CDNRuleEvent, create,
+		func(e *deliveryrulepb.CDNRuleEvent, id string) { e.Id = id })
+}
+
+// NewWaitingRoomEventSink returns the sink of the
+// deliveryrulepb.WaitingRoomEvent records, inserted by create.
+func NewWaitingRoomEventSink(
+	create CreateFn[deliveryrulepb.WaitingRoomEvent],
+) Sink {
+	return newSink(waitingroompool.Pool(), szprefix.WaitingRoomEvent, create,
+		func(e *deliveryrulepb.WaitingRoomEvent, id string) { e.Id = id })
 }
 
 // NewHttpIngressEventSink returns the sink of the httppb.IngressEvent

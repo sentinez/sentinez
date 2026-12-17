@@ -27,10 +27,13 @@ import (
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
+	"github.com/sentinez/sentinez/pkg/pools/cdnrule"
 )
 
 // CachingId is the chain stage name of Caching.
@@ -55,7 +58,7 @@ func (c *Caching) Provision(env *envhandlers.Env) error {
 	c.store = env.Store().CDNRules()
 	c.cached = env.Store().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
-	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDN_RULE)
+	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDNRULE)
 	return nil
 }
 
@@ -72,7 +75,8 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	if !matchAny(ctx, c.store.LoadContext(ctx)) {
+	rule := matchFirst(ctx, c.store.LoadContext(ctx))
+	if rule == nil {
 		return next.Handle(ctx)
 	}
 
@@ -82,36 +86,74 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		c.buf.Put(keyBuf)
 	}()
 
-	return c.caching(ctx, next, keyBuf.Bytes())
+	status, err := c.caching(ctx, next, keyBuf.Bytes())
+	if err != nil {
+		return err
+	}
+
+	c.logMatched(ctx, rule, status)
+
+	return nil
 }
 
-// matchAny reports whether a rule of chain matches ctx.
-func matchAny(ctx szhttp.Context, chain []cdnrules.Entry) bool {
+// matchFirst returns the first rule of chain that matches ctx, nil when
+// none does.
+func matchFirst(
+	ctx szhttp.Context, chain []cdnrules.Entry,
+) *deliveryrulepb.CDNRule {
 	for _, e := range chain {
 		if e.Eval(ctx, nil) {
-			return true
+			return e.Rule
 		}
 	}
 
-	return false
+	return nil
+}
+
+// logMatched emits a CDN rule event for the request of ctx, which rule
+// matched and the cache answered as status.
+func (c *Caching) logMatched(
+	ctx szhttp.Context,
+	rule *deliveryrulepb.CDNRule,
+	status deliveryrulepb.CacheStatus,
+) {
+	event := cdnrule.Acquire()
+
+	event.MatchedCdnruleId = rule.GetId()
+	event.Message = rule.GetName()
+	event.CacheStatus = status
+	event.ResponseStatus = int32(ctx.StatusCode())
+
+	req := econtext.RuleRequestOf(ctx)
+	event.MatchedTime = req.MatchedTime
+	event.RequestId, event.RequestIp = req.Id, req.Ip
+	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
+	event.RequestPath, event.RequestQuery = req.Path, req.Query
+	event.ResourceId, event.TenantId = req.ResourceId, req.TenantId
+
+	// Info releases the event back to the pool.
+	c.log.Info("cdnrule: matched", event, event)
 }
 
 // caching serves the response cached under key, else stores the one of
-// next. key is a pooled buffer: it is only copied when stored.
+// next, and returns how the cache answered. key is a pooled buffer: it is
+// only copied when stored.
 func (c *Caching) caching(
 	ctx szhttp.Context, next chains.Handler, key []byte,
-) error {
-
+) (deliveryrulepb.CacheStatus, error) {
 	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
 		// the body of the response to store
 		ctx.CaptureResponse()
 		if err := next.Handle(ctx); err != nil {
-			return err
+			return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
 		}
 
-		c.setCache(ctx, key)
-		return nil
+		if c.setCache(ctx, key) {
+			return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
+		}
+
+		return deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, nil
 	}
 
 	for k, vs := range resp.Headers {
@@ -127,7 +169,7 @@ func (c *Caching) caching(
 	// SetBody copies the body: the cached one is shared, never written.
 	ctx.SetBody(resp.Body)
 
-	return nil
+	return deliveryrulepb.CacheStatus_CACHE_STATUS_HIT, nil
 }
 
 // _keySep ends each part of a cache key: no part holds a NUL (a request
@@ -163,17 +205,19 @@ func writePart(key *bytes.Buffer, part []byte) {
 	_ = key.WriteByte(_keySep)
 }
 
-func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
+// setCache stores the response to ctx under key when it may be shared,
+// and reports whether it did.
+func (c *Caching) setCache(ctx szhttp.Context, key []byte) bool {
 	// checked before the headers are copied out of the response
 	if ctx.StatusCode() != http.StatusOK || len(ctx.ResponseBody()) == 0 {
-		return
+		return false
 	}
 
 	headers := ctx.ResponseHeader()
 
 	ttl := keepFor(ctx, headers, time.Now())
 	if ttl <= 0 {
-		return
+		return false
 	}
 
 	// Alt-Svc describes the edge listener, not the content; the server
@@ -183,6 +227,8 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) {
 
 	c.cached.Set(key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
 		Headers: headers, Body: ctx.ResponseBody()}, ttl)
+
+	return true
 }
 
 // keepFor how long a shared cache may keep the response to ctx, with

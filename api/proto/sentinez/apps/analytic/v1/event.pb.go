@@ -58,6 +58,10 @@ const (
 	EventKind_EVENT_KIND_SECRULESET EventKind = 5
 	// Requests matched by traffic rules; keyed by the action.
 	EventKind_EVENT_KIND_TRAFFICRULE EventKind = 6
+	// GET requests matched by CDN rules; keyed by the cache status.
+	EventKind_EVENT_KIND_CDNRULE EventKind = 7
+	// Visitors admitted by or queued in a waiting room; keyed by the outcome.
+	EventKind_EVENT_KIND_WAITINGROOM EventKind = 8
 )
 
 // Enum value maps for EventKind.
@@ -70,6 +74,8 @@ var (
 		4: "EVENT_KIND_SECRATELIMIT",
 		5: "EVENT_KIND_SECRULESET",
 		6: "EVENT_KIND_TRAFFICRULE",
+		7: "EVENT_KIND_CDNRULE",
+		8: "EVENT_KIND_WAITINGROOM",
 	}
 	EventKind_value = map[string]int32{
 		"EVENT_KIND_UNSPECIFIED":  0,
@@ -79,6 +85,8 @@ var (
 		"EVENT_KIND_SECRATELIMIT": 4,
 		"EVENT_KIND_SECRULESET":   5,
 		"EVENT_KIND_TRAFFICRULE":  6,
+		"EVENT_KIND_CDNRULE":      7,
+		"EVENT_KIND_WAITINGROOM":  8,
 	}
 )
 
@@ -741,6 +749,188 @@ func (x *ListTrafficRuleEventsRequest) GetFilters() []string {
 	return nil
 }
 
+// ListCDNRuleEventsRequest selects the events of a list, the latest first.
+type ListCDNRuleEventsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	// Resources of the events, any of them; all when empty.
+	ResourceIds []string `protobuf:"bytes,2,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
+	// Bound the time of the events, from inclusive, to exclusive.
+	From *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	// Requests of the events, by request id (an ingress or egress event
+	// id, the request_id of a rule event), any of them; all when empty.
+	RequestIds []string `protobuf:"bytes,5,rep,name=request_ids,json=requestIds,proto3" json:"request_ids,omitempty"`
+	// Field filters, all of them, each "field:value" (see
+	// GetEventTopValuesRequest.filters).
+	Filters       []string `protobuf:"bytes,6,rep,name=filters,proto3" json:"filters,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCDNRuleEventsRequest) Reset() {
+	*x = ListCDNRuleEventsRequest{}
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCDNRuleEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCDNRuleEventsRequest) ProtoMessage() {}
+
+func (x *ListCDNRuleEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCDNRuleEventsRequest.ProtoReflect.Descriptor instead.
+func (*ListCDNRuleEventsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListCDNRuleEventsRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListCDNRuleEventsRequest) GetResourceIds() []string {
+	if x != nil {
+		return x.ResourceIds
+	}
+	return nil
+}
+
+func (x *ListCDNRuleEventsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *ListCDNRuleEventsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *ListCDNRuleEventsRequest) GetRequestIds() []string {
+	if x != nil {
+		return x.RequestIds
+	}
+	return nil
+}
+
+func (x *ListCDNRuleEventsRequest) GetFilters() []string {
+	if x != nil {
+		return x.Filters
+	}
+	return nil
+}
+
+// ListWaitingRoomEventsRequest selects the events of a list, the latest first.
+type ListWaitingRoomEventsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	// Resources of the events, any of them; all when empty.
+	ResourceIds []string `protobuf:"bytes,2,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
+	// Bound the time of the events, from inclusive, to exclusive.
+	From *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	// Requests of the events, by request id (an ingress or egress event
+	// id, the request_id of a rule event), any of them; all when empty.
+	RequestIds []string `protobuf:"bytes,5,rep,name=request_ids,json=requestIds,proto3" json:"request_ids,omitempty"`
+	// Field filters, all of them, each "field:value" (see
+	// GetEventTopValuesRequest.filters).
+	Filters       []string `protobuf:"bytes,6,rep,name=filters,proto3" json:"filters,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWaitingRoomEventsRequest) Reset() {
+	*x = ListWaitingRoomEventsRequest{}
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWaitingRoomEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWaitingRoomEventsRequest) ProtoMessage() {}
+
+func (x *ListWaitingRoomEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWaitingRoomEventsRequest.ProtoReflect.Descriptor instead.
+func (*ListWaitingRoomEventsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ListWaitingRoomEventsRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomEventsRequest) GetResourceIds() []string {
+	if x != nil {
+		return x.ResourceIds
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomEventsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomEventsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomEventsRequest) GetRequestIds() []string {
+	if x != nil {
+		return x.RequestIds
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomEventsRequest) GetFilters() []string {
+	if x != nil {
+		return x.Filters
+	}
+	return nil
+}
+
 type ListHttpIngressEventsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Events        []*v11.IngressEvent    `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
@@ -750,7 +940,7 @@ type ListHttpIngressEventsResponse struct {
 
 func (x *ListHttpIngressEventsResponse) Reset() {
 	*x = ListHttpIngressEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[7]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -762,7 +952,7 @@ func (x *ListHttpIngressEventsResponse) String() string {
 func (*ListHttpIngressEventsResponse) ProtoMessage() {}
 
 func (x *ListHttpIngressEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[7]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -775,7 +965,7 @@ func (x *ListHttpIngressEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHttpIngressEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListHttpIngressEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{7}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListHttpIngressEventsResponse) GetEvents() []*v11.IngressEvent {
@@ -794,7 +984,7 @@ type ListHttpEgressEventsResponse struct {
 
 func (x *ListHttpEgressEventsResponse) Reset() {
 	*x = ListHttpEgressEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[8]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -806,7 +996,7 @@ func (x *ListHttpEgressEventsResponse) String() string {
 func (*ListHttpEgressEventsResponse) ProtoMessage() {}
 
 func (x *ListHttpEgressEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[8]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -819,7 +1009,7 @@ func (x *ListHttpEgressEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHttpEgressEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListHttpEgressEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{8}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListHttpEgressEventsResponse) GetEvents() []*v11.EgressEvent {
@@ -838,7 +1028,7 @@ type ListSecRuleEventsResponse struct {
 
 func (x *ListSecRuleEventsResponse) Reset() {
 	*x = ListSecRuleEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[9]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -850,7 +1040,7 @@ func (x *ListSecRuleEventsResponse) String() string {
 func (*ListSecRuleEventsResponse) ProtoMessage() {}
 
 func (x *ListSecRuleEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[9]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -863,7 +1053,7 @@ func (x *ListSecRuleEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSecRuleEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListSecRuleEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{9}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListSecRuleEventsResponse) GetEvents() []*v12.SecRuleEvent {
@@ -882,7 +1072,7 @@ type ListSecRateLimitEventsResponse struct {
 
 func (x *ListSecRateLimitEventsResponse) Reset() {
 	*x = ListSecRateLimitEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[10]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -894,7 +1084,7 @@ func (x *ListSecRateLimitEventsResponse) String() string {
 func (*ListSecRateLimitEventsResponse) ProtoMessage() {}
 
 func (x *ListSecRateLimitEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[10]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -907,7 +1097,7 @@ func (x *ListSecRateLimitEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSecRateLimitEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListSecRateLimitEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{10}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListSecRateLimitEventsResponse) GetEvents() []*v12.SecRuleEvent {
@@ -926,7 +1116,7 @@ type ListSecRulesetEventsResponse struct {
 
 func (x *ListSecRulesetEventsResponse) Reset() {
 	*x = ListSecRulesetEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[11]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -938,7 +1128,7 @@ func (x *ListSecRulesetEventsResponse) String() string {
 func (*ListSecRulesetEventsResponse) ProtoMessage() {}
 
 func (x *ListSecRulesetEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[11]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -951,7 +1141,7 @@ func (x *ListSecRulesetEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSecRulesetEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListSecRulesetEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{11}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListSecRulesetEventsResponse) GetEvents() []*v12.SecRulesetEvent {
@@ -970,7 +1160,7 @@ type ListTrafficRuleEventsResponse struct {
 
 func (x *ListTrafficRuleEventsResponse) Reset() {
 	*x = ListTrafficRuleEventsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[12]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -982,7 +1172,7 @@ func (x *ListTrafficRuleEventsResponse) String() string {
 func (*ListTrafficRuleEventsResponse) ProtoMessage() {}
 
 func (x *ListTrafficRuleEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[12]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -995,10 +1185,98 @@ func (x *ListTrafficRuleEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTrafficRuleEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListTrafficRuleEventsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{12}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListTrafficRuleEventsResponse) GetEvents() []*v13.TrafficRuleEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+type ListCDNRuleEventsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Events        []*v13.CDNRuleEvent    `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCDNRuleEventsResponse) Reset() {
+	*x = ListCDNRuleEventsResponse{}
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCDNRuleEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCDNRuleEventsResponse) ProtoMessage() {}
+
+func (x *ListCDNRuleEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCDNRuleEventsResponse.ProtoReflect.Descriptor instead.
+func (*ListCDNRuleEventsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListCDNRuleEventsResponse) GetEvents() []*v13.CDNRuleEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+type ListWaitingRoomEventsResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Events        []*v13.WaitingRoomEvent `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWaitingRoomEventsResponse) Reset() {
+	*x = ListWaitingRoomEventsResponse{}
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWaitingRoomEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWaitingRoomEventsResponse) ProtoMessage() {}
+
+func (x *ListWaitingRoomEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWaitingRoomEventsResponse.ProtoReflect.Descriptor instead.
+func (*ListWaitingRoomEventsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListWaitingRoomEventsResponse) GetEvents() []*v13.WaitingRoomEvent {
 	if x != nil {
 		return x.Events
 	}
@@ -1029,7 +1307,7 @@ type GetEventHistogramRequest struct {
 
 func (x *GetEventHistogramRequest) Reset() {
 	*x = GetEventHistogramRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[13]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1041,7 +1319,7 @@ func (x *GetEventHistogramRequest) String() string {
 func (*GetEventHistogramRequest) ProtoMessage() {}
 
 func (x *GetEventHistogramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[13]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1054,7 +1332,7 @@ func (x *GetEventHistogramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventHistogramRequest.ProtoReflect.Descriptor instead.
 func (*GetEventHistogramRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{13}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetEventHistogramRequest) GetKind() EventKind {
@@ -1121,7 +1399,7 @@ type HistogramPoint struct {
 
 func (x *HistogramPoint) Reset() {
 	*x = HistogramPoint{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[14]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1133,7 +1411,7 @@ func (x *HistogramPoint) String() string {
 func (*HistogramPoint) ProtoMessage() {}
 
 func (x *HistogramPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[14]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1146,7 +1424,7 @@ func (x *HistogramPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistogramPoint.ProtoReflect.Descriptor instead.
 func (*HistogramPoint) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{14}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *HistogramPoint) GetTime() *timestamppb.Timestamp {
@@ -1197,7 +1475,7 @@ type GetEventHistogramResponse struct {
 
 func (x *GetEventHistogramResponse) Reset() {
 	*x = GetEventHistogramResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[15]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1487,7 @@ func (x *GetEventHistogramResponse) String() string {
 func (*GetEventHistogramResponse) ProtoMessage() {}
 
 func (x *GetEventHistogramResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[15]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,7 +1500,7 @@ func (x *GetEventHistogramResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventHistogramResponse.ProtoReflect.Descriptor instead.
 func (*GetEventHistogramResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{15}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetEventHistogramResponse) GetPoints() []*HistogramPoint {
@@ -1276,7 +1554,7 @@ type GetUniqueVisitorHistogramRequest struct {
 
 func (x *GetUniqueVisitorHistogramRequest) Reset() {
 	*x = GetUniqueVisitorHistogramRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[16]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1288,7 +1566,7 @@ func (x *GetUniqueVisitorHistogramRequest) String() string {
 func (*GetUniqueVisitorHistogramRequest) ProtoMessage() {}
 
 func (x *GetUniqueVisitorHistogramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[16]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1301,7 +1579,7 @@ func (x *GetUniqueVisitorHistogramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUniqueVisitorHistogramRequest.ProtoReflect.Descriptor instead.
 func (*GetUniqueVisitorHistogramRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{16}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetUniqueVisitorHistogramRequest) GetResolution() v1.HistogramResolution {
@@ -1352,7 +1630,7 @@ type GetUniqueVisitorHistogramResponse struct {
 
 func (x *GetUniqueVisitorHistogramResponse) Reset() {
 	*x = GetUniqueVisitorHistogramResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[17]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1364,7 +1642,7 @@ func (x *GetUniqueVisitorHistogramResponse) String() string {
 func (*GetUniqueVisitorHistogramResponse) ProtoMessage() {}
 
 func (x *GetUniqueVisitorHistogramResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[17]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1377,7 +1655,7 @@ func (x *GetUniqueVisitorHistogramResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetUniqueVisitorHistogramResponse.ProtoReflect.Descriptor instead.
 func (*GetUniqueVisitorHistogramResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{17}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetUniqueVisitorHistogramResponse) GetPoints() []*HistogramPoint {
@@ -1431,7 +1709,7 @@ type ListVisitorsRequest struct {
 
 func (x *ListVisitorsRequest) Reset() {
 	*x = ListVisitorsRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[18]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1443,7 +1721,7 @@ func (x *ListVisitorsRequest) String() string {
 func (*ListVisitorsRequest) ProtoMessage() {}
 
 func (x *ListVisitorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[18]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1456,7 +1734,7 @@ func (x *ListVisitorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVisitorsRequest.ProtoReflect.Descriptor instead.
 func (*ListVisitorsRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{18}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListVisitorsRequest) GetResolution() v1.HistogramResolution {
@@ -1501,7 +1779,7 @@ type VisitorPoint struct {
 
 func (x *VisitorPoint) Reset() {
 	*x = VisitorPoint{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[19]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1513,7 +1791,7 @@ func (x *VisitorPoint) String() string {
 func (*VisitorPoint) ProtoMessage() {}
 
 func (x *VisitorPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[19]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1526,7 +1804,7 @@ func (x *VisitorPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VisitorPoint.ProtoReflect.Descriptor instead.
 func (*VisitorPoint) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{19}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *VisitorPoint) GetTime() *timestamppb.Timestamp {
@@ -1576,7 +1854,7 @@ type ListVisitorsResponse struct {
 
 func (x *ListVisitorsResponse) Reset() {
 	*x = ListVisitorsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[20]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1588,7 +1866,7 @@ func (x *ListVisitorsResponse) String() string {
 func (*ListVisitorsResponse) ProtoMessage() {}
 
 func (x *ListVisitorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[20]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1601,7 +1879,7 @@ func (x *ListVisitorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVisitorsResponse.ProtoReflect.Descriptor instead.
 func (*ListVisitorsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{20}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListVisitorsResponse) GetVisitors() []*VisitorPoint {
@@ -1662,6 +1940,12 @@ type GetEventTopValuesRequest struct {
 	//   - traffic rule: matched_trafficrule_ids, action (its type, a
 	//     rule.v1.TrafficActionType number), request_ip, request_domain,
 	//     request_path.
+	//   - cdn rule: matched_cdnrule_id, cache_status (a
+	//     delivery.v1.CacheStatus number), request_ip, request_domain,
+	//     request_path.
+	//   - waiting room: matched_waitingroom_id, outcome (a
+	//     delivery.v1.WaitingRoomOutcome number), request_ip,
+	//     request_domain, request_path.
 	//
 	// An event counts once per element of a repeated field it holds.
 	Fields []string `protobuf:"bytes,5,rep,name=fields,proto3" json:"fields,omitempty"`
@@ -1681,7 +1965,7 @@ type GetEventTopValuesRequest struct {
 
 func (x *GetEventTopValuesRequest) Reset() {
 	*x = GetEventTopValuesRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[21]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1693,7 +1977,7 @@ func (x *GetEventTopValuesRequest) String() string {
 func (*GetEventTopValuesRequest) ProtoMessage() {}
 
 func (x *GetEventTopValuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[21]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1706,7 +1990,7 @@ func (x *GetEventTopValuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventTopValuesRequest.ProtoReflect.Descriptor instead.
 func (*GetEventTopValuesRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{21}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetEventTopValuesRequest) GetKind() EventKind {
@@ -1778,7 +2062,7 @@ type FieldValue struct {
 
 func (x *FieldValue) Reset() {
 	*x = FieldValue{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[22]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1790,7 +2074,7 @@ func (x *FieldValue) String() string {
 func (*FieldValue) ProtoMessage() {}
 
 func (x *FieldValue) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[22]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1803,7 +2087,7 @@ func (x *FieldValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldValue.ProtoReflect.Descriptor instead.
 func (*FieldValue) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{22}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *FieldValue) GetValue() string {
@@ -1839,7 +2123,7 @@ type FieldTopValues struct {
 
 func (x *FieldTopValues) Reset() {
 	*x = FieldTopValues{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[23]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1851,7 +2135,7 @@ func (x *FieldTopValues) String() string {
 func (*FieldTopValues) ProtoMessage() {}
 
 func (x *FieldTopValues) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[23]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1864,7 +2148,7 @@ func (x *FieldTopValues) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FieldTopValues.ProtoReflect.Descriptor instead.
 func (*FieldTopValues) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{23}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FieldTopValues) GetField() string {
@@ -1893,7 +2177,7 @@ type GetEventTopValuesResponse struct {
 
 func (x *GetEventTopValuesResponse) Reset() {
 	*x = GetEventTopValuesResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[24]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1905,7 +2189,7 @@ func (x *GetEventTopValuesResponse) String() string {
 func (*GetEventTopValuesResponse) ProtoMessage() {}
 
 func (x *GetEventTopValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[24]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1918,7 +2202,7 @@ func (x *GetEventTopValuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEventTopValuesResponse.ProtoReflect.Descriptor instead.
 func (*GetEventTopValuesResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{24}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetEventTopValuesResponse) GetTotal() int64 {
@@ -1946,7 +2230,7 @@ type GetEgressLatencyRequest struct {
 
 func (x *GetEgressLatencyRequest) Reset() {
 	*x = GetEgressLatencyRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[25]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1958,7 +2242,7 @@ func (x *GetEgressLatencyRequest) String() string {
 func (*GetEgressLatencyRequest) ProtoMessage() {}
 
 func (x *GetEgressLatencyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[25]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1971,7 +2255,7 @@ func (x *GetEgressLatencyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEgressLatencyRequest.ProtoReflect.Descriptor instead.
 func (*GetEgressLatencyRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{25}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetEgressLatencyRequest) GetSelection() *EventSelection {
@@ -1995,7 +2279,7 @@ type UpstreamLatency struct {
 
 func (x *UpstreamLatency) Reset() {
 	*x = UpstreamLatency{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[26]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2007,7 +2291,7 @@ func (x *UpstreamLatency) String() string {
 func (*UpstreamLatency) ProtoMessage() {}
 
 func (x *UpstreamLatency) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[26]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2020,7 +2304,7 @@ func (x *UpstreamLatency) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamLatency.ProtoReflect.Descriptor instead.
 func (*UpstreamLatency) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{26}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *UpstreamLatency) GetUpstream() string {
@@ -2064,7 +2348,7 @@ type GetEgressLatencyResponse struct {
 
 func (x *GetEgressLatencyResponse) Reset() {
 	*x = GetEgressLatencyResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[27]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2076,7 +2360,7 @@ func (x *GetEgressLatencyResponse) String() string {
 func (*GetEgressLatencyResponse) ProtoMessage() {}
 
 func (x *GetEgressLatencyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[27]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2089,7 +2373,7 @@ func (x *GetEgressLatencyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetEgressLatencyResponse.ProtoReflect.Descriptor instead.
 func (*GetEgressLatencyResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{27}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetEgressLatencyResponse) GetUpstreams() []*UpstreamLatency {
@@ -2139,7 +2423,7 @@ type ListAuditLogsRequest struct {
 
 func (x *ListAuditLogsRequest) Reset() {
 	*x = ListAuditLogsRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[28]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2151,7 +2435,7 @@ func (x *ListAuditLogsRequest) String() string {
 func (*ListAuditLogsRequest) ProtoMessage() {}
 
 func (x *ListAuditLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[28]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2164,7 +2448,7 @@ func (x *ListAuditLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditLogsRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{28}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListAuditLogsRequest) GetPage() *v1.Pages {
@@ -2232,7 +2516,7 @@ type ListAuditLogsResponse struct {
 
 func (x *ListAuditLogsResponse) Reset() {
 	*x = ListAuditLogsResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[29]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2244,7 +2528,7 @@ func (x *ListAuditLogsResponse) String() string {
 func (*ListAuditLogsResponse) ProtoMessage() {}
 
 func (x *ListAuditLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[29]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2257,7 +2541,7 @@ func (x *ListAuditLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditLogsResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditLogsResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{29}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListAuditLogsResponse) GetLogs() []*v14.AuditLog {
@@ -2293,7 +2577,7 @@ type GetAuditLogHistogramRequest struct {
 
 func (x *GetAuditLogHistogramRequest) Reset() {
 	*x = GetAuditLogHistogramRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[30]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2305,7 +2589,7 @@ func (x *GetAuditLogHistogramRequest) String() string {
 func (*GetAuditLogHistogramRequest) ProtoMessage() {}
 
 func (x *GetAuditLogHistogramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[30]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2318,7 +2602,7 @@ func (x *GetAuditLogHistogramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogHistogramRequest.ProtoReflect.Descriptor instead.
 func (*GetAuditLogHistogramRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{30}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetAuditLogHistogramRequest) GetResolution() v1.HistogramResolution {
@@ -2392,7 +2676,7 @@ type GetAuditLogHistogramResponse struct {
 
 func (x *GetAuditLogHistogramResponse) Reset() {
 	*x = GetAuditLogHistogramResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[31]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2404,7 +2688,7 @@ func (x *GetAuditLogHistogramResponse) String() string {
 func (*GetAuditLogHistogramResponse) ProtoMessage() {}
 
 func (x *GetAuditLogHistogramResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[31]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2417,7 +2701,7 @@ func (x *GetAuditLogHistogramResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogHistogramResponse.ProtoReflect.Descriptor instead.
 func (*GetAuditLogHistogramResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{31}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetAuditLogHistogramResponse) GetPoints() []*HistogramPoint {
@@ -2485,7 +2769,7 @@ type GetAuditLogTopValuesRequest struct {
 
 func (x *GetAuditLogTopValuesRequest) Reset() {
 	*x = GetAuditLogTopValuesRequest{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[32]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2497,7 +2781,7 @@ func (x *GetAuditLogTopValuesRequest) String() string {
 func (*GetAuditLogTopValuesRequest) ProtoMessage() {}
 
 func (x *GetAuditLogTopValuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[32]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2510,7 +2794,7 @@ func (x *GetAuditLogTopValuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogTopValuesRequest.ProtoReflect.Descriptor instead.
 func (*GetAuditLogTopValuesRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{32}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetAuditLogTopValuesRequest) GetTenantIds() []string {
@@ -2588,7 +2872,7 @@ type GetAuditLogTopValuesResponse struct {
 
 func (x *GetAuditLogTopValuesResponse) Reset() {
 	*x = GetAuditLogTopValuesResponse{}
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[33]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2600,7 +2884,7 @@ func (x *GetAuditLogTopValuesResponse) String() string {
 func (*GetAuditLogTopValuesResponse) ProtoMessage() {}
 
 func (x *GetAuditLogTopValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[33]
+	mi := &file_sentinez_apps_analytic_v1_event_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2613,7 +2897,7 @@ func (x *GetAuditLogTopValuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogTopValuesResponse.ProtoReflect.Descriptor instead.
 func (*GetAuditLogTopValuesResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{33}
+	return file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetAuditLogTopValuesResponse) GetTotal() int64 {
@@ -2689,6 +2973,22 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1f\n" +
 	"\vrequest_ids\x18\x05 \x03(\tR\n" +
 	"requestIds\x12\x18\n" +
+	"\afilters\x18\x06 \x03(\tR\afilters\"\x82\x02\n" +
+	"\x18ListCDNRuleEventsRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12!\n" +
+	"\fresource_ids\x18\x02 \x03(\tR\vresourceIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1f\n" +
+	"\vrequest_ids\x18\x05 \x03(\tR\n" +
+	"requestIds\x12\x18\n" +
+	"\afilters\x18\x06 \x03(\tR\afilters\"\x86\x02\n" +
+	"\x1cListWaitingRoomEventsRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12!\n" +
+	"\fresource_ids\x18\x02 \x03(\tR\vresourceIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1f\n" +
+	"\vrequest_ids\x18\x05 \x03(\tR\n" +
+	"requestIds\x12\x18\n" +
 	"\afilters\x18\x06 \x03(\tR\afilters\"a\n" +
 	"\x1dListHttpIngressEventsResponse\x12@\n" +
 	"\x06events\x18\x01 \x03(\v2(.sentinez.types.net.http.v1.IngressEventR\x06events\"_\n" +
@@ -2701,7 +3001,11 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x1cListSecRulesetEventsResponse\x12C\n" +
 	"\x06events\x18\x01 \x03(\v2+.sentinez.types.security.v1.SecRulesetEventR\x06events\"e\n" +
 	"\x1dListTrafficRuleEventsResponse\x12D\n" +
-	"\x06events\x18\x01 \x03(\v2,.sentinez.types.delivery.v1.TrafficRuleEventR\x06events\"\xd6\x02\n" +
+	"\x06events\x18\x01 \x03(\v2,.sentinez.types.delivery.v1.TrafficRuleEventR\x06events\"]\n" +
+	"\x19ListCDNRuleEventsResponse\x12@\n" +
+	"\x06events\x18\x01 \x03(\v2(.sentinez.types.delivery.v1.CDNRuleEventR\x06events\"e\n" +
+	"\x1dListWaitingRoomEventsResponse\x12D\n" +
+	"\x06events\x18\x01 \x03(\v2,.sentinez.types.delivery.v1.WaitingRoomEventR\x06events\"\xd6\x02\n" +
 	"\x18GetEventHistogramRequest\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.sentinez.apps.analytic.v1.EventKindR\x04kind\x12F\n" +
 	"\n" +
@@ -2837,7 +3141,7 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x0ewithout_tenant\x18\t \x01(\bR\rwithoutTenant\"w\n" +
 	"\x1cGetAuditLogTopValuesResponse\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12A\n" +
-	"\x06fields\x18\x02 \x03(\v2).sentinez.apps.analytic.v1.FieldTopValuesR\x06fields*\xcc\x01\n" +
+	"\x06fields\x18\x02 \x03(\v2).sentinez.apps.analytic.v1.FieldTopValuesR\x06fields*\x80\x02\n" +
 	"\tEventKind\x12\x1a\n" +
 	"\x16EVENT_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17EVENT_KIND_HTTP_INGRESS\x10\x01\x12\x1a\n" +
@@ -2845,7 +3149,9 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x12EVENT_KIND_SECRULE\x10\x03\x12\x1b\n" +
 	"\x17EVENT_KIND_SECRATELIMIT\x10\x04\x12\x19\n" +
 	"\x15EVENT_KIND_SECRULESET\x10\x05\x12\x1a\n" +
-	"\x16EVENT_KIND_TRAFFICRULE\x10\x06BMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
+	"\x16EVENT_KIND_TRAFFICRULE\x10\x06\x12\x16\n" +
+	"\x12EVENT_KIND_CDNRULE\x10\a\x12\x1a\n" +
+	"\x16EVENT_KIND_WAITINGROOM\x10\bBMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
 
 var (
 	file_sentinez_apps_analytic_v1_event_proto_rawDescOnce sync.Once
@@ -2860,7 +3166,7 @@ func file_sentinez_apps_analytic_v1_event_proto_rawDescGZIP() []byte {
 }
 
 var file_sentinez_apps_analytic_v1_event_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_sentinez_apps_analytic_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_sentinez_apps_analytic_v1_event_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_sentinez_apps_analytic_v1_event_proto_goTypes = []any{
 	(EventKind)(0),                            // 0: sentinez.apps.analytic.v1.EventKind
 	(*EventSelection)(nil),                    // 1: sentinez.apps.analytic.v1.EventSelection
@@ -2870,123 +3176,137 @@ var file_sentinez_apps_analytic_v1_event_proto_goTypes = []any{
 	(*ListSecRateLimitEventsRequest)(nil),     // 5: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest
 	(*ListSecRulesetEventsRequest)(nil),       // 6: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest
 	(*ListTrafficRuleEventsRequest)(nil),      // 7: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest
-	(*ListHttpIngressEventsResponse)(nil),     // 8: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
-	(*ListHttpEgressEventsResponse)(nil),      // 9: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
-	(*ListSecRuleEventsResponse)(nil),         // 10: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
-	(*ListSecRateLimitEventsResponse)(nil),    // 11: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
-	(*ListSecRulesetEventsResponse)(nil),      // 12: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
-	(*ListTrafficRuleEventsResponse)(nil),     // 13: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
-	(*GetEventHistogramRequest)(nil),          // 14: sentinez.apps.analytic.v1.GetEventHistogramRequest
-	(*HistogramPoint)(nil),                    // 15: sentinez.apps.analytic.v1.HistogramPoint
-	(*GetEventHistogramResponse)(nil),         // 16: sentinez.apps.analytic.v1.GetEventHistogramResponse
-	(*GetUniqueVisitorHistogramRequest)(nil),  // 17: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
-	(*GetUniqueVisitorHistogramResponse)(nil), // 18: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
-	(*ListVisitorsRequest)(nil),               // 19: sentinez.apps.analytic.v1.ListVisitorsRequest
-	(*VisitorPoint)(nil),                      // 20: sentinez.apps.analytic.v1.VisitorPoint
-	(*ListVisitorsResponse)(nil),              // 21: sentinez.apps.analytic.v1.ListVisitorsResponse
-	(*GetEventTopValuesRequest)(nil),          // 22: sentinez.apps.analytic.v1.GetEventTopValuesRequest
-	(*FieldValue)(nil),                        // 23: sentinez.apps.analytic.v1.FieldValue
-	(*FieldTopValues)(nil),                    // 24: sentinez.apps.analytic.v1.FieldTopValues
-	(*GetEventTopValuesResponse)(nil),         // 25: sentinez.apps.analytic.v1.GetEventTopValuesResponse
-	(*GetEgressLatencyRequest)(nil),           // 26: sentinez.apps.analytic.v1.GetEgressLatencyRequest
-	(*UpstreamLatency)(nil),                   // 27: sentinez.apps.analytic.v1.UpstreamLatency
-	(*GetEgressLatencyResponse)(nil),          // 28: sentinez.apps.analytic.v1.GetEgressLatencyResponse
-	(*ListAuditLogsRequest)(nil),              // 29: sentinez.apps.analytic.v1.ListAuditLogsRequest
-	(*ListAuditLogsResponse)(nil),             // 30: sentinez.apps.analytic.v1.ListAuditLogsResponse
-	(*GetAuditLogHistogramRequest)(nil),       // 31: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
-	(*GetAuditLogHistogramResponse)(nil),      // 32: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
-	(*GetAuditLogTopValuesRequest)(nil),       // 33: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
-	(*GetAuditLogTopValuesResponse)(nil),      // 34: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
-	(*timestamppb.Timestamp)(nil),             // 35: google.protobuf.Timestamp
-	(*v1.Pages)(nil),                          // 36: sentinez.types.v1.Pages
-	(*v11.IngressEvent)(nil),                  // 37: sentinez.types.net.http.v1.IngressEvent
-	(*v11.EgressEvent)(nil),                   // 38: sentinez.types.net.http.v1.EgressEvent
-	(*v12.SecRuleEvent)(nil),                  // 39: sentinez.types.security.v1.SecRuleEvent
-	(*v12.SecRulesetEvent)(nil),               // 40: sentinez.types.security.v1.SecRulesetEvent
-	(*v13.TrafficRuleEvent)(nil),              // 41: sentinez.types.delivery.v1.TrafficRuleEvent
-	(v1.HistogramResolution)(0),               // 42: sentinez.types.v1.HistogramResolution
-	(v1.HistogramInterval)(0),                 // 43: sentinez.types.v1.HistogramInterval
-	(*v14.AuditLog)(nil),                      // 44: sentinez.types.observe.v1.AuditLog
+	(*ListCDNRuleEventsRequest)(nil),          // 8: sentinez.apps.analytic.v1.ListCDNRuleEventsRequest
+	(*ListWaitingRoomEventsRequest)(nil),      // 9: sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest
+	(*ListHttpIngressEventsResponse)(nil),     // 10: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse
+	(*ListHttpEgressEventsResponse)(nil),      // 11: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse
+	(*ListSecRuleEventsResponse)(nil),         // 12: sentinez.apps.analytic.v1.ListSecRuleEventsResponse
+	(*ListSecRateLimitEventsResponse)(nil),    // 13: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse
+	(*ListSecRulesetEventsResponse)(nil),      // 14: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse
+	(*ListTrafficRuleEventsResponse)(nil),     // 15: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse
+	(*ListCDNRuleEventsResponse)(nil),         // 16: sentinez.apps.analytic.v1.ListCDNRuleEventsResponse
+	(*ListWaitingRoomEventsResponse)(nil),     // 17: sentinez.apps.analytic.v1.ListWaitingRoomEventsResponse
+	(*GetEventHistogramRequest)(nil),          // 18: sentinez.apps.analytic.v1.GetEventHistogramRequest
+	(*HistogramPoint)(nil),                    // 19: sentinez.apps.analytic.v1.HistogramPoint
+	(*GetEventHistogramResponse)(nil),         // 20: sentinez.apps.analytic.v1.GetEventHistogramResponse
+	(*GetUniqueVisitorHistogramRequest)(nil),  // 21: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest
+	(*GetUniqueVisitorHistogramResponse)(nil), // 22: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse
+	(*ListVisitorsRequest)(nil),               // 23: sentinez.apps.analytic.v1.ListVisitorsRequest
+	(*VisitorPoint)(nil),                      // 24: sentinez.apps.analytic.v1.VisitorPoint
+	(*ListVisitorsResponse)(nil),              // 25: sentinez.apps.analytic.v1.ListVisitorsResponse
+	(*GetEventTopValuesRequest)(nil),          // 26: sentinez.apps.analytic.v1.GetEventTopValuesRequest
+	(*FieldValue)(nil),                        // 27: sentinez.apps.analytic.v1.FieldValue
+	(*FieldTopValues)(nil),                    // 28: sentinez.apps.analytic.v1.FieldTopValues
+	(*GetEventTopValuesResponse)(nil),         // 29: sentinez.apps.analytic.v1.GetEventTopValuesResponse
+	(*GetEgressLatencyRequest)(nil),           // 30: sentinez.apps.analytic.v1.GetEgressLatencyRequest
+	(*UpstreamLatency)(nil),                   // 31: sentinez.apps.analytic.v1.UpstreamLatency
+	(*GetEgressLatencyResponse)(nil),          // 32: sentinez.apps.analytic.v1.GetEgressLatencyResponse
+	(*ListAuditLogsRequest)(nil),              // 33: sentinez.apps.analytic.v1.ListAuditLogsRequest
+	(*ListAuditLogsResponse)(nil),             // 34: sentinez.apps.analytic.v1.ListAuditLogsResponse
+	(*GetAuditLogHistogramRequest)(nil),       // 35: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest
+	(*GetAuditLogHistogramResponse)(nil),      // 36: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse
+	(*GetAuditLogTopValuesRequest)(nil),       // 37: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest
+	(*GetAuditLogTopValuesResponse)(nil),      // 38: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse
+	(*timestamppb.Timestamp)(nil),             // 39: google.protobuf.Timestamp
+	(*v1.Pages)(nil),                          // 40: sentinez.types.v1.Pages
+	(*v11.IngressEvent)(nil),                  // 41: sentinez.types.net.http.v1.IngressEvent
+	(*v11.EgressEvent)(nil),                   // 42: sentinez.types.net.http.v1.EgressEvent
+	(*v12.SecRuleEvent)(nil),                  // 43: sentinez.types.security.v1.SecRuleEvent
+	(*v12.SecRulesetEvent)(nil),               // 44: sentinez.types.security.v1.SecRulesetEvent
+	(*v13.TrafficRuleEvent)(nil),              // 45: sentinez.types.delivery.v1.TrafficRuleEvent
+	(*v13.CDNRuleEvent)(nil),                  // 46: sentinez.types.delivery.v1.CDNRuleEvent
+	(*v13.WaitingRoomEvent)(nil),              // 47: sentinez.types.delivery.v1.WaitingRoomEvent
+	(v1.HistogramResolution)(0),               // 48: sentinez.types.v1.HistogramResolution
+	(v1.HistogramInterval)(0),                 // 49: sentinez.types.v1.HistogramInterval
+	(*v14.AuditLog)(nil),                      // 50: sentinez.types.observe.v1.AuditLog
 }
 var file_sentinez_apps_analytic_v1_event_proto_depIdxs = []int32{
-	35, // 0: sentinez.apps.analytic.v1.EventSelection.from:type_name -> google.protobuf.Timestamp
-	35, // 1: sentinez.apps.analytic.v1.EventSelection.to:type_name -> google.protobuf.Timestamp
-	36, // 2: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 3: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 4: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.to:type_name -> google.protobuf.Timestamp
-	36, // 5: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 6: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 7: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.to:type_name -> google.protobuf.Timestamp
-	36, // 8: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 9: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 10: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
-	36, // 11: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 12: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 13: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.to:type_name -> google.protobuf.Timestamp
-	36, // 14: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 15: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 16: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.to:type_name -> google.protobuf.Timestamp
-	36, // 17: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 18: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 19: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
-	37, // 20: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse.events:type_name -> sentinez.types.net.http.v1.IngressEvent
-	38, // 21: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse.events:type_name -> sentinez.types.net.http.v1.EgressEvent
-	39, // 22: sentinez.apps.analytic.v1.ListSecRuleEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
-	39, // 23: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
-	40, // 24: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse.events:type_name -> sentinez.types.security.v1.SecRulesetEvent
-	41, // 25: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse.events:type_name -> sentinez.types.delivery.v1.TrafficRuleEvent
-	0,  // 26: sentinez.apps.analytic.v1.GetEventHistogramRequest.kind:type_name -> sentinez.apps.analytic.v1.EventKind
-	42, // 27: sentinez.apps.analytic.v1.GetEventHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
-	35, // 28: sentinez.apps.analytic.v1.GetEventHistogramRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 29: sentinez.apps.analytic.v1.GetEventHistogramRequest.to:type_name -> google.protobuf.Timestamp
-	35, // 30: sentinez.apps.analytic.v1.HistogramPoint.time:type_name -> google.protobuf.Timestamp
-	15, // 31: sentinez.apps.analytic.v1.GetEventHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
-	43, // 32: sentinez.apps.analytic.v1.GetEventHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
-	35, // 33: sentinez.apps.analytic.v1.GetEventHistogramResponse.from:type_name -> google.protobuf.Timestamp
-	35, // 34: sentinez.apps.analytic.v1.GetEventHistogramResponse.to:type_name -> google.protobuf.Timestamp
-	42, // 35: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
-	35, // 36: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 37: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.to:type_name -> google.protobuf.Timestamp
-	15, // 38: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
-	43, // 39: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
-	35, // 40: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.from:type_name -> google.protobuf.Timestamp
-	35, // 41: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.to:type_name -> google.protobuf.Timestamp
-	42, // 42: sentinez.apps.analytic.v1.ListVisitorsRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
-	35, // 43: sentinez.apps.analytic.v1.ListVisitorsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 44: sentinez.apps.analytic.v1.ListVisitorsRequest.to:type_name -> google.protobuf.Timestamp
-	35, // 45: sentinez.apps.analytic.v1.VisitorPoint.time:type_name -> google.protobuf.Timestamp
-	20, // 46: sentinez.apps.analytic.v1.ListVisitorsResponse.visitors:type_name -> sentinez.apps.analytic.v1.VisitorPoint
-	43, // 47: sentinez.apps.analytic.v1.ListVisitorsResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
-	35, // 48: sentinez.apps.analytic.v1.ListVisitorsResponse.from:type_name -> google.protobuf.Timestamp
-	35, // 49: sentinez.apps.analytic.v1.ListVisitorsResponse.to:type_name -> google.protobuf.Timestamp
-	0,  // 50: sentinez.apps.analytic.v1.GetEventTopValuesRequest.kind:type_name -> sentinez.apps.analytic.v1.EventKind
-	35, // 51: sentinez.apps.analytic.v1.GetEventTopValuesRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 52: sentinez.apps.analytic.v1.GetEventTopValuesRequest.to:type_name -> google.protobuf.Timestamp
-	23, // 53: sentinez.apps.analytic.v1.FieldTopValues.values:type_name -> sentinez.apps.analytic.v1.FieldValue
-	24, // 54: sentinez.apps.analytic.v1.GetEventTopValuesResponse.fields:type_name -> sentinez.apps.analytic.v1.FieldTopValues
-	1,  // 55: sentinez.apps.analytic.v1.GetEgressLatencyRequest.selection:type_name -> sentinez.apps.analytic.v1.EventSelection
-	27, // 56: sentinez.apps.analytic.v1.GetEgressLatencyResponse.upstreams:type_name -> sentinez.apps.analytic.v1.UpstreamLatency
-	35, // 57: sentinez.apps.analytic.v1.GetEgressLatencyResponse.from:type_name -> google.protobuf.Timestamp
-	35, // 58: sentinez.apps.analytic.v1.GetEgressLatencyResponse.to:type_name -> google.protobuf.Timestamp
-	36, // 59: sentinez.apps.analytic.v1.ListAuditLogsRequest.page:type_name -> sentinez.types.v1.Pages
-	35, // 60: sentinez.apps.analytic.v1.ListAuditLogsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 61: sentinez.apps.analytic.v1.ListAuditLogsRequest.to:type_name -> google.protobuf.Timestamp
-	44, // 62: sentinez.apps.analytic.v1.ListAuditLogsResponse.logs:type_name -> sentinez.types.observe.v1.AuditLog
-	42, // 63: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
-	35, // 64: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 65: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.to:type_name -> google.protobuf.Timestamp
-	15, // 66: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
-	43, // 67: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
-	35, // 68: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.from:type_name -> google.protobuf.Timestamp
-	35, // 69: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.to:type_name -> google.protobuf.Timestamp
-	35, // 70: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 71: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest.to:type_name -> google.protobuf.Timestamp
-	24, // 72: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse.fields:type_name -> sentinez.apps.analytic.v1.FieldTopValues
-	73, // [73:73] is the sub-list for method output_type
-	73, // [73:73] is the sub-list for method input_type
-	73, // [73:73] is the sub-list for extension type_name
-	73, // [73:73] is the sub-list for extension extendee
-	0,  // [0:73] is the sub-list for field type_name
+	39, // 0: sentinez.apps.analytic.v1.EventSelection.from:type_name -> google.protobuf.Timestamp
+	39, // 1: sentinez.apps.analytic.v1.EventSelection.to:type_name -> google.protobuf.Timestamp
+	40, // 2: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 3: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 4: sentinez.apps.analytic.v1.ListHttpIngressEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 5: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 6: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 7: sentinez.apps.analytic.v1.ListHttpEgressEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 8: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 9: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 10: sentinez.apps.analytic.v1.ListSecRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 11: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 12: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 13: sentinez.apps.analytic.v1.ListSecRateLimitEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 14: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 15: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 16: sentinez.apps.analytic.v1.ListSecRulesetEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 17: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 18: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 19: sentinez.apps.analytic.v1.ListTrafficRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 20: sentinez.apps.analytic.v1.ListCDNRuleEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 21: sentinez.apps.analytic.v1.ListCDNRuleEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 22: sentinez.apps.analytic.v1.ListCDNRuleEventsRequest.to:type_name -> google.protobuf.Timestamp
+	40, // 23: sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 24: sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 25: sentinez.apps.analytic.v1.ListWaitingRoomEventsRequest.to:type_name -> google.protobuf.Timestamp
+	41, // 26: sentinez.apps.analytic.v1.ListHttpIngressEventsResponse.events:type_name -> sentinez.types.net.http.v1.IngressEvent
+	42, // 27: sentinez.apps.analytic.v1.ListHttpEgressEventsResponse.events:type_name -> sentinez.types.net.http.v1.EgressEvent
+	43, // 28: sentinez.apps.analytic.v1.ListSecRuleEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
+	43, // 29: sentinez.apps.analytic.v1.ListSecRateLimitEventsResponse.events:type_name -> sentinez.types.security.v1.SecRuleEvent
+	44, // 30: sentinez.apps.analytic.v1.ListSecRulesetEventsResponse.events:type_name -> sentinez.types.security.v1.SecRulesetEvent
+	45, // 31: sentinez.apps.analytic.v1.ListTrafficRuleEventsResponse.events:type_name -> sentinez.types.delivery.v1.TrafficRuleEvent
+	46, // 32: sentinez.apps.analytic.v1.ListCDNRuleEventsResponse.events:type_name -> sentinez.types.delivery.v1.CDNRuleEvent
+	47, // 33: sentinez.apps.analytic.v1.ListWaitingRoomEventsResponse.events:type_name -> sentinez.types.delivery.v1.WaitingRoomEvent
+	0,  // 34: sentinez.apps.analytic.v1.GetEventHistogramRequest.kind:type_name -> sentinez.apps.analytic.v1.EventKind
+	48, // 35: sentinez.apps.analytic.v1.GetEventHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
+	39, // 36: sentinez.apps.analytic.v1.GetEventHistogramRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 37: sentinez.apps.analytic.v1.GetEventHistogramRequest.to:type_name -> google.protobuf.Timestamp
+	39, // 38: sentinez.apps.analytic.v1.HistogramPoint.time:type_name -> google.protobuf.Timestamp
+	19, // 39: sentinez.apps.analytic.v1.GetEventHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
+	49, // 40: sentinez.apps.analytic.v1.GetEventHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
+	39, // 41: sentinez.apps.analytic.v1.GetEventHistogramResponse.from:type_name -> google.protobuf.Timestamp
+	39, // 42: sentinez.apps.analytic.v1.GetEventHistogramResponse.to:type_name -> google.protobuf.Timestamp
+	48, // 43: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
+	39, // 44: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 45: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramRequest.to:type_name -> google.protobuf.Timestamp
+	19, // 46: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
+	49, // 47: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
+	39, // 48: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.from:type_name -> google.protobuf.Timestamp
+	39, // 49: sentinez.apps.analytic.v1.GetUniqueVisitorHistogramResponse.to:type_name -> google.protobuf.Timestamp
+	48, // 50: sentinez.apps.analytic.v1.ListVisitorsRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
+	39, // 51: sentinez.apps.analytic.v1.ListVisitorsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 52: sentinez.apps.analytic.v1.ListVisitorsRequest.to:type_name -> google.protobuf.Timestamp
+	39, // 53: sentinez.apps.analytic.v1.VisitorPoint.time:type_name -> google.protobuf.Timestamp
+	24, // 54: sentinez.apps.analytic.v1.ListVisitorsResponse.visitors:type_name -> sentinez.apps.analytic.v1.VisitorPoint
+	49, // 55: sentinez.apps.analytic.v1.ListVisitorsResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
+	39, // 56: sentinez.apps.analytic.v1.ListVisitorsResponse.from:type_name -> google.protobuf.Timestamp
+	39, // 57: sentinez.apps.analytic.v1.ListVisitorsResponse.to:type_name -> google.protobuf.Timestamp
+	0,  // 58: sentinez.apps.analytic.v1.GetEventTopValuesRequest.kind:type_name -> sentinez.apps.analytic.v1.EventKind
+	39, // 59: sentinez.apps.analytic.v1.GetEventTopValuesRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 60: sentinez.apps.analytic.v1.GetEventTopValuesRequest.to:type_name -> google.protobuf.Timestamp
+	27, // 61: sentinez.apps.analytic.v1.FieldTopValues.values:type_name -> sentinez.apps.analytic.v1.FieldValue
+	28, // 62: sentinez.apps.analytic.v1.GetEventTopValuesResponse.fields:type_name -> sentinez.apps.analytic.v1.FieldTopValues
+	1,  // 63: sentinez.apps.analytic.v1.GetEgressLatencyRequest.selection:type_name -> sentinez.apps.analytic.v1.EventSelection
+	31, // 64: sentinez.apps.analytic.v1.GetEgressLatencyResponse.upstreams:type_name -> sentinez.apps.analytic.v1.UpstreamLatency
+	39, // 65: sentinez.apps.analytic.v1.GetEgressLatencyResponse.from:type_name -> google.protobuf.Timestamp
+	39, // 66: sentinez.apps.analytic.v1.GetEgressLatencyResponse.to:type_name -> google.protobuf.Timestamp
+	40, // 67: sentinez.apps.analytic.v1.ListAuditLogsRequest.page:type_name -> sentinez.types.v1.Pages
+	39, // 68: sentinez.apps.analytic.v1.ListAuditLogsRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 69: sentinez.apps.analytic.v1.ListAuditLogsRequest.to:type_name -> google.protobuf.Timestamp
+	50, // 70: sentinez.apps.analytic.v1.ListAuditLogsResponse.logs:type_name -> sentinez.types.observe.v1.AuditLog
+	48, // 71: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
+	39, // 72: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 73: sentinez.apps.analytic.v1.GetAuditLogHistogramRequest.to:type_name -> google.protobuf.Timestamp
+	19, // 74: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.points:type_name -> sentinez.apps.analytic.v1.HistogramPoint
+	49, // 75: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
+	39, // 76: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.from:type_name -> google.protobuf.Timestamp
+	39, // 77: sentinez.apps.analytic.v1.GetAuditLogHistogramResponse.to:type_name -> google.protobuf.Timestamp
+	39, // 78: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest.from:type_name -> google.protobuf.Timestamp
+	39, // 79: sentinez.apps.analytic.v1.GetAuditLogTopValuesRequest.to:type_name -> google.protobuf.Timestamp
+	28, // 80: sentinez.apps.analytic.v1.GetAuditLogTopValuesResponse.fields:type_name -> sentinez.apps.analytic.v1.FieldTopValues
+	81, // [81:81] is the sub-list for method output_type
+	81, // [81:81] is the sub-list for method input_type
+	81, // [81:81] is the sub-list for extension type_name
+	81, // [81:81] is the sub-list for extension extendee
+	0,  // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_analytic_v1_event_proto_init() }
@@ -3000,7 +3320,7 @@ func file_sentinez_apps_analytic_v1_event_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_analytic_v1_event_proto_rawDesc), len(file_sentinez_apps_analytic_v1_event_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   34,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

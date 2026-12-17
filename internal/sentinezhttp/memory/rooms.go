@@ -74,6 +74,7 @@ func roomConfig(rule *deliveryrulepb.WaitingRoomRule) (rooms.Config, error) {
 
 	return rooms.Config{
 		Id:   rule.GetId(),
+		Name: rule.GetName(),
 		Eval: szrule.NewUntaggedEval(rule.GetId(), rule.GetExpr()),
 		Limits: szqueue.Limits{
 			Max:   int(rule.GetMaxConcurrent()),

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import type { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
@@ -19,13 +20,9 @@ import {
   type RuleRequest,
 } from './shared';
 
-export type RuleEvent<A extends number> = RuleRequest & {
-  id: string;
-  action: A;
-  messages: string[];
-};
+export type RuleEvent = RuleRequest & { id: string };
 
-export type RuleSpec<T extends RuleEvent<A>, A extends number> = {
+export type RuleSpec<T extends RuleEvent, A extends number> = {
   kind: EventKind;
   title: string;
   subtitle: string;
@@ -35,27 +32,36 @@ export type RuleSpec<T extends RuleEvent<A>, A extends number> = {
   rulesField: string;
   idsOf: (e: T) => string[];
   ruleHref: (id: string) => string;
-  // the actions drawn as a series, the others as `other`
-  actions: readonly (readonly [A, string])[];
-  actionLabel: (action: A) => string;
+  // the key of the histogram (the action of a rule, the cache status of a
+  // CDN rule...): its API field, its column, and its value of an event
+  keyField: string;
+  keyColumn: ColumnKey;
+  keyOf: (e: T) => A;
+  // the keys drawn as a series, the others as `other`
+  keys: readonly (readonly [A, string])[];
+  keyLabel: (key: A) => string;
   badgeVariant: Record<A, 'default' | 'secondary' | 'destructive' | 'outline'>;
+  messagesOf: (e: T) => string[];
   toJSON: (e: T) => unknown;
+  // the columns after the matched rules, the rows after them in the detail
+  columns?: ColumnDef<T>[];
+  rows?: (e: T) => [string, ReactNode][];
   // the detail sections after the messages
   sections?: (e: T) => DetailSection[];
 };
 
 /** The explorer of the events of the rules acting on a request */
-export function ruleEventConfig<T extends RuleEvent<A>, A extends number>(
+export function ruleEventConfig<T extends RuleEvent, A extends number>(
   t: LogsTranslator,
   spec: RuleSpec<T, A>,
 ): EventConfig<T> {
   const c = columnOf(t);
-  const { idsOf, ruleHref, actionLabel } = spec;
-  const actionBadge = (e: T): ReactNode => (
-    <Badge variant={spec.badgeVariant[e.action]}>{actionLabel(e.action)}</Badge>
+  const { idsOf, ruleHref, keyLabel, keyOf, messagesOf } = spec;
+  const keyBadge = (e: T): ReactNode => (
+    <Badge variant={spec.badgeVariant[keyOf(e)]}>{keyLabel(keyOf(e))}</Badge>
   );
-  // the action is the key of the histogram of a rule table
-  const drawn: readonly number[] = spec.actions.map(([a]) => a);
+  // the key of the histogram of a rule table
+  const drawn: readonly number[] = spec.keys.map(([k]) => k);
   return {
     ...eventApis(spec.kind),
     title: spec.title,
@@ -65,10 +71,10 @@ export function ruleEventConfig<T extends RuleEvent<A>, A extends number>(
     timeOf: (e) => e.matchedTime,
     columns: [
       {
-        id: 'action',
+        id: spec.keyColumn,
         size: 120,
-        header: c('action'),
-        cell: ({ row }) => actionBadge(row.original),
+        header: c(spec.keyColumn),
+        cell: ({ row }) => keyBadge(row.original),
       },
       ...ruleRequestColumns<T>(c),
       {
@@ -77,49 +83,51 @@ export function ruleEventConfig<T extends RuleEvent<A>, A extends number>(
         header: c(spec.rulesColumn),
         cell: ({ row }) => <RuleLinks ids={idsOf(row.original)} href={ruleHref} />,
       },
+      ...(spec.columns ?? []),
     ],
     series: [
-      ...spec.actions.map(([a, color]) => ({ id: String(a), label: actionLabel(a), color })),
+      ...spec.keys.map(([k, color]) => ({ id: String(k), label: keyLabel(k), color })),
       { id: 'other', label: t('series.other'), color: STATUS_COLORS.other },
     ],
     seriesOf: (key) => (drawn.includes(key) ? String(key) : 'other'),
     fields: [
       { name: spec.rulesField, label: c(spec.rulesColumn), get: idsOf },
       {
-        name: 'action',
-        label: c('action'),
-        get: (e) => String(e.action),
-        format: (v) => actionLabel(Number(v) as A),
+        name: spec.keyField,
+        label: c(spec.keyColumn),
+        get: (e) => String(keyOf(e)),
+        format: (v) => keyLabel(Number(v) as A),
       },
       ...ruleRequestFields<T>(c),
     ],
     requestOf: ruleRequestOf,
     text: (e) => [
       e.requestId,
-      actionLabel(e.action),
+      keyLabel(keyOf(e)),
       e.requestDomain,
       e.requestPath,
       e.requestQuery,
       e.requestIp,
       ...idsOf(e),
-      ...e.messages,
+      ...messagesOf(e),
     ],
     detail: {
       title: (e) => (
         <>
-          {actionBadge(e)}
+          {keyBadge(e)}
           <span className="min-w-0 truncate font-mono text-sm">{e.requestPath}</span>
         </>
       ),
       rows: (e) => [
-        [c('action'), actionLabel(e.action)],
+        [c(spec.keyColumn), keyLabel(keyOf(e))],
         [c(spec.rulesColumn), <RuleLinks key="rules" ids={idsOf(e)} href={ruleHref} />],
+        ...(spec.rows?.(e) ?? []),
         ...ruleRequestRows(c, e),
       ],
       sections: (e) => [
         {
           title: t('detail.messages'),
-          pairs: e.messages.map((m, i): [string, string] => [String(i + 1), m]),
+          pairs: messagesOf(e).map((m, i): [string, string] => [String(i + 1), m]),
         },
         ...(spec.sections?.(e) ?? []),
       ],

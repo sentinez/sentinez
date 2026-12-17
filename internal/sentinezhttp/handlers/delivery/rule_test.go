@@ -205,7 +205,7 @@ func TestHandleRoutesOn(t *testing.T) {
 // the namespace of newTestContext, and the events it logs.
 func storeOf(
 	t *testing.T, r *deliveryrulepb.TrafficRule,
-) (*TrafficRule, *eventRecorder) {
+) (*TrafficRule, *eventRecorder[*deliveryrulepb.TrafficRuleEvent]) {
 	t.Helper()
 
 	r.Status = typepb.Status_STATUS_ACTIVE
@@ -215,7 +215,7 @@ func storeOf(
 	store := trafficrules.New()
 	store.Swap("", chain)
 
-	events := &eventRecorder{}
+	events := &eventRecorder[*deliveryrulepb.TrafficRuleEvent]{}
 	log := szlog.NewLogCloser("test",
 		typepb.LogType_LOG_TYPE_TRAFFICRULE, szlog.LevelInfo,
 		szlog.WithEventExporter(events))
@@ -223,15 +223,16 @@ func storeOf(
 	return &TrafficRule{store: store, log: log}, events
 }
 
-// eventRecorder a szlog.EventExporter keeping a copy of each event.
-type eventRecorder struct {
-	got []*deliveryrulepb.TrafficRuleEvent
+// eventRecorder a szlog.EventExporter keeping a copy of each event of
+// type E.
+type eventRecorder[E proto.Message] struct {
+	got []E
 }
 
-func (r *eventRecorder) Export(
+func (r *eventRecorder[E]) Export(
 	_ typepb.LogType, _ szlog.Level, _ string, event proto.Message,
 ) {
-	e, ok := proto.Clone(event).(*deliveryrulepb.TrafficRuleEvent)
+	e, ok := proto.Clone(event).(E)
 	if ok {
 		r.got = append(r.got, e)
 	}
