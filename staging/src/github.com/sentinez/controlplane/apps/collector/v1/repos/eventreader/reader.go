@@ -23,6 +23,7 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/tschartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
 	"github.com/sentinez/controlplane/pkg/chart"
@@ -103,18 +104,29 @@ func New[T any](ctx context.Context, conf *settingpb.Config,
 		return nil, err
 	}
 
-	charts, err := chartquery.Open(ctx, conf, chartquery.Spec{
-		Hypertable: spec.Hypertable,
-		Columns:    spec.Columns,
-		Measures:   spec.Measures,
-		Rollups:    spec.Rollups,
-	}, hist)
+	charts, err := openCharts(ctx, conf, spec, hist)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Reader[T]{spec: spec, db: db, histogram: hist, topValues: top,
 		charts: charts}, nil
+}
+
+// openCharts the chart reader of the events of spec, stored in its
+// hypertable, of histogram hist.
+func openCharts[T any](ctx context.Context, conf *settingpb.Config,
+	spec Spec[T], hist *tshistogram.Histogram) (*chartquery.Reader, error) {
+	store, err := tschartquery.New(ctx, conf, spec.Hypertable, hist)
+	if err != nil {
+		return nil, err
+	}
+
+	return chartquery.Open(ctx, chartquery.Spec{
+		Columns:  spec.Columns,
+		Measures: spec.Measures,
+		Rollups:  spec.Rollups,
+	}, store)
 }
 
 // Select selects the columns of an event from the table.

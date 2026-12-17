@@ -19,7 +19,6 @@ import (
 	"strings"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 )
 
 // The percentiles of a measure with Buckets are read from cumulative counts,
@@ -29,19 +28,19 @@ import (
 
 // bucketPart the column of the views counting the values of field of at most
 // bound.
-func bucketPart(field eventsql.Field, bound int64) timescale.Aggregate {
+func bucketPart(field eventsql.Field, bound int64) Part {
 	b := strconv.FormatInt(bound, 10)
 
-	return timescale.Aggregate{
-		Fn:   timescale.Sum,
+	return Part{
+		Fn:   Sum,
 		Expr: "CASE WHEN (" + field.Expr + ") <= " + b + " THEN 1 ELSE 0 END",
 		As:   field.Name + "_le_" + b,
 	}
 }
 
 // bucketParts the columns of the buckets of m, none without.
-func bucketParts(m Measure) []timescale.Aggregate {
-	parts := make([]timescale.Aggregate, 0, len(m.Buckets))
+func bucketParts(m Measure) []Part {
+	parts := make([]Part, 0, len(m.Buckets))
 	for _, bound := range m.Buckets {
 		parts = append(parts, bucketPart(m.Field, bound))
 	}
@@ -53,13 +52,11 @@ func bucketParts(m Measure) []timescale.Aggregate {
 // linearly inside the bucket the q-th value falls in: from the min to the
 // first bound, and from the last bound to the max. It is kept between the
 // min and the max, NULL without values.
-func (st *statement) percentile(q float64,
-	of func(timescale.Aggregate) string) string {
-	partOf := func(fn timescale.AggFn) string {
+func (st *statement) percentile(q float64, of func(Part) string) string {
+	partOf := func(fn AggFn) string {
 		return of(part(st.operand, fn)) + _float
 	}
-	n, lo, hi := partOf(timescale.Count), partOf(timescale.Min),
-		partOf(timescale.Max)
+	n, lo, hi := partOf(Count), partOf(Min), partOf(Max)
 	rank := "(" + strconv.FormatFloat(q, 'f', -1, 64) + " * " + n + ")"
 
 	whens := make([]string, 0, len(st.buckets)+2)

@@ -22,9 +22,6 @@ import (
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -69,7 +66,7 @@ type rollup struct {
 	fields []string
 	// measures whether the views hold the Measures of the Spec.
 	measures bool
-	views    *tshistogram.Views
+	views    Views
 }
 
 // covers whether the views of r hold what st is computed of.
@@ -84,18 +81,20 @@ func (r rollup) covers(st *statement) bool {
 }
 
 // openRollups the views the charts of s read, the cheapest first: those of
-// hist, then of its Rollups, created, or synced, on the way.
-func (s Spec) openRollups(ctx context.Context, conf *settingpb.Config,
-	hist *tshistogram.Histogram) ([]rollup, error) {
-	opened := []rollup{{fields: keyed(nil, hist.Key()), views: hist.Views()}}
+// the histogram of store, then of its Rollups, created, or synced, by store
+// on the way.
+func (s Spec) openRollups(ctx context.Context,
+	store Store) ([]rollup, error) {
+	key, hist := store.Histogram()
+	opened := []rollup{{fields: keyed(nil, key), views: hist}}
 	for _, r := range s.Rollups {
-		r.Fields = keyed(r.Fields, hist.Key())
+		r.Fields = keyed(r.Fields, key)
 		def, err := s.viewDef(r)
 		if err != nil {
 			return nil, err
 		}
 
-		views, err := tshistogram.NewViews(ctx, conf, def, _levels)
+		views, err := store.OpenViews(ctx, def, _levels)
 		if err != nil {
 			return nil, err
 		}
@@ -117,34 +116,30 @@ func keyed(fields []string, key string) []string {
 
 // viewDef the views of r. Its fields are columns: the views hold them under
 // their name, the expression the queries read.
-func (s Spec) viewDef(r Rollup) (tshistogram.ViewDef, error) {
+func (s Spec) viewDef(r Rollup) (ViewDef, error) {
 	for _, name := range r.Fields {
 		field, err := s.Columns.Field(name)
 		if err != nil {
-			return tshistogram.ViewDef{}, fmt.Errorf("rollup %s: %w",
-				r.Name, err)
+			return ViewDef{}, fmt.Errorf("rollup %s: %w", r.Name, err)
 		}
 		if field.Expr != name {
-			return tshistogram.ViewDef{}, fmt.Errorf(
+			return ViewDef{}, fmt.Errorf(
 				"rollup %s: %s is not a column", r.Name, name)
 		}
 	}
 
-	def := tshistogram.ViewDef{
-		Source: s.Hypertable, Name: "by." + r.Name, GroupBy: r.Fields}
+	def := ViewDef{Name: "by." + r.Name, GroupBy: r.Fields}
 	for _, m := range s.Measures {
-		for _, fn := range []timescale.AggFn{timescale.Sum,
-			timescale.Count, timescale.Min, timescale.Max} {
-			def.Aggregates = append(def.Aggregates, part(m.Field, fn))
+		for _, fn := range []AggFn{Sum, Count, Min, Max} {
+			def.Parts = append(def.Parts, part(m.Field, fn))
 		}
-		def.Aggregates = append(def.Aggregates, bucketParts(m)...)
+		def.Parts = append(def.Parts, bucketParts(m)...)
 	}
 
 	return def, nil
 }
 
 // part the column of the views holding fn of the measure field.
-func part(field eventsql.Field, fn timescale.AggFn) timescale.Aggregate {
-	return timescale.Aggregate{
-		Fn: fn, Expr: field.Expr, As: field.Name + "_" + string(fn)}
+func part(field eventsql.Field, fn AggFn) Part {
+	return Part{Fn: fn, Expr: field.Expr, As: field.Name + "_" + string(fn)}
 }

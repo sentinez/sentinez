@@ -21,8 +21,6 @@ import (
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 
@@ -35,9 +33,9 @@ type Measure struct {
 	Buckets []int64
 }
 
-// Spec describes the events the charts are made of.
+// Spec describes the events the charts are made of; the Store of a Reader
+// holds them.
 type Spec struct {
-	Hypertable timescale.Hypertable
 	// Columns those the filters apply to; their Fields are the dimensions.
 	Columns  eventsql.Columns
 	Measures []Measure
@@ -127,30 +125,30 @@ func (s Spec) setOperand(st *statement, p *chart.Plan) error {
 	return fmt.Errorf("%w: %s of %q", chart.ErrInvalid, p.Metric, p.Field)
 }
 
-// agg the SQL of the value of a group of rows; of is the SQL of an Aggregate
-// of them: Aggregate.SQL for events, Aggregate.MergedSQL for rows of a view.
-func (st *statement) agg(of func(timescale.Aggregate) string) string {
+// agg the SQL of the value of a group of rows; of is the SQL of a Part of
+// them: Table.Read of the table they are rows of.
+func (st *statement) agg(of func(Part) string) string {
 	if q, ok := chart.Quantile(st.metric); ok {
 		return st.percentile(q, of)
 	}
 
-	partOf := func(fn timescale.AggFn) string {
+	partOf := func(fn AggFn) string {
 		return of(part(st.operand, fn))
 	}
 
 	switch st.metric {
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT:
-		return of(tshistogram.Total)
+		return of(Total)
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT_DISTINCT:
 		return "count(DISTINCT (" + st.operand.Expr + "))"
 	case analyticpb.ChartMetric_CHART_METRIC_SUM:
-		return partOf(timescale.Sum)
+		return partOf(Sum)
 	case analyticpb.ChartMetric_CHART_METRIC_AVG:
-		return partOf(timescale.Sum) + _float +
-			" / NULLIF(" + partOf(timescale.Count) + ", 0)"
+		return partOf(Sum) + _float +
+			" / NULLIF(" + partOf(Count) + ", 0)"
 	case analyticpb.ChartMetric_CHART_METRIC_MIN:
-		return partOf(timescale.Min)
+		return partOf(Min)
 	default: // CHART_METRIC_MAX: a plan has no other metric
-		return partOf(timescale.Max)
+		return partOf(Max)
 	}
 }

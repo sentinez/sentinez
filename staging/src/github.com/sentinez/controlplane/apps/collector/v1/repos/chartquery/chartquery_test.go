@@ -21,7 +21,6 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,6 +44,20 @@ var _testSpec = Spec{
 		Unit:    pb.ChartUnit_CHART_UNIT_MICROSECONDS,
 		Buckets: []int64{10, 100},
 	}},
+}
+
+// readEvents and readView read the parts as a Store does: over events, and
+// over the rows of a view, whose counts are summed.
+func readEvents(p Part) string {
+	return string(p.Fn) + "(" + p.Expr + ")"
+}
+
+func readView(p Part) string {
+	if p.Fn == Count {
+		return "sum(" + p.As + ")::BIGINT"
+	}
+
+	return string(p.Fn) + "(" + p.As + ")"
 }
 
 func TestStatementAggregate(t *testing.T) {
@@ -78,8 +91,8 @@ func TestStatementAggregate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			st := statementOf(t, tt.give)
 
-			assert.Equal(t, tt.wantEvents, st.agg(timescale.Aggregate.SQL))
-			assert.Equal(t, tt.wantView, st.agg(timescale.Aggregate.MergedSQL))
+			assert.Equal(t, tt.wantEvents, st.agg(readEvents))
+			assert.Equal(t, tt.wantView, st.agg(readView))
 		})
 	}
 }
@@ -98,8 +111,8 @@ func TestStatementOfEveryMetric(t *testing.T) {
 
 			st, err := _testSpec.statement(p)
 			require.NoError(t, err, "%s of %q", metric, field)
-			assert.NotEmpty(t, st.agg(timescale.Aggregate.SQL))
-			assert.NotEmpty(t, st.agg(timescale.Aggregate.MergedSQL))
+			assert.NotEmpty(t, st.agg(readEvents))
+			assert.NotEmpty(t, st.agg(readView))
 		}
 	}
 }
@@ -143,7 +156,7 @@ func TestTopQuery(t *testing.T) {
 		Metric: _avg, Field: "latency", GroupBy: "path", Limit: 3})
 
 	sql, _, err := topQuery(&source{rows: sq.Select().From("t"),
-		agg: p.agg(timescale.Aggregate.SQL)}, p).ToSql()
+		agg: p.agg(readEvents)}, p).ToSql()
 
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT NULLIF((path)::TEXT, '') FROM t "+

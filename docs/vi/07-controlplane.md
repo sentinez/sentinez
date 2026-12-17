@@ -941,6 +941,11 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   tính các dòng đó. Nó tra các tên trong `Columns.Fields` (dimension) và `Measures` của
   `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
   thêm một số đo, thêm nó vào `Measures` của repo.
+  `chartquery` không import package TimescaleDB nào: nó chỉ đặt tên các cột
+  của view (`Part`, `ViewDef`) và đọc chúng qua port `Store`, nơi tạo view,
+  chọn view của một window, viết bucket thời gian và chạy query;
+  [tschartquery](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/tschartquery/)
+  là Store của một hypertable, được ghép trong `eventreader.New`.
 - Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
   `MIN` và `MAX` (của một số đo), và `P50`, `P90`, `P95`, `P99` của một số đo
   có `Buckets` (`ChartField.percentiles`; hiện là `duration_micros` của các

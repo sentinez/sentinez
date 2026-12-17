@@ -21,7 +21,6 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,13 +51,13 @@ func TestPercentileOfView(t *testing.T) {
 		" / NULLIF(" + n + " - " + le1h + ", 0)" +
 		" END, " + lo + "), " + hi + ")"
 
-	assert.Equal(t, want, st.agg(timescale.Aggregate.MergedSQL))
+	assert.Equal(t, want, st.agg(readView))
 }
 
 func TestPercentileOfEvents(t *testing.T) {
 	st := statementOf(t, &pb.ChartQuery{Metric: _p95, Field: "latency"})
 
-	got := st.agg(timescale.Aggregate.SQL)
+	got := st.agg(readEvents)
 
 	assert.Contains(t, got,
 		"sum(CASE WHEN (latency) <= 100 THEN 1 ELSE 0 END)")

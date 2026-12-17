@@ -967,6 +967,12 @@ resource.
   computes the rows. It resolves the names in the `Columns.Fields` (the
   dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
   the SQL. To chart another number, add it to the `Measures` of its repo.
+  `chartquery` imports no TimescaleDB package: it names the columns of the
+  views (`Part`, `ViewDef`) and reads them through its `Store` port, which
+  creates the views, picks the one of a window, writes the time buckets and
+  runs the queries;
+  [tschartquery](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/tschartquery/)
+  is the one of a hypertable, wired by `eventreader.New`.
 - The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
   `MIN` and `MAX` (of a measure), and `P50`, `P90`, `P95`, `P99` of a measure
   with `Buckets` (`ChartField.percentiles`; for now the `duration_micros` of
