@@ -23,7 +23,6 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"
@@ -57,13 +56,13 @@ func (f *fakeSecurity) ImportSecurity(_ context.Context,
 }
 
 type fakeDelivery struct {
-	owner *typepb.Owner
-	rules []*deliveryrulepb.TrafficRule
+	owner    *typepb.Owner
+	delivery *edgepb.Delivery
 }
 
-func (f *fakeDelivery) ImportTrafficRules(_ context.Context,
-	owner *typepb.Owner, rules []*deliveryrulepb.TrafficRule) error {
-	f.owner, f.rules = owner, rules
+func (f *fakeDelivery) ImportDelivery(_ context.Context,
+	owner *typepb.Owner, delivery *edgepb.Delivery) error {
+	f.owner, f.delivery = owner, delivery
 	return nil
 }
 
@@ -101,7 +100,8 @@ func TestStoreProxy(t *testing.T) {
 	assert.NotNil(t, security.sec.GetSecrules()[0].GetIngress())
 	assert.NotNil(t, security.sec.GetLimiters()[0].GetIngress())
 	assert.Equal(t, security.owner, delivery.owner)
-	require.NotEmpty(t, delivery.rules)
+	require.NotEmpty(t, delivery.delivery.GetTrafficRules())
+	require.NotEmpty(t, delivery.delivery.GetCdn())
 	assert.NotNil(t, tenant.room, "the waiting room goes with the resource")
 }
 

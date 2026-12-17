@@ -122,7 +122,7 @@ export function validateTrafficRuleForm(
 ): string | null {
   if (!f.name.trim() || !f.description.trim()) return t('nameDescriptionRequired');
   if (f.name.trim().length > NAME_MAX_LEN || f.description.trim().length > DESCRIPTION_MAX_LEN) {
-    return t('trafficRuleTooLong', { name: NAME_MAX_LEN, description: DESCRIPTION_MAX_LEN });
+    return t('ruleTooLong', { name: NAME_MAX_LEN, description: DESCRIPTION_MAX_LEN });
   }
   const location = f.location.trim();
   switch (f.action) {

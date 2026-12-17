@@ -8,7 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { FieldMask } from "../../../../google/protobuf/field_mask";
 import { Pages } from "../../../types/v1/model";
-import { TrafficRule } from "./model";
+import { CDNRule, TrafficRule } from "./model";
 
 export const protobufPackage = "sentinez.apps.delivery.v1";
 
@@ -62,6 +62,58 @@ export interface ListTrafficRulesRequest {
 
 export interface ListTrafficRulesResponse {
   trafficrules: TrafficRule[];
+  total: number;
+}
+
+export interface CreateCDNRuleRequest {
+  cdnrule?: CDNRule | undefined;
+}
+
+export interface CreateCDNRuleResponse {
+  id: string;
+}
+
+export interface GetCDNRuleRequest {
+  id: string;
+}
+
+export interface GetCDNRuleResponse {
+  cdnrule?: CDNRule | undefined;
+}
+
+export interface UpdateCDNRuleRequest {
+  id: string;
+  cdnrule?:
+    | CDNRule
+    | undefined;
+  /**
+   * Fields of cdnrule to update, among name, description, expr, status
+   * and priority ("*" for all of them); without one, those set in
+   * cdnrule. A named field unset in cdnrule is cleared.
+   */
+  updateMask?: string[] | undefined;
+}
+
+export interface UpdateCDNRuleResponse {
+  cdnrule?: CDNRule | undefined;
+}
+
+export interface DeleteCDNRuleRequest {
+  id: string;
+}
+
+export interface DeleteCDNRuleResponse {
+}
+
+export interface ListCDNRulesRequest {
+  page?: Pages | undefined;
+  ids: string[];
+  /** metadata.resource_id of the rows, any of them. */
+  resourceIds: string[];
+}
+
+export interface ListCDNRulesResponse {
+  cdnrules: CDNRule[];
   total: number;
 }
 
@@ -826,6 +878,763 @@ export const ListTrafficRulesResponse: MessageFns<ListTrafficRulesResponse> = {
   fromPartial<I extends Exact<DeepPartial<ListTrafficRulesResponse>, I>>(object: I): ListTrafficRulesResponse {
     const message = createBaseListTrafficRulesResponse();
     message.trafficrules = object.trafficrules?.map((e) => TrafficRule.fromPartial(e)) || [];
+    message.total = object.total ?? 0;
+    return message;
+  },
+};
+
+function createBaseCreateCDNRuleRequest(): CreateCDNRuleRequest {
+  return { cdnrule: undefined };
+}
+
+export const CreateCDNRuleRequest: MessageFns<CreateCDNRuleRequest> = {
+  encode(message: CreateCDNRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.cdnrule !== undefined) {
+      CDNRule.encode(message.cdnrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCDNRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateCDNRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.cdnrule = CDNRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateCDNRuleRequest {
+    return { cdnrule: isSet(object.cdnrule) ? CDNRule.fromJSON(object.cdnrule) : undefined };
+  },
+
+  toJSON(message: CreateCDNRuleRequest): unknown {
+    const obj: any = {};
+    if (message.cdnrule !== undefined) {
+      obj.cdnrule = CDNRule.toJSON(message.cdnrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCDNRuleRequest>, I>>(base?: I): CreateCDNRuleRequest {
+    return CreateCDNRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCDNRuleRequest>, I>>(object: I): CreateCDNRuleRequest {
+    const message = createBaseCreateCDNRuleRequest();
+    message.cdnrule = (object.cdnrule !== undefined && object.cdnrule !== null)
+      ? CDNRule.fromPartial(object.cdnrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCreateCDNRuleResponse(): CreateCDNRuleResponse {
+  return { id: "" };
+}
+
+export const CreateCDNRuleResponse: MessageFns<CreateCDNRuleResponse> = {
+  encode(message: CreateCDNRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCDNRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateCDNRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateCDNRuleResponse {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: CreateCDNRuleResponse): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCDNRuleResponse>, I>>(base?: I): CreateCDNRuleResponse {
+    return CreateCDNRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCDNRuleResponse>, I>>(object: I): CreateCDNRuleResponse {
+    const message = createBaseCreateCDNRuleResponse();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCDNRuleRequest(): GetCDNRuleRequest {
+  return { id: "" };
+}
+
+export const GetCDNRuleRequest: MessageFns<GetCDNRuleRequest> = {
+  encode(message: GetCDNRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCDNRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCDNRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCDNRuleRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: GetCDNRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCDNRuleRequest>, I>>(base?: I): GetCDNRuleRequest {
+    return GetCDNRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCDNRuleRequest>, I>>(object: I): GetCDNRuleRequest {
+    const message = createBaseGetCDNRuleRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCDNRuleResponse(): GetCDNRuleResponse {
+  return { cdnrule: undefined };
+}
+
+export const GetCDNRuleResponse: MessageFns<GetCDNRuleResponse> = {
+  encode(message: GetCDNRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.cdnrule !== undefined) {
+      CDNRule.encode(message.cdnrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCDNRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCDNRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.cdnrule = CDNRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCDNRuleResponse {
+    return { cdnrule: isSet(object.cdnrule) ? CDNRule.fromJSON(object.cdnrule) : undefined };
+  },
+
+  toJSON(message: GetCDNRuleResponse): unknown {
+    const obj: any = {};
+    if (message.cdnrule !== undefined) {
+      obj.cdnrule = CDNRule.toJSON(message.cdnrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCDNRuleResponse>, I>>(base?: I): GetCDNRuleResponse {
+    return GetCDNRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCDNRuleResponse>, I>>(object: I): GetCDNRuleResponse {
+    const message = createBaseGetCDNRuleResponse();
+    message.cdnrule = (object.cdnrule !== undefined && object.cdnrule !== null)
+      ? CDNRule.fromPartial(object.cdnrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCDNRuleRequest(): UpdateCDNRuleRequest {
+  return { id: "", cdnrule: undefined, updateMask: undefined };
+}
+
+export const UpdateCDNRuleRequest: MessageFns<UpdateCDNRuleRequest> = {
+  encode(message: UpdateCDNRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.cdnrule !== undefined) {
+      CDNRule.encode(message.cdnrule, writer.uint32(18).fork()).join();
+    }
+    if (message.updateMask !== undefined) {
+      FieldMask.encode(FieldMask.wrap(message.updateMask), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCDNRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateCDNRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.cdnrule = CDNRule.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.updateMask = FieldMask.unwrap(FieldMask.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateCDNRuleRequest {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      cdnrule: isSet(object.cdnrule) ? CDNRule.fromJSON(object.cdnrule) : undefined,
+      updateMask: isSet(object.updateMask)
+        ? FieldMask.unwrap(FieldMask.fromJSON(object.updateMask))
+        : isSet(object.update_mask)
+        ? FieldMask.unwrap(FieldMask.fromJSON(object.update_mask))
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateCDNRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.cdnrule !== undefined) {
+      obj.cdnrule = CDNRule.toJSON(message.cdnrule);
+    }
+    if (message.updateMask !== undefined) {
+      obj.updateMask = FieldMask.toJSON(FieldMask.wrap(message.updateMask));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCDNRuleRequest>, I>>(base?: I): UpdateCDNRuleRequest {
+    return UpdateCDNRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCDNRuleRequest>, I>>(object: I): UpdateCDNRuleRequest {
+    const message = createBaseUpdateCDNRuleRequest();
+    message.id = object.id ?? "";
+    message.cdnrule = (object.cdnrule !== undefined && object.cdnrule !== null)
+      ? CDNRule.fromPartial(object.cdnrule)
+      : undefined;
+    message.updateMask = object.updateMask ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCDNRuleResponse(): UpdateCDNRuleResponse {
+  return { cdnrule: undefined };
+}
+
+export const UpdateCDNRuleResponse: MessageFns<UpdateCDNRuleResponse> = {
+  encode(message: UpdateCDNRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.cdnrule !== undefined) {
+      CDNRule.encode(message.cdnrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCDNRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateCDNRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.cdnrule = CDNRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateCDNRuleResponse {
+    return { cdnrule: isSet(object.cdnrule) ? CDNRule.fromJSON(object.cdnrule) : undefined };
+  },
+
+  toJSON(message: UpdateCDNRuleResponse): unknown {
+    const obj: any = {};
+    if (message.cdnrule !== undefined) {
+      obj.cdnrule = CDNRule.toJSON(message.cdnrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCDNRuleResponse>, I>>(base?: I): UpdateCDNRuleResponse {
+    return UpdateCDNRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCDNRuleResponse>, I>>(object: I): UpdateCDNRuleResponse {
+    const message = createBaseUpdateCDNRuleResponse();
+    message.cdnrule = (object.cdnrule !== undefined && object.cdnrule !== null)
+      ? CDNRule.fromPartial(object.cdnrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteCDNRuleRequest(): DeleteCDNRuleRequest {
+  return { id: "" };
+}
+
+export const DeleteCDNRuleRequest: MessageFns<DeleteCDNRuleRequest> = {
+  encode(message: DeleteCDNRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteCDNRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteCDNRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteCDNRuleRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: DeleteCDNRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteCDNRuleRequest>, I>>(base?: I): DeleteCDNRuleRequest {
+    return DeleteCDNRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteCDNRuleRequest>, I>>(object: I): DeleteCDNRuleRequest {
+    const message = createBaseDeleteCDNRuleRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteCDNRuleResponse(): DeleteCDNRuleResponse {
+  return {};
+}
+
+export const DeleteCDNRuleResponse: MessageFns<DeleteCDNRuleResponse> = {
+  encode(_: DeleteCDNRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteCDNRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteCDNRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteCDNRuleResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteCDNRuleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteCDNRuleResponse>, I>>(base?: I): DeleteCDNRuleResponse {
+    return DeleteCDNRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteCDNRuleResponse>, I>>(_: I): DeleteCDNRuleResponse {
+    const message = createBaseDeleteCDNRuleResponse();
+    return message;
+  },
+};
+
+function createBaseListCDNRulesRequest(): ListCDNRulesRequest {
+  return { page: undefined, ids: [], resourceIds: [] };
+}
+
+export const ListCDNRulesRequest: MessageFns<ListCDNRulesRequest> = {
+  encode(message: ListCDNRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.page !== undefined) {
+      Pages.encode(message.page, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.ids) {
+      writer.uint32(82).string(v!);
+    }
+    for (const v of message.resourceIds) {
+      writer.uint32(90).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCDNRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCDNRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.page = Pages.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.ids.push(reader.string());
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.resourceIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCDNRulesRequest {
+    return {
+      page: isSet(object.page) ? Pages.fromJSON(object.page) : undefined,
+      ids: globalThis.Array.isArray(object?.ids) ? object.ids.map((e: any) => globalThis.String(e)) : [],
+      resourceIds: globalThis.Array.isArray(object?.resourceIds)
+        ? object.resourceIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.resource_ids)
+        ? object.resource_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListCDNRulesRequest): unknown {
+    const obj: any = {};
+    if (message.page !== undefined) {
+      obj.page = Pages.toJSON(message.page);
+    }
+    if (message.ids?.length) {
+      obj.ids = message.ids;
+    }
+    if (message.resourceIds?.length) {
+      obj.resourceIds = message.resourceIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCDNRulesRequest>, I>>(base?: I): ListCDNRulesRequest {
+    return ListCDNRulesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCDNRulesRequest>, I>>(object: I): ListCDNRulesRequest {
+    const message = createBaseListCDNRulesRequest();
+    message.page = (object.page !== undefined && object.page !== null) ? Pages.fromPartial(object.page) : undefined;
+    message.ids = object.ids?.map((e) => e) || [];
+    message.resourceIds = object.resourceIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseListCDNRulesResponse(): ListCDNRulesResponse {
+  return { cdnrules: [], total: 0 };
+}
+
+export const ListCDNRulesResponse: MessageFns<ListCDNRulesResponse> = {
+  encode(message: ListCDNRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.cdnrules) {
+      CDNRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.total !== 0) {
+      writer.uint32(16).int64(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCDNRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCDNRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.cdnrules.push(CDNRule.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.total = longToNumber(reader.int64());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCDNRulesResponse {
+    return {
+      cdnrules: globalThis.Array.isArray(object?.cdnrules) ? object.cdnrules.map((e: any) => CDNRule.fromJSON(e)) : [],
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+    };
+  },
+
+  toJSON(message: ListCDNRulesResponse): unknown {
+    const obj: any = {};
+    if (message.cdnrules?.length) {
+      obj.cdnrules = message.cdnrules.map((e) => CDNRule.toJSON(e));
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCDNRulesResponse>, I>>(base?: I): ListCDNRulesResponse {
+    return ListCDNRulesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCDNRulesResponse>, I>>(object: I): ListCDNRulesResponse {
+    const message = createBaseListCDNRulesResponse();
+    message.cdnrules = object.cdnrules?.map((e) => CDNRule.fromPartial(e)) || [];
     message.total = object.total ?? 0;
     return message;
   },

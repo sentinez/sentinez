@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 syntax = "proto3";
 
 package sentinez.apps.delivery.v1;
@@ -58,7 +57,8 @@ option (sentinez.types.v1.x_meta) = {
 };
 
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes).
+// CRUD of their traffic rules (redirects, upstream headers and routes) and
+// of their CDN rules (the requests the edge caches).
 service DeliveryService {
   // CreateTrafficRule creates a new traffic rule
   rpc CreateTrafficRule(CreateTrafficRuleRequest) returns (CreateTrafficRuleResponse) {
@@ -100,6 +100,52 @@ service DeliveryService {
   // ListTrafficRules lists traffic rules with optional filters
   rpc ListTrafficRules(ListTrafficRulesRequest) returns (ListTrafficRulesResponse) {
     option (google.api.http) = {get: "/delivery/trafficrules"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // ── CDN rules ─────────────────────────────────────────────────────────────
+
+  // CreateCDNRule creates a new CDN rule
+  rpc CreateCDNRule(CreateCDNRuleRequest) returns (CreateCDNRuleResponse) {
+    option (google.api.http) = {
+      post: "/delivery/cdnrule"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // GetCDNRule retrieves a CDN rule by ID
+  rpc GetCDNRule(GetCDNRuleRequest) returns (GetCDNRuleResponse) {
+    option (google.api.http) = {get: "/delivery/cdnrule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // UpdateCDNRule updates an existing CDN rule
+  rpc UpdateCDNRule(UpdateCDNRuleRequest) returns (UpdateCDNRuleResponse) {
+    option (google.api.http) = {
+      put: "/delivery/cdnrule/{id}"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // DeleteCDNRule removes a CDN rule by ID
+  rpc DeleteCDNRule(DeleteCDNRuleRequest) returns (DeleteCDNRuleResponse) {
+    option (google.api.http) = {delete: "/delivery/cdnrule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // ListCDNRules lists CDN rules with optional filters
+  rpc ListCDNRules(ListCDNRulesRequest) returns (ListCDNRulesResponse) {
+    option (google.api.http) = {get: "/delivery/cdnrules"};
 
     option (sentinez.types.v1.x_method) = {audit: true};
   }
@@ -162,6 +208,56 @@ message ListTrafficRulesRequest {
 
 message ListTrafficRulesResponse {
   repeated TrafficRule trafficrules = 1;
+  int64 total = 2;
+}
+
+// ── CDNRule Messages ─────────────────────────────────────────────────────
+
+message CreateCDNRuleRequest {
+  CDNRule cdnrule = 1 [(buf.validate.field).required = true];
+}
+
+message CreateCDNRuleResponse {
+  string id = 1;
+}
+
+message GetCDNRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetCDNRuleResponse {
+  CDNRule cdnrule = 1;
+}
+
+message UpdateCDNRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  CDNRule cdnrule = 2 [(buf.validate.field).required = true];
+  // Fields of cdnrule to update, among name, description, expr, status
+  // and priority ("*" for all of them); without one, those set in
+  // cdnrule. A named field unset in cdnrule is cleared.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateCDNRuleResponse {
+  CDNRule cdnrule = 1;
+}
+
+message DeleteCDNRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message DeleteCDNRuleResponse {}
+
+message ListCDNRulesRequest {
+  sentinez.types.v1.Pages page = 1;
+  repeated string ids = 10;
+
+  // metadata.resource_id of the rows, any of them.
+  repeated string resource_ids = 11;
+}
+
+message ListCDNRulesResponse {
+  repeated CDNRule cdnrules = 1;
   int64 total = 2;
 }
 

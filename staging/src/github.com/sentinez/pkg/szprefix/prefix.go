@@ -60,6 +60,7 @@ const (
 	Condition    Prefix = "cond"  // SecRule expression condition
 	SecRateLimit Prefix = "srlim" // rate limit
 	TrafficRule  Prefix = "trule" // traffic rule (Delivery)
+	CDNRule      Prefix = "cdnr"  // CDN rule (Delivery)
 	SecRuleset   Prefix = "srs"   // ruleset
 
 	// ── Analytic (analytic.activities, .dashboards, .secrules,

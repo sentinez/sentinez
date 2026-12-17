@@ -35,9 +35,6 @@ xoá mục tương ứng.
   tạo các topic event với 3 partition và tắt tự tạo topic, nên
   `DefaultTopicPartitions` (6) của producer không bao giờ có tác dụng trong
   môi trường đó.
-- [#397](https://github.com/sentinez/sentinez/issues/397) Đồng bộ `szcentraldata`: các bảng không chứa CDN, nên
-  resource nạp từ các bảng giữ CDN của setting từ file từng chiếm namespace
-  đó, và không có CDN nếu không có setting như vậy.
 - [#398](https://github.com/sentinez/sentinez/issues/398) Zone leader ghi zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) và theo dõi centraldata; chưa có
   gì đọc status.

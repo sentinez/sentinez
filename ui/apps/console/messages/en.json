@@ -404,10 +404,6 @@
     "savedPending": "Saved: the domain is pending its certificate",
     "tlsPending": "Pending: it becomes active on its own once its certificates fit its TLS mode: a server certificate for the domain, with its private key, for any mode but passthrough, and valid upstream CAs and client certificate, if any, when it re-encrypts."
   },
-  "Delivery": {
-    "cdnTitle": "CDN Rule",
-    "cdnSubtitle": "Manage active content delivery network rule"
-  },
   "Rulesets": {
     "title": "Rulesets",
     "subtitle": "Manage the active OWASP CRS rulesets.",
@@ -791,6 +787,28 @@
     "updated": "Traffic rule updated",
     "saveFailed": "Failed to save the traffic rule"
   },
+  "CDNRule": {
+    "title": "CDN Rule",
+    "subtitle": "Cache the GET requests the conditions of a rule match at the edge.",
+    "name": "Name",
+    "description": "Description",
+    "status": "Status",
+    "priority": "Priority",
+    "copyRuleId": "Copy Rule ID",
+    "loadFailed": "Failed to load CDN rules",
+    "deleted": "CDN rule deleted",
+    "deleteFailed": "Failed to delete the CDN rule",
+    "deleteTitle": "Delete CDN rule",
+    "createTitle": "Create CDN Rule",
+    "createSubtitle": "Cache at the edge the GET requests its conditions match.",
+    "created": "CDN rule created",
+    "createFailed": "Failed to create the CDN rule",
+    "editTitle": "Edit CDN Rule",
+    "editSubtitle": "Modify the CDN rule configuration and conditions.",
+    "loadDetailFailed": "Failed to load the CDN rule",
+    "updated": "CDN rule updated",
+    "saveFailed": "Failed to save the CDN rule"
+  },
   "TrafficRuleFields": {
     "action": "Action",
     "location": "Location",
@@ -898,7 +916,7 @@
     "roomRefreshInterval": "Refresh interval must be a positive duration, e.g. 10s",
     "roomMessageTooLong": "The message is longer than {max} characters",
     "redirectLocation": "Redirect location must be a path starting with \"/\" or an http(s) URL",
-    "trafficRuleTooLong": "Name must be at most {name} characters and description at most {description}"
+    "ruleTooLong": "Name must be at most {name} characters and description at most {description}"
   },
   "Explorer": {
     "timeRange": "Time range",

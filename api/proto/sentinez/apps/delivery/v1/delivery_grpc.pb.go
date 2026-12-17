@@ -38,6 +38,11 @@ const (
 	DeliveryService_UpdateTrafficRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/UpdateTrafficRule"
 	DeliveryService_DeleteTrafficRule_FullMethodName = "/sentinez.apps.delivery.v1.DeliveryService/DeleteTrafficRule"
 	DeliveryService_ListTrafficRules_FullMethodName  = "/sentinez.apps.delivery.v1.DeliveryService/ListTrafficRules"
+	DeliveryService_CreateCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/CreateCDNRule"
+	DeliveryService_GetCDNRule_FullMethodName        = "/sentinez.apps.delivery.v1.DeliveryService/GetCDNRule"
+	DeliveryService_UpdateCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/UpdateCDNRule"
+	DeliveryService_DeleteCDNRule_FullMethodName     = "/sentinez.apps.delivery.v1.DeliveryService/DeleteCDNRule"
+	DeliveryService_ListCDNRules_FullMethodName      = "/sentinez.apps.delivery.v1.DeliveryService/ListCDNRules"
 	DeliveryService_Status_FullMethodName            = "/sentinez.apps.delivery.v1.DeliveryService/Status"
 )
 
@@ -46,7 +51,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes).
+// CRUD of their traffic rules (redirects, upstream headers and routes) and
+// of their CDN rules (the requests the edge caches).
 type DeliveryServiceClient interface {
 	// CreateTrafficRule creates a new traffic rule
 	CreateTrafficRule(ctx context.Context, in *CreateTrafficRuleRequest, opts ...grpc.CallOption) (*CreateTrafficRuleResponse, error)
@@ -58,6 +64,16 @@ type DeliveryServiceClient interface {
 	DeleteTrafficRule(ctx context.Context, in *DeleteTrafficRuleRequest, opts ...grpc.CallOption) (*DeleteTrafficRuleResponse, error)
 	// ListTrafficRules lists traffic rules with optional filters
 	ListTrafficRules(ctx context.Context, in *ListTrafficRulesRequest, opts ...grpc.CallOption) (*ListTrafficRulesResponse, error)
+	// CreateCDNRule creates a new CDN rule
+	CreateCDNRule(ctx context.Context, in *CreateCDNRuleRequest, opts ...grpc.CallOption) (*CreateCDNRuleResponse, error)
+	// GetCDNRule retrieves a CDN rule by ID
+	GetCDNRule(ctx context.Context, in *GetCDNRuleRequest, opts ...grpc.CallOption) (*GetCDNRuleResponse, error)
+	// UpdateCDNRule updates an existing CDN rule
+	UpdateCDNRule(ctx context.Context, in *UpdateCDNRuleRequest, opts ...grpc.CallOption) (*UpdateCDNRuleResponse, error)
+	// DeleteCDNRule removes a CDN rule by ID
+	DeleteCDNRule(ctx context.Context, in *DeleteCDNRuleRequest, opts ...grpc.CallOption) (*DeleteCDNRuleResponse, error)
+	// ListCDNRules lists CDN rules with optional filters
+	ListCDNRules(ctx context.Context, in *ListCDNRulesRequest, opts ...grpc.CallOption) (*ListCDNRulesResponse, error)
 	// Status returns the health status of the delivery service
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
 }
@@ -120,6 +136,56 @@ func (c *deliveryServiceClient) ListTrafficRules(ctx context.Context, in *ListTr
 	return out, nil
 }
 
+func (c *deliveryServiceClient) CreateCDNRule(ctx context.Context, in *CreateCDNRuleRequest, opts ...grpc.CallOption) (*CreateCDNRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateCDNRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_CreateCDNRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) GetCDNRule(ctx context.Context, in *GetCDNRuleRequest, opts ...grpc.CallOption) (*GetCDNRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCDNRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_GetCDNRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) UpdateCDNRule(ctx context.Context, in *UpdateCDNRuleRequest, opts ...grpc.CallOption) (*UpdateCDNRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateCDNRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_UpdateCDNRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) DeleteCDNRule(ctx context.Context, in *DeleteCDNRuleRequest, opts ...grpc.CallOption) (*DeleteCDNRuleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteCDNRuleResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_DeleteCDNRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *deliveryServiceClient) ListCDNRules(ctx context.Context, in *ListCDNRulesRequest, opts ...grpc.CallOption) (*ListCDNRulesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCDNRulesResponse)
+	err := c.cc.Invoke(ctx, DeliveryService_ListCDNRules_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *deliveryServiceClient) Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StatusResponse)
@@ -135,7 +201,8 @@ func (c *deliveryServiceClient) Status(ctx context.Context, in *StatusRequest, o
 // for forward compatibility.
 //
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes).
+// CRUD of their traffic rules (redirects, upstream headers and routes) and
+// of their CDN rules (the requests the edge caches).
 type DeliveryServiceServer interface {
 	// CreateTrafficRule creates a new traffic rule
 	CreateTrafficRule(context.Context, *CreateTrafficRuleRequest) (*CreateTrafficRuleResponse, error)
@@ -147,6 +214,16 @@ type DeliveryServiceServer interface {
 	DeleteTrafficRule(context.Context, *DeleteTrafficRuleRequest) (*DeleteTrafficRuleResponse, error)
 	// ListTrafficRules lists traffic rules with optional filters
 	ListTrafficRules(context.Context, *ListTrafficRulesRequest) (*ListTrafficRulesResponse, error)
+	// CreateCDNRule creates a new CDN rule
+	CreateCDNRule(context.Context, *CreateCDNRuleRequest) (*CreateCDNRuleResponse, error)
+	// GetCDNRule retrieves a CDN rule by ID
+	GetCDNRule(context.Context, *GetCDNRuleRequest) (*GetCDNRuleResponse, error)
+	// UpdateCDNRule updates an existing CDN rule
+	UpdateCDNRule(context.Context, *UpdateCDNRuleRequest) (*UpdateCDNRuleResponse, error)
+	// DeleteCDNRule removes a CDN rule by ID
+	DeleteCDNRule(context.Context, *DeleteCDNRuleRequest) (*DeleteCDNRuleResponse, error)
+	// ListCDNRules lists CDN rules with optional filters
+	ListCDNRules(context.Context, *ListCDNRulesRequest) (*ListCDNRulesResponse, error)
 	// Status returns the health status of the delivery service
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
 }
@@ -172,6 +249,21 @@ func (UnimplementedDeliveryServiceServer) DeleteTrafficRule(context.Context, *De
 }
 func (UnimplementedDeliveryServiceServer) ListTrafficRules(context.Context, *ListTrafficRulesRequest) (*ListTrafficRulesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTrafficRules not implemented")
+}
+func (UnimplementedDeliveryServiceServer) CreateCDNRule(context.Context, *CreateCDNRuleRequest) (*CreateCDNRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCDNRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) GetCDNRule(context.Context, *GetCDNRuleRequest) (*GetCDNRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCDNRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) UpdateCDNRule(context.Context, *UpdateCDNRuleRequest) (*UpdateCDNRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateCDNRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) DeleteCDNRule(context.Context, *DeleteCDNRuleRequest) (*DeleteCDNRuleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteCDNRule not implemented")
+}
+func (UnimplementedDeliveryServiceServer) ListCDNRules(context.Context, *ListCDNRulesRequest) (*ListCDNRulesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCDNRules not implemented")
 }
 func (UnimplementedDeliveryServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
@@ -286,6 +378,96 @@ func _DeliveryService_ListTrafficRules_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DeliveryService_CreateCDNRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCDNRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).CreateCDNRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_CreateCDNRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).CreateCDNRule(ctx, req.(*CreateCDNRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_GetCDNRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCDNRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).GetCDNRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_GetCDNRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).GetCDNRule(ctx, req.(*GetCDNRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_UpdateCDNRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCDNRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).UpdateCDNRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_UpdateCDNRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).UpdateCDNRule(ctx, req.(*UpdateCDNRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_DeleteCDNRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCDNRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).DeleteCDNRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_DeleteCDNRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).DeleteCDNRule(ctx, req.(*DeleteCDNRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DeliveryService_ListCDNRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCDNRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DeliveryServiceServer).ListCDNRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DeliveryService_ListCDNRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DeliveryServiceServer).ListCDNRules(ctx, req.(*ListCDNRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _DeliveryService_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StatusRequest)
 	if err := dec(in); err != nil {
@@ -330,6 +512,26 @@ var DeliveryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListTrafficRules",
 			Handler:    _DeliveryService_ListTrafficRules_Handler,
+		},
+		{
+			MethodName: "CreateCDNRule",
+			Handler:    _DeliveryService_CreateCDNRule_Handler,
+		},
+		{
+			MethodName: "GetCDNRule",
+			Handler:    _DeliveryService_GetCDNRule_Handler,
+		},
+		{
+			MethodName: "UpdateCDNRule",
+			Handler:    _DeliveryService_UpdateCDNRule_Handler,
+		},
+		{
+			MethodName: "DeleteCDNRule",
+			Handler:    _DeliveryService_DeleteCDNRule_Handler,
+		},
+		{
+			MethodName: "ListCDNRules",
+			Handler:    _DeliveryService_ListCDNRules_Handler,
 		},
 		{
 			MethodName: "Status",

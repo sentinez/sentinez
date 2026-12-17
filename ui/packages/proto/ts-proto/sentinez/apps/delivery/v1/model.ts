@@ -40,6 +40,22 @@ export interface TrafficRule {
   actionParams?: { [key: string]: any } | undefined;
 }
 
+/**
+ * CDNRule a rule of the CDN of a resource: the GET requests its expression
+ * matches are cached by the edge. The edge runs it as
+ * sentinez.types.delivery.v1.CDNRule.
+ */
+export interface CDNRule {
+  owner?: Owner | undefined;
+  id: string;
+  name: string;
+  description: string;
+  expr?: Expression | undefined;
+  status: Status;
+  priority: number;
+  exprPreview: string;
+}
+
 function createBaseTrafficRule(): TrafficRule {
   return {
     owner: undefined,
@@ -270,6 +286,202 @@ export const TrafficRule: MessageFns<TrafficRule> = {
     message.priority = object.priority ?? 0;
     message.exprPreview = object.exprPreview ?? "";
     message.actionParams = object.actionParams ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCDNRule(): CDNRule {
+  return {
+    owner: undefined,
+    id: "",
+    name: "",
+    description: "",
+    expr: undefined,
+    status: 0,
+    priority: 0,
+    exprPreview: "",
+  };
+}
+
+export const CDNRule: MessageFns<CDNRule> = {
+  encode(message: CDNRule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.owner !== undefined) {
+      Owner.encode(message.owner, writer.uint32(10).fork()).join();
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.description !== "") {
+      writer.uint32(34).string(message.description);
+    }
+    if (message.expr !== undefined) {
+      Expression.encode(message.expr, writer.uint32(42).fork()).join();
+    }
+    if (message.status !== 0) {
+      writer.uint32(48).int32(message.status);
+    }
+    if (message.priority !== 0) {
+      writer.uint32(56).int32(message.priority);
+    }
+    if (message.exprPreview !== "") {
+      writer.uint32(66).string(message.exprPreview);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CDNRule {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCDNRule();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.owner = Owner.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.expr = Expression.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.priority = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.exprPreview = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CDNRule {
+    return {
+      owner: isSet(object.owner) ? Owner.fromJSON(object.owner) : undefined,
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      description: isSet(object.description) ? globalThis.String(object.description) : "",
+      expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
+      status: isSet(object.status) ? statusFromJSON(object.status) : 0,
+      priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
+      exprPreview: isSet(object.exprPreview)
+        ? globalThis.String(object.exprPreview)
+        : isSet(object.expr_preview)
+        ? globalThis.String(object.expr_preview)
+        : "",
+    };
+  },
+
+  toJSON(message: CDNRule): unknown {
+    const obj: any = {};
+    if (message.owner !== undefined) {
+      obj.owner = Owner.toJSON(message.owner);
+    }
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.description !== "") {
+      obj.description = message.description;
+    }
+    if (message.expr !== undefined) {
+      obj.expr = Expression.toJSON(message.expr);
+    }
+    if (message.status !== 0) {
+      obj.status = statusToJSON(message.status);
+    }
+    if (message.priority !== 0) {
+      obj.priority = Math.round(message.priority);
+    }
+    if (message.exprPreview !== "") {
+      obj.exprPreview = message.exprPreview;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CDNRule>, I>>(base?: I): CDNRule {
+    return CDNRule.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CDNRule>, I>>(object: I): CDNRule {
+    const message = createBaseCDNRule();
+    message.owner = (object.owner !== undefined && object.owner !== null) ? Owner.fromPartial(object.owner) : undefined;
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.description = object.description ?? "";
+    message.expr = (object.expr !== undefined && object.expr !== null)
+      ? Expression.fromPartial(object.expr)
+      : undefined;
+    message.status = object.status ?? 0;
+    message.priority = object.priority ?? 0;
+    message.exprPreview = object.exprPreview ?? "";
     return message;
   },
 };

@@ -508,7 +508,9 @@ Proto: [apps/delivery/v1](../../api/proto/sentinez/apps/delivery/v1/),
 module `controlplane/apps/delivery/v1`, chạy in-process trong apiserver.
 Bảng `delivery.trafficrules` (`id, name, description, expr JSONB, status,
 priority, action, action_params JSONB`, các cột owner): các traffic rule
-của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)).
+của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)). Bảng
+`delivery.cdnrules` (`id, name, description, expr JSONB, status, priority`,
+các cột owner): các CDN rule, edge cache các request GET mà chúng khớp.
 
 | RPC | REST |
 |---|---|
@@ -517,14 +519,19 @@ của resource (xem [04-rule-engine.md](04-rule-engine.md#traffic-rule)).
 | `UpdateTrafficRule` | `PUT /delivery/trafficrule/{id}` |
 | `DeleteTrafficRule` | `DELETE /delivery/trafficrule/{id}` |
 | `ListTrafficRules` | `GET /delivery/trafficrules` (lọc `ids`, `resource_ids`, phân trang) |
+| `CreateCDNRule` | `POST /delivery/cdnrule` |
+| `GetCDNRule` | `GET /delivery/cdnrule/{id}` |
+| `UpdateCDNRule` | `PUT /delivery/cdnrule/{id}` |
+| `DeleteCDNRule` | `DELETE /delivery/cdnrule/{id}` |
+| `ListCDNRules` | `GET /delivery/cdnrules` (lọc `ids`, `resource_ids`, phân trang) |
 | `Status` | `GET /delivery/status` |
 
 Quyền truy cập theo resource, như rule của security. `REDIRECT` và
 `ROUTE_TO` cần `action_params.location` trên một dòng. Khi khởi động,
-`delivery.trafficRules` của `proxy.yaml` được import vào đây theo tên;
-phòng chờ của file được lưu vào `waiting_room` của resource. Centraldata đồng
-bộ bảng này, và edge đặt các row của một resource làm
-`delivery.trafficRules` của nó.
+`delivery.trafficRules` và `delivery.cdn` của `proxy.yaml` được import vào
+đây theo tên; phòng chờ của file được lưu vào `waiting_room` của resource.
+Centraldata đồng bộ cả hai bảng, và edge đặt các row của một resource làm
+`delivery.trafficRules` và `delivery.cdn` của nó.
 
 ### Cập nhật và update_mask
 
@@ -561,7 +568,7 @@ nên không nhận mask.
 
 `szcentraldata` giữ các bảng trong `SZ_SYNC_TABLES` (mặc định:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`delivery.trafficrules`, `console.resources`,
+`delivery.trafficrules`, `delivery.cdnrules`, `console.resources`,
 `console.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
@@ -609,8 +616,8 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   term, nên centraldata chỉ phục vụ một `Sync` mỗi zone thay vì mỗi edge.
   `memory.CentralSink` của nó giữ các row và dựng lại `edgepb.Setting` của
   mỗi resource có row thay đổi (server của resource, rule, limiter và core
-  ruleset), trên nền setting đã nạp cho domain đó, nên CDN của file được
-  giữ. Nó ghi setting vào `SyncMap` `sentinez.dmz.edge.central` theo
+  ruleset), trên nền setting đã nạp cho domain đó, nên ruleset gốc của file
+  được giữ. Nó ghi setting vào `SyncMap` `sentinez.dmz.edge.central` theo
   resource id (setting không đổi thì không ghi lại), và mọi edge, kể cả
   leader, nạp những gì map giữ (`MemStore.applyCentral`); setting từ các
   bảng chiếm domain của setting từ file. Map nằm trong DMap của Olric, nên

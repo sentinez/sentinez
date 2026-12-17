@@ -1,4 +1,4 @@
-import { TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import { CDNRule, TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 
 import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { SampleStore } from '@/lib/faker/store';
@@ -65,3 +65,56 @@ const SAMPLE_TRAFFIC_RULES = SAMPLE_TRAFFIC_RULES_JSON.map((r) =>
 );
 
 export const trafficRuleStore = new SampleStore(SAMPLE_TRAFFIC_RULES);
+
+// The CDN rule of cmd/szedge/v1/proxy.yaml, and one of the static files
+const SAMPLE_CDN_RULES_JSON = [
+  {
+    id: 'cdnr_proxy_yaml',
+    name: 'cache request with condition',
+    description: 'Cache the GET requests but the login page',
+    status: 'STATUS_ACTIVE',
+    priority: 10,
+    expr: {
+      orCondition: [
+        {
+          rules: [
+            {
+              condition: {
+                source: 'FIELD_SOURCE_PATH',
+                key: '/login',
+                operator: 'OPERATOR_NE',
+                value: '/login',
+              },
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'cdnr_static',
+    name: 'Static files',
+    description: 'Cache the files under /static',
+    status: 'STATUS_DISABLE',
+    priority: 50,
+    expr: {
+      orCondition: [
+        {
+          rules: [
+            {
+              condition: {
+                source: 'FIELD_SOURCE_PATH',
+                operator: 'OPERATOR_PREFIX',
+                value: '/static/',
+              },
+            },
+          ],
+        },
+      ],
+    },
+  },
+];
+
+const SAMPLE_CDN_RULES = SAMPLE_CDN_RULES_JSON.map((r) => CDNRule.fromJSON({ ...r, owner }));
+
+export const cdnRuleStore = new SampleStore(SAMPLE_CDN_RULES);

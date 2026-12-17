@@ -20,6 +20,202 @@
     "application/json"
   ],
   "paths": {
+    "/delivery/cdnrule": {
+      "post": {
+        "summary": "CreateCDNRule creates a new CDN rule",
+        "operationId": "DeliveryService_CreateCDNRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateCDNRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateCDNRuleRequest"
+            }
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
+    },
+    "/delivery/cdnrule/{id}": {
+      "get": {
+        "summary": "GetCDNRule retrieves a CDN rule by ID",
+        "operationId": "DeliveryService_GetCDNRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCDNRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      },
+      "delete": {
+        "summary": "DeleteCDNRule removes a CDN rule by ID",
+        "operationId": "DeliveryService_DeleteCDNRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteCDNRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      },
+      "put": {
+        "summary": "UpdateCDNRule updates an existing CDN rule",
+        "operationId": "DeliveryService_UpdateCDNRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateCDNRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DeliveryServiceUpdateCDNRuleBody"
+            }
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
+    },
+    "/delivery/cdnrules": {
+      "get": {
+        "summary": "ListCDNRules lists CDN rules with optional filters",
+        "operationId": "DeliveryService_ListCDNRules",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCDNRulesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "resourceIds",
+            "description": "metadata.resource_id of the rows, any of them.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
+    },
     "/delivery/status": {
       "get": {
         "summary": "Status returns the health status of the delivery service",
@@ -241,6 +437,18 @@
     }
   },
   "definitions": {
+    "DeliveryServiceUpdateCDNRuleBody": {
+      "type": "object",
+      "properties": {
+        "cdnrule": {
+          "$ref": "#/definitions/v1CDNRule"
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of cdnrule to update, among name, description, expr, status\nand priority (\"*\" for all of them); without one, those set in\ncdnrule. A named field unset in cdnrule is cleared."
+        }
+      }
+    },
     "DeliveryServiceUpdateTrafficRuleBody": {
       "type": "object",
       "properties": {
@@ -350,6 +558,37 @@
       "description": "rules AND (one of or_condition) AND (every one of and_condition)\n\nAn empty or_condition matches. and_condition holds the groups of a second\n(or third...) or group, each one carrying its own: (a or b) and (c or d)\nis {or_condition: [a, b], and_condition: [{or_condition: [c, d]}]}.",
       "title": "A group matching when its rules, its or group and all its and groups do:"
     },
+    "v1CDNRule": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expr": {
+          "$ref": "#/definitions/v1Expression"
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status"
+        },
+        "priority": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exprPreview": {
+          "type": "string"
+        }
+      },
+      "description": "CDNRule a rule of the CDN of a resource: the GET requests its expression\nmatches are cached by the edge. The edge runs it as\nsentinez.types.delivery.v1.CDNRule."
+    },
     "v1Condition": {
       "type": "object",
       "properties": {
@@ -378,6 +617,22 @@
       },
       "title": "A logical condition expression"
     },
+    "v1CreateCDNRuleRequest": {
+      "type": "object",
+      "properties": {
+        "cdnrule": {
+          "$ref": "#/definitions/v1CDNRule"
+        }
+      }
+    },
+    "v1CreateCDNRuleResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
     "v1CreateTrafficRuleRequest": {
       "type": "object",
       "properties": {
@@ -393,6 +648,9 @@
           "type": "string"
         }
       }
+    },
+    "v1DeleteCDNRuleResponse": {
+      "type": "object"
     },
     "v1DeleteTrafficRuleResponse": {
       "type": "object"
@@ -426,11 +684,35 @@
       "default": "FIELD_SOURCE_UNSPECIFIED",
       "title": "The possible sources from which a field can be extracted in a request"
     },
+    "v1GetCDNRuleResponse": {
+      "type": "object",
+      "properties": {
+        "cdnrule": {
+          "$ref": "#/definitions/v1CDNRule"
+        }
+      }
+    },
     "v1GetTrafficRuleResponse": {
       "type": "object",
       "properties": {
         "trafficrule": {
           "$ref": "#/definitions/v1TrafficRule"
+        }
+      }
+    },
+    "v1ListCDNRulesResponse": {
+      "type": "object",
+      "properties": {
+        "cdnrules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CDNRule"
+          }
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },
@@ -560,6 +842,14 @@
         }
       },
       "description": "TrafficRule a rule of the delivery of a resource: the fields of\na SecRule with a traffic action (redirect, upstream headers, route).\nThe edge runs it as sentinez.types.delivery.v1.TrafficRule."
+    },
+    "v1UpdateCDNRuleResponse": {
+      "type": "object",
+      "properties": {
+        "cdnrule": {
+          "$ref": "#/definitions/v1CDNRule"
+        }
+      }
     },
     "v1UpdateTrafficRuleResponse": {
       "type": "object",

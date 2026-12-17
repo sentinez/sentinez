@@ -70,6 +70,7 @@ func scannedColumnsTests() []scannedColumnsTest {
 			"trafficrules", DeliveryTrafficRules(),
 			deliverypb.TrafficRuleColumns(),
 		},
+		{"cdnrules", DeliveryCDNRules(), deliverypb.CDNRuleColumns()},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{

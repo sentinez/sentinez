@@ -160,6 +160,109 @@ func (x *TrafficRule) GetActionParams() *structpb.Struct {
 	return nil
 }
 
+// CDNRule a rule of the CDN of a resource: the GET requests its expression
+// matches are cached by the edge. The edge runs it as
+// sentinez.types.delivery.v1.CDNRule.
+type CDNRule struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         *v1.Owner              `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Expr          *v11.Expression        `protobuf:"bytes,5,opt,name=expr,proto3" json:"expr,omitempty"`
+	Status        v1.Status              `protobuf:"varint,6,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
+	Priority      int32                  `protobuf:"varint,7,opt,name=priority,proto3" json:"priority,omitempty"`
+	ExprPreview   string                 `protobuf:"bytes,8,opt,name=expr_preview,json=exprPreview,proto3" json:"expr_preview,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CDNRule) Reset() {
+	*x = CDNRule{}
+	mi := &file_sentinez_apps_delivery_v1_model_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CDNRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CDNRule) ProtoMessage() {}
+
+func (x *CDNRule) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_model_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CDNRule.ProtoReflect.Descriptor instead.
+func (*CDNRule) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_model_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CDNRule) GetOwner() *v1.Owner {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *CDNRule) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CDNRule) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CDNRule) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CDNRule) GetExpr() *v11.Expression {
+	if x != nil {
+		return x.Expr
+	}
+	return nil
+}
+
+func (x *CDNRule) GetStatus() v1.Status {
+	if x != nil {
+		return x.Status
+	}
+	return v1.Status(0)
+}
+
+func (x *CDNRule) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *CDNRule) GetExprPreview() string {
+	if x != nil {
+		return x.ExprPreview
+	}
+	return ""
+}
+
 var File_sentinez_apps_delivery_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_delivery_v1_model_proto_rawDesc = "" +
@@ -177,7 +280,16 @@ const file_sentinez_apps_delivery_v1_model_proto_rawDesc = "" +
 	"\bpriority\x18\b \x01(\x05R\bpriority\x12)\n" +
 	"\fexpr_preview\x18\t \x01(\tB\x06\xca\xf0\x19\x02\x10\x01R\vexprPreview\x12D\n" +
 	"\raction_params\x18\n" +
-	" \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01BMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1;deliverypbb\x06proto3"
+	" \x01(\v2\x17.google.protobuf.StructB\x06\xca\xf0\x19\x02\x18\x02R\factionParams:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xf4\x02\n" +
+	"\aCDNRule\x126\n" +
+	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12\x1f\n" +
+	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05cdnr_R\x02id\x12\x1c\n" +
+	"\x04name\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x04name\x12*\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\vdescription\x12B\n" +
+	"\x04expr\x18\x05 \x01(\v2&.sentinez.types.security.v1.ExpressionB\x06\xca\xf0\x19\x02\x18\x03R\x04expr\x121\n" +
+	"\x06status\x18\x06 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
+	"\bpriority\x18\a \x01(\x05R\bpriority\x12)\n" +
+	"\fexpr_preview\x18\b \x01(\tB\x06\xca\xf0\x19\x02\x10\x01R\vexprPreview:\b\xca\xf3\x18\x04\b\x01\x18\x01BMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1;deliverypbb\x06proto3"
 
 var (
 	file_sentinez_apps_delivery_v1_model_proto_rawDescOnce sync.Once
@@ -191,26 +303,30 @@ func file_sentinez_apps_delivery_v1_model_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_delivery_v1_model_proto_rawDescData
 }
 
-var file_sentinez_apps_delivery_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_sentinez_apps_delivery_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sentinez_apps_delivery_v1_model_proto_goTypes = []any{
 	(*TrafficRule)(nil),        // 0: sentinez.apps.delivery.v1.TrafficRule
-	(*v1.Owner)(nil),           // 1: sentinez.types.v1.Owner
-	(*v11.Expression)(nil),     // 2: sentinez.types.security.v1.Expression
-	(v11.TrafficActionType)(0), // 3: sentinez.types.security.v1.TrafficActionType
-	(v1.Status)(0),             // 4: sentinez.types.v1.Status
-	(*structpb.Struct)(nil),    // 5: google.protobuf.Struct
+	(*CDNRule)(nil),            // 1: sentinez.apps.delivery.v1.CDNRule
+	(*v1.Owner)(nil),           // 2: sentinez.types.v1.Owner
+	(*v11.Expression)(nil),     // 3: sentinez.types.security.v1.Expression
+	(v11.TrafficActionType)(0), // 4: sentinez.types.security.v1.TrafficActionType
+	(v1.Status)(0),             // 5: sentinez.types.v1.Status
+	(*structpb.Struct)(nil),    // 6: google.protobuf.Struct
 }
 var file_sentinez_apps_delivery_v1_model_proto_depIdxs = []int32{
-	1, // 0: sentinez.apps.delivery.v1.TrafficRule.owner:type_name -> sentinez.types.v1.Owner
-	2, // 1: sentinez.apps.delivery.v1.TrafficRule.expr:type_name -> sentinez.types.security.v1.Expression
-	3, // 2: sentinez.apps.delivery.v1.TrafficRule.action:type_name -> sentinez.types.security.v1.TrafficActionType
-	4, // 3: sentinez.apps.delivery.v1.TrafficRule.status:type_name -> sentinez.types.v1.Status
-	5, // 4: sentinez.apps.delivery.v1.TrafficRule.action_params:type_name -> google.protobuf.Struct
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	2, // 0: sentinez.apps.delivery.v1.TrafficRule.owner:type_name -> sentinez.types.v1.Owner
+	3, // 1: sentinez.apps.delivery.v1.TrafficRule.expr:type_name -> sentinez.types.security.v1.Expression
+	4, // 2: sentinez.apps.delivery.v1.TrafficRule.action:type_name -> sentinez.types.security.v1.TrafficActionType
+	5, // 3: sentinez.apps.delivery.v1.TrafficRule.status:type_name -> sentinez.types.v1.Status
+	6, // 4: sentinez.apps.delivery.v1.TrafficRule.action_params:type_name -> google.protobuf.Struct
+	2, // 5: sentinez.apps.delivery.v1.CDNRule.owner:type_name -> sentinez.types.v1.Owner
+	3, // 6: sentinez.apps.delivery.v1.CDNRule.expr:type_name -> sentinez.types.security.v1.Expression
+	5, // 7: sentinez.apps.delivery.v1.CDNRule.status:type_name -> sentinez.types.v1.Status
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_delivery_v1_model_proto_init() }
@@ -224,7 +340,7 @@ func file_sentinez_apps_delivery_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_delivery_v1_model_proto_rawDesc), len(file_sentinez_apps_delivery_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

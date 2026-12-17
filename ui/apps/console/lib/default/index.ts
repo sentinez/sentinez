@@ -182,8 +182,6 @@ export const dashboard: {
           titleKey: 'cdn',
           url: '/d/console/delivery/cdn',
           icon: Globe,
-          // Temporarily hidden: the CDN tab is not ready yet
-          hidden: true,
         },
       ],
     },

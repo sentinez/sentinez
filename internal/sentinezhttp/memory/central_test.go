@@ -171,6 +171,31 @@ func TestReplaceLoadsTheTrafficRules(t *testing.T) {
 	assert.True(t, proto.Equal(params, action.GetParams()))
 }
 
+func TestReplaceLoadsTheCDNRules(t *testing.T) {
+	m := newSyncStore()
+	rule := upsertOf(t, sztable.DeliveryCDNRules, "cdnr_1",
+		&deliverypb.CDNRule{
+			Id:       "cdnr_1",
+			Owner:    &typepb.Owner{ResourceId: "rsrc_1"},
+			Status:   typepb.Status_STATUS_ACTIVE,
+			Priority: 4,
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}},
+			},
+		})
+
+	err := m.CentralSink().Replace([]*centraldatapb.Change{
+		resourceRow(t, "rsrc_1", "tnt_1", "central-cdn.example"),
+		rule,
+	})
+
+	require.NoError(t, err)
+	rules := m.cdnRules.Load("central-cdn.example")
+	require.Len(t, rules, 1)
+	assert.Equal(t, "cdnr_1", rules[0].Rule.GetId())
+	assert.Equal(t, int32(4), rules[0].Rule.GetPriority())
+}
+
 func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 	m := newSyncStore()
 	sink := m.CentralSink()
@@ -327,10 +352,12 @@ func TestMovingTheDomainUnloadsTheOldOne(t *testing.T) {
 }
 
 // The tables outrank the file, but keep what they do not hold: the CDN.
-func TestTakesOverTheFileAndKeepsTheCDN(t *testing.T) {
+// TestTakesOverTheFileWithTheCDNOfTheRows: the CDN of the file is
+// imported into the delivery service, so its rows replace it.
+func TestTakesOverTheFileWithTheCDNOfTheRows(t *testing.T) {
 	m := newSyncStore()
 	file := newSetting("tnt_1", "central-file.example")
-	file.Delivery = &edgepb.Delivery{Cdn: []*deliveryrulepb.CDN{{}}}
+	file.Delivery = &edgepb.Delivery{Cdn: []*deliveryrulepb.CDN{{}, {}}}
 	m.load("tnt_1", file)
 	require.Equal(t, "tnt_1", heldBy(m.owners, "central-file.example"))
 	sink := m.CentralSink()
@@ -338,11 +365,16 @@ func TestTakesOverTheFileAndKeepsTheCDN(t *testing.T) {
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-file.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
+		upsertOf(t, sztable.DeliveryCDNRules, "cdnr_1", &deliverypb.CDNRule{
+			Id:    "cdnr_1",
+			Owner: &typepb.Owner{ResourceId: "rsrc_1"},
+		}),
 	}))
 
 	assert.Equal(t, "rsrc_1", heldBy(m.owners, "central-file.example"))
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-file.example"))
 	st, err := m.setting.Load("central-file.example")
 	require.NoError(t, err)
-	assert.Len(t, st.GetDelivery().GetCdn(), 1)
+	require.Len(t, st.GetDelivery().GetCdn(), 1)
+	assert.Equal(t, "cdnr_1", st.GetDelivery().GetCdn()[0].GetRule().GetId())
 }

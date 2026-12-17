@@ -25,9 +25,9 @@ import (
 // EdgeSetting is the setting the edge serves the tenant resource res
 // with: a copy of base, or an empty setting when nil, whose tenant and
 // ingress resource are those of res, and whose delivery holds the waiting
-// room of res (none without it) and no traffic rule: the edge adds them,
-// rows of the delivery service. The rest of base (certificates, security,
-// the CDN of its delivery) is kept; base itself is not changed.
+// room of res (none without it) and neither CDN nor traffic rule: the edge
+// adds them, rows of the delivery service. The rest of base (certificates,
+// security) is kept; base itself is not changed.
 func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
 ) *edgepb.Setting {
 	st := &edgepb.Setting{}
@@ -53,13 +53,14 @@ func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
 }
 
 // edgeDelivery is delivery, or an empty one when nil, with a copy of room
-// as its waiting room and no traffic rule.
+// as its waiting room and neither CDN nor traffic rule.
 func edgeDelivery(delivery *edgepb.Delivery, room *edgepb.WaitingRoom,
 ) *edgepb.Delivery {
 	if delivery == nil {
 		delivery = &edgepb.Delivery{}
 	}
 
+	delivery.Cdn = nil
 	delivery.TrafficRules = nil
 	delivery.WaitingRoom = nil
 	if room != nil {

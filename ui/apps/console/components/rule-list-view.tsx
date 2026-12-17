@@ -69,7 +69,7 @@ export interface ListedRule {
   actionParams?: { [key: string]: unknown } | undefined;
 }
 
-type RuleTranslator = ReturnType<typeof useTranslations<'SecRule' | 'TrafficRule'>>;
+type RuleTranslator = ReturnType<typeof useTranslations<'SecRule' | 'TrafficRule' | 'CDNRule'>>;
 type CommonTranslator = ReturnType<typeof useTranslations<'Common'>>;
 
 /** The badge of the action of a rule */
@@ -81,10 +81,10 @@ function getColumns<R extends ListedRule>(
   t: RuleTranslator,
   tc: CommonTranslator,
   path: string,
-  actionOf: (rule: R) => ActionBadge,
+  actionOf: ((rule: R) => ActionBadge) | undefined,
   onDelete: (rule: R) => void,
 ): ColumnDef<R>[] {
-  return [
+  const columns: (ColumnDef<R> | false)[] = [
     {
       accessorKey: 'name',
       size: 220,
@@ -107,7 +107,7 @@ function getColumns<R extends ListedRule>(
         </div>
       ),
     },
-    {
+    !!actionOf && {
       id: 'action',
       size: 140,
       meta: { label: t('action') },
@@ -173,11 +173,12 @@ function getColumns<R extends ListedRule>(
       ),
     },
   ];
+  return columns.filter((c) => c !== false);
 }
 
 interface Props<R extends ListedRule> {
   /** The messages of the rules */
-  namespace: 'SecRule' | 'TrafficRule';
+  namespace: 'SecRule' | 'TrafficRule' | 'CDNRule';
   /** The route of their pages, under the current one */
   path: string;
   /** The rules of the resource, a page at a time */
@@ -187,8 +188,11 @@ interface Props<R extends ListedRule> {
     signal: AbortSignal,
   ) => Promise<{ items: R[]; total: number }>;
   remove: (id: string) => Promise<unknown>;
-  /** Stable (useCallback), as the columns are built from it */
-  actionOf: (rule: R) => ActionBadge;
+  /**
+   * The badge of the action of a rule, none for the rules without one;
+   * stable (useCallback), as the columns are built from it
+   */
+  actionOf?: (rule: R) => ActionBadge;
 }
 
 /** The list page of the rules of a kind: filter, columns, paging, delete */

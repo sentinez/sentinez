@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 syntax = "proto3";
 
 package sentinez.apps.delivery.v1;
@@ -56,4 +55,28 @@ message TrafficRule {
   // Parameters of the action, e.g. the location and status of REDIRECT:
   // the params of sentinez.types.security.v1.TrafficAction.
   google.protobuf.Struct action_params = 10 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
+}
+
+// CDNRule a rule of the CDN of a resource: the GET requests its expression
+// matches are cached by the edge. The edge runs it as
+// sentinez.types.delivery.v1.CDNRule.
+message CDNRule {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  sentinez.types.v1.Owner owner = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  string id = 2 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "cdnr_"}
+  }];
+
+  string name = 3 [(buf.validate.field).string.max_len = 128];
+  string description = 4 [(buf.validate.field).string.max_len = 512];
+  sentinez.types.security.v1.Expression expr = 5 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_DRIVER];
+  sentinez.types.v1.Status status = 6;
+  int32 priority = 7;
+  string expr_preview = 8 [(sentinez.types.v1.x_field).ignore = true];
 }

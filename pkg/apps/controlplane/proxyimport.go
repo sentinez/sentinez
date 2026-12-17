@@ -26,7 +26,6 @@ import (
 	"github.com/sentinez/pkg/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -52,10 +51,10 @@ type securityImporter interface {
 		sec *edgepb.Security) error
 }
 
-// deliveryImporter stores the traffic rules of a proxy.yaml.
+// deliveryImporter stores the traffic and CDN rules of a proxy.yaml.
 type deliveryImporter interface {
-	ImportTrafficRules(ctx context.Context, owner *typepb.Owner,
-		rules []*deliveryrulepb.TrafficRule) error
+	ImportDelivery(ctx context.Context, owner *typepb.Owner,
+		delivery *edgepb.Delivery) error
 }
 
 // importers the services a proxy.yaml is stored into.
@@ -101,7 +100,7 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 
 // storeProxy stores the proxy.yaml data into the console, security and
 // delivery services: the waiting room goes with the resource, the traffic
-// rules to the delivery service.
+// and CDN rules to the delivery service.
 func storeProxy(ctx context.Context, data []byte, imp importers) error {
 
 	setting, err := edgeyaml.Parse(data)
@@ -139,8 +138,8 @@ func storeProxy(ctx context.Context, data []byte, imp importers) error {
 	return nil
 }
 
-// importRules stores the security and the traffic rules of setting
-// under owner.
+// importRules stores the security, the traffic and the CDN rules of
+// setting under owner.
 func importRules(ctx context.Context, imp importers, owner *typepb.Owner,
 	name string, setting *edgepb.Setting) error {
 	err := imp.security.ImportSecurity(ctx, owner, name,
@@ -149,10 +148,9 @@ func importRules(ctx context.Context, imp importers, owner *typepb.Owner,
 		return err
 	}
 
-	err = imp.delivery.ImportTrafficRules(ctx, owner,
-		setting.GetDelivery().GetTrafficRules())
+	err = imp.delivery.ImportDelivery(ctx, owner, setting.GetDelivery())
 	if err != nil {
-		return fmt.Errorf("import traffic rules: %w", err)
+		return fmt.Errorf("import delivery: %w", err)
 	}
 
 	return nil

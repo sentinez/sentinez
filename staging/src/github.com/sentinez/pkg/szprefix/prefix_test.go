@@ -29,7 +29,7 @@ var _all = []szprefix.Prefix{
 	szprefix.Tenant, szprefix.Member, szprefix.TenantResource,
 	szprefix.CaCertificate, szprefix.EdgeCluster, szprefix.DomainRoute,
 	szprefix.SecRule, szprefix.Condition, szprefix.SecRateLimit,
-	szprefix.SecRuleset, szprefix.TrafficRule,
+	szprefix.SecRuleset, szprefix.TrafficRule, szprefix.CDNRule,
 	szprefix.Activity, szprefix.Dashboard,
 	szprefix.SecRuleEvent, szprefix.SecRulesetEvent, szprefix.TrafficRuleEvent,
 	szprefix.Team, szprefix.Role, szprefix.Invitation, szprefix.Session,

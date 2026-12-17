@@ -140,7 +140,7 @@ func TestEdgeSettingWithoutWaitingRoomDropsTheBaseOne(t *testing.T) {
 	assert.Nil(t, got.GetDelivery().GetWaitingRoom())
 }
 
-func TestEdgeSettingKeepsTheCDNButNoTrafficRule(t *testing.T) {
+func TestEdgeSettingDropsTheCDNAndTrafficRules(t *testing.T) {
 	cdn := []*deliveryrulepb.CDN{{Rule: &deliveryrulepb.CDNRule{Id: "c"}}}
 	base := &edgepb.Setting{Delivery: &edgepb.Delivery{
 		Cdn:          cdn,
@@ -149,7 +149,8 @@ func TestEdgeSettingKeepsTheCDNButNoTrafficRule(t *testing.T) {
 
 	got := EdgeSetting(tenantResource(), base)
 
-	assert.Len(t, got.GetDelivery().GetCdn(), 1)
+	assert.Empty(t, got.GetDelivery().GetCdn())
 	assert.Empty(t, got.GetDelivery().GetTrafficRules())
+	assert.Len(t, base.GetDelivery().GetCdn(), 1)
 	assert.Len(t, base.GetDelivery().GetTrafficRules(), 1)
 }
