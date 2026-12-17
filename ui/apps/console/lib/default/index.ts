@@ -211,7 +211,7 @@ export const dashboard: {
     },
     {
       titleKey: 'analytic',
-      url: '/d/console/analytic/logs',
+      url: '/d/console/analytic/dashboards',
       icon: Activity,
       isActive: false,
       items: [
