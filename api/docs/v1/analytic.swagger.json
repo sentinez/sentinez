@@ -2070,6 +2070,10 @@
         "unit": {
           "$ref": "#/definitions/v1ChartUnit",
           "description": "Set for a measure."
+        },
+        "percentiles": {
+          "type": "boolean",
+          "description": "The measure has buckets: the percentile metrics apply to it."
         }
       },
       "description": "ChartField a field of a source."
@@ -2094,10 +2098,14 @@
         "CHART_METRIC_SUM",
         "CHART_METRIC_AVG",
         "CHART_METRIC_MIN",
-        "CHART_METRIC_MAX"
+        "CHART_METRIC_MAX",
+        "CHART_METRIC_P50",
+        "CHART_METRIC_P90",
+        "CHART_METRIC_P95",
+        "CHART_METRIC_P99"
       ],
       "default": "CHART_METRIC_UNSPECIFIED",
-      "description": "ChartMetric how a chart aggregates the events of a bucket or a group.\n\n - CHART_METRIC_COUNT: The number of events.\n - CHART_METRIC_COUNT_DISTINCT: The number of distinct values of a scalar dimension.\n - CHART_METRIC_SUM: The next ones aggregate a measure of the source."
+      "description": "ChartMetric how a chart aggregates the events of a bucket or a group.\n\n - CHART_METRIC_COUNT: The number of events.\n - CHART_METRIC_COUNT_DISTINCT: The number of distinct values of a scalar dimension.\n - CHART_METRIC_SUM: The next ones aggregate a measure of the source.\n - CHART_METRIC_P50: Percentiles of a measure with buckets (ChartField.percentiles),\ninterpolated inside the bucket they fall in."
     },
     "v1ChartPanel": {
       "type": "object",
@@ -2759,6 +2767,21 @@
         },
         "tenantId": {
           "type": "string"
+        },
+        "requestBytes": {
+          "type": "string",
+          "format": "int64",
+          "description": "request_bytes is the Content-Length of the request body, 0 without\none, as for a body streamed without it."
+        },
+        "responseBytes": {
+          "type": "string",
+          "format": "int64",
+          "description": "response_bytes is the number of body bytes sent to the client."
+        },
+        "durationMicros": {
+          "type": "string",
+          "format": "int64",
+          "description": "duration_micros is the time the edge took to serve the request,\nfrom its arrival until the chain returned."
         }
       }
     },
@@ -3007,6 +3030,10 @@
         "timeSeries": {
           "type": "boolean",
           "description": "One point per bucket of the range, else one per series."
+        },
+        "interval": {
+          "$ref": "#/definitions/v1HistogramInterval",
+          "description": "Buckets narrower than those of the resolution, e.g. to show the peaks:\nthe width of the resolution must be a multiple of it. Those of the\nresolution when unset."
         }
       }
     },

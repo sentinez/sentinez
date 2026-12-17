@@ -137,6 +137,7 @@ func (s Spec) viewDef(r Rollup) (tshistogram.ViewDef, error) {
 			timescale.Count, timescale.Min, timescale.Max} {
 			def.Aggregates = append(def.Aggregates, part(m.Field, fn))
 		}
+		def.Aggregates = append(def.Aggregates, bucketParts(m)...)
 	}
 
 	return def, nil

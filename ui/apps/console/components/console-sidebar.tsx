@@ -1,6 +1,13 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
+
 import { NavUser } from '@/components/nav-user';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@sentinez/ui/components/collapsible';
 import {
   Sidebar,
   SidebarContent,
@@ -10,6 +17,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -38,6 +46,7 @@ import {
   useTransition,
 } from 'react';
 import { useLocalUser } from '@/components/user-menu';
+import { useCollapsedTabs } from '@/hooks/use-collapsed-tabs';
 import { useDomain } from '@/hooks/use-domain';
 import { useRecordRecentPage } from '@/hooks/use-recent-pages';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
@@ -105,6 +114,8 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
   const user = useLocalUser();
 
   const childItems = activeItem?.items ?? [];
+  // The tabs folded: their sub tabs hidden
+  const { collapsed, toggle: toggleCollapsed, expand } = useCollapsedTabs();
 
   useEffect(() => {
     let best: { index: number; url: string } | undefined;
@@ -115,10 +126,15 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
 
     setActiveUrl(best?.url ?? '');
     if (best) setNavIndex(best.index);
+    // the tab of the page shows it, folded or not before
+    const holder = best
+      ? navMain[best.index]?.items?.find((child) => bestUrl(child, pathname) === best.url)
+      : undefined;
+    if (holder) expand(holder.titleKey);
 
     // Always leave the skeleton state, even when no nav item/child matched.
     setLoading(false);
-  }, [pathname, navMain]);
+  }, [pathname, navMain, expand]);
 
   // The tabs are Links (they navigate and prefetch); the click handlers only
   // move the selection at once and close the mobile panel.
@@ -251,7 +267,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                     childItems.map((item) => (
                       <SidebarMenuItem key={item.titleKey}>
                         <SidebarMenu>
-                          {/* A tab with sub tabs always shows them */}
+                          {/* A tab with sub tabs shows them, unless folded by its chevron */}
                           <SidebarMenuItem>
                             <SidebarMenuButton
                               asChild
@@ -269,31 +285,50 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                               </Link>
                             </SidebarMenuButton>
                             {!!item.items?.length && (
-                              <SidebarMenuSub className="py-1">
-                                {item.items.map((subItem) => (
-                                  <SidebarMenuSubItem key={subItem.titleKey}>
-                                    <SidebarMenuSubButton
-                                      asChild
-                                      isActive={activeUrl === subItem.url}
-                                      className="px-2.5 md:px-2 cursor-pointer"
-                                    >
-                                      <Link
-                                        href={subItem.url}
-                                        onClick={() => selectUrl(subItem.url)}
-                                      >
-                                        {subItem.icon && <subItem.icon />}
-                                        <span
-                                          className={
-                                            activeUrl === subItem.url ? 'font-semibold' : ''
-                                          }
+                              <Collapsible
+                                open={!collapsed.has(item.titleKey)}
+                                onOpenChange={() => toggleCollapsed(item.titleKey)}
+                                className="group/collapsible"
+                              >
+                                <CollapsibleTrigger asChild>
+                                  <SidebarMenuAction
+                                    aria-label={t(
+                                      collapsed.has(item.titleKey) ? 'expand' : 'collapse',
+                                      { name: t(item.titleKey) },
+                                    )}
+                                    className="cursor-pointer"
+                                  >
+                                    <ChevronRight className="transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                  </SidebarMenuAction>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                  <SidebarMenuSub className="py-1">
+                                    {item.items.map((subItem) => (
+                                      <SidebarMenuSubItem key={subItem.titleKey}>
+                                        <SidebarMenuSubButton
+                                          asChild
+                                          isActive={activeUrl === subItem.url}
+                                          className="px-2.5 md:px-2 cursor-pointer"
                                         >
-                                          {t(subItem.titleKey)}
-                                        </span>
-                                      </Link>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                ))}
-                              </SidebarMenuSub>
+                                          <Link
+                                            href={subItem.url}
+                                            onClick={() => selectUrl(subItem.url)}
+                                          >
+                                            {subItem.icon && <subItem.icon />}
+                                            <span
+                                              className={
+                                                activeUrl === subItem.url ? 'font-semibold' : ''
+                                              }
+                                            >
+                                              {t(subItem.titleKey)}
+                                            </span>
+                                          </Link>
+                                        </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                    ))}
+                                  </SidebarMenuSub>
+                                </CollapsibleContent>
+                              </Collapsible>
                             )}
                           </SidebarMenuItem>
                         </SidebarMenu>

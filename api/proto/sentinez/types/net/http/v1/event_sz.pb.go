@@ -4,25 +4,28 @@
 package httppb
 
 const (
-	IngressEvent_Id            = "id"
-	IngressEvent_Method        = "method"
-	IngressEvent_Scheme        = "scheme"
-	IngressEvent_Host          = "host"
-	IngressEvent_Path          = "path"
-	IngressEvent_Queries       = "queries"
-	IngressEvent_Headers       = "headers"
-	IngressEvent_Protocol      = "protocol"
-	IngressEvent_RemoteAddress = "remote_address"
-	IngressEvent_Status        = "status"
-	IngressEvent_UserAgent     = "user_agent"
-	IngressEvent_Asn           = "asn"
-	IngressEvent_Country       = "country"
-	IngressEvent_ContentType   = "content_type"
-	IngressEvent_Timestamp     = "timestamp"
-	IngressEvent_Fingerprint   = "fingerprint"
-	IngressEvent_ClientIp      = "client_ip"
-	IngressEvent_ResourceId    = "resource_id"
-	IngressEvent_TenantId      = "tenant_id"
+	IngressEvent_Id             = "id"
+	IngressEvent_Method         = "method"
+	IngressEvent_Scheme         = "scheme"
+	IngressEvent_Host           = "host"
+	IngressEvent_Path           = "path"
+	IngressEvent_Queries        = "queries"
+	IngressEvent_Headers        = "headers"
+	IngressEvent_Protocol       = "protocol"
+	IngressEvent_RemoteAddress  = "remote_address"
+	IngressEvent_Status         = "status"
+	IngressEvent_UserAgent      = "user_agent"
+	IngressEvent_Asn            = "asn"
+	IngressEvent_Country        = "country"
+	IngressEvent_ContentType    = "content_type"
+	IngressEvent_Timestamp      = "timestamp"
+	IngressEvent_Fingerprint    = "fingerprint"
+	IngressEvent_ClientIp       = "client_ip"
+	IngressEvent_ResourceId     = "resource_id"
+	IngressEvent_TenantId       = "tenant_id"
+	IngressEvent_RequestBytes   = "request_bytes"
+	IngressEvent_ResponseBytes  = "response_bytes"
+	IngressEvent_DurationMicros = "duration_micros"
 )
 
 const (
@@ -65,6 +68,9 @@ func IngressEventColumns() []string {
 		IngressEvent_ClientIp,
 		IngressEvent_ResourceId,
 		IngressEvent_TenantId,
+		IngressEvent_RequestBytes,
+		IngressEvent_ResponseBytes,
+		IngressEvent_DurationMicros,
 	}
 }
 
@@ -90,6 +96,9 @@ func IngressEventValues(m *IngressEvent) ([]any, error) {
 		m.GetClientIp(),
 		m.GetResourceId(),
 		m.GetTenantId(),
+		m.GetRequestBytes(),
+		m.GetResponseBytes(),
+		m.GetDurationMicros(),
 	}, nil
 }
 
@@ -116,6 +125,9 @@ func ScanOneIngressEvent[R interface{ Scan(dest ...any) error }](row R) (*Ingres
 		&m.ClientIp,
 		&m.ResourceId,
 		&m.TenantId,
+		&m.RequestBytes,
+		&m.ResponseBytes,
+		&m.DurationMicros,
 	); err != nil {
 		return nil, err
 	}

@@ -16,6 +16,7 @@ package logging
 
 import (
 	"bytes"
+	"time"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
@@ -91,6 +92,7 @@ func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 		event.ResourceId = ctx.ResourceId()
 		event.TenantId = ctx.TenantId()
 		event.Status = int32(ctx.StatusCode())
+		setMeasures(ctx, event)
 		l.log.Info("http: request", event, event)
 	}
 
@@ -124,6 +126,19 @@ func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {
 	event.Timestamp = ctx.RequestTime().UnixMilli()
 
 	return event
+}
+
+// setMeasures sets the sizes of the request and of its response, and the
+// time the edge took to serve it, once it was.
+func setMeasures(ctx szhttp.Context, event *ingress.IngressEvent) {
+	// none, streamed or invalid: 0
+	if n, err := bytesconv.ParseUint(
+		ctx.Header(szbytestr.HeaderContentLength)); err == nil {
+		event.RequestBytes = int64(n)
+	}
+
+	event.ResponseBytes = ctx.ResponseSize()
+	event.DurationMicros = time.Since(ctx.RequestTime()).Microseconds()
 }
 
 // setHeaders sets the headers of event to the request headers of ctx,

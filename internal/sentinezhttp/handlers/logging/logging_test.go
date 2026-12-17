@@ -16,10 +16,60 @@ package logging
 
 import (
 	"testing"
+	"time"
 
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
 	"github.com/stretchr/testify/assert"
 )
+
+// measuredContext answers the calls of setMeasures; the others panic.
+type measuredContext struct {
+	httpContext
+	length string
+	start  time.Time
+}
+
+func (c *measuredContext) Header(k []byte) []byte {
+	if string(k) != "Content-Length" || c.length == "" {
+		return nil
+	}
+
+	return []byte(c.length)
+}
+
+func (*measuredContext) ResponseSize() int64      { return 512 }
+func (c *measuredContext) RequestTime() time.Time { return c.start }
+
+func TestSetMeasures(t *testing.T) {
+	tests := []struct {
+		name      string
+		giveLen   string
+		wantBytes int64
+	}{
+		{name: "length", giveLen: "42", wantBytes: 42},
+		{name: "none", wantBytes: 0},
+		{name: "negative", giveLen: "-5", wantBytes: 0},
+		{name: "invalid", giveLen: "x", wantBytes: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := &measuredContext{
+				length: tt.giveLen,
+				start:  time.Now().Add(-time.Second),
+			}
+			event := ingress.Acquire()
+			defer ingress.Release(event)
+
+			setMeasures(ctx, event)
+
+			assert.Equal(t, tt.wantBytes, event.RequestBytes)
+			assert.Equal(t, int64(512), event.ResponseBytes)
+			assert.GreaterOrEqual(t, event.DurationMicros,
+				time.Second.Microseconds())
+		})
+	}
+}
 
 func TestSetHeaders(t *testing.T) {
 	ctx := &fakeContext{headers: [][2]string{

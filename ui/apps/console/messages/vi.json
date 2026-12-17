@@ -81,6 +81,10 @@
     "rulesets": "Bộ quy tắc",
     "analytic": "Phân tích",
     "dashboards": "Dashboard",
+    "metrics": "Số liệu",
+    "ingressMetrics": "Ingress",
+    "expand": "Hiện các trang của {name}",
+    "collapse": "Ẩn các trang của {name}",
     "logs": "Nhật ký",
     "ingress": "Ingress",
     "egress": "Egress",
@@ -829,7 +833,7 @@
   },
   "WaitingRoomRule": {
     "title": "Phòng chờ",
-    "subtitle": "Các request khớp một quy tắc dùng chung một phòng, mỗi edge phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Request vào phòng của quy tắc khớp có độ ưu tiên cao hơn. Khách không giữ cookie của phòng sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit.",
+    "subtitle": "Giới hạn số khách hoạt động trên mỗi edge: người còn lại chờ ở trang tự làm mới và được vào theo thứ tự đến.",
     "name": "Tên",
     "description": "Mô tả",
     "status": "Trạng thái",
@@ -1046,6 +1050,9 @@
       "upstream": "Upstream",
       "latency": "Độ trễ",
       "contentLength": "Content length",
+      "duration": "Thời gian xử lý",
+      "requestBytes": "Byte request",
+      "responseBytes": "Byte response",
       "action": "Hành động",
       "secRules": "SecRule",
       "rateLimiters": "Bộ giới hạn",
@@ -1135,6 +1142,8 @@
     "panelTitle": "Tiêu đề",
     "untitled": "Chưa đặt tên",
     "source": "Nguồn",
+    "showSeriesAlone": "Chỉ hiện series này",
+    "showAllSeries": "Hiện mọi series",
     "metric": "Chỉ số",
     "field": "Trường",
     "groupBy": "Nhóm theo",
@@ -1168,7 +1177,11 @@
       "sum": "Tổng",
       "avg": "Trung bình",
       "min": "Nhỏ nhất",
-      "max": "Lớn nhất"
+      "max": "Lớn nhất",
+      "p50": "Trung vị (p50)",
+      "p90": "Phân vị 90",
+      "p95": "Phân vị 95",
+      "p99": "Phân vị 99"
     },
     "typeName": {
       "line": "Đường",
@@ -1236,7 +1249,11 @@
       "sum": "Tổng các giá trị của một trường.",
       "avg": "Giá trị trung bình của một trường.",
       "min": "Giá trị nhỏ nhất của một trường.",
-      "max": "Giá trị lớn nhất của một trường."
+      "max": "Giá trị lớn nhất của một trường.",
+      "p50": "Một nửa số giá trị nhỏ hơn nó.",
+      "p90": "90% số giá trị nhỏ hơn nó.",
+      "p95": "95% số giá trị nhỏ hơn nó.",
+      "p99": "99% số giá trị nhỏ hơn nó: các request chậm nhất."
     },
     "typeHint": {
       "line": "Xu hướng theo thời gian; so sánh nhiều chuỗi.",
@@ -1489,5 +1506,24 @@
     "refreshIntervalHint": "Trang chờ tự làm mới sau mỗi khoảng này, ví dụ 10s.",
     "message": "Thông điệp",
     "messagePlaceholder": "Máy chủ đang bận, vui lòng chờ..."
+  },
+  "Metrics": {
+    "title": "Số liệu ingress",
+    "subtitle": "Các request tên miền này đã phục vụ: lưu lượng, băng thông và thời gian xử lý",
+    "requests": "Request",
+    "bandwidthOut": "Băng thông ra",
+    "p95Duration": "Thời gian p95",
+    "requestsByStatus": "Request theo status",
+    "bytesOut": "Byte gửi tới client",
+    "bytesIn": "Byte nhận từ client",
+    "p50": "Thời gian, trung vị",
+    "p95": "Thời gian, p95",
+    "p99": "Thời gian, p99",
+    "slowPaths": "Path chậm nhất (p95)",
+    "heavyPaths": "Path gửi nhiều byte nhất",
+    "peakRequests": "Request đỉnh",
+    "perSecond": "{value} req/s",
+    "perMinute": "{value} req/min",
+    "peakAt": "lúc {time}"
   }
 }

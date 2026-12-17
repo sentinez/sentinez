@@ -1,3 +1,4 @@
+import { ChartMetric } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { HistogramInterval, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import axios from 'axios';
 
@@ -7,6 +8,14 @@ import { fallbackOf } from '@/lib/api/fallback';
 import { toQuery } from '@/lib/api/pages';
 
 export type { ApiOptions };
+
+// The quantile of each percentile metric: the ones that are not here are not percentiles
+export const QUANTILES: Partial<Record<ChartMetric, number>> = {
+  [ChartMetric.CHART_METRIC_P50]: 0.5,
+  [ChartMetric.CHART_METRIC_P90]: 0.9,
+  [ChartMetric.CHART_METRIC_P95]: 0.95,
+  [ChartMetric.CHART_METRIC_P99]: 0.99,
+};
 
 export const withFallback = fallbackOf('analytic');
 
@@ -39,7 +48,7 @@ export async function getJSON<Req, Resp>(
 }
 
 export const SECOND_MILLIS = 1000;
-const MINUTE_MILLIS = 60 * SECOND_MILLIS;
+export const MINUTE_MILLIS = 60 * SECOND_MILLIS;
 export const HOUR_MILLIS = 60 * MINUTE_MILLIS;
 export const DAY_MILLIS = 24 * HOUR_MILLIS;
 

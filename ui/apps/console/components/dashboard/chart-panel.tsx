@@ -1,13 +1,16 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { LoaderCircleIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
 import { Card } from '@sentinez/ui/components/card';
 import { cn } from '@sentinez/ui/lib/utils';
-import type { ChartPanel as Panel } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import type {
+  ChartPanel as Panel,
+  QueryChartResponse,
+} from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { useSeen } from '@/hooks/use-seen';
 import { ChartFrame } from '@/components/chart-frame';
 import { panelHeightClassOf, isOverTime } from './chart-model';
@@ -31,6 +34,8 @@ interface Props {
   className?: string;
   /** The classes of the chart, over its height */
   chartClassName?: string;
+  /** The series drawn, made of those of the API, e.g. folded together */
+  transform?: (data: QueryChartResponse) => QueryChartResponse;
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -43,6 +48,7 @@ export function ChartPanel({
   actions,
   className,
   chartClassName,
+  transform,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
@@ -55,6 +61,8 @@ export function ChartPanel({
     range,
     seen,
   );
+  const resp = data?.resp;
+  const drawn = useMemo(() => (resp && transform ? transform(resp) : resp), [resp, transform]);
   const title = panel.title || (panel.query ? labels.query(panel.query) : t('untitled'));
 
   return (
@@ -89,7 +97,7 @@ export function ChartPanel({
               <ChartView
                 type={panel.type}
                 query={data.query}
-                data={data.resp}
+                data={drawn ?? data.resp}
                 resolution={data.resolution}
                 onSelectRange={onSelectRange}
               />

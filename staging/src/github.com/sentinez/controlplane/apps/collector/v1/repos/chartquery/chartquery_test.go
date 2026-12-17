@@ -41,8 +41,9 @@ var _testSpec = Spec{
 		eventsql.TypedColumn("rule_ids", dbx.TextArr),
 	}},
 	Measures: []Measure{{
-		Field: eventsql.TypedColumn("latency", dbx.Int8),
-		Unit:  pb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Field:   eventsql.TypedColumn("latency", dbx.Int8),
+		Unit:    pb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Buckets: []int64{10, 100},
 	}},
 }
 

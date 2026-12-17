@@ -402,6 +402,11 @@ func (c *Context) StatusCode() int {
 	return c.resp.code
 }
 
+// ResponseSize implements szhttp.Context.
+func (c *Context) ResponseSize() int64 {
+	return c.resp.written
+}
+
 // TLS implements szhttp.Context.
 func (c *Context) TLS() bool {
 	return c.Scheme() == httpconst.SchemeSecure

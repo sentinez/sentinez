@@ -52,18 +52,28 @@ const (
 	ChartMetric_CHART_METRIC_AVG ChartMetric = 4
 	ChartMetric_CHART_METRIC_MIN ChartMetric = 5
 	ChartMetric_CHART_METRIC_MAX ChartMetric = 6
+	// Percentiles of a measure with buckets (ChartField.percentiles),
+	// interpolated inside the bucket they fall in.
+	ChartMetric_CHART_METRIC_P50 ChartMetric = 7
+	ChartMetric_CHART_METRIC_P90 ChartMetric = 8
+	ChartMetric_CHART_METRIC_P95 ChartMetric = 9
+	ChartMetric_CHART_METRIC_P99 ChartMetric = 10
 )
 
 // Enum value maps for ChartMetric.
 var (
 	ChartMetric_name = map[int32]string{
-		0: "CHART_METRIC_UNSPECIFIED",
-		1: "CHART_METRIC_COUNT",
-		2: "CHART_METRIC_COUNT_DISTINCT",
-		3: "CHART_METRIC_SUM",
-		4: "CHART_METRIC_AVG",
-		5: "CHART_METRIC_MIN",
-		6: "CHART_METRIC_MAX",
+		0:  "CHART_METRIC_UNSPECIFIED",
+		1:  "CHART_METRIC_COUNT",
+		2:  "CHART_METRIC_COUNT_DISTINCT",
+		3:  "CHART_METRIC_SUM",
+		4:  "CHART_METRIC_AVG",
+		5:  "CHART_METRIC_MIN",
+		6:  "CHART_METRIC_MAX",
+		7:  "CHART_METRIC_P50",
+		8:  "CHART_METRIC_P90",
+		9:  "CHART_METRIC_P95",
+		10: "CHART_METRIC_P99",
 	}
 	ChartMetric_value = map[string]int32{
 		"CHART_METRIC_UNSPECIFIED":    0,
@@ -73,6 +83,10 @@ var (
 		"CHART_METRIC_AVG":            4,
 		"CHART_METRIC_MIN":            5,
 		"CHART_METRIC_MAX":            6,
+		"CHART_METRIC_P50":            7,
+		"CHART_METRIC_P90":            8,
+		"CHART_METRIC_P95":            9,
+		"CHART_METRIC_P99":            10,
 	}
 )
 
@@ -508,7 +522,9 @@ type ChartField struct {
 	// distinct.
 	Array bool `protobuf:"varint,2,opt,name=array,proto3" json:"array,omitempty"`
 	// Set for a measure.
-	Unit          ChartUnit `protobuf:"varint,3,opt,name=unit,proto3,enum=sentinez.apps.analytic.v1.ChartUnit" json:"unit,omitempty"`
+	Unit ChartUnit `protobuf:"varint,3,opt,name=unit,proto3,enum=sentinez.apps.analytic.v1.ChartUnit" json:"unit,omitempty"`
+	// The measure has buckets: the percentile metrics apply to it.
+	Percentiles   bool `protobuf:"varint,4,opt,name=percentiles,proto3" json:"percentiles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -562,6 +578,13 @@ func (x *ChartField) GetUnit() ChartUnit {
 		return x.Unit
 	}
 	return ChartUnit_CHART_UNIT_UNSPECIFIED
+}
+
+func (x *ChartField) GetPercentiles() bool {
+	if x != nil {
+		return x.Percentiles
+	}
+	return false
 }
 
 // ChartSource what a chart can ask of the events of a kind.
@@ -719,7 +742,11 @@ type QueryChartRequest struct {
 	To         *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
 	Resolution v1.HistogramResolution `protobuf:"varint,5,opt,name=resolution,proto3,enum=sentinez.types.v1.HistogramResolution" json:"resolution,omitempty"`
 	// One point per bucket of the range, else one per series.
-	TimeSeries    bool `protobuf:"varint,6,opt,name=time_series,json=timeSeries,proto3" json:"time_series,omitempty"`
+	TimeSeries bool `protobuf:"varint,6,opt,name=time_series,json=timeSeries,proto3" json:"time_series,omitempty"`
+	// Buckets narrower than those of the resolution, e.g. to show the peaks:
+	// the width of the resolution must be a multiple of it. Those of the
+	// resolution when unset.
+	Interval      v1.HistogramInterval `protobuf:"varint,7,opt,name=interval,proto3,enum=sentinez.types.v1.HistogramInterval" json:"interval,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -794,6 +821,13 @@ func (x *QueryChartRequest) GetTimeSeries() bool {
 		return x.TimeSeries
 	}
 	return false
+}
+
+func (x *QueryChartRequest) GetInterval() v1.HistogramInterval {
+	if x != nil {
+		return x.Interval
+	}
+	return v1.HistogramInterval(0)
 }
 
 // ChartPoint the value of a series in the bucket starting at time.
@@ -1035,12 +1069,13 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\x05width\x18\x05 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\f(\x01R\x05width\x12H\n" +
 	"\x06height\x18\x06 \x01(\x0e2&.sentinez.apps.analytic.v1.ChartHeightB\b\xbaH\x05\x82\x01\x02\x10\x01R\x06height\"Z\n" +
 	"\x0fDashboardLayout\x12G\n" +
-	"\x06panels\x18\x01 \x03(\v2%.sentinez.apps.analytic.v1.ChartPanelB\b\xbaH\x05\x92\x01\x02\x10\x18R\x06panels\"p\n" +
+	"\x06panels\x18\x01 \x03(\v2%.sentinez.apps.analytic.v1.ChartPanelB\b\xbaH\x05\x92\x01\x02\x10\x18R\x06panels\"\x92\x01\n" +
 	"\n" +
 	"ChartField\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05array\x18\x02 \x01(\bR\x05array\x128\n" +
-	"\x04unit\x18\x03 \x01(\x0e2$.sentinez.apps.analytic.v1.ChartUnitR\x04unit\"\xd1\x01\n" +
+	"\x04unit\x18\x03 \x01(\x0e2$.sentinez.apps.analytic.v1.ChartUnitR\x04unit\x12 \n" +
+	"\vpercentiles\x18\x04 \x01(\bR\vpercentiles\"\xd1\x01\n" +
 	"\vChartSource\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.sentinez.apps.analytic.v1.EventKindR\x04kind\x12E\n" +
 	"\n" +
@@ -1049,7 +1084,7 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\bmeasures\x18\x03 \x03(\v2%.sentinez.apps.analytic.v1.ChartFieldR\bmeasures\"\x19\n" +
 	"\x17ListChartSourcesRequest\"\\\n" +
 	"\x18ListChartSourcesResponse\x12@\n" +
-	"\asources\x18\x01 \x03(\v2&.sentinez.apps.analytic.v1.ChartSourceR\asources\"\xcc\x02\n" +
+	"\asources\x18\x01 \x03(\v2&.sentinez.apps.analytic.v1.ChartSourceR\asources\"\x98\x03\n" +
 	"\x11QueryChartRequest\x12C\n" +
 	"\x05query\x18\x01 \x01(\v2%.sentinez.apps.analytic.v1.ChartQueryB\x06\xbaH\x03\xc8\x01\x01R\x05query\x12-\n" +
 	"\fresource_ids\x18\x02 \x03(\tB\n" +
@@ -1060,7 +1095,8 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"resolution\x18\x05 \x01(\x0e2&.sentinez.types.v1.HistogramResolutionR\n" +
 	"resolution\x12\x1f\n" +
 	"\vtime_series\x18\x06 \x01(\bR\n" +
-	"timeSeries\"h\n" +
+	"timeSeries\x12J\n" +
+	"\binterval\x18\a \x01(\x0e2$.sentinez.types.v1.HistogramIntervalB\b\xbaH\x05\x82\x01\x02\x10\x01R\binterval\"h\n" +
 	"\n" +
 	"ChartPoint\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x14\n" +
@@ -1076,7 +1112,7 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\binterval\x18\x03 \x01(\x0e2$.sentinez.types.v1.HistogramIntervalR\binterval\x12.\n" +
 	"\x04from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1c\n" +
-	"\ttruncated\x18\x06 \x01(\bR\ttruncated*\xbc\x01\n" +
+	"\ttruncated\x18\x06 \x01(\bR\ttruncated*\x94\x02\n" +
 	"\vChartMetric\x12\x1c\n" +
 	"\x18CHART_METRIC_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CHART_METRIC_COUNT\x10\x01\x12\x1f\n" +
@@ -1084,7 +1120,12 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\x10CHART_METRIC_SUM\x10\x03\x12\x14\n" +
 	"\x10CHART_METRIC_AVG\x10\x04\x12\x14\n" +
 	"\x10CHART_METRIC_MIN\x10\x05\x12\x14\n" +
-	"\x10CHART_METRIC_MAX\x10\x06*\xa4\x01\n" +
+	"\x10CHART_METRIC_MAX\x10\x06\x12\x14\n" +
+	"\x10CHART_METRIC_P50\x10\a\x12\x14\n" +
+	"\x10CHART_METRIC_P90\x10\b\x12\x14\n" +
+	"\x10CHART_METRIC_P95\x10\t\x12\x14\n" +
+	"\x10CHART_METRIC_P99\x10\n" +
+	"*\xa4\x01\n" +
 	"\tChartType\x12\x1a\n" +
 	"\x16CHART_TYPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCHART_TYPE_LINE\x10\x01\x12\x13\n" +
@@ -1154,18 +1195,19 @@ var file_sentinez_apps_analytic_v1_chart_proto_depIdxs = []int32{
 	16, // 12: sentinez.apps.analytic.v1.QueryChartRequest.from:type_name -> google.protobuf.Timestamp
 	16, // 13: sentinez.apps.analytic.v1.QueryChartRequest.to:type_name -> google.protobuf.Timestamp
 	17, // 14: sentinez.apps.analytic.v1.QueryChartRequest.resolution:type_name -> sentinez.types.v1.HistogramResolution
-	16, // 15: sentinez.apps.analytic.v1.ChartPoint.time:type_name -> google.protobuf.Timestamp
-	12, // 16: sentinez.apps.analytic.v1.ChartSeries.points:type_name -> sentinez.apps.analytic.v1.ChartPoint
-	13, // 17: sentinez.apps.analytic.v1.QueryChartResponse.series:type_name -> sentinez.apps.analytic.v1.ChartSeries
-	2,  // 18: sentinez.apps.analytic.v1.QueryChartResponse.unit:type_name -> sentinez.apps.analytic.v1.ChartUnit
-	18, // 19: sentinez.apps.analytic.v1.QueryChartResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
-	16, // 20: sentinez.apps.analytic.v1.QueryChartResponse.from:type_name -> google.protobuf.Timestamp
-	16, // 21: sentinez.apps.analytic.v1.QueryChartResponse.to:type_name -> google.protobuf.Timestamp
-	22, // [22:22] is the sub-list for method output_type
-	22, // [22:22] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	18, // 15: sentinez.apps.analytic.v1.QueryChartRequest.interval:type_name -> sentinez.types.v1.HistogramInterval
+	16, // 16: sentinez.apps.analytic.v1.ChartPoint.time:type_name -> google.protobuf.Timestamp
+	12, // 17: sentinez.apps.analytic.v1.ChartSeries.points:type_name -> sentinez.apps.analytic.v1.ChartPoint
+	13, // 18: sentinez.apps.analytic.v1.QueryChartResponse.series:type_name -> sentinez.apps.analytic.v1.ChartSeries
+	2,  // 19: sentinez.apps.analytic.v1.QueryChartResponse.unit:type_name -> sentinez.apps.analytic.v1.ChartUnit
+	18, // 20: sentinez.apps.analytic.v1.QueryChartResponse.interval:type_name -> sentinez.types.v1.HistogramInterval
+	16, // 21: sentinez.apps.analytic.v1.QueryChartResponse.from:type_name -> google.protobuf.Timestamp
+	16, // 22: sentinez.apps.analytic.v1.QueryChartResponse.to:type_name -> google.protobuf.Timestamp
+	23, // [23:23] is the sub-list for method output_type
+	23, // [23:23] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_analytic_v1_chart_proto_init() }

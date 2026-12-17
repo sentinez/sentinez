@@ -4,7 +4,7 @@ import type {
   ChartSeries as ApiSeries,
   QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
-import { STATUS_COLORS, statusClassOf } from '@/components/event-explorer/status';
+import { STATUS_COLORS, statusClassOf, type StatusClass } from '@/components/event-explorer/status';
 import { CHART_COLORS, OTHER_COLOR, SERIES_COLORS, type ChartSeries } from '@/lib/chart';
 import type { ChartLabels } from './use-chart-labels';
 
@@ -14,7 +14,7 @@ export type DrawnSeries = ChartSeries & ApiSeries;
 
 // The color of a value with a meaning of its own, none for the others
 function meaningOf(field: string, key: string): string | undefined {
-  if (field === 'status') return STATUS_COLORS[statusClassOf(Number(key))];
+  if (field === 'status') return STATUS_COLORS[classOfKey(key)];
   if (field === 'action') {
     switch (Number(key) as SecurityActionType) {
       case SecurityActionType.SECURITY_ACTION_TYPE_BLOCK:
@@ -39,6 +39,38 @@ function meaningOf(field: string, key: string): string | undefined {
     }
   }
   return undefined;
+}
+
+// The class a status key is of: a code, or a class of byStatusClass (2xx)
+const classOfKey = (key: string): StatusClass =>
+  key.endsWith('xx') ? (`s${key}` as StatusClass) : statusClassOf(Number(key));
+
+/**
+ * data, a count by status, made a series per class (2xx, 3xx, 4xx, 5xx), the
+ * lowest first: the values of its codes added up per bucket. The other
+ * values, and the codes of no class, are the other series, last.
+ */
+export function byStatusClass(data: QueryChartResponse): QueryChartResponse {
+  const classes = new Map<string, ApiSeries>();
+  for (const s of data.series) {
+    const cls = s.other ? 'other' : statusClassOf(Number(s.key));
+    const key = cls === 'other' ? '' : cls.slice(1);
+    const into = classes.get(key);
+    if (!into) {
+      classes.set(key, { key, other: !key, points: s.points.map((p) => ({ ...p })) });
+      continue;
+    }
+    s.points.forEach((p, i) => {
+      const at = into.points[i];
+      if (!at) return;
+      at.value += p.value;
+      at.empty = at.empty && p.empty;
+    });
+  }
+  const series = [...classes.values()].sort(
+    (a, b) => Number(a.other) - Number(b.other) || a.key.localeCompare(b.key),
+  );
+  return { ...data, series };
 }
 
 // The colors, beside STATUS_COLORS, of the later values of one meaning

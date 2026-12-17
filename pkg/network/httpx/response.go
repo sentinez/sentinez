@@ -71,6 +71,8 @@ type responseWriter struct {
 	capture bool
 	// bodyOverflow is set once a captured body exceeds _maxCapturedBody.
 	bodyOverflow bool
+	// written the body bytes sent to w.
+	written int64
 }
 
 // Header implements http.ResponseWriter.
@@ -123,7 +125,7 @@ func (o *responseWriter) Write(b []byte) (int, error) {
 	o.captureBody(b)
 	o.sent = true
 
-	return o.w.Write(b)
+	return o.send(b)
 }
 
 // FlushError is what http.ResponseController and Context.Flush call:
@@ -227,7 +229,15 @@ func (o *responseWriter) holdBody(b []byte) (int, error) {
 
 	o.captureBody(b)
 
-	return o.w.Write(b)
+	return o.send(b)
+}
+
+// send writes b to w, counting the bytes sent.
+func (o *responseWriter) send(b []byte) (int, error) {
+	n, err := o.w.Write(b)
+	o.written += int64(n)
+
+	return n, err
 }
 
 // release sends what is held: the headers, the status once written, the
@@ -254,7 +264,7 @@ func (o *responseWriter) release() error {
 		return nil
 	}
 
-	_, err := o.w.Write(o.respBuf.Bytes())
+	_, err := o.send(o.respBuf.Bytes())
 
 	return err
 }

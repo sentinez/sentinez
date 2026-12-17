@@ -25,6 +25,7 @@ import {
   ServerCog,
   Route,
   Hourglass,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -210,7 +211,7 @@ export const dashboard: {
     },
     {
       titleKey: 'analytic',
-      url: '/d/console/analytic/logs',
+      url: '/d/console/analytic/dashboards',
       icon: Activity,
       isActive: false,
       items: [
@@ -218,6 +219,18 @@ export const dashboard: {
           titleKey: 'dashboards',
           url: '/d/console/analytic/dashboards',
           icon: ChartColumn,
+        },
+        {
+          titleKey: 'metrics',
+          url: '/d/console/analytic/metrics/ingress',
+          icon: Gauge,
+          items: [
+            {
+              titleKey: 'ingressMetrics',
+              url: '/d/console/analytic/metrics/ingress',
+              icon: ArrowDownToLine,
+            },
+          ],
         },
         {
           titleKey: 'logs',

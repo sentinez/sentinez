@@ -31,6 +31,14 @@ export enum ChartMetric {
   CHART_METRIC_AVG = 4,
   CHART_METRIC_MIN = 5,
   CHART_METRIC_MAX = 6,
+  /**
+   * CHART_METRIC_P50 - Percentiles of a measure with buckets (ChartField.percentiles),
+   * interpolated inside the bucket they fall in.
+   */
+  CHART_METRIC_P50 = 7,
+  CHART_METRIC_P90 = 8,
+  CHART_METRIC_P95 = 9,
+  CHART_METRIC_P99 = 10,
   UNRECOGNIZED = -1,
 }
 
@@ -57,6 +65,18 @@ export function chartMetricFromJSON(object: any): ChartMetric {
     case 6:
     case "CHART_METRIC_MAX":
       return ChartMetric.CHART_METRIC_MAX;
+    case 7:
+    case "CHART_METRIC_P50":
+      return ChartMetric.CHART_METRIC_P50;
+    case 8:
+    case "CHART_METRIC_P90":
+      return ChartMetric.CHART_METRIC_P90;
+    case 9:
+    case "CHART_METRIC_P95":
+      return ChartMetric.CHART_METRIC_P95;
+    case 10:
+    case "CHART_METRIC_P99":
+      return ChartMetric.CHART_METRIC_P99;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -80,6 +100,14 @@ export function chartMetricToJSON(object: ChartMetric): string {
       return "CHART_METRIC_MIN";
     case ChartMetric.CHART_METRIC_MAX:
       return "CHART_METRIC_MAX";
+    case ChartMetric.CHART_METRIC_P50:
+      return "CHART_METRIC_P50";
+    case ChartMetric.CHART_METRIC_P90:
+      return "CHART_METRIC_P90";
+    case ChartMetric.CHART_METRIC_P95:
+      return "CHART_METRIC_P95";
+    case ChartMetric.CHART_METRIC_P99:
+      return "CHART_METRIC_P99";
     case ChartMetric.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -298,6 +326,8 @@ export interface ChartField {
   array: boolean;
   /** Set for a measure. */
   unit: ChartUnit;
+  /** The measure has buckets: the percentile metrics apply to it. */
+  percentiles: boolean;
 }
 
 /** ChartSource what a chart can ask of the events of a kind. */
@@ -332,6 +362,12 @@ export interface QueryChartRequest {
   resolution: HistogramResolution;
   /** One point per bucket of the range, else one per series. */
   timeSeries: boolean;
+  /**
+   * Buckets narrower than those of the resolution, e.g. to show the peaks:
+   * the width of the resolution must be a multiple of it. Those of the
+   * resolution when unset.
+   */
+  interval: HistogramInterval;
 }
 
 /** ChartPoint the value of a series in the bucket starting at time. */
@@ -739,7 +775,7 @@ export const DashboardLayout: MessageFns<DashboardLayout> = {
 };
 
 function createBaseChartField(): ChartField {
-  return { name: "", array: false, unit: 0 };
+  return { name: "", array: false, unit: 0, percentiles: false };
 }
 
 export const ChartField: MessageFns<ChartField> = {
@@ -752,6 +788,9 @@ export const ChartField: MessageFns<ChartField> = {
     }
     if (message.unit !== 0) {
       writer.uint32(24).int32(message.unit);
+    }
+    if (message.percentiles !== false) {
+      writer.uint32(32).bool(message.percentiles);
     }
     return writer;
   },
@@ -793,6 +832,14 @@ export const ChartField: MessageFns<ChartField> = {
             message.unit = reader.int32() as any;
             continue;
           }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.percentiles = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -810,6 +857,7 @@ export const ChartField: MessageFns<ChartField> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       array: isSet(object.array) ? globalThis.Boolean(object.array) : false,
       unit: isSet(object.unit) ? chartUnitFromJSON(object.unit) : 0,
+      percentiles: isSet(object.percentiles) ? globalThis.Boolean(object.percentiles) : false,
     };
   },
 
@@ -824,6 +872,9 @@ export const ChartField: MessageFns<ChartField> = {
     if (message.unit !== 0) {
       obj.unit = chartUnitToJSON(message.unit);
     }
+    if (message.percentiles !== false) {
+      obj.percentiles = message.percentiles;
+    }
     return obj;
   },
 
@@ -835,6 +886,7 @@ export const ChartField: MessageFns<ChartField> = {
     message.name = object.name ?? "";
     message.array = object.array ?? false;
     message.unit = object.unit ?? 0;
+    message.percentiles = object.percentiles ?? false;
     return message;
   },
 };
@@ -1066,7 +1118,15 @@ export const ListChartSourcesResponse: MessageFns<ListChartSourcesResponse> = {
 };
 
 function createBaseQueryChartRequest(): QueryChartRequest {
-  return { query: undefined, resourceIds: [], from: undefined, to: undefined, resolution: 0, timeSeries: false };
+  return {
+    query: undefined,
+    resourceIds: [],
+    from: undefined,
+    to: undefined,
+    resolution: 0,
+    timeSeries: false,
+    interval: 0,
+  };
 }
 
 export const QueryChartRequest: MessageFns<QueryChartRequest> = {
@@ -1088,6 +1148,9 @@ export const QueryChartRequest: MessageFns<QueryChartRequest> = {
     }
     if (message.timeSeries !== false) {
       writer.uint32(48).bool(message.timeSeries);
+    }
+    if (message.interval !== 0) {
+      writer.uint32(56).int32(message.interval);
     }
     return writer;
   },
@@ -1153,6 +1216,14 @@ export const QueryChartRequest: MessageFns<QueryChartRequest> = {
             message.timeSeries = reader.bool();
             continue;
           }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.interval = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1181,6 +1252,7 @@ export const QueryChartRequest: MessageFns<QueryChartRequest> = {
         : isSet(object.time_series)
         ? globalThis.Boolean(object.time_series)
         : false,
+      interval: isSet(object.interval) ? histogramIntervalFromJSON(object.interval) : 0,
     };
   },
 
@@ -1204,6 +1276,9 @@ export const QueryChartRequest: MessageFns<QueryChartRequest> = {
     if (message.timeSeries !== false) {
       obj.timeSeries = message.timeSeries;
     }
+    if (message.interval !== 0) {
+      obj.interval = histogramIntervalToJSON(message.interval);
+    }
     return obj;
   },
 
@@ -1220,6 +1295,7 @@ export const QueryChartRequest: MessageFns<QueryChartRequest> = {
     message.to = object.to ?? undefined;
     message.resolution = object.resolution ?? 0;
     message.timeSeries = object.timeSeries ?? false;
+    message.interval = object.interval ?? 0;
     return message;
   },
 };

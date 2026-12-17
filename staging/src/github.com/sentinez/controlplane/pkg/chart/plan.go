@@ -39,6 +39,9 @@ const (
 type Measure struct {
 	Name string
 	Unit pb.ChartUnit
+	// Percentiles whether the measure has buckets: the percentile metrics
+	// apply to it.
+	Percentiles bool
 }
 
 // Catalog is what a chart of a kind of events can name.
@@ -97,6 +100,8 @@ const (
 	_events operand = iota + 1
 	_dimension
 	_measure
+	// _bucketed a measure with Percentiles.
+	_bucketed
 )
 
 // metric is what a pb.ChartMetric means.
@@ -113,6 +118,24 @@ var _metrics = map[pb.ChartMetric]metric{
 	pb.ChartMetric_CHART_METRIC_AVG:            {of: _measure},
 	pb.ChartMetric_CHART_METRIC_MIN:            {of: _measure},
 	pb.ChartMetric_CHART_METRIC_MAX:            {of: _measure},
+	pb.ChartMetric_CHART_METRIC_P50:            {of: _bucketed},
+	pb.ChartMetric_CHART_METRIC_P90:            {of: _bucketed},
+	pb.ChartMetric_CHART_METRIC_P95:            {of: _bucketed},
+	pb.ChartMetric_CHART_METRIC_P99:            {of: _bucketed},
+}
+
+// _quantiles the quantile of each percentile metric.
+var _quantiles = map[pb.ChartMetric]float64{
+	pb.ChartMetric_CHART_METRIC_P50: 0.5,
+	pb.ChartMetric_CHART_METRIC_P90: 0.9,
+	pb.ChartMetric_CHART_METRIC_P95: 0.95,
+	pb.ChartMetric_CHART_METRIC_P99: 0.99,
+}
+
+// Quantile the quantile of m, false when it is no percentile.
+func Quantile(m pb.ChartMetric) (float64, bool) {
+	q, ok := _quantiles[m]
+	return q, ok
 }
 
 // Plan the chart of q; an ErrInvalid, or an error of eventfilter, when none
@@ -154,7 +177,8 @@ func (c Catalog) Source(kind pb.EventKind) *pb.ChartSource {
 	}
 	for _, m := range c.Measures {
 		src.Measures = append(src.Measures,
-			&pb.ChartField{Name: m.Name, Unit: m.Unit})
+			&pb.ChartField{Name: m.Name, Unit: m.Unit,
+				Percentiles: m.Percentiles})
 	}
 
 	return src
@@ -169,7 +193,9 @@ func (c Catalog) unitOf(m pb.ChartMetric,
 	case _dimension:
 		return pb.ChartUnit_CHART_UNIT_UNSPECIFIED, c.checkDistinct(field)
 	case _measure:
-		return c.measureUnit(field)
+		return c.measureUnit(field, false)
+	case _bucketed:
+		return c.measureUnit(field, true)
 	default:
 		return 0, fmt.Errorf("%w: metric %s", ErrInvalid, m)
 	}
@@ -196,11 +222,20 @@ func (c Catalog) checkDistinct(name string) error {
 	return nil
 }
 
-func (c Catalog) measureUnit(name string) (pb.ChartUnit, error) {
+// measureUnit the unit of the measure name, an error when there is none,
+// or when bucketed and it has no Percentiles.
+func (c Catalog) measureUnit(name string,
+	bucketed bool) (pb.ChartUnit, error) {
 	for _, m := range c.Measures {
-		if m.Name == name {
-			return m.Unit, nil
+		if m.Name != name {
+			continue
 		}
+		if bucketed && !m.Percentiles {
+			return 0, fmt.Errorf("%w: no percentile of %q",
+				ErrInvalid, name)
+		}
+
+		return m.Unit, nil
 	}
 
 	return 0, fmt.Errorf("%w: no measure %q", ErrInvalid, name)

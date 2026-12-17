@@ -30,6 +30,7 @@ import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import {
   DAY_MILLIS,
   HOUR_MILLIS,
+  MINUTE_MILLIS,
   RESOLUTION_BUCKETS,
   resolutionOfSpan,
 } from '@/lib/api/analytic/common';
@@ -111,9 +112,34 @@ const pick = <T>(list: T[], k: number) => list[k % list.length] as T;
 // A small hash of a string, to pick a sample value spread over the requests
 const hashOf = (value: string) => [...value].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// A sample time to serve a request: mostly a few milliseconds, a tail of
+// slow ones
+function sampleDurationMicros(random: () => number) {
+  const fast = 2_000 + random() * 40_000;
+  return Math.round(random() < 0.05 ? fast * (5 + random() * 40) : fast);
+}
+
+// The share of the requests of a bucket sent in its burst
+const SAMPLE_BURST_SHARE = 0.2;
+
+// When in its bucket a sample request came: a share of them in a burst of a
+// minute, at burstAt (0 to 1) of the bucket, picked per resource and bucket, so the charts of narrow
+// buckets show peaks; the others spread over the bucket
+function sampleOffset(burstAt: number, millis: number, random: () => number) {
+  const burst = Math.min(MINUTE_MILLIS, millis);
+  if (random() >= SAMPLE_BURST_SHARE) return Math.floor(random() * millis);
+  return Math.floor(burstAt * (millis - burst) + random() * burst);
+}
+
 // The n-th sample request of a resource in the bucket starting at time:
 // its values random, but the same for the same resource, bucket and n
-function sampleIngressEvent(resourceId: string, time: Date, millis: number, n: number) {
+function sampleIngressEvent(
+  resourceId: string,
+  time: Date,
+  millis: number,
+  burstAt: number,
+  n: number,
+) {
   const seed = Math.floor(time.getTime() / millis) + n * 7;
   const random = sampleRandom(`${resourceId}|${time.getTime()}|${n}`);
   const oneOf = <T>(list: readonly T[]) => sampleOneOf(random, list);
@@ -122,9 +148,10 @@ function sampleIngressEvent(resourceId: string, time: Date, millis: number, n: n
   const admin = path === SAMPLE_ADMIN_PATH;
   const agent = oneOf(SAMPLE_AGENTS);
   const ip = oneOf(SAMPLE_IPS);
+  const method = oneOf(SAMPLE_METHODS);
   return {
     id: `req_SAMPLE${String(seed).padStart(10, '0')}${String(n).padStart(4, '0')}`,
-    method: oneOf(SAMPLE_METHODS),
+    method,
     scheme: 'https',
     host: 'shop.example.com',
     path,
@@ -141,11 +168,14 @@ function sampleIngressEvent(resourceId: string, time: Date, millis: number, n: n
     asn: 13335 + Math.floor(random() * 4),
     country: oneOf(SAMPLE_COUNTRIES),
     contentType: 'text/html; charset=utf-8',
-    timestamp: time.getTime() + Math.floor(random() * millis),
+    timestamp: time.getTime() + sampleOffset(burstAt, millis, random),
     fingerprint: `t13d1516h2_${Math.floor(random() * 9999).toString(16)}`,
     clientIp: ip,
     resourceId,
     tenantId: SAMPLE_TENANT_ID,
+    requestBytes: method === 'GET' ? 0 : 200 + Math.floor(random() * 4000),
+    responseBytes: 500 + Math.floor(random() ** 3 * 200_000),
+    durationMicros: sampleDurationMicros(random),
   } satisfies IngressEvent;
 }
 
@@ -160,10 +190,13 @@ const SAMPLE_REQUEST_LEVEL: SampleLevel = {
 
 // The number of sample requests of a resource in the bucket starting at
 // time (sampleLevel)
-function sampleRequestCount(resourceId: string, time: Date): number {
+function sampleRequestCount(resourceId: string, time: Date, millis: number): number {
   const level = sampleLevel(resourceId, time, SAMPLE_REQUEST_LEVEL);
+  // more in a wider bucket, not in proportion: the long ranges stay light to
+  // compute in the browser
+  const width = Math.min(Math.sqrt(millis / MINUTE_MILLIS), 12);
   // large enough to test the layout: wide counts on the axes and in the tables
-  return Math.max(1, Math.round(level * 40));
+  return Math.max(1, Math.round(level * 40 * Math.max(width, 1)));
 }
 
 // The sample requests of the buckets of a resolution, the latest first
@@ -176,13 +209,25 @@ function sampleIngressWindow(
   const ids = resourceIds.length ? resourceIds : ['rsrc_sample'];
   return sampleBuckets(resolution, to)
     .flatMap((time) =>
-      ids.flatMap((resourceId) =>
-        Array.from({ length: sampleRequestCount(resourceId, time) }, (_, n) =>
-          sampleIngressEvent(resourceId, time, millis, n),
-        ),
-      ),
+      ids.flatMap((resourceId) => {
+        const burstAt = sampleRandom(`${resourceId}|${time.getTime()}|burst`)();
+        return Array.from({ length: sampleRequestCount(resourceId, time, millis) }, (_, n) =>
+          sampleIngressEvent(resourceId, time, millis, burstAt, n),
+        );
+      }),
     )
     .sort((a, b) => b.timestamp - a.timestamp);
+}
+
+// The last window computed: the panels of a page ask for the same one
+let _lastWindow: { key: string; events: IngressEvent[] } | undefined;
+
+function cachedIngressWindow(resolution: HistogramResolution, ids: string[], to?: Date) {
+  const key = `${resolution}|${ids.join(',')}|${to?.getTime() ?? ''}`;
+  if (_lastWindow?.key !== key) {
+    _lastWindow = { key, events: sampleIngressWindow(resolution, ids, to) };
+  }
+  return _lastWindow.events;
 }
 
 // RangeRequest the bounds every list and top request has
@@ -194,7 +239,7 @@ export function sampleIngressRange(req: RangeRequest): IngressEvent[] {
   const resolution = resolutionOfSpan(span);
   const from = req.from?.getTime() ?? -Infinity;
   const to = req.to?.getTime() ?? Infinity;
-  return sampleIngressWindow(resolution, req.resourceIds, req.to).filter(
+  return cachedIngressWindow(resolution, req.resourceIds, req.to).filter(
     (e) => e.timestamp >= from && e.timestamp < to,
   );
 }
@@ -442,6 +487,11 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
           protocol: e.protocol,
           path: e.path,
           user_agent: e.userAgent,
+        },
+        measures: {
+          duration_micros: e.durationMicros,
+          request_bytes: e.requestBytes,
+          response_bytes: e.responseBytes,
         },
       }));
     case EventKind.EVENT_KIND_HTTP_EGRESS:

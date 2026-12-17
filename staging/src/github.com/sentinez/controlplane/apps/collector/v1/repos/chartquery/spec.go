@@ -30,6 +30,9 @@ import (
 type Measure struct {
 	Field eventsql.Field
 	Unit  analyticpb.ChartUnit
+	// Buckets the bounds, ascending, of the cumulative counts the
+	// percentiles of the measure are read from; none without percentiles.
+	Buckets []int64
 }
 
 // Spec describes the events the charts are made of.
@@ -49,8 +52,8 @@ func (s Spec) catalog() chart.Catalog {
 		c.Dimensions = append(c.Dimensions, f.Field)
 	}
 	for _, m := range s.Measures {
-		c.Measures = append(c.Measures,
-			chart.Measure{Name: m.Field.Name, Unit: m.Unit})
+		c.Measures = append(c.Measures, chart.Measure{Name: m.Field.Name,
+			Unit: m.Unit, Percentiles: len(m.Buckets) > 0})
 	}
 
 	return c
@@ -64,6 +67,8 @@ type statement struct {
 	operand eventsql.Field
 	// measured whether operand is a measure.
 	measured bool
+	// buckets those of the measure.
+	buckets []int64
 	// group the dimension of the series, nil for a single one.
 	group *eventsql.Field
 	limit int
@@ -109,11 +114,14 @@ func (s Spec) setOperand(st *statement, p *chart.Plan) error {
 		return nil
 	}
 
+	_, percentile := chart.Quantile(p.Metric)
 	for _, m := range s.Measures {
-		if m.Field.Name == p.Field {
-			st.operand, st.measured = m.Field, true
-			return nil
+		if m.Field.Name != p.Field || percentile && len(m.Buckets) == 0 {
+			continue
 		}
+		st.operand, st.measured, st.buckets = m.Field, true, m.Buckets
+
+		return nil
 	}
 
 	return fmt.Errorf("%w: %s of %q", chart.ErrInvalid, p.Metric, p.Field)
@@ -122,6 +130,10 @@ func (s Spec) setOperand(st *statement, p *chart.Plan) error {
 // agg the SQL of the value of a group of rows; of is the SQL of an Aggregate
 // of them: Aggregate.SQL for events, Aggregate.MergedSQL for rows of a view.
 func (st *statement) agg(of func(timescale.Aggregate) string) string {
+	if q, ok := chart.Quantile(st.metric); ok {
+		return st.percentile(q, of)
+	}
+
 	partOf := func(fn timescale.AggFn) string {
 		return of(part(st.operand, fn))
 	}

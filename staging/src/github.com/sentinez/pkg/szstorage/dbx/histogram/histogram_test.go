@@ -292,3 +292,43 @@ func toleranceResolutionTests(now time.Time) []resolutionTest {
 		},
 	}
 }
+
+func TestWindowRefined(t *testing.T) {
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	day := Window{Interval: _int30m, From: from, To: from.Add(24 * time.Hour)}
+	tests := []struct {
+		name          string
+		give          typepb.HistogramInterval
+		wantInterval  typepb.HistogramInterval
+		wantCount     int
+		wantTruncated bool
+	}{
+		{"unspecified", _intUnspecified, _int30m, 48, false},
+		{"same", _int30m, _int30m, 48, false},
+		{"5 minutes", _int5m, _int5m, 288, false},
+		{"10 seconds, capped", _int10s, _int10s, MaxBuckets, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := day.Refined(tt.give)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantInterval, got.Interval)
+			assert.Equal(t, tt.wantCount, got.Count())
+			assert.Equal(t, tt.wantTruncated, got.Truncated)
+			assert.Equal(t, day.To, got.To)
+		})
+	}
+}
+
+func TestWindowRefinedRejects(t *testing.T) {
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	w := Window{Interval: _int15m, From: from, To: from.Add(12 * time.Hour)}
+
+	for _, give := range []typepb.HistogramInterval{_int10m, _int1h, 99} {
+		_, err := w.Refined(give)
+
+		assert.ErrorIs(t, err, ErrNotRefinement, give)
+	}
+}

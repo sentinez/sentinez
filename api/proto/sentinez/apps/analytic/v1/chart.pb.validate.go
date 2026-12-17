@@ -37,6 +37,8 @@ var (
 	_ = typepb.HistogramResolution(0)
 
 	_ = typepb.HistogramInterval(0)
+
+	_ = typepb.HistogramInterval(0)
 )
 
 // Validate checks the field values on ChartQuery with the rules defined in the
@@ -289,6 +291,8 @@ func (m *ChartField) Validate() error {
 	// no validation rules for Array
 
 	// no validation rules for Unit
+
+	// no validation rules for Percentiles
 
 	return nil
 }
@@ -634,6 +638,8 @@ func (m *QueryChartRequest) Validate() error {
 	// no validation rules for Resolution
 
 	// no validation rules for TimeSeries
+
+	// no validation rules for Interval
 
 	return nil
 }

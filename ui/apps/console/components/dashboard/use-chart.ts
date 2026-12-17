@@ -7,7 +7,10 @@ import type {
   ChartQuery,
   QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
-import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import type {
+  HistogramInterval,
+  HistogramResolution,
+} from '@sentinez/proto/sentinez/types/v1/known';
 import { queryChart } from '@/lib/api/analytic';
 import { withMinLoading } from '@/lib/delays';
 
@@ -17,6 +20,8 @@ export type ChartRange = {
   from: number;
   to?: number;
   resolution: HistogramResolution;
+  /** Buckets narrower than those of the resolution; theirs when unset */
+  interval?: HistogramInterval;
   key: number;
 };
 
@@ -56,7 +61,7 @@ export function useChart(
   const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const queryKey = JSON.stringify(query);
-  const { from, to, resolution, key } = range;
+  const { from, to, resolution, interval, key } = range;
   const shown = data?.timeSeries === timeSeries ? data : null;
   // Synced before the effect that loads
   const kept = useRef(false);
@@ -78,6 +83,7 @@ export function useChart(
         from: new Date(from),
         to: to === undefined ? undefined : new Date(to),
         resolution,
+        interval,
       },
       { signal: controller.signal },
     );
@@ -96,7 +102,7 @@ export function useChart(
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [queryKey, timeSeries, resourceId, from, to, resolution, key, attempt, enabled]);
+  }, [queryKey, timeSeries, resourceId, from, to, resolution, interval, key, attempt, enabled]);
 
   return { data: shown, failure, loading, retry: () => setAttempt((n) => n + 1) };
 }
