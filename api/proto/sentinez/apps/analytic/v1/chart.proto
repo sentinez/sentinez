@@ -35,6 +35,12 @@ enum ChartMetric {
   CHART_METRIC_AVG = 4;
   CHART_METRIC_MIN = 5;
   CHART_METRIC_MAX = 6;
+  // Percentiles of a measure with buckets (ChartField.percentiles),
+  // interpolated inside the bucket they fall in.
+  CHART_METRIC_P50 = 7;
+  CHART_METRIC_P90 = 8;
+  CHART_METRIC_P95 = 9;
+  CHART_METRIC_P99 = 10;
 }
 
 // ChartType how a panel draws its series.
@@ -145,6 +151,8 @@ message ChartField {
   bool array = 2;
   // Set for a measure.
   ChartUnit unit = 3;
+  // The measure has buckets: the percentile metrics apply to it.
+  bool percentiles = 4;
 }
 
 // ChartSource what a chart can ask of the events of a kind.
@@ -177,6 +185,10 @@ message QueryChartRequest {
   sentinez.types.v1.HistogramResolution resolution = 5;
   // One point per bucket of the range, else one per series.
   bool time_series = 6;
+  // Buckets narrower than those of the resolution, e.g. to show the peaks:
+  // the width of the resolution must be a multiple of it. Those of the
+  // resolution when unset.
+  sentinez.types.v1.HistogramInterval interval = 7 [(buf.validate.field).enum.defined_only = true];
 }
 
 // ChartPoint the value of a series in the bucket starting at time.

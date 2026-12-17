@@ -19,6 +19,7 @@ package histogram
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -96,16 +97,17 @@ const (
 	_res7d  = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_7_DAYS
 	_res30d = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_30_DAYS
 
-	_int10s = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_SECONDS
-	_int30s = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_SECONDS
-	_int1m  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_MINUTE
-	_int5m  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_5_MINUTES
-	_int10m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_MINUTES
-	_int15m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_15_MINUTES
-	_int30m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_MINUTES
-	_int1h  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_HOUR
-	_int3h  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_3_HOURS
-	_int12h = typepb.HistogramInterval_HISTOGRAM_INTERVAL_12_HOURS
+	_intUnspecified = typepb.HistogramInterval_HISTOGRAM_INTERVAL_UNSPECIFIED
+	_int10s         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_SECONDS
+	_int30s         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_SECONDS
+	_int1m          = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_MINUTE
+	_int5m          = typepb.HistogramInterval_HISTOGRAM_INTERVAL_5_MINUTES
+	_int10m         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_MINUTES
+	_int15m         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_15_MINUTES
+	_int30m         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_MINUTES
+	_int1h          = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_HOUR
+	_int3h          = typepb.HistogramInterval_HISTOGRAM_INTERVAL_3_HOURS
+	_int12h         = typepb.HistogramInterval_HISTOGRAM_INTERVAL_12_HOURS
 )
 
 // resolutionSpec the range a Resolution charts and the interval of its
@@ -292,6 +294,29 @@ func (w Window) capped() Window {
 	w.Truncated = true
 
 	return w
+}
+
+// ErrNotRefinement an interval whose buckets do not split those of a
+// Window in whole ones.
+var ErrNotRefinement = errors.New("histogram: interval does not split " +
+	"the buckets")
+
+// Refined w in the narrower buckets of interval, over the same range, w
+// itself when interval is unspecified: those of w must be made of whole
+// ones (ErrNotRefinement); at most MaxBuckets, the latest ones.
+func (w Window) Refined(interval typepb.HistogramInterval) (Window, error) {
+	if interval == _intUnspecified || interval == w.Interval {
+		return w, nil
+	}
+
+	spec, ok := _intervals[interval]
+	if !ok || w.Bucket()%spec.bucket != 0 {
+		return Window{}, fmt.Errorf("%w: %s of %s", ErrNotRefinement,
+			interval, w.Interval)
+	}
+	w.Interval = interval
+
+	return w.capped(), nil
 }
 
 // Bucket the width of a bucket, 0 for the zero Window.

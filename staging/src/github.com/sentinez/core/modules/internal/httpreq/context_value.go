@@ -217,6 +217,12 @@ func (c *RequestContext) StatusCode() int {
 	return int(c.req.GetStatus())
 }
 
+// ResponseSize implements szhttp.Context: the request alone has no
+// response.
+func (*RequestContext) ResponseSize() int64 {
+	return 0
+}
+
 func (c *RequestContext) URI() []byte {
 	return c.req.GetUri()
 }

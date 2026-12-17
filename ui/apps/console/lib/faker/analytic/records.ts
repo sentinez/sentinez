@@ -2,15 +2,25 @@ import type {
   FieldTopValues,
   HistogramPoint,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import type {
+  HistogramInterval,
+  HistogramResolution,
+} from '@sentinez/proto/sentinez/types/v1/known';
 import { parseFilter } from '@/components/event-explorer/types';
-import { MAX_BUCKETS, RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
+import { MAX_BUCKETS, bucketMillisOf, spanOf } from '@/lib/api/analytic/common';
 
-// The sample buckets of a resolution: those ending with the one of `to`,
-// else the current one, and starting with the one of `from` (the latest
-// MAX_BUCKETS of them), else over the span of the resolution
-export function sampleBuckets(resolution: HistogramResolution, to?: Date, from?: Date): Date[] {
-  const { millis, count: spanned } = RESOLUTION_BUCKETS[resolution];
+// The sample buckets of a resolution, or of the narrower interval: those
+// ending with the one of `to`, else the current one, and starting with the
+// one of `from` (the latest MAX_BUCKETS of them), else over the span of the
+// resolution
+export function sampleBuckets(
+  resolution: HistogramResolution,
+  to?: Date,
+  from?: Date,
+  interval?: HistogramInterval,
+): Date[] {
+  const millis = bucketMillisOf(resolution, interval);
+  const spanned = spanOf(resolution) / millis;
   const end = Math.ceil((to ?? new Date(Date.now() + 1)).getTime() / millis);
   const count = from
     ? Math.min(Math.max(end - Math.floor(from.getTime() / millis), 0), MAX_BUCKETS)

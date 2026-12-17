@@ -81,6 +81,10 @@
     "rulesets": "Ruleset",
     "analytic": "Analytic",
     "dashboards": "Dashboards",
+    "metrics": "Metrics",
+    "ingressMetrics": "Ingress",
+    "expand": "Show the pages of {name}",
+    "collapse": "Hide the pages of {name}",
     "logs": "Logs",
     "ingress": "Ingress",
     "egress": "Egress",
@@ -829,7 +833,7 @@
   },
   "WaitingRoomRule": {
     "title": "Waiting Room",
-    "subtitle": "The requests a rule matches share a room of at most a number of active visitors per edge: the others wait behind a page that refreshes itself, and are let in in the order they came. A request goes to the room of the matching rule of the higher priority. A visitor without the cookie of the room takes a new place on each request, so pair it with a rate limit.",
+    "subtitle": "Caps the active visitors per edge: the others wait on a self-refreshing page and are let in by arrival.",
     "name": "Name",
     "description": "Description",
     "status": "Status",
@@ -1046,6 +1050,9 @@
       "upstream": "Upstream",
       "latency": "Latency",
       "contentLength": "Content length",
+      "duration": "Duration",
+      "requestBytes": "Request bytes",
+      "responseBytes": "Response bytes",
       "action": "Action",
       "secRules": "SecRules",
       "rateLimiters": "Rate limiters",
@@ -1135,6 +1142,8 @@
     "panelTitle": "Title",
     "untitled": "Untitled",
     "source": "Source",
+    "showSeriesAlone": "Show this series alone",
+    "showAllSeries": "Show every series",
     "metric": "Metric",
     "field": "Field",
     "groupBy": "Group by",
@@ -1168,7 +1177,11 @@
       "sum": "Sum",
       "avg": "Average",
       "min": "Minimum",
-      "max": "Maximum"
+      "max": "Maximum",
+      "p50": "Median (p50)",
+      "p90": "90th percentile",
+      "p95": "95th percentile",
+      "p99": "99th percentile"
     },
     "typeName": {
       "line": "Line",
@@ -1236,7 +1249,11 @@
       "sum": "The values of a field added up.",
       "avg": "The average value of a field.",
       "min": "The smallest value of a field.",
-      "max": "The greatest value of a field."
+      "max": "The greatest value of a field.",
+      "p50": "Half the values are below it.",
+      "p90": "90% of the values are below it.",
+      "p95": "95% of the values are below it.",
+      "p99": "99% of the values are below it: the slowest requests."
     },
     "typeHint": {
       "line": "A trend over time; compare several series.",
@@ -1489,5 +1506,24 @@
     "refreshIntervalHint": "How often the waiting page refreshes itself, e.g. 10s.",
     "message": "Message",
     "messagePlaceholder": "Server is busy, please wait..."
+  },
+  "Metrics": {
+    "title": "Ingress metrics",
+    "subtitle": "The requests this domain served: volume, bandwidth and how long they took",
+    "requests": "Requests",
+    "bandwidthOut": "Bandwidth out",
+    "p95Duration": "p95 duration",
+    "requestsByStatus": "Requests by status",
+    "bytesOut": "Bytes sent to clients",
+    "bytesIn": "Bytes received from clients",
+    "p50": "Duration, median",
+    "p95": "Duration, p95",
+    "p99": "Duration, p99",
+    "slowPaths": "Slowest paths (p95)",
+    "heavyPaths": "Paths sending the most bytes",
+    "peakRequests": "Peak requests",
+    "perSecond": "{value} req/s",
+    "perMinute": "{value} req/min",
+    "peakAt": "at {time}"
   }
 }

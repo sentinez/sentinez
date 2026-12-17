@@ -264,3 +264,25 @@ func TestOnResponseHeaderAfterSent(t *testing.T) {
 
 	assert.False(t, called)
 }
+
+func TestResponseSizeHeld(t *testing.T) {
+	ctx, _ := newHeldContext(t, szhttp.HoldBody)
+
+	upstreamWrite(ctx, http.StatusOK, "secret")
+	assert.Zero(t, ctx.ResponseSize(), "nothing sent while held")
+
+	require.NoError(t, ctx.ReleaseResponse())
+	assert.Equal(t, int64(len("secret")), ctx.ResponseSize())
+}
+
+func TestResponseSizeDropped(t *testing.T) {
+	ctx, _ := newHeldContext(t, szhttp.HoldBody)
+
+	upstreamWrite(ctx, http.StatusOK, "secret")
+	require.True(t, ctx.DropResponse())
+	err := szhttp.String(ctx, http.StatusForbidden, []byte("denied!"))
+	require.NoError(t, err)
+
+	assert.Equal(t, int64(len("denied!")), ctx.ResponseSize(),
+		"the dropped body is not counted")
+}

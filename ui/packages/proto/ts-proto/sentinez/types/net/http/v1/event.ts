@@ -30,6 +30,18 @@ export interface IngressEvent {
   clientIp: string;
   resourceId: string;
   tenantId: string;
+  /**
+   * request_bytes is the Content-Length of the request body, 0 without
+   * one, as for a body streamed without it.
+   */
+  requestBytes: number;
+  /** response_bytes is the number of body bytes sent to the client. */
+  responseBytes: number;
+  /**
+   * duration_micros is the time the edge took to serve the request,
+   * from its arrival until the chain returned.
+   */
+  durationMicros: number;
 }
 
 /**
@@ -105,6 +117,9 @@ function createBaseIngressEvent(): IngressEvent {
     clientIp: "",
     resourceId: "",
     tenantId: "",
+    requestBytes: 0,
+    responseBytes: 0,
+    durationMicros: 0,
   };
 }
 
@@ -166,6 +181,15 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     }
     if (message.tenantId !== "") {
       writer.uint32(170).string(message.tenantId);
+    }
+    if (message.requestBytes !== 0) {
+      writer.uint32(176).int64(message.requestBytes);
+    }
+    if (message.responseBytes !== 0) {
+      writer.uint32(184).int64(message.responseBytes);
+    }
+    if (message.durationMicros !== 0) {
+      writer.uint32(192).int64(message.durationMicros);
     }
     return writer;
   },
@@ -335,6 +359,30 @@ export const IngressEvent: MessageFns<IngressEvent> = {
             message.tenantId = reader.string();
             continue;
           }
+          case 22: {
+            if (tag !== 176) {
+              break;
+            }
+
+            message.requestBytes = longToNumber(reader.int64());
+            continue;
+          }
+          case 23: {
+            if (tag !== 184) {
+              break;
+            }
+
+            message.responseBytes = longToNumber(reader.int64());
+            continue;
+          }
+          case 24: {
+            if (tag !== 192) {
+              break;
+            }
+
+            message.durationMicros = longToNumber(reader.int64());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -392,6 +440,21 @@ export const IngressEvent: MessageFns<IngressEvent> = {
         : isSet(object.tenant_id)
         ? globalThis.String(object.tenant_id)
         : "",
+      requestBytes: isSet(object.requestBytes)
+        ? globalThis.Number(object.requestBytes)
+        : isSet(object.request_bytes)
+        ? globalThis.Number(object.request_bytes)
+        : 0,
+      responseBytes: isSet(object.responseBytes)
+        ? globalThis.Number(object.responseBytes)
+        : isSet(object.response_bytes)
+        ? globalThis.Number(object.response_bytes)
+        : 0,
+      durationMicros: isSet(object.durationMicros)
+        ? globalThis.Number(object.durationMicros)
+        : isSet(object.duration_micros)
+        ? globalThis.Number(object.duration_micros)
+        : 0,
     };
   },
 
@@ -454,6 +517,15 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     if (message.tenantId !== "") {
       obj.tenantId = message.tenantId;
     }
+    if (message.requestBytes !== 0) {
+      obj.requestBytes = Math.round(message.requestBytes);
+    }
+    if (message.responseBytes !== 0) {
+      obj.responseBytes = Math.round(message.responseBytes);
+    }
+    if (message.durationMicros !== 0) {
+      obj.durationMicros = Math.round(message.durationMicros);
+    }
     return obj;
   },
 
@@ -481,6 +553,9 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     message.clientIp = object.clientIp ?? "";
     message.resourceId = object.resourceId ?? "";
     message.tenantId = object.tenantId ?? "";
+    message.requestBytes = object.requestBytes ?? 0;
+    message.responseBytes = object.responseBytes ?? 0;
+    message.durationMicros = object.durationMicros ?? 0;
     return message;
   },
 };

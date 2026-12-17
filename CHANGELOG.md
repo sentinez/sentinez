@@ -101,6 +101,10 @@ web console at one version.
   `BYPASS`) and waiting room events (`ADMITTED`, `QUEUED` with the
   position) are logged by the edge, ingested by `szcollector` and listed
   at `/analytic/events/cdnrule` and `/analytic/events/waitingroom`.
+- Ingress metrics: the ingress events carry the request and response bytes
+  and the time the edge took (`duration_micros`). The chart rollups keep
+  cumulative duration buckets, so `QueryChart` gives `P50`, `P90`, `P95`
+  and `P99` besides the sum, average, min and max.
 - `szcollector`: moves the edge events from Kafka into the analytic event
   tables.
 - `szcentraldata`: syncs the chosen tables to the edges over mTLS.
@@ -119,6 +123,12 @@ web console at one version.
   `traffic_control` of the resource and run by its edges.
 - Analytic log explorer: zoomable histograms (hours, then minutes, then
   seconds), top values and an activity page.
+- Ingress metrics page (`analytic/metrics/ingress`): requests and their
+  peak rate, bandwidth, status and duration percentiles over time, in
+  buckets narrower than the logs (5 minutes over 24 hours) so a short peak
+  stands out, and the slowest and heaviest paths.
+- A click on a series of a chart legend shows it alone; the groups of the
+  sidebar (Metrics, Logs) fold, and stay folded across the pages.
 - Sign-in with a sample user when the backend is out of reach.
 - Public website app (`ui/apps/web`).
 

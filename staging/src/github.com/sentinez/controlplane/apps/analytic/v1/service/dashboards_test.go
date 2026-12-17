@@ -376,6 +376,32 @@ func TestChartRequestRejectsUnknownResolution(t *testing.T) {
 	assert.ErrorIs(t, err, chart.ErrInvalid)
 }
 
+// a finer interval splits the buckets of the resolution, over its range.
+func TestChartRequestRefinesInterval(t *testing.T) {
+	now := time.Date(2026, 11, 9, 12, 0, 30, 0, time.UTC)
+
+	got, err := chartRequest(chart.Catalog{}, &pb.QueryChartRequest{
+		Query: panelOf("a", 0).GetQuery(), TimeSeries: true,
+		Resolution: typepb.HistogramResolution_HISTOGRAM_RESOLUTION_24_HOURS,
+		Interval:   typepb.HistogramInterval_HISTOGRAM_INTERVAL_5_MINUTES,
+	}, now)
+
+	require.NoError(t, err)
+	assert.Equal(t, 5*time.Minute, got.Window.Bucket())
+	assert.Equal(t, 288, got.Window.Count())
+	assert.Equal(t, got.Window.From, got.Events.From)
+}
+
+func TestChartRequestRejectsCoarserInterval(t *testing.T) {
+	_, err := chartRequest(chart.Catalog{}, &pb.QueryChartRequest{
+		Query: panelOf("a", 0).GetQuery(), TimeSeries: true,
+		Resolution: typepb.HistogramResolution_HISTOGRAM_RESOLUTION_1_HOUR,
+		Interval:   typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_HOUR,
+	}, time.Now())
+
+	assert.ErrorIs(t, err, chart.ErrInvalid)
+}
+
 // layoutOf a layout of n panels of width.
 func layoutOf(n int, width int32) *pb.DashboardLayout {
 	layout := &pb.DashboardLayout{}

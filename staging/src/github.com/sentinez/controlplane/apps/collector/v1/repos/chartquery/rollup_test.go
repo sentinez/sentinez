@@ -91,6 +91,10 @@ func TestViewDef(t *testing.T) {
 		{Fn: timescale.Count, Expr: "latency", As: "latency_count"},
 		{Fn: timescale.Min, Expr: "latency", As: "latency_min"},
 		{Fn: timescale.Max, Expr: "latency", As: "latency_max"},
+		{Fn: timescale.Sum, As: "latency_le_10",
+			Expr: "CASE WHEN (latency) <= 10 THEN 1 ELSE 0 END"},
+		{Fn: timescale.Sum, As: "latency_le_100",
+			Expr: "CASE WHEN (latency) <= 100 THEN 1 ELSE 0 END"},
 	}, got.Aggregates)
 }
 

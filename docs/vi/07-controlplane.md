@@ -942,8 +942,18 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
   thêm một số đo, thêm nó vào `Measures` của repo.
 - Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
-  `MIN` và `MAX` (của một số đo). Không có percentile: không gộp được
-  percentile của các bucket.
+  `MIN` và `MAX` (của một số đo), và `P50`, `P90`, `P95`, `P99` của một số đo
+  có `Buckets` (`ChartField.percentiles`; hiện là `duration_micros` của các
+  event ingress, từ 1ms đến 10s). Percentile không gộp trực tiếp được: các
+  view giữ số giá trị tích luỹ dưới mỗi ngưỡng (`<field>_le_<bound>`, là tổng
+  nên gộp được như các phần khác), và câu truy vấn nội suy giá trị của hạng
+  trong bucket chứa nó
+  ([percentile.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/percentile.go)),
+  từ min tới ngưỡng đầu và từ ngưỡng cuối tới max.
+- Event ingress có `request_bytes` (Content-Length của request),
+  `response_bytes` (số byte body đã gửi tới client, `szhttp.Context.ResponseSize`)
+  và `duration_micros` (từ lúc request tới đến khi chain trả về), là các số đo
+  của trang console `analytic/metrics/ingress`.
 - Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.
@@ -972,7 +982,10 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   nhau, hoặc bucket giây (và bucket phút cũ hơn 7 ngày), trừ các số đếm có
   trong view histogram.
 - Chart luôn tính trên bucket trọn vẹn, theo thời gian hay không: khoảng thời
-  gian được làm tròn ra biên bucket của resolution.
+  gian được làm tròn ra biên bucket của resolution. `QueryChartRequest.interval`
+  chia nhỏ các bucket đó (`histogram.Window.Refined`: độ rộng bucket của
+  resolution phải là bội của nó, tối đa 1000 bucket), ví dụ trang metrics vẽ
+  24 giờ bằng bucket 5 phút để thấy rõ các đỉnh ngắn.
 - Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 8 query đồng
   thời mỗi process.
 - `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi

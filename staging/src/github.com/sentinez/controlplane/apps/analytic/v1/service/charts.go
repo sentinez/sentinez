@@ -126,6 +126,11 @@ func chartRequest(catalog chart.Catalog, req *pb.QueryChartRequest,
 			chart.ErrInvalid, req.GetResolution())
 	}
 
+	window, err = window.Refined(req.GetInterval())
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", chart.ErrInvalid, err)
+	}
+
 	return chart.NewRequest(plan, req.GetResourceIds(), window,
 		req.GetTimeSeries()), nil
 }

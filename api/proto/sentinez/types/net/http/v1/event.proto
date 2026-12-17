@@ -47,6 +47,14 @@ message IngressEvent {
   string client_ip = 19;
   string resource_id = 20;
   string tenant_id = 21;
+  // request_bytes is the Content-Length of the request body, 0 without
+  // one, as for a body streamed without it.
+  int64 request_bytes = 22;
+  // response_bytes is the number of body bytes sent to the client.
+  int64 response_bytes = 23;
+  // duration_micros is the time the edge took to serve the request,
+  // from its arrival until the chain returned.
+  int64 duration_micros = 24;
 }
 
 // EgressEvent is the leg of a request from the reverse proxy to its

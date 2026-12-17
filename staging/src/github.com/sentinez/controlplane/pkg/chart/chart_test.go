@@ -32,6 +32,7 @@ const (
 	_distinct = pb.ChartMetric_CHART_METRIC_COUNT_DISTINCT
 	_sum      = pb.ChartMetric_CHART_METRIC_SUM
 	_avg      = pb.ChartMetric_CHART_METRIC_AVG
+	_p95      = pb.ChartMetric_CHART_METRIC_P95
 )
 
 var _catalog = Catalog{
@@ -41,8 +42,12 @@ var _catalog = Catalog{
 		{Name: "rule_ids", Type: dbx.TextArr},
 	},
 	Measures: []Measure{{
-		Name: "latency",
-		Unit: pb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Name:        "latency",
+		Unit:        pb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Percentiles: true,
+	}, {
+		Name: "bytes",
+		Unit: pb.ChartUnit_CHART_UNIT_BYTES,
 	}},
 }
 
@@ -82,6 +87,10 @@ func metricRejectTests() []planRejectTest {
 		{
 			"sum of a dimension",
 			&pb.ChartQuery{Metric: _sum, Field: "status"}, ErrInvalid,
+		},
+		{
+			"percentile of no buckets",
+			&pb.ChartQuery{Metric: _p95, Field: "bytes"}, ErrInvalid,
 		},
 	}
 }
@@ -182,4 +191,20 @@ func TestPlanLimit(t *testing.T) {
 			assert.Equal(t, tt.want, got.Limit)
 		})
 	}
+}
+
+func TestPlanPercentile(t *testing.T) {
+	plan, err := _catalog.Plan(&pb.ChartQuery{Metric: _p95, Field: "latency"})
+	require.NoError(t, err)
+
+	assert.Equal(t, pb.ChartUnit_CHART_UNIT_MICROSECONDS, plan.Unit)
+	q, ok := Quantile(plan.Metric)
+	assert.True(t, ok)
+	assert.InDelta(t, 0.95, q, 1e-9)
+}
+
+func TestQuantileOfNoPercentile(t *testing.T) {
+	_, ok := Quantile(_avg)
+
+	assert.False(t, ok)
 }

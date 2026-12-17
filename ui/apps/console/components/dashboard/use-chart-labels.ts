@@ -18,7 +18,7 @@ import { cacheStatusLabel } from '@/components/event-explorer/kinds/cdn-rule';
 import { outcomeLabel } from '@/components/event-explorer/kinds/waiting-room';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
-import { latencyMs } from '@/lib/latency';
+import { durationOf } from '@/lib/latency';
 import { compactNumber } from '@/lib/number';
 import { KINDS, METRICS } from './chart-model';
 
@@ -36,6 +36,9 @@ const FIELD_COLUMNS: Record<string, ColumnKey> = {
   content_type: 'contentType',
   content_length: 'contentLength',
   latency_micros: 'latency',
+  duration_micros: 'duration',
+  request_bytes: 'requestBytes',
+  response_bytes: 'responseBytes',
   matched_secrule_ids: 'secRules',
   matched_rule_ids: 'rules',
   matched_trafficrule_ids: 'trafficRules',
@@ -103,7 +106,7 @@ export function useChartLabels() {
     const number = (n: number, unit: ChartUnit) => {
       switch (unit) {
         case ChartUnit.CHART_UNIT_MICROSECONDS:
-          return latencyMs(format, n);
+          return durationOf(format, n);
         case ChartUnit.CHART_UNIT_BYTES:
           return `${compactNumber(n)}B`;
         default:

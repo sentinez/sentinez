@@ -51,6 +51,9 @@ type Request interface {
 	Method() []byte
 	Host() []byte
 	StatusCode() int
+	// ResponseSize the body bytes of the response sent to the client so
+	// far.
+	ResponseSize() int64
 	Protocol() string
 	Scheme() string
 	RemoteAddr() []byte

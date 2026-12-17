@@ -12,7 +12,7 @@ import {
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
 import { HistogramInterval } from '@sentinez/proto/sentinez/types/v1/known';
-import { DAY_MILLIS, RESOLUTION_BUCKETS, intervalOf } from '@/lib/api/analytic/common';
+import { DAY_MILLIS, QUANTILES, bucketMillisOf, intervalOf } from '@/lib/api/analytic/common';
 import { sampleIngressRange, sampleRecordsOf } from '@/lib/faker/analytic/events';
 import {
   matchesFilters,
@@ -27,6 +27,7 @@ import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 // ---- What the charts can ask, as the API answers it ----
 
 const dimension = (name: string) => ({
+  percentiles: false,
   name,
   array: [
     'matched_secrule_ids',
@@ -36,10 +37,11 @@ const dimension = (name: string) => ({
   ].includes(name),
   unit: ChartUnit.CHART_UNIT_UNSPECIFIED,
 });
-const measure = (name: string, unit = ChartUnit.CHART_UNIT_UNSPECIFIED) => ({
+const measure = (name: string, unit = ChartUnit.CHART_UNIT_UNSPECIFIED, percentiles = false) => ({
   name,
   array: false,
   unit,
+  percentiles,
 });
 const RULE_REQUEST = ['request_ip', 'request_domain', 'request_path'];
 
@@ -50,16 +52,15 @@ const sourceOf = (
 ): ChartSource => ({ kind, dimensions: names.map(dimension), measures });
 
 export const SAMPLE_CHART_SOURCES: ChartSource[] = [
-  sourceOf(EventKind.EVENT_KIND_HTTP_INGRESS, [
-    'method',
-    'status',
-    'host',
-    'client_ip',
-    'country',
-    'protocol',
-    'path',
-    'user_agent',
-  ]),
+  sourceOf(
+    EventKind.EVENT_KIND_HTTP_INGRESS,
+    ['method', 'status', 'host', 'client_ip', 'country', 'protocol', 'path', 'user_agent'],
+    [
+      measure('duration_micros', ChartUnit.CHART_UNIT_MICROSECONDS, true),
+      measure('request_bytes', ChartUnit.CHART_UNIT_BYTES),
+      measure('response_bytes', ChartUnit.CHART_UNIT_BYTES),
+    ],
+  ),
   sourceOf(
     EventKind.EVENT_KIND_HTTP_EGRESS,
     ['upstream', 'status', 'method', 'path', 'content_type', 'protocol'],
@@ -100,6 +101,11 @@ function metricOf(q: ChartQuery, records: SampleRecord[]): number | undefined {
   const sum = numbers.reduce((total, n) => total + n, 0);
   if (q.metric === ChartMetric.CHART_METRIC_SUM) return sum;
   if (numbers.length === 0) return undefined;
+  const quantile = QUANTILES[q.metric];
+  if (quantile !== undefined) {
+    const sorted = numbers.sort((a, b) => a - b);
+    return sorted[Math.min(sorted.length - 1, Math.ceil(quantile * sorted.length) - 1)];
+  }
   switch (q.metric) {
     case ChartMetric.CHART_METRIC_AVG:
       return sum / numbers.length;
@@ -143,8 +149,9 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
   const q = req.query;
   if (!q) throw new Error('query is required');
   const to = req.to ?? new Date();
-  const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to, req.from) : [];
-  const { millis } = RESOLUTION_BUCKETS[req.resolution];
+  const interval = req.interval || undefined;
+  const millis = bucketMillisOf(req.resolution, interval);
+  const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to, req.from, interval) : [];
   const from = req.from ?? buckets[0] ?? new Date(to.getTime() - DAY_MILLIS);
   const records = sampleRecordsOf(
     q.kind,
@@ -172,7 +179,7 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
     series,
     unit,
     interval: req.timeSeries
-      ? intervalOf(req.resolution)
+      ? req.interval || intervalOf(req.resolution)
       : HistogramInterval.HISTOGRAM_INTERVAL_UNSPECIFIED,
     from,
     to,

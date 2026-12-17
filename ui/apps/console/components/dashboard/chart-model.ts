@@ -7,6 +7,7 @@ import {
   type ChartSource,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
+import { QUANTILES } from '@/lib/api/analytic/common';
 
 // The most panels of a dashboard, as the API bounds them
 export const MAX_PANELS = 24;
@@ -33,7 +34,14 @@ export const METRICS = [
   { key: 'avg', value: ChartMetric.CHART_METRIC_AVG },
   { key: 'min', value: ChartMetric.CHART_METRIC_MIN },
   { key: 'max', value: ChartMetric.CHART_METRIC_MAX },
+  { key: 'p50', value: ChartMetric.CHART_METRIC_P50 },
+  { key: 'p90', value: ChartMetric.CHART_METRIC_P90 },
+  { key: 'p95', value: ChartMetric.CHART_METRIC_P95 },
+  { key: 'p99', value: ChartMetric.CHART_METRIC_P99 },
 ] as const;
+
+/** Whether a metric is a percentile: of the measures with percentiles only */
+export const isPercentile = (metric: ChartMetric) => metric in QUANTILES;
 
 export const TYPES = [
   { key: 'line', value: ChartType.CHART_TYPE_LINE },
@@ -86,7 +94,7 @@ export function metricFields(source: ChartSource | undefined, metric: ChartMetri
   if (metric === ChartMetric.CHART_METRIC_COUNT_DISTINCT) {
     return source.dimensions.filter((d) => !d.array);
   }
-  return source.measures;
+  return isPercentile(metric) ? source.measures.filter((m) => m.percentiles) : source.measures;
 }
 
 /** The metrics a source has fields for */

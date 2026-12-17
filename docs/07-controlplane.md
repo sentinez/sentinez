@@ -968,8 +968,18 @@ resource.
   dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
   the SQL. To chart another number, add it to the `Measures` of its repo.
 - The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
-  `MIN` and `MAX` (of a measure). There is no percentile: those of the buckets
-  cannot be merged.
+  `MIN` and `MAX` (of a measure), and `P50`, `P90`, `P95`, `P99` of a measure
+  with `Buckets` (`ChartField.percentiles`; for now the `duration_micros` of
+  the ingress events, 1ms to 10s). A percentile is not merged as such: the
+  views keep the cumulative counts of the values under each bound
+  (`<field>_le_<bound>`, sums that merge as the others), and the query
+  interpolates the value of the rank in its bucket
+  ([percentile.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/percentile.go)),
+  from the min to the first bound and from the last bound to the max.
+- The ingress events carry `request_bytes` (the Content-Length of the request),
+  `response_bytes` (the body bytes sent to the client, `szhttp.Context.ResponseSize`)
+  and `duration_micros` (from the arrival of the request until the chain
+  returned), the measures of the console page `analytic/metrics/ingress`.
 - With `group_by`, the `limit` greatest values are a series each and the
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.
@@ -1000,7 +1010,10 @@ resource.
   several rollups together, or buckets of seconds (and minutes older than 7
   days) but for the counts of the histogram views.
 - A chart is of whole buckets, over time or not: the range is rounded out to
-  those of its resolution.
+  those of its resolution. `QueryChartRequest.interval` splits them into
+  narrower ones (`histogram.Window.Refined`: the width of the resolution must
+  be a multiple of it, at most 1000 buckets), e.g. the metrics page charts
+  24 hours in buckets of 5 minutes so a short peak stands out.
 - A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 8 run
   at once per process.
 - `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
   Area,
@@ -254,6 +254,10 @@ function TimeChart({
   onSelectRange,
 }: TimeChartProps) {
   const format = useFormatter();
+  // The series picked in the legend, drawn alone; all of them when none
+  const [focused, setFocused] = useState<string | null>(null);
+  const focus = series.some((s) => s.id === focused) ? focused : null;
+  const shown = focus ? series.filter((s) => s.id === focus) : series;
   const config = useMemo(() => seriesConfig(series), [series]);
   const data = useMemo(() => timeRows(series), [series]);
   const isBar = type === ChartType.CHART_TYPE_BAR;
@@ -278,7 +282,15 @@ function TimeChart({
         content={<CompactTooltipContent config={config} labelFormatter={labelOf} format={number} />}
       />
       {series.length > 1 && (
-        <ChartLegend content={<ChartLegendContent className={LEGEND_CLASS} />} />
+        <ChartLegend
+          content={
+            <FocusLegend
+              series={series}
+              focused={focus}
+              onFocus={(id) => setFocused((f) => (f === id ? null : id))}
+            />
+          }
+        />
       )}
     </>
   );
@@ -291,15 +303,15 @@ function TimeChart({
         {isBar ? (
           <BarChart {...props}>
             {frame}
-            {series.map((s, i) => (
+            {shown.map((s, i) => (
               <Bar
                 key={s.id}
                 dataKey={s.id}
                 stackId={stackId}
                 fill={s.color}
-                radius={barRadius(!stacked || i === series.length - 1)}
+                radius={barRadius(!stacked || i === shown.length - 1)}
                 {...BAR}
-                {...(stacked && series.length > 1 ? STACK_GAP : undefined)}
+                {...(stacked && shown.length > 1 ? STACK_GAP : undefined)}
               />
             ))}
             {drag.layer}
@@ -307,7 +319,7 @@ function TimeChart({
         ) : type === ChartType.CHART_TYPE_AREA ? (
           <AreaChart {...props}>
             {frame}
-            {series.map((s) => (
+            {shown.map((s) => (
               <Area
                 key={s.id}
                 dataKey={s.id}
@@ -324,7 +336,7 @@ function TimeChart({
         ) : (
           <LineChart {...props}>
             {frame}
-            {series.map((s) => (
+            {shown.map((s) => (
               <Line key={s.id} dataKey={s.id} stroke={s.color} dot={dot} {...LINE} />
             ))}
             {drag.layer}
@@ -332,5 +344,40 @@ function TimeChart({
         )}
       </ChartContainer>
     </ChartReveal>
+  );
+}
+
+interface FocusLegendProps {
+  series: DrawnSeries[];
+  focused: string | null;
+  onFocus: (id: string) => void;
+}
+
+/**
+ * The legend of a chart over time: a click on a series draws it alone, on
+ * its own scale, a second one draws them all again
+ */
+function FocusLegend({ series, focused, onFocus }: FocusLegendProps) {
+  const t = useTranslations('Dashboard');
+  return (
+    <div className={cn('flex items-center justify-center pt-3', LEGEND_CLASS)}>
+      {series.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          aria-pressed={focused === s.id}
+          title={t(focused === s.id ? 'showAllSeries' : 'showSeriesAlone')}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => onFocus(s.id)}
+          className={cn(
+            'flex max-w-48 cursor-pointer items-center gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+            focused && focused !== s.id && 'opacity-40',
+          )}
+        >
+          <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: s.color }} />
+          <span className="truncate">{s.label}</span>
+        </button>
+      ))}
+    </div>
   );
 }

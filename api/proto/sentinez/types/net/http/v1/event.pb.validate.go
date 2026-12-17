@@ -79,6 +79,12 @@ func (m *IngressEvent) Validate() error {
 
 	// no validation rules for TenantId
 
+	// no validation rules for RequestBytes
+
+	// no validation rules for ResponseBytes
+
+	// no validation rules for DurationMicros
+
 	return nil
 }
 

@@ -221,6 +221,17 @@ func (c *Context) StatusCode() int {
 	return c.req.Response.StatusCode()
 }
 
+// ResponseSize implements szhttp.Context: a streamed body counts as its
+// Content-Length, 0 without one.
+func (c *Context) ResponseSize() int64 {
+	resp := &c.req.Response
+	if resp.IsBodyStream() {
+		return int64(max(resp.Header.ContentLength(), 0))
+	}
+
+	return int64(len(resp.Body()))
+}
+
 func (c *Context) URI() []byte {
 	return []byte(c.req.URI().String())
 }

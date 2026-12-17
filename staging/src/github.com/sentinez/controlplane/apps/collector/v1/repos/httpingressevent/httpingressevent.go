@@ -27,6 +27,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -42,6 +43,7 @@ var _spec = eventreader.Spec[httppb.IngressEvent]{
 		MatchedTime: httppb.IngressEvent_Timestamp,
 		Fields:      _fields,
 	},
+	Measures: _measures,
 	Rollups:  _rollups,
 	Select:   httppb.IngressEventColumns(),
 	Scan:     httppb.ScanIngressEvent[dbx.Rows],
@@ -67,6 +69,34 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.IngressEvent_Protocol),
 	eventsql.Column(httppb.IngressEvent_Path),
 	eventsql.Column(httppb.IngressEvent_UserAgent),
+}
+
+// _durationBounds the bounds, in micros, of the buckets the percentiles of
+// the duration are read from: 1ms to 10s.
+var _durationBounds = []int64{
+	1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
+	1_000_000, 2_500_000, 5_000_000, 10_000_000,
+}
+
+// _measures the numbers of the requests the charts aggregate: the time the
+// edge took to serve them, with percentiles, and their sizes.
+var _measures = []chartquery.Measure{
+	{
+		Field: eventsql.TypedColumn(
+			httppb.IngressEvent_DurationMicros, dbx.Int8),
+		Unit:    analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Buckets: _durationBounds,
+	},
+	{
+		Field: eventsql.TypedColumn(
+			httppb.IngressEvent_RequestBytes, dbx.Int8),
+		Unit: analyticpb.ChartUnit_CHART_UNIT_BYTES,
+	},
+	{
+		Field: eventsql.TypedColumn(
+			httppb.IngressEvent_ResponseBytes, dbx.Int8),
+		Unit: analyticpb.ChartUnit_CHART_UNIT_BYTES,
+	},
 }
 
 // _rollups the views the charts read: every field is in one.
