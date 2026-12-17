@@ -23,17 +23,17 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by status.
 var _spec = eventreader.Spec[httppb.EgressEvent]{
-	Hypertable: schema.EventHypertable(
+	Table: schema.EventTable(
 		schema.AnalyticHttpEgressEvent(), httppb.EgressEvent_Timestamp),
 	Key: httppb.EgressEvent_Status,
 	Columns: eventsql.Columns{
@@ -100,17 +100,13 @@ type HttpEgressEvents struct {
 // New returns the repo of the sztable.AnalyticHttpEgressEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*HttpEgressEvents, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*HttpEgressEvents, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}
 
-	latency, err := openLatency(ctx, appConf,
-		_spec.Hypertable.Schema.Table, _spec.Columns)
-	if err != nil {
-		return nil, err
-	}
+	latency := newLatency(reader.Source(), reader.Dialect(), _spec.Columns)
 
 	return &HttpEgressEvents{Reader: reader, latency: latency}, nil
 }

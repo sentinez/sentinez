@@ -17,34 +17,28 @@ package topvalues
 import (
 	"context"
 
+	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _ collectorrepos.TopValuer = (*Reader)(nil)
 
 // Reader the TopValuer of an event table.
 type Reader struct {
-	db   dbx.Database[Row]
+	src  es.Source
 	cols eventsql.Columns
 }
 
-// Open returns the Reader of the event table, which must exist (synced by
-// its repo), filtered on cols, counting their Fields (in their order when
-// the names are empty).
-func Open(ctx context.Context, conf *settingpb.Config, table dbx.Table,
-	cols eventsql.Columns) (*Reader, error) {
-	db, err := postgres.Open[Row](ctx, conf,
-		dbx.Schema{Table: table}, postgres.NoSync)
-	if err != nil {
-		return nil, err
-	}
+// Open returns the Reader of the events of src, filtered on cols, counting
+// their Fields (in their order when the names are empty); cols are in the
+// dialect d.
+func Open(src es.Source, d es.Dialect, cols eventsql.Columns) *Reader {
+	cols.Dialect = d
 
-	return &Reader{db: db, cols: cols}, nil
+	return &Reader{src: src, cols: cols}
 }
 
 // TopValues implements TopValuer.
@@ -55,17 +49,18 @@ func (r *Reader) TopValues(ctx context.Context, filter *eventfilter.Filter,
 		return nil, err
 	}
 
-	b, err := eventsql.Where(postgres.SelectBuilder(r.db, nil), filter, r.cols)
+	b := sq.Select().From(r.src.Table().Name.String())
+	b, err = eventsql.Where(b, filter, r.cols)
 	if err != nil {
 		return nil, err
 	}
 
-	q, err := query(b, fields, limit)
+	q, err := query(b, r.cols.Dialect, fields, limit)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := r.db.CollectRows(ctx, q, collect)
+	rows, err := es.Collect(ctx, r.src, q, collect)
 	if err != nil {
 		return nil, err
 	}

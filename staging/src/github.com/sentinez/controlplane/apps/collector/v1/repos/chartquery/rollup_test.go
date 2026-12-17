@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -85,14 +86,14 @@ func TestViewDef(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "by.path", got.Name)
 	assert.Equal(t, []string{"path", "rule_ids"}, got.GroupBy)
-	assert.Equal(t, []Part{
-		{Fn: Sum, Expr: "latency", As: "latency_sum"},
-		{Fn: Count, Expr: "latency", As: "latency_count"},
-		{Fn: Min, Expr: "latency", As: "latency_min"},
-		{Fn: Max, Expr: "latency", As: "latency_max"},
-		{Fn: Sum, As: "latency_le_10",
+	assert.Equal(t, []es.Part{
+		{Fn: es.Sum, Expr: "latency", As: "latency_sum"},
+		{Fn: es.Count, Expr: "latency", As: "latency_count"},
+		{Fn: es.Min, Expr: "latency", As: "latency_min"},
+		{Fn: es.Max, Expr: "latency", As: "latency_max"},
+		{Fn: es.Sum, As: "latency_le_10",
 			Expr: "CASE WHEN (latency) <= 10 THEN 1 ELSE 0 END"},
-		{Fn: Sum, As: "latency_le_100",
+		{Fn: es.Sum, As: "latency_le_100",
 			Expr: "CASE WHEN (latency) <= 100 THEN 1 ELSE 0 END"},
 	}, got.Parts)
 }

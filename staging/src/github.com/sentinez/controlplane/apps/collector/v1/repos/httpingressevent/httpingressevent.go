@@ -21,20 +21,20 @@ import (
 	"context"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventhist"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by status.
 var _spec = eventreader.Spec[httppb.IngressEvent]{
-	Hypertable: schema.EventHypertable(
+	Table: schema.EventTable(
 		schema.AnalyticHttpIngressEvent(), httppb.IngressEvent_Timestamp),
 	Key: httppb.IngressEvent_Status,
 	Columns: eventsql.Columns{
@@ -53,11 +53,6 @@ var _spec = eventreader.Spec[httppb.IngressEvent]{
 }
 
 // _visitors the requests per client ip: the visitors of a resource.
-var _visitors = tshistogram.ValueSpec{
-	Source: _spec.Hypertable,
-	Column: httppb.IngressEvent_ClientIp,
-}
-
 // _fields the fields of the events filters match and top values count,
 // in this order.
 var _fields = []eventsql.Field{
@@ -115,19 +110,20 @@ var _rollups = []chartquery.Rollup{
 type HttpIngressEvent struct {
 	*eventreader.Reader[httppb.IngressEvent]
 
-	visitors *tshistogram.Values
+	visitors *eventhist.Values
 }
 
 // New returns the repo of the sztable.AnalyticHttpIngressEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*HttpIngressEvent, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*HttpIngressEvent, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}
 
-	visitors, err := tshistogram.NewValues(ctx, appConf, _visitors)
+	visitors, err := eventhist.OpenValues(ctx, reader.Source(),
+		reader.Dialect(), httppb.IngressEvent_ClientIp)
 	if err != nil {
 		return nil, err
 	}

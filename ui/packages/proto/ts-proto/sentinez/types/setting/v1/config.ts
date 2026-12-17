@@ -145,6 +145,11 @@ export enum Sz {
    * --cert_file (a wildcard *.<SZ_EDGE_DOMAIN>); unset: custom domains only
    */
   SZ_EDGE_DOMAIN = 34,
+  /**
+   * SZ_ANALYTIC_ENGINE - engine the analytic events are stored in, one per process: timescale
+   * (SZ_POSTGRES_URI); unset: timescale
+   */
+  SZ_ANALYTIC_ENGINE = 35,
   UNRECOGNIZED = -1,
 }
 
@@ -255,6 +260,9 @@ export function szFromJSON(object: any): Sz {
     case 34:
     case "SZ_EDGE_DOMAIN":
       return Sz.SZ_EDGE_DOMAIN;
+    case 35:
+    case "SZ_ANALYTIC_ENGINE":
+      return Sz.SZ_ANALYTIC_ENGINE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -334,6 +342,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_CDN_CACHE_SIZE";
     case Sz.SZ_EDGE_DOMAIN:
       return "SZ_EDGE_DOMAIN";
+    case Sz.SZ_ANALYTIC_ENGINE:
+      return "SZ_ANALYTIC_ENGINE";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

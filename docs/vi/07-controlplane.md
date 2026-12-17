@@ -786,10 +786,52 @@ HTTP client dùng để tới edge), và `headers` (các request header edge đ�
 cho upstream, sắp xếp theo tên, lược bỏ header nhạy cảm). Request do edge
 tự trả lời (cache, static, bị chặn) không có dòng egress.
 
-Mọi bảng event đều là hypertable
-(`schema.EventHypertable(schema, timeColumn)`), chia theo cột thời gian
-(`matched_time`, `timestamp`) thành chunk một ngày, và giữ trong
-`retention.Events`, 30 ngày.
+Mọi bảng event đều là time series
+(`schema.EventTable(schema, timeColumn)`, một `dbx.TimeSeries`), chia theo cột
+thời gian (`matched_time`, `timestamp`) thành partition một ngày, và giữ trong
+`retention.Events`, 30 ngày. Trên TimescaleDB chúng là hypertable.
+
+#### Engine lưu event
+
+Các repo event được viết trên một port, không phải trên TimescaleDB, để một
+database khác có thể giữ event:
+
+```text
+eventreader / eventsql / chartquery / topvalues / eventhist   logic
+        │  eventstore: Engine, Source, Dialect, Views, Part, ViewDef
+        ▼
+eventstore/timescale     adapter: hypertable, continuous aggregate, SQL của PostgreSQL
+eventstore/engines       Open(conf): chọn adapter theo SZ_ANALYTIC_ENGINE
+```
+
+- `eventstore.Engine` mở `Source` của một `dbx.TimeSeries` (bảng của nó, được
+  tạo hoặc đồng bộ), và cho biết `Dialect`. `Source` chèn event, chạy query và
+  tạo các view của một `ViewDef` (một rollup theo bucket thời gian: số dòng và
+  các `Part`, tổng, đếm, min và max, cộng gộp được qua các bucket).
+- `eventstore.Dialect` là phần SQL logic viết mà các engine khác nhau: bucket
+  thời gian, phép cast, kiểm tra phần tử mảng và unnest mảng. Phần còn lại của
+  query (squirrel) dùng chung.
+- Một engine mỗi process: `SZ_ANALYTIC_ENGINE`, `timescale` khi để trống (giá
+  trị lạ làm process lỗi lúc khởi động). Factory của collector và repo event
+  của analytic mở nó một lần rồi đưa cho mọi loại event.
+- Test `internal/arch` giữ logic không biết engine: dưới
+  `apps/collector/v1/repos` chỉ `eventstore/<engine>` và `eventstore/engines`
+  được import `dbx/{postgres,timescale,clickhouse,stmt}` hoặc driver.
+
+Để thêm một engine (ví dụ ClickHouse), viết `eventstore/<engine>`:
+
+- bảng: MergeTree `ORDER BY (resource_id, time)`, chia theo `Partition`, TTL
+  bằng `Retention`, và khử trùng event theo id (ReplacingMergeTree) cho
+  `Insert`;
+- các view là materialized view vào AggregatingMergeTree: mỗi `Part` lưu dạng
+  `sumState`, `countState`, `minState` hoặc `maxState`, và `Table.Read` của
+  view gộp lại (`sumMerge`, …);
+- một `Dialect`: `toStartOfInterval` hoặc `intDiv` của millis cho bucket thời
+  gian, `CAST`, `has`, `arrayJoin` và `ARRAY JOIN`, cùng placeholder của nó;
+- kiểu của từng `dbx.ColumnType` (`TEXT[]` là `Array(String)`);
+- một case trong `eventstore/engines.Open`.
+
+Percentile của chart không cần thêm gì: các bucket của chúng là tổng.
 
 Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) nhúng `*eventreader.Reader[T]` ([eventreader](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
 
@@ -812,13 +854,16 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
   interface được thoả mãn bởi cả các field phẳng của request và `EventSelection`.
 - Repo egress cung cấp thêm `LatencyReader` (xem [Analytic: đọc event](#analytic-đọc-event)).
 - Cột và việc scan dòng dùng các hàm được sinh `<Event>Columns()`,
-  `<Event>Values` (cho `Create`, qua `postgres.InsertRowsBuilder`) và
+  `<Event>Values` (cho `Create`, qua `Source.Insert`) và
   `ScanOne<Event>`/`Scan<Event>`.
 
 #### Histogram
 
-[pkg/szstorage/dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)
-giữ, cho mỗi bảng event, một continuous aggregate cho mỗi
+[eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventhist/)
+đọc, cho mỗi bảng event, các view của `Source` (trên TimescaleDB là các
+continuous aggregate của
+[dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+mỗi
 `HistogramInterval` (các bucket của một khoảng và điểm lấp đầy chúng nằm ở
 [dbx/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), không chạm
 database), đếm số dòng theo bucket, resource và key; mỗi
@@ -941,11 +986,9 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   tính các dòng đó. Nó tra các tên trong `Columns.Fields` (dimension) và `Measures` của
   `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
   thêm một số đo, thêm nó vào `Measures` của repo.
-  `chartquery` không import package TimescaleDB nào: nó chỉ đặt tên các cột
-  của view (`Part`, `ViewDef`) và đọc chúng qua port `Store`, nơi tạo view,
-  chọn view của một window, viết bucket thời gian và chạy query;
-  [tschartquery](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/tschartquery/)
-  là Store của một hypertable, được ghép trong `eventreader.New`.
+  `chartquery` không import engine nào: nó chỉ đặt tên các cột của view
+  (`Part`, `ViewDef`) và đọc chúng qua port `eventstore` (xem
+  [Engine lưu event](#engine-lưu-event)).
 - Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
   `MIN` và `MAX` (của một số đo), và `P50`, `P90`, `P95`, `P99` của một số đo
   có `Buckets` (`ChartField.percentiles`; hiện là `duration_micros` của các

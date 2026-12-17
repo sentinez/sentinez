@@ -23,6 +23,8 @@ import (
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
 	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/engines"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
@@ -36,24 +38,28 @@ import (
 // their histograms are synced on the way, as the collector does.
 func New(ctx context.Context,
 	appConf *settingpb.Config) (*analyticrepos.Events, error) {
-	events := &analyticrepos.Events{}
-	var err error
+	engine, err := engines.Open(appConf)
+	if err != nil {
+		return nil, err
+	}
 
-	events.HttpIngress, err = httpingresseventrepo.New(ctx, appConf)
+	events := &analyticrepos.Events{}
+
+	events.HttpIngress, err = httpingresseventrepo.New(ctx, engine)
 	if err != nil {
 		return nil, fmt.Errorf("http ingress: %w", err)
 	}
 
-	events.HttpEgress, err = httpegresseventsrepo.New(ctx, appConf)
+	events.HttpEgress, err = httpegresseventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, fmt.Errorf("http egress: %w", err)
 	}
 
-	if err = newRules(ctx, appConf, events); err != nil {
+	if err = newRules(ctx, engine, events); err != nil {
 		return nil, err
 	}
 
-	events.AuditLog, err = auditlogsrepo.New(ctx, appConf)
+	events.AuditLog, err = auditlogsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, fmt.Errorf("audit log: %w", err)
 	}
@@ -62,36 +68,36 @@ func New(ctx context.Context,
 }
 
 // newRules sets the readers of the events of the edge rules in events.
-func newRules(ctx context.Context, appConf *settingpb.Config,
+func newRules(ctx context.Context, engine eventstore.Engine,
 	events *analyticrepos.Events) error {
 	var err error
 
-	events.SecRule, err = secruleeventsrepo.NewSecRules(ctx, appConf)
+	events.SecRule, err = secruleeventsrepo.NewSecRules(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("secrule: %w", err)
 	}
 
-	events.SecRateLimit, err = secruleeventsrepo.NewSecRateLimits(ctx, appConf)
+	events.SecRateLimit, err = secruleeventsrepo.NewSecRateLimits(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("rate limit: %w", err)
 	}
 
-	events.SecRuleset, err = secruleseteventsrepo.New(ctx, appConf)
+	events.SecRuleset, err = secruleseteventsrepo.New(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("ruleset: %w", err)
 	}
 
-	events.TrafficRule, err = trafficruleeventsrepo.New(ctx, appConf)
+	events.TrafficRule, err = trafficruleeventsrepo.New(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("traffic rule: %w", err)
 	}
 
-	events.CDNRule, err = cdnruleeventsrepo.New(ctx, appConf)
+	events.CDNRule, err = cdnruleeventsrepo.New(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("cdn rule: %w", err)
 	}
 
-	events.WaitingRoom, err = waitingroomeventsrepo.New(ctx, appConf)
+	events.WaitingRoom, err = waitingroomeventsrepo.New(ctx, engine)
 	if err != nil {
 		return fmt.Errorf("waiting room: %w", err)
 	}

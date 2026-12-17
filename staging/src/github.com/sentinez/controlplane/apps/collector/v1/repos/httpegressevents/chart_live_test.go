@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
@@ -43,7 +44,8 @@ const (
 func liveRepo(t *testing.T) (*HttpEgressEvents, string) {
 	t.Helper()
 
-	repo, err := New(context.Background(), dbxtest.LiveConfig(t))
+	repo, err := New(context.Background(),
+		tsstore.New(dbxtest.LiveConfig(t)))
 	require.NoError(t, err)
 
 	now := time.Now()
@@ -77,7 +79,7 @@ func refreshViews(t *testing.T) {
 	defer func() { assert.NoError(t, conn.Close(ctx)) }()
 
 	table, err := postgres.TableName(dbxtest.LiveConfig(t),
-		_spec.Hypertable.Schema.Table)
+		_spec.Table.Schema.Table)
 	require.NoError(t, err)
 	rows, err := conn.Query(ctx, "SELECT view_name::TEXT "+
 		"FROM timescaledb_information.continuous_aggregates "+

@@ -51,13 +51,13 @@ func TestPercentileOfView(t *testing.T) {
 		" / NULLIF(" + n + " - " + le1h + ", 0)" +
 		" END, " + lo + "), " + hi + ")"
 
-	assert.Equal(t, want, st.agg(readView))
+	assert.Equal(t, want, st.agg(_view, _dialect))
 }
 
 func TestPercentileOfEvents(t *testing.T) {
 	st := statementOf(t, &pb.ChartQuery{Metric: _p95, Field: "latency"})
 
-	got := st.agg(readEvents)
+	got := st.agg(_events, _dialect)
 
 	assert.Contains(t, got,
 		"sum(CASE WHEN (latency) <= 100 THEN 1 ELSE 0 END)")

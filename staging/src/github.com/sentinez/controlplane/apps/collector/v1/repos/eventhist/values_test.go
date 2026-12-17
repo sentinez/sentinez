@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package histogram
+package eventhist
 
 import (
 	"testing"
@@ -25,7 +25,8 @@ import (
 func TestValuesQuery(t *testing.T) {
 	for _, tt := range valuesQueryTests() {
 		t.Run(tt.name, func(t *testing.T) {
-			sql, args, err := valuesQuery("v", "ip", tt.give, _window).ToSql()
+			sql, args, err := valuesQuery(_view, _dialect, "ip", tt.give,
+				_window).ToSql()
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantSql, sql)
@@ -63,7 +64,7 @@ func valuesQueryTests() []queryTest {
 func TestDistinctQuery(t *testing.T) {
 	for _, tt := range distinctQueryTests() {
 		t.Run(tt.name, func(t *testing.T) {
-			sql, args, err := distinctQuery("v", "ip", tt.give,
+			sql, args, err := distinctQuery(_view, _dialect, "ip", tt.give,
 				_window).ToSql()
 
 			require.NoError(t, err)

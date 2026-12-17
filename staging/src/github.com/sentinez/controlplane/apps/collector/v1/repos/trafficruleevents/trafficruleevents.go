@@ -22,15 +22,15 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by action.
 var _spec = eventreader.Spec[deliveryrulepb.TrafficRuleEvent]{
-	Hypertable: schema.EventHypertable(
+	Table: schema.EventTable(
 		schema.AnalyticTrafficRulesEvent(),
 		deliveryrulepb.TrafficRuleEvent_MatchedTime,
 	),
@@ -81,8 +81,8 @@ type TrafficRuleEvents struct {
 // New returns the repo of the sztable.AnalyticTrafficRulesEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*TrafficRuleEvents, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*TrafficRuleEvents, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}

@@ -148,3 +148,52 @@ func TestBusinessLogicKnowsNoImplementation(t *testing.T) {
 	// a layout that changed must not leave the test without packages
 	assert.Greater(t, checked, 20)
 }
+
+// _eventRepos the repos of the analytic events, written on the port
+// eventstore.
+const _eventRepos = "apps/collector/v1/repos/"
+
+// _engines the packages an engine of the event storage is made of: only its
+// own package and the one that picks it may import them.
+var _engines = []string{
+	_dbx + "/postgres", _dbx + "/timescale", _dbx + "/clickhouse",
+	_dbx + "/stmt", "github.com/jackc/pgx", "github.com/ClickHouse/",
+}
+
+// _engineWiring the packages of the event repos that may import an engine.
+var _engineWiring = []string{
+	_eventRepos + "eventstore/timescale",
+	_eventRepos + "eventstore/engines",
+}
+
+func isEngine(pkg string) bool {
+	return slices.ContainsFunc(_engines, func(engine string) bool {
+		return strings.HasPrefix(pkg, engine)
+	})
+}
+
+// TestEventReposKnowNoEngine: the repos of the analytic events, and what
+// they import, however far, reach no engine of the event storage: they use
+// the port of eventstore, which an adapter of eventstore/<engine>
+// implements, and eventstore/engines picks.
+func TestEventReposKnowNoEngine(t *testing.T) {
+	readSources(t)
+
+	var checked int
+	for pkg, deps := range depsOf(t) {
+		rel := strings.TrimPrefix(pkg, _module)
+		if !strings.HasPrefix(rel, _eventRepos) ||
+			slices.Contains(_engineWiring, rel) {
+			continue
+		}
+		checked++
+
+		t.Run(rel, func(t *testing.T) {
+			for _, dep := range deps {
+				assert.False(t, isEngine(dep), "%s imports %s", pkg, dep)
+			}
+		})
+	}
+
+	assert.Greater(t, checked, 10)
+}

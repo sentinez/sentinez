@@ -17,31 +17,28 @@ package chartquery
 import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
+	"github.com/sentinez/pkg/szstorage/dbx"
 )
-
-// _noBucket the bucket of the rows of a chart not over time.
-const _noBucket = "0::BIGINT"
-
-// _float the type every value is read in.
-const _float = "::DOUBLE PRECISION"
 
 // grouped b, its rows split by the values of field, and the SQL of the
 // value of a row, NULL when empty. A row of an Array field is one per
 // distinct element.
-func grouped(b sq.SelectBuilder,
+func grouped(b sq.SelectBuilder, d es.Dialect,
 	field eventsql.Field) (sq.SelectBuilder, string) {
 	if !field.IsArray() {
-		return b, "NULLIF((" + field.Expr + ")::TEXT, '')"
+		return b, "NULLIF(" + d.Cast("("+field.Expr+")", dbx.Text) + ", '')"
 	}
 
-	return b.CrossJoin("LATERAL (SELECT DISTINCT unnest(" + field.Expr +
-		")::TEXT AS element) AS elements"), "NULLIF(elements.element, '')"
+	table, value := d.Elements(field.Expr)
+
+	return b.CrossJoin(table), value
 }
 
 // topQuery selects the limit values of the group of st of the greatest
 // value, the greatest first, among the rows of src.
 func topQuery(src *source, st *statement) sq.SelectBuilder {
-	b, value := grouped(src.rows, *st.group)
+	b, value := grouped(src.rows, src.dialect, *st.group)
 
 	return b.Columns(value).
 		Where(value+" IS NOT NULL").
@@ -57,18 +54,20 @@ func topQuery(src *source, st *statement) sq.SelectBuilder {
 // count in several of them.
 func seriesQuery(src *source, st *statement,
 	top []string) sq.SelectBuilder {
-	b, value := src.rows, sq.Expr("''::TEXT")
+	d := src.dialect
+	b, value := src.rows, sq.Expr(d.Cast("''", dbx.Text))
 	if st.group != nil {
 		var expr string
-		b, expr = grouped(b, *st.group)
-		value = sq.Expr("CASE WHEN "+expr+" = ANY(?) THEN "+expr+" END", top)
+		b, expr = grouped(b, d, *st.group)
+		in := d.Has("?", expr)
+		value = sq.Expr("CASE WHEN "+in+" THEN "+expr+" END", top)
 		if st.group.IsArray() {
-			b = b.Where(sq.Expr(expr+" = ANY(?)", top))
+			b = b.Where(sq.Expr(in, top))
 		}
 	}
 
 	return b.Column(src.bucket).
 		Column(value).
-		Column("("+src.agg+")"+_float).
+		Column(floatOf(d)("("+src.agg+")")).
 		GroupBy("1", "2")
 }

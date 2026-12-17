@@ -20,7 +20,9 @@ import (
 	"fmt"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/chart"
+	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 
@@ -33,12 +35,17 @@ type Measure struct {
 	Buckets []int64
 }
 
-// Spec describes the events the charts are made of; the Store of a Reader
+// Spec describes the events the charts are made of; the Source of a Reader
 // holds them.
 type Spec struct {
 	// Columns those the filters apply to; their Fields are the dimensions.
 	Columns  eventsql.Columns
 	Measures []Measure
+	// Key the column the views of Histogram are keyed by, none when empty.
+	Key string
+	// Histogram the views of the histogram of the events, the cheapest a
+	// chart reads: their Total, per bucket, resource and Key.
+	Histogram es.Views
 	// Rollups the views the charts read, the cheapest first.
 	Rollups []Rollup
 }
@@ -125,30 +132,36 @@ func (s Spec) setOperand(st *statement, p *chart.Plan) error {
 	return fmt.Errorf("%w: %s of %q", chart.ErrInvalid, p.Metric, p.Field)
 }
 
-// agg the SQL of the value of a group of rows; of is the SQL of a Part of
-// them: Table.Read of the table they are rows of.
-func (st *statement) agg(of func(Part) string) string {
+// agg the SQL of the value of a group of rows of the table t, in the
+// dialect d.
+func (st *statement) agg(t es.Table, d es.Dialect) string {
+	of, float := t.Read, floatOf(d)
 	if q, ok := chart.Quantile(st.metric); ok {
-		return st.percentile(q, of)
+		return st.percentile(q, of, float)
 	}
 
-	partOf := func(fn AggFn) string {
+	partOf := func(fn es.AggFn) string {
 		return of(part(st.operand, fn))
 	}
 
 	switch st.metric {
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT:
-		return of(Total)
+		return of(es.Total)
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT_DISTINCT:
 		return "count(DISTINCT (" + st.operand.Expr + "))"
 	case analyticpb.ChartMetric_CHART_METRIC_SUM:
-		return partOf(Sum)
+		return partOf(es.Sum)
 	case analyticpb.ChartMetric_CHART_METRIC_AVG:
-		return partOf(Sum) + _float +
-			" / NULLIF(" + partOf(Count) + ", 0)"
+		return float(partOf(es.Sum)) +
+			" / NULLIF(" + partOf(es.Count) + ", 0)"
 	case analyticpb.ChartMetric_CHART_METRIC_MIN:
-		return partOf(Min)
+		return partOf(es.Min)
 	default: // CHART_METRIC_MAX: a plan has no other metric
-		return partOf(Max)
+		return partOf(es.Max)
 	}
+}
+
+// floatOf the cast of an expression to the type every value is read in.
+func floatOf(d es.Dialect) func(string) string {
+	return func(expr string) string { return d.Cast(expr, dbx.Float8) }
 }

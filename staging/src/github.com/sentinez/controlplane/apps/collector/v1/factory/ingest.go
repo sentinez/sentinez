@@ -24,6 +24,8 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/ingest"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
 	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
+	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/engines"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
@@ -82,12 +84,17 @@ func NewDefaultIngest(conf *settingpb.Config) (*ingest.Ingest, error) {
 // the audit logs of the control plane.
 func newSinks(ctx context.Context,
 	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
-	sinks, err := newEdgeSinks(ctx, conf)
+	engine, err := engines.Open(conf)
 	if err != nil {
 		return nil, err
 	}
 
-	auditLogs, err := auditlogsrepo.New(ctx, conf)
+	sinks, err := newEdgeSinks(ctx, engine)
+	if err != nil {
+		return nil, err
+	}
+
+	auditLogs, err := auditlogsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
@@ -99,17 +106,17 @@ func newSinks(ctx context.Context,
 
 // newEdgeSinks the sink of each topic of an edge event table.
 func newEdgeSinks(ctx context.Context,
-	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
-	sinks, err := newRuleSinks(ctx, conf)
+	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	sinks, err := newRuleSinks(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
 
-	ingress, err := httpingresseventrepo.New(ctx, conf)
+	ingress, err := httpingresseventrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	egress, err := httpegresseventsrepo.New(ctx, conf)
+	egress, err := httpegresseventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
@@ -125,20 +132,20 @@ func newEdgeSinks(ctx context.Context,
 // newRuleSinks the sink of each topic of the events of the edge rules:
 // secrules, rate limits and rulesets, and those of newDeliverySinks.
 func newRuleSinks(ctx context.Context,
-	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
-	secRules, err := secruleeventsrepo.NewSecRules(ctx, conf)
+	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	secRules, err := secruleeventsrepo.NewSecRules(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	secRateLimits, err := secruleeventsrepo.NewSecRateLimits(ctx, conf)
+	secRateLimits, err := secruleeventsrepo.NewSecRateLimits(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	secRulesets, err := secruleseteventsrepo.New(ctx, conf)
+	secRulesets, err := secruleseteventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	sinks, err := newDeliverySinks(ctx, conf)
+	sinks, err := newDeliverySinks(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
@@ -156,16 +163,16 @@ func newRuleSinks(ctx context.Context,
 // newDeliverySinks the sink of each topic of the events of the delivery
 // rules: traffic rules, CDN rules and waiting rooms.
 func newDeliverySinks(ctx context.Context,
-	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
-	trafficRules, err := trafficruleeventsrepo.New(ctx, conf)
+	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	trafficRules, err := trafficruleeventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	cdnRules, err := cdnruleeventsrepo.New(ctx, conf)
+	cdnRules, err := cdnruleeventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}
-	waitingRooms, err := waitingroomeventsrepo.New(ctx, conf)
+	waitingRooms, err := waitingroomeventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
 	}

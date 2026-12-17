@@ -25,6 +25,7 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	dbxquery "github.com/sentinez/pkg/szstorage/dbx/query"
 )
@@ -60,7 +61,7 @@ type Row struct {
 // empty ones left out, then the number of rows: a Row each, per field
 // then the most frequent first. The scalar fields are counted in one scan
 // of the rows, the Array ones in another.
-func query(b sq.SelectBuilder, fields []eventsql.Field,
+func query(b sq.SelectBuilder, d es.Dialect, fields []eventsql.Field,
 	limit uint64) (dbxquery.Query, error) {
 	if err := check(fields); err != nil {
 		return nil, err
@@ -75,9 +76,9 @@ func query(b sq.SelectBuilder, fields []eventsql.Field,
 		scalars = append(scalars, field)
 	}
 
-	parts := []sq.SelectBuilder{scalarCounts(b, scalars)}
+	parts := []sq.SelectBuilder{scalarCounts(b, d, scalars)}
 	if len(arrays) > 0 {
-		parts = append(parts, arrayCounts(b, arrays))
+		parts = append(parts, arrayCounts(b, d, arrays))
 	}
 
 	return &rankedQuery{parts: parts, limit: limit}, nil
@@ -176,7 +177,7 @@ func (q *rankedQuery) ToSql() (string, []any, error) {
 // the rows of b, then the rows: one grouping set per field, then the one
 // of every row.
 func scalarCounts(
-	b sq.SelectBuilder, fields []eventsql.Field,
+	b sq.SelectBuilder, d es.Dialect, fields []eventsql.Field,
 ) sq.SelectBuilder {
 	if len(fields) == 0 {
 		return b.Columns("'' AS field", "'' AS value", "count(*) AS total")
@@ -188,7 +189,7 @@ func scalarCounts(
 	for _, field := range fields {
 		whens = append(whens, fmt.Sprintf("WHEN GROUPING(%s) = 0 THEN '%s'",
 			field.Expr, field.Name))
-		casts = append(casts, "("+field.Expr+")::TEXT")
+		casts = append(casts, d.Cast("("+field.Expr+")", dbx.Text))
 		sets = append(sets, "("+field.Expr+")")
 	}
 
@@ -203,13 +204,14 @@ func scalarCounts(
 // arrayCounts counts, in one scan of the rows of b, the rows holding each
 // distinct element of each of the Array fields.
 func arrayCounts(
-	b sq.SelectBuilder, fields []eventsql.Field,
+	b sq.SelectBuilder, d es.Dialect, fields []eventsql.Field,
 ) sq.SelectBuilder {
 	elements := make([]string, 0, len(fields))
 	for _, field := range fields {
 		elements = append(elements, fmt.Sprintf("SELECT '%s' AS field, "+
-			"element::TEXT AS element FROM (SELECT DISTINCT unnest(%s) "+
-			"AS element) AS distinct_elements", field.Name, field.Expr))
+			"%s AS element FROM (SELECT DISTINCT %s "+
+			"AS element) AS distinct_elements", field.Name,
+			d.Cast("element", dbx.Text), d.Unnest(field.Expr)))
 	}
 
 	return b.Columns(

@@ -803,10 +803,53 @@ the request was sent, in milliseconds), `resource_id`, `tenant_id`,
 name, credential headers omitted). A request
 the edge answered itself (cache, static, blocked) has no egress row.
 
-All the event tables are hypertables
-(`schema.EventHypertable(schema, timeColumn)`), partitioned by their time
-column (`matched_time`, `timestamp`) in chunks of one day, and kept for
-`retention.Events`, 30 days.
+All the event tables are time series
+(`schema.EventTable(schema, timeColumn)`, a `dbx.TimeSeries`), partitioned by
+their time column (`matched_time`, `timestamp`) in partitions of one day, and
+kept for `retention.Events`, 30 days. On TimescaleDB they are hypertables.
+
+#### Event store engines
+
+The repos of the events are written on a port, not on TimescaleDB, so that
+another database can hold the events:
+
+```text
+eventreader / eventsql / chartquery / topvalues / eventhist   logic
+        │  eventstore: Engine, Source, Dialect, Views, Part, ViewDef
+        ▼
+eventstore/timescale     the adapter: hypertables, continuous aggregates, SQL of PostgreSQL
+eventstore/engines       Open(conf): picks the adapter by SZ_ANALYTIC_ENGINE
+```
+
+- `eventstore.Engine` opens the `Source` of a `dbx.TimeSeries` (its table,
+  created or synced), and names its `Dialect`. A `Source` inserts events,
+  runs queries and creates the views of a `ViewDef` (a rollup per time
+  bucket: the count and the `Part`s, sums, counts, mins and maxes, which
+  merge across buckets).
+- `eventstore.Dialect` is what differs between engines in the SQL the logic
+  writes: the time bucket, a cast, array membership and the unnest of an
+  array. The rest of the queries (squirrel) is shared.
+- One engine per process: `SZ_ANALYTIC_ENGINE`, `timescale` when unset (an
+  unknown value fails at startup). The collector factory and the analytic
+  events repo open it once and give it to every kind of event.
+- The `internal/arch` test keeps the logic free of engines: nothing under
+  `apps/collector/v1/repos` but `eventstore/<engine>` and `eventstore/engines`
+  imports `dbx/{postgres,timescale,clickhouse,stmt}` or a driver.
+
+To add an engine (ClickHouse, say), implement `eventstore/<engine>`:
+
+- the table: a MergeTree `ORDER BY (resource_id, time)`, partitioned by
+  `Partition`, with a TTL of `Retention`, and the dedup of an event by id
+  (ReplacingMergeTree) for `Insert`;
+- the views as materialized views into an AggregatingMergeTree: each `Part`
+  is stored as a `sumState`, `countState`, `minState` or `maxState`, and
+  `Table.Read` of a view merges it (`sumMerge`, …);
+- a `Dialect`: `toStartOfInterval` or an `intDiv` of the millis for the time
+  bucket, `CAST`, `has`, `arrayJoin` and `ARRAY JOIN`, and its placeholders;
+- the type of each `dbx.ColumnType` (`TEXT[]` is an `Array(String)`);
+- a case in `eventstore/engines.Open`.
+
+The percentiles of the charts need nothing more: their buckets are sums.
 
 Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) embed `*eventreader.Reader[T]` ([eventreader](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
 
@@ -830,13 +873,16 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 - The egress repository also provides `LatencyReader` (see
   [LatencyReader](#analytic-event-reads)).
 - Their columns and row scans are the generated `<Event>Columns()`,
-  `<Event>Values` (for `Create`, through `postgres.InsertRowsBuilder`) and
+  `<Event>Values` (for `Create`, through `Source.Insert`) and
   `ScanOne<Event>`/`Scan<Event>`.
 
 #### Histograms
 
-[pkg/szstorage/dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)
-keeps, for each event table, one continuous aggregate per
+[eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventhist/)
+reads, for each event table, the views of the `Source` (on TimescaleDB, the
+continuous aggregates of
+[dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+one per
 `HistogramInterval` (the buckets of a range, and the points that fill them,
 are [dbx/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), which
 reaches no database), counting its rows per bucket, resource and key; each
@@ -967,12 +1013,9 @@ resource.
   computes the rows. It resolves the names in the `Columns.Fields` (the
   dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
   the SQL. To chart another number, add it to the `Measures` of its repo.
-  `chartquery` imports no TimescaleDB package: it names the columns of the
-  views (`Part`, `ViewDef`) and reads them through its `Store` port, which
-  creates the views, picks the one of a window, writes the time buckets and
-  runs the queries;
-  [tschartquery](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/tschartquery/)
-  is the one of a hypertable, wired by `eventreader.New`.
+  `chartquery` imports no engine: it names the columns of the views (`Part`,
+  `ViewDef`) and reads them through the `eventstore` port (see
+  [Event store engines](#event-store-engines)).
 - The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
   `MIN` and `MAX` (of a measure), and `P50`, `P90`, `P95`, `P99` of a measure
   with `Buckets` (`ChartField.percentiles`; for now the `duration_micros` of

@@ -14,7 +14,7 @@
 
 // Package histogram holds the time buckets of the histograms: which ones
 // a range is charted in, and the points that fill them. It knows no
-// database: dbx/timescale/histogram reads the points.
+// database: the event store (eventhist) reads the points.
 package histogram
 
 import (

@@ -21,6 +21,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +37,7 @@ func TestLatencyQuery(t *testing.T) {
 		_spec.Columns)
 	require.NoError(t, err)
 
-	sql, args, err := latencyQuery(b).ToSql()
+	sql, args, err := latencyQuery(b, tsstore.Dialect{}).ToSql()
 
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT upstream, count(*), "+

@@ -20,6 +20,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
 )
@@ -30,9 +31,10 @@ var _ chart.Reader = (*Reader)(nil)
 type Reader struct {
 	spec    Spec
 	catalog chart.Catalog
-	store   Store
+	src     es.Source
+	dialect es.Dialect
 	// events the table of the events, read when no view holds a chart.
-	events Table
+	events es.Table
 	// rollups the views the charts read, the cheapest first.
 	rollups []rollup
 }
@@ -40,23 +42,25 @@ type Reader struct {
 // source is the rows the queries of a chart read: those of a view, else the
 // events.
 type source struct {
-	rows sq.SelectBuilder
+	dialect es.Dialect
+	rows    sq.SelectBuilder
 	// agg the SQL of the value of a group of rows.
 	agg string
 	// bucket the SQL of the start of the bucket of a row, in millis.
 	bucket string
 }
 
-// Open returns the Reader of the events of spec, held by store; the views of
-// its Rollups are created, or synced, by store on the way.
-func Open(ctx context.Context, spec Spec, store Store) (*Reader, error) {
-	rollups, err := spec.openRollups(ctx, store)
+// Open returns the Reader of the events of spec, held by src, in the SQL of
+// d; the views of its Rollups are created, or synced, by src on the way.
+func Open(ctx context.Context, spec Spec, src es.Source,
+	d es.Dialect) (*Reader, error) {
+	rollups, err := spec.openRollups(ctx, src)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Reader{spec: spec, catalog: spec.catalog(), store: store,
-		events: store.Events(), rollups: rollups}, nil
+	return &Reader{spec: spec, catalog: spec.catalog(), src: src,
+		dialect: d, events: src.Table(), rollups: rollups}, nil
 }
 
 // ChartCatalog implements chart.Reader.
@@ -83,7 +87,7 @@ func (r *Reader) ChartRows(ctx context.Context,
 		return &chart.Rows{}, err
 	}
 
-	rows, err := r.store.CollectRows(ctx,
+	rows, err := es.Collect(ctx, r.src,
 		seriesQuery(src, st, keys), scanRows)
 	if err != nil {
 		return nil, err
@@ -109,18 +113,19 @@ func (r *Reader) source(req *chart.Request, st *statement,
 		return nil, err
 	}
 
-	bucket := _noBucket
+	bucket := r.dialect.Cast("0", dbx.Int8)
 	if req.OverTime {
-		bucket = r.store.BucketOf(req.Window.Bucket(), table.TimeColumn)
+		bucket = r.dialect.Bucket(req.Window.Bucket(), table.TimeColumn)
 	}
 
-	return &source{rows: b, agg: st.agg(table.Read), bucket: bucket}, nil
+	return &source{dialect: r.dialect, rows: b,
+		agg: st.agg(table, r.dialect), bucket: bucket}, nil
 }
 
 // view the first view holding what st needs, in the buckets of req; false
 // when none does.
 func (r *Reader) view(req *chart.Request, st *statement,
-	now time.Time) (Table, bool) {
+	now time.Time) (es.Table, bool) {
 	for _, roll := range r.rollups {
 		if !roll.covers(st) {
 			continue
@@ -130,7 +135,7 @@ func (r *Reader) view(req *chart.Request, st *statement,
 		}
 	}
 
-	return Table{}, false
+	return es.Table{}, false
 }
 
 // keys the keys of the series of st, among the rows of src: the empty one
@@ -141,7 +146,7 @@ func (r *Reader) keys(ctx context.Context, src *source,
 		return []string{""}, nil
 	}
 
-	rows, err := r.store.CollectRows(ctx, topQuery(src, st), scanKeys)
+	rows, err := es.Collect(ctx, r.src, topQuery(src, st), scanKeys)
 	if err != nil {
 		return nil, err
 	}

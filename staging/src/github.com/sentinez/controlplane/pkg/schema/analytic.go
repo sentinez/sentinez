@@ -19,7 +19,6 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	"github.com/sentinez/pkg/sztable"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -30,15 +29,14 @@ import (
 
 const _eventChunkInterval = 24 * time.Hour
 
-// EventHypertable the hypertable of the event table s, partitioned by
+// EventTable the time series of the event table s, partitioned by
 // timeColumn, a column of unix milliseconds, kept for retention.Events.
-func EventHypertable(s dbx.Schema,
-	timeColumn string) timescale.Hypertable {
-	return timescale.Hypertable{
-		Schema:        s,
-		TimeColumn:    timeColumn,
-		ChunkInterval: _eventChunkInterval,
-		Retention:     retention.Events,
+func EventTable(s dbx.Schema, timeColumn string) dbx.TimeSeries {
+	return dbx.TimeSeries{
+		Schema:     s,
+		TimeColumn: timeColumn,
+		Partition:  _eventChunkInterval,
+		Retention:  retention.Events,
 	}
 }
 

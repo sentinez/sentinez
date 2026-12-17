@@ -20,49 +20,46 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _ collectorrepos.LatencyReader = (*latencyReader)(nil)
 
 // latencyReader the LatencyReader of the egress table.
 type latencyReader struct {
-	db   dbx.Database[analyticpb.UpstreamLatency]
-	cols eventsql.Columns
+	src     es.Source
+	dialect es.Dialect
+	cols    eventsql.Columns
 }
 
-// openLatency returns the latencyReader of the egress table, which must
-// exist (synced by its repo), filtered on cols.
-func openLatency(ctx context.Context, conf *settingpb.Config,
-	table dbx.Table, cols eventsql.Columns) (*latencyReader, error) {
-	db, err := postgres.Open[analyticpb.UpstreamLatency](ctx, conf,
-		dbx.Schema{Table: table}, postgres.NoSync)
-	if err != nil {
-		return nil, err
-	}
+// newLatency returns the latencyReader of the egress events of src, filtered
+// on cols.
+func newLatency(src es.Source, d es.Dialect,
+	cols eventsql.Columns) *latencyReader {
+	cols.Dialect = d
 
-	return &latencyReader{db: db, cols: cols}, nil
+	return &latencyReader{src: src, dialect: d, cols: cols}
 }
 
 // Latency implements LatencyReader.
 func (l *latencyReader) Latency(ctx context.Context,
 	filter *eventfilter.Filter) ([]*analyticpb.UpstreamLatency, error) {
-	b, err := eventsql.Where(postgres.SelectBuilder(l.db, nil), filter, l.cols)
+	b := sq.Select().From(l.src.Table().Name.String())
+	b, err := eventsql.Where(b, filter, l.cols)
 	if err != nil {
 		return nil, err
 	}
 
-	return l.db.CollectRows(ctx, latencyQuery(b), scanLatency)
+	return es.Collect(ctx, l.src, latencyQuery(b, l.dialect), scanLatency)
 }
 
 // latencyQuery selects, per upstream of the rows b selects, their number
 // and the average and maximum of their latency, rounded to a microsecond.
-func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
+func latencyQuery(b sq.SelectBuilder, d es.Dialect) sq.SelectBuilder {
 	const (
 		upstream = httppb.EgressEvent_Upstream
 		latency  = httppb.EgressEvent_LatencyMicros
@@ -71,7 +68,7 @@ func latencyQuery(b sq.SelectBuilder) sq.SelectBuilder {
 	return b.Columns(
 		upstream,
 		"count(*)",
-		"coalesce(avg("+latency+"), 0)::BIGINT",
+		d.Cast("coalesce(avg("+latency+"), 0)", dbx.Int8),
 		"coalesce(max("+latency+"), 0)",
 	).GroupBy(upstream).OrderBy(upstream)
 }

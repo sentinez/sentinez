@@ -17,7 +17,6 @@ package histogram
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -115,23 +114,14 @@ func holds(i histogram.Interval, w histogram.Window, now time.Time) bool {
 	return i.Retention == 0 || !w.From.Before(now.Add(-i.Retention))
 }
 
-// of the view and window of the resolution of filter, nil included.
-func (v *Views) of(filter *histogram.Filter,
-	now time.Time) (*timescale.View[histogram.Point], histogram.Window,
-	error) {
-
-	w, err := histogram.WindowOf(filter, now)
-	if err != nil {
-		return nil, histogram.Window{}, err
-	}
-
-	view, ok := v.views[w.Interval]
+// At the view of the buckets of interval, false when there is none.
+func (v *Views) At(interval typepb.HistogramInterval) (dbx.Table, bool) {
+	view, ok := v.views[interval]
 	if !ok {
-		return nil, w, fmt.Errorf(
-			"histogram: no view of interval %d", w.Interval)
+		return "", false
 	}
 
-	return view, w, nil
+	return view.Table(), true
 }
 
 // schema the view of d at i, kept for the retention of i, else that of the

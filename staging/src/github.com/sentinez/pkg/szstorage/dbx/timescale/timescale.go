@@ -112,6 +112,12 @@ func (ht Hypertable) BucketOf(d time.Duration, column string) string {
 	return "time_bucket(" + ht.kind.interval(d) + ", " + column + ")"
 }
 
+// BucketMillis is BucketOf of a column of unix milliseconds, for a caller
+// without a normalized Hypertable.
+func BucketMillis(d time.Duration, column string) string {
+	return "time_bucket(" + bigint(d.Milliseconds()) + ", " + column + ")"
+}
+
 func (ht Hypertable) timeColumn() string {
 	if ht.TimeColumn == "" {
 		return ht.Schema.CreatedAtColumn()

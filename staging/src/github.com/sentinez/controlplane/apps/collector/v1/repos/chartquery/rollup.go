@@ -20,6 +20,8 @@ import (
 	"slices"
 	"time"
 
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
+
 	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -66,7 +68,7 @@ type rollup struct {
 	fields []string
 	// measures whether the views hold the Measures of the Spec.
 	measures bool
-	views    Views
+	views    es.Views
 }
 
 // covers whether the views of r hold what st is computed of.
@@ -81,12 +83,11 @@ func (r rollup) covers(st *statement) bool {
 }
 
 // openRollups the views the charts of s read, the cheapest first: those of
-// the histogram of store, then of its Rollups, created, or synced, by store
-// on the way.
+// its histogram, then of its Rollups, created, or synced, by src on the way.
 func (s Spec) openRollups(ctx context.Context,
-	store Store) ([]rollup, error) {
-	key, hist := store.Histogram()
-	opened := []rollup{{fields: keyed(nil, key), views: hist}}
+	src es.Source) ([]rollup, error) {
+	key := s.Key
+	opened := []rollup{{fields: keyed(nil, key), views: s.Histogram}}
 	for _, r := range s.Rollups {
 		r.Fields = keyed(r.Fields, key)
 		def, err := s.viewDef(r)
@@ -94,7 +95,7 @@ func (s Spec) openRollups(ctx context.Context,
 			return nil, err
 		}
 
-		views, err := store.OpenViews(ctx, def, _levels)
+		views, err := src.OpenViews(ctx, def, _levels)
 		if err != nil {
 			return nil, err
 		}
@@ -116,21 +117,21 @@ func keyed(fields []string, key string) []string {
 
 // viewDef the views of r. Its fields are columns: the views hold them under
 // their name, the expression the queries read.
-func (s Spec) viewDef(r Rollup) (ViewDef, error) {
+func (s Spec) viewDef(r Rollup) (es.ViewDef, error) {
 	for _, name := range r.Fields {
 		field, err := s.Columns.Field(name)
 		if err != nil {
-			return ViewDef{}, fmt.Errorf("rollup %s: %w", r.Name, err)
+			return es.ViewDef{}, fmt.Errorf("rollup %s: %w", r.Name, err)
 		}
 		if field.Expr != name {
-			return ViewDef{}, fmt.Errorf(
+			return es.ViewDef{}, fmt.Errorf(
 				"rollup %s: %s is not a column", r.Name, name)
 		}
 	}
 
-	def := ViewDef{Name: "by." + r.Name, GroupBy: r.Fields}
+	def := es.ViewDef{Name: "by." + r.Name, GroupBy: r.Fields}
 	for _, m := range s.Measures {
-		for _, fn := range []AggFn{Sum, Count, Min, Max} {
+		for _, fn := range []es.AggFn{es.Sum, es.Count, es.Min, es.Max} {
 			def.Parts = append(def.Parts, part(m.Field, fn))
 		}
 		def.Parts = append(def.Parts, bucketParts(m)...)
@@ -140,6 +141,7 @@ func (s Spec) viewDef(r Rollup) (ViewDef, error) {
 }
 
 // part the column of the views holding fn of the measure field.
-func part(field eventsql.Field, fn AggFn) Part {
-	return Part{Fn: fn, Expr: field.Expr, As: field.Name + "_" + string(fn)}
+func part(field eventsql.Field, fn es.AggFn) es.Part {
+	return es.Part{Fn: fn, Expr: field.Expr,
+		As: field.Name + "_" + string(fn)}
 }

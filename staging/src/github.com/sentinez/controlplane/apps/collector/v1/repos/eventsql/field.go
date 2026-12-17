@@ -18,6 +18,7 @@ import (
 	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
+	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 )
@@ -64,14 +65,15 @@ func (cols Columns) Field(name string) (Field, error) {
 
 // condition the SQL condition of m on field: its value, typed, is the one
 // of the column, or one of its elements.
-func condition(m eventfilter.Match, field Field) (sq.Sqlizer, error) {
+func condition(m eventfilter.Match, field Field,
+	d es.Dialect) (sq.Sqlizer, error) {
 	value, err := m.ValueOf(field.Field)
 	if err != nil {
 		return nil, err
 	}
 
 	if field.IsArray() {
-		return sq.Expr("? = ANY("+field.Expr+")", value), nil
+		return sq.Expr(d.Has(field.Expr, "?"), value), nil
 	}
 
 	return sq.Expr("("+field.Expr+") = ?", value), nil
