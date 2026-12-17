@@ -255,6 +255,16 @@ export const dashboard: {
               url: '/d/console/analytic/logs/traffic-rule',
               icon: Route,
             },
+            {
+              titleKey: 'cdnRuleLog',
+              url: '/d/console/analytic/logs/cdn-rule',
+              icon: Globe,
+            },
+            {
+              titleKey: 'waitingRoomLog',
+              url: '/d/console/analytic/logs/waiting-room',
+              icon: Hourglass,
+            },
           ],
         },
       ],

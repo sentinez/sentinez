@@ -108,6 +108,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CDN-07 | GET một URL được cache với 10.000 query khác nhau (`?r=1`, `?r=2`, ...) | Bộ nhớ của edge không vượt `SZ_CDN_CACHE_SIZE` cộng mức nền; các query đầu bị evict |
 | CDN-08 | Hai edge với `SZ_CDN_CACHE_URI=olric://` (hoặc cùng một `redis://`): GET một URL được cache ở edge thứ nhất, rồi ở edge thứ hai | Edge thứ hai trả `X-Cache: HIT`, upstream chỉ nhận một request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, tắt Redis, GET một URL được cache | Response lấy từ upstream, không lỗi; log edge có một cảnh báo mỗi phút |
+| CDN-10 | GET một URL được cache hai lần, collector đang chạy; mở Analytic → Logs → CDN rule của domain | Hai event: lần đầu `Miss`, lần sau `Hit`, mỗi event kèm rule khớp đầu tiên và status; câu trả lời `404` là `Bypass`. Histogram chia theo cache status |
 
 ### ROOM: waiting room
 
@@ -119,6 +120,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | ROOM-04 | Đang chờ, tắt JavaScript | Trang tự tải lại mỗi `refreshInterval` (meta refresh) |
 | ROOM-05 | Sửa hoặc xoá cookie `sz-room-<id>` | Một vé mới ở cuối hàng |
 | ROOM-06 | Trên console, thêm một phòng chờ `maxConcurrent: 1` có điều kiện path bắt đầu bằng `/checkout`, priority cao hơn một phòng của cả site; mở `/checkout` trên hai trình duyệt, rồi `/` trên trình duyệt thứ ba | Khách `/checkout` thứ hai phải chờ; khách thứ ba vào qua phòng của cả site, với cookie `sz-room-<id>` riêng |
+| ROOM-07 | Với ROOM-01 và collector đang chạy, mở Analytic → Logs → Waiting room của domain | Một event `Admitted` cho trình duyệt đầu (không có vị trí), mỗi trang chờ của trình duyệt thứ hai có một event `Queued` kèm vị trí; trình duyệt đầu quay lại với vé của nó không log gì |
 
 ### LUA: hook scripting
 

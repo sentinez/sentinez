@@ -157,8 +157,9 @@ func DefaultTopics() map[typepb.LogType]sztopic.Topic {
 		typepb.LogType_LOG_TYPE_SECRULESET:   sztopic.EventHTTPSecRuleset,
 		typepb.LogType_LOG_TYPE_SECRULE:      sztopic.EventHTTPSecRule,
 		typepb.LogType_LOG_TYPE_SECRATELIMIT: sztopic.EventHTTPSecRateLimit,
-		typepb.LogType_LOG_TYPE_CDN_RULE:     sztopic.EventHTTPCDNRule,
+		typepb.LogType_LOG_TYPE_CDNRULE:      sztopic.EventHTTPCDNRule,
 		typepb.LogType_LOG_TYPE_TRAFFICRULE:  sztopic.EventHTTPTrafficRule,
+		typepb.LogType_LOG_TYPE_WAITINGROOM:  sztopic.EventHTTPWaitingRoom,
 	}
 }
 

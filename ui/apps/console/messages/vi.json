@@ -89,7 +89,9 @@
     "account": "Tài khoản",
     "trafficRule": "Quy tắc lưu lượng",
     "waitingRoom": "Phòng chờ",
-    "trafficRuleLog": "Quy tắc lưu lượng"
+    "trafficRuleLog": "Quy tắc lưu lượng",
+    "cdnRuleLog": "Quy tắc CDN",
+    "waitingRoomLog": "Phòng chờ"
   },
   "Home": {
     "greetings": [
@@ -1000,6 +1002,23 @@
       "title": "Quy tắc lưu lượng",
       "subtitle": "Các request khớp quy tắc lưu lượng của tên miền này"
     },
+    "cdnRule": {
+      "title": "Quy tắc CDN",
+      "subtitle": "Các request GET khớp quy tắc CDN của tên miền này"
+    },
+    "waitingRoom": {
+      "title": "Phòng chờ",
+      "subtitle": "Khách mà phòng chờ của tên miền này cho vào hoặc xếp hàng"
+    },
+    "cacheStatus": {
+      "hit": "Hit",
+      "miss": "Miss",
+      "bypass": "Bypass"
+    },
+    "outcome": {
+      "admitted": "Được vào",
+      "queued": "Xếp hàng"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -1031,6 +1050,12 @@
       "secRules": "SecRule",
       "rateLimiters": "Bộ giới hạn",
       "trafficRules": "Quy tắc lưu lượng",
+      "cdnRules": "Quy tắc CDN",
+      "waitingRooms": "Phòng chờ",
+      "cacheStatus": "Cache",
+      "outcome": "Kết quả",
+      "position": "Vị trí",
+      "ticket": "Vé",
       "rules": "Quy tắc",
       "severities": "Mức độ",
       "score": "Điểm",
@@ -1133,7 +1158,9 @@
       "secRule": "SecRule",
       "rateLimit": "Giới hạn tốc độ",
       "ruleset": "Bộ quy tắc",
-      "trafficRule": "Quy tắc lưu lượng"
+      "trafficRule": "Quy tắc lưu lượng",
+      "cdnRule": "Quy tắc CDN",
+      "waitingRoom": "Phòng chờ"
     },
     "metricName": {
       "count": "Số lượng",
@@ -1199,7 +1226,9 @@
       "secRule": "Các request khớp một quy tắc bảo mật.",
       "rateLimit": "Các request vượt giới hạn tốc độ.",
       "ruleset": "Các request mà bộ quy tắc (OWASP CRS, managed) kiểm tra và khớp.",
-      "trafficRule": "Các request khớp một quy tắc lưu lượng."
+      "trafficRule": "Các request khớp một quy tắc lưu lượng.",
+      "cdnRule": "Các request GET khớp một quy tắc CDN, kèm cách cache trả lời.",
+      "waitingRoom": "Khách được phòng chờ cho vào bằng vé mới, hoặc xếp hàng."
     },
     "metricHint": {
       "count": "Số sự kiện.",

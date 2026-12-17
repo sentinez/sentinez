@@ -181,6 +181,82 @@ func trafficRuleEventColumns() []dbx.Column {
 	}
 }
 
+// AnalyticCDNRulesEvent the schema of the
+// sztable.AnalyticCDNRulesEvent table: the
+// deliveryrulepb.CDNRuleEvent records of the
+// sztopic.EventHTTPCDNRule topic, one per request matched by CDN
+// rules.
+func AnalyticCDNRulesEvent() dbx.Schema {
+	return dbx.Schema{
+		Table:   sztable.AnalyticCDNRulesEvent,
+		Columns: cdnRuleEventColumns(),
+		Indexes: ruleEventIndexes(
+			deliveryrulepb.CDNRuleEvent_ResourceId,
+			deliveryrulepb.CDNRuleEvent_MatchedTime,
+			deliveryrulepb.CDNRuleEvent_RequestId),
+	}
+}
+
+// cdnRuleEventColumns the columns of deliveryrulepb.CDNRuleEvent.
+func cdnRuleEventColumns() []dbx.Column {
+	return []dbx.Column{
+		{Name: deliveryrulepb.CDNRuleEvent_Id, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_MatchedCdnruleId, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_Message, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_ResourceId, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_TenantId, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_MatchedTime, Type: dbx.Int8},
+		{Name: deliveryrulepb.CDNRuleEvent_CacheStatus, Type: dbx.Int4},
+		{Name: deliveryrulepb.CDNRuleEvent_ResponseStatus, Type: dbx.Int4},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestDomain, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestScheme, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestPath, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestQuery, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestIp, Type: dbx.Text},
+		{Name: deliveryrulepb.CDNRuleEvent_RequestId, Type: dbx.Text},
+	}
+}
+
+// AnalyticWaitingRoomsEvent the schema of the
+// sztable.AnalyticWaitingRoomsEvent table: the
+// deliveryrulepb.WaitingRoomEvent records of the
+// sztopic.EventHTTPWaitingRoom topic, one per request matched by waiting
+// rooms.
+func AnalyticWaitingRoomsEvent() dbx.Schema {
+	return dbx.Schema{
+		Table:   sztable.AnalyticWaitingRoomsEvent,
+		Columns: waitingRoomEventColumns(),
+		Indexes: ruleEventIndexes(
+			deliveryrulepb.WaitingRoomEvent_ResourceId,
+			deliveryrulepb.WaitingRoomEvent_MatchedTime,
+			deliveryrulepb.WaitingRoomEvent_RequestId),
+	}
+}
+
+// waitingRoomEventColumns the columns of deliveryrulepb.WaitingRoomEvent.
+func waitingRoomEventColumns() []dbx.Column {
+	return []dbx.Column{
+		{Name: deliveryrulepb.WaitingRoomEvent_Id, Type: dbx.Text},
+		{
+			Name: deliveryrulepb.WaitingRoomEvent_MatchedWaitingroomId,
+			Type: dbx.Text,
+		},
+		{Name: deliveryrulepb.WaitingRoomEvent_Message, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_ResourceId, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_TenantId, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_MatchedTime, Type: dbx.Int8},
+		{Name: deliveryrulepb.WaitingRoomEvent_Outcome, Type: dbx.Int4},
+		{Name: deliveryrulepb.WaitingRoomEvent_Position, Type: dbx.Int8},
+		{Name: deliveryrulepb.WaitingRoomEvent_Ticket, Type: dbx.Int8},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestDomain, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestScheme, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestPath, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestQuery, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestIp, Type: dbx.Text},
+		{Name: deliveryrulepb.WaitingRoomEvent_RequestId, Type: dbx.Text},
+	}
+}
+
 // AnalyticHttpIngressEvent the schema of the
 // sztable.AnalyticHttpIngressEvent table: the httppb.IngressEvent records
 // of the sztopic.EventHTTPIngress topic, one per request of the edge.

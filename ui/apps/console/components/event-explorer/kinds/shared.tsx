@@ -105,6 +105,9 @@ export function RuleLinks({ ids, href }: { ids: string[]; href: (id: string) => 
   );
 }
 
+// The values of a field holding one value, none when it is empty
+export const listOf = (v: string): string[] => (v ? [v] : []);
+
 // RuleRequest the fields of the request a rule event (SecRuleEvent,
 // SecRulesetEvent) carries
 export type RuleRequest = {

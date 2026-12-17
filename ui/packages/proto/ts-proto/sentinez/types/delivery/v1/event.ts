@@ -10,6 +10,100 @@ import { TrafficActionType, trafficActionTypeFromJSON, trafficActionTypeToJSON }
 
 export const protobufPackage = "sentinez.types.delivery.v1";
 
+/** CacheStatus how the edge answered a request matched by a CDN rule. */
+export enum CacheStatus {
+  CACHE_STATUS_UNSPECIFIED = 0,
+  /** CACHE_STATUS_HIT - Served from the cache. */
+  CACHE_STATUS_HIT = 1,
+  /** CACHE_STATUS_MISS - Fetched from the upstream, then stored. */
+  CACHE_STATUS_MISS = 2,
+  /**
+   * CACHE_STATUS_BYPASS - Fetched from the upstream, not storable (not a 200, a Set-Cookie, a
+   * no-store...).
+   */
+  CACHE_STATUS_BYPASS = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function cacheStatusFromJSON(object: any): CacheStatus {
+  switch (object) {
+    case 0:
+    case "CACHE_STATUS_UNSPECIFIED":
+      return CacheStatus.CACHE_STATUS_UNSPECIFIED;
+    case 1:
+    case "CACHE_STATUS_HIT":
+      return CacheStatus.CACHE_STATUS_HIT;
+    case 2:
+    case "CACHE_STATUS_MISS":
+      return CacheStatus.CACHE_STATUS_MISS;
+    case 3:
+    case "CACHE_STATUS_BYPASS":
+      return CacheStatus.CACHE_STATUS_BYPASS;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return CacheStatus.UNRECOGNIZED;
+  }
+}
+
+export function cacheStatusToJSON(object: CacheStatus): string {
+  switch (object) {
+    case CacheStatus.CACHE_STATUS_UNSPECIFIED:
+      return "CACHE_STATUS_UNSPECIFIED";
+    case CacheStatus.CACHE_STATUS_HIT:
+      return "CACHE_STATUS_HIT";
+    case CacheStatus.CACHE_STATUS_MISS:
+      return "CACHE_STATUS_MISS";
+    case CacheStatus.CACHE_STATUS_BYPASS:
+      return "CACHE_STATUS_BYPASS";
+    case CacheStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** WaitingRoomOutcome what a waiting room did with a visitor. */
+export enum WaitingRoomOutcome {
+  WAITING_ROOM_OUTCOME_UNSPECIFIED = 0,
+  /** WAITING_ROOM_OUTCOME_ADMITTED - A new ticket went through at once. */
+  WAITING_ROOM_OUTCOME_ADMITTED = 1,
+  /** WAITING_ROOM_OUTCOME_QUEUED - The visitor got the waiting page. */
+  WAITING_ROOM_OUTCOME_QUEUED = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function waitingRoomOutcomeFromJSON(object: any): WaitingRoomOutcome {
+  switch (object) {
+    case 0:
+    case "WAITING_ROOM_OUTCOME_UNSPECIFIED":
+      return WaitingRoomOutcome.WAITING_ROOM_OUTCOME_UNSPECIFIED;
+    case 1:
+    case "WAITING_ROOM_OUTCOME_ADMITTED":
+      return WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED;
+    case 2:
+    case "WAITING_ROOM_OUTCOME_QUEUED":
+      return WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return WaitingRoomOutcome.UNRECOGNIZED;
+  }
+}
+
+export function waitingRoomOutcomeToJSON(object: WaitingRoomOutcome): string {
+  switch (object) {
+    case WaitingRoomOutcome.WAITING_ROOM_OUTCOME_UNSPECIFIED:
+      return "WAITING_ROOM_OUTCOME_UNSPECIFIED";
+    case WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED:
+      return "WAITING_ROOM_OUTCOME_ADMITTED";
+    case WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED:
+      return "WAITING_ROOM_OUTCOME_QUEUED";
+    case WaitingRoomOutcome.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 /** TrafficRuleEvent the traffic rules a request matched, one per request. */
 export interface TrafficRuleEvent {
   id: string;
@@ -25,6 +119,55 @@ export interface TrafficRuleEvent {
    * matched rule of the higher priority.
    */
   action: TrafficActionType;
+  requestDomain: string;
+  requestScheme: string;
+  requestPath: string;
+  requestQuery: string;
+  requestIp: string;
+  requestId: string;
+}
+
+/** CDNRuleEvent a GET request matched by a CDN rule, one per request. */
+export interface CDNRuleEvent {
+  id: string;
+  /** The first matched rule, the one the chain stopped at. */
+  matchedCdnruleId: string;
+  /** The name of the matched rule. */
+  message: string;
+  resourceId: string;
+  tenantId: string;
+  /** milisec */
+  matchedTime: number;
+  cacheStatus: CacheStatus;
+  /** The http status of the response. */
+  responseStatus: number;
+  requestDomain: string;
+  requestScheme: string;
+  requestPath: string;
+  requestQuery: string;
+  requestIp: string;
+  requestId: string;
+}
+
+/**
+ * WaitingRoomEvent a visitor admitted by a waiting room with a new ticket,
+ * or answered with its waiting page. The requests of a visitor admitted on
+ * an earlier ticket are not logged.
+ */
+export interface WaitingRoomEvent {
+  id: string;
+  matchedWaitingroomId: string;
+  /** The name of the room. */
+  message: string;
+  resourceId: string;
+  tenantId: string;
+  /** milisec */
+  matchedTime: number;
+  outcome: WaitingRoomOutcome;
+  /** The place in the queue, 1 is next; 0 when admitted. */
+  position: number;
+  /** The number of the ticket of the visitor. */
+  ticket: number;
   requestDomain: string;
   requestScheme: string;
   requestPath: string;
@@ -338,6 +481,695 @@ export const TrafficRuleEvent: MessageFns<TrafficRuleEvent> = {
     message.tenantId = object.tenantId ?? "";
     message.matchedTime = object.matchedTime ?? 0;
     message.action = object.action ?? 0;
+    message.requestDomain = object.requestDomain ?? "";
+    message.requestScheme = object.requestScheme ?? "";
+    message.requestPath = object.requestPath ?? "";
+    message.requestQuery = object.requestQuery ?? "";
+    message.requestIp = object.requestIp ?? "";
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseCDNRuleEvent(): CDNRuleEvent {
+  return {
+    id: "",
+    matchedCdnruleId: "",
+    message: "",
+    resourceId: "",
+    tenantId: "",
+    matchedTime: 0,
+    cacheStatus: 0,
+    responseStatus: 0,
+    requestDomain: "",
+    requestScheme: "",
+    requestPath: "",
+    requestQuery: "",
+    requestIp: "",
+    requestId: "",
+  };
+}
+
+export const CDNRuleEvent: MessageFns<CDNRuleEvent> = {
+  encode(message: CDNRuleEvent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.matchedCdnruleId !== "") {
+      writer.uint32(18).string(message.matchedCdnruleId);
+    }
+    if (message.message !== "") {
+      writer.uint32(26).string(message.message);
+    }
+    if (message.resourceId !== "") {
+      writer.uint32(34).string(message.resourceId);
+    }
+    if (message.tenantId !== "") {
+      writer.uint32(42).string(message.tenantId);
+    }
+    if (message.matchedTime !== 0) {
+      writer.uint32(48).int64(message.matchedTime);
+    }
+    if (message.cacheStatus !== 0) {
+      writer.uint32(56).int32(message.cacheStatus);
+    }
+    if (message.responseStatus !== 0) {
+      writer.uint32(64).int32(message.responseStatus);
+    }
+    if (message.requestDomain !== "") {
+      writer.uint32(82).string(message.requestDomain);
+    }
+    if (message.requestScheme !== "") {
+      writer.uint32(90).string(message.requestScheme);
+    }
+    if (message.requestPath !== "") {
+      writer.uint32(98).string(message.requestPath);
+    }
+    if (message.requestQuery !== "") {
+      writer.uint32(106).string(message.requestQuery);
+    }
+    if (message.requestIp !== "") {
+      writer.uint32(114).string(message.requestIp);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(122).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CDNRuleEvent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCDNRuleEvent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.matchedCdnruleId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.resourceId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.tenantId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.matchedTime = longToNumber(reader.int64());
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.cacheStatus = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.responseStatus = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.requestDomain = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.requestScheme = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.requestPath = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.requestQuery = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.requestIp = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CDNRuleEvent {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      matchedCdnruleId: isSet(object.matchedCdnruleId)
+        ? globalThis.String(object.matchedCdnruleId)
+        : isSet(object.matched_cdnrule_id)
+        ? globalThis.String(object.matched_cdnrule_id)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      resourceId: isSet(object.resourceId)
+        ? globalThis.String(object.resourceId)
+        : isSet(object.resource_id)
+        ? globalThis.String(object.resource_id)
+        : "",
+      tenantId: isSet(object.tenantId)
+        ? globalThis.String(object.tenantId)
+        : isSet(object.tenant_id)
+        ? globalThis.String(object.tenant_id)
+        : "",
+      matchedTime: isSet(object.matchedTime)
+        ? globalThis.Number(object.matchedTime)
+        : isSet(object.matched_time)
+        ? globalThis.Number(object.matched_time)
+        : 0,
+      cacheStatus: isSet(object.cacheStatus)
+        ? cacheStatusFromJSON(object.cacheStatus)
+        : isSet(object.cache_status)
+        ? cacheStatusFromJSON(object.cache_status)
+        : 0,
+      responseStatus: isSet(object.responseStatus)
+        ? globalThis.Number(object.responseStatus)
+        : isSet(object.response_status)
+        ? globalThis.Number(object.response_status)
+        : 0,
+      requestDomain: isSet(object.requestDomain)
+        ? globalThis.String(object.requestDomain)
+        : isSet(object.request_domain)
+        ? globalThis.String(object.request_domain)
+        : "",
+      requestScheme: isSet(object.requestScheme)
+        ? globalThis.String(object.requestScheme)
+        : isSet(object.request_scheme)
+        ? globalThis.String(object.request_scheme)
+        : "",
+      requestPath: isSet(object.requestPath)
+        ? globalThis.String(object.requestPath)
+        : isSet(object.request_path)
+        ? globalThis.String(object.request_path)
+        : "",
+      requestQuery: isSet(object.requestQuery)
+        ? globalThis.String(object.requestQuery)
+        : isSet(object.request_query)
+        ? globalThis.String(object.request_query)
+        : "",
+      requestIp: isSet(object.requestIp)
+        ? globalThis.String(object.requestIp)
+        : isSet(object.request_ip)
+        ? globalThis.String(object.request_ip)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CDNRuleEvent): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.matchedCdnruleId !== "") {
+      obj.matchedCdnruleId = message.matchedCdnruleId;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.resourceId !== "") {
+      obj.resourceId = message.resourceId;
+    }
+    if (message.tenantId !== "") {
+      obj.tenantId = message.tenantId;
+    }
+    if (message.matchedTime !== 0) {
+      obj.matchedTime = Math.round(message.matchedTime);
+    }
+    if (message.cacheStatus !== 0) {
+      obj.cacheStatus = cacheStatusToJSON(message.cacheStatus);
+    }
+    if (message.responseStatus !== 0) {
+      obj.responseStatus = Math.round(message.responseStatus);
+    }
+    if (message.requestDomain !== "") {
+      obj.requestDomain = message.requestDomain;
+    }
+    if (message.requestScheme !== "") {
+      obj.requestScheme = message.requestScheme;
+    }
+    if (message.requestPath !== "") {
+      obj.requestPath = message.requestPath;
+    }
+    if (message.requestQuery !== "") {
+      obj.requestQuery = message.requestQuery;
+    }
+    if (message.requestIp !== "") {
+      obj.requestIp = message.requestIp;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CDNRuleEvent>, I>>(base?: I): CDNRuleEvent {
+    return CDNRuleEvent.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CDNRuleEvent>, I>>(object: I): CDNRuleEvent {
+    const message = createBaseCDNRuleEvent();
+    message.id = object.id ?? "";
+    message.matchedCdnruleId = object.matchedCdnruleId ?? "";
+    message.message = object.message ?? "";
+    message.resourceId = object.resourceId ?? "";
+    message.tenantId = object.tenantId ?? "";
+    message.matchedTime = object.matchedTime ?? 0;
+    message.cacheStatus = object.cacheStatus ?? 0;
+    message.responseStatus = object.responseStatus ?? 0;
+    message.requestDomain = object.requestDomain ?? "";
+    message.requestScheme = object.requestScheme ?? "";
+    message.requestPath = object.requestPath ?? "";
+    message.requestQuery = object.requestQuery ?? "";
+    message.requestIp = object.requestIp ?? "";
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseWaitingRoomEvent(): WaitingRoomEvent {
+  return {
+    id: "",
+    matchedWaitingroomId: "",
+    message: "",
+    resourceId: "",
+    tenantId: "",
+    matchedTime: 0,
+    outcome: 0,
+    position: 0,
+    ticket: 0,
+    requestDomain: "",
+    requestScheme: "",
+    requestPath: "",
+    requestQuery: "",
+    requestIp: "",
+    requestId: "",
+  };
+}
+
+export const WaitingRoomEvent: MessageFns<WaitingRoomEvent> = {
+  encode(message: WaitingRoomEvent, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.matchedWaitingroomId !== "") {
+      writer.uint32(18).string(message.matchedWaitingroomId);
+    }
+    if (message.message !== "") {
+      writer.uint32(26).string(message.message);
+    }
+    if (message.resourceId !== "") {
+      writer.uint32(34).string(message.resourceId);
+    }
+    if (message.tenantId !== "") {
+      writer.uint32(42).string(message.tenantId);
+    }
+    if (message.matchedTime !== 0) {
+      writer.uint32(48).int64(message.matchedTime);
+    }
+    if (message.outcome !== 0) {
+      writer.uint32(56).int32(message.outcome);
+    }
+    if (message.position !== 0) {
+      writer.uint32(64).uint64(message.position);
+    }
+    if (message.ticket !== 0) {
+      writer.uint32(72).uint64(message.ticket);
+    }
+    if (message.requestDomain !== "") {
+      writer.uint32(82).string(message.requestDomain);
+    }
+    if (message.requestScheme !== "") {
+      writer.uint32(90).string(message.requestScheme);
+    }
+    if (message.requestPath !== "") {
+      writer.uint32(98).string(message.requestPath);
+    }
+    if (message.requestQuery !== "") {
+      writer.uint32(106).string(message.requestQuery);
+    }
+    if (message.requestIp !== "") {
+      writer.uint32(114).string(message.requestIp);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(122).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): WaitingRoomEvent {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseWaitingRoomEvent();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.matchedWaitingroomId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.message = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.resourceId = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.tenantId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.matchedTime = longToNumber(reader.int64());
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.outcome = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.position = longToNumber(reader.uint64());
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.ticket = longToNumber(reader.uint64());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.requestDomain = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.requestScheme = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.requestPath = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.requestQuery = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.requestIp = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): WaitingRoomEvent {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      matchedWaitingroomId: isSet(object.matchedWaitingroomId)
+        ? globalThis.String(object.matchedWaitingroomId)
+        : isSet(object.matched_waitingroom_id)
+        ? globalThis.String(object.matched_waitingroom_id)
+        : "",
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      resourceId: isSet(object.resourceId)
+        ? globalThis.String(object.resourceId)
+        : isSet(object.resource_id)
+        ? globalThis.String(object.resource_id)
+        : "",
+      tenantId: isSet(object.tenantId)
+        ? globalThis.String(object.tenantId)
+        : isSet(object.tenant_id)
+        ? globalThis.String(object.tenant_id)
+        : "",
+      matchedTime: isSet(object.matchedTime)
+        ? globalThis.Number(object.matchedTime)
+        : isSet(object.matched_time)
+        ? globalThis.Number(object.matched_time)
+        : 0,
+      outcome: isSet(object.outcome) ? waitingRoomOutcomeFromJSON(object.outcome) : 0,
+      position: isSet(object.position) ? globalThis.Number(object.position) : 0,
+      ticket: isSet(object.ticket) ? globalThis.Number(object.ticket) : 0,
+      requestDomain: isSet(object.requestDomain)
+        ? globalThis.String(object.requestDomain)
+        : isSet(object.request_domain)
+        ? globalThis.String(object.request_domain)
+        : "",
+      requestScheme: isSet(object.requestScheme)
+        ? globalThis.String(object.requestScheme)
+        : isSet(object.request_scheme)
+        ? globalThis.String(object.request_scheme)
+        : "",
+      requestPath: isSet(object.requestPath)
+        ? globalThis.String(object.requestPath)
+        : isSet(object.request_path)
+        ? globalThis.String(object.request_path)
+        : "",
+      requestQuery: isSet(object.requestQuery)
+        ? globalThis.String(object.requestQuery)
+        : isSet(object.request_query)
+        ? globalThis.String(object.request_query)
+        : "",
+      requestIp: isSet(object.requestIp)
+        ? globalThis.String(object.requestIp)
+        : isSet(object.request_ip)
+        ? globalThis.String(object.request_ip)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: WaitingRoomEvent): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.matchedWaitingroomId !== "") {
+      obj.matchedWaitingroomId = message.matchedWaitingroomId;
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.resourceId !== "") {
+      obj.resourceId = message.resourceId;
+    }
+    if (message.tenantId !== "") {
+      obj.tenantId = message.tenantId;
+    }
+    if (message.matchedTime !== 0) {
+      obj.matchedTime = Math.round(message.matchedTime);
+    }
+    if (message.outcome !== 0) {
+      obj.outcome = waitingRoomOutcomeToJSON(message.outcome);
+    }
+    if (message.position !== 0) {
+      obj.position = Math.round(message.position);
+    }
+    if (message.ticket !== 0) {
+      obj.ticket = Math.round(message.ticket);
+    }
+    if (message.requestDomain !== "") {
+      obj.requestDomain = message.requestDomain;
+    }
+    if (message.requestScheme !== "") {
+      obj.requestScheme = message.requestScheme;
+    }
+    if (message.requestPath !== "") {
+      obj.requestPath = message.requestPath;
+    }
+    if (message.requestQuery !== "") {
+      obj.requestQuery = message.requestQuery;
+    }
+    if (message.requestIp !== "") {
+      obj.requestIp = message.requestIp;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<WaitingRoomEvent>, I>>(base?: I): WaitingRoomEvent {
+    return WaitingRoomEvent.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<WaitingRoomEvent>, I>>(object: I): WaitingRoomEvent {
+    const message = createBaseWaitingRoomEvent();
+    message.id = object.id ?? "";
+    message.matchedWaitingroomId = object.matchedWaitingroomId ?? "";
+    message.message = object.message ?? "";
+    message.resourceId = object.resourceId ?? "";
+    message.tenantId = object.tenantId ?? "";
+    message.matchedTime = object.matchedTime ?? 0;
+    message.outcome = object.outcome ?? 0;
+    message.position = object.position ?? 0;
+    message.ticket = object.ticket ?? 0;
     message.requestDomain = object.requestDomain ?? "";
     message.requestScheme = object.requestScheme ?? "";
     message.requestPath = object.requestPath ?? "";

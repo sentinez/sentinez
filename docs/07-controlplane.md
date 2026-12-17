@@ -97,7 +97,8 @@ Table names ([pkg/sztable](../staging/src/github.com/sentinez/pkg/sztable/tables
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
-`analytic.trafficrules.events`,
+`analytic.trafficrules.events`, `analytic.cdnrules.events`,
+`analytic.waitingrooms.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (see
 [Collector](#collector-edge-event-ingest)).
 
@@ -742,6 +743,8 @@ batches, in the analytic event tables.
 | `sentinez.event.http.secratelimit` | `secpb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
 | `sentinez.event.http.secruleset` | `secpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
 | `sentinez.event.http.trafficrule` | `deliveryrulepb.TrafficRuleEvent` (one per request matched by traffic rules, from the `trafficrule` stage) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
+| `sentinez.event.http.cdnrule` | `deliveryrulepb.CDNRuleEvent` (one per GET request matched by a CDN rule, with its cache status `HIT`, `MISS` or `BYPASS`, from the `caching` stage) | `analytic.cdnrules.events` | `cdnruleeventsrepo.New` |
+| `sentinez.event.http.waitingroom` | `deliveryrulepb.WaitingRoomEvent` (one per visitor admitted with a new ticket, `ADMITTED`, and per waiting page served, `QUEUED` with its position, from the `waitingroom` stage) | `analytic.waitingrooms.events` | `waitingroomeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (one per request, from the `logging` handler) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (one per request proxied to its upstream origin, from the `logging` handler) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
 
@@ -919,6 +922,8 @@ Building it syncs the tables and views, as the collector does.
 | `ListSecRateLimitEvents` | `GET /analytic/events/secratelimit` | `analytic.secratelimits.events` |
 | `ListSecRulesetEvents` | `GET /analytic/events/secruleset` | `analytic.secrulesets.events` |
 | `ListTrafficRuleEvents` | `GET /analytic/events/trafficrule` | `analytic.trafficrules.events` |
+| `ListCDNRuleEvents` | `GET /analytic/events/cdnrule` | `analytic.cdnrules.events` |
+| `ListWaitingRoomEvents` | `GET /analytic/events/waitingroom` | `analytic.waitingrooms.events` |
 | `GetEventHistogram` | `GET /analytic/events/histogram` | the views or table of `kind` |
 | `GetEventTopValues` | `GET /analytic/events/top-values` | the table of `kind` |
 | `GetEgressLatency` | `GET /analytic/events/http-egress/latency` | `analytic.httpegress.events` |
@@ -1014,6 +1019,8 @@ The sinks decode into recycled messages
 | `pools/secrule` | `secpb.SecRuleEvent` | secrule, ratelimit |
 | `pools/secruleset` | `secpb.SecRulesetEvent` | rulesets |
 | `pools/trafficrule` | `deliveryrulepb.TrafficRuleEvent` | traffic rules |
+| `pools/cdnrule` | `deliveryrulepb.CDNRuleEvent` | CDN rules |
+| `pools/waitingroom` | `deliveryrulepb.WaitingRoomEvent` | waiting rooms |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 

@@ -18,6 +18,10 @@ import {
   ListSecRuleEventsResponse,
   ListTrafficRuleEventsRequest,
   ListTrafficRuleEventsResponse,
+  ListCDNRuleEventsRequest,
+  ListCDNRuleEventsResponse,
+  ListWaitingRoomEventsRequest,
+  ListWaitingRoomEventsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type { IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
 import { paginate } from '@/lib/api/pages';
@@ -28,11 +32,13 @@ import {
   sampleEgressOfSelection,
   sampleHistogram,
   sampleIngressRange,
+  sampleCDNRuleOf,
   sampleRateLimitOf,
   sampleRulesetOf,
   sampleSecRuleOf,
   sampleTopValues,
   sampleTrafficRuleOf,
+  sampleWaitingRoomOf,
 } from '@/lib/faker/analytic/events';
 import { ofRequests } from '@/lib/faker/analytic/records';
 import { type ApiOptions, getJSON, intervalOf } from './common';
@@ -200,6 +206,40 @@ export async function listTrafficRuleEvents(
     { req: ListTrafficRuleEventsRequest, resp: ListTrafficRuleEventsResponse },
     () => ({
       events: sampleRuleEvents(EventKind.EVENT_KIND_TRAFFICRULE, full, sampleTrafficRuleOf),
+    }),
+    options,
+  );
+}
+
+// GET /analytic/events/cdnrule
+export async function listCDNRuleEvents(
+  req: Partial<ListCDNRuleEventsRequest> = {},
+  options?: ApiOptions,
+): Promise<ListCDNRuleEventsResponse> {
+  const full = ListCDNRuleEventsRequest.fromPartial(req);
+  return getJSON(
+    '/analytic/events/cdnrule',
+    full,
+    { req: ListCDNRuleEventsRequest, resp: ListCDNRuleEventsResponse },
+    () => ({
+      events: sampleRuleEvents(EventKind.EVENT_KIND_CDNRULE, full, sampleCDNRuleOf),
+    }),
+    options,
+  );
+}
+
+// GET /analytic/events/waitingroom
+export async function listWaitingRoomEvents(
+  req: Partial<ListWaitingRoomEventsRequest> = {},
+  options?: ApiOptions,
+): Promise<ListWaitingRoomEventsResponse> {
+  const full = ListWaitingRoomEventsRequest.fromPartial(req);
+  return getJSON(
+    '/analytic/events/waitingroom',
+    full,
+    { req: ListWaitingRoomEventsRequest, resp: ListWaitingRoomEventsResponse },
+    () => ({
+      events: sampleRuleEvents(EventKind.EVENT_KIND_WAITINGROOM, full, sampleWaitingRoomOf),
     }),
     options,
   );

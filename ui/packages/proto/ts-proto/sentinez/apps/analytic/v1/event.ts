@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { TrafficRuleEvent } from "../../../types/delivery/v1/event";
+import { CDNRuleEvent, TrafficRuleEvent, WaitingRoomEvent } from "../../../types/delivery/v1/event";
 import { EgressEvent, IngressEvent } from "../../../types/net/http/v1/event";
 import { AuditLog } from "../../../types/observe/v1/audit";
 import { SecRulesetEvent } from "../../../types/security/v1/ruleset_event";
@@ -39,6 +39,10 @@ export enum EventKind {
   EVENT_KIND_SECRULESET = 5,
   /** EVENT_KIND_TRAFFICRULE - Requests matched by traffic rules; keyed by the action. */
   EVENT_KIND_TRAFFICRULE = 6,
+  /** EVENT_KIND_CDNRULE - GET requests matched by CDN rules; keyed by the cache status. */
+  EVENT_KIND_CDNRULE = 7,
+  /** EVENT_KIND_WAITINGROOM - Visitors admitted by or queued in a waiting room; keyed by the outcome. */
+  EVENT_KIND_WAITINGROOM = 8,
   UNRECOGNIZED = -1,
 }
 
@@ -65,6 +69,12 @@ export function eventKindFromJSON(object: any): EventKind {
     case 6:
     case "EVENT_KIND_TRAFFICRULE":
       return EventKind.EVENT_KIND_TRAFFICRULE;
+    case 7:
+    case "EVENT_KIND_CDNRULE":
+      return EventKind.EVENT_KIND_CDNRULE;
+    case 8:
+    case "EVENT_KIND_WAITINGROOM":
+      return EventKind.EVENT_KIND_WAITINGROOM;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -88,6 +98,10 @@ export function eventKindToJSON(object: EventKind): string {
       return "EVENT_KIND_SECRULESET";
     case EventKind.EVENT_KIND_TRAFFICRULE:
       return "EVENT_KIND_TRAFFICRULE";
+    case EventKind.EVENT_KIND_CDNRULE:
+      return "EVENT_KIND_CDNRULE";
+    case EventKind.EVENT_KIND_WAITINGROOM:
+      return "EVENT_KIND_WAITINGROOM";
     case EventKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -262,6 +276,54 @@ export interface ListTrafficRuleEventsRequest {
   filters: string[];
 }
 
+/** ListCDNRuleEventsRequest selects the events of a list, the latest first. */
+export interface ListCDNRuleEventsRequest {
+  page?:
+    | Pages
+    | undefined;
+  /** Resources of the events, any of them; all when empty. */
+  resourceIds: string[];
+  /** Bound the time of the events, from inclusive, to exclusive. */
+  from?: Date | undefined;
+  to?:
+    | Date
+    | undefined;
+  /**
+   * Requests of the events, by request id (an ingress or egress event
+   * id, the request_id of a rule event), any of them; all when empty.
+   */
+  requestIds: string[];
+  /**
+   * Field filters, all of them, each "field:value" (see
+   * GetEventTopValuesRequest.filters).
+   */
+  filters: string[];
+}
+
+/** ListWaitingRoomEventsRequest selects the events of a list, the latest first. */
+export interface ListWaitingRoomEventsRequest {
+  page?:
+    | Pages
+    | undefined;
+  /** Resources of the events, any of them; all when empty. */
+  resourceIds: string[];
+  /** Bound the time of the events, from inclusive, to exclusive. */
+  from?: Date | undefined;
+  to?:
+    | Date
+    | undefined;
+  /**
+   * Requests of the events, by request id (an ingress or egress event
+   * id, the request_id of a rule event), any of them; all when empty.
+   */
+  requestIds: string[];
+  /**
+   * Field filters, all of them, each "field:value" (see
+   * GetEventTopValuesRequest.filters).
+   */
+  filters: string[];
+}
+
 export interface ListHttpIngressEventsResponse {
   events: IngressEvent[];
 }
@@ -284,6 +346,14 @@ export interface ListSecRulesetEventsResponse {
 
 export interface ListTrafficRuleEventsResponse {
   events: TrafficRuleEvent[];
+}
+
+export interface ListCDNRuleEventsResponse {
+  events: CDNRuleEvent[];
+}
+
+export interface ListWaitingRoomEventsResponse {
+  events: WaitingRoomEvent[];
 }
 
 export interface GetEventHistogramRequest {
@@ -455,6 +525,12 @@ export interface GetEventTopValuesRequest {
    *   - traffic rule: matched_trafficrule_ids, action (its type, a
    *     rule.v1.TrafficActionType number), request_ip, request_domain,
    *     request_path.
+   *   - cdn rule: matched_cdnrule_id, cache_status (a
+   *     delivery.v1.CacheStatus number), request_ip, request_domain,
+   *     request_path.
+   *   - waiting room: matched_waitingroom_id, outcome (a
+   *     delivery.v1.WaitingRoomOutcome number), request_ip,
+   *     request_domain, request_path.
    * An event counts once per element of a repeated field it holds.
    */
   fields: string[];
@@ -1726,6 +1802,320 @@ export const ListTrafficRuleEventsRequest: MessageFns<ListTrafficRuleEventsReque
   },
 };
 
+function createBaseListCDNRuleEventsRequest(): ListCDNRuleEventsRequest {
+  return { page: undefined, resourceIds: [], from: undefined, to: undefined, requestIds: [], filters: [] };
+}
+
+export const ListCDNRuleEventsRequest: MessageFns<ListCDNRuleEventsRequest> = {
+  encode(message: ListCDNRuleEventsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.page !== undefined) {
+      Pages.encode(message.page, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.resourceIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.from !== undefined) {
+      Timestamp.encode(toTimestamp(message.from), writer.uint32(26).fork()).join();
+    }
+    if (message.to !== undefined) {
+      Timestamp.encode(toTimestamp(message.to), writer.uint32(34).fork()).join();
+    }
+    for (const v of message.requestIds) {
+      writer.uint32(42).string(v!);
+    }
+    for (const v of message.filters) {
+      writer.uint32(50).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCDNRuleEventsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCDNRuleEventsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.page = Pages.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.resourceIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.from = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.to = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.requestIds.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.filters.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCDNRuleEventsRequest {
+    return {
+      page: isSet(object.page) ? Pages.fromJSON(object.page) : undefined,
+      resourceIds: globalThis.Array.isArray(object?.resourceIds)
+        ? object.resourceIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.resource_ids)
+        ? object.resource_ids.map((e: any) => globalThis.String(e))
+        : [],
+      from: isSet(object.from) ? fromJsonTimestamp(object.from) : undefined,
+      to: isSet(object.to) ? fromJsonTimestamp(object.to) : undefined,
+      requestIds: globalThis.Array.isArray(object?.requestIds)
+        ? object.requestIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.request_ids)
+        ? object.request_ids.map((e: any) => globalThis.String(e))
+        : [],
+      filters: globalThis.Array.isArray(object?.filters) ? object.filters.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: ListCDNRuleEventsRequest): unknown {
+    const obj: any = {};
+    if (message.page !== undefined) {
+      obj.page = Pages.toJSON(message.page);
+    }
+    if (message.resourceIds?.length) {
+      obj.resourceIds = message.resourceIds;
+    }
+    if (message.from !== undefined) {
+      obj.from = message.from.toISOString();
+    }
+    if (message.to !== undefined) {
+      obj.to = message.to.toISOString();
+    }
+    if (message.requestIds?.length) {
+      obj.requestIds = message.requestIds;
+    }
+    if (message.filters?.length) {
+      obj.filters = message.filters;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCDNRuleEventsRequest>, I>>(base?: I): ListCDNRuleEventsRequest {
+    return ListCDNRuleEventsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCDNRuleEventsRequest>, I>>(object: I): ListCDNRuleEventsRequest {
+    const message = createBaseListCDNRuleEventsRequest();
+    message.page = (object.page !== undefined && object.page !== null) ? Pages.fromPartial(object.page) : undefined;
+    message.resourceIds = object.resourceIds?.map((e) => e) || [];
+    message.from = object.from ?? undefined;
+    message.to = object.to ?? undefined;
+    message.requestIds = object.requestIds?.map((e) => e) || [];
+    message.filters = object.filters?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseListWaitingRoomEventsRequest(): ListWaitingRoomEventsRequest {
+  return { page: undefined, resourceIds: [], from: undefined, to: undefined, requestIds: [], filters: [] };
+}
+
+export const ListWaitingRoomEventsRequest: MessageFns<ListWaitingRoomEventsRequest> = {
+  encode(message: ListWaitingRoomEventsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.page !== undefined) {
+      Pages.encode(message.page, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.resourceIds) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.from !== undefined) {
+      Timestamp.encode(toTimestamp(message.from), writer.uint32(26).fork()).join();
+    }
+    if (message.to !== undefined) {
+      Timestamp.encode(toTimestamp(message.to), writer.uint32(34).fork()).join();
+    }
+    for (const v of message.requestIds) {
+      writer.uint32(42).string(v!);
+    }
+    for (const v of message.filters) {
+      writer.uint32(50).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitingRoomEventsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitingRoomEventsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.page = Pages.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.resourceIds.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.from = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.to = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.requestIds.push(reader.string());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.filters.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitingRoomEventsRequest {
+    return {
+      page: isSet(object.page) ? Pages.fromJSON(object.page) : undefined,
+      resourceIds: globalThis.Array.isArray(object?.resourceIds)
+        ? object.resourceIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.resource_ids)
+        ? object.resource_ids.map((e: any) => globalThis.String(e))
+        : [],
+      from: isSet(object.from) ? fromJsonTimestamp(object.from) : undefined,
+      to: isSet(object.to) ? fromJsonTimestamp(object.to) : undefined,
+      requestIds: globalThis.Array.isArray(object?.requestIds)
+        ? object.requestIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.request_ids)
+        ? object.request_ids.map((e: any) => globalThis.String(e))
+        : [],
+      filters: globalThis.Array.isArray(object?.filters) ? object.filters.map((e: any) => globalThis.String(e)) : [],
+    };
+  },
+
+  toJSON(message: ListWaitingRoomEventsRequest): unknown {
+    const obj: any = {};
+    if (message.page !== undefined) {
+      obj.page = Pages.toJSON(message.page);
+    }
+    if (message.resourceIds?.length) {
+      obj.resourceIds = message.resourceIds;
+    }
+    if (message.from !== undefined) {
+      obj.from = message.from.toISOString();
+    }
+    if (message.to !== undefined) {
+      obj.to = message.to.toISOString();
+    }
+    if (message.requestIds?.length) {
+      obj.requestIds = message.requestIds;
+    }
+    if (message.filters?.length) {
+      obj.filters = message.filters;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitingRoomEventsRequest>, I>>(base?: I): ListWaitingRoomEventsRequest {
+    return ListWaitingRoomEventsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitingRoomEventsRequest>, I>>(object: I): ListWaitingRoomEventsRequest {
+    const message = createBaseListWaitingRoomEventsRequest();
+    message.page = (object.page !== undefined && object.page !== null) ? Pages.fromPartial(object.page) : undefined;
+    message.resourceIds = object.resourceIds?.map((e) => e) || [];
+    message.from = object.from ?? undefined;
+    message.to = object.to ?? undefined;
+    message.requestIds = object.requestIds?.map((e) => e) || [];
+    message.filters = object.filters?.map((e) => e) || [];
+    return message;
+  },
+};
+
 function createBaseListHttpIngressEventsResponse(): ListHttpIngressEventsResponse {
   return { events: [] };
 }
@@ -2146,6 +2536,148 @@ export const ListTrafficRuleEventsResponse: MessageFns<ListTrafficRuleEventsResp
   ): ListTrafficRuleEventsResponse {
     const message = createBaseListTrafficRuleEventsResponse();
     message.events = object.events?.map((e) => TrafficRuleEvent.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListCDNRuleEventsResponse(): ListCDNRuleEventsResponse {
+  return { events: [] };
+}
+
+export const ListCDNRuleEventsResponse: MessageFns<ListCDNRuleEventsResponse> = {
+  encode(message: ListCDNRuleEventsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.events) {
+      CDNRuleEvent.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCDNRuleEventsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCDNRuleEventsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.events.push(CDNRuleEvent.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCDNRuleEventsResponse {
+    return {
+      events: globalThis.Array.isArray(object?.events) ? object.events.map((e: any) => CDNRuleEvent.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListCDNRuleEventsResponse): unknown {
+    const obj: any = {};
+    if (message.events?.length) {
+      obj.events = message.events.map((e) => CDNRuleEvent.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCDNRuleEventsResponse>, I>>(base?: I): ListCDNRuleEventsResponse {
+    return ListCDNRuleEventsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCDNRuleEventsResponse>, I>>(object: I): ListCDNRuleEventsResponse {
+    const message = createBaseListCDNRuleEventsResponse();
+    message.events = object.events?.map((e) => CDNRuleEvent.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseListWaitingRoomEventsResponse(): ListWaitingRoomEventsResponse {
+  return { events: [] };
+}
+
+export const ListWaitingRoomEventsResponse: MessageFns<ListWaitingRoomEventsResponse> = {
+  encode(message: ListWaitingRoomEventsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.events) {
+      WaitingRoomEvent.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitingRoomEventsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitingRoomEventsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.events.push(WaitingRoomEvent.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitingRoomEventsResponse {
+    return {
+      events: globalThis.Array.isArray(object?.events)
+        ? object.events.map((e: any) => WaitingRoomEvent.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListWaitingRoomEventsResponse): unknown {
+    const obj: any = {};
+    if (message.events?.length) {
+      obj.events = message.events.map((e) => WaitingRoomEvent.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitingRoomEventsResponse>, I>>(base?: I): ListWaitingRoomEventsResponse {
+    return ListWaitingRoomEventsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitingRoomEventsResponse>, I>>(
+    object: I,
+  ): ListWaitingRoomEventsResponse {
+    const message = createBaseListWaitingRoomEventsResponse();
+    message.events = object.events?.map((e) => WaitingRoomEvent.fromPartial(e)) || [];
     return message;
   },
 };

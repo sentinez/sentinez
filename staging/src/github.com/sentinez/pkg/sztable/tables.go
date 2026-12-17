@@ -47,6 +47,8 @@ const (
 	AnalyticHttpEgressEvent    dbx.Table = "analytic.httpegress.events"
 	AnalyticAuditLogsEvent     dbx.Table = "analytic.auditlogs.events"
 	AnalyticTrafficRulesEvent  dbx.Table = "analytic.trafficrules.events"
+	AnalyticCDNRulesEvent      dbx.Table = "analytic.cdnrules.events"
+	AnalyticWaitingRoomsEvent  dbx.Table = "analytic.waitingrooms.events"
 )
 
 const (

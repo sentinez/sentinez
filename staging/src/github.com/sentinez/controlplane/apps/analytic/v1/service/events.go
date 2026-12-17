@@ -99,6 +99,30 @@ func (srv *AnalyticService) ListTrafficRuleEvents(ctx context.Context,
 	return &pb.ListTrafficRuleEventsResponse{Events: events}, nil
 }
 
+// ListCDNRuleEvents implements pb.AnalyticServiceServer.
+func (srv *AnalyticService) ListCDNRuleEvents(ctx context.Context,
+	req *pb.ListCDNRuleEventsRequest,
+) (*pb.ListCDNRuleEventsResponse, error) {
+	events, err := listEvents(ctx, req, srv.events.CDNRule.List)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ListCDNRuleEventsResponse{Events: events}, nil
+}
+
+// ListWaitingRoomEvents implements pb.AnalyticServiceServer.
+func (srv *AnalyticService) ListWaitingRoomEvents(ctx context.Context,
+	req *pb.ListWaitingRoomEventsRequest,
+) (*pb.ListWaitingRoomEventsResponse, error) {
+	events, err := listEvents(ctx, req, srv.events.WaitingRoom.List)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ListWaitingRoomEventsResponse{Events: events}, nil
+}
+
 // GetEventHistogram implements pb.AnalyticServiceServer.
 func (srv *AnalyticService) GetEventHistogram(ctx context.Context,
 	req *pb.GetEventHistogramRequest) (*pb.GetEventHistogramResponse, error) {

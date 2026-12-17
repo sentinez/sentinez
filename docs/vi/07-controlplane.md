@@ -96,7 +96,8 @@ Tên bảng ([pkg/sztable](../../staging/src/github.com/sentinez/pkg/sztable/tab
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
-`analytic.trafficrules.events`,
+`analytic.trafficrules.events`, `analytic.cdnrules.events`,
+`analytic.waitingrooms.events`,
 `analytic.httpingress.events`, `analytic.httpegress.events` (xem
 [Collector](#collector-thu-nạp-event-của-edge)).
 
@@ -728,6 +729,8 @@ bảng event analytic.
 | `sentinez.event.http.secratelimit` | `secpb.SecRuleEvent` | `analytic.secratelimits.events` | `secruleeventsrepo.NewSecRateLimits` |
 | `sentinez.event.http.secruleset` | `secpb.SecRulesetEvent` | `analytic.secrulesets.events` | `secruleseteventsrepo.New` |
 | `sentinez.event.http.trafficrule` | `deliveryrulepb.TrafficRuleEvent` (một event cho mỗi request khớp traffic rule, từ stage `trafficrule`) | `analytic.trafficrules.events` | `trafficruleeventsrepo.New` |
+| `sentinez.event.http.cdnrule` | `deliveryrulepb.CDNRuleEvent` (một event cho mỗi request GET khớp CDN rule, kèm cache status `HIT`, `MISS` hoặc `BYPASS`, từ stage `caching`) | `analytic.cdnrules.events` | `cdnruleeventsrepo.New` |
+| `sentinez.event.http.waitingroom` | `deliveryrulepb.WaitingRoomEvent` (một event cho mỗi khách được cho vào bằng vé mới, `ADMITTED`, và mỗi trang chờ đã trả, `QUEUED` kèm vị trí, từ stage `waitingroom`) | `analytic.waitingrooms.events` | `waitingroomeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (mỗi request một event, từ handler `logging`) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (mỗi request được proxy tới upstream origin một event, từ handler `logging`) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
 
@@ -897,6 +900,8 @@ Khi dựng, nó sync bảng và view như collector.
 | `ListSecRateLimitEvents` | `GET /analytic/events/secratelimit` | `analytic.secratelimits.events` |
 | `ListSecRulesetEvents` | `GET /analytic/events/secruleset` | `analytic.secrulesets.events` |
 | `ListTrafficRuleEvents` | `GET /analytic/events/trafficrule` | `analytic.trafficrules.events` |
+| `ListCDNRuleEvents` | `GET /analytic/events/cdnrule` | `analytic.cdnrules.events` |
+| `ListWaitingRoomEvents` | `GET /analytic/events/waitingroom` | `analytic.waitingrooms.events` |
 | `GetEventHistogram` | `GET /analytic/events/histogram` | các view hoặc bảng của `kind` |
 | `GetEventTopValues` | `GET /analytic/events/top-values` | bảng của `kind` |
 | `GetEgressLatency` | `GET /analytic/events/http-egress/latency` | `analytic.httpegress.events` |
@@ -986,6 +991,8 @@ Sink decode vào các message được tái sử dụng
 | `pools/secrule` | `secpb.SecRuleEvent` | secrule, ratelimit |
 | `pools/secruleset` | `secpb.SecRulesetEvent` | rulesets |
 | `pools/trafficrule` | `deliveryrulepb.TrafficRuleEvent` | traffic rule |
+| `pools/cdnrule` | `deliveryrulepb.CDNRuleEvent` | CDN rule |
+| `pools/waitingroom` | `deliveryrulepb.WaitingRoomEvent` | phòng chờ |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 

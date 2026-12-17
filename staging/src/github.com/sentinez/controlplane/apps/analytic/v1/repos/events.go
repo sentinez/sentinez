@@ -70,6 +70,8 @@ type Events struct {
 	SecRateLimit Reader[secpb.SecRuleEvent]
 	SecRuleset   Reader[secpb.SecRulesetEvent]
 	TrafficRule  Reader[deliveryrulepb.TrafficRuleEvent]
+	CDNRule      Reader[deliveryrulepb.CDNRuleEvent]
+	WaitingRoom  Reader[deliveryrulepb.WaitingRoomEvent]
 	// AuditLog the audit logs of the control plane calls, listed by
 	// tenant: not an EventKind, whose reads are scoped by resource.
 	AuditLog Reader[observepb.AuditLog]
@@ -118,6 +120,8 @@ func (e *Events) kinds() []kindOf {
 		{analyticpb.EventKind_EVENT_KIND_SECRATELIMIT, e.SecRateLimit},
 		{analyticpb.EventKind_EVENT_KIND_SECRULESET, e.SecRuleset},
 		{analyticpb.EventKind_EVENT_KIND_TRAFFICRULE, e.TrafficRule},
+		{analyticpb.EventKind_EVENT_KIND_CDNRULE, e.CDNRule},
+		{analyticpb.EventKind_EVENT_KIND_WAITINGROOM, e.WaitingRoom},
 	}
 }
 

@@ -48,6 +48,8 @@ const (
 type Config struct {
 	// Id the id of the room, which keeps its queue across the swaps
 	Id string
+	// Name the name of the room, for its events
+	Name string
 	// Eval matches the requests of the room
 	Eval   szrule.EvalFunc
 	Limits szqueue.Limits
@@ -60,6 +62,7 @@ type Config struct {
 // Room a waiting room of a namespace.
 type Room struct {
 	id      string
+	name    string
 	eval    szrule.EvalFunc
 	cookie  string
 	queue   *szqueue.Queue
@@ -135,6 +138,11 @@ func (r *Room) Id() string {
 	return r.id
 }
 
+// Name the name of the room.
+func (r *Room) Name() string {
+	return r.name
+}
+
 // Admit returns the place of the visitor of req at now: by the ticket of
 // its cookie, or a new ticket when it carries none of this room; renew
 // reports that the ticket is not the one of its cookie.
@@ -178,6 +186,7 @@ func (r *Room) RefreshSeconds() int {
 func newRoom(c Config, prev *Room) *Room {
 	room := &Room{
 		id:      c.Id,
+		name:    c.Name,
 		eval:    c.Eval,
 		cookie:  CookiePrefix + c.Id,
 		message: c.Message,

@@ -47,3 +47,81 @@ message TrafficRuleEvent {
   string request_ip = 14;
   string request_id = 15 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$"];
 }
+
+// CacheStatus how the edge answered a request matched by a CDN rule.
+enum CacheStatus {
+  CACHE_STATUS_UNSPECIFIED = 0;
+  // Served from the cache.
+  CACHE_STATUS_HIT = 1;
+  // Fetched from the upstream, then stored.
+  CACHE_STATUS_MISS = 2;
+  // Fetched from the upstream, not storable (not a 200, a Set-Cookie, a
+  // no-store...).
+  CACHE_STATUS_BYPASS = 3;
+}
+
+// CDNRuleEvent a GET request matched by a CDN rule, one per request.
+message CDNRuleEvent {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  string id = 1 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?cdevt_[0-9A-HJKMNP-TV-Z]{26}$"];
+  // The first matched rule, the one the chain stopped at.
+  string matched_cdnrule_id = 2;
+  // The name of the matched rule.
+  string message = 3;
+  string resource_id = 4;
+  string tenant_id = 5;
+  int64 matched_time = 6; // milisec
+  CacheStatus cache_status = 7 [(buf.validate.field).enum.defined_only = true];
+  // The http status of the response.
+  int32 response_status = 8;
+
+  string request_domain = 10;
+  string request_scheme = 11;
+  string request_path = 12;
+  string request_query = 13;
+  string request_ip = 14;
+  string request_id = 15 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$"];
+}
+
+// WaitingRoomOutcome what a waiting room did with a visitor.
+enum WaitingRoomOutcome {
+  WAITING_ROOM_OUTCOME_UNSPECIFIED = 0;
+  // A new ticket went through at once.
+  WAITING_ROOM_OUTCOME_ADMITTED = 1;
+  // The visitor got the waiting page.
+  WAITING_ROOM_OUTCOME_QUEUED = 2;
+}
+
+// WaitingRoomEvent a visitor admitted by a waiting room with a new ticket,
+// or answered with its waiting page. The requests of a visitor admitted on
+// an earlier ticket are not logged.
+message WaitingRoomEvent {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  string id = 1 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?wrevt_[0-9A-HJKMNP-TV-Z]{26}$"];
+  string matched_waitingroom_id = 2;
+  // The name of the room.
+  string message = 3;
+  string resource_id = 4;
+  string tenant_id = 5;
+  int64 matched_time = 6; // milisec
+  WaitingRoomOutcome outcome = 7 [(buf.validate.field).enum.defined_only = true];
+  // The place in the queue, 1 is next; 0 when admitted.
+  uint64 position = 8;
+  // The number of the ticket of the visitor.
+  uint64 ticket = 9;
+
+  string request_domain = 10;
+  string request_scheme = 11;
+  string request_path = 12;
+  string request_query = 13;
+  string request_ip = 14;
+  string request_id = 15 [(buf.validate.field).string.pattern = "^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$"];
+}

@@ -81,6 +81,16 @@ service AnalyticService {
     option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
   }
 
+  rpc ListCDNRuleEvents(ListCDNRuleEventsRequest) returns (ListCDNRuleEventsResponse) {
+    option (google.api.http) = {get: "/analytic/events/cdnrule"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  rpc ListWaitingRoomEvents(ListWaitingRoomEventsRequest) returns (ListWaitingRoomEventsResponse) {
+    option (google.api.http) = {get: "/analytic/events/waitingroom"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
   // GetEventHistogram counts the events of a kind per time bucket,
   // resource and key.
   rpc GetEventHistogram(GetEventHistogramRequest) returns (GetEventHistogramResponse) {

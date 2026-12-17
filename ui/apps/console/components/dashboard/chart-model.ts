@@ -22,6 +22,8 @@ export const KINDS = [
   { key: 'rateLimit', value: EventKind.EVENT_KIND_SECRATELIMIT },
   { key: 'ruleset', value: EventKind.EVENT_KIND_SECRULESET },
   { key: 'trafficRule', value: EventKind.EVENT_KIND_TRAFFICRULE },
+  { key: 'cdnRule', value: EventKind.EVENT_KIND_CDNRULE },
+  { key: 'waitingRoom', value: EventKind.EVENT_KIND_WAITINGROOM },
 ] as const;
 
 export const METRICS = [

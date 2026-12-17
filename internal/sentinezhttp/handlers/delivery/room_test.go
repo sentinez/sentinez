@@ -23,7 +23,10 @@ import (
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szqueue"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
@@ -63,6 +66,7 @@ func testRoom(now *time.Time, before ...rooms.Config) *WaitingRoom {
 	rs := rooms.New()
 	rs.Swap(_ns, append(before, rooms.Config{
 		Id:   _roomId,
+		Name: "Shop sale",
 		Eval: szrule.NewUntaggedEval(_roomId, nil),
 		Limits: szqueue.Limits{
 			Max: 1, Idle: time.Minute, Claim: 30 * time.Second,
@@ -71,7 +75,21 @@ func testRoom(now *time.Time, before ...rooms.Config) *WaitingRoom {
 		Refresh: 5 * time.Second,
 	}))
 
-	return &WaitingRoom{rooms: rs, now: func() time.Time { return *now }}
+	return &WaitingRoom{
+		rooms: rs,
+		log: szlog.NewLogCloser("test", typepb.LogType_LOG_TYPE_WAITINGROOM,
+			szlog.LevelError),
+		now: func() time.Time { return *now },
+	}
+}
+
+// recorded makes w log to the returned recorder.
+func recorded(w *WaitingRoom) *eventRecorder[*deliveryrulepb.WaitingRoomEvent] {
+	events := &eventRecorder[*deliveryrulepb.WaitingRoomEvent]{}
+	w.log = szlog.NewLogCloser("test", typepb.LogType_LOG_TYPE_WAITINGROOM,
+		szlog.LevelInfo, szlog.WithEventExporter(events))
+
+	return events
 }
 
 // serve a request of namespace ns, carrying cookie unless it is "".
@@ -159,6 +177,59 @@ func TestWaitingRoomAdmitsUpToTheLimit(t *testing.T) {
 	again := serve(t, w, _ns, first.cookie())
 	assert.True(t, again.passed)
 	assert.Empty(t, again.cookie())
+}
+
+// TestWaitingRoomLogsTheVisits checks a new ticket is logged as admitted
+// or queued with its place, and the admitted visitor coming back is not.
+func TestWaitingRoomLogsTheVisits(t *testing.T) {
+	now := time.Now()
+	w := testRoom(&now)
+	events := recorded(w)
+
+	first := serve(t, w, _ns, "")
+	serve(t, w, _ns, "")
+	serve(t, w, _ns, first.cookie())
+
+	require.Len(t, events.got, 2, "the visit of the ticket is not logged")
+
+	admitted, queued := events.got[0], events.got[1]
+	assert.Equal(t, _admitted,
+		admitted.GetOutcome())
+	assert.Equal(t, _roomId, admitted.GetMatchedWaitingroomId())
+	assert.Equal(t, "Shop sale", admitted.GetMessage())
+	assert.Equal(t, uint64(1), admitted.GetTicket())
+	assert.Zero(t, admitted.GetPosition())
+	assert.NotEmpty(t, admitted.GetId())
+
+	assert.Equal(t, _queued,
+		queued.GetOutcome())
+	assert.Equal(t, uint64(1), queued.GetPosition())
+}
+
+// TestWaitingRoomLogsEachWaitingPage checks a queued visitor is logged on
+// every refresh of the waiting page.
+func TestWaitingRoomLogsEachWaitingPage(t *testing.T) {
+	now := time.Now()
+	w := testRoom(&now)
+	events := recorded(w)
+
+	serve(t, w, _ns, "")
+	waiting := serve(t, w, _ns, "")
+	serve(t, w, _ns, waiting.cookie())
+
+	require.Len(t, events.got, 3)
+	assert.Equal(t, _queued,
+		events.got[2].GetOutcome())
+}
+
+func TestWaitingRoomNoRoomLogsNothing(t *testing.T) {
+	now := time.Now()
+	w := testRoom(&now)
+	events := recorded(w)
+
+	serve(t, w, "other.example.com", "")
+
+	assert.Empty(t, events.got)
 }
 
 func TestWaitingRoomForgedCookieEntersAgain(t *testing.T) {

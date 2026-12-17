@@ -22,8 +22,11 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
@@ -31,6 +34,7 @@ import (
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // TestCacheSkipsSystemPaths runs a Cache without a rule store: reaching
@@ -61,22 +65,29 @@ func TestCacheSkipsSystemPaths(t *testing.T) {
 	}
 }
 
-func TestMatchAny(t *testing.T) {
-	yes := cdnrules.Entry{
-		Eval: func(szhttp.Request, *secpb.MatchedRules) bool { return true },
+func TestMatchFirst(t *testing.T) {
+	yes := func(id string) cdnrules.Entry {
+		return cdnrules.Entry{
+			Eval: func(szhttp.Request, *secpb.MatchedRules) bool {
+				return true
+			},
+			Rule: &deliveryrulepb.CDNRule{Id: id},
+		}
 	}
 	no := cdnrules.Entry{
 		Eval: func(szhttp.Request, *secpb.MatchedRules) bool { return false },
+		Rule: &deliveryrulepb.CDNRule{Id: "no"},
 	}
 
 	tests := []struct {
 		name      string
 		giveChain []cdnrules.Entry
-		want      bool
+		want      string
 	}{
-		{"no rules", nil, false},
-		{"none match", []cdnrules.Entry{no, no}, false},
-		{"a later rule matches", []cdnrules.Entry{no, yes}, true},
+		{"no rules", nil, ""},
+		{"none match", []cdnrules.Entry{no, no}, ""},
+		{"a later rule matches", []cdnrules.Entry{no, yes("b")}, "b"},
+		{"the first match wins", []cdnrules.Entry{yes("a"), yes("b")}, "a"},
 	}
 
 	for _, tt := range tests {
@@ -85,9 +96,89 @@ func TestMatchAny(t *testing.T) {
 			ctx := httpx.NewContext(req, httptest.NewRecorder(),
 				szhttp.TrustedProxies{})
 
-			assert.Equal(t, tt.want, matchAny(ctx, tt.giveChain))
+			got := matchFirst(ctx, tt.giveChain)
+			assert.Equal(t, tt.want, got.GetId())
 		})
 	}
+}
+
+// eventRecorder a szlog.EventExporter keeping a copy of each event.
+type eventRecorder struct {
+	got []*deliveryrulepb.CDNRuleEvent
+}
+
+func (r *eventRecorder) Export(
+	_ typepb.LogType, _ szlog.Level, _ string, event proto.Message,
+) {
+	e, ok := proto.Clone(event).(*deliveryrulepb.CDNRuleEvent)
+	if ok {
+		r.got = append(r.got, e)
+	}
+}
+
+// newRecordedCache a Cache as newBenchCache, and the events it logs.
+func newRecordedCache() (*Caching, *eventRecorder) {
+	c, events := newBenchCache(), &eventRecorder{}
+	c.log = szlog.NewLogCloser("test", typepb.LogType_LOG_TYPE_CDNRULE,
+		szlog.LevelInfo, szlog.WithEventExporter(events))
+
+	return c, events
+}
+
+// TestHandleLogsTheCacheStatus checks the event of a request the rule
+// matches: a miss the cache stores, then the hit it serves.
+func TestHandleLogsTheCacheStatus(t *testing.T) {
+	c, events := newRecordedCache()
+	w := httpxtest.NewDiscard()
+	ctx := newBenchContext(w)
+
+	for range 2 {
+		w.Reset()
+		ctx.ResetResponse()
+		require.NoError(t, c.Handle(ctx, upstream(http.StatusOK)))
+	}
+
+	require.Len(t, events.got, 2)
+	assert.Equal(t, deliveryrulepb.CacheStatus_CACHE_STATUS_MISS,
+		events.got[0].GetCacheStatus())
+	assert.Equal(t, deliveryrulepb.CacheStatus_CACHE_STATUS_HIT,
+		events.got[1].GetCacheStatus())
+
+	hit := events.got[1]
+	assert.Equal(t, "cdn_bench", hit.GetMatchedCdnruleId())
+	assert.Equal(t, int32(http.StatusOK), hit.GetResponseStatus())
+	assert.Equal(t, _benchNamespace, hit.GetRequestDomain())
+	assert.NotEmpty(t, hit.GetId())
+}
+
+// TestHandleLogsBypass checks a response the cache cannot keep is
+// logged as a bypass.
+func TestHandleLogsBypass(t *testing.T) {
+	c, events := newRecordedCache()
+	w := httpxtest.NewDiscard()
+
+	require.NoError(t, c.Handle(newBenchContext(w),
+		upstream(http.StatusNotFound)))
+
+	require.Len(t, events.got, 1)
+	assert.Equal(t, deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS,
+		events.got[0].GetCacheStatus())
+	assert.Equal(t, int32(http.StatusNotFound),
+		events.got[0].GetResponseStatus())
+}
+
+// TestHandleNoRuleLogsNothing checks a request of a namespace with no
+// rule is not logged.
+func TestHandleNoRuleLogsNothing(t *testing.T) {
+	c, events := newRecordedCache()
+
+	w := httpxtest.NewDiscard()
+	ctx := newBenchContext(w)
+	econtext.Extra(ctx).Namespace = "other.example.com"
+
+	require.NoError(t, c.Handle(ctx, upstream(http.StatusOK)))
+
+	assert.Empty(t, events.got)
 }
 
 // TestCacheHitServesStoredResponse checks the body and headers of a hit:

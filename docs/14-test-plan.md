@@ -109,6 +109,7 @@ because later tests reuse the state that earlier ones create.
 | CDN-07 | GET a cached URL with 10,000 different queries (`?r=1`, `?r=2`, ...) | The memory of the edge stays under `SZ_CDN_CACHE_SIZE` plus its baseline; the first queries are evicted |
 | CDN-08 | Two edges with `SZ_CDN_CACHE_URI=olric://` (or the same `redis://`): GET a cached URL on the first, then on the second | The second edge answers `X-Cache: HIT`, the upstream sees one request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, stop Redis, GET a cached URL | The response comes from the upstream, no error; one warning per minute in the edge log |
+| CDN-10 | GET a cached URL twice, with the collector running; open Analytic → Logs → CDN rule of the domain | Two events: the first `Miss`, the second `Hit`, each with the first matched rule and its status; a `404` answer is a `Bypass`. The histogram splits by cache status |
 
 ### ROOM: waiting room
 
@@ -120,6 +121,7 @@ because later tests reuse the state that earlier ones create.
 | ROOM-04 | Waiting, with JavaScript off | The page reloads itself every `refreshInterval` (meta refresh) |
 | ROOM-05 | Edit or drop the `sz-room-<id>` cookie | A new ticket at the end of the line |
 | ROOM-06 | In the console, add a waiting room of `maxConcurrent: 1` whose condition is the path prefix `/checkout`, above a room of the whole site; open `/checkout` in two browsers, then `/` in a third | The second `/checkout` visitor waits; the third gets in through the room of the whole site, its own `sz-room-<id>` cookie |
+| ROOM-07 | With ROOM-01 and the collector running, open Analytic → Logs → Waiting room of the domain | One `Admitted` event for the first browser (no position), a `Queued` one with its position on each waiting page of the second; the first browser coming back with its ticket logs nothing |
 
 ### LUA: scripting hooks
 

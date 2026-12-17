@@ -89,7 +89,9 @@
     "account": "Account",
     "trafficRule": "Traffic rule",
     "waitingRoom": "Waiting room",
-    "trafficRuleLog": "Traffic rule"
+    "trafficRuleLog": "Traffic rule",
+    "cdnRuleLog": "CDN rule",
+    "waitingRoomLog": "Waiting room"
   },
   "Home": {
     "greetings": [
@@ -1000,6 +1002,23 @@
       "title": "Traffic rule",
       "subtitle": "Requests that matched the traffic rules of this domain"
     },
+    "cdnRule": {
+      "title": "CDN rule",
+      "subtitle": "GET requests that matched the CDN rules of this domain"
+    },
+    "waitingRoom": {
+      "title": "Waiting room",
+      "subtitle": "Visitors the waiting rooms of this domain admitted or queued"
+    },
+    "cacheStatus": {
+      "hit": "Hit",
+      "miss": "Miss",
+      "bypass": "Bypass"
+    },
+    "outcome": {
+      "admitted": "Admitted",
+      "queued": "Queued"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -1031,6 +1050,12 @@
       "secRules": "SecRules",
       "rateLimiters": "Rate limiters",
       "trafficRules": "Traffic rules",
+      "cdnRules": "CDN rules",
+      "waitingRooms": "Waiting rooms",
+      "cacheStatus": "Cache",
+      "outcome": "Outcome",
+      "position": "Position",
+      "ticket": "Ticket",
       "rules": "Rules",
       "severities": "Severities",
       "score": "Score",
@@ -1133,7 +1158,9 @@
       "secRule": "SecRule",
       "rateLimit": "Rate limiter",
       "ruleset": "Ruleset",
-      "trafficRule": "Traffic rule"
+      "trafficRule": "Traffic rule",
+      "cdnRule": "CDN rule",
+      "waitingRoom": "Waiting room"
     },
     "metricName": {
       "count": "Count",
@@ -1199,7 +1226,9 @@
       "secRule": "The requests that matched a security rule.",
       "rateLimit": "The requests that went over a rate limiter.",
       "ruleset": "The requests the rulesets (OWASP CRS, managed) inspected and matched.",
-      "trafficRule": "The requests that matched a traffic rule."
+      "trafficRule": "The requests that matched a traffic rule.",
+      "cdnRule": "The GET requests that matched a CDN rule, with how the cache answered.",
+      "waitingRoom": "The visitors a waiting room admitted with a new ticket, or queued."
     },
     "metricHint": {
       "count": "The number of events.",
