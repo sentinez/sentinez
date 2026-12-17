@@ -60,6 +60,7 @@ const (
 )
 
 const (
-	DeliveryTrafficRules dbx.Table = "delivery.trafficrules"
-	DeliveryCDNRules     dbx.Table = "delivery.cdnrules"
+	DeliveryTrafficRules     dbx.Table = "delivery.trafficrules"
+	DeliveryCDNRules         dbx.Table = "delivery.cdnrules"
+	DeliveryWaitingRoomRules dbx.Table = "delivery.waitingroomrules"
 )

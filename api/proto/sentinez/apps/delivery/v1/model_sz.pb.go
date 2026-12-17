@@ -41,6 +41,24 @@ const (
 	CDNRule_ExprPreview     = "expr_preview"
 )
 
+const (
+	WaitingRoomRule_OwnerCreatedAt  = "owner_created_at"
+	WaitingRoomRule_OwnerUpdatedAt  = "owner_updated_at"
+	WaitingRoomRule_OwnerResourceId = "owner_resource_id"
+	WaitingRoomRule_OwnerTenantId   = "owner_tenant_id"
+	WaitingRoomRule_Id              = "id"
+	WaitingRoomRule_Name            = "name"
+	WaitingRoomRule_Description     = "description"
+	WaitingRoomRule_Expr            = "expr"
+	WaitingRoomRule_Status          = "status"
+	WaitingRoomRule_Priority        = "priority"
+	WaitingRoomRule_MaxConcurrent   = "max_concurrent"
+	WaitingRoomRule_SessionDuration = "session_duration"
+	WaitingRoomRule_RefreshInterval = "refresh_interval"
+	WaitingRoomRule_Message         = "message"
+	WaitingRoomRule_ExprPreview     = "expr_preview"
+)
+
 // TrafficRuleColumns returns the columns of TrafficRule, in the order ScanOneTrafficRule scans them.
 func TrafficRuleColumns() []string {
 	return []string{
@@ -236,6 +254,109 @@ func ScanCDNRule[R interface {
 	var ms []*CDNRule
 	for rows.Next() {
 		m, err := ScanOneCDNRule(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// WaitingRoomRuleColumns returns the columns of WaitingRoomRule, in the order ScanOneWaitingRoomRule scans them.
+func WaitingRoomRuleColumns() []string {
+	return []string{
+		WaitingRoomRule_OwnerCreatedAt,
+		WaitingRoomRule_OwnerUpdatedAt,
+		WaitingRoomRule_OwnerResourceId,
+		WaitingRoomRule_OwnerTenantId,
+		WaitingRoomRule_Id,
+		WaitingRoomRule_Name,
+		WaitingRoomRule_Description,
+		WaitingRoomRule_Expr,
+		WaitingRoomRule_Status,
+		WaitingRoomRule_Priority,
+		WaitingRoomRule_MaxConcurrent,
+		WaitingRoomRule_SessionDuration,
+		WaitingRoomRule_RefreshInterval,
+		WaitingRoomRule_Message,
+	}
+}
+
+// WaitingRoomRuleValues returns the values of m, in the order of WaitingRoomRuleColumns.
+func WaitingRoomRuleValues(m *WaitingRoomRule) ([]any, error) {
+	var colOwnerCreatedAt any
+	if v := m.GetOwner().GetCreatedAt(); v != nil {
+		colOwnerCreatedAt = v.AsTime()
+	}
+	var colOwnerUpdatedAt any
+	if v := m.GetOwner().GetUpdatedAt(); v != nil {
+		colOwnerUpdatedAt = v.AsTime()
+	}
+	return []any{
+		colOwnerCreatedAt,
+		colOwnerUpdatedAt,
+		m.GetOwner().GetResourceId(),
+		m.GetOwner().GetTenantId(),
+		m.GetId(),
+		m.GetName(),
+		m.GetDescription(),
+		m.GetExpr(),
+		m.GetStatus(),
+		m.GetPriority(),
+		m.GetMaxConcurrent(),
+		m.GetSessionDuration(),
+		m.GetRefreshInterval(),
+		m.GetMessage(),
+	}, nil
+}
+
+// ScanOneWaitingRoomRule scans row, holding the columns of WaitingRoomRuleColumns, into a WaitingRoomRule.
+func ScanOneWaitingRoomRule[R interface{ Scan(dest ...any) error }](row R) (*WaitingRoomRule, error) {
+	m := &WaitingRoomRule{Owner: &v1.Owner{}}
+	var (
+		colOwnerCreatedAt  time.Time
+		colOwnerUpdatedAt  time.Time
+		colOwnerResourceId *string
+		colOwnerTenantId   *string
+	)
+	if err := row.Scan(
+		&colOwnerCreatedAt,
+		&colOwnerUpdatedAt,
+		&colOwnerResourceId,
+		&colOwnerTenantId,
+		&m.Id,
+		&m.Name,
+		&m.Description,
+		&m.Expr,
+		&m.Status,
+		&m.Priority,
+		&m.MaxConcurrent,
+		&m.SessionDuration,
+		&m.RefreshInterval,
+		&m.Message,
+	); err != nil {
+		return nil, err
+	}
+	m.Owner.CreatedAt = timestamppb.New(colOwnerCreatedAt)
+	m.Owner.UpdatedAt = timestamppb.New(colOwnerUpdatedAt)
+	if colOwnerResourceId != nil {
+		m.Owner.ResourceId = *colOwnerResourceId
+	}
+	if colOwnerTenantId != nil {
+		m.Owner.TenantId = *colOwnerTenantId
+	}
+	return m, nil
+}
+
+// ScanWaitingRoomRule scans each row of rows with ScanOneWaitingRoomRule.
+func ScanWaitingRoomRule[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*WaitingRoomRule, error) {
+	var ms []*WaitingRoomRule
+	for rows.Next() {
+		m, err := ScanOneWaitingRoomRule(rows)
 		if err != nil {
 			return nil, err
 		}

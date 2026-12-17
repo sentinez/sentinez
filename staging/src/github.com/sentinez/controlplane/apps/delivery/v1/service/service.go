@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package deliverysvc implements the delivery service: the traffic and
-// CDN rules of the Delivery of the resources.
+// Package deliverysvc implements the delivery service: the traffic, CDN
+// and waiting room rules of the Delivery of the resources.
 package deliverysvc
 
 import (
@@ -26,23 +26,28 @@ import (
 
 var _ deliverypb.DeliveryServiceServer = (*DeliveryService)(nil)
 
+// Repos the repositories of the delivery rules.
+type Repos struct {
+	TrafficRule     deliveryrepos.ITrafficRule
+	CDNRule         deliveryrepos.ICDNRule
+	WaitingRoomRule deliveryrepos.IWaitingRoomRule
+}
+
 // New creates a new DeliveryService.
-func New(
-	trafficRuleRepo deliveryrepos.ITrafficRule,
-	cdnRuleRepo deliveryrepos.ICDNRule,
-	az *authz.Authorizer,
-) *DeliveryService {
+func New(repos Repos, az *authz.Authorizer) *DeliveryService {
 	return &DeliveryService{
-		trafficRuleRepo: trafficRuleRepo,
-		cdnRuleRepo:     cdnRuleRepo,
+		trafficRuleRepo: repos.TrafficRule,
+		cdnRuleRepo:     repos.CDNRule,
+		roomRuleRepo:    repos.WaitingRoomRule,
 		authz:           az,
 	}
 }
 
-// DeliveryService handles the traffic and CDN rules.
+// DeliveryService handles the traffic, CDN and waiting room rules.
 type DeliveryService struct {
 	trafficRuleRepo deliveryrepos.ITrafficRule
 	cdnRuleRepo     deliveryrepos.ICDNRule
+	roomRuleRepo    deliveryrepos.IWaitingRoomRule
 	authz           *authz.Authorizer
 }
 

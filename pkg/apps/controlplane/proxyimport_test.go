@@ -34,12 +34,11 @@ type fakeTenant struct {
 	err      error
 	tenant   *consolepb.Tenant
 	resource *edgepb.Resource
-	room     *edgepb.WaitingRoom
 }
 
 func (f *fakeTenant) ImportResource(_ context.Context, tenant *consolepb.Tenant,
-	srv *edgepb.Resource, room *edgepb.WaitingRoom) error {
-	f.tenant, f.resource, f.room = tenant, srv, room
+	srv *edgepb.Resource) error {
+	f.tenant, f.resource = tenant, srv
 	return f.err
 }
 
@@ -102,7 +101,7 @@ func TestStoreProxy(t *testing.T) {
 	assert.Equal(t, security.owner, delivery.owner)
 	require.NotEmpty(t, delivery.delivery.GetTrafficRules())
 	require.NotEmpty(t, delivery.delivery.GetCdn())
-	assert.NotNil(t, tenant.room, "the waiting room goes with the resource")
+	require.NotEmpty(t, delivery.delivery.GetWaitingRooms())
 }
 
 func TestStoreProxyDefaults(t *testing.T) {

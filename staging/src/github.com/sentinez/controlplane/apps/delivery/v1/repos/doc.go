@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Package deliveryrepos declares what the business logic needs of the
-// storage of the traffic and CDN rules; it imports no database, the
-// packages below it implement it. A call given the context of a
-// dbx.Transactor joins its transaction. A row that does not exist is
+// storage of the traffic, CDN and waiting room rules; it imports no
+// database, the packages below it implement it. A call given the context
+// of a dbx.Transactor joins its transaction. A row that does not exist is
 // szerror.ErrNotFound.
 package deliveryrepos

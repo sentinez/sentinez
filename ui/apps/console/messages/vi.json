@@ -825,11 +825,27 @@
       "s308": "Permanent Redirect: giữ nguyên method và body."
     }
   },
-  "WaitingRoom": {
+  "WaitingRoomRule": {
     "title": "Phòng chờ",
-    "subtitle": "Mỗi edge chỉ phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Khách không giữ cookie của phòng chờ sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit.",
-    "saved": "Đã lưu phòng chờ",
-    "saveFailed": "Không lưu được phòng chờ"
+    "subtitle": "Các request khớp một quy tắc dùng chung một phòng, mỗi edge phục vụ tối đa một số khách đang hoạt động: những người còn lại chờ sau một trang tự làm mới, và được vào theo thứ tự đến. Request vào phòng của quy tắc khớp có độ ưu tiên cao hơn. Khách không giữ cookie của phòng sẽ lấy chỗ mới ở mỗi request, nên hãy dùng kèm rate limit.",
+    "name": "Tên",
+    "description": "Mô tả",
+    "status": "Trạng thái",
+    "priority": "Độ ưu tiên",
+    "copyRuleId": "Sao chép ID quy tắc",
+    "loadFailed": "Không tải được danh sách phòng chờ",
+    "deleted": "Đã xóa phòng chờ",
+    "deleteFailed": "Xóa phòng chờ thất bại",
+    "deleteTitle": "Xóa phòng chờ",
+    "createTitle": "Tạo phòng chờ",
+    "createSubtitle": "Xếp hàng khách của các request khớp điều kiện khi vượt giới hạn; không có điều kiện thì khớp mọi request.",
+    "created": "Đã tạo phòng chờ",
+    "createFailed": "Tạo phòng chờ thất bại",
+    "editTitle": "Sửa phòng chờ",
+    "editSubtitle": "Chỉnh giới hạn, thời gian và điều kiện của phòng chờ.",
+    "loadDetailFailed": "Không tải được phòng chờ",
+    "updated": "Đã cập nhật phòng chờ",
+    "saveFailed": "Lưu phòng chờ thất bại"
   },
   "RateLimitFields": {
     "blockDescription": "Từ chối các request vượt giới hạn với mã 429 Too Many Requests.",
@@ -1278,9 +1294,7 @@
       "crsDetect": "CRS {version} · PL{paranoia} · chỉ phát hiện",
       "routes": "{count, plural, =0 {Chưa có route tới upstream} other {# location}}",
       "noUpstream": "Chưa có upstream",
-      "managedNotRun": "Managed: edge chưa chạy provider này",
-      "roomMax": "{count} khách hoạt động mỗi edge",
-      "roomOff": "Tắt"
+      "managedNotRun": "Managed: edge chưa chạy provider này"
     },
     "links": {
       "tls": "Chế độ TLS",
@@ -1438,8 +1452,6 @@
     "gophers": "Gophers của Egon Elbre · CC0"
   },
   "WaitingRoomFields": {
-    "enabled": "Bật",
-    "enabledHint": "Xếp hàng các khách vượt giới hạn thay vì phục vụ tất cả.",
     "maxConcurrent": "Khách đang hoạt động",
     "maxConcurrentHint": "Trên mỗi edge, tối thiểu 1.",
     "sessionDuration": "Thời lượng phiên",

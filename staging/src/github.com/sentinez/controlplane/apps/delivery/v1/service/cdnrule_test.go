@@ -68,7 +68,7 @@ func TestValidateCDNRuleNil(t *testing.T) {
 func TestImportCDNRulesCreates(t *testing.T) {
 	repo := &fakeCDNRepo{}
 
-	err := New(nil, repo, nil).importCDNRules(t.Context(), _owner,
+	err := New(Repos{CDNRule: repo}, nil).importCDNRules(t.Context(), _owner,
 		edgeCDN("static"))
 
 	require.NoError(t, err)
@@ -86,7 +86,7 @@ func TestImportCDNRulesUpdatesByName(t *testing.T) {
 		{Id: "cdnr_stored", Name: "static"},
 	}}
 
-	err := New(nil, repo, nil).importCDNRules(t.Context(), _owner,
+	err := New(Repos{CDNRule: repo}, nil).importCDNRules(t.Context(), _owner,
 		edgeCDN("static"))
 
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestImportCDNRulesUpdatesByName(t *testing.T) {
 func TestImportCDNRulesUnnamed(t *testing.T) {
 	repo := &fakeCDNRepo{}
 
-	err := New(nil, repo, nil).importCDNRules(t.Context(), _owner,
+	err := New(Repos{CDNRule: repo}, nil).importCDNRules(t.Context(), _owner,
 		edgeCDN(""))
 
 	require.Error(t, err)

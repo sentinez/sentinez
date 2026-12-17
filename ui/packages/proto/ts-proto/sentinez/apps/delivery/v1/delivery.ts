@@ -8,7 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { FieldMask } from "../../../../google/protobuf/field_mask";
 import { Pages } from "../../../types/v1/model";
-import { CDNRule, TrafficRule } from "./model";
+import { CDNRule, TrafficRule, WaitingRoomRule } from "./model";
 
 export const protobufPackage = "sentinez.apps.delivery.v1";
 
@@ -114,6 +114,59 @@ export interface ListCDNRulesRequest {
 
 export interface ListCDNRulesResponse {
   cdnrules: CDNRule[];
+  total: number;
+}
+
+export interface CreateWaitingRoomRuleRequest {
+  waitingroomrule?: WaitingRoomRule | undefined;
+}
+
+export interface CreateWaitingRoomRuleResponse {
+  id: string;
+}
+
+export interface GetWaitingRoomRuleRequest {
+  id: string;
+}
+
+export interface GetWaitingRoomRuleResponse {
+  waitingroomrule?: WaitingRoomRule | undefined;
+}
+
+export interface UpdateWaitingRoomRuleRequest {
+  id: string;
+  waitingroomrule?:
+    | WaitingRoomRule
+    | undefined;
+  /**
+   * Fields of waitingroomrule to update, among name, description, expr,
+   * status, priority, max_concurrent, session_duration, refresh_interval
+   * and message ("*" for all of them); without one, those set in
+   * waitingroomrule. A named field unset in waitingroomrule is cleared.
+   */
+  updateMask?: string[] | undefined;
+}
+
+export interface UpdateWaitingRoomRuleResponse {
+  waitingroomrule?: WaitingRoomRule | undefined;
+}
+
+export interface DeleteWaitingRoomRuleRequest {
+  id: string;
+}
+
+export interface DeleteWaitingRoomRuleResponse {
+}
+
+export interface ListWaitingRoomRulesRequest {
+  page?: Pages | undefined;
+  ids: string[];
+  /** metadata.resource_id of the rows, any of them. */
+  resourceIds: string[];
+}
+
+export interface ListWaitingRoomRulesResponse {
+  waitingroomrules: WaitingRoomRule[];
   total: number;
 }
 
@@ -1635,6 +1688,775 @@ export const ListCDNRulesResponse: MessageFns<ListCDNRulesResponse> = {
   fromPartial<I extends Exact<DeepPartial<ListCDNRulesResponse>, I>>(object: I): ListCDNRulesResponse {
     const message = createBaseListCDNRulesResponse();
     message.cdnrules = object.cdnrules?.map((e) => CDNRule.fromPartial(e)) || [];
+    message.total = object.total ?? 0;
+    return message;
+  },
+};
+
+function createBaseCreateWaitingRoomRuleRequest(): CreateWaitingRoomRuleRequest {
+  return { waitingroomrule: undefined };
+}
+
+export const CreateWaitingRoomRuleRequest: MessageFns<CreateWaitingRoomRuleRequest> = {
+  encode(message: CreateWaitingRoomRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.waitingroomrule !== undefined) {
+      WaitingRoomRule.encode(message.waitingroomrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateWaitingRoomRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateWaitingRoomRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waitingroomrule = WaitingRoomRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateWaitingRoomRuleRequest {
+    return {
+      waitingroomrule: isSet(object.waitingroomrule) ? WaitingRoomRule.fromJSON(object.waitingroomrule) : undefined,
+    };
+  },
+
+  toJSON(message: CreateWaitingRoomRuleRequest): unknown {
+    const obj: any = {};
+    if (message.waitingroomrule !== undefined) {
+      obj.waitingroomrule = WaitingRoomRule.toJSON(message.waitingroomrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateWaitingRoomRuleRequest>, I>>(base?: I): CreateWaitingRoomRuleRequest {
+    return CreateWaitingRoomRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateWaitingRoomRuleRequest>, I>>(object: I): CreateWaitingRoomRuleRequest {
+    const message = createBaseCreateWaitingRoomRuleRequest();
+    message.waitingroomrule = (object.waitingroomrule !== undefined && object.waitingroomrule !== null)
+      ? WaitingRoomRule.fromPartial(object.waitingroomrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCreateWaitingRoomRuleResponse(): CreateWaitingRoomRuleResponse {
+  return { id: "" };
+}
+
+export const CreateWaitingRoomRuleResponse: MessageFns<CreateWaitingRoomRuleResponse> = {
+  encode(message: CreateWaitingRoomRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateWaitingRoomRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCreateWaitingRoomRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CreateWaitingRoomRuleResponse {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: CreateWaitingRoomRuleResponse): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateWaitingRoomRuleResponse>, I>>(base?: I): CreateWaitingRoomRuleResponse {
+    return CreateWaitingRoomRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateWaitingRoomRuleResponse>, I>>(
+    object: I,
+  ): CreateWaitingRoomRuleResponse {
+    const message = createBaseCreateWaitingRoomRuleResponse();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWaitingRoomRuleRequest(): GetWaitingRoomRuleRequest {
+  return { id: "" };
+}
+
+export const GetWaitingRoomRuleRequest: MessageFns<GetWaitingRoomRuleRequest> = {
+  encode(message: GetWaitingRoomRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWaitingRoomRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWaitingRoomRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWaitingRoomRuleRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: GetWaitingRoomRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetWaitingRoomRuleRequest>, I>>(base?: I): GetWaitingRoomRuleRequest {
+    return GetWaitingRoomRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetWaitingRoomRuleRequest>, I>>(object: I): GetWaitingRoomRuleRequest {
+    const message = createBaseGetWaitingRoomRuleRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseGetWaitingRoomRuleResponse(): GetWaitingRoomRuleResponse {
+  return { waitingroomrule: undefined };
+}
+
+export const GetWaitingRoomRuleResponse: MessageFns<GetWaitingRoomRuleResponse> = {
+  encode(message: GetWaitingRoomRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.waitingroomrule !== undefined) {
+      WaitingRoomRule.encode(message.waitingroomrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetWaitingRoomRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetWaitingRoomRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waitingroomrule = WaitingRoomRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetWaitingRoomRuleResponse {
+    return {
+      waitingroomrule: isSet(object.waitingroomrule) ? WaitingRoomRule.fromJSON(object.waitingroomrule) : undefined,
+    };
+  },
+
+  toJSON(message: GetWaitingRoomRuleResponse): unknown {
+    const obj: any = {};
+    if (message.waitingroomrule !== undefined) {
+      obj.waitingroomrule = WaitingRoomRule.toJSON(message.waitingroomrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetWaitingRoomRuleResponse>, I>>(base?: I): GetWaitingRoomRuleResponse {
+    return GetWaitingRoomRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetWaitingRoomRuleResponse>, I>>(object: I): GetWaitingRoomRuleResponse {
+    const message = createBaseGetWaitingRoomRuleResponse();
+    message.waitingroomrule = (object.waitingroomrule !== undefined && object.waitingroomrule !== null)
+      ? WaitingRoomRule.fromPartial(object.waitingroomrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateWaitingRoomRuleRequest(): UpdateWaitingRoomRuleRequest {
+  return { id: "", waitingroomrule: undefined, updateMask: undefined };
+}
+
+export const UpdateWaitingRoomRuleRequest: MessageFns<UpdateWaitingRoomRuleRequest> = {
+  encode(message: UpdateWaitingRoomRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.waitingroomrule !== undefined) {
+      WaitingRoomRule.encode(message.waitingroomrule, writer.uint32(18).fork()).join();
+    }
+    if (message.updateMask !== undefined) {
+      FieldMask.encode(FieldMask.wrap(message.updateMask), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateWaitingRoomRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateWaitingRoomRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.waitingroomrule = WaitingRoomRule.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.updateMask = FieldMask.unwrap(FieldMask.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateWaitingRoomRuleRequest {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      waitingroomrule: isSet(object.waitingroomrule) ? WaitingRoomRule.fromJSON(object.waitingroomrule) : undefined,
+      updateMask: isSet(object.updateMask)
+        ? FieldMask.unwrap(FieldMask.fromJSON(object.updateMask))
+        : isSet(object.update_mask)
+        ? FieldMask.unwrap(FieldMask.fromJSON(object.update_mask))
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateWaitingRoomRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.waitingroomrule !== undefined) {
+      obj.waitingroomrule = WaitingRoomRule.toJSON(message.waitingroomrule);
+    }
+    if (message.updateMask !== undefined) {
+      obj.updateMask = FieldMask.toJSON(FieldMask.wrap(message.updateMask));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateWaitingRoomRuleRequest>, I>>(base?: I): UpdateWaitingRoomRuleRequest {
+    return UpdateWaitingRoomRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateWaitingRoomRuleRequest>, I>>(object: I): UpdateWaitingRoomRuleRequest {
+    const message = createBaseUpdateWaitingRoomRuleRequest();
+    message.id = object.id ?? "";
+    message.waitingroomrule = (object.waitingroomrule !== undefined && object.waitingroomrule !== null)
+      ? WaitingRoomRule.fromPartial(object.waitingroomrule)
+      : undefined;
+    message.updateMask = object.updateMask ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateWaitingRoomRuleResponse(): UpdateWaitingRoomRuleResponse {
+  return { waitingroomrule: undefined };
+}
+
+export const UpdateWaitingRoomRuleResponse: MessageFns<UpdateWaitingRoomRuleResponse> = {
+  encode(message: UpdateWaitingRoomRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.waitingroomrule !== undefined) {
+      WaitingRoomRule.encode(message.waitingroomrule, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateWaitingRoomRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateWaitingRoomRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waitingroomrule = WaitingRoomRule.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateWaitingRoomRuleResponse {
+    return {
+      waitingroomrule: isSet(object.waitingroomrule) ? WaitingRoomRule.fromJSON(object.waitingroomrule) : undefined,
+    };
+  },
+
+  toJSON(message: UpdateWaitingRoomRuleResponse): unknown {
+    const obj: any = {};
+    if (message.waitingroomrule !== undefined) {
+      obj.waitingroomrule = WaitingRoomRule.toJSON(message.waitingroomrule);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateWaitingRoomRuleResponse>, I>>(base?: I): UpdateWaitingRoomRuleResponse {
+    return UpdateWaitingRoomRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateWaitingRoomRuleResponse>, I>>(
+    object: I,
+  ): UpdateWaitingRoomRuleResponse {
+    const message = createBaseUpdateWaitingRoomRuleResponse();
+    message.waitingroomrule = (object.waitingroomrule !== undefined && object.waitingroomrule !== null)
+      ? WaitingRoomRule.fromPartial(object.waitingroomrule)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteWaitingRoomRuleRequest(): DeleteWaitingRoomRuleRequest {
+  return { id: "" };
+}
+
+export const DeleteWaitingRoomRuleRequest: MessageFns<DeleteWaitingRoomRuleRequest> = {
+  encode(message: DeleteWaitingRoomRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteWaitingRoomRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteWaitingRoomRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteWaitingRoomRuleRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: DeleteWaitingRoomRuleRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteWaitingRoomRuleRequest>, I>>(base?: I): DeleteWaitingRoomRuleRequest {
+    return DeleteWaitingRoomRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteWaitingRoomRuleRequest>, I>>(object: I): DeleteWaitingRoomRuleRequest {
+    const message = createBaseDeleteWaitingRoomRuleRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteWaitingRoomRuleResponse(): DeleteWaitingRoomRuleResponse {
+  return {};
+}
+
+export const DeleteWaitingRoomRuleResponse: MessageFns<DeleteWaitingRoomRuleResponse> = {
+  encode(_: DeleteWaitingRoomRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteWaitingRoomRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteWaitingRoomRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteWaitingRoomRuleResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteWaitingRoomRuleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteWaitingRoomRuleResponse>, I>>(base?: I): DeleteWaitingRoomRuleResponse {
+    return DeleteWaitingRoomRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteWaitingRoomRuleResponse>, I>>(_: I): DeleteWaitingRoomRuleResponse {
+    const message = createBaseDeleteWaitingRoomRuleResponse();
+    return message;
+  },
+};
+
+function createBaseListWaitingRoomRulesRequest(): ListWaitingRoomRulesRequest {
+  return { page: undefined, ids: [], resourceIds: [] };
+}
+
+export const ListWaitingRoomRulesRequest: MessageFns<ListWaitingRoomRulesRequest> = {
+  encode(message: ListWaitingRoomRulesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.page !== undefined) {
+      Pages.encode(message.page, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.ids) {
+      writer.uint32(82).string(v!);
+    }
+    for (const v of message.resourceIds) {
+      writer.uint32(90).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitingRoomRulesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitingRoomRulesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.page = Pages.decode(reader, reader.uint32());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.ids.push(reader.string());
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.resourceIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitingRoomRulesRequest {
+    return {
+      page: isSet(object.page) ? Pages.fromJSON(object.page) : undefined,
+      ids: globalThis.Array.isArray(object?.ids) ? object.ids.map((e: any) => globalThis.String(e)) : [],
+      resourceIds: globalThis.Array.isArray(object?.resourceIds)
+        ? object.resourceIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.resource_ids)
+        ? object.resource_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListWaitingRoomRulesRequest): unknown {
+    const obj: any = {};
+    if (message.page !== undefined) {
+      obj.page = Pages.toJSON(message.page);
+    }
+    if (message.ids?.length) {
+      obj.ids = message.ids;
+    }
+    if (message.resourceIds?.length) {
+      obj.resourceIds = message.resourceIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitingRoomRulesRequest>, I>>(base?: I): ListWaitingRoomRulesRequest {
+    return ListWaitingRoomRulesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitingRoomRulesRequest>, I>>(object: I): ListWaitingRoomRulesRequest {
+    const message = createBaseListWaitingRoomRulesRequest();
+    message.page = (object.page !== undefined && object.page !== null) ? Pages.fromPartial(object.page) : undefined;
+    message.ids = object.ids?.map((e) => e) || [];
+    message.resourceIds = object.resourceIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseListWaitingRoomRulesResponse(): ListWaitingRoomRulesResponse {
+  return { waitingroomrules: [], total: 0 };
+}
+
+export const ListWaitingRoomRulesResponse: MessageFns<ListWaitingRoomRulesResponse> = {
+  encode(message: ListWaitingRoomRulesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.waitingroomrules) {
+      WaitingRoomRule.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.total !== 0) {
+      writer.uint32(16).int64(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListWaitingRoomRulesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListWaitingRoomRulesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.waitingroomrules.push(WaitingRoomRule.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.total = longToNumber(reader.int64());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListWaitingRoomRulesResponse {
+    return {
+      waitingroomrules: globalThis.Array.isArray(object?.waitingroomrules)
+        ? object.waitingroomrules.map((e: any) => WaitingRoomRule.fromJSON(e))
+        : [],
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+    };
+  },
+
+  toJSON(message: ListWaitingRoomRulesResponse): unknown {
+    const obj: any = {};
+    if (message.waitingroomrules?.length) {
+      obj.waitingroomrules = message.waitingroomrules.map((e) => WaitingRoomRule.toJSON(e));
+    }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListWaitingRoomRulesResponse>, I>>(base?: I): ListWaitingRoomRulesResponse {
+    return ListWaitingRoomRulesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListWaitingRoomRulesResponse>, I>>(object: I): ListWaitingRoomRulesResponse {
+    const message = createBaseListWaitingRoomRulesResponse();
+    message.waitingroomrules = object.waitingroomrules?.map((e) => WaitingRoomRule.fromPartial(e)) || [];
     message.total = object.total ?? 0;
     return message;
   },

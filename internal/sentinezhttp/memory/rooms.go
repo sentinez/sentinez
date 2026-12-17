@@ -19,10 +19,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/pkg/szqueue"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rulechain"
 )
 
 // _claimRefreshes how many refreshes of the waiting page an admitted
@@ -36,35 +38,49 @@ var (
 	errRoomDuration = errors.New("must be positive")
 )
 
-// buildRoom the waiting room of s, stored nowhere; nil when s runs none.
-func buildRoom(s *edgepb.Setting) (*rooms.Config, error) {
-	room := s.GetDelivery().GetWaitingRoom()
-	if room.GetStatus() != typepb.Status_STATUS_ACTIVE {
-		return nil, nil
-	}
+// buildRooms the active waiting rooms of s by priority, stored nowhere;
+// none when s runs none.
+func buildRooms(s *edgepb.Setting) ([]rooms.Config, error) {
+	return rulechain.Build(s.GetDelivery().GetWaitingRooms(), buildRoom)
+}
 
-	if room.GetMaxConcurrent() < 1 {
-		return nil, fmt.Errorf("waiting room: %w", errRoomNoMax)
-	}
-
-	idle, err := roomDuration("sessionDuration", room.GetSessionDuration())
+// buildRoom the waiting room of rule.
+func buildRoom(rule *deliveryrulepb.WaitingRoomRule) (rooms.Config, error) {
+	c, err := roomConfig(rule)
 	if err != nil {
-		return nil, err
+		return rooms.Config{},
+			fmt.Errorf("waiting room %q: %w", rule.GetName(), err)
+	}
+
+	return c, nil
+}
+
+// roomConfig the setting of the waiting room of rule.
+func roomConfig(rule *deliveryrulepb.WaitingRoomRule) (rooms.Config, error) {
+	if rule.GetMaxConcurrent() < 1 {
+		return rooms.Config{}, errRoomNoMax
+	}
+
+	idle, err := roomDuration("sessionDuration", rule.GetSessionDuration())
+	if err != nil {
+		return rooms.Config{}, err
 	}
 
 	refresh, err := roomDuration("refreshInterval",
-		room.GetRefreshInterval())
+		rule.GetRefreshInterval())
 	if err != nil {
-		return nil, err
+		return rooms.Config{}, err
 	}
 
-	return &rooms.Config{
+	return rooms.Config{
+		Id:   rule.GetId(),
+		Eval: szrule.NewUntaggedEval(rule.GetId(), rule.GetExpr()),
 		Limits: szqueue.Limits{
-			Max:   int(room.GetMaxConcurrent()),
+			Max:   int(rule.GetMaxConcurrent()),
 			Idle:  idle,
 			Claim: _claimRefreshes * refresh,
 		},
-		Message: room.GetMessage(),
+		Message: rule.GetMessage(),
 		Refresh: refresh,
 	}, nil
 }
@@ -73,11 +89,11 @@ func buildRoom(s *edgepb.Setting) (*rooms.Config, error) {
 func roomDuration(name, value string) (time.Duration, error) {
 	d, err := time.ParseDuration(value)
 	if err != nil {
-		return 0, fmt.Errorf("waiting room: %s: %w", name, err)
+		return 0, fmt.Errorf("%s: %w", name, err)
 	}
 
 	if d <= 0 {
-		return 0, fmt.Errorf("waiting room: %s: %w", name, errRoomDuration)
+		return 0, fmt.Errorf("%s: %w", name, errRoomDuration)
 	}
 
 	return d, nil

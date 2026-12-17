@@ -1,4 +1,8 @@
-import { CDNRule, TrafficRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import {
+  CDNRule,
+  TrafficRule,
+  WaitingRoomRule,
+} from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 import {
   CreateCDNRuleRequest,
   CreateCDNRuleResponse,
@@ -21,6 +25,16 @@ import {
   StatusResponse,
   UpdateTrafficRuleRequest,
   UpdateTrafficRuleResponse,
+  CreateWaitingRoomRuleRequest,
+  CreateWaitingRoomRuleResponse,
+  DeleteWaitingRoomRuleRequest,
+  DeleteWaitingRoomRuleResponse,
+  GetWaitingRoomRuleRequest,
+  GetWaitingRoomRuleResponse,
+  ListWaitingRoomRulesRequest,
+  ListWaitingRoomRulesResponse,
+  UpdateWaitingRoomRuleRequest,
+  UpdateWaitingRoomRuleResponse,
 } from '@sentinez/proto/sentinez/apps/delivery/v1/delivery';
 import axios from 'axios';
 
@@ -28,7 +42,7 @@ import { API_BASE_PATH } from '@/lib/api/base';
 import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { type Pages, paginate, toQuery } from '@/lib/api/pages';
-import { cdnRuleStore, trafficRuleStore } from '@/lib/faker/delivery';
+import { cdnRuleStore, trafficRuleStore, waitingRoomRuleStore } from '@/lib/faker/delivery';
 import { byIds, byResources } from '@/lib/faker/store';
 
 export type { Pages };
@@ -210,6 +224,96 @@ export async function deleteCDNRule(
     const endpoint = `${API_BASE_PATH}/delivery/cdnrule/${encodeURIComponent(req.id)}`;
     const resp = await axios.delete(endpoint, { signal: options?.signal });
     return DeleteCDNRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /delivery/waitingroomrules
+export async function listWaitingRoomRules(
+  req: Partial<ListWaitingRoomRulesRequest> = {},
+  options?: ApiOptions,
+): Promise<ListWaitingRoomRulesResponse> {
+  return withFallback('listWaitingRoomRules', () => {
+    const list = byResources(byIds(waitingRoomRuleStore.all(), req.ids), req.resourceIds);
+    return { waitingroomrules: paginate(list, req.page), total: list.length };
+  })(async () => {
+    const resp = await axios.get(`${API_BASE_PATH}/delivery/waitingroomrules`, {
+      params: toQuery(
+        ListWaitingRoomRulesRequest.toJSON(ListWaitingRoomRulesRequest.fromPartial(req)),
+      ),
+      // repeat the `ids` / `resourceIds` keys (collectionFormat: multi)
+      paramsSerializer: { indexes: null },
+      signal: options?.signal,
+    });
+    return ListWaitingRoomRulesResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /delivery/waitingroomrule/{id}
+export async function getWaitingRoomRule(
+  req: GetWaitingRoomRuleRequest,
+  options?: ApiOptions,
+): Promise<GetWaitingRoomRuleResponse> {
+  return withFallback<GetWaitingRoomRuleResponse>('getWaitingRoomRule', () => ({
+    waitingroomrule: waitingRoomRuleStore.find(req.id) ?? waitingRoomRuleStore.all()[0],
+  }))(async () => {
+    const endpoint = `${API_BASE_PATH}/delivery/waitingroomrule/${encodeURIComponent(req.id)}`;
+    const resp = await axios.get(endpoint, { signal: options?.signal });
+    return GetWaitingRoomRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// POST /delivery/waitingroomrule
+export async function createWaitingRoomRule(
+  req: CreateWaitingRoomRuleRequest,
+  options?: ApiOptions,
+): Promise<CreateWaitingRoomRuleResponse> {
+  return withFallback('createWaitingRoomRule', () => {
+    const id = `wroom_sample-${Date.now()}`;
+    waitingRoomRuleStore.add(WaitingRoomRule.fromPartial({ ...req.waitingroomrule, id }));
+    return { id };
+  })(async () => {
+    const resp = await axios.post(
+      `${API_BASE_PATH}/delivery/waitingroomrule`,
+      CreateWaitingRoomRuleRequest.toJSON(req),
+      { signal: options?.signal },
+    );
+    return CreateWaitingRoomRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// PUT /delivery/waitingroomrule/{id}
+export async function updateWaitingRoomRule(
+  req: UpdateWaitingRoomRuleRequest,
+  options?: ApiOptions,
+): Promise<UpdateWaitingRoomRuleResponse> {
+  return withFallback<UpdateWaitingRoomRuleResponse>('updateWaitingRoomRule', () => {
+    // The owner of a row never changes
+    const owner = waitingRoomRuleStore.find(req.id)?.owner;
+    const next = WaitingRoomRule.fromPartial({ ...req.waitingroomrule, id: req.id, owner });
+    waitingRoomRuleStore.replace(req.id, next);
+    return { waitingroomrule: next };
+  })(async () => {
+    const resp = await axios.put(
+      `${API_BASE_PATH}/delivery/waitingroomrule/${encodeURIComponent(req.id)}`,
+      UpdateWaitingRoomRuleRequest.toJSON(req),
+      { signal: options?.signal },
+    );
+    return UpdateWaitingRoomRuleResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// DELETE /delivery/waitingroomrule/{id}
+export async function deleteWaitingRoomRule(
+  req: DeleteWaitingRoomRuleRequest,
+  options?: ApiOptions,
+): Promise<DeleteWaitingRoomRuleResponse> {
+  return withFallback<DeleteWaitingRoomRuleResponse>('deleteWaitingRoomRule', () => {
+    waitingRoomRuleStore.remove(req.id);
+    return {};
+  })(async () => {
+    const endpoint = `${API_BASE_PATH}/delivery/waitingroomrule/${encodeURIComponent(req.id)}`;
+    const resp = await axios.delete(endpoint, { signal: options?.signal });
+    return DeleteWaitingRoomRuleResponse.fromJSON(resp.data ?? {});
   });
 }
 

@@ -96,6 +96,36 @@ func (h *Delivery) ListCDNRules(ctx context.Context,
 	return h.service.ListCDNRules(ctx, req)
 }
 
+func (h *Delivery) CreateWaitingRoomRule(ctx context.Context,
+	req *deliverypb.CreateWaitingRoomRuleRequest,
+) (*deliverypb.CreateWaitingRoomRuleResponse, error) {
+	return h.service.CreateWaitingRoomRule(ctx, req)
+}
+
+func (h *Delivery) GetWaitingRoomRule(ctx context.Context,
+	req *deliverypb.GetWaitingRoomRuleRequest,
+) (*deliverypb.GetWaitingRoomRuleResponse, error) {
+	return h.service.GetWaitingRoomRule(ctx, req)
+}
+
+func (h *Delivery) UpdateWaitingRoomRule(ctx context.Context,
+	req *deliverypb.UpdateWaitingRoomRuleRequest,
+) (*deliverypb.UpdateWaitingRoomRuleResponse, error) {
+	return h.service.UpdateWaitingRoomRule(ctx, req)
+}
+
+func (h *Delivery) DeleteWaitingRoomRule(ctx context.Context,
+	req *deliverypb.DeleteWaitingRoomRuleRequest,
+) (*deliverypb.DeleteWaitingRoomRuleResponse, error) {
+	return h.service.DeleteWaitingRoomRule(ctx, req)
+}
+
+func (h *Delivery) ListWaitingRoomRules(ctx context.Context,
+	req *deliverypb.ListWaitingRoomRulesRequest,
+) (*deliverypb.ListWaitingRoomRulesResponse, error) {
+	return h.service.ListWaitingRoomRules(ctx, req)
+}
+
 func (h *Delivery) Status(ctx context.Context,
 	req *deliverypb.StatusRequest,
 ) (*deliverypb.StatusResponse, error) {

@@ -1,0 +1,64 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.types.delivery.v1;
+
+import "buf/validate/validate.proto";
+import "sentinez/types/security/v1/rule.proto";
+import "sentinez/types/v1/known.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1;deliveryrulepb";
+
+// WaitingRoomRule a waiting room of a resource: the requests its
+// expression matches (all of them without one) share a room that admits
+// at most max_concurrent active visitors per edge; the others wait behind
+// a page that refreshes itself, and are admitted in the order they came.
+// A request goes to the room of the matching rule of the higher priority.
+message WaitingRoomRule {
+  // proxy.yaml sets none: the edge derives one from the name.
+  string id = 1; // @gotags: yaml:"id"
+  string name = 2 [(buf.validate.field).string.max_len = 128]; // @gotags: yaml:"name"
+  string description = 3 [(buf.validate.field).string.max_len = 512]; // @gotags: yaml:"description"
+  sentinez.types.security.v1.Expression expr = 4; // @gotags: yaml:"expr"
+
+  // only STATUS_ACTIVE runs the room
+  sentinez.types.v1.Status status = 5; // @gotags: yaml:"status"
+  int32 priority = 6; // @gotags: yaml:"priority"
+
+  // At least 1 when set; an active room without it is refused by the edge.
+  int64 max_concurrent = 7 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    int64: {gte: 1}
+  }]; // @gotags: yaml:"maxConcurrent"
+
+  // How long an admitted visitor keeps its place without a request.
+  // Default 5m.
+  string session_duration = 8 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }]; // @gotags: yaml:"sessionDuration"
+
+  // How often the waiting page refreshes itself. Default 10s.
+  string refresh_interval = 9 [(buf.validate.field) = {
+    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
+  }]; // @gotags: yaml:"refreshInterval"
+
+  // The message the waiting page shows.
+  string message = 10 [(buf.validate.field) = {
+    string: {max_len: 512}
+  }]; // @gotags: yaml:"message"
+
+  string expr_preview = 11; // @gotags: yaml:"exprPreview"
+}

@@ -39,7 +39,7 @@ const (
 
 // NormalizeEdgeSetting fills the defaults of edge in place: the ids its
 // rules and conditions lack (proxy.yaml sets none), the durations of its
-// limiters and of its waiting room, the scalar values of its conditions
+// limiters and of its waiting rooms, the scalar values of its conditions
 // as strings, its resource domain as ResourceDomain gives it, its
 // namespace as ResourceNamespace does and, when it declares none, its id
 // as ResourceId derives it.
@@ -57,7 +57,10 @@ func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	}
 
 	normalizeEdgeSecurity(edge.GetSecurity())
-	normalizeWaitingRoom(edge.GetDelivery().GetWaitingRoom())
+
+	for i, room := range edge.GetDelivery().GetWaitingRooms() {
+		normalizeWaitingRoom(room, i)
+	}
 
 	for _, rule := range edge.GetDelivery().GetTrafficRules() {
 		normalizeTrafficRule(rule)
@@ -79,9 +82,14 @@ func ResourceId(namespace string) string {
 		return ""
 	}
 
-	sum := sha256.Sum256([]byte(namespace))
+	return hashedId(szprefix.TenantResource, namespace)
+}
 
-	return szprefix.TenantResource.Key() + hex.EncodeToString(sum[:16])
+// hashedId is the id of prefix derived from key: the same for the same key.
+func hashedId(prefix szprefix.Prefix, key string) string {
+	sum := sha256.Sum256([]byte(key))
+
+	return prefix.Key() + hex.EncodeToString(sum[:16])
 }
 
 func normalizeEdgeSecurity(edgeSec *edgepb.Security) {
@@ -106,11 +114,16 @@ func normalizeLimiter(lim *edgepb.RateLimit) {
 	}
 }
 
-// normalizeWaitingRoom fills the durations room leaves out.
-func normalizeWaitingRoom(room *edgepb.WaitingRoom) {
-	if room == nil {
-		return
+// normalizeWaitingRoom fills what room, the i-th waiting room of a
+// setting, leaves out: the durations, and the id, derived from its name
+// (else from i) so that a reload of the same proxy.yaml keeps the queue
+// of the room.
+func normalizeWaitingRoom(room *deliveryrulepb.WaitingRoomRule, i int) {
+	if room.GetId() == "" {
+		room.Id = waitingRoomId(room.GetName(), i)
 	}
+
+	normalizeOrCond(room.GetExpr().GetOrCondition())
 
 	if room.GetSessionDuration() == "" {
 		room.SessionDuration = _defaultRoomSession
@@ -119,6 +132,16 @@ func normalizeWaitingRoom(room *edgepb.WaitingRoom) {
 	if room.GetRefreshInterval() == "" {
 		room.RefreshInterval = _defaultRoomRefresh
 	}
+}
+
+// waitingRoomId is the id of the i-th waiting room of a setting, named
+// name, when it declares none.
+func waitingRoomId(name string, i int) string {
+	if name == "" {
+		name = "#" + strconv.Itoa(i)
+	}
+
+	return hashedId(szprefix.WaitingRoomRule, name)
 }
 
 // normalizeSecRule gives rule an id if it has none: a rule of proxy.yaml,

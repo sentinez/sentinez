@@ -57,8 +57,9 @@ option (sentinez.types.v1.x_meta) = {
 };
 
 // DeliveryService handles how the resources deliver their requests: the
-// CRUD of their traffic rules (redirects, upstream headers and routes) and
-// of their CDN rules (the requests the edge caches).
+// CRUD of their traffic rules (redirects, upstream headers and routes), of
+// their CDN rules (the requests the edge caches) and of their waiting room
+// rules (how many visitors the edge serves at once).
 service DeliveryService {
   // CreateTrafficRule creates a new traffic rule
   rpc CreateTrafficRule(CreateTrafficRuleRequest) returns (CreateTrafficRuleResponse) {
@@ -146,6 +147,52 @@ service DeliveryService {
   // ListCDNRules lists CDN rules with optional filters
   rpc ListCDNRules(ListCDNRulesRequest) returns (ListCDNRulesResponse) {
     option (google.api.http) = {get: "/delivery/cdnrules"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // ── Waiting room rules ────────────────────────────────────────────────────
+
+  // CreateWaitingRoomRule creates a new waiting room rule
+  rpc CreateWaitingRoomRule(CreateWaitingRoomRuleRequest) returns (CreateWaitingRoomRuleResponse) {
+    option (google.api.http) = {
+      post: "/delivery/waitingroomrule"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // GetWaitingRoomRule retrieves a waiting room rule by ID
+  rpc GetWaitingRoomRule(GetWaitingRoomRuleRequest) returns (GetWaitingRoomRuleResponse) {
+    option (google.api.http) = {get: "/delivery/waitingroomrule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // UpdateWaitingRoomRule updates an existing waiting room rule
+  rpc UpdateWaitingRoomRule(UpdateWaitingRoomRuleRequest) returns (UpdateWaitingRoomRuleResponse) {
+    option (google.api.http) = {
+      put: "/delivery/waitingroomrule/{id}"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {audit: true};
+  }
+
+  // DeleteWaitingRoomRule removes a waiting room rule by ID
+  rpc DeleteWaitingRoomRule(DeleteWaitingRoomRuleRequest) returns (DeleteWaitingRoomRuleResponse) {
+    option (google.api.http) = {delete: "/delivery/waitingroomrule/{id}"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // ListWaitingRoomRules lists waiting room rules with optional filters
+  rpc ListWaitingRoomRules(ListWaitingRoomRulesRequest) returns (ListWaitingRoomRulesResponse) {
+    option (google.api.http) = {get: "/delivery/waitingroomrules"};
 
     option (sentinez.types.v1.x_method) = {audit: true};
   }
@@ -258,6 +305,57 @@ message ListCDNRulesRequest {
 
 message ListCDNRulesResponse {
   repeated CDNRule cdnrules = 1;
+  int64 total = 2;
+}
+
+// ── WaitingRoomRule Messages ─────────────────────────────────────────────
+
+message CreateWaitingRoomRuleRequest {
+  WaitingRoomRule waitingroomrule = 1 [(buf.validate.field).required = true];
+}
+
+message CreateWaitingRoomRuleResponse {
+  string id = 1;
+}
+
+message GetWaitingRoomRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetWaitingRoomRuleResponse {
+  WaitingRoomRule waitingroomrule = 1;
+}
+
+message UpdateWaitingRoomRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+  WaitingRoomRule waitingroomrule = 2 [(buf.validate.field).required = true];
+  // Fields of waitingroomrule to update, among name, description, expr,
+  // status, priority, max_concurrent, session_duration, refresh_interval
+  // and message ("*" for all of them); without one, those set in
+  // waitingroomrule. A named field unset in waitingroomrule is cleared.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateWaitingRoomRuleResponse {
+  WaitingRoomRule waitingroomrule = 1;
+}
+
+message DeleteWaitingRoomRuleRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message DeleteWaitingRoomRuleResponse {}
+
+message ListWaitingRoomRulesRequest {
+  sentinez.types.v1.Pages page = 1;
+  repeated string ids = 10;
+
+  // metadata.resource_id of the rows, any of them.
+  repeated string resource_ids = 11;
+}
+
+message ListWaitingRoomRulesResponse {
+  repeated WaitingRoomRule waitingroomrules = 1;
   int64 total = 2;
 }
 

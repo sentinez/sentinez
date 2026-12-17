@@ -520,6 +520,10 @@ of the resources (see
 [04-rule-engine.md](04-rule-engine.md#traffic-rules)). Table
 `delivery.cdnrules` (`id, name, description, expr JSONB, status, priority`,
 owner columns): the CDN rules, whose matched GET requests the edge caches.
+Table `delivery.waitingroomrules` (`id, name, description, expr JSONB,
+status, priority, max_concurrent, session_duration, refresh_interval,
+message`, owner columns): the waiting rooms, each the queue of the requests
+its expression matches (all of them without one).
 
 | RPC | REST |
 |---|---|
@@ -533,15 +537,21 @@ owner columns): the CDN rules, whose matched GET requests the edge caches.
 | `UpdateCDNRule` | `PUT /delivery/cdnrule/{id}` |
 | `DeleteCDNRule` | `DELETE /delivery/cdnrule/{id}` |
 | `ListCDNRules` | `GET /delivery/cdnrules` (filter `ids`, `resource_ids`, paging) |
+| `CreateWaitingRoomRule` | `POST /delivery/waitingroomrule` |
+| `GetWaitingRoomRule` | `GET /delivery/waitingroomrule/{id}` |
+| `UpdateWaitingRoomRule` | `PUT /delivery/waitingroomrule/{id}` |
+| `DeleteWaitingRoomRule` | `DELETE /delivery/waitingroomrule/{id}` |
+| `ListWaitingRoomRules` | `GET /delivery/waitingroomrules` (filter `ids`, `resource_ids`, paging) |
 | `Status` | `GET /delivery/status` |
 
 Access follows the resource, as for the security rules. A `REDIRECT` or
-`ROUTE_TO` needs an `action_params.location` on one line. The
-`delivery.trafficRules` and `delivery.cdn` of the `proxy.yaml` are
-imported here by name at startup; its waiting room goes to the
-`waiting_room` of the resource. Centraldata syncs both tables, and the edge
-sets the rows of a resource as its `delivery.trafficRules` and
-`delivery.cdn`.
+`ROUTE_TO` needs an `action_params.location` on one line. An active
+waiting room needs a `max_concurrent` of at least 1, and its durations, when
+set, must be positive. The `delivery.trafficRules`, `delivery.cdn` and
+`delivery.waitingRooms` of the `proxy.yaml` are imported here by name at
+startup. Centraldata syncs the three tables, and the edge sets the rows of a
+resource as its `delivery.trafficRules`, `delivery.cdn` and
+`delivery.waitingRooms`.
 
 ### Updates and their update_mask
 

@@ -56,12 +56,13 @@ const (
 	DomainRoute    Prefix = "edrt"  // DNS steering of a resource
 
 	// ── Security (security.secrules, .secratelimits, .secrulesets) ──
-	SecRule      Prefix = "srule" // WAF SecRule
-	Condition    Prefix = "cond"  // SecRule expression condition
-	SecRateLimit Prefix = "srlim" // rate limit
-	TrafficRule  Prefix = "trule" // traffic rule (Delivery)
-	CDNRule      Prefix = "cdnr"  // CDN rule (Delivery)
-	SecRuleset   Prefix = "srs"   // ruleset
+	SecRule         Prefix = "srule" // WAF SecRule
+	Condition       Prefix = "cond"  // SecRule expression condition
+	SecRateLimit    Prefix = "srlim" // rate limit
+	TrafficRule     Prefix = "trule" // traffic rule (Delivery)
+	CDNRule         Prefix = "cdnr"  // CDN rule (Delivery)
+	WaitingRoomRule Prefix = "wroom" // waiting room rule (Delivery)
+	SecRuleset      Prefix = "srs"   // ruleset
 
 	// ── Analytic (analytic.activities, .dashboards, .secrules,
 	// .secrulesets, .trafficrules) ──

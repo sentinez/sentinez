@@ -1164,10 +1164,6 @@
         "namespace": {
           "type": "string",
           "description": "Namespace of the resource on the edge, a DNS label: its internal\ndomain is \u003cnamespace\u003e.\u003cSZ_EDGE_DOMAIN\u003e. Unique, set at creation and\nnever changed; NULL in the rows stored before it, which the edge keys\nby their domain."
-        },
-        "waitingRoom": {
-          "$ref": "#/definitions/v1WaitingRoom",
-          "description": "How many visitors the edge serves at once, stored as JSONB; NULL:\nnone. The edge runs it as the waiting room of its delivery, in place\nof the one of its proxy.yaml; the traffic rules are rows of the\ndelivery service."
         }
       },
       "description": "Resource is a resource of a tenant: a domain the edge serves and the\nlocations it routes to the origins. Its id is the one the edge fills\ninto the events of its requests; the edge takes it as the\nsentinez.dmz.edge.v1.Resource of its setting."
@@ -2034,34 +2030,6 @@
           "title": "most connections the edge opens to the upstream, the idle ones kept\nincluded; 0: the edge-wide one (SZ_UPSTREAM_MAX_CONNS)"
         }
       }
-    },
-    "v1WaitingRoom": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "$ref": "#/definitions/typesv1Status",
-          "description": "@gotags: yaml:\"status\"",
-          "title": "only STATUS_ACTIVE runs the room"
-        },
-        "maxConcurrent": {
-          "type": "string",
-          "format": "int64",
-          "description": "At least 1 when set; an active room without it is refused by the edge.\n\n@gotags: yaml:\"maxConcurrent\""
-        },
-        "sessionDuration": {
-          "type": "string",
-          "description": "How long an admitted visitor keeps its place without a request.\nDefault 5m.\n\n@gotags: yaml:\"sessionDuration\""
-        },
-        "refreshInterval": {
-          "type": "string",
-          "description": "How often the waiting page refreshes itself. Default 10s.\n\n@gotags: yaml:\"refreshInterval\""
-        },
-        "message": {
-          "type": "string",
-          "description": "The message the waiting page shows.\n\n@gotags: yaml:\"message\""
-        }
-      },
-      "description": "WaitingRoom admits at most max_concurrent active visitors per edge; the\nothers wait behind a page that refreshes itself, and are admitted in the\norder they came."
     }
   },
   "securityDefinitions": {

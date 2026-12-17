@@ -45,6 +45,7 @@ func Defaults() []dbx.Table {
 		sztable.SecuritySecRulesets,
 		sztable.DeliveryTrafficRules,
 		sztable.DeliveryCDNRules,
+		sztable.DeliveryWaitingRoomRules,
 		sztable.ConsoleResources,
 		sztable.ConsoleCaCertificates,
 	}
@@ -114,6 +115,9 @@ var _openers = map[dbx.Table]opener{
 	sztable.DeliveryCDNRules: openerOf(schema.DeliveryCDNRules,
 		deliverypb.CDNRuleColumns, deliverypb.ScanCDNRule,
 		deliverypb.ScanOneCDNRule),
+	sztable.DeliveryWaitingRoomRules: openerOf(
+		schema.DeliveryWaitingRoomRules, deliverypb.WaitingRoomRuleColumns,
+		deliverypb.ScanWaitingRoomRule, deliverypb.ScanOneWaitingRoomRule),
 	sztable.ConsoleResources: openerOf(schema.ConsoleResources,
 		consolepb.ResourceColumns, consolepb.ScanResource,
 		consolepb.ScanOneResource),

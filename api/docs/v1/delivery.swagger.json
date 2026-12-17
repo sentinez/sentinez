@@ -434,6 +434,202 @@
           "DeliveryService"
         ]
       }
+    },
+    "/delivery/waitingroomrule": {
+      "post": {
+        "summary": "CreateWaitingRoomRule creates a new waiting room rule",
+        "operationId": "DeliveryService_CreateWaitingRoomRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateWaitingRoomRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateWaitingRoomRuleRequest"
+            }
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
+    },
+    "/delivery/waitingroomrule/{id}": {
+      "get": {
+        "summary": "GetWaitingRoomRule retrieves a waiting room rule by ID",
+        "operationId": "DeliveryService_GetWaitingRoomRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetWaitingRoomRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      },
+      "delete": {
+        "summary": "DeleteWaitingRoomRule removes a waiting room rule by ID",
+        "operationId": "DeliveryService_DeleteWaitingRoomRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteWaitingRoomRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      },
+      "put": {
+        "summary": "UpdateWaitingRoomRule updates an existing waiting room rule",
+        "operationId": "DeliveryService_UpdateWaitingRoomRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateWaitingRoomRuleResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DeliveryServiceUpdateWaitingRoomRuleBody"
+            }
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
+    },
+    "/delivery/waitingroomrules": {
+      "get": {
+        "summary": "ListWaitingRoomRules lists waiting room rules with optional filters",
+        "operationId": "DeliveryService_ListWaitingRoomRules",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListWaitingRoomRulesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "resourceIds",
+            "description": "metadata.resource_id of the rows, any of them.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "DeliveryService"
+        ]
+      }
     }
   },
   "definitions": {
@@ -458,6 +654,18 @@
         "updateMask": {
           "type": "string",
           "description": "Fields of trafficrule to update, among name, description, expr,\nstatus, priority, action and action_params (\"*\" for all of them);\nwithout one, those set in trafficrule. A named field unset in\ntrafficrule is cleared."
+        }
+      }
+    },
+    "DeliveryServiceUpdateWaitingRoomRuleBody": {
+      "type": "object",
+      "properties": {
+        "waitingroomrule": {
+          "$ref": "#/definitions/v1WaitingRoomRule"
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of waitingroomrule to update, among name, description, expr,\nstatus, priority, max_concurrent, session_duration, refresh_interval\nand message (\"*\" for all of them); without one, those set in\nwaitingroomrule. A named field unset in waitingroomrule is cleared."
         }
       }
     },
@@ -649,10 +857,29 @@
         }
       }
     },
+    "v1CreateWaitingRoomRuleRequest": {
+      "type": "object",
+      "properties": {
+        "waitingroomrule": {
+          "$ref": "#/definitions/v1WaitingRoomRule"
+        }
+      }
+    },
+    "v1CreateWaitingRoomRuleResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      }
+    },
     "v1DeleteCDNRuleResponse": {
       "type": "object"
     },
     "v1DeleteTrafficRuleResponse": {
+      "type": "object"
+    },
+    "v1DeleteWaitingRoomRuleResponse": {
       "type": "object"
     },
     "v1Expression": {
@@ -700,6 +927,14 @@
         }
       }
     },
+    "v1GetWaitingRoomRuleResponse": {
+      "type": "object",
+      "properties": {
+        "waitingroomrule": {
+          "$ref": "#/definitions/v1WaitingRoomRule"
+        }
+      }
+    },
     "v1ListCDNRulesResponse": {
       "type": "object",
       "properties": {
@@ -724,6 +959,22 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/v1TrafficRule"
+          }
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1ListWaitingRoomRulesResponse": {
+      "type": "object",
+      "properties": {
+        "waitingroomrules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WaitingRoomRule"
           }
         },
         "total": {
@@ -858,6 +1109,62 @@
           "$ref": "#/definitions/v1TrafficRule"
         }
       }
+    },
+    "v1UpdateWaitingRoomRuleResponse": {
+      "type": "object",
+      "properties": {
+        "waitingroomrule": {
+          "$ref": "#/definitions/v1WaitingRoomRule"
+        }
+      }
+    },
+    "v1WaitingRoomRule": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/definitions/v1Owner"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expr": {
+          "$ref": "#/definitions/v1Expression"
+        },
+        "status": {
+          "$ref": "#/definitions/typesv1Status"
+        },
+        "priority": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "maxConcurrent": {
+          "type": "string",
+          "format": "int64",
+          "description": "At least 1 for an active rule."
+        },
+        "sessionDuration": {
+          "type": "string",
+          "description": "How long an admitted visitor keeps its place without a request;\nempty: 5m."
+        },
+        "refreshInterval": {
+          "type": "string",
+          "description": "How often the waiting page refreshes itself; empty: 10s."
+        },
+        "message": {
+          "type": "string",
+          "description": "The message the waiting page shows."
+        },
+        "exprPreview": {
+          "type": "string"
+        }
+      },
+      "description": "WaitingRoomRule a waiting room of a resource: the requests its\nexpression matches share a room that admits at most max_concurrent\nactive visitors per edge, the others wait their turn. The edge runs it\nas sentinez.types.delivery.v1.WaitingRoomRule."
     }
   },
   "securityDefinitions": {

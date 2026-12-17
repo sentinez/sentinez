@@ -6,7 +6,6 @@ package consolepb
 import (
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	protojson "google.golang.org/protobuf/encoding/protojson"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -22,7 +21,6 @@ const (
 	Resource_Status            = "status"
 	Resource_TlsMode           = "tls_mode"
 	Resource_Namespace         = "namespace"
-	Resource_WaitingRoom       = "waiting_room"
 )
 
 const (
@@ -102,7 +100,6 @@ func ResourceColumns() []string {
 		Resource_Status,
 		Resource_TlsMode,
 		Resource_Namespace,
-		Resource_WaitingRoom,
 	}
 }
 
@@ -116,14 +113,6 @@ func ResourceValues(m *Resource) ([]any, error) {
 	if v := m.GetMetadata().GetUpdatedAt(); v != nil {
 		colMetadataUpdatedAt = v.AsTime()
 	}
-	var colWaitingRoom []byte
-	if v := m.GetWaitingRoom(); v != nil {
-		b, err := protojson.Marshal(v)
-		if err != nil {
-			return nil, err
-		}
-		colWaitingRoom = b
-	}
 	return []any{
 		colMetadataCreatedAt,
 		colMetadataUpdatedAt,
@@ -135,7 +124,6 @@ func ResourceValues(m *Resource) ([]any, error) {
 		m.GetStatus(),
 		m.GetTlsMode(),
 		m.GetNamespace(),
-		colWaitingRoom,
 	}, nil
 }
 
@@ -148,7 +136,6 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		colTenantId          *string
 		colTlsMode           *v11.TlsMode
 		colNamespace         *string
-		colWaitingRoom       []byte
 	)
 	if err := row.Scan(
 		&colMetadataCreatedAt,
@@ -161,7 +148,6 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 		&m.Status,
 		&colTlsMode,
 		&colNamespace,
-		&colWaitingRoom,
 	); err != nil {
 		return nil, err
 	}
@@ -175,12 +161,6 @@ func ScanOneResource[R interface{ Scan(dest ...any) error }](row R) (*Resource, 
 	}
 	if colNamespace != nil {
 		m.Namespace = *colNamespace
-	}
-	if len(colWaitingRoom) != 0 {
-		m.WaitingRoom = &v11.WaitingRoom{}
-		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colWaitingRoom, m.WaitingRoom); err != nil {
-			return nil, err
-		}
 	}
 	return m, nil
 }

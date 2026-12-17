@@ -65,7 +65,6 @@ func ConsoleResources() dbx.Schema {
 			{Name: consolepb.Resource_Status, Type: dbx.Int4},
 			{Name: consolepb.Resource_TlsMode, Type: dbx.Int4},
 			{Name: consolepb.Resource_Namespace, Type: dbx.Text},
-			{Name: consolepb.Resource_WaitingRoom, Type: dbx.JSONB},
 		},
 		Indexes: resourceIndexes(),
 	}

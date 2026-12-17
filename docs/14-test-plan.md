@@ -114,11 +114,12 @@ because later tests reuse the state that earlier ones create.
 
 | Id | Steps | Expected |
 |---|---|---|
-| ROOM-01 | `make sz.edge.standalone` with `waitingRoom` active, `maxConcurrent: 1`; open the site in two browsers | The first gets in. The second gets the `503` waiting page with its position, `Retry-After`, `X-Queue-Position` and the gopher run game |
+| ROOM-01 | `make sz.edge.standalone` with a `waitingRooms` room active, `maxConcurrent: 1`; open the site in two browsers | The first gets in. The second gets the `503` waiting page with its position, `Retry-After`, `X-Queue-Position` and the gopher run game |
 | ROOM-02 | Leave the first browser idle for `sessionDuration` | The second gets in within one `refreshInterval`, without a reload while it waits |
 | ROOM-03 | Waiting, press space or tap the game | The gopher jumps; the score and best (kept in `localStorage`) show below it. The position still updates |
 | ROOM-04 | Waiting, with JavaScript off | The page reloads itself every `refreshInterval` (meta refresh) |
-| ROOM-05 | Edit or drop the `sz-room` cookie | A new ticket at the end of the line |
+| ROOM-05 | Edit or drop the `sz-room-<id>` cookie | A new ticket at the end of the line |
+| ROOM-06 | In the console, add a waiting room of `maxConcurrent: 1` whose condition is the path prefix `/checkout`, above a room of the whole site; open `/checkout` in two browsers, then `/` in a third | The second `/checkout` visitor waits; the third gets in through the room of the whole site, its own `sz-room-<id>` cookie |
 
 ### LUA: scripting hooks
 

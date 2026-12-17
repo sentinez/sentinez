@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szqueue"
@@ -30,7 +31,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const _ns = "shop.example.com"
+const (
+	_ns = "shop.example.com"
+	// _roomId the id of the room of testRoom
+	_roomId = "wroom_shop"
+	// _cookie the cookie of the room of testRoom
+	_cookie = rooms.CookiePrefix + _roomId
+)
 
 // visit the result of a request through the stage.
 type visit struct {
@@ -41,7 +48,7 @@ type visit struct {
 // cookie the room cookie the response sets, "" when it sets none.
 func (v visit) cookie() string {
 	for _, c := range v.rec.Result().Cookies() {
-		if c.Name == rooms.CookieName {
+		if c.Name == _cookie {
 			return c.Value
 		}
 	}
@@ -49,17 +56,20 @@ func (v visit) cookie() string {
 	return ""
 }
 
-// testRoom a stage whose namespace _ns admits one visitor, idle for a
-// minute at most, and whose clock is *now.
-func testRoom(now *time.Time) *WaitingRoom {
+// testRoom a stage whose namespace _ns has the rooms before, then room
+// _roomId, of every request, that admits one visitor, idle for a minute
+// at most; its clock is *now.
+func testRoom(now *time.Time, before ...rooms.Config) *WaitingRoom {
 	rs := rooms.New()
-	rs.Swap(_ns, &rooms.Config{
+	rs.Swap(_ns, append(before, rooms.Config{
+		Id:   _roomId,
+		Eval: szrule.NewUntaggedEval(_roomId, nil),
 		Limits: szqueue.Limits{
 			Max: 1, Idle: time.Minute, Claim: 30 * time.Second,
 		},
 		Message: "Server is busy",
 		Refresh: 5 * time.Second,
-	})
+	}))
 
 	return &WaitingRoom{rooms: rs, now: func() time.Time { return *now }}
 }
@@ -70,7 +80,7 @@ func serve(t *testing.T, w *WaitingRoom, ns, cookie string) visit {
 
 	req := httptest.NewRequest(http.MethodGet, "https://"+_ns+"/", nil)
 	if cookie != "" {
-		req.AddCookie(&http.Cookie{Name: rooms.CookieName, Value: cookie})
+		req.AddCookie(&http.Cookie{Name: _cookie, Value: cookie})
 	}
 
 	v := visit{rec: httptest.NewRecorder()}
@@ -92,6 +102,40 @@ func TestWaitingRoomNoRoomPasses(t *testing.T) {
 
 	assert.True(t, v.passed)
 	assert.Empty(t, v.cookie())
+}
+
+// A request goes to the first room that matches it: a full room of the
+// POST requests leaves the GET ones to the next.
+func TestWaitingRoomTakesTheFirstMatchingRoom(t *testing.T) {
+	now := time.Now()
+	w := testRoom(&now, rooms.Config{
+		Id:     "wroom_post",
+		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
+		Limits: szqueue.Limits{Max: 1, Idle: time.Minute},
+	})
+
+	first := serve(t, w, _ns, "")
+	require.True(t, first.passed)
+	assert.NotEmpty(t, first.cookie(), "the ticket of room _roomId")
+
+	second := serve(t, w, _ns, "")
+	assert.False(t, second.passed)
+}
+
+func TestWaitingRoomNoMatchingRoomPasses(t *testing.T) {
+	rs := rooms.New()
+	rs.Swap(_ns, []rooms.Config{{
+		Id:     "wroom_post",
+		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
+		Limits: szqueue.Limits{Max: 1, Idle: time.Minute},
+	}})
+	w := &WaitingRoom{rooms: rs, now: time.Now}
+
+	for range 2 {
+		v := serve(t, w, _ns, "")
+		require.True(t, v.passed)
+		assert.Empty(t, v.cookie())
+	}
 }
 
 func TestWaitingRoomAdmitsUpToTheLimit(t *testing.T) {
@@ -171,5 +215,5 @@ func TestWaitingRoomKeepsTheUpstreamCookies(t *testing.T) {
 	for _, c := range rec.Result().Cookies() {
 		names = append(names, c.Name)
 	}
-	assert.ElementsMatch(t, []string{"up", rooms.CookieName}, names)
+	assert.ElementsMatch(t, []string{"up", _cookie}, names)
 }

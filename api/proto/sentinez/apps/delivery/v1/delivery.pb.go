@@ -993,6 +993,483 @@ func (x *ListCDNRulesResponse) GetTotal() int64 {
 	return 0
 }
 
+type CreateWaitingRoomRuleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Waitingroomrule *WaitingRoomRule       `protobuf:"bytes,1,opt,name=waitingroomrule,proto3" json:"waitingroomrule,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateWaitingRoomRuleRequest) Reset() {
+	*x = CreateWaitingRoomRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWaitingRoomRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWaitingRoomRuleRequest) ProtoMessage() {}
+
+func (x *CreateWaitingRoomRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWaitingRoomRuleRequest.ProtoReflect.Descriptor instead.
+func (*CreateWaitingRoomRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CreateWaitingRoomRuleRequest) GetWaitingroomrule() *WaitingRoomRule {
+	if x != nil {
+		return x.Waitingroomrule
+	}
+	return nil
+}
+
+type CreateWaitingRoomRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateWaitingRoomRuleResponse) Reset() {
+	*x = CreateWaitingRoomRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWaitingRoomRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWaitingRoomRuleResponse) ProtoMessage() {}
+
+func (x *CreateWaitingRoomRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWaitingRoomRuleResponse.ProtoReflect.Descriptor instead.
+func (*CreateWaitingRoomRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *CreateWaitingRoomRuleResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetWaitingRoomRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWaitingRoomRuleRequest) Reset() {
+	*x = GetWaitingRoomRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWaitingRoomRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWaitingRoomRuleRequest) ProtoMessage() {}
+
+func (x *GetWaitingRoomRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWaitingRoomRuleRequest.ProtoReflect.Descriptor instead.
+func (*GetWaitingRoomRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetWaitingRoomRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetWaitingRoomRuleResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Waitingroomrule *WaitingRoomRule       `protobuf:"bytes,1,opt,name=waitingroomrule,proto3" json:"waitingroomrule,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetWaitingRoomRuleResponse) Reset() {
+	*x = GetWaitingRoomRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWaitingRoomRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWaitingRoomRuleResponse) ProtoMessage() {}
+
+func (x *GetWaitingRoomRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWaitingRoomRuleResponse.ProtoReflect.Descriptor instead.
+func (*GetWaitingRoomRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetWaitingRoomRuleResponse) GetWaitingroomrule() *WaitingRoomRule {
+	if x != nil {
+		return x.Waitingroomrule
+	}
+	return nil
+}
+
+type UpdateWaitingRoomRuleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Waitingroomrule *WaitingRoomRule       `protobuf:"bytes,2,opt,name=waitingroomrule,proto3" json:"waitingroomrule,omitempty"`
+	// Fields of waitingroomrule to update, among name, description, expr,
+	// status, priority, max_concurrent, session_duration, refresh_interval
+	// and message ("*" for all of them); without one, those set in
+	// waitingroomrule. A named field unset in waitingroomrule is cleared.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateWaitingRoomRuleRequest) Reset() {
+	*x = UpdateWaitingRoomRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateWaitingRoomRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateWaitingRoomRuleRequest) ProtoMessage() {}
+
+func (x *UpdateWaitingRoomRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateWaitingRoomRuleRequest.ProtoReflect.Descriptor instead.
+func (*UpdateWaitingRoomRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *UpdateWaitingRoomRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateWaitingRoomRuleRequest) GetWaitingroomrule() *WaitingRoomRule {
+	if x != nil {
+		return x.Waitingroomrule
+	}
+	return nil
+}
+
+func (x *UpdateWaitingRoomRuleRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateWaitingRoomRuleResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Waitingroomrule *WaitingRoomRule       `protobuf:"bytes,1,opt,name=waitingroomrule,proto3" json:"waitingroomrule,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateWaitingRoomRuleResponse) Reset() {
+	*x = UpdateWaitingRoomRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateWaitingRoomRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateWaitingRoomRuleResponse) ProtoMessage() {}
+
+func (x *UpdateWaitingRoomRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateWaitingRoomRuleResponse.ProtoReflect.Descriptor instead.
+func (*UpdateWaitingRoomRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *UpdateWaitingRoomRuleResponse) GetWaitingroomrule() *WaitingRoomRule {
+	if x != nil {
+		return x.Waitingroomrule
+	}
+	return nil
+}
+
+type DeleteWaitingRoomRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWaitingRoomRuleRequest) Reset() {
+	*x = DeleteWaitingRoomRuleRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWaitingRoomRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWaitingRoomRuleRequest) ProtoMessage() {}
+
+func (x *DeleteWaitingRoomRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWaitingRoomRuleRequest.ProtoReflect.Descriptor instead.
+func (*DeleteWaitingRoomRuleRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *DeleteWaitingRoomRuleRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteWaitingRoomRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteWaitingRoomRuleResponse) Reset() {
+	*x = DeleteWaitingRoomRuleResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteWaitingRoomRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteWaitingRoomRuleResponse) ProtoMessage() {}
+
+func (x *DeleteWaitingRoomRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteWaitingRoomRuleResponse.ProtoReflect.Descriptor instead.
+func (*DeleteWaitingRoomRuleResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{27}
+}
+
+type ListWaitingRoomRulesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	Ids   []string               `protobuf:"bytes,10,rep,name=ids,proto3" json:"ids,omitempty"`
+	// metadata.resource_id of the rows, any of them.
+	ResourceIds   []string `protobuf:"bytes,11,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWaitingRoomRulesRequest) Reset() {
+	*x = ListWaitingRoomRulesRequest{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWaitingRoomRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWaitingRoomRulesRequest) ProtoMessage() {}
+
+func (x *ListWaitingRoomRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWaitingRoomRulesRequest.ProtoReflect.Descriptor instead.
+func (*ListWaitingRoomRulesRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListWaitingRoomRulesRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomRulesRequest) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomRulesRequest) GetResourceIds() []string {
+	if x != nil {
+		return x.ResourceIds
+	}
+	return nil
+}
+
+type ListWaitingRoomRulesResponse struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Waitingroomrules []*WaitingRoomRule     `protobuf:"bytes,1,rep,name=waitingroomrules,proto3" json:"waitingroomrules,omitempty"`
+	Total            int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ListWaitingRoomRulesResponse) Reset() {
+	*x = ListWaitingRoomRulesResponse{}
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWaitingRoomRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWaitingRoomRulesResponse) ProtoMessage() {}
+
+func (x *ListWaitingRoomRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWaitingRoomRulesResponse.ProtoReflect.Descriptor instead.
+func (*ListWaitingRoomRulesResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ListWaitingRoomRulesResponse) GetWaitingroomrules() []*WaitingRoomRule {
+	if x != nil {
+		return x.Waitingroomrules
+	}
+	return nil
+}
+
+func (x *ListWaitingRoomRulesResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 type StatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1001,7 +1478,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1013,7 +1490,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[20]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1026,7 +1503,7 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{20}
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{30}
 }
 
 type StatusResponse struct {
@@ -1038,7 +1515,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1050,7 +1527,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[21]
+	mi := &file_sentinez_apps_delivery_v1_delivery_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1063,7 +1540,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{21}
+	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *StatusResponse) GetMsg() string {
@@ -1129,10 +1606,36 @@ const file_sentinez_apps_delivery_v1_delivery_proto_rawDesc = "" +
 	"\fresource_ids\x18\v \x03(\tR\vresourceIds\"l\n" +
 	"\x14ListCDNRulesResponse\x12>\n" +
 	"\bcdnrules\x18\x01 \x03(\v2\".sentinez.apps.delivery.v1.CDNRuleR\bcdnrules\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"|\n" +
+	"\x1cCreateWaitingRoomRuleRequest\x12\\\n" +
+	"\x0fwaitingroomrule\x18\x01 \x01(\v2*.sentinez.apps.delivery.v1.WaitingRoomRuleB\x06\xbaH\x03\xc8\x01\x01R\x0fwaitingroomrule\"/\n" +
+	"\x1dCreateWaitingRoomRuleResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
+	"\x19GetWaitingRoomRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"r\n" +
+	"\x1aGetWaitingRoomRuleResponse\x12T\n" +
+	"\x0fwaitingroomrule\x18\x01 \x01(\v2*.sentinez.apps.delivery.v1.WaitingRoomRuleR\x0fwaitingroomrule\"\xd2\x01\n" +
+	"\x1cUpdateWaitingRoomRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\x12\\\n" +
+	"\x0fwaitingroomrule\x18\x02 \x01(\v2*.sentinez.apps.delivery.v1.WaitingRoomRuleB\x06\xbaH\x03\xc8\x01\x01R\x0fwaitingroomrule\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"u\n" +
+	"\x1dUpdateWaitingRoomRuleResponse\x12T\n" +
+	"\x0fwaitingroomrule\x18\x01 \x01(\v2*.sentinez.apps.delivery.v1.WaitingRoomRuleR\x0fwaitingroomrule\"7\n" +
+	"\x1cDeleteWaitingRoomRuleRequest\x12\x17\n" +
+	"\x02id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x02id\"\x1f\n" +
+	"\x1dDeleteWaitingRoomRuleResponse\"\x80\x01\n" +
+	"\x1bListWaitingRoomRulesRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x10\n" +
+	"\x03ids\x18\n" +
+	" \x03(\tR\x03ids\x12!\n" +
+	"\fresource_ids\x18\v \x03(\tR\vresourceIds\"\x8c\x01\n" +
+	"\x1cListWaitingRoomRulesResponse\x12V\n" +
+	"\x10waitingroomrules\x18\x01 \x03(\v2*.sentinez.apps.delivery.v1.WaitingRoomRuleR\x10waitingroomrules\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2\xd4\r\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg2\xee\x14\n" +
 	"\x0fDeliveryService\x12\xa6\x01\n" +
 	"\x11CreateTrafficRule\x123.sentinez.apps.delivery.v1.CreateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.CreateTrafficRuleResponse\"&\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/delivery/trafficrule\x12\x9f\x01\n" +
 	"\x0eGetTrafficRule\x120.sentinez.apps.delivery.v1.GetTrafficRuleRequest\x1a1.sentinez.apps.delivery.v1.GetTrafficRuleResponse\"(\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/trafficrule/{id}\x12\xab\x01\n" +
@@ -1144,7 +1647,12 @@ const file_sentinez_apps_delivery_v1_delivery_proto_rawDesc = "" +
 	"GetCDNRule\x12,.sentinez.apps.delivery.v1.GetCDNRuleRequest\x1a-.sentinez.apps.delivery.v1.GetCDNRuleResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/cdnrule/{id}\x12\x9b\x01\n" +
 	"\rUpdateCDNRule\x12/.sentinez.apps.delivery.v1.UpdateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.UpdateCDNRuleResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/delivery/cdnrule/{id}\x12\x9a\x01\n" +
 	"\rDeleteCDNRule\x12/.sentinez.apps.delivery.v1.DeleteCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.DeleteCDNRuleResponse\"&\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x18*\x16/delivery/cdnrule/{id}\x12\x91\x01\n" +
-	"\fListCDNRules\x12..sentinez.apps.delivery.v1.ListCDNRulesRequest\x1a/.sentinez.apps.delivery.v1.ListCDNRulesResponse\" \x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/delivery/cdnrules\x12}\n" +
+	"\fListCDNRules\x12..sentinez.apps.delivery.v1.ListCDNRulesRequest\x1a/.sentinez.apps.delivery.v1.ListCDNRulesResponse\" \x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/delivery/cdnrules\x12\xb6\x01\n" +
+	"\x15CreateWaitingRoomRule\x127.sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.CreateWaitingRoomRuleResponse\"*\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/delivery/waitingroomrule\x12\xaf\x01\n" +
+	"\x12GetWaitingRoomRule\x124.sentinez.apps.delivery.v1.GetWaitingRoomRuleRequest\x1a5.sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse\",\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02 \x12\x1e/delivery/waitingroomrule/{id}\x12\xbb\x01\n" +
+	"\x15UpdateWaitingRoomRule\x127.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse\"/\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/delivery/waitingroomrule/{id}\x12\xba\x01\n" +
+	"\x15DeleteWaitingRoomRule\x127.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse\".\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02 *\x1e/delivery/waitingroomrule/{id}\x12\xb1\x01\n" +
+	"\x14ListWaitingRoomRules\x126.sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest\x1a7.sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse\"(\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/waitingroomrules\x12}\n" +
 	"\x06Status\x12(.sentinez.apps.delivery.v1.StatusRequest\x1a).sentinez.apps.delivery.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/delivery/statusB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Delivery Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
@@ -1167,77 +1675,105 @@ func file_sentinez_apps_delivery_v1_delivery_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_delivery_v1_delivery_proto_rawDescData
 }
 
-var file_sentinez_apps_delivery_v1_delivery_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_sentinez_apps_delivery_v1_delivery_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_sentinez_apps_delivery_v1_delivery_proto_goTypes = []any{
-	(*CreateTrafficRuleRequest)(nil),  // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest
-	(*CreateTrafficRuleResponse)(nil), // 1: sentinez.apps.delivery.v1.CreateTrafficRuleResponse
-	(*GetTrafficRuleRequest)(nil),     // 2: sentinez.apps.delivery.v1.GetTrafficRuleRequest
-	(*GetTrafficRuleResponse)(nil),    // 3: sentinez.apps.delivery.v1.GetTrafficRuleResponse
-	(*UpdateTrafficRuleRequest)(nil),  // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
-	(*UpdateTrafficRuleResponse)(nil), // 5: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
-	(*DeleteTrafficRuleRequest)(nil),  // 6: sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
-	(*DeleteTrafficRuleResponse)(nil), // 7: sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
-	(*ListTrafficRulesRequest)(nil),   // 8: sentinez.apps.delivery.v1.ListTrafficRulesRequest
-	(*ListTrafficRulesResponse)(nil),  // 9: sentinez.apps.delivery.v1.ListTrafficRulesResponse
-	(*CreateCDNRuleRequest)(nil),      // 10: sentinez.apps.delivery.v1.CreateCDNRuleRequest
-	(*CreateCDNRuleResponse)(nil),     // 11: sentinez.apps.delivery.v1.CreateCDNRuleResponse
-	(*GetCDNRuleRequest)(nil),         // 12: sentinez.apps.delivery.v1.GetCDNRuleRequest
-	(*GetCDNRuleResponse)(nil),        // 13: sentinez.apps.delivery.v1.GetCDNRuleResponse
-	(*UpdateCDNRuleRequest)(nil),      // 14: sentinez.apps.delivery.v1.UpdateCDNRuleRequest
-	(*UpdateCDNRuleResponse)(nil),     // 15: sentinez.apps.delivery.v1.UpdateCDNRuleResponse
-	(*DeleteCDNRuleRequest)(nil),      // 16: sentinez.apps.delivery.v1.DeleteCDNRuleRequest
-	(*DeleteCDNRuleResponse)(nil),     // 17: sentinez.apps.delivery.v1.DeleteCDNRuleResponse
-	(*ListCDNRulesRequest)(nil),       // 18: sentinez.apps.delivery.v1.ListCDNRulesRequest
-	(*ListCDNRulesResponse)(nil),      // 19: sentinez.apps.delivery.v1.ListCDNRulesResponse
-	(*StatusRequest)(nil),             // 20: sentinez.apps.delivery.v1.StatusRequest
-	(*StatusResponse)(nil),            // 21: sentinez.apps.delivery.v1.StatusResponse
-	(*TrafficRule)(nil),               // 22: sentinez.apps.delivery.v1.TrafficRule
-	(*fieldmaskpb.FieldMask)(nil),     // 23: google.protobuf.FieldMask
-	(*v1.Pages)(nil),                  // 24: sentinez.types.v1.Pages
-	(*CDNRule)(nil),                   // 25: sentinez.apps.delivery.v1.CDNRule
+	(*CreateTrafficRuleRequest)(nil),      // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest
+	(*CreateTrafficRuleResponse)(nil),     // 1: sentinez.apps.delivery.v1.CreateTrafficRuleResponse
+	(*GetTrafficRuleRequest)(nil),         // 2: sentinez.apps.delivery.v1.GetTrafficRuleRequest
+	(*GetTrafficRuleResponse)(nil),        // 3: sentinez.apps.delivery.v1.GetTrafficRuleResponse
+	(*UpdateTrafficRuleRequest)(nil),      // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
+	(*UpdateTrafficRuleResponse)(nil),     // 5: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
+	(*DeleteTrafficRuleRequest)(nil),      // 6: sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
+	(*DeleteTrafficRuleResponse)(nil),     // 7: sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
+	(*ListTrafficRulesRequest)(nil),       // 8: sentinez.apps.delivery.v1.ListTrafficRulesRequest
+	(*ListTrafficRulesResponse)(nil),      // 9: sentinez.apps.delivery.v1.ListTrafficRulesResponse
+	(*CreateCDNRuleRequest)(nil),          // 10: sentinez.apps.delivery.v1.CreateCDNRuleRequest
+	(*CreateCDNRuleResponse)(nil),         // 11: sentinez.apps.delivery.v1.CreateCDNRuleResponse
+	(*GetCDNRuleRequest)(nil),             // 12: sentinez.apps.delivery.v1.GetCDNRuleRequest
+	(*GetCDNRuleResponse)(nil),            // 13: sentinez.apps.delivery.v1.GetCDNRuleResponse
+	(*UpdateCDNRuleRequest)(nil),          // 14: sentinez.apps.delivery.v1.UpdateCDNRuleRequest
+	(*UpdateCDNRuleResponse)(nil),         // 15: sentinez.apps.delivery.v1.UpdateCDNRuleResponse
+	(*DeleteCDNRuleRequest)(nil),          // 16: sentinez.apps.delivery.v1.DeleteCDNRuleRequest
+	(*DeleteCDNRuleResponse)(nil),         // 17: sentinez.apps.delivery.v1.DeleteCDNRuleResponse
+	(*ListCDNRulesRequest)(nil),           // 18: sentinez.apps.delivery.v1.ListCDNRulesRequest
+	(*ListCDNRulesResponse)(nil),          // 19: sentinez.apps.delivery.v1.ListCDNRulesResponse
+	(*CreateWaitingRoomRuleRequest)(nil),  // 20: sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest
+	(*CreateWaitingRoomRuleResponse)(nil), // 21: sentinez.apps.delivery.v1.CreateWaitingRoomRuleResponse
+	(*GetWaitingRoomRuleRequest)(nil),     // 22: sentinez.apps.delivery.v1.GetWaitingRoomRuleRequest
+	(*GetWaitingRoomRuleResponse)(nil),    // 23: sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse
+	(*UpdateWaitingRoomRuleRequest)(nil),  // 24: sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest
+	(*UpdateWaitingRoomRuleResponse)(nil), // 25: sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse
+	(*DeleteWaitingRoomRuleRequest)(nil),  // 26: sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest
+	(*DeleteWaitingRoomRuleResponse)(nil), // 27: sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse
+	(*ListWaitingRoomRulesRequest)(nil),   // 28: sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest
+	(*ListWaitingRoomRulesResponse)(nil),  // 29: sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse
+	(*StatusRequest)(nil),                 // 30: sentinez.apps.delivery.v1.StatusRequest
+	(*StatusResponse)(nil),                // 31: sentinez.apps.delivery.v1.StatusResponse
+	(*TrafficRule)(nil),                   // 32: sentinez.apps.delivery.v1.TrafficRule
+	(*fieldmaskpb.FieldMask)(nil),         // 33: google.protobuf.FieldMask
+	(*v1.Pages)(nil),                      // 34: sentinez.types.v1.Pages
+	(*CDNRule)(nil),                       // 35: sentinez.apps.delivery.v1.CDNRule
+	(*WaitingRoomRule)(nil),               // 36: sentinez.apps.delivery.v1.WaitingRoomRule
 }
 var file_sentinez_apps_delivery_v1_delivery_proto_depIdxs = []int32{
-	22, // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	22, // 1: sentinez.apps.delivery.v1.GetTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	22, // 2: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	23, // 3: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
-	22, // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	24, // 5: sentinez.apps.delivery.v1.ListTrafficRulesRequest.page:type_name -> sentinez.types.v1.Pages
-	22, // 6: sentinez.apps.delivery.v1.ListTrafficRulesResponse.trafficrules:type_name -> sentinez.apps.delivery.v1.TrafficRule
-	25, // 7: sentinez.apps.delivery.v1.CreateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
-	25, // 8: sentinez.apps.delivery.v1.GetCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
-	25, // 9: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
-	23, // 10: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
-	25, // 11: sentinez.apps.delivery.v1.UpdateCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
-	24, // 12: sentinez.apps.delivery.v1.ListCDNRulesRequest.page:type_name -> sentinez.types.v1.Pages
-	25, // 13: sentinez.apps.delivery.v1.ListCDNRulesResponse.cdnrules:type_name -> sentinez.apps.delivery.v1.CDNRule
-	0,  // 14: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:input_type -> sentinez.apps.delivery.v1.CreateTrafficRuleRequest
-	2,  // 15: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:input_type -> sentinez.apps.delivery.v1.GetTrafficRuleRequest
-	4,  // 16: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:input_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
-	6,  // 17: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:input_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
-	8,  // 18: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:input_type -> sentinez.apps.delivery.v1.ListTrafficRulesRequest
-	10, // 19: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:input_type -> sentinez.apps.delivery.v1.CreateCDNRuleRequest
-	12, // 20: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:input_type -> sentinez.apps.delivery.v1.GetCDNRuleRequest
-	14, // 21: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:input_type -> sentinez.apps.delivery.v1.UpdateCDNRuleRequest
-	16, // 22: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:input_type -> sentinez.apps.delivery.v1.DeleteCDNRuleRequest
-	18, // 23: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:input_type -> sentinez.apps.delivery.v1.ListCDNRulesRequest
-	20, // 24: sentinez.apps.delivery.v1.DeliveryService.Status:input_type -> sentinez.apps.delivery.v1.StatusRequest
-	1,  // 25: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:output_type -> sentinez.apps.delivery.v1.CreateTrafficRuleResponse
-	3,  // 26: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:output_type -> sentinez.apps.delivery.v1.GetTrafficRuleResponse
-	5,  // 27: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:output_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
-	7,  // 28: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:output_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
-	9,  // 29: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:output_type -> sentinez.apps.delivery.v1.ListTrafficRulesResponse
-	11, // 30: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:output_type -> sentinez.apps.delivery.v1.CreateCDNRuleResponse
-	13, // 31: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:output_type -> sentinez.apps.delivery.v1.GetCDNRuleResponse
-	15, // 32: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:output_type -> sentinez.apps.delivery.v1.UpdateCDNRuleResponse
-	17, // 33: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:output_type -> sentinez.apps.delivery.v1.DeleteCDNRuleResponse
-	19, // 34: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:output_type -> sentinez.apps.delivery.v1.ListCDNRulesResponse
-	21, // 35: sentinez.apps.delivery.v1.DeliveryService.Status:output_type -> sentinez.apps.delivery.v1.StatusResponse
-	25, // [25:36] is the sub-list for method output_type
-	14, // [14:25] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	32, // 0: sentinez.apps.delivery.v1.CreateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	32, // 1: sentinez.apps.delivery.v1.GetTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	32, // 2: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	33, // 3: sentinez.apps.delivery.v1.UpdateTrafficRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	32, // 4: sentinez.apps.delivery.v1.UpdateTrafficRuleResponse.trafficrule:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	34, // 5: sentinez.apps.delivery.v1.ListTrafficRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	32, // 6: sentinez.apps.delivery.v1.ListTrafficRulesResponse.trafficrules:type_name -> sentinez.apps.delivery.v1.TrafficRule
+	35, // 7: sentinez.apps.delivery.v1.CreateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	35, // 8: sentinez.apps.delivery.v1.GetCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	35, // 9: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	33, // 10: sentinez.apps.delivery.v1.UpdateCDNRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	35, // 11: sentinez.apps.delivery.v1.UpdateCDNRuleResponse.cdnrule:type_name -> sentinez.apps.delivery.v1.CDNRule
+	34, // 12: sentinez.apps.delivery.v1.ListCDNRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	35, // 13: sentinez.apps.delivery.v1.ListCDNRulesResponse.cdnrules:type_name -> sentinez.apps.delivery.v1.CDNRule
+	36, // 14: sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest.waitingroomrule:type_name -> sentinez.apps.delivery.v1.WaitingRoomRule
+	36, // 15: sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse.waitingroomrule:type_name -> sentinez.apps.delivery.v1.WaitingRoomRule
+	36, // 16: sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest.waitingroomrule:type_name -> sentinez.apps.delivery.v1.WaitingRoomRule
+	33, // 17: sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	36, // 18: sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse.waitingroomrule:type_name -> sentinez.apps.delivery.v1.WaitingRoomRule
+	34, // 19: sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	36, // 20: sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse.waitingroomrules:type_name -> sentinez.apps.delivery.v1.WaitingRoomRule
+	0,  // 21: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:input_type -> sentinez.apps.delivery.v1.CreateTrafficRuleRequest
+	2,  // 22: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:input_type -> sentinez.apps.delivery.v1.GetTrafficRuleRequest
+	4,  // 23: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:input_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleRequest
+	6,  // 24: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:input_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleRequest
+	8,  // 25: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:input_type -> sentinez.apps.delivery.v1.ListTrafficRulesRequest
+	10, // 26: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:input_type -> sentinez.apps.delivery.v1.CreateCDNRuleRequest
+	12, // 27: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:input_type -> sentinez.apps.delivery.v1.GetCDNRuleRequest
+	14, // 28: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:input_type -> sentinez.apps.delivery.v1.UpdateCDNRuleRequest
+	16, // 29: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:input_type -> sentinez.apps.delivery.v1.DeleteCDNRuleRequest
+	18, // 30: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:input_type -> sentinez.apps.delivery.v1.ListCDNRulesRequest
+	20, // 31: sentinez.apps.delivery.v1.DeliveryService.CreateWaitingRoomRule:input_type -> sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest
+	22, // 32: sentinez.apps.delivery.v1.DeliveryService.GetWaitingRoomRule:input_type -> sentinez.apps.delivery.v1.GetWaitingRoomRuleRequest
+	24, // 33: sentinez.apps.delivery.v1.DeliveryService.UpdateWaitingRoomRule:input_type -> sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest
+	26, // 34: sentinez.apps.delivery.v1.DeliveryService.DeleteWaitingRoomRule:input_type -> sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest
+	28, // 35: sentinez.apps.delivery.v1.DeliveryService.ListWaitingRoomRules:input_type -> sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest
+	30, // 36: sentinez.apps.delivery.v1.DeliveryService.Status:input_type -> sentinez.apps.delivery.v1.StatusRequest
+	1,  // 37: sentinez.apps.delivery.v1.DeliveryService.CreateTrafficRule:output_type -> sentinez.apps.delivery.v1.CreateTrafficRuleResponse
+	3,  // 38: sentinez.apps.delivery.v1.DeliveryService.GetTrafficRule:output_type -> sentinez.apps.delivery.v1.GetTrafficRuleResponse
+	5,  // 39: sentinez.apps.delivery.v1.DeliveryService.UpdateTrafficRule:output_type -> sentinez.apps.delivery.v1.UpdateTrafficRuleResponse
+	7,  // 40: sentinez.apps.delivery.v1.DeliveryService.DeleteTrafficRule:output_type -> sentinez.apps.delivery.v1.DeleteTrafficRuleResponse
+	9,  // 41: sentinez.apps.delivery.v1.DeliveryService.ListTrafficRules:output_type -> sentinez.apps.delivery.v1.ListTrafficRulesResponse
+	11, // 42: sentinez.apps.delivery.v1.DeliveryService.CreateCDNRule:output_type -> sentinez.apps.delivery.v1.CreateCDNRuleResponse
+	13, // 43: sentinez.apps.delivery.v1.DeliveryService.GetCDNRule:output_type -> sentinez.apps.delivery.v1.GetCDNRuleResponse
+	15, // 44: sentinez.apps.delivery.v1.DeliveryService.UpdateCDNRule:output_type -> sentinez.apps.delivery.v1.UpdateCDNRuleResponse
+	17, // 45: sentinez.apps.delivery.v1.DeliveryService.DeleteCDNRule:output_type -> sentinez.apps.delivery.v1.DeleteCDNRuleResponse
+	19, // 46: sentinez.apps.delivery.v1.DeliveryService.ListCDNRules:output_type -> sentinez.apps.delivery.v1.ListCDNRulesResponse
+	21, // 47: sentinez.apps.delivery.v1.DeliveryService.CreateWaitingRoomRule:output_type -> sentinez.apps.delivery.v1.CreateWaitingRoomRuleResponse
+	23, // 48: sentinez.apps.delivery.v1.DeliveryService.GetWaitingRoomRule:output_type -> sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse
+	25, // 49: sentinez.apps.delivery.v1.DeliveryService.UpdateWaitingRoomRule:output_type -> sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse
+	27, // 50: sentinez.apps.delivery.v1.DeliveryService.DeleteWaitingRoomRule:output_type -> sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse
+	29, // 51: sentinez.apps.delivery.v1.DeliveryService.ListWaitingRoomRules:output_type -> sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse
+	31, // 52: sentinez.apps.delivery.v1.DeliveryService.Status:output_type -> sentinez.apps.delivery.v1.StatusResponse
+	37, // [37:53] is the sub-list for method output_type
+	21, // [21:37] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_delivery_v1_delivery_proto_init() }
@@ -1252,7 +1788,7 @@ func file_sentinez_apps_delivery_v1_delivery_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_delivery_v1_delivery_proto_rawDesc), len(file_sentinez_apps_delivery_v1_delivery_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

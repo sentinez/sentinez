@@ -21,6 +21,7 @@ import "sentinez/types/delivery/v1/cdn.proto";
 import "sentinez/types/security/v1/ruleset_setting.proto";
 import "sentinez/types/security/v1/secrule.proto";
 import "sentinez/types/delivery/v1/engine.proto";
+import "sentinez/types/delivery/v1/waitingroom.proto";
 import "sentinez/types/v1/known.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
@@ -192,43 +193,13 @@ message RateLimit {
   }]; //@gotags: yaml:"timeout"
 }
 
-// WaitingRoom admits at most max_concurrent active visitors per edge; the
-// others wait behind a page that refreshes itself, and are admitted in the
-// order they came.
-message WaitingRoom {
-  // only STATUS_ACTIVE runs the room
-  sentinez.types.v1.Status status = 1; // @gotags: yaml:"status"
-
-  // At least 1 when set; an active room without it is refused by the edge.
-  int64 max_concurrent = 2 [(buf.validate.field) = {
-    ignore: IGNORE_IF_ZERO_VALUE
-    int64: {gte: 1}
-  }]; // @gotags: yaml:"maxConcurrent"
-
-  // How long an admitted visitor keeps its place without a request.
-  // Default 5m.
-  string session_duration = 3 [(buf.validate.field) = {
-    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
-  }]; // @gotags: yaml:"sessionDuration"
-
-  // How often the waiting page refreshes itself. Default 10s.
-  string refresh_interval = 4 [(buf.validate.field) = {
-    string: {pattern: "^(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))*$"}
-  }]; // @gotags: yaml:"refreshInterval"
-
-  // The message the waiting page shows.
-  string message = 5 [(buf.validate.field) = {
-    string: {max_len: 512}
-  }]; // @gotags: yaml:"message"
-}
-
 // Delivery how a domain delivers its requests: what the CDN caches, how
-// many visitors it serves at once, and where its requests go: the traffic
-// rules redirect them, set their upstream headers or route them to a
-// location.
+// many visitors its waiting rooms serve at once, and where its requests
+// go: the traffic rules redirect them, set their upstream headers or
+// route them to a location.
 message Delivery {
   repeated sentinez.types.delivery.v1.CDN cdn = 1; // @gotags: yaml:"cdn"
-  WaitingRoom waiting_room = 2; // @gotags: yaml:"waitingRoom"
+  repeated sentinez.types.delivery.v1.WaitingRoomRule waiting_rooms = 2; // @gotags: yaml:"waitingRooms"
   repeated sentinez.types.delivery.v1.TrafficRule traffic_rules = 3; // @gotags: yaml:"trafficRules"
 }
 

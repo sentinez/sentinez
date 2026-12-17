@@ -64,14 +64,6 @@ export const SAMPLE_RESOURCES: Resource[] = [
         proxySetHeaders: {},
       },
     ],
-    // The waiting room of cmd/szedge/v1/proxy.yaml
-    waitingRoom: {
-      status: 'STATUS_ACTIVE',
-      maxConcurrent: 1,
-      sessionDuration: '30s',
-      refreshInterval: '5s',
-      message: 'Server is busy, please wait...',
-    },
   },
   {
     metadata: { createdAt: '2026-09-12T02:15:00Z', updatedAt: '2026-09-28T14:00:00Z' },
