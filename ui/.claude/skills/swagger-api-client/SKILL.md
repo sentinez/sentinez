@@ -97,7 +97,13 @@ const withFallback = fallbackOf('<service>');
   fallback and the real call agree.
 - Always rethrow cancellations (`axios.isCancel`).
 - The sample data lives in `lib/faker/<service>.ts` (`lib/faker/analytic/` for the
-  analytic one), never in `lib/api`: the client imports what its fallbacks need. Seeded
+  analytic one), never in `lib/api`: the client imports what its fallbacks need.
+  The analytic reads (events, charts, audit logs, activities, visitors) have no
+  client fallback: the `/api` proxy (`app/api/[...path]/route.ts`) answers them
+  from `lib/faker/analytic/server.ts` (a path → request codec + sample table)
+  when the API fails, so the browser never generates sample events. A new
+  analytic read gets its entry there, and no `withFallback`; the dashboards,
+  a CRUD with a `SampleStore`, keep theirs. Seeded
   randomness is in `lib/faker/random.ts`, the counting of sample events in
   `lib/faker/analytic/records.ts`.
 - `SAMPLE_*` data is typed with the proto models and covers each state worth

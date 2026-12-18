@@ -1,5 +1,4 @@
 import {
-  EventKind,
   GetEgressLatencyRequest,
   GetEgressLatencyResponse,
   GetEventHistogramRequest,
@@ -23,41 +22,7 @@ import {
   ListWaitingRoomEventsRequest,
   ListWaitingRoomEventsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import type { IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
-import { paginate } from '@/lib/api/pages';
-import {
-  ofFilters,
-  present,
-  sampleEgressLatency,
-  sampleEgressOfSelection,
-  sampleHistogram,
-  sampleIngressRange,
-  sampleCDNRuleOf,
-  sampleRateLimitOf,
-  sampleRulesetOf,
-  sampleSecRuleOf,
-  sampleTopValues,
-  sampleTrafficRuleOf,
-  sampleWaitingRoomOf,
-} from '@/lib/faker/analytic/events';
-import { ofRequests } from '@/lib/faker/analytic/records';
-import { type ApiOptions, getJSON, intervalOf } from './common';
-
-// A page of the sample rule events of kind, each made of a sample request
-function sampleRuleEvents<T extends { requestId: string }>(
-  kind: EventKind,
-  req: ListSecRuleEventsRequest,
-  sampleOf: (e: IngressEvent) => T | null,
-): T[] {
-  return paginate(
-    sampleIngressRange(req)
-      .filter(ofFilters(kind, req.filters))
-      .map(sampleOf)
-      .filter(present)
-      .filter(ofRequests(req.requestIds, (e) => e.requestId)),
-    req.page,
-  );
-}
+import { type ApiOptions, getJSON } from './common';
 
 // GET /analytic/events/histogram
 export async function getEventHistogram(
@@ -69,11 +34,6 @@ export async function getEventHistogram(
     '/analytic/events/histogram',
     full,
     { req: GetEventHistogramRequest, resp: GetEventHistogramResponse },
-    () => ({
-      points: sampleHistogram(full),
-      interval: intervalOf(full.resolution),
-      truncated: false,
-    }),
     options,
   );
 }
@@ -88,7 +48,6 @@ export async function getEventTopValues(
     '/analytic/events/top-values',
     full,
     { req: GetEventTopValuesRequest, resp: GetEventTopValuesResponse },
-    () => sampleTopValues(full),
     options,
   );
 }
@@ -103,14 +62,6 @@ export async function listHttpIngressEvents(
     '/analytic/events/http-ingress',
     full,
     { req: ListHttpIngressEventsRequest, resp: ListHttpIngressEventsResponse },
-    () => ({
-      events: paginate(
-        sampleIngressRange(full)
-          .filter(ofFilters(EventKind.EVENT_KIND_HTTP_INGRESS, full.filters))
-          .filter(ofRequests(full.requestIds, (e) => e.id)),
-        full.page,
-      ),
-    }),
     options,
   );
 }
@@ -125,9 +76,6 @@ export async function listHttpEgressEvents(
     '/analytic/events/http-egress',
     full,
     { req: ListHttpEgressEventsRequest, resp: ListHttpEgressEventsResponse },
-    () => ({
-      events: paginate(sampleEgressOfSelection(full), full.page),
-    }),
     options,
   );
 }
@@ -142,7 +90,6 @@ export async function getEgressLatency(
     '/analytic/events/http-egress/latency',
     full,
     { req: GetEgressLatencyRequest, resp: GetEgressLatencyResponse },
-    () => sampleEgressLatency(full),
     options,
   );
 }
@@ -157,7 +104,6 @@ export async function listSecRuleEvents(
     '/analytic/events/secrule',
     full,
     { req: ListSecRuleEventsRequest, resp: ListSecRuleEventsResponse },
-    () => ({ events: sampleRuleEvents(EventKind.EVENT_KIND_SECRULE, full, sampleSecRuleOf) }),
     options,
   );
 }
@@ -172,9 +118,6 @@ export async function listSecRateLimitEvents(
     '/analytic/events/secratelimit',
     full,
     { req: ListSecRateLimitEventsRequest, resp: ListSecRateLimitEventsResponse },
-    () => ({
-      events: sampleRuleEvents(EventKind.EVENT_KIND_SECRATELIMIT, full, sampleRateLimitOf),
-    }),
     options,
   );
 }
@@ -189,7 +132,6 @@ export async function listSecRulesetEvents(
     '/analytic/events/secruleset',
     full,
     { req: ListSecRulesetEventsRequest, resp: ListSecRulesetEventsResponse },
-    () => ({ events: sampleRuleEvents(EventKind.EVENT_KIND_SECRULESET, full, sampleRulesetOf) }),
     options,
   );
 }
@@ -204,9 +146,6 @@ export async function listTrafficRuleEvents(
     '/analytic/events/trafficrule',
     full,
     { req: ListTrafficRuleEventsRequest, resp: ListTrafficRuleEventsResponse },
-    () => ({
-      events: sampleRuleEvents(EventKind.EVENT_KIND_TRAFFICRULE, full, sampleTrafficRuleOf),
-    }),
     options,
   );
 }
@@ -221,9 +160,6 @@ export async function listCDNRuleEvents(
     '/analytic/events/cdnrule',
     full,
     { req: ListCDNRuleEventsRequest, resp: ListCDNRuleEventsResponse },
-    () => ({
-      events: sampleRuleEvents(EventKind.EVENT_KIND_CDNRULE, full, sampleCDNRuleOf),
-    }),
     options,
   );
 }
@@ -238,9 +174,6 @@ export async function listWaitingRoomEvents(
     '/analytic/events/waitingroom',
     full,
     { req: ListWaitingRoomEventsRequest, resp: ListWaitingRoomEventsResponse },
-    () => ({
-      events: sampleRuleEvents(EventKind.EVENT_KIND_WAITINGROOM, full, sampleWaitingRoomOf),
-    }),
     options,
   );
 }

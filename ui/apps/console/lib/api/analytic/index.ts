@@ -8,14 +8,8 @@ import {
   ListVisitorsRequest,
   ListVisitorsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { type Pages, paginate } from '@/lib/api/pages';
-import {
-  sampleActivities,
-  sampleResolution,
-  sampleVisitorPoints,
-  sampleVisitors,
-} from '@/lib/faker/analytic/activity';
-import { type ApiOptions, getJSON, intervalOf } from './common';
+import type { Pages } from '@/lib/api/pages';
+import { type ApiOptions, getJSON } from './common';
 
 export {
   EVENT_RETENTION_MILLIS,
@@ -47,10 +41,6 @@ export async function listActivities(
     '/analytic/activities',
     ListActivitiesRequest.fromPartial(req),
     { req: ListActivitiesRequest, resp: ListActivitiesResponse },
-    () => {
-      const list = sampleActivities(req);
-      return { activities: paginate(list, req.page), total: list.length };
-    },
     options,
   );
 }
@@ -65,11 +55,6 @@ export async function getUniqueVisitorHistogram(
     '/analytic/visitors/histogram',
     full,
     { req: GetUniqueVisitorHistogramRequest, resp: GetUniqueVisitorHistogramResponse },
-    () => ({
-      points: sampleVisitorPoints(full),
-      interval: intervalOf(sampleResolution(full)),
-      truncated: false,
-    }),
     options,
   );
 }
@@ -84,11 +69,6 @@ export async function listVisitors(
     '/analytic/visitors',
     full,
     { req: ListVisitorsRequest, resp: ListVisitorsResponse },
-    () => ({
-      visitors: sampleVisitors(full),
-      interval: intervalOf(sampleResolution(full)),
-      truncated: false,
-    }),
     options,
   );
 }
