@@ -60,6 +60,7 @@ export const WIDTHS = [
   { key: 'third', value: 4, className: 'md:col-span-4' },
   { key: 'half', value: 6, className: 'md:col-span-6' },
   { key: 'twoThirds', value: 8, className: 'md:col-span-8' },
+  { key: 'threeQuarters', value: 9, className: 'md:col-span-9' },
   { key: 'full', value: 12, className: 'md:col-span-12' },
 ] as const;
 
@@ -71,7 +72,7 @@ export const HEIGHTS = [
 
 /** The class of a width (columns of 12): the narrowest preset holding it */
 export const widthClassOf = (width: number) =>
-  (WIDTHS.find((w) => w.value >= width) ?? WIDTHS[4]).className;
+  (WIDTHS.find((w) => w.value >= width) ?? WIDTHS[5]).className;
 
 const heightClassOf = (height: ChartHeight) =>
   (HEIGHTS.find((h) => h.value === height) ?? HEIGHTS[1]).className;

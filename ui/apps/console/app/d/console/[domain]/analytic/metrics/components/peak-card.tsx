@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { Card } from '@sentinez/ui/components/card';
@@ -15,14 +16,17 @@ interface Props {
   resourceId: string;
   range: ChartRange;
   className?: string;
+  /** The classes of the number, over its height */
+  chartClassName?: string;
 }
 
 /** The busiest bucket of a count over the range, per second, and when it was */
-export function PeakCard({ title, query, resourceId, range, className }: Props) {
+export function PeakCard({ title, query, resourceId, range, className, chartClassName }: Props) {
   const t = useTranslations('Metrics');
   const td = useTranslations('Dashboard');
   const format = useFormatter();
-  const { data, failure } = useChart(query, true, resourceId, range, true);
+  const queries = useMemo(() => [query], [query]);
+  const { data, failure } = useChart(queries, true, resourceId, range, true);
 
   const points = data?.resp.series.flatMap((s) => s.points) ?? [];
   const peak = points.reduce<(typeof points)[number] | undefined>(
@@ -42,7 +46,12 @@ export function PeakCard({ title, query, resourceId, range, className }: Props) 
           {title}
         </h3>
       </div>
-      <div className="flex h-36 flex-col items-center justify-center gap-1 max-md:h-24">
+      <div
+        className={cn(
+          'flex h-36 flex-col items-center justify-center gap-1 max-md:h-24',
+          chartClassName,
+        )}
+      >
         {failure ? (
           <p className="text-sm text-muted-foreground">{td(failure)}</p>
         ) : (

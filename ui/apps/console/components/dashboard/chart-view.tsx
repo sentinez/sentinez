@@ -94,6 +94,8 @@ interface Props {
   onSelectRange?: (from: number, to: number) => void;
   /** The charts over time of the same id show their tooltip at the same time */
   syncId?: string;
+  /** The names of the series of several queries, in their order (useChart) */
+  names?: readonly string[];
 }
 
 /**
@@ -107,12 +109,13 @@ export const ChartView = memo(function ChartView({
   resolution,
   onSelectRange,
   syncId,
+  names,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const series = useMemo(
-    () => drawnSeries(query, data, labels, t('other')),
-    [query, data, labels, t],
+    () => drawnSeries(query, data, labels, t('other'), names),
+    [query, data, labels, t, names],
   );
   const ordered = useMemo(() => inColorOrder(series), [series]);
   const number = (n: number) => labels.number(n, data.unit);

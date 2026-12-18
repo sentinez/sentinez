@@ -4,7 +4,12 @@ import type {
   ChartSeries as ApiSeries,
   QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
-import { STATUS_COLORS, statusClassOf, type StatusClass } from '@/components/event-explorer/status';
+import {
+  METHOD_COLORS,
+  STATUS_COLORS,
+  statusClassOf,
+  type StatusClass,
+} from '@/components/event-explorer/status';
 import { CHART_COLORS, OTHER_COLOR, SERIES_COLORS, type ChartSeries } from '@/lib/chart';
 import type { ChartLabels } from './use-chart-labels';
 
@@ -15,6 +20,7 @@ export type DrawnSeries = ChartSeries & ApiSeries;
 // The color of a value with a meaning of its own, none for the others
 function meaningOf(field: string, key: string): string | undefined {
   if (field === 'status') return STATUS_COLORS[classOfKey(key)];
+  if (field === 'method') return METHOD_COLORS[key.toUpperCase()];
   if (field === 'action') {
     switch (Number(key) as SecurityActionType) {
       case SecurityActionType.SECURITY_ACTION_TYPE_BLOCK:
@@ -94,13 +100,25 @@ function colorsOf(field: string, keys: string[]): Map<string, string> {
   return colors;
 }
 
-/** The series of a response, labeled and colored, in its order */
+/**
+ * The series of a response, labeled and colored, in its order. With names,
+ * those of several queries (keyed by their index), one color each
+ */
 export function drawnSeries(
   query: ChartQuery,
   data: QueryChartResponse,
   labels: ChartLabels,
   otherLabel: string,
+  names?: readonly string[],
 ): DrawnSeries[] {
+  if (names) {
+    return data.series.map((s, i) => ({
+      ...s,
+      id: `s${i}`,
+      label: names[Number(s.key)] ?? labels.metric(query),
+      color: SERIES_COLORS[Number(s.key)] ?? OTHER_COLOR,
+    }));
+  }
   const colors = colorsOf(
     query.groupBy,
     data.series.filter((s) => !s.other).map((s) => s.key),
