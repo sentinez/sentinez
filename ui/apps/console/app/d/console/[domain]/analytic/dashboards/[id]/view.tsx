@@ -17,7 +17,7 @@ import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { PanelEditor } from '@/components/dashboard/panel-editor';
 import type { ChartRange } from '@/components/dashboard/use-chart';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
-import { resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
+import { chartIntervalOf, resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
 import {
   PageLayout,
   PageLayoutContent,
@@ -76,10 +76,11 @@ export default function View({ id }: { id: string }) {
   // Only the editor needs what the charts can ask
   const { data: catalog } = useApi(listChartSources, draft ? {} : null);
 
-  const chartRange = useMemo<ChartRange>(
-    () => ({ ...windowOf(range, now), resolution: resolutionOf(range, now), key: now }),
-    [range, now],
-  );
+  const chartRange = useMemo<ChartRange>(() => {
+    const resolution = resolutionOf(range, now);
+    const interval = chartIntervalOf(resolution);
+    return { ...windowOf(range, now), resolution, interval, key: now };
+  }, [range, now]);
   const pickRange = useCallback((next: TimeRange) => {
     setRange(next);
     setNow(Date.now());
