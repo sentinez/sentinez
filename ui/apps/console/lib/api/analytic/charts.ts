@@ -7,8 +7,7 @@ import {
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
-import { SAMPLE_CHART_SOURCES, sampleChart } from '@/lib/faker/analytic/charts';
-import { type ApiOptions, getJSON, withFallback } from './common';
+import { type ApiOptions, getJSON } from './common';
 
 // GET /analytic/chart/sources
 export async function listChartSources(
@@ -19,7 +18,6 @@ export async function listChartSources(
     '/analytic/chart/sources',
     ListChartSourcesRequest.fromPartial(req),
     { req: ListChartSourcesRequest, resp: ListChartSourcesResponse },
-    () => ({ sources: SAMPLE_CHART_SOURCES }),
     options,
   );
 }
@@ -29,12 +27,10 @@ export async function queryChart(
   req: Partial<QueryChartRequest>,
   options?: ApiOptions,
 ): Promise<QueryChartResponse> {
-  return withFallback<QueryChartResponse>('queryChart', () => sampleChart(req))(async () => {
-    const resp = await axios.post(
-      `${API_BASE_PATH}/analytic/chart/query`,
-      QueryChartRequest.toJSON(QueryChartRequest.fromPartial(req as QueryChartRequest)),
-      { signal: options?.signal },
-    );
-    return QueryChartResponse.fromJSON(resp.data ?? {});
-  });
+  const resp = await axios.post(
+    `${API_BASE_PATH}/analytic/chart/query`,
+    QueryChartRequest.toJSON(QueryChartRequest.fromPartial(req as QueryChartRequest)),
+    { signal: options?.signal },
+  );
+  return QueryChartResponse.fromJSON(resp.data ?? {});
 }

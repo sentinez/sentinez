@@ -1,7 +1,14 @@
 import { NextRequest } from 'next/server';
 
 // Server-only upstream API (not exposed to the browser).
-const API_BASE_PATH = (process.env.API_BASE_PATH || 'http://sentinez.gateway.apiserver:8080').replace(/\/+$/, '');
+const API_BASE_PATH = (
+  process.env.API_BASE_PATH || 'http://sentinez.gateway.apiserver:8080'
+).replace(/\/+$/, '');
+
+// With sample responses (lib/api/fallback), the proxy answers the analytic
+// reads the API fails with the samples of lib/faker/analytic/server: they are
+// counted here, so the browser gets the points of a chart, not the events
+const USE_SAMPLE = process.env.NEXT_PUBLIC_USE_SAMPLE === 'true';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,22 +40,33 @@ async function proxy(req: NextRequest, { params }: RouteContext) {
   headers.set('x-forwarded-proto', req.nextUrl.protocol.replace(/:$/, ''));
 
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+  // Buffered so upstream gets a Content-Length; API payloads are small.
+  const body = hasBody ? await req.arrayBuffer() : undefined;
+  const sample = () => sampleOf(req, path, body);
 
   let upstream: Response;
   try {
     upstream = await fetch(target, {
       method: req.method,
       headers,
-      // Buffered so upstream gets a Content-Length; API payloads are small.
-      body: hasBody ? await req.arrayBuffer() : undefined,
+      body,
       redirect: 'manual',
       signal: req.signal,
       cache: 'no-store',
     });
   } catch (err) {
     if (req.signal.aborted) return new Response(null, { status: 499 });
+    const sampled = await sample();
+    if (sampled) return sampled;
     console.error(`[api proxy] ${req.method} ${target}:`, err);
     return Response.json({ msg: 'upstream unavailable' }, { status: 502 });
+  }
+  if (!upstream.ok) {
+    const sampled = await sample();
+    if (sampled) {
+      await upstream.body?.cancel();
+      return sampled;
+    }
   }
 
   const resHeaders = new Headers(upstream.headers);
@@ -59,6 +77,30 @@ async function proxy(req: NextRequest, { params }: RouteContext) {
     statusText: upstream.statusText,
     headers: resHeaders,
   });
+}
+
+// The sample response of an analytic request, null if none answers it or
+// samples are off; the samples are loaded only then
+async function sampleOf(
+  req: NextRequest,
+  path: string[],
+  body: ArrayBuffer | undefined,
+): Promise<Response | null> {
+  if (!USE_SAMPLE || path[0] !== 'analytic') return null;
+  const { sampleAnalytic } = await import('@/lib/faker/analytic/server');
+  try {
+    const json = body?.byteLength ? JSON.parse(new TextDecoder().decode(body)) : undefined;
+    const sampled = sampleAnalytic(
+      req.method,
+      `/${path.join('/')}`,
+      req.nextUrl.searchParams,
+      json,
+    );
+    return sampled === undefined ? null : Response.json(sampled);
+  } catch (err) {
+    console.error(`[api proxy] sample ${req.method} /${path.join('/')}:`, err);
+    return null;
+  }
 }
 
 export {

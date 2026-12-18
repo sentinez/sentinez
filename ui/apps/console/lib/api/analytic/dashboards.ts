@@ -16,7 +16,7 @@ import axios from 'axios';
 import { API_BASE_PATH } from '@/lib/api/base';
 import { applyMask } from '@/lib/api/mask';
 import { paginate } from '@/lib/api/pages';
-import { dashboardStore } from '@/lib/faker/analytic/charts';
+import { dashboardStore } from '@/lib/faker/analytic/dashboards';
 import { byIds, byResources } from '@/lib/faker/store';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
 import { type ApiOptions, getJSON, withFallback } from './common';
@@ -97,14 +97,15 @@ export async function listDashboards(
   options?: ApiOptions,
 ): Promise<ListDashboardsResponse> {
   const full = ListDashboardsRequest.fromPartial(req);
-  return getJSON(
-    '/analytic/dashboards',
-    full,
-    { req: ListDashboardsRequest, resp: ListDashboardsResponse },
-    () => {
-      const list = byResources(byIds(dashboardStore.all(), full.ids), full.resourceIds);
-      return { dashboards: paginate(list, full.page), total: list.length };
-    },
-    options,
+  return withFallback<ListDashboardsResponse>('listDashboards', () => {
+    const list = byResources(byIds(dashboardStore.all(), full.ids), full.resourceIds);
+    return { dashboards: paginate(list, full.page), total: list.length };
+  })(() =>
+    getJSON(
+      '/analytic/dashboards',
+      full,
+      { req: ListDashboardsRequest, resp: ListDashboardsResponse },
+      options,
+    ),
   );
 }

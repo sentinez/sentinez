@@ -25,26 +25,21 @@ type Codecs<Req, Resp> = {
   resp: { fromJSON(object: unknown): Resp };
 };
 
-// GET path with the query params of req, else the sample response; the
-// repeated fields repeat their key (collectionFormat: multi)
+// GET path with the query params of req; the repeated fields repeat their
+// key (collectionFormat: multi). The samples of the analytic reads are
+// answered by the /api proxy (lib/faker/analytic/server), not here.
 export async function getJSON<Req, Resp>(
   path: string,
   req: Req,
   codecs: Codecs<Req, Resp>,
-  sample: () => Resp,
   options?: ApiOptions,
 ): Promise<Resp> {
-  return withFallback<Resp>(
-    path,
-    sample,
-  )(async () => {
-    const resp = await axios.get(`${API_BASE_PATH}${path}`, {
-      params: toQuery(codecs.req.toJSON(req)),
-      paramsSerializer: { indexes: null },
-      signal: options?.signal,
-    });
-    return codecs.resp.fromJSON(resp.data ?? {});
+  const resp = await axios.get(`${API_BASE_PATH}${path}`, {
+    params: toQuery(codecs.req.toJSON(req)),
+    paramsSerializer: { indexes: null },
+    signal: options?.signal,
   });
+  return codecs.resp.fromJSON(resp.data ?? {});
 }
 
 export const SECOND_MILLIS = 1000;

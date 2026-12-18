@@ -203,15 +203,21 @@ const SAMPLE_REQUEST_LEVEL: SampleLevel = {
   burst: 2.5,
 };
 
+// NEXT_PUBLIC_SAMPLE_VOLUME multiplies the sample requests (default 10: about
+// 80k a day), to try the UI on a lot of data: they are counted by the server
+// (./server.ts), so it slows the sample answers of the /api proxy, not the
+// browser
+const SAMPLE_VOLUME = Math.max(Number(process.env.NEXT_PUBLIC_SAMPLE_VOLUME) || 10, 0.01);
+
 // The number of sample requests of a resource in the bucket starting at
 // time (sampleLevel)
 function sampleRequestCount(resourceId: string, time: Date, millis: number): number {
   const level = sampleLevel(resourceId, time, SAMPLE_REQUEST_LEVEL);
   // more in a wider bucket, not in proportion: the long ranges stay light to
-  // compute in the browser
+  // compute
   const width = Math.min(Math.sqrt(millis / MINUTE_MILLIS), 12);
   // large enough to test the layout: wide counts on the axes and in the tables
-  return Math.max(1, Math.round(level * 40 * Math.max(width, 1)));
+  return Math.max(1, Math.round(level * 40 * Math.max(width, 1) * SAMPLE_VOLUME));
 }
 
 // The sample requests of the buckets of a resolution, the latest first

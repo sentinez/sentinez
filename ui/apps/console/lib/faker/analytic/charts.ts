@@ -1,7 +1,5 @@
 import {
-  ChartHeight,
   ChartMetric,
-  ChartType,
   ChartUnit,
   QueryChartRequest,
   type ChartPoint,
@@ -10,7 +8,6 @@ import {
   type QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
 import { HistogramInterval } from '@sentinez/proto/sentinez/types/v1/known';
 import { DAY_MILLIS, QUANTILES, bucketMillisOf, intervalOf } from '@/lib/api/analytic/common';
 import { sampleIngressRange, sampleRecordsOf } from '@/lib/faker/analytic/events';
@@ -21,8 +18,6 @@ import {
   valuesOf,
   type SampleRecord,
 } from '@/lib/faker/analytic/records';
-import { SampleStore } from '@/lib/faker/store';
-import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
 
 // ---- What the charts can ask, as the API answers it ----
 
@@ -144,6 +139,19 @@ function groupsOf(q: ChartQuery, records: SampleRecord[]) {
   return rest.length ? [...top, { key: '', other: true, records: rest }] : top;
 }
 
+// The records of the last range of each kind: the panels of a page ask for
+// the same one, and making them is most of the work of a chart
+const _lastRecords = new Map<EventKind, { key: string; records: SampleRecord[] }>();
+
+function cachedRecordsOf(kind: EventKind, resourceIds: string[], from: Date, to: Date) {
+  const key = `${resourceIds.join(',')}|${from.getTime()}|${to.getTime()}`;
+  const last = _lastRecords.get(kind);
+  if (last?.key === key) return last.records;
+  const records = sampleRecordsOf(kind, sampleIngressRange({ resourceIds, from, to }));
+  _lastRecords.set(kind, { key, records });
+  return records;
+}
+
 export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResponse {
   const req = QueryChartRequest.fromPartial(partial as QueryChartRequest);
   const q = req.query;
@@ -153,10 +161,9 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
   const millis = bucketMillisOf(req.resolution, interval);
   const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to, req.from, interval) : [];
   const from = req.from ?? buckets[0] ?? new Date(to.getTime() - DAY_MILLIS);
-  const records = sampleRecordsOf(
-    q.kind,
-    sampleIngressRange({ resourceIds: req.resourceIds, from, to }),
-  ).filter((r) => matchesFilters(r, q.filters));
+  const records = cachedRecordsOf(q.kind, req.resourceIds, from, to).filter((r) =>
+    matchesFilters(r, q.filters),
+  );
 
   const series = groupsOf(q, records).map((group) => {
     const byBucket = new Map<number, SampleRecord[]>();
@@ -186,66 +193,3 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
     truncated: false,
   };
 }
-
-// ---- Sample dashboards ----
-
-const panel = (
-  id: string,
-  title: string,
-  type: ChartType,
-  width: number,
-  query: Partial<ChartQuery>,
-) => ({ id, title, type, width, height: ChartHeight.CHART_HEIGHT_MEDIUM, query });
-
-const { EVENT_KIND_HTTP_INGRESS: INGRESS, EVENT_KIND_HTTP_EGRESS: EGRESS } = EventKind;
-const COUNT = ChartMetric.CHART_METRIC_COUNT;
-
-export const dashboardStore = new SampleStore<Dashboard>([
-  Dashboard.fromPartial({
-    id: 'dash_sample-1',
-    name: 'Traffic',
-    description: 'Sample: the requests and the latency of the origins',
-    owner: { resourceId: SAMPLE_RESOURCES[0]?.id ?? '', tenantId: SAMPLE_TENANT_ID },
-    layout: {
-      panels: [
-        panel('requests', 'Requests', ChartType.CHART_TYPE_STAT, 6, {
-          kind: INGRESS,
-          metric: COUNT,
-        }),
-        panel('country', 'Countries', ChartType.CHART_TYPE_PIE, 6, {
-          kind: INGRESS,
-          metric: COUNT,
-          groupBy: 'country',
-        }),
-        panel('status', 'Requests by status', ChartType.CHART_TYPE_BAR, 12, {
-          kind: INGRESS,
-          metric: COUNT,
-          groupBy: 'status',
-        }),
-        panel('paths', 'Top paths', ChartType.CHART_TYPE_LINE, 12, {
-          kind: INGRESS,
-          metric: COUNT,
-          groupBy: 'path',
-        }),
-        panel('content', 'Content type', ChartType.CHART_TYPE_AREA_PERCENT, 12, {
-          kind: EGRESS,
-          metric: COUNT,
-          groupBy: 'content_type',
-        }),
-        panel('latency', 'Average latency by upstream', ChartType.CHART_TYPE_BAR_HORIZONTAL, 12, {
-          kind: EGRESS,
-          metric: ChartMetric.CHART_METRIC_AVG,
-          field: 'latency_micros',
-          groupBy: 'upstream',
-        }),
-        panel('bandwidth', 'Bandwidth by path', ChartType.CHART_TYPE_BAR_HORIZONTAL, 12, {
-          kind: INGRESS,
-          metric: ChartMetric.CHART_METRIC_SUM,
-          field: 'response_bytes',
-          groupBy: 'path',
-          limit: 8,
-        }),
-      ],
-    },
-  }),
-]);

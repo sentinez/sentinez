@@ -6,9 +6,7 @@ import {
   ListAuditLogsRequest,
   ListAuditLogsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { paginate } from '@/lib/api/pages';
-import { filterSample, sampleHistogram, sampleTopValues } from '@/lib/faker/analytic/audit';
-import { type ApiOptions, getJSON, intervalOf } from './common';
+import { type ApiOptions, getJSON } from './common';
 
 // GET /analytic/audit-logs
 export async function listAuditLogs(
@@ -20,7 +18,6 @@ export async function listAuditLogs(
     '/analytic/audit-logs',
     full,
     { req: ListAuditLogsRequest, resp: ListAuditLogsResponse },
-    () => ({ logs: paginate(filterSample(full), full.page) }),
     options,
   );
 }
@@ -35,11 +32,6 @@ export async function getAuditLogHistogram(
     '/analytic/audit-logs/histogram',
     full,
     { req: GetAuditLogHistogramRequest, resp: GetAuditLogHistogramResponse },
-    () => ({
-      points: sampleHistogram(full),
-      interval: intervalOf(full.resolution),
-      truncated: false,
-    }),
     options,
   );
 }
@@ -54,7 +46,6 @@ export async function getAuditLogTopValues(
     '/analytic/audit-logs/top-values',
     full,
     { req: GetAuditLogTopValuesRequest, resp: GetAuditLogTopValuesResponse },
-    () => sampleTopValues(full),
     options,
   );
 }
