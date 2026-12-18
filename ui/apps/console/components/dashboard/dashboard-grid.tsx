@@ -115,6 +115,7 @@ function GridItem({
         range={range}
         onSelectRange={onSelectRange}
         className="h-full"
+        fitBars
         handle={
           editing && (
             <Button

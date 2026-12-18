@@ -122,6 +122,7 @@ export function PanelEditor({ panel, isNew, sources, resourceId, range, onApply,
               resourceId={resourceId}
               range={range}
               chartClassName="max-lg:h-36"
+              fitBars
             />
             <p className="hidden pt-3 text-xs text-muted-foreground lg:block">{t('previewHint')}</p>
           </section>

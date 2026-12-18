@@ -7,12 +7,16 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@sentinez/ui/components/button';
 import { Card } from '@sentinez/ui/components/card';
 import { cn } from '@sentinez/ui/lib/utils';
-import type {
-  ChartPanel as Panel,
-  QueryChartResponse,
+import {
+  ChartType,
+  type ChartPanel as Panel,
+  type QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import { useElementWidth } from '@/hooks/use-element-width';
 import { useSeen } from '@/hooks/use-seen';
 import { ChartFrame } from '@/components/chart-frame';
+import { spanOf } from '@/lib/api/analytic';
+import { barIntervalOf } from '@/lib/time-range';
 import { panelHeightClassOf, isOverTime } from './chart-model';
 import { ChartView } from './chart-view';
 import { useChart, type ChartRange } from './use-chart';
@@ -36,6 +40,8 @@ interface Props {
   chartClassName?: string;
   /** The series drawn, made of those of the API, e.g. folded together */
   transform?: (data: QueryChartResponse) => QueryChartResponse;
+  /** A bar chart asks buckets as wide as its width needs (barIntervalOf) */
+  fitBars?: boolean;
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -49,17 +55,27 @@ export function ChartPanel({
   className,
   chartClassName,
   transform,
+  fitBars = false,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref, NEAR);
+  const frame = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(frame);
+  const fitted = fitBars && panel.type === ChartType.CHART_TYPE_BAR;
+  const asked = useMemo(() => {
+    if (!fitted) return range;
+    const span = range.to === undefined ? spanOf(range.resolution) : range.to - range.from;
+    return { ...range, interval: barIntervalOf(range.resolution, span, width) };
+  }, [fitted, range, width]);
+  // A fitted chart waits for its width, not to be loaded twice
   const { data, failure, loading, retry } = useChart(
     panel.query,
     isOverTime(panel.type),
     resourceId,
-    range,
-    seen,
+    asked,
+    seen && (!fitted || width > 0),
   );
   const resp = data?.resp;
   const drawn = useMemo(() => (resp && transform ? transform(resp) : resp), [resp, transform]);
@@ -83,7 +99,11 @@ export function ChartPanel({
         />
         {actions}
       </div>
-      <div className={cn(panelHeightClassOf(panel), chartClassName)} aria-busy={loading}>
+      <div
+        ref={frame}
+        className={cn(panelHeightClassOf(panel), chartClassName)}
+        aria-busy={loading}
+      >
         {failure ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <p className="text-sm text-muted-foreground">{t(failure)}</p>
