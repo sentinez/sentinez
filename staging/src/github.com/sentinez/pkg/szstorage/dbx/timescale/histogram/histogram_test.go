@@ -27,8 +27,6 @@ import (
 )
 
 const (
-	_res24h = typepb.HistogramResolution_HISTOGRAM_RESOLUTION_24_HOURS
-
 	_int10s = typepb.HistogramInterval_HISTOGRAM_INTERVAL_10_SECONDS
 	_int1m  = typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_MINUTE
 	_int30m = typepb.HistogramInterval_HISTOGRAM_INTERVAL_30_MINUTES
@@ -38,104 +36,6 @@ const (
 // _window a window of the queries of the tests: [1000, 3000) millis.
 var _window = histogram.Window{
 	From: time.UnixMilli(1000), To: time.UnixMilli(3000)}
-
-// queryTest a case of a test of the sql of a query of a view "v" over
-// _window.
-type queryTest struct {
-	name     string
-	giveKey  string
-	give     *histogram.Filter
-	wantSql  string
-	wantArgs []any
-}
-
-func TestPointsQuery(t *testing.T) {
-	for _, tt := range pointsQueryTests() {
-		t.Run(tt.name, func(t *testing.T) {
-			sql, args, err := pointsQuery("v", tt.giveKey, tt.give,
-				_window).ToSql()
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantSql, sql)
-			assert.Equal(t, tt.wantArgs, args)
-		})
-	}
-}
-
-func pointsQueryTests() []queryTest {
-	return []queryTest{
-		{
-			name: "no filter, no key",
-			wantSql: "SELECT bucket, resource_id, 0, sum(total)::BIGINT " +
-				"FROM v WHERE bucket >= ? AND bucket < ? " +
-				"GROUP BY bucket, resource_id " +
-				"ORDER BY bucket, resource_id",
-			wantArgs: []any{int64(1000), int64(3000)},
-		},
-		{
-			name:    "filter and key",
-			giveKey: "status",
-			give: &histogram.Filter{
-				ResourceIds: []string{"r1", "r2"},
-				TenantIds:   []string{"t1"},
-			},
-			wantSql: "SELECT bucket, resource_id, status, " +
-				"sum(total)::BIGINT FROM v " +
-				"WHERE bucket >= ? AND bucket < ? " +
-				"AND resource_id IN (?,?) AND tenant_id IN (?) " +
-				"GROUP BY bucket, resource_id, status " +
-				"ORDER BY bucket, resource_id",
-			wantArgs: []any{int64(1000), int64(3000), "r1", "r2", "t1"},
-		},
-	}
-}
-
-func TestBucketQuerySource(t *testing.T) {
-	src := bucketSource{
-		table:  "t",
-		bucket: "time_bucket(1000::BIGINT, ts)",
-		time:   "ts",
-	}
-
-	for _, tt := range sourceQueryTests() {
-		t.Run(tt.name, func(t *testing.T) {
-			sql, args, err := bucketQuery(src, tt.giveKey, "count(*)",
-				tt.give, _window).ToSql()
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantSql, sql)
-			assert.Equal(t, tt.wantArgs, args)
-		})
-	}
-}
-
-// sourceQueryTests the cases of TestBucketQuerySource, of a table "t"
-// timed by "ts".
-func sourceQueryTests() []queryTest {
-	return []queryTest{
-		{
-			name: "no filter, no key",
-			wantSql: "SELECT time_bucket(1000::BIGINT, ts), " +
-				"resource_id, 0, count(*) FROM t " +
-				"WHERE ts >= ? AND ts < ? " +
-				"GROUP BY time_bucket(1000::BIGINT, ts), resource_id " +
-				"ORDER BY time_bucket(1000::BIGINT, ts), resource_id",
-			wantArgs: []any{int64(1000), int64(3000)},
-		},
-		{
-			name:    "filter and key",
-			giveKey: "status",
-			give:    &histogram.Filter{ResourceIds: []string{"r1"}},
-			wantSql: "SELECT time_bucket(1000::BIGINT, ts), " +
-				"resource_id, status, count(*) FROM t " +
-				"WHERE ts >= ? AND ts < ? AND resource_id IN (?) " +
-				"GROUP BY time_bucket(1000::BIGINT, ts), resource_id, " +
-				"status ORDER BY time_bucket(1000::BIGINT, ts), " +
-				"resource_id",
-			wantArgs: []any{int64(1000), int64(3000), "r1"},
-		},
-	}
-}
 
 // viewSchemaTest a case of TestViewSchema.
 type viewSchemaTest struct {
@@ -149,18 +49,18 @@ type viewSchemaTest struct {
 }
 
 func TestViewSchema(t *testing.T) {
-	spec := Spec{
+	def := ViewDef{
 		Source: timescale.Hypertable{
 			Schema:     dbx.Schema{Table: "a.events"},
 			TimeColumn: "ts",
 			Retention:  30 * 24 * time.Hour,
 		},
-		Key: "status",
+		GroupBy: []string{"status"},
 	}
 
-	for _, tt := range viewSchemaTests(spec.Source.Retention) {
+	for _, tt := range viewSchemaTests(def.Source.Retention) {
 		t.Run(tt.wantName.String(), func(t *testing.T) {
-			view := spec.def().schema(intervalOf(t, tt.give))
+			view := def.schema(intervalOf(t, tt.give))
 
 			assert.Equal(t, tt.wantName, view.Name)
 			assert.Equal(t, tt.wantBucket, view.Bucket)
@@ -288,13 +188,13 @@ func viewNameTests() []viewNameTest {
 	return []viewNameTest{
 		{
 			name:        "spec without key",
-			give:        Spec{Source: source}.def(),
+			give:        ViewDef{Source: source},
 			wantName:    "a.events.1m",
 			wantGroupBy: []string{"resource_id", "tenant_id"},
 		},
 		{
 			name:        "spec with key",
-			give:        Spec{Source: source, Key: "k"}.def(),
+			give:        ViewDef{Source: source, GroupBy: []string{"k"}},
 			wantName:    "a.events.1m",
 			wantGroupBy: []string{"resource_id", "tenant_id", "k"},
 		},
@@ -347,25 +247,12 @@ func TestHolds(t *testing.T) {
 	}
 }
 
-func TestViewsOf(t *testing.T) {
-	now := time.Date(2026, 1, 2, 12, 30, 15, 0, time.UTC)
+func TestViewsAt(t *testing.T) {
 	hour := &timescale.View[histogram.Point]{}
 
-	view, w, err := viewsOf(_int30m, hour).of(
-		&histogram.Filter{Resolution: _res24h}, now)
+	_, ok := viewsOf(_int30m, hour).At(_int1h)
+	assert.False(t, ok)
 
-	require.NoError(t, err)
-	assert.Same(t, hour, view)
-	assert.Equal(t, histogram.Window{
-		Interval: _int30m,
-		From:     time.Date(2026, 1, 1, 13, 0, 0, 0, time.UTC),
-		To:       time.Date(2026, 1, 2, 13, 0, 0, 0, time.UTC),
-	}, w)
-}
-
-func TestViewsOfUnknown(t *testing.T) {
-	_, _, err := (&Views{}).of(
-		&histogram.Filter{Resolution: _res24h}, time.Now())
-
-	require.EqualError(t, err, "histogram: no view of interval 15")
+	_, ok = (&Views{}).At(_int30m)
+	assert.False(t, ok)
 }

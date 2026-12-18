@@ -136,7 +136,7 @@ export function SelectField<V extends string | number>({
           <SelectTrigger id={id} className="w-full" aria-describedby={hintId}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="start">
             {options.map((o) => (
               <SelectItem key={o.value} value={String(o.value)}>
                 {o.label}
@@ -237,7 +237,7 @@ export function FilterFields({
             <SelectTrigger className="w-full min-w-0" aria-label={t('field')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {dimensions.map((o) => (
                 <SelectItem key={o.value} value={o.value}>
                   {o.label}

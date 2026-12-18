@@ -41,7 +41,7 @@ export function OptionSelect<T extends number>({
             <span className="truncate">{selected?.label}</span>
           </SelectValue>
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper" align="start">
           {options.map((o) => (
             <SelectItem key={o.value} value={String(o.value)}>
               {o.label}

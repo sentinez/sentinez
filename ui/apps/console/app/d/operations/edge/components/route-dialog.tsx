@@ -176,7 +176,7 @@ export function RouteDialog({
           <SelectTrigger id="route-policy" className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="start">
             {STEERING_POLICIES.map((p) => (
               <SelectItem key={p} value={p}>
                 {tp(`${p}.name`)}
@@ -198,7 +198,7 @@ export function RouteDialog({
               <SelectTrigger className="min-w-0 flex-1" aria-label={t('cluster')}>
                 <SelectValue placeholder={t('cluster')} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" align="start">
                 {clusters.map((c) => (
                   <SelectItem
                     key={c.id}

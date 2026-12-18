@@ -19,13 +19,10 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _ chart.Reader = (*Reader)(nil)
@@ -34,7 +31,10 @@ var _ chart.Reader = (*Reader)(nil)
 type Reader struct {
 	spec    Spec
 	catalog chart.Catalog
-	db      dbx.Database[chart.Row]
+	src     es.Source
+	dialect es.Dialect
+	// events the table of the events, read when no view holds a chart.
+	events es.Table
 	// rollups the views the charts read, the cheapest first.
 	rollups []rollup
 }
@@ -42,37 +42,25 @@ type Reader struct {
 // source is the rows the queries of a chart read: those of a view, else the
 // events.
 type source struct {
-	rows sq.SelectBuilder
+	dialect es.Dialect
+	rows    sq.SelectBuilder
 	// agg the SQL of the value of a group of rows.
 	agg string
 	// bucket the SQL of the start of the bucket of a row, in millis.
 	bucket string
 }
 
-// Open returns the Reader of the table of spec, which must exist (synced
-// by its repo), and of its histogram; the views of its Rollups are synced on
-// the way.
-func Open(ctx context.Context, conf *settingpb.Config, spec Spec,
-	hist *tshistogram.Histogram) (*Reader, error) {
-	ht, err := spec.Hypertable.Normalized()
-	if err != nil {
-		return nil, err
-	}
-	spec.Hypertable = ht
-
-	db, err := postgres.Open[chart.Row](ctx, conf,
-		dbx.Schema{Table: ht.Schema.Table}, postgres.NoSync)
+// Open returns the Reader of the events of spec, held by src, in the SQL of
+// d; the views of its Rollups are created, or synced, by src on the way.
+func Open(ctx context.Context, spec Spec, src es.Source,
+	d es.Dialect) (*Reader, error) {
+	rollups, err := spec.openRollups(ctx, src)
 	if err != nil {
 		return nil, err
 	}
 
-	rollups, err := spec.openRollups(ctx, conf, hist)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Reader{spec: spec, catalog: spec.catalog(), db: db,
-		rollups: rollups}, nil
+	return &Reader{spec: spec, catalog: spec.catalog(), src: src,
+		dialect: d, events: src.Table(), rollups: rollups}, nil
 }
 
 // ChartCatalog implements chart.Reader.
@@ -99,7 +87,7 @@ func (r *Reader) ChartRows(ctx context.Context,
 		return &chart.Rows{}, err
 	}
 
-	rows, err := r.db.CollectRows(ctx,
+	rows, err := es.Collect(ctx, r.src,
 		seriesQuery(src, st, keys), scanRows)
 	if err != nil {
 		return nil, err
@@ -112,33 +100,32 @@ func (r *Reader) ChartRows(ctx context.Context,
 // events when none does (fields of several Rollups, buckets of seconds).
 func (r *Reader) source(req *chart.Request, st *statement,
 	now time.Time) (*source, error) {
-	table, column := r.db.Table(), r.spec.Hypertable.TimeColumn
-	aggSQL := timescale.Aggregate.SQL
+	table := r.events
 	if view, ok := r.view(req, st, now); ok {
-		table, column = view, timescale.BucketColumn
-		aggSQL = timescale.Aggregate.MergedSQL
+		table = view
 	}
 
 	cols := r.spec.Columns
-	cols.MatchedTime = column
-	b, err := eventsql.Where(sq.Select().From(table.String()), req.Events,
-		cols)
+	cols.MatchedTime = table.TimeColumn
+	b, err := eventsql.Where(sq.Select().From(table.Name.String()),
+		req.Events, cols)
 	if err != nil {
 		return nil, err
 	}
 
-	bucket := _noBucket
+	bucket := r.dialect.Cast("0", dbx.Int8)
 	if req.OverTime {
-		bucket = r.spec.Hypertable.BucketOf(req.Window.Bucket(), column)
+		bucket = r.dialect.Bucket(req.Window.Bucket(), table.TimeColumn)
 	}
 
-	return &source{rows: b, agg: st.agg(aggSQL), bucket: bucket}, nil
+	return &source{dialect: r.dialect, rows: b,
+		agg: st.agg(table, r.dialect), bucket: bucket}, nil
 }
 
 // view the first view holding what st needs, in the buckets of req; false
 // when none does.
 func (r *Reader) view(req *chart.Request, st *statement,
-	now time.Time) (dbx.Table, bool) {
+	now time.Time) (es.Table, bool) {
 	for _, roll := range r.rollups {
 		if !roll.covers(st) {
 			continue
@@ -148,7 +135,7 @@ func (r *Reader) view(req *chart.Request, st *statement,
 		}
 	}
 
-	return "", false
+	return es.Table{}, false
 }
 
 // keys the keys of the series of st, among the rows of src: the empty one
@@ -159,7 +146,7 @@ func (r *Reader) keys(ctx context.Context, src *source,
 		return []string{""}, nil
 	}
 
-	rows, err := r.db.CollectRows(ctx, topQuery(src, st), scanKeys)
+	rows, err := es.Collect(ctx, r.src, topQuery(src, st), scanKeys)
 	if err != nil {
 		return nil, err
 	}

@@ -19,20 +19,19 @@ package auditlogsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the logs: their histogram is split by grpc code.
 var _spec = eventreader.Spec[observepb.AuditLog]{
-	Hypertable: hypertable(),
-	Key:        observepb.AuditLog_Code,
+	Table: table(),
+	Key:   observepb.AuditLog_Code,
 	Columns: eventsql.Columns{
 		RequestId:   observepb.AuditLog_Id,
 		ResourceId:  observepb.AuditLog_ResourceId,
@@ -67,8 +66,8 @@ type AuditLogs struct {
 // New returns the repo of the sztable.AnalyticAuditLogsEvent hypertable, and
 // of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*AuditLogs, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*AuditLogs, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}
@@ -76,11 +75,11 @@ func New(ctx context.Context,
 	return &AuditLogs{Reader: reader}, nil
 }
 
-// hypertable the event hypertable of the logs, kept for retention.AuditLogs.
-func hypertable() timescale.Hypertable {
-	ht := schema.EventHypertable(schema.AnalyticAuditLogsEvent(),
+// table the events table of the logs, kept for retention.AuditLogs.
+func table() dbx.TimeSeries {
+	ts := schema.EventTable(schema.AnalyticAuditLogsEvent(),
 		observepb.AuditLog_Timestamp)
-	ht.Retention = retention.AuditLogs
+	ts.Retention = retention.AuditLogs
 
-	return ht
+	return ts
 }

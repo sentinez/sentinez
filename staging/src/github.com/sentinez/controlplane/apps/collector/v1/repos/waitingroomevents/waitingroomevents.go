@@ -19,18 +19,18 @@ package waitingroomeventsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by outcome.
 var _spec = eventreader.Spec[deliveryrulepb.WaitingRoomEvent]{
-	Hypertable: schema.EventHypertable(
+	Table: schema.EventTable(
 		schema.AnalyticWaitingRoomsEvent(),
 		deliveryrulepb.WaitingRoomEvent_MatchedTime,
 	),
@@ -80,8 +80,8 @@ type WaitingRoomEvents struct {
 // New returns the repo of the sztable.AnalyticWaitingRoomsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*WaitingRoomEvents, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*WaitingRoomEvents, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}

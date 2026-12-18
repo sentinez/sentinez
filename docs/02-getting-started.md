@@ -245,6 +245,7 @@ The keys of `shared.env`:
 | `SZ_GOSSIP_KEY` | edge | AES key of the memberlist gossip of the edges, base64 |
 | `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Static admin account |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | PostgreSQL URI |
+| `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine the analytic events are stored in: `timescale` (default), on `SZ_POSTGRES_URI` |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | none | Declared, unused |
 | `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka the edge traffic events and the audit log go to, and the collector reads from, `kafka://` or `kafkas://` |
 | `SZ_OTLP_INTERNAL_URI` | all | OTLP/gRPC collector of the system logs, `http://` or `https://` |

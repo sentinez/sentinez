@@ -20,13 +20,13 @@ package secruleeventsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _filterColumns = eventsql.Columns{
@@ -61,7 +61,7 @@ var _rollups = []chartquery.Rollup{
 // split by action.
 func specOf(sch dbx.Schema) eventreader.Spec[secpb.SecRuleEvent] {
 	return eventreader.Spec[secpb.SecRuleEvent]{
-		Hypertable: schema.EventHypertable(sch,
+		Table: schema.EventTable(sch,
 			secpb.SecRuleEvent_MatchedTime),
 		Columns:  _filterColumns,
 		Key:      secpb.SecRuleEvent_Action,
@@ -81,22 +81,22 @@ type SecRuleEvents struct {
 // NewSecRules returns the repo of the sztable.AnalyticSecRulesEvent
 // hypertable, and of its histograms.
 func NewSecRules(ctx context.Context,
-	appConf *settingpb.Config) (*SecRuleEvents, error) {
-	return newSecRuleEvents(ctx, appConf, schema.AnalyticSecRulesEvent())
+	engine es.Engine) (*SecRuleEvents, error) {
+	return newSecRuleEvents(ctx, engine, schema.AnalyticSecRulesEvent())
 }
 
 // NewSecRateLimits returns the repo of the sztable.AnalyticSecRateLimitsEvent
 // hypertable, and of its histograms.
 func NewSecRateLimits(ctx context.Context,
-	appConf *settingpb.Config) (*SecRuleEvents, error) {
-	return newSecRuleEvents(ctx, appConf, schema.AnalyticSecRateLimitsEvent())
+	engine es.Engine) (*SecRuleEvents, error) {
+	return newSecRuleEvents(ctx, engine, schema.AnalyticSecRateLimitsEvent())
 }
 
 // newSecRuleEvents returns the repo of the hypertable of sch, and of its
 // histograms.
-func newSecRuleEvents(ctx context.Context, appConf *settingpb.Config,
+func newSecRuleEvents(ctx context.Context, engine es.Engine,
 	sch dbx.Schema) (*SecRuleEvents, error) {
-	reader, err := eventreader.New(ctx, appConf, specOf(sch))
+	reader, err := eventreader.New(ctx, engine, specOf(sch))
 	if err != nil {
 		return nil, err
 	}

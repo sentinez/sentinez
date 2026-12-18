@@ -306,7 +306,7 @@ export default function View() {
               <SelectTrigger className="w-44" aria-label={t('mode')}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" align="start">
                 <SelectItem value={String(EngineMode.ENGINE_MODE_UNSPECIFIED)}>
                   {t('allModes')}
                 </SelectItem>
@@ -321,7 +321,7 @@ export default function View() {
               <SelectTrigger className="w-44" aria-label={t('status')}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" align="start">
                 <SelectItem value={String(Status.STATUS_UNSPECIFIED)}>
                   {t('allStatuses')}
                 </SelectItem>

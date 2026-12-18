@@ -243,6 +243,7 @@ Các key của `shared.env`:
 | `SZ_GOSSIP_KEY` | edge | Khoá AES của gossip memberlist giữa các edge, base64 |
 | `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Tài khoản admin tĩnh |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | URI PostgreSQL |
+| `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine lưu event analytic: `timescale` (mặc định), trên `SZ_POSTGRES_URI` |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | không ai | Có khai báo nhưng chưa dùng |
 | `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà event traffic của edge và audit log được đẩy vào, và collector đọc từ đó, `kafka://` hoặc `kafkas://` |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | OTLP/gRPC collector của log hệ thống, `http://` hoặc `https://` |

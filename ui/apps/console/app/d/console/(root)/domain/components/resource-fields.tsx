@@ -204,7 +204,7 @@ export function OptionSelect<T extends number>({
         <SelectTrigger className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper" align="start">
           {options.map((o) => (
             <SelectItem key={o.value} value={String(o.value)}>
               {o.label}
@@ -243,7 +243,7 @@ export function OriginRows({
             <SelectTrigger className="w-28 shrink-0" aria-label={t('protocol')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {PROTOCOL_LABEL.map((o) => (
                 <SelectItem key={o.value} value={String(o.value)}>
                   {o.label}

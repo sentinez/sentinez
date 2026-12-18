@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
@@ -36,7 +37,7 @@ func liveRepo(t *testing.T,
 	t.Helper()
 
 	ctx := context.Background()
-	repo, err := NewSecRules(ctx, dbxtest.LiveConfig(t))
+	repo, err := NewSecRules(ctx, tsstore.New(dbxtest.LiveConfig(t)))
 	require.NoError(t, err)
 
 	resourceId := fmt.Sprintf("rsrc_%d", now.UnixNano())

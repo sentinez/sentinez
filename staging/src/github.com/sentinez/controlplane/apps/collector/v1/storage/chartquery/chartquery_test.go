@@ -18,10 +18,11 @@ import (
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,6 +46,26 @@ var _testSpec = Spec{
 		Unit:    pb.ChartUnit_CHART_UNIT_MICROSECONDS,
 		Buckets: []int64{10, 100},
 	}},
+}
+
+var (
+	_dialect = tsstore.Dialect{}
+	_events  = es.Table{Read: readEvents}
+	_view    = es.Table{Read: readView, Rolled: true}
+)
+
+// readEvents and readView read the parts as an engine does: over events, and
+// over the rows of a view, whose counts are summed.
+func readEvents(p es.Part) string {
+	return string(p.Fn) + "(" + p.Expr + ")"
+}
+
+func readView(p es.Part) string {
+	if p.Fn == es.Count {
+		return "sum(" + p.As + ")::BIGINT"
+	}
+
+	return string(p.Fn) + "(" + p.As + ")"
 }
 
 func TestStatementAggregate(t *testing.T) {
@@ -78,8 +99,8 @@ func TestStatementAggregate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			st := statementOf(t, tt.give)
 
-			assert.Equal(t, tt.wantEvents, st.agg(timescale.Aggregate.SQL))
-			assert.Equal(t, tt.wantView, st.agg(timescale.Aggregate.MergedSQL))
+			assert.Equal(t, tt.wantEvents, st.agg(_events, _dialect))
+			assert.Equal(t, tt.wantView, st.agg(_view, _dialect))
 		})
 	}
 }
@@ -98,8 +119,8 @@ func TestStatementOfEveryMetric(t *testing.T) {
 
 			st, err := _testSpec.statement(p)
 			require.NoError(t, err, "%s of %q", metric, field)
-			assert.NotEmpty(t, st.agg(timescale.Aggregate.SQL))
-			assert.NotEmpty(t, st.agg(timescale.Aggregate.MergedSQL))
+			assert.NotEmpty(t, st.agg(_events, _dialect))
+			assert.NotEmpty(t, st.agg(_view, _dialect))
 		}
 	}
 }
@@ -138,12 +159,17 @@ func statementOf(t *testing.T, q *pb.ChartQuery) *statement {
 	return st
 }
 
+// sourceOf the source of the rows b, in the dialect of the tests.
+func sourceOf(b sq.SelectBuilder, agg, bucket string) *source {
+	return &source{dialect: _dialect, rows: b, agg: agg, bucket: bucket}
+}
+
 func TestTopQuery(t *testing.T) {
 	p := statementOf(t, &pb.ChartQuery{
 		Metric: _avg, Field: "latency", GroupBy: "path", Limit: 3})
 
-	sql, _, err := topQuery(&source{rows: sq.Select().From("t"),
-		agg: p.agg(timescale.Aggregate.SQL)}, p).ToSql()
+	src := sourceOf(sq.Select().From("t"), p.agg(_events, _dialect), "")
+	sql, _, err := topQuery(src, p).ToSql()
 
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT NULLIF((path)::TEXT, '') FROM t "+
@@ -156,8 +182,8 @@ func TestSeriesQueryScalar(t *testing.T) {
 	p := statementOf(t, &pb.ChartQuery{Metric: _count, GroupBy: "path"})
 	b := sq.Select().From("t").Where(sq.GtOrEq{"ts": 1})
 
-	sql, args, err := seriesQuery(&source{rows: b, agg: "count(*)",
-		bucket: "bucket"}, p, []string{"/a"}).ToSql()
+	src := sourceOf(b, "count(*)", "bucket")
+	sql, args, err := seriesQuery(src, p, []string{"/a"}).ToSql()
 
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT bucket, "+
@@ -171,8 +197,8 @@ func TestSeriesQueryScalar(t *testing.T) {
 func TestSeriesQueryArray(t *testing.T) {
 	p := statementOf(t, &pb.ChartQuery{Metric: _count, GroupBy: "rule_ids"})
 
-	sql, args, err := seriesQuery(&source{rows: sq.Select().From("t"),
-		agg: "count(*)", bucket: _noBucket}, p, []string{"r1"}).ToSql()
+	src := sourceOf(sq.Select().From("t"), "count(*)", "0::BIGINT")
+	sql, args, err := seriesQuery(src, p, []string{"r1"}).ToSql()
 
 	require.NoError(t, err)
 	assert.Equal(t, "SELECT 0::BIGINT, "+

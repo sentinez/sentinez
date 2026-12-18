@@ -113,6 +113,9 @@ enum Sz {
   // abc.<SZ_EDGE_DOMAIN> (e.g. sentinez.com), with the certificate of
   // --cert_file (a wildcard *.<SZ_EDGE_DOMAIN>); unset: custom domains only
   SZ_EDGE_DOMAIN = 34;
+  // engine the analytic events are stored in, one per process: timescale
+  // (SZ_POSTGRES_URI); unset: timescale
+  SZ_ANALYTIC_ENGINE = 35;
 }
 
 message Config {

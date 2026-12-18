@@ -20,12 +20,15 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+var _dialect = tsstore.Dialect{}
 
 var (
 	_method = eventsql.Expression("method", dbx.Text, "method")
@@ -42,7 +45,7 @@ func rankedOf(parts string) string {
 func TestQueryScalars(t *testing.T) {
 	b := sq.Select().From("t").Where(sq.GtOrEq{"ts": 1000})
 
-	got, err := query(b, []eventsql.Field{_method, _action}, 5)
+	got, err := query(b, _dialect, []eventsql.Field{_method, _action}, 5)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := got.ToSql()
@@ -61,7 +64,7 @@ func TestQueryScalars(t *testing.T) {
 func TestQueryArrays(t *testing.T) {
 	b := sq.Select().From("t").Where(sq.GtOrEq{"ts": 1000})
 
-	got, err := query(b, []eventsql.Field{_rules, _tags}, 3)
+	got, err := query(b, _dialect, []eventsql.Field{_rules, _tags}, 3)
 	require.NoError(t, err)
 
 	gotSQL, gotArgs, err := got.ToSql()
@@ -108,7 +111,7 @@ func TestQueryRejectsFields(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := query(sq.Select().From("t"), tt.give, 5)
+			_, err := query(sq.Select().From("t"), _dialect, tt.give, 5)
 
 			assert.ErrorIs(t, err, tt.wantErr)
 		})

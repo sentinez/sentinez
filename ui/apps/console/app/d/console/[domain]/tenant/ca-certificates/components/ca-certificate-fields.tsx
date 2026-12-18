@@ -186,7 +186,7 @@ export function CaCertificateFields({
           <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="start">
             {CA_USAGES.map((u) => (
               <SelectItem key={u.value} value={String(u.value)}>
                 {t(u.label)}

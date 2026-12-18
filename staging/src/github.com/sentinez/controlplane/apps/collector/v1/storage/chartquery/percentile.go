@@ -18,8 +18,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 )
 
 // The percentiles of a measure with Buckets are read from cumulative counts,
@@ -29,19 +29,19 @@ import (
 
 // bucketPart the column of the views counting the values of field of at most
 // bound.
-func bucketPart(field eventsql.Field, bound int64) timescale.Aggregate {
+func bucketPart(field eventsql.Field, bound int64) es.Part {
 	b := strconv.FormatInt(bound, 10)
 
-	return timescale.Aggregate{
-		Fn:   timescale.Sum,
+	return es.Part{
+		Fn:   es.Sum,
 		Expr: "CASE WHEN (" + field.Expr + ") <= " + b + " THEN 1 ELSE 0 END",
 		As:   field.Name + "_le_" + b,
 	}
 }
 
 // bucketParts the columns of the buckets of m, none without.
-func bucketParts(m Measure) []timescale.Aggregate {
-	parts := make([]timescale.Aggregate, 0, len(m.Buckets))
+func bucketParts(m Measure) []es.Part {
+	parts := make([]es.Part, 0, len(m.Buckets))
 	for _, bound := range m.Buckets {
 		parts = append(parts, bucketPart(m.Field, bound))
 	}
@@ -53,13 +53,12 @@ func bucketParts(m Measure) []timescale.Aggregate {
 // linearly inside the bucket the q-th value falls in: from the min to the
 // first bound, and from the last bound to the max. It is kept between the
 // min and the max, NULL without values.
-func (st *statement) percentile(q float64,
-	of func(timescale.Aggregate) string) string {
-	partOf := func(fn timescale.AggFn) string {
-		return of(part(st.operand, fn)) + _float
+func (st *statement) percentile(q float64, of func(es.Part) string,
+	float func(string) string) string {
+	partOf := func(fn es.AggFn) string {
+		return float(of(part(st.operand, fn)))
 	}
-	n, lo, hi := partOf(timescale.Count), partOf(timescale.Min),
-		partOf(timescale.Max)
+	n, lo, hi := partOf(es.Count), partOf(es.Min), partOf(es.Max)
 	rank := "(" + strconv.FormatFloat(q, 'f', -1, 64) + " * " + n + ")"
 
 	whens := make([]string, 0, len(st.buckets)+2)
@@ -67,7 +66,7 @@ func (st *statement) percentile(q float64,
 	prevBound, prevCount := lo, "0"
 	for _, bound := range st.buckets {
 		b := strconv.FormatInt(bound, 10)
-		count := of(bucketPart(st.operand, bound)) + _float
+		count := float(of(bucketPart(st.operand, bound)))
 		whens = append(whens, "WHEN "+count+" >= "+rank+" THEN "+
 			interpolate(prevBound, b, prevCount, count, rank))
 		prevBound, prevCount = b, count

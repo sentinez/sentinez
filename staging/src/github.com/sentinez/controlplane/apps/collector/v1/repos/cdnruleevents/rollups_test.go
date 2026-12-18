@@ -17,7 +17,7 @@ package cdnruleeventsrepo
 import (
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/chartquerytest"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/chartquerytest"
 )
 
 func TestRollupsHoldEveryField(t *testing.T) {

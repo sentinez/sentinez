@@ -16,7 +16,7 @@ proto              field of the event                   (api/proto/sentinez/type
 collector table    column of the hypertable             (controlplane/pkg/schema/analytic.go)
 repo spec          eventreader.Spec.Measures            (apps/collector/v1/repos/<events>/)
 rollup views       <m>_sum/_count/_min/_max [+ <m>_le_<bound>], 1m/5m/1h
-chartquery         SQL of the metric                    (apps/collector/v1/repos/chartquery/)
+chartquery         SQL of the metric                    (apps/collector/v1/storage/chartquery/)
 chart.Catalog      what a ChartQuery may name           (controlplane/pkg/chart/plan.go)
 QueryChart         POST /analytic/chart/query           (apps/analytic/v1/service/charts.go)
 console            panels + faker + labels              (ui/apps/console)

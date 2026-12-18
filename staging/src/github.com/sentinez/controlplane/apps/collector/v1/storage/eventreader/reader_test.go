@@ -18,9 +18,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,12 +29,12 @@ import (
 // _event a row of the tests.
 type _event struct{}
 
-// _table a database of a table only: the tests never reach it.
-type _table struct {
-	dbx.Database[_event]
+// _source a source of a table only: the tests never reach it.
+type _source struct {
+	es.Source
 }
 
-func (_table) Table() dbx.Table { return "t" }
+func (_source) Table() es.Table { return es.Table{Name: "t"} }
 
 func newReader() *Reader[_event] {
 	return &Reader[_event]{
@@ -42,9 +43,10 @@ func newReader() *Reader[_event] {
 			Columns: eventsql.Columns{
 				MatchedTime: "ts",
 				Fields:      []eventsql.Field{eventsql.Column("path")},
+				Dialect:     tsstore.Dialect{},
 			},
 		},
-		db: _table{},
+		src: _source{},
 	}
 }
 

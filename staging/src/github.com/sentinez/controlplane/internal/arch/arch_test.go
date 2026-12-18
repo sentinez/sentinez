@@ -53,12 +53,13 @@ var _drivers = []string{
 const _schema = _module + "pkg/schema"
 
 // _wiring the packages that know both sides: the implementations of the
-// repos, the factories and the modules that start them. Every other package
-// is business logic, those to come included.
+// repos and the event storage helpers, the factories and the modules that
+// start them. Every other package is business logic, those to come included.
 var _wiring = []*regexp.Regexp{
 	regexp.MustCompile(`^apps/[^/]+/v1$`),
 	regexp.MustCompile(`^apps/[^/]+/v1/factory$`),
 	regexp.MustCompile(`^apps/[^/]+/v1/repos/.+`),
+	regexp.MustCompile(`^apps/collector/v1/storage/.+`),
 	regexp.MustCompile(`^pkg/schema$`),
 }
 
@@ -147,4 +148,62 @@ func TestBusinessLogicKnowsNoImplementation(t *testing.T) {
 
 	// a layout that changed must not leave the test without packages
 	assert.Greater(t, checked, 20)
+}
+
+// _eventRepos the repos of the analytic events, written on the port
+// eventstore; _eventStorage the port and the helpers they share.
+const (
+	_eventRepos   = "apps/collector/v1/repos/"
+	_eventStorage = "apps/collector/v1/storage/"
+)
+
+// _engines the packages an engine of the event storage is made of: only its
+// own package and the one that picks it may import them.
+var _engines = []string{
+	_dbx + "/postgres", _dbx + "/timescale", _dbx + "/clickhouse",
+	_dbx + "/stmt", "github.com/jackc/pgx", "github.com/ClickHouse/",
+}
+
+// _engineWiring the packages of the event repos that may import an engine.
+var _engineWiring = []string{
+	_eventStorage + "eventstore/timescale",
+	_eventStorage + "eventstore/engines",
+}
+
+// isEventStorage whether rel, relative to the module, is a repo of the
+// analytic events or a package of their storage.
+func isEventStorage(rel string) bool {
+	return strings.HasPrefix(rel, _eventRepos) ||
+		strings.HasPrefix(rel, _eventStorage)
+}
+
+func isEngine(pkg string) bool {
+	return slices.ContainsFunc(_engines, func(engine string) bool {
+		return strings.HasPrefix(pkg, engine)
+	})
+}
+
+// TestEventReposKnowNoEngine: the repos of the analytic events, and what
+// they import, however far, reach no engine of the event storage: they use
+// the port of eventstore, which an adapter of eventstore/<engine>
+// implements, and eventstore/engines picks.
+func TestEventReposKnowNoEngine(t *testing.T) {
+	readSources(t)
+
+	var checked int
+	for pkg, deps := range depsOf(t) {
+		rel := strings.TrimPrefix(pkg, _module)
+		if !isEventStorage(rel) || slices.Contains(_engineWiring, rel) {
+			continue
+		}
+		checked++
+
+		t.Run(rel, func(t *testing.T) {
+			for _, dep := range deps {
+				assert.False(t, isEngine(dep), "%s imports %s", pkg, dep)
+			}
+		})
+	}
+
+	assert.Greater(t, checked, 10)
 }

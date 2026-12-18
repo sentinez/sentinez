@@ -17,7 +17,7 @@ package secruleeventsrepo
 import (
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/chartquerytest"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/chartquerytest"
 	"github.com/sentinez/controlplane/pkg/schema"
 )
 

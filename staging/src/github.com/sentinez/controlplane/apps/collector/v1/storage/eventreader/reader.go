@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package eventreader reads an event hypertable: the list of its events,
+// Package eventreader reads an event table: the list of its events,
 // their histogram and their top values, bound once to the table, its
 // columns and its filters.
 package eventreader
@@ -22,17 +22,15 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/topvalues"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/topvalues"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var (
@@ -40,10 +38,11 @@ var (
 	_ chart.Reader             = (*Reader[struct{}])(nil)
 )
 
-// Spec describes the Reader of the events T of a hypertable.
+// Spec describes the events of a kind: their table, the columns the filters
+// and charts read, and how a row becomes an event.
 type Spec[T any] struct {
-	Hypertable timescale.Hypertable
-	// Key an INTEGER column of the hypertable the histogram splits the
+	Table dbx.TimeSeries
+	// Key an INTEGER column of the table the histogram splits the
 	// counts by, besides the resource, ex: the http status; none when
 	// empty.
 	Key string
@@ -70,56 +69,62 @@ type Spec[T any] struct {
 	IdColumn string
 }
 
-// Reader the events T of a hypertable, and their histogram and top
-// values.
+// Reader the events of a kind, over an engine of event storage; the filters,
+// histogram, top values and charts of its Spec.
 type Reader[T any] struct {
 	spec      Spec[T]
-	db        dbx.Database[T]
-	histogram *tshistogram.Histogram
+	src       es.Source
+	histogram *eventhist.Histogram
 	topValues *topvalues.Reader
 	charts    *chartquery.Reader
 }
 
-// New returns the Reader of spec, its hypertable and the views of its
+// New returns the Reader of spec on engine, its table and the views of its
 // histogram synced on the way.
-func New[T any](ctx context.Context, conf *settingpb.Config,
+func New[T any](ctx context.Context, engine es.Engine,
 	spec Spec[T]) (*Reader[T], error) {
-	db, err := timescale.New[T](ctx, conf, spec.Hypertable)
+	src, err := engine.Open(ctx, spec.Table)
 	if err != nil {
 		return nil, err
 	}
 
-	hist, err := tshistogram.New(ctx, conf, tshistogram.Spec{
-		Source: spec.Hypertable,
-		Key:    spec.Key,
-	})
+	d := engine.Dialect()
+	spec.Columns.Dialect = d
+
+	hist, err := eventhist.Open(ctx, src, d, spec.Key)
 	if err != nil {
 		return nil, err
 	}
 
-	top, err := topvalues.Open(ctx, conf, spec.Hypertable.Schema.Table,
-		spec.Columns)
+	charts, err := chartquery.Open(ctx, chartquery.Spec{
+		Columns:   spec.Columns,
+		Measures:  spec.Measures,
+		Key:       spec.Key,
+		Histogram: hist.Views(),
+		Rollups:   spec.Rollups,
+	}, src, d)
 	if err != nil {
 		return nil, err
 	}
 
-	charts, err := chartquery.Open(ctx, conf, chartquery.Spec{
-		Hypertable: spec.Hypertable,
-		Columns:    spec.Columns,
-		Measures:   spec.Measures,
-		Rollups:    spec.Rollups,
-	}, hist)
-	if err != nil {
-		return nil, err
-	}
+	return &Reader[T]{spec: spec, src: src, histogram: hist,
+		topValues: topvalues.Open(src, d, spec.Columns),
+		charts:    charts}, nil
+}
 
-	return &Reader[T]{spec: spec, db: db, histogram: hist, topValues: top,
-		charts: charts}, nil
+// Source the events the Reader reads, for the queries of a kind of its own.
+func (r *Reader[T]) Source() es.Source {
+	return r.src
+}
+
+// Dialect the SQL of the engine of the events.
+func (r *Reader[T]) Dialect() es.Dialect {
+	return r.spec.Columns.Dialect
 }
 
 // Select selects the columns of an event from the table.
 func (r *Reader[T]) Select() sq.SelectBuilder {
-	return postgres.SelectBuilder(r.db, nil, r.spec.Select...)
+	return sq.Select(r.spec.Select...).From(r.src.Table().Name.String())
 }
 
 // Create inserts the events, which have ids, in one statement; an event
@@ -130,28 +135,28 @@ func (r *Reader[T]) Create(ctx context.Context, events ...*T) error {
 		return nil
 	}
 
-	query, err := postgres.InsertRowsBuilder(r.db, r.spec.Select, events,
-		r.spec.Values)
-	if err != nil {
-		return err
+	rows := make([][]any, 0, len(events))
+	for _, event := range events {
+		values, err := r.spec.Values(event)
+		if err != nil {
+			return err
+		}
+		rows = append(rows, values)
 	}
 
-	_, err = r.db.Exec(ctx,
-		query.Suffix(r.spec.Hypertable.OnConflictDoNothing()))
-
-	return err
+	return r.src.Insert(ctx, r.spec.Select, rows)
 }
 
 // Get the event of id.
 func (r *Reader[T]) Get(ctx context.Context, id string) (*T, error) {
 	builder := r.Select().Where(sq.Eq{r.spec.IdColumn: id})
 
-	return r.db.Select(ctx, builder, r.spec.ScanOne)
+	return es.One(ctx, r.src, builder, r.spec.ScanOne)
 }
 
 // Delete the event of id.
 func (r *Reader[T]) Delete(ctx context.Context, id string) error {
-	return r.db.Delete(ctx, id)
+	return r.src.Delete(ctx, id)
 }
 
 // List the events of filter, the latest first: its page of them. A match
@@ -163,11 +168,11 @@ func (r *Reader[T]) List(ctx context.Context,
 		return nil, err
 	}
 
-	return r.db.CollectRows(ctx, builder, r.spec.Scan)
+	return es.Collect(ctx, r.src, builder, r.spec.Scan)
 }
 
 // Histogram counts the events per bucket, resource and key of filter (see
-// tshistogram.Histogram.Points): from the views, or, when events is set,
+// eventhist.Histogram.Points): from the views, or, when events is set,
 // from the events it selects: its requests and matches, as the resources
 // and the time range are those of filter.
 func (r *Reader[T]) Histogram(ctx context.Context,
@@ -185,7 +190,6 @@ func (r *Reader[T]) Histogram(ctx context.Context,
 	return r.histogram.PointsWhere(ctx, filter, cond)
 }
 
-// TopValues implements collectorrepos.TopValuer.
 func (r *Reader[T]) TopValues(ctx context.Context,
 	filter *eventfilter.Filter, names []string,
 	limit uint64) (*collectorrepos.TopValues, error) {

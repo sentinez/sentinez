@@ -19,6 +19,7 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -37,6 +38,7 @@ var _cols = Columns{
 		TypedColumn("rule_nums", dbx.IntArr),
 		Expression("action", dbx.Text, "action->>'type'"),
 	},
+	Dialect: tsstore.Dialect{},
 }
 
 var (

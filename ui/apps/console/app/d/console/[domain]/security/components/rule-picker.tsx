@@ -20,7 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@sentinez/ui/components/select';
-import { Category, RuleInfo, CRSVersion } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
+import {
+  Category,
+  RuleInfo,
+  CRSVersion,
+} from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { listCRSRuleInfos } from '@/lib/api/security';
@@ -137,7 +141,7 @@ export function RulePicker({ version, onSelect, onClose }: Props) {
             <SelectTrigger className="w-full sm:w-64" aria-label={t('ruleGroups')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               <SelectItem value={String(Category.CATEGORY_UNSPECIFIED)}>
                 {t('allCategories')}
               </SelectItem>

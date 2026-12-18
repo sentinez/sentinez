@@ -18,8 +18,8 @@ package chartquerytest
 import (
 	"testing"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	"github.com/stretchr/testify/assert"
 )
 

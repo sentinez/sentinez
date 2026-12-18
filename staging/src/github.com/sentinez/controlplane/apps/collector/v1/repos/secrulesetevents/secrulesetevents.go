@@ -19,18 +19,18 @@ package secruleseteventsrepo
 import (
 	"context"
 
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // _spec the reader of the events: their histogram is split by behavior.
 var _spec = eventreader.Spec[secpb.SecRulesetEvent]{
-	Hypertable: schema.EventHypertable(
+	Table: schema.EventTable(
 		schema.AnalyticSecRulesetsEvent(),
 		secpb.SecRulesetEvent_MatchedTime,
 	),
@@ -92,8 +92,8 @@ type SecRulesetEvents struct {
 // New returns the repo of the sztable.AnalyticSecRulesetsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (*SecRulesetEvents, error) {
-	reader, err := eventreader.New(ctx, appConf, _spec)
+	engine es.Engine) (*SecRulesetEvents, error) {
+	reader, err := eventreader.New(ctx, engine, _spec)
 	if err != nil {
 		return nil, err
 	}
