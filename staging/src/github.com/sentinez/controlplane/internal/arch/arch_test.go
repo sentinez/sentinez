@@ -53,8 +53,8 @@ var _drivers = []string{
 const _schema = _module + "pkg/schema"
 
 // _wiring the packages that know both sides: the implementations of the
-// repos and the event storage helpers, the factories and the modules that start them. Every other package
-// is business logic, those to come included.
+// repos and the event storage helpers, the factories and the modules that
+// start them. Every other package is business logic, those to come included.
 var _wiring = []*regexp.Regexp{
 	regexp.MustCompile(`^apps/[^/]+/v1$`),
 	regexp.MustCompile(`^apps/[^/]+/v1/factory$`),
@@ -170,6 +170,13 @@ var _engineWiring = []string{
 	_eventStorage + "eventstore/engines",
 }
 
+// isEventStorage whether rel, relative to the module, is a repo of the
+// analytic events or a package of their storage.
+func isEventStorage(rel string) bool {
+	return strings.HasPrefix(rel, _eventRepos) ||
+		strings.HasPrefix(rel, _eventStorage)
+}
+
 func isEngine(pkg string) bool {
 	return slices.ContainsFunc(_engines, func(engine string) bool {
 		return strings.HasPrefix(pkg, engine)
@@ -186,9 +193,7 @@ func TestEventReposKnowNoEngine(t *testing.T) {
 	var checked int
 	for pkg, deps := range depsOf(t) {
 		rel := strings.TrimPrefix(pkg, _module)
-		if !(strings.HasPrefix(rel, _eventRepos) ||
-			strings.HasPrefix(rel, _eventStorage)) ||
-			slices.Contains(_engineWiring, rel) {
+		if !isEventStorage(rel) || slices.Contains(_engineWiring, rel) {
 			continue
 		}
 		checked++
