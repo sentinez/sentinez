@@ -1,4 +1,4 @@
-import { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import { HistogramInterval, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import type { DateTimeFormatOptions } from 'next-intl';
 
 import {
@@ -79,6 +79,33 @@ export function zoomOf(
   const kept = resolution === current && loaded.to !== undefined;
   return { from, to, resolution, ...(kept && { loaded }) };
 }
+
+const I = HistogramInterval;
+const R = HistogramResolution;
+
+// The buckets of the charts (the dashboards and the metrics pages), narrower
+// than those of the logs so a short peak stands out: 100 to 360 of them, on
+// the widths the rollups keep (1m, 5m, 1h) from 3 hours on, so the charts
+// read their views
+const CHART_INTERVALS: Partial<Record<HistogramResolution, HistogramInterval>> = {
+  [R.HISTOGRAM_RESOLUTION_5_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
+  [R.HISTOGRAM_RESOLUTION_15_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
+  [R.HISTOGRAM_RESOLUTION_30_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
+  [R.HISTOGRAM_RESOLUTION_1_HOUR]: I.HISTOGRAM_INTERVAL_30_SECONDS,
+  [R.HISTOGRAM_RESOLUTION_3_HOURS]: I.HISTOGRAM_INTERVAL_1_MINUTE,
+  [R.HISTOGRAM_RESOLUTION_6_HOURS]: I.HISTOGRAM_INTERVAL_1_MINUTE,
+  [R.HISTOGRAM_RESOLUTION_12_HOURS]: I.HISTOGRAM_INTERVAL_5_MINUTES,
+  [R.HISTOGRAM_RESOLUTION_24_HOURS]: I.HISTOGRAM_INTERVAL_5_MINUTES,
+  [R.HISTOGRAM_RESOLUTION_2_DAYS]: I.HISTOGRAM_INTERVAL_10_MINUTES,
+  [R.HISTOGRAM_RESOLUTION_7_DAYS]: I.HISTOGRAM_INTERVAL_1_HOUR,
+  [R.HISTOGRAM_RESOLUTION_30_DAYS]: I.HISTOGRAM_INTERVAL_3_HOURS,
+};
+
+/**
+ * The width of the buckets of a chart of a resolution (CHART_INTERVALS),
+ * undefined for those of the resolution itself
+ */
+export const chartIntervalOf = (resolution: HistogramResolution) => CHART_INTERVALS[resolution];
 
 /** The bounds of a range: a quick one starts with its first bucket at now */
 export function windowOf(range: TimeRange, now: number): Window {

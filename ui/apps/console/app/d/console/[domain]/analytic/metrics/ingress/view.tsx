@@ -11,7 +11,6 @@ import {
   ChartType,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { HistogramInterval, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { ChartPanel } from '@/components/dashboard/chart-panel';
 import { byStatusClass } from '@/components/dashboard/chart-series';
 import { widthClassOf } from '@/components/dashboard/chart-model';
@@ -25,7 +24,7 @@ import {
 } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useResourceId } from '@/hooks/use-resource-id';
-import { resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
+import { chartIntervalOf, resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
 import type messages from '@/messages/en.json';
 import { PeakCard } from '../components/peak-card';
 
@@ -33,26 +32,6 @@ type Title = Exclude<
   keyof (typeof messages)['Metrics'],
   'title' | 'subtitle' | 'perSecond' | 'perMinute' | 'peakAt'
 >;
-
-const I = HistogramInterval;
-const R = HistogramResolution;
-
-// The buckets of the metrics, narrower than those of the logs so a short peak
-// stands out: 100 to 360 of them, on the widths the rollups keep (1m, 5m, 1h)
-// from 3 hours on, so the charts read their views
-const METRICS_INTERVALS: Partial<Record<HistogramResolution, HistogramInterval>> = {
-  [R.HISTOGRAM_RESOLUTION_5_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
-  [R.HISTOGRAM_RESOLUTION_15_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
-  [R.HISTOGRAM_RESOLUTION_30_MINUTES]: I.HISTOGRAM_INTERVAL_10_SECONDS,
-  [R.HISTOGRAM_RESOLUTION_1_HOUR]: I.HISTOGRAM_INTERVAL_30_SECONDS,
-  [R.HISTOGRAM_RESOLUTION_3_HOURS]: I.HISTOGRAM_INTERVAL_1_MINUTE,
-  [R.HISTOGRAM_RESOLUTION_6_HOURS]: I.HISTOGRAM_INTERVAL_1_MINUTE,
-  [R.HISTOGRAM_RESOLUTION_12_HOURS]: I.HISTOGRAM_INTERVAL_5_MINUTES,
-  [R.HISTOGRAM_RESOLUTION_24_HOURS]: I.HISTOGRAM_INTERVAL_5_MINUTES,
-  [R.HISTOGRAM_RESOLUTION_2_DAYS]: I.HISTOGRAM_INTERVAL_10_MINUTES,
-  [R.HISTOGRAM_RESOLUTION_7_DAYS]: I.HISTOGRAM_INTERVAL_1_HOUR,
-  [R.HISTOGRAM_RESOLUTION_30_DAYS]: I.HISTOGRAM_INTERVAL_3_HOURS,
-};
 
 const { CHART_TYPE_STAT: STAT, CHART_TYPE_LINE: LINE, CHART_TYPE_AREA: AREA } = ChartType;
 const TABLE = ChartType.CHART_TYPE_TABLE;
@@ -131,7 +110,7 @@ export default function View() {
 
   const chartRange = useMemo<ChartRange>(() => {
     const resolution = resolutionOf(range, now);
-    const interval = METRICS_INTERVALS[resolution];
+    const interval = chartIntervalOf(resolution);
     return { ...windowOf(range, now), resolution, interval, key: now };
   }, [range, now]);
   const pickRange = useCallback((next: TimeRange) => {

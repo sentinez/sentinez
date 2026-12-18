@@ -90,7 +90,8 @@ answer.
 
 `app/d/console/[domain]/analytic/metrics/ingress/view.tsx` is the model: a
 fixed list of `ChartPanel`s on 12 columns, the `TimeRangePicker` and zoom of
-a dashboard, its own `METRICS_INTERVALS` per resolution, and:
+a dashboard, the buckets of `chartIntervalOf` (`lib/time-range.ts`, shared
+with the dashboards) per resolution, and:
 
 - `transform` of `ChartPanel` to fold the series before they are drawn
   (`byStatusClass` of `chart-series.ts`: the status codes into 2xx..5xx);
