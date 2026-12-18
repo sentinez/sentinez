@@ -8,6 +8,7 @@ import { Button } from '@sentinez/ui/components/button';
 import { Card } from '@sentinez/ui/components/card';
 import { cn } from '@sentinez/ui/lib/utils';
 import {
+  ChartQuery,
   ChartType,
   type ChartPanel as Panel,
   type QueryChartResponse,
@@ -45,6 +46,8 @@ interface Props {
   fitBars?: boolean;
   /** The charts over time of the same id show their tooltip at the same time */
   syncId?: string;
+  /** The queries drawn together, a series each, instead of that of the panel */
+  series?: readonly { name: string; query: ChartQuery }[];
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -60,6 +63,7 @@ export function ChartPanel({
   transform,
   fitBars = false,
   syncId,
+  series,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
@@ -76,8 +80,14 @@ export function ChartPanel({
     return { ...range, interval: barIntervalOf(range.resolution, span, width) };
   }, [fitted, range, width]);
   // A fitted chart waits for its width, not to be loaded twice
+  // Stable while `series` is (a page memoizes it): the chart is not drawn again
+  const queries = useMemo(
+    () => series?.map((s) => s.query) ?? [panel.query ?? ChartQuery.fromPartial({})],
+    [series, panel.query],
+  );
+  const names = useMemo(() => series?.map((s) => s.name), [series]);
   const { data, failure, loading, retry } = useChart(
-    panel.query,
+    queries,
     isOverTime(panel.type),
     resourceId,
     asked,
@@ -127,6 +137,7 @@ export function ChartPanel({
                 resolution={data.resolution}
                 onSelectRange={onSelectRange}
                 syncId={syncId}
+                names={names}
               />
             )}
           </ChartFrame>

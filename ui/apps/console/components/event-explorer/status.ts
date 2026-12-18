@@ -17,6 +17,18 @@ export const STATUS_COLORS: Record<StatusClass, string> = {
   other: 'var(--color-zinc-400)',
 };
 
+// The color of each HTTP method, those of Swagger UI, in the Tailwind palette
+// of the theme like STATUS_COLORS
+export const METHOD_COLORS: Readonly<Record<string, string>> = {
+  GET: 'var(--color-blue-500)',
+  POST: 'var(--color-green-500)',
+  PUT: 'var(--color-orange-500)',
+  DELETE: 'var(--color-red-500)',
+  PATCH: 'var(--color-teal-500)',
+  HEAD: 'var(--color-violet-500)',
+  OPTIONS: 'var(--color-indigo-700)',
+};
+
 // The class of a status, `other` for the informational and invalid ones
 export function statusClassOf(status: number): StatusClass {
   if (status >= 200 && status < 300) return 's2xx';
