@@ -138,7 +138,7 @@ export function CreateClusterDialog({ onCreated }: { onCreated: () => void }) {
             <SelectTrigger id="cluster-region" className="w-full">
               <SelectValue placeholder={t('regionPlaceholder')} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {REGIONS.map((r) => (
                 <SelectItem key={r} value={r}>
                   {tr(r)}
@@ -156,7 +156,7 @@ export function CreateClusterDialog({ onCreated }: { onCreated: () => void }) {
             <SelectTrigger id="cluster-status" className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper" align="start">
               {CLUSTER_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {ts(s)}
