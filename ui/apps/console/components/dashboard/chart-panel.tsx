@@ -16,6 +16,7 @@ import { useElementWidth } from '@/hooks/use-element-width';
 import { useSeen } from '@/hooks/use-seen';
 import { ChartFrame } from '@/components/chart-frame';
 import { spanOf } from '@/lib/api/analytic';
+import { RESIZE_SETTLE_MILLIS } from '@/lib/delays';
 import { barIntervalOf } from '@/lib/time-range';
 import { panelHeightClassOf, isOverTime } from './chart-model';
 import { ChartView } from './chart-view';
@@ -42,6 +43,8 @@ interface Props {
   transform?: (data: QueryChartResponse) => QueryChartResponse;
   /** A bar chart asks buckets as wide as its width needs (barIntervalOf) */
   fitBars?: boolean;
+  /** The charts over time of the same id show their tooltip at the same time */
+  syncId?: string;
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -56,14 +59,17 @@ export function ChartPanel({
   chartClassName,
   transform,
   fitBars = false,
+  syncId,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
   const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref, NEAR);
   const frame = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(frame);
   const fitted = fitBars && panel.type === ChartType.CHART_TYPE_BAR;
+  // Measured for a fitted chart only, settled as the chart (ChartFrame): a
+  // resize loads it again once over
+  const width = useElementWidth(fitted ? frame : null, RESIZE_SETTLE_MILLIS);
   const asked = useMemo(() => {
     if (!fitted) return range;
     const span = range.to === undefined ? spanOf(range.resolution) : range.to - range.from;
@@ -120,6 +126,7 @@ export function ChartPanel({
                 data={drawn ?? data.resp}
                 resolution={data.resolution}
                 onSelectRange={onSelectRange}
+                syncId={syncId}
               />
             )}
           </ChartFrame>

@@ -208,30 +208,42 @@ export const dashboardStore = new SampleStore<Dashboard>([
     owner: { resourceId: SAMPLE_RESOURCES[0]?.id ?? '', tenantId: SAMPLE_TENANT_ID },
     layout: {
       panels: [
-        panel('requests', 'Requests', ChartType.CHART_TYPE_STAT, 4, {
+        panel('requests', 'Requests', ChartType.CHART_TYPE_STAT, 6, {
           kind: INGRESS,
           metric: COUNT,
         }),
-        panel('status', 'Requests by status', ChartType.CHART_TYPE_BAR, 8, {
-          kind: INGRESS,
-          metric: COUNT,
-          groupBy: 'status',
-        }),
-        panel('latency', 'Average latency by upstream', ChartType.CHART_TYPE_TABLE, 8, {
-          kind: EGRESS,
-          metric: ChartMetric.CHART_METRIC_AVG,
-          field: 'latency_micros',
-          groupBy: 'upstream',
-        }),
-        panel('country', 'Countries', ChartType.CHART_TYPE_PIE, 4, {
+        panel('country', 'Countries', ChartType.CHART_TYPE_PIE, 6, {
           kind: INGRESS,
           metric: COUNT,
           groupBy: 'country',
+        }),
+        panel('status', 'Requests by status', ChartType.CHART_TYPE_BAR, 12, {
+          kind: INGRESS,
+          metric: COUNT,
+          groupBy: 'status',
         }),
         panel('paths', 'Top paths', ChartType.CHART_TYPE_LINE, 12, {
           kind: INGRESS,
           metric: COUNT,
           groupBy: 'path',
+        }),
+        panel('content', 'Content type', ChartType.CHART_TYPE_AREA_PERCENT, 12, {
+          kind: EGRESS,
+          metric: COUNT,
+          groupBy: 'content_type',
+        }),
+        panel('latency', 'Average latency by upstream', ChartType.CHART_TYPE_BAR_HORIZONTAL, 12, {
+          kind: EGRESS,
+          metric: ChartMetric.CHART_METRIC_AVG,
+          field: 'latency_micros',
+          groupBy: 'upstream',
+        }),
+        panel('bandwidth', 'Bandwidth by path', ChartType.CHART_TYPE_BAR_HORIZONTAL, 12, {
+          kind: INGRESS,
+          metric: ChartMetric.CHART_METRIC_SUM,
+          field: 'response_bytes',
+          groupBy: 'path',
+          limit: 8,
         }),
       ],
     },

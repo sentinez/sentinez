@@ -10,3 +10,6 @@ const _compact = new Intl.NumberFormat('en', {
 export function compactNumber(n: number): string {
   return _compact.format(n);
 }
+
+// A share told by useFormatter().number, of its fraction: one decimal at most
+export const SHARE_FORMAT = { style: 'percent', maximumFractionDigits: 1 } as const;

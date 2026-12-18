@@ -49,6 +49,8 @@ interface Props {
 export function DashboardGrid(props: Props) {
   const { panels, editing, onChange } = props;
   const dndId = useId();
+  // The tooltips of the charts of the dashboard show at the same time
+  const syncId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -72,7 +74,7 @@ export function DashboardGrid(props: Props) {
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           {panels.map((panel) => (
-            <GridItem key={panel.id} panel={panel} {...props} />
+            <GridItem key={panel.id} panel={panel} syncId={syncId} {...props} />
           ))}
         </div>
       </SortableContext>
@@ -89,7 +91,8 @@ function GridItem({
   editing,
   onChange,
   onEdit,
-}: Props & { panel: Panel }) {
+  syncId,
+}: Props & { panel: Panel; syncId: string }) {
   const t = useTranslations('Dashboard');
   const tc = useTranslations('Common');
   const {
@@ -116,6 +119,7 @@ function GridItem({
         onSelectRange={onSelectRange}
         className="h-full"
         fitBars
+        syncId={syncId}
         handle={
           editing && (
             <Button

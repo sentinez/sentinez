@@ -222,7 +222,7 @@ export const dashboard: {
         },
         {
           titleKey: 'metrics',
-          url: '/d/console/analytic/metrics/ingress',
+          url: '/d/console/analytic/metrics',
           icon: Gauge,
           items: [
             {

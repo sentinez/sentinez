@@ -3,9 +3,11 @@
 import { useId, type ReactNode } from 'react';
 import {
   ChartAreaIcon,
+  ChartBarDecreasingIcon,
   ChartColumnIcon,
   ChartLineIcon,
   ChartPieIcon,
+  CirclePercentIcon,
   HashIcon,
   PlusIcon,
   TableIcon,
@@ -46,7 +48,9 @@ export const filtersOf = (drafts: FilterDraft[]) =>
 const TYPE_ICONS: Record<(typeof TYPES)[number]['key'], LucideIcon> = {
   line: ChartLineIcon,
   area: ChartAreaIcon,
+  percent: CirclePercentIcon,
   bar: ChartColumnIcon,
+  hbar: ChartBarDecreasingIcon,
   pie: ChartPieIcon,
   table: TableIcon,
   stat: HashIcon,
@@ -167,7 +171,7 @@ export function TypeField({
   return (
     <fieldset className="grid min-w-0 gap-2" aria-describedby={hintId}>
       <legend className="sr-only">{t('section.type')}</legend>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-8 lg:grid-cols-4">
         {TYPES.map((type) => {
           const Icon = TYPE_ICONS[type.key];
           const off = !drawable.includes(type);

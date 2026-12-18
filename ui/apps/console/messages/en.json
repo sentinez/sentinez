@@ -1186,7 +1186,9 @@
     "typeName": {
       "line": "Line",
       "area": "Area",
+      "percent": "100% area",
       "bar": "Bars",
+      "hbar": "Horizontal bars",
       "pie": "Pie",
       "table": "Table",
       "stat": "Number"
@@ -1232,7 +1234,7 @@
     "limitHint": "The greatest values; the rest is shown as Other.",
     "limitArrayHint": "Only the greatest values are shown.",
     "widthHint": "On a phone every chart takes the whole width.",
-    "pieHint": "A pie needs a metric that adds up: Count or Sum.",
+    "pieHint": "A pie or a 100% area needs a metric that adds up: Count or Sum.",
     "kindHint": {
       "ingress": "The requests the visitors sent.",
       "egress": "The answers of the upstreams, with their latency and size.",
@@ -1258,7 +1260,9 @@
     "typeHint": {
       "line": "A trend over time; compare several series.",
       "area": "A trend over time and the volume under it.",
+      "percent": "The share of each group over time, stacked to 100%: pick a field to group by.",
       "bar": "The volume per time bucket, good for spikes.",
+      "hbar": "The value of each group side by side, the greatest first.",
       "pie": "The share of each group in the whole: pick a field to group by.",
       "table": "The exact value of each group, the greatest first.",
       "stat": "One number over the whole range, without groups."
@@ -1514,6 +1518,8 @@
     "bandwidthOut": "Bandwidth out",
     "p95Duration": "p95 duration",
     "requestsByStatus": "Requests by status",
+    "protocolShare": "Requests by protocol",
+    "countryShare": "Requests by country",
     "bytesOut": "Bytes sent to clients",
     "bytesIn": "Bytes received from clients",
     "p50": "Duration, median",

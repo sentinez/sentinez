@@ -50,7 +50,22 @@ import { type SampleLevel, sampleLevel, sampleOneOf, sampleRandom } from '@/lib/
 // pages agree: the blocked ones matched a rule, the others were proxied.
 
 const SAMPLE_METHODS = ['GET', 'GET', 'GET', 'POST', 'GET', 'PUT', 'GET', 'DELETE'];
-const SAMPLE_PATHS = ['/', '/api/products', '/login', '/static/app.js', '/cart', '/wp-admin.php'];
+const SAMPLE_PATHS = [
+  '/',
+  '/api/products',
+  '/login',
+  '/static/app.js',
+  '/static/logo.png',
+  '/cart',
+  '/wp-admin.php',
+];
+// The content type the origin answers a sample path with, HTML for the others
+const SAMPLE_CONTENT_TYPES: Record<string, string> = {
+  '/api/products': 'application/json',
+  '/cart': 'application/json',
+  '/static/app.js': 'application/javascript',
+  '/static/logo.png': 'image/png',
+};
 const SAMPLE_STATUSES = [200, 200, 429, 304, 200, 404, 200, 201, 403, 500, 429, 301];
 const SAMPLE_COUNTRIES = ['VN', 'US', 'SG', 'JP', 'DE'];
 const SAMPLE_AGENTS = [
@@ -255,7 +270,7 @@ function sampleEgressOf(e: IngressEvent): EgressEvent | null {
     path: e.path,
     queries: e.queries,
     status: e.status === 500 ? 502 : e.status,
-    contentType: e.contentType,
+    contentType: SAMPLE_CONTENT_TYPES[e.path] ?? e.contentType,
     contentLength: e.status === 304 ? 0 : 1024 + (e.timestamp % 50000),
     latencyMicros: 2000 + (e.timestamp % 400) * 750,
     timestamp: e.timestamp,

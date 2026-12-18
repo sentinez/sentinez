@@ -3,6 +3,12 @@
 // Intentional: never remove it.
 export const TAB_LOADING_MILLIS = 400;
 
+// How long a box stays the same size before what fits it (a chart in
+// components/chart-frame.tsx, the columns of the event table) follows: a
+// transition (the sidebar folding, 200ms) resizes it at each frame, them once
+// at its end.
+export const RESIZE_SETTLE_MILLIS = 120;
+
 /** Resolves after millis, or as soon as signal (when given) aborts */
 export function sleep(millis: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {

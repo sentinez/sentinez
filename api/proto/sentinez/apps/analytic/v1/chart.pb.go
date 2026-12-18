@@ -132,6 +132,11 @@ const (
 	ChartType_CHART_TYPE_TABLE ChartType = 5
 	// One number: no group.
 	ChartType_CHART_TYPE_STAT ChartType = 6
+	// Over time: the share of each group in its bucket, stacked to 100%.
+	ChartType_CHART_TYPE_AREA_PERCENT ChartType = 7
+	// One value per group as a horizontal bar, the greatest first (not
+	// ChartQuery.time_series).
+	ChartType_CHART_TYPE_BAR_HORIZONTAL ChartType = 8
 )
 
 // Enum value maps for ChartType.
@@ -144,15 +149,19 @@ var (
 		4: "CHART_TYPE_PIE",
 		5: "CHART_TYPE_TABLE",
 		6: "CHART_TYPE_STAT",
+		7: "CHART_TYPE_AREA_PERCENT",
+		8: "CHART_TYPE_BAR_HORIZONTAL",
 	}
 	ChartType_value = map[string]int32{
-		"CHART_TYPE_UNSPECIFIED": 0,
-		"CHART_TYPE_LINE":        1,
-		"CHART_TYPE_AREA":        2,
-		"CHART_TYPE_BAR":         3,
-		"CHART_TYPE_PIE":         4,
-		"CHART_TYPE_TABLE":       5,
-		"CHART_TYPE_STAT":        6,
+		"CHART_TYPE_UNSPECIFIED":    0,
+		"CHART_TYPE_LINE":           1,
+		"CHART_TYPE_AREA":           2,
+		"CHART_TYPE_BAR":            3,
+		"CHART_TYPE_PIE":            4,
+		"CHART_TYPE_TABLE":          5,
+		"CHART_TYPE_STAT":           6,
+		"CHART_TYPE_AREA_PERCENT":   7,
+		"CHART_TYPE_BAR_HORIZONTAL": 8,
 	}
 )
 
@@ -1125,7 +1134,7 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\x10CHART_METRIC_P90\x10\b\x12\x14\n" +
 	"\x10CHART_METRIC_P95\x10\t\x12\x14\n" +
 	"\x10CHART_METRIC_P99\x10\n" +
-	"*\xa4\x01\n" +
+	"*\xe0\x01\n" +
 	"\tChartType\x12\x1a\n" +
 	"\x16CHART_TYPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCHART_TYPE_LINE\x10\x01\x12\x13\n" +
@@ -1133,7 +1142,9 @@ const file_sentinez_apps_analytic_v1_chart_proto_rawDesc = "" +
 	"\x0eCHART_TYPE_BAR\x10\x03\x12\x12\n" +
 	"\x0eCHART_TYPE_PIE\x10\x04\x12\x14\n" +
 	"\x10CHART_TYPE_TABLE\x10\x05\x12\x13\n" +
-	"\x0fCHART_TYPE_STAT\x10\x06*Z\n" +
+	"\x0fCHART_TYPE_STAT\x10\x06\x12\x1b\n" +
+	"\x17CHART_TYPE_AREA_PERCENT\x10\a\x12\x1d\n" +
+	"\x19CHART_TYPE_BAR_HORIZONTAL\x10\b*Z\n" +
 	"\tChartUnit\x12\x1a\n" +
 	"\x16CHART_UNIT_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17CHART_UNIT_MICROSECONDS\x10\x01\x12\x14\n" +

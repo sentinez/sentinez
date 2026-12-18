@@ -83,6 +83,13 @@ function bestUrl(item: NavItem, pathname: string): string | undefined {
   return best;
 }
 
+/**
+ * Whether a tab of the panel is the active one: not when one of its sub tabs
+ * is, even of the same url, so that one alone is highlighted.
+ */
+const isActiveTab = (item: NavItem, activeUrl: string | undefined) =>
+  activeUrl === item.url && !item.items?.some((sub) => sub.url === activeUrl);
+
 /** A tab with sub tabs opens its first sub tab. */
 const tabUrl = (item: NavItem) => item.items?.[0]?.url ?? item.url;
 
@@ -274,7 +281,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                               tooltip={tooltipOf(t(item.titleKey))}
                               size="default"
                               className="px-2.5 md:px-2 cursor-pointer"
-                              isActive={activeUrl === item.url}
+                              isActive={isActiveTab(item, activeUrl)}
                             >
                               <Link
                                 href={tabUrl(item)}
