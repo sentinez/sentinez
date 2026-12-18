@@ -156,6 +156,13 @@ export const VALUE_AXIS = {
   allowDecimals: true,
 } as const satisfies Partial<YAxisProps>;
 
+// The share axis of a 100% chart: 0 to 100, every fifth
+export const PERCENT_AXIS = {
+  ...Y_AXIS,
+  domain: [0, 100],
+  ticks: [0, 20, 40, 60, 80, 100],
+} as const satisfies Partial<YAxisProps>;
+
 // The grid of a chart with axes: the horizontal lines only
 export const GRID = { vertical: false } as const;
 
@@ -179,6 +186,32 @@ export const areaOpacity = (stacked: boolean) => (stacked ? 0.3 : 0.1);
 export const DOTTED_POINTS = 2;
 
 export const BAR = { isAnimationActive: false } as const satisfies Partial<BarProps>;
+
+// A chart of horizontal bars, one per group, the greatest first: the names
+// of the groups on the left, cut past RANK_NAME_CHARS; the value of each at
+// the end of its bar, in the right margin
+export const RANK_MARGIN = { top: 0, bottom: 0, left: 0, right: 56 } as const;
+export const RANK_NAME_CHARS = 24;
+export const RANK_NAME_AXIS = {
+  ...Y_AXIS,
+  type: 'category',
+  dataKey: 'label',
+  width: 160,
+} as const satisfies Partial<YAxisProps>;
+export const RANK_VALUE_AXIS = {
+  type: 'number',
+  tickLine: false,
+  axisLine: false,
+  allowDecimals: true,
+} as const satisfies Partial<XAxisProps>;
+// The grid of a chart of horizontal bars: the vertical lines only
+export const RANK_GRID = { horizontal: false } as const;
+export const RANK_BAR = {
+  isAnimationActive: false,
+  maxBarSize: 24,
+  radius: [0, 2, 2, 0],
+} as const satisfies Partial<BarProps>;
+export const RANK_LABEL_CLASS = 'fill-foreground text-[10px] font-medium tabular-nums';
 
 // The corners of a bar: rounded at the top of its stack
 export const barRadius = (top: boolean): BarProps['radius'] => (top ? [2, 2, 0, 0] : 0);

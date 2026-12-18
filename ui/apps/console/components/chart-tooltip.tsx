@@ -63,3 +63,22 @@ export function CompactTooltipContent({
     />
   );
 }
+
+/**
+ * The tooltip of a chart of one value per group (a pie, horizontal bars): the
+ * group of the item, its color and its value told
+ */
+export function valueTooltip(valueOf: (value: number) => string) {
+  return (
+    <ChartTooltipContent
+      hideLabel
+      formatter={(value, _, item) => (
+        <TooltipRow
+          color={item.payload?.color}
+          label={item.payload?.label}
+          value={valueOf(Number(value))}
+        />
+      )}
+    />
+  );
+}

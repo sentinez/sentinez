@@ -2239,10 +2239,12 @@
         "CHART_TYPE_BAR",
         "CHART_TYPE_PIE",
         "CHART_TYPE_TABLE",
-        "CHART_TYPE_STAT"
+        "CHART_TYPE_STAT",
+        "CHART_TYPE_AREA_PERCENT",
+        "CHART_TYPE_BAR_HORIZONTAL"
       ],
       "default": "CHART_TYPE_UNSPECIFIED",
-      "description": "ChartType how a panel draws its series.\n\n - CHART_TYPE_LINE: Over time (ChartQuery.time_series).\n - CHART_TYPE_BAR: Stacked bars.\n - CHART_TYPE_PIE: One value per group (not ChartQuery.time_series).\n - CHART_TYPE_STAT: One number: no group."
+      "description": "ChartType how a panel draws its series.\n\n - CHART_TYPE_LINE: Over time (ChartQuery.time_series).\n - CHART_TYPE_BAR: Stacked bars.\n - CHART_TYPE_PIE: One value per group (not ChartQuery.time_series).\n - CHART_TYPE_STAT: One number: no group.\n - CHART_TYPE_AREA_PERCENT: Over time: the share of each group in its bucket, stacked to 100%.\n - CHART_TYPE_BAR_HORIZONTAL: One value per group as a horizontal bar, the greatest first (not\nChartQuery.time_series)."
     },
     "v1ChartUnit": {
       "type": "string",

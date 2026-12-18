@@ -1186,7 +1186,9 @@
     "typeName": {
       "line": "Đường",
       "area": "Vùng",
+      "percent": "Vùng 100%",
       "bar": "Cột",
+      "hbar": "Cột ngang",
       "pie": "Tròn",
       "table": "Bảng",
       "stat": "Con số"
@@ -1232,7 +1234,7 @@
     "limitHint": "Các giá trị lớn nhất; phần còn lại gộp vào Khác.",
     "limitArrayHint": "Chỉ hiện các giá trị lớn nhất.",
     "widthHint": "Trên điện thoại, mọi biểu đồ chiếm toàn bộ chiều rộng.",
-    "pieHint": "Biểu đồ tròn cần chỉ số cộng dồn được: Số lượng hoặc Tổng.",
+    "pieHint": "Biểu đồ tròn hoặc vùng 100% cần chỉ số cộng dồn được: Số lượng hoặc Tổng.",
     "kindHint": {
       "ingress": "Các request mà khách truy cập gửi tới.",
       "egress": "Phản hồi của upstream, kèm độ trễ và kích thước.",
@@ -1258,7 +1260,9 @@
     "typeHint": {
       "line": "Xu hướng theo thời gian; so sánh nhiều chuỗi.",
       "area": "Xu hướng theo thời gian và khối lượng bên dưới.",
+      "percent": "Tỷ trọng của mỗi nhóm theo thời gian, xếp chồng đủ 100%: hãy chọn trường để nhóm.",
       "bar": "Khối lượng theo từng khoảng thời gian, dễ thấy đột biến.",
+      "hbar": "Giá trị của mỗi nhóm đặt cạnh nhau, lớn nhất trước.",
       "pie": "Tỷ trọng của mỗi nhóm trong tổng: hãy chọn trường để nhóm.",
       "table": "Giá trị chính xác của mỗi nhóm, lớn nhất trước.",
       "stat": "Một con số cho cả khoảng thời gian, không chia nhóm."
@@ -1514,6 +1518,8 @@
     "bandwidthOut": "Băng thông ra",
     "p95Duration": "Thời gian p95",
     "requestsByStatus": "Request theo status",
+    "protocolShare": "Request theo giao thức",
+    "countryShare": "Request theo quốc gia",
     "bytesOut": "Byte gửi tới client",
     "bytesIn": "Byte nhận từ client",
     "p50": "Thời gian, trung vị",

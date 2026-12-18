@@ -24,6 +24,7 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSkeletonRows } from '@/components/table-skeleton';
 import { RequestLink } from './request-link';
 import { dimmed } from './dimmed';
+import { RESIZE_SETTLE_MILLIS } from '@/lib/delays';
 import { timeZoneOf } from '@/lib/time-range';
 import type { RequestRef, TableConfig } from './types';
 
@@ -125,9 +126,9 @@ export function EventTable<T>({
     [t, format, zone, timeOf, config.columns, requestOf],
   );
   // The table fits its container: the columns that do not are hidden (all
-  // the fields are in the detail)
+  // the fields are in the detail); once a resize settles, not at each frame
   const frame = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(frame);
+  const width = useElementWidth(frame, RESIZE_SETTLE_MILLIS);
   const columnVisibility = useMemo(() => fitColumns(columns, width), [columns, width]);
   const table = useReactTable<T>({
     data: events,

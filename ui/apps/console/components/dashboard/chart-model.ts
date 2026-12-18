@@ -46,7 +46,9 @@ export const isPercentile = (metric: ChartMetric) => metric in QUANTILES;
 export const TYPES = [
   { key: 'line', value: ChartType.CHART_TYPE_LINE },
   { key: 'area', value: ChartType.CHART_TYPE_AREA },
+  { key: 'percent', value: ChartType.CHART_TYPE_AREA_PERCENT },
   { key: 'bar', value: ChartType.CHART_TYPE_BAR },
+  { key: 'hbar', value: ChartType.CHART_TYPE_BAR_HORIZONTAL },
   { key: 'pie', value: ChartType.CHART_TYPE_PIE },
   { key: 'table', value: ChartType.CHART_TYPE_TABLE },
   { key: 'stat', value: ChartType.CHART_TYPE_STAT },
@@ -82,7 +84,12 @@ export const panelHeightClassOf = ({ type, height }: Pick<ChartPanel, 'type' | '
 export const isOverTime = (type: ChartType) =>
   type === ChartType.CHART_TYPE_LINE ||
   type === ChartType.CHART_TYPE_AREA ||
+  type === ChartType.CHART_TYPE_AREA_PERCENT ||
   type === ChartType.CHART_TYPE_BAR;
+
+/** Whether a type draws the parts of a whole: a pie, a 100% area */
+const isShare = (type: ChartType) =>
+  type === ChartType.CHART_TYPE_PIE || type === ChartType.CHART_TYPE_AREA_PERCENT;
 
 /** Whether the values of the series add up to the whole: stacks and pies */
 export const isAdditive = (metric: ChartMetric) =>
@@ -103,9 +110,9 @@ export const metricsOf = (source: ChartSource | undefined) =>
     (m) => m.value === ChartMetric.CHART_METRIC_COUNT || metricFields(source, m.value).length > 0,
   );
 
-/** The types that draw a metric: a pie only of parts of a whole */
+/** The types that draw a metric: a pie or a 100% area only of parts of a whole */
 export const typesOf = (metric: ChartMetric) =>
-  TYPES.filter((t) => t.value !== ChartType.CHART_TYPE_PIE || isAdditive(metric));
+  TYPES.filter((t) => !isShare(t.value) || isAdditive(metric));
 
 export const createEmptyPanel = (): ChartPanel =>
   ChartPanel.fromPartial({

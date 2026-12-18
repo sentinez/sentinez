@@ -127,6 +127,13 @@ export enum ChartType {
   CHART_TYPE_TABLE = 5,
   /** CHART_TYPE_STAT - One number: no group. */
   CHART_TYPE_STAT = 6,
+  /** CHART_TYPE_AREA_PERCENT - Over time: the share of each group in its bucket, stacked to 100%. */
+  CHART_TYPE_AREA_PERCENT = 7,
+  /**
+   * CHART_TYPE_BAR_HORIZONTAL - One value per group as a horizontal bar, the greatest first (not
+   * ChartQuery.time_series).
+   */
+  CHART_TYPE_BAR_HORIZONTAL = 8,
   UNRECOGNIZED = -1,
 }
 
@@ -153,6 +160,12 @@ export function chartTypeFromJSON(object: any): ChartType {
     case 6:
     case "CHART_TYPE_STAT":
       return ChartType.CHART_TYPE_STAT;
+    case 7:
+    case "CHART_TYPE_AREA_PERCENT":
+      return ChartType.CHART_TYPE_AREA_PERCENT;
+    case 8:
+    case "CHART_TYPE_BAR_HORIZONTAL":
+      return ChartType.CHART_TYPE_BAR_HORIZONTAL;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -176,6 +189,10 @@ export function chartTypeToJSON(object: ChartType): string {
       return "CHART_TYPE_TABLE";
     case ChartType.CHART_TYPE_STAT:
       return "CHART_TYPE_STAT";
+    case ChartType.CHART_TYPE_AREA_PERCENT:
+      return "CHART_TYPE_AREA_PERCENT";
+    case ChartType.CHART_TYPE_BAR_HORIZONTAL:
+      return "CHART_TYPE_BAR_HORIZONTAL";
     case ChartType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

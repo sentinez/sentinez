@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -34,7 +34,8 @@ type Title = Exclude<
 >;
 
 const { CHART_TYPE_STAT: STAT, CHART_TYPE_LINE: LINE, CHART_TYPE_AREA: AREA } = ChartType;
-const TABLE = ChartType.CHART_TYPE_TABLE;
+const HBAR = ChartType.CHART_TYPE_BAR_HORIZONTAL;
+const PERCENT = ChartType.CHART_TYPE_AREA_PERCENT;
 const DURATION = 'duration_micros';
 
 // A panel of the page: a query of the ingress events
@@ -84,17 +85,22 @@ const PANELS = [
     groupBy: 'status',
     limit: 10,
   }),
+  panel('protocolShare', PERCENT, 6, {
+    metric: ChartMetric.CHART_METRIC_COUNT,
+    groupBy: 'protocol',
+  }),
+  panel('countryShare', PERCENT, 6, { metric: ChartMetric.CHART_METRIC_COUNT, groupBy: 'country' }),
   panel('bytesOut', AREA, 6, { metric: ChartMetric.CHART_METRIC_SUM, field: 'response_bytes' }),
   panel('bytesIn', AREA, 6, { metric: ChartMetric.CHART_METRIC_SUM, field: 'request_bytes' }),
   panel('p50', LINE, 4, { metric: ChartMetric.CHART_METRIC_P50, field: DURATION }),
   panel('p95', LINE, 4, { metric: ChartMetric.CHART_METRIC_P95, field: DURATION }),
   panel('p99', LINE, 4, { metric: ChartMetric.CHART_METRIC_P99, field: DURATION }),
-  panel('slowPaths', TABLE, 6, {
+  panel('slowPaths', HBAR, 6, {
     metric: ChartMetric.CHART_METRIC_P95,
     field: DURATION,
     groupBy: 'path',
   }),
-  panel('heavyPaths', TABLE, 6, {
+  panel('heavyPaths', HBAR, 6, {
     metric: ChartMetric.CHART_METRIC_SUM,
     field: 'response_bytes',
     groupBy: 'path',
@@ -107,6 +113,8 @@ export default function View() {
   const [range, setRange] = useState<TimeRange>({ quick: 'last24h' });
   // When the range was picked or refreshed: a quick range ends then
   const [now, setNow] = useState(() => Date.now());
+  // The tooltips of the charts of the page show at the same time
+  const syncId = useId();
 
   const chartRange = useMemo<ChartRange>(() => {
     const resolution = resolutionOf(range, now);
@@ -147,6 +155,7 @@ export default function View() {
         resourceId={resourceId}
         range={chartRange}
         onSelectRange={zoom}
+        syncId={syncId}
         className={widthClassOf(item.panel.width)}
         transform={item.title === 'requestsByStatus' ? byStatusClass : undefined}
       />

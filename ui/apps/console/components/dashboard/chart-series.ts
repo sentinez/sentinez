@@ -148,6 +148,22 @@ export function timeRows(series: DrawnSeries[]): TimeRow[] {
   });
 }
 
+/**
+ * The rows of timeRows, each value made its share (%) of its bucket; null in
+ * a bucket of none
+ */
+export function shareRows(series: DrawnSeries[]): TimeRow[] {
+  return timeRows(series).map((row) => {
+    const total = series.reduce((sum, s) => sum + (row[s.id] ?? 0), 0);
+    const shared: TimeRow = { time: row.time };
+    for (const s of series) {
+      const value = row[s.id];
+      shared[s.id] = total > 0 && value != null ? (value / total) * 100 : null;
+    }
+    return shared;
+  });
+}
+
 /** The value of a series not over time, null when there is none */
 export function soleValue(s: DrawnSeries): number | null {
   const p = s.points[0];

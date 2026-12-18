@@ -56,6 +56,11 @@ enum ChartType {
   CHART_TYPE_TABLE = 5;
   // One number: no group.
   CHART_TYPE_STAT = 6;
+  // Over time: the share of each group in its bucket, stacked to 100%.
+  CHART_TYPE_AREA_PERCENT = 7;
+  // One value per group as a horizontal bar, the greatest first (not
+  // ChartQuery.time_series).
+  CHART_TYPE_BAR_HORIZONTAL = 8;
 }
 
 // ChartUnit what the values of a chart count.

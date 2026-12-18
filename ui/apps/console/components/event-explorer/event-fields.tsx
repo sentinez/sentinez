@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { cn } from '@sentinez/ui/lib/utils';
 import { Skeleton } from '@sentinez/ui/components/skeleton';
 import type { GetEventTopValuesResponse } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
+import { SHARE_FORMAT } from '@/lib/number';
 import { dimmed } from './dimmed';
 import type { FieldDef } from './types';
 
@@ -60,7 +61,7 @@ export function EventFields<T>({ fields, data, loading, onFilter }: Props<T>) {
                   />
                   <span className="relative truncate font-mono">{label}</span>
                   <span className="relative shrink-0 tabular-nums text-muted-foreground">
-                    {format.number(share, { style: 'percent', maximumFractionDigits: 1 })}
+                    {format.number(share, SHARE_FORMAT)}
                   </span>
                 </button>
               );
