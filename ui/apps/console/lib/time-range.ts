@@ -5,6 +5,7 @@ import {
   HOUR_MILLIS,
   RESOLUTIONS,
   RESOLUTION_BUCKETS,
+  bucketMillisOf,
   durationOf,
   fits,
   resolutionOfSpan,
@@ -106,6 +107,43 @@ const CHART_INTERVALS: Partial<Record<HistogramResolution, HistogramInterval>> =
  * undefined for those of the resolution itself
  */
 export const chartIntervalOf = (resolution: HistogramResolution) => CHART_INTERVALS[resolution];
+
+// The least width (px) of a bar of a chart, its gap included
+const MIN_BAR_PX = 8;
+
+// The bucket widths a bar chart picks from, the narrowest first
+const BAR_INTERVALS = [
+  I.HISTOGRAM_INTERVAL_10_SECONDS,
+  I.HISTOGRAM_INTERVAL_30_SECONDS,
+  I.HISTOGRAM_INTERVAL_1_MINUTE,
+  I.HISTOGRAM_INTERVAL_5_MINUTES,
+  I.HISTOGRAM_INTERVAL_10_MINUTES,
+  I.HISTOGRAM_INTERVAL_15_MINUTES,
+  I.HISTOGRAM_INTERVAL_30_MINUTES,
+  I.HISTOGRAM_INTERVAL_1_HOUR,
+  I.HISTOGRAM_INTERVAL_3_HOURS,
+];
+
+/**
+ * The buckets of a bar chart `width` px wide over `span` millis, as Max data
+ * points of Grafana: the narrowest from those of the charts (chartIntervalOf)
+ * up, whole in those of the resolution (the API refines only them), that
+ * leaves each bar MIN_BAR_PX; undefined, those of the resolution, when none
+ * does
+ */
+export function barIntervalOf(
+  resolution: HistogramResolution,
+  span: number,
+  width: number,
+): HistogramInterval | undefined {
+  const bucket = bucketMillisOf(resolution);
+  const narrowest = bucketMillisOf(resolution, chartIntervalOf(resolution));
+  const bars = Math.max(Math.floor(width / MIN_BAR_PX), 1);
+  return BAR_INTERVALS.find((interval) => {
+    const millis = bucketMillisOf(resolution, interval);
+    return millis >= narrowest && millis < bucket && bucket % millis === 0 && span / millis <= bars;
+  });
+}
 
 /** The bounds of a range: a quick one starts with its first bucket at now */
 export function windowOf(range: TimeRange, now: number): Window {
