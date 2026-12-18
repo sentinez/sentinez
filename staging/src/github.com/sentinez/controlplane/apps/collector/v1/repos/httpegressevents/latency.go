@@ -19,8 +19,8 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
-	es "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"

@@ -851,7 +851,7 @@ To add an engine (ClickHouse, say), implement `eventstore/<engine>`:
 
 The percentiles of the charts need nothing more: their buckets are sums.
 
-Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) embed `*eventreader.Reader[T]` ([eventreader](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
+Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) embed `*eventreader.Reader[T]` ([eventreader](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader/)):
 
 - `Create(ctx, events...)` inserts the events, which must have ids, in one
   statement; `Get`, `Delete`, `Select()`.
@@ -878,7 +878,7 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 
 #### Histograms
 
-[eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventhist/)
+[eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 reads, for each event table, the views of the `Source` (on TimescaleDB, the
 continuous aggregates of
 [dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
@@ -1009,7 +1009,7 @@ resource.
   [chart](../staging/src/github.com/sentinez/controlplane/pkg/chart/)
   checks it against the `Catalog` of the table and makes the series of its
   rows, without SQL;
-  [chartquery](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/)
+  [chartquery](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/)
   computes the rows. It resolves the names in the `Columns.Fields` (the
   dimensions) and `Measures` of the `eventreader.Spec` of the table: no text of a request is written in
   the SQL. To chart another number, add it to the `Measures` of its repo.
@@ -1023,7 +1023,7 @@ resource.
   views keep the cumulative counts of the values under each bound
   (`<field>_le_<bound>`, sums that merge as the others), and the query
   interpolates the value of the rank in its bucket
-  ([percentile.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/percentile.go)),
+  ([percentile.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/percentile.go)),
   from the min to the first bound and from the last bound to the max.
 - The ingress events carry `request_bytes` (the Content-Length of the request),
   `response_bytes` (the body bytes sent to the client, `szhttp.Context.ResponseSize`)
@@ -1033,7 +1033,7 @@ resource.
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.
 - The charts read continuous aggregates
-  ([rollup.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/rollup.go)):
+  ([rollup.go](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/rollup.go)):
   the histogram views, then the `Rollups` of the `eventreader.Spec` of the
   table, the first one holding every field the query names (group, distinct
   field, filters), and its view of the widest buckets.

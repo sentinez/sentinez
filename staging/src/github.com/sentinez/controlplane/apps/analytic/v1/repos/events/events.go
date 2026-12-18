@@ -23,14 +23,14 @@ import (
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
 	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/engines"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	secruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secruleevents"
 	secruleseteventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secrulesetevents"
 	trafficruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/trafficruleevents"
 	waitingroomeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/waitingroomevents"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/engines"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

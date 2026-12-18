@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	tsstore "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/timescale"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"

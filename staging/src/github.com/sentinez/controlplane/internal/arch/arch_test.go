@@ -53,12 +53,13 @@ var _drivers = []string{
 const _schema = _module + "pkg/schema"
 
 // _wiring the packages that know both sides: the implementations of the
-// repos, the factories and the modules that start them. Every other package
+// repos and the event storage helpers, the factories and the modules that start them. Every other package
 // is business logic, those to come included.
 var _wiring = []*regexp.Regexp{
 	regexp.MustCompile(`^apps/[^/]+/v1$`),
 	regexp.MustCompile(`^apps/[^/]+/v1/factory$`),
 	regexp.MustCompile(`^apps/[^/]+/v1/repos/.+`),
+	regexp.MustCompile(`^apps/collector/v1/storage/.+`),
 	regexp.MustCompile(`^pkg/schema$`),
 }
 
@@ -150,8 +151,11 @@ func TestBusinessLogicKnowsNoImplementation(t *testing.T) {
 }
 
 // _eventRepos the repos of the analytic events, written on the port
-// eventstore.
-const _eventRepos = "apps/collector/v1/repos/"
+// eventstore; _eventStorage the port and the helpers they share.
+const (
+	_eventRepos   = "apps/collector/v1/repos/"
+	_eventStorage = "apps/collector/v1/storage/"
+)
 
 // _engines the packages an engine of the event storage is made of: only its
 // own package and the one that picks it may import them.
@@ -162,8 +166,8 @@ var _engines = []string{
 
 // _engineWiring the packages of the event repos that may import an engine.
 var _engineWiring = []string{
-	_eventRepos + "eventstore/timescale",
-	_eventRepos + "eventstore/engines",
+	_eventStorage + "eventstore/timescale",
+	_eventStorage + "eventstore/engines",
 }
 
 func isEngine(pkg string) bool {
@@ -182,7 +186,8 @@ func TestEventReposKnowNoEngine(t *testing.T) {
 	var checked int
 	for pkg, deps := range depsOf(t) {
 		rel := strings.TrimPrefix(pkg, _module)
-		if !strings.HasPrefix(rel, _eventRepos) ||
+		if !(strings.HasPrefix(rel, _eventRepos) ||
+			strings.HasPrefix(rel, _eventStorage)) ||
 			slices.Contains(_engineWiring, rel) {
 			continue
 		}

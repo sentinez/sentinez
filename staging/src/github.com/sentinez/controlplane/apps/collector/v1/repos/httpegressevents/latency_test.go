@@ -20,8 +20,8 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/controlplane/apps/collector/v1/repos/eventsql"
-	tsstore "github.com/sentinez/controlplane/apps/collector/v1/repos/eventstore/timescale"
+	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

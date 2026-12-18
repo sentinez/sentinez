@@ -833,7 +833,7 @@ eventstore/engines       Open(conf): chọn adapter theo SZ_ANALYTIC_ENGINE
 
 Percentile của chart không cần thêm gì: các bucket của chúng là tổng.
 
-Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) nhúng `*eventreader.Reader[T]` ([eventreader](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventreader/)):
+Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/)) nhúng `*eventreader.Reader[T]` ([eventreader](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader/)):
 
 - `Create(ctx, events...)` insert các event (bắt buộc đã có id) trong một
   câu lệnh; `Get`, `Delete`, `Select()`.
@@ -859,7 +859,7 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
 
 #### Histogram
 
-[eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/eventhist/)
+[eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 đọc, cho mỗi bảng event, các view của `Source` (trên TimescaleDB là các
 continuous aggregate của
 [dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
@@ -982,7 +982,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 - `ChartQuery` gồm `kind`, `metric`, `field`, `group_by` và `filters`.
   [chart](../../staging/src/github.com/sentinez/controlplane/pkg/chart/)
   kiểm nó theo `Catalog` của bảng và dựng series từ các dòng, không có SQL;
-  [chartquery](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/)
+  [chartquery](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/)
   tính các dòng đó. Nó tra các tên trong `Columns.Fields` (dimension) và `Measures` của
   `eventreader.Spec`: không chuỗi nào của request được ghép vào SQL. Muốn vẽ
   thêm một số đo, thêm nó vào `Measures` của repo.
@@ -996,7 +996,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   view giữ số giá trị tích luỹ dưới mỗi ngưỡng (`<field>_le_<bound>`, là tổng
   nên gộp được như các phần khác), và câu truy vấn nội suy giá trị của hạng
   trong bucket chứa nó
-  ([percentile.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/percentile.go)),
+  ([percentile.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/percentile.go)),
   từ min tới ngưỡng đầu và từ ngưỡng cuối tới max.
 - Event ingress có `request_bytes` (Content-Length của request),
   `response_bytes` (số byte body đã gửi tới client, `szhttp.Context.ResponseSize`)
@@ -1006,7 +1006,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.
 - Chart đọc continuous aggregate
-  ([rollup.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/repos/chartquery/rollup.go)):
+  ([rollup.go](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/rollup.go)):
   view histogram, rồi các `Rollups` của `eventreader.Spec`, lấy cái đầu tiên
   chứa đủ field mà query nhắc tới (nhóm, field distinct, filter), và view có
   bucket rộng nhất của nó.
