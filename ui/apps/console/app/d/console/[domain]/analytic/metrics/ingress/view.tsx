@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@sentinez/ui/lib/utils';
 import {
   ChartHeight,
   ChartMetric,
@@ -91,46 +90,36 @@ const peak = (title: Title, width: number) => ({ title, width, query: COUNT });
 
 type Card = ReturnType<typeof panel> | ReturnType<typeof peak>;
 
-// The cards stacked in one column, as high together as the chart beside
-const stack = (width: number, items: Card[]) => ({ width, stack: items });
+// The numbers, in one row
+const STATS: Card[] = [
+  panel('requests', STAT, 2, { metric: ChartMetric.CHART_METRIC_COUNT }, SMALL),
+  peak('peakRequests', 2),
+  panel('bandwidthOut', STAT, 2, { metric: SUM, field: 'response_bytes' }, SMALL),
+  panel('bandwidthIn', STAT, 2, { metric: SUM, field: 'request_bytes' }, SMALL),
+  panel('p95Duration', STAT, 2, { metric: ChartMetric.CHART_METRIC_P95, field: DURATION }, SMALL),
+  panel('p99Duration', STAT, 2, { metric: ChartMetric.CHART_METRIC_P99, field: DURATION }, SMALL),
+];
 
-// The classes of a card of a stack: it shares the height of the column
-const STACKED = 'md:flex-1';
-const STACKED_CHART = 'md:h-auto md:min-h-0 md:flex-1';
-
-// The charts of the page, in their order on rows of 12 columns: a chart over
-// time, the number of it beside
-const PANELS = [
-  panel('requestsByMethod', LINE, 12, {
-    metric: ChartMetric.CHART_METRIC_COUNT,
-    groupBy: 'method',
-  }),
+// The charts over time two by two, the shares of the whole and the top paths last
+const PANELS: Card[] = [
   // every code, folded into its class (byStatusClass)
-  panel('requestsByStatus', LINE, 9, {
+  panel('requestsByStatus', LINE, 6, {
     metric: ChartMetric.CHART_METRIC_COUNT,
     groupBy: 'status',
     limit: 10,
   }),
-  stack(3, [
-    panel('requests', STAT, 3, { metric: ChartMetric.CHART_METRIC_COUNT }, SMALL),
-    peak('peakRequests', 3),
-  ]),
-  lines('bandwidth', 9, [
+  panel('requestsByMethod', LINE, 6, {
+    metric: ChartMetric.CHART_METRIC_COUNT,
+    groupBy: 'method',
+  }),
+  lines('bandwidth', 6, [
     ['bytesOut', { metric: SUM, field: 'response_bytes' }],
     ['bytesIn', { metric: SUM, field: 'request_bytes' }],
   ]),
-  stack(3, [
-    panel('bandwidthOut', STAT, 3, { metric: SUM, field: 'response_bytes' }, SMALL),
-    panel('bandwidthIn', STAT, 3, { metric: SUM, field: 'request_bytes' }, SMALL),
-  ]),
-  lines('duration', 9, [
+  lines('duration', 6, [
     ['p50', { metric: ChartMetric.CHART_METRIC_P50, field: DURATION }],
     ['p95', { metric: ChartMetric.CHART_METRIC_P95, field: DURATION }],
     ['p99', { metric: ChartMetric.CHART_METRIC_P99, field: DURATION }],
-  ]),
-  stack(3, [
-    panel('p95Duration', STAT, 3, { metric: ChartMetric.CHART_METRIC_P95, field: DURATION }, SMALL),
-    panel('p99Duration', STAT, 3, { metric: ChartMetric.CHART_METRIC_P99, field: DURATION }, SMALL),
   ]),
   panel('protocolShare', PERCENT, 12, {
     metric: ChartMetric.CHART_METRIC_COUNT,
@@ -187,7 +176,7 @@ export default function View() {
   const lineSets = useMemo(
     () =>
       new Map(
-        PANELS.flatMap((item) => ('stack' in item ? item.stack : [item])).flatMap((card) =>
+        PANELS.flatMap((card) =>
           'series' in card && card.series
             ? [[card.title, card.series.map((s) => ({ ...s, name: t(s.name) }))] as const]
             : [],
@@ -196,8 +185,7 @@ export default function View() {
     [t],
   );
 
-  // A card, or one of a stack (stacked) sharing the height of its column
-  const cardOf = (item: Card, stacked = false) =>
+  const cardOf = (item: Card, inRow = false) =>
     'query' in item ? (
       <PeakCard
         key={item.title}
@@ -205,8 +193,7 @@ export default function View() {
         query={item.query}
         resourceId={resourceId}
         range={chartRange}
-        className={stacked ? STACKED : widthClassOf(item.width)}
-        chartClassName={stacked ? STACKED_CHART : undefined}
+        className={inRow ? undefined : widthClassOf(item.width)}
       />
     ) : (
       <ChartPanel
@@ -216,23 +203,10 @@ export default function View() {
         range={chartRange}
         onSelectRange={zoom}
         syncId={syncId}
-        className={stacked ? STACKED : widthClassOf(item.panel.width)}
-        chartClassName={stacked ? STACKED_CHART : undefined}
+        className={inRow ? undefined : widthClassOf(item.panel.width)}
         transform={item.title === 'requestsByStatus' ? byStatusClass : undefined}
         series={lineSets.get(item.title)}
       />
-    );
-
-  const itemOf = (item: (typeof PANELS)[number]) =>
-    'stack' in item ? (
-      <div
-        key={item.stack.map((s) => s.title).join()}
-        className={cn('flex min-w-0 flex-col gap-4', widthClassOf(item.width))}
-      >
-        {item.stack.map((s) => cardOf(s, true))}
-      </div>
-    ) : (
-      cardOf(item)
     );
 
   return (
@@ -246,7 +220,12 @@ export default function View() {
               <RefreshButton onRefresh={() => setNow(Date.now())} />
             </div>
           </PageLayoutToolbar>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">{PANELS.map(itemOf)}</div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-6">
+              {STATS.map((item) => cardOf(item, true))}
+            </div>
+            {PANELS.map((item) => cardOf(item))}
+          </div>
         </div>
       </PageLayoutContent>
     </PageLayout>
