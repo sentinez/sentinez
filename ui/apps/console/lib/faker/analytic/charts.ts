@@ -139,6 +139,19 @@ function groupsOf(q: ChartQuery, records: SampleRecord[]) {
   return rest.length ? [...top, { key: '', other: true, records: rest }] : top;
 }
 
+// The records of the last range of each kind: the panels of a page ask for
+// the same one, and making them is most of the work of a chart
+const _lastRecords = new Map<EventKind, { key: string; records: SampleRecord[] }>();
+
+function cachedRecordsOf(kind: EventKind, resourceIds: string[], from: Date, to: Date) {
+  const key = `${resourceIds.join(',')}|${from.getTime()}|${to.getTime()}`;
+  const last = _lastRecords.get(kind);
+  if (last?.key === key) return last.records;
+  const records = sampleRecordsOf(kind, sampleIngressRange({ resourceIds, from, to }));
+  _lastRecords.set(kind, { key, records });
+  return records;
+}
+
 export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResponse {
   const req = QueryChartRequest.fromPartial(partial as QueryChartRequest);
   const q = req.query;
@@ -148,10 +161,9 @@ export function sampleChart(partial: Partial<QueryChartRequest>): QueryChartResp
   const millis = bucketMillisOf(req.resolution, interval);
   const buckets = req.timeSeries ? sampleBuckets(req.resolution, req.to, req.from, interval) : [];
   const from = req.from ?? buckets[0] ?? new Date(to.getTime() - DAY_MILLIS);
-  const records = sampleRecordsOf(
-    q.kind,
-    sampleIngressRange({ resourceIds: req.resourceIds, from, to }),
-  ).filter((r) => matchesFilters(r, q.filters));
+  const records = cachedRecordsOf(q.kind, req.resourceIds, from, to).filter((r) =>
+    matchesFilters(r, q.filters),
+  );
 
   const series = groupsOf(q, records).map((group) => {
     const byBucket = new Map<number, SampleRecord[]>();

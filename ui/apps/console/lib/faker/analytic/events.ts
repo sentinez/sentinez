@@ -203,10 +203,11 @@ const SAMPLE_REQUEST_LEVEL: SampleLevel = {
   burst: 2.5,
 };
 
-// NEXT_PUBLIC_SAMPLE_VOLUME multiplies the sample requests, to try the UI on a
-// lot of data: they are counted by the server (./server.ts), so it slows the
-// sample answers of the /api proxy, not the browser
-const SAMPLE_VOLUME = Math.max(Number(process.env.NEXT_PUBLIC_SAMPLE_VOLUME) || 1, 0.01);
+// NEXT_PUBLIC_SAMPLE_VOLUME multiplies the sample requests (default 10: about
+// 80k a day), to try the UI on a lot of data: they are counted by the server
+// (./server.ts), so it slows the sample answers of the /api proxy, not the
+// browser
+const SAMPLE_VOLUME = Math.max(Number(process.env.NEXT_PUBLIC_SAMPLE_VOLUME) || 10, 0.01);
 
 // The number of sample requests of a resource in the bucket starting at
 // time (sampleLevel)
