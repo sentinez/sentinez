@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/sztls"
+	"github.com/sentinez/pkg/szsecurity/sztls"
 	"github.com/stretchr/testify/require"
 )
 

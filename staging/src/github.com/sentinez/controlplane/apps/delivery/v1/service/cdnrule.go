@@ -20,8 +20,8 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szprotobuf"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	"google.golang.org/protobuf/proto"
 )

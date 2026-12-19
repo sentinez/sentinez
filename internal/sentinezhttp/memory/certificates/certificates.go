@@ -20,7 +20,7 @@ package certificates
 import (
 	"crypto/tls"
 
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 )
 

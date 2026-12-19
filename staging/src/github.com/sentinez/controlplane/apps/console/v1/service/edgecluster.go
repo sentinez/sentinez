@@ -19,8 +19,8 @@ import (
 	"fmt"
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szprotobuf"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"google.golang.org/protobuf/proto"
 )

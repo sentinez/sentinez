@@ -21,7 +21,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/modules/szcrypto/certs"
-	"github.com/sentinez/pkg/szseal"
+	"github.com/sentinez/pkg/szsecurity/szseal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 

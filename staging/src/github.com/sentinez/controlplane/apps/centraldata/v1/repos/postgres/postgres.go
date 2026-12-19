@@ -26,7 +26,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"

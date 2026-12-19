@@ -27,7 +27,7 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/console/v1/repos/tenants"
 	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szseal"
+	"github.com/sentinez/pkg/szsecurity/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/postgres"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"

@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/sentinez/pkg/sztls"
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/szsecurity/sztls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

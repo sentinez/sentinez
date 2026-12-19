@@ -30,7 +30,7 @@ import (
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

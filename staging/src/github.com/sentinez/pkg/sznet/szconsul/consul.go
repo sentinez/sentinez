@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/consul/api"
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
 )
 
 type Instance struct {

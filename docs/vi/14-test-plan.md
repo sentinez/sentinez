@@ -44,7 +44,7 @@ Các test sau đã bảo vệ những ràng buộc này:
   `internal/sentinezhttp/handlers/script_stages_test.go`.
 - File `proxy.yaml` có sẵn import được vào control plane:
   `pkg/apps/controlplane/proxyimport_test.go`.
-- Setting của edge được chuẩn hoá: `pkg/sznormalize`.
+- Setting của edge được chuẩn hoá: `pkg/szdef/sznormalize`.
 
 ## 14.3 Test thủ công
 

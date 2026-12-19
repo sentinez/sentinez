@@ -24,10 +24,10 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznormalize"
-	"github.com/sentinez/pkg/szprotobuf"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"

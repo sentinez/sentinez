@@ -21,7 +21,7 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

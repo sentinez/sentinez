@@ -22,8 +22,8 @@ import (
 
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/modules/szscript"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"

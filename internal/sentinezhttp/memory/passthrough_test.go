@@ -17,7 +17,7 @@ package memory
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

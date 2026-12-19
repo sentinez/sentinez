@@ -25,7 +25,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sentinez/core/szgrpc/client/resolver"
-	"github.com/sentinez/pkg/szconsul"
+	"github.com/sentinez/pkg/sznet/szconsul"
 )
 
 var (

@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szconsul"
+	"github.com/sentinez/pkg/sznet/szconsul"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"

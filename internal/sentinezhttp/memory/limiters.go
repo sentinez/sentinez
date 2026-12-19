@@ -22,8 +22,8 @@ import (
 
 	"github.com/sentinez/core/modules/szlimiter"
 	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznormalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"

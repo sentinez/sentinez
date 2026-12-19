@@ -88,11 +88,11 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   `szerror.AlreadyExistsF(err, format, ...)`.
 - ID bản ghi: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
-  [pkg/szprefix](../../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
+  [pkg/szdef/szprefix](../../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
   (a-z, 2 đến 5 ký tự, không đổi sau khi công khai); rule prefix `id` trong
   proto phải khớp.
 
-Tên bảng ([pkg/sztable](../../staging/src/github.com/sentinez/pkg/sztable/tables.go)):
+Tên bảng ([pkg/szstorage/sztable](../../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -161,7 +161,7 @@ xây trên `postgres.Open`: dùng chung pool và tham gia được transaction c
 ## 7.2 Xác thực & phân quyền
 
 [controlplane/pkg](../../staging/src/github.com/sentinez/controlplane/pkg/), và
-[pkg/sztoken](../../staging/src/github.com/sentinez/pkg/sztoken/) cho token:
+[pkg/szsecurity/sztoken](../../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) cho token:
 
 | Gói | Chức năng |
 |---|---|
@@ -1148,5 +1148,5 @@ message của caller, giữ nguyên các lỗi khác.
 - Mock repository sinh bằng mockery: `iam/v1/repos/{accounts,users}/mock`,
   `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/sztoken/{token,service}_test.go`, `pkg/szseal/seal_test.go` (module
+  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
   `pkg`).

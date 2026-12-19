@@ -26,8 +26,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szseal"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"

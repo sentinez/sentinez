@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szjson"
+	"github.com/sentinez/pkg/szcodec/szjson"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"

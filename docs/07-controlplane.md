@@ -89,11 +89,11 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   write that lost a race with `szerror.AlreadyExistsF(err, format, ...)`.
 - Record IDs: `szrand.NewUUID(szprefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
-  [pkg/szprefix](../staging/src/github.com/sentinez/pkg/szprefix/prefix.go)
+  [pkg/szdef/szprefix](../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
   (a-z, 2 to 5 chars, never changed once public); proto `id` prefix rules
   must match.
 
-Table names ([pkg/sztable](../staging/src/github.com/sentinez/pkg/sztable/tables.go)):
+Table names ([pkg/szstorage/sztable](../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -163,7 +163,7 @@ of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 ## 7.2 Authentication & authorization
 
 [controlplane/pkg](../staging/src/github.com/sentinez/controlplane/pkg/), and
-[pkg/sztoken](../staging/src/github.com/sentinez/pkg/sztoken/) for the tokens:
+[pkg/szsecurity/sztoken](../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) for the tokens:
 
 | Package | Purpose |
 |---|---|
@@ -1177,5 +1177,5 @@ status with a message of the caller, other errors kept.
 - Repository mocks generated with mockery:
   `iam/v1/repos/{accounts,users}/mock`, `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/sztoken/{token,service}_test.go`, `pkg/szseal/seal_test.go` (module
+  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
   `pkg`).

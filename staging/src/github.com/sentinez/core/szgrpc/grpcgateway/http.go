@@ -30,7 +30,7 @@ import (
 	"github.com/sentinez/core/internal/brand"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	"github.com/sentinez/pkg/szerror"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

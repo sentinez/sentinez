@@ -20,7 +20,7 @@ import (
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/settings"

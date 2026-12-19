@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/twmb/franz-go/pkg/kfake"

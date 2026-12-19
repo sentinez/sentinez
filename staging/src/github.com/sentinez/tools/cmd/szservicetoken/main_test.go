@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sentinez/pkg/sztoken"
+	"github.com/sentinez/pkg/szsecurity/sztoken"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

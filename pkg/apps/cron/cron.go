@@ -29,8 +29,8 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
-	"github.com/sentinez/pkg/szcron"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szruntime/szcron"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )

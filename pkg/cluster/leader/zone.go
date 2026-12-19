@@ -19,8 +19,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sentinez/pkg/szconsul"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznet/szconsul"
 )
 
 const (

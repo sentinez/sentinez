@@ -25,8 +25,8 @@ import (
 	"github.com/corazawaf/libinjection-go"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
+	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szprefix"
 	"github.com/sentinez/pkg/szrand"
 )
 

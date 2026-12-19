@@ -26,7 +26,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szseal"
+	"github.com/sentinez/pkg/szsecurity/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	"github.com/stretchr/testify/assert"

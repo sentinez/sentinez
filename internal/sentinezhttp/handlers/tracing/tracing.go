@@ -17,7 +17,7 @@ package tracing
 import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/pkg/szprefix"
+	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 )
 

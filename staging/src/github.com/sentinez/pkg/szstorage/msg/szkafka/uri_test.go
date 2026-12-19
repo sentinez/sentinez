@@ -17,9 +17,9 @@ package szkafka
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/sztls"
-	"github.com/sentinez/pkg/sztls/sztlstest"
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/szsecurity/sztls"
+	"github.com/sentinez/pkg/szsecurity/sztls/sztlstest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -17,7 +17,7 @@ package szperms_test
 import (
 	"fmt"
 
-	"github.com/sentinez/pkg/szperms"
+	"github.com/sentinez/pkg/szsecurity/szperms"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 

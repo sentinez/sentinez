@@ -16,7 +16,7 @@ package schema
 
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 )
 

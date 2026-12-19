@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/sentinez/pkg/sztls"
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/szsecurity/sztls"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

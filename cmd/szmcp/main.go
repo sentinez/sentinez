@@ -24,7 +24,7 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"

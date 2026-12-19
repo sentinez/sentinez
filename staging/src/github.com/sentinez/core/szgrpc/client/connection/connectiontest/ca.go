@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/sztls/sztlstest"
+	"github.com/sentinez/pkg/szsecurity/sztls/sztlstest"
 )
 
 // CA signs the certificates of a test.

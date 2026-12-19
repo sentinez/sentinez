@@ -27,7 +27,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsign"
+	"github.com/sentinez/pkg/szsecurity/szsign"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 )
 

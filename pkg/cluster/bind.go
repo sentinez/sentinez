@@ -20,7 +20,7 @@ import (
 	"net"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 )

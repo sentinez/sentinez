@@ -18,7 +18,7 @@ import (
 	"context"
 
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane"
 	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane/config"

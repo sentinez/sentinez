@@ -32,10 +32,10 @@ import (
 	waitingroomeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/waitingroomevents"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/engines"
-	"github.com/sentinez/pkg/szkafka"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sztls"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szsecurity/sztls"
+	"github.com/sentinez/pkg/szstorage/msg/szkafka"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

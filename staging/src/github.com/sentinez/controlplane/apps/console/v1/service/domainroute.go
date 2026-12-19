@@ -20,8 +20,8 @@ import (
 	"strings"
 
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szprefix"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
