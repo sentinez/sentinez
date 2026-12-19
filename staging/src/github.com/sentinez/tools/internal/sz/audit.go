@@ -18,7 +18,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/sentinez/pkg/szprotobuf/protoaudit"
+	"github.com/sentinez/pkg/szcodec/szprotobuf/protoaudit"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 

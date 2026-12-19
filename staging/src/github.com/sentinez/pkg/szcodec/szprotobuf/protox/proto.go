@@ -16,7 +16,7 @@
 package protox
 
 import (
-	"github.com/sentinez/pkg/szjson"
+	"github.com/sentinez/pkg/szcodec/szjson"
 	"google.golang.org/protobuf/encoding/protojson"
 	google "google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"

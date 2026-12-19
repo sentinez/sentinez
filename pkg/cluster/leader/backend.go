@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sentinez/pkg/szconsul"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznet/szconsul"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )

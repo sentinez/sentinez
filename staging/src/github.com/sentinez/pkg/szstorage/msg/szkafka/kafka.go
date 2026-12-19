@@ -27,7 +27,7 @@ import (
 	"time"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/twmb/franz-go/pkg/kadm"
 	"github.com/twmb/franz-go/pkg/kerr"

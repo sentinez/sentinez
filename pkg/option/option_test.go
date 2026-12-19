@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsdklog"
+	"github.com/sentinez/pkg/szlog/szsdklog"
 	"github.com/stretchr/testify/assert"
 )
 

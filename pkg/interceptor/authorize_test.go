@@ -23,7 +23,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/sztoken"
+	"github.com/sentinez/pkg/szsecurity/sztoken"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/apps/collector/v1"

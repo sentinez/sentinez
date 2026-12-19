@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

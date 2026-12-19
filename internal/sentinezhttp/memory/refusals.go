@@ -17,8 +17,8 @@ package memory
 import (
 	"strings"
 
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szprotobuf"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )

@@ -18,7 +18,7 @@ import (
 	"crypto/tls"
 	"fmt"
 
-	"github.com/sentinez/pkg/szuri"
+	"github.com/sentinez/pkg/sznet/szuri"
 )
 
 // Endpoint is where a client connects.

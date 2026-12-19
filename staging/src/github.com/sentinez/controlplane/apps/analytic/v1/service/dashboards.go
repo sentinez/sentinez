@@ -19,8 +19,8 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szprotobuf"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/protobuf/proto"
 )

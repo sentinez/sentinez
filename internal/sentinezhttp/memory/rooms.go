@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szqueue"
+	"github.com/sentinez/pkg/szruntime/szqueue"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"

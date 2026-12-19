@@ -21,7 +21,7 @@ import (
 	"strconv"
 
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"

@@ -30,8 +30,8 @@ import (
 
 	"github.com/sentinez/core/szflag"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szconsul"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznet/szconsul"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )

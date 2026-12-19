@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"

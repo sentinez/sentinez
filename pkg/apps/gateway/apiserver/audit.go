@@ -15,10 +15,10 @@
 package apiserver
 
 import (
-	"github.com/sentinez/pkg/szkafka"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsdklog"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szlog/szsdklog"
+	"github.com/sentinez/pkg/szstorage/msg/szkafka"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	apiserverpb "github.com/sentinez/sentinez/api/proto/sentinez/gateway/apiserver/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

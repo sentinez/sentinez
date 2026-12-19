@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szconsul"
+	"github.com/sentinez/pkg/sznet/szconsul"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

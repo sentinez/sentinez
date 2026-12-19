@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sentinez/pkg/szprefix"
+	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"

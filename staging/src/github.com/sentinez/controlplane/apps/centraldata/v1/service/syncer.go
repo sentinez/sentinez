@@ -21,10 +21,10 @@ import (
 	"time"
 
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
+	"github.com/sentinez/pkg/szcodec/szprotobuf"
 	"github.com/sentinez/pkg/szcolor"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szprotobuf"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/protobuf/proto"

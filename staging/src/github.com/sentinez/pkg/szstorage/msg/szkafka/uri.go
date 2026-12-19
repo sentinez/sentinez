@@ -17,7 +17,7 @@ package szkafka
 import (
 	"crypto/tls"
 
-	"github.com/sentinez/pkg/sztls"
+	"github.com/sentinez/pkg/szsecurity/sztls"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 

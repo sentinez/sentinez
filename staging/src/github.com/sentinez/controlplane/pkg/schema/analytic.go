@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"

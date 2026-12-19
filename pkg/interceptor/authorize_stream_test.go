@@ -25,7 +25,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/sztoken"
+	"github.com/sentinez/pkg/szsecurity/sztoken"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

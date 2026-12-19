@@ -18,7 +18,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/sentinez/pkg/szprefix"
+	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/stretchr/testify/assert"
 )
 

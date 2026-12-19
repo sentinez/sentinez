@@ -19,8 +19,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sentinez/pkg/szprefix"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"

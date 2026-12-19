@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

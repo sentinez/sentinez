@@ -20,7 +20,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

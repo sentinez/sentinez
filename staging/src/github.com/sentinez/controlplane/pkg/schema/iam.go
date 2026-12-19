@@ -18,7 +18,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/sztable"
+	"github.com/sentinez/pkg/szstorage/sztable"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 )
 

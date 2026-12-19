@@ -25,7 +25,7 @@ OTLP: system logs go to `SZ_OTLP_INTERNAL_URI` and are not exported
 when it is unset; service name = `meta.service_key`. The exporter is shut
 down after every app has stopped. The edge traffic logs (func chain `logging`
 node) go straight to Kafka when `SZ_KAFKA_URI` is set (raw proto
-events, one topic per log type, see `pkg/szkafka`), otherwise through their
+events, one topic per log type, see `pkg/szstorage/msg/szkafka`), otherwise through their
 own OTLP provider on `SZ_OTLP_EXTERNAL_URI`; the exporter is owned by
 the edge server and flushed in its `Shutdown`. With neither set they are not
 exported. An OTLP URI is `http://host:port`, or `https://` for TLS
@@ -79,7 +79,7 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `core/modules/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
-| `pkg/sznormalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
+| `pkg/szdef/sznormalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
 | `core/internal/brand` | The logo of `_logo/sz.png` in colored quarter blocks, the service, its key and the startup lines beside it |
 | `core/internal/render` | `templ` templates for the 400/403/404/429/500 pages, the proof-of-work challenge and the waiting room (position, a gopher run mini-game, a script polling the page with `HEAD` and reading `X-Queue-Position`); compiled once with markers, `Append*` only fills their holes |
 | `pkg/szstorage/cache/mem` | Generic cache on top of `patrickmn/go-cache` |
@@ -88,9 +88,9 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Empty packages (planned) |
 | `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
-| `pkg/szqueue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |
-| `pkg/szsdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`szkafka.ConfigOption`) configure the producer |
-| `pkg/szkafka` | Kafka producer of the edge events and batch consumer, see [`szkafka`](#szkafka) |
+| `pkg/szruntime/szqueue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |
+| `pkg/szlog/szsdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`szkafka.ConfigOption`) configure the producer |
+| `pkg/szstorage/msg/szkafka` | Kafka producer of the edge events and batch consumer, see [`szkafka`](#szkafka) |
 
 ## 9.5 `pkg`
 
@@ -99,20 +99,20 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `szlog` | Logging (details below) |
 | `szconfig` | `LoadEnv(file, keys...)` loads `.env` with godotenv and snapshots `SZ_*` values into a global map; `GetEnv`/`SetEnv` are mutex-protected |
 | `szerror` | Standardized gRPC statuses — see [07-controlplane.md](07-controlplane.md#77-error-codes) |
-| `szperms` | `Allow(XMethod, ControlPlane)` |
+| `szsecurity/szperms` | `Allow(XMethod, ControlPlane)` |
 | `szsync` | `Map[K,V]` (generic `sync.Map`), `Pool[T]` (`NewPool`, `NewPoolCtr`) |
 | `szrand` | `RandomString` (crypto/rand), `NewUUID` (record keys, never zoned), `NewNanoId`, `NewULID` (request/event ids) — each takes a `szprefix.Prefix` and joins it with `szprefix.Separator` |
-| `szjson` | `Marshal`/`Unmarshal` via `bytedance/sonic` |
-| `szprotobuf` | Timestamp/Duration conversion, `Compare` for go-cmp, `Validate` |
-| `szprotobuf/protox` | Binary `Marshal`/`Unmarshal`, `Struct(any)` → `structpb.Struct` |
-| `szcron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `pkg/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
+| `szcodec/szjson` | `Marshal`/`Unmarshal` via `bytedance/sonic` |
+| `szcodec/szprotobuf` | Timestamp/Duration conversion, `Compare` for go-cmp, `Validate` |
+| `szcodec/szprotobuf/protox` | Binary `Marshal`/`Unmarshal`, `Struct(any)` → `structpb.Struct` |
+| `szruntime/szcron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `pkg/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szcolor` | ANSI colors for console logs |
-| `sztopic` | `Topic` type and the topic names of the edge traffic events (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
-| `szuri` | `Parse(s)` of the `SZ_*_URI` values, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: lowercased `Scheme`, `User`, `Hosts`, unescaped `Path`, `Query`. No scheme: `ErrNoScheme`. On a `URI`: `Want(schemes...)` (`*SchemeError` for any other scheme), `Secure(plain, secure)` tells TLS from the scheme, `Host()` the one host, `Require()` fails without a host (`ErrNoHost`). `ParsePort(s)` checks 1 to 65535. It exists because `net/url` takes one host only |
-| `sztls` | `Files{CAFile, CertFile, KeyFile}` of `SZ_TLS_*` (`FilesOf(conf)`): `Config()` the TLS 1.3 config of the internal mTLS (all three files required), `ClientConfig()` that config when any file is set, else TLS 1.2+ on the system roots. `ParseURI(uri, plain, secure, files)` the `Endpoint{Hosts, TLS}` of a URI whose scheme picks TLS (`kafka`/`kafkas`, `olric`/`olrics`). `core/szgrpc/client/connection` builds its gRPC credentials on it; `sztlstest` issues the certificates of a test |
-| `szconsul` | Consul client (KV, session lock, fenced writes, service registry); `New(uri)` takes `http(s)://host:port` or `unix:///path` (empty: `CONSUL_HTTP_ADDR`, else `127.0.0.1:8500`) and refuses a bare `host:port` |
-| `sztoken` | The bearer tokens of the control plane: the user JWTs (HS256, `SZ_SECRET_KEY`) and the service tokens of the edges (`SZ_SERVICE_KEY`, signed by `tools/cmd/szservicetoken`), see [07-controlplane.md](07-controlplane.md) |
-| `szseal` | AES-256-GCM sealer of the secrets stored in the database (`SZ_DATA_KEY`), e.g. the CA certificates and their keys |
+| `szstorage/sztopic` | `Topic` type and the topic names of the edge traffic events (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
+| `sznet/szuri` | `Parse(s)` of the `SZ_*_URI` values, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: lowercased `Scheme`, `User`, `Hosts`, unescaped `Path`, `Query`. No scheme: `ErrNoScheme`. On a `URI`: `Want(schemes...)` (`*SchemeError` for any other scheme), `Secure(plain, secure)` tells TLS from the scheme, `Host()` the one host, `Require()` fails without a host (`ErrNoHost`). `ParsePort(s)` checks 1 to 65535. It exists because `net/url` takes one host only |
+| `szsecurity/sztls` | `Files{CAFile, CertFile, KeyFile}` of `SZ_TLS_*` (`FilesOf(conf)`): `Config()` the TLS 1.3 config of the internal mTLS (all three files required), `ClientConfig()` that config when any file is set, else TLS 1.2+ on the system roots. `ParseURI(uri, plain, secure, files)` the `Endpoint{Hosts, TLS}` of a URI whose scheme picks TLS (`kafka`/`kafkas`, `olric`/`olrics`). `core/szgrpc/client/connection` builds its gRPC credentials on it; `sztlstest` issues the certificates of a test |
+| `sznet/szconsul` | Consul client (KV, session lock, fenced writes, service registry); `New(uri)` takes `http(s)://host:port` or `unix:///path` (empty: `CONSUL_HTTP_ADDR`, else `127.0.0.1:8500`) and refuses a bare `host:port` |
+| `szsecurity/sztoken` | The bearer tokens of the control plane: the user JWTs (HS256, `SZ_SECRET_KEY`) and the service tokens of the edges (`SZ_SERVICE_KEY`, signed by `tools/cmd/szservicetoken`), see [07-controlplane.md](07-controlplane.md) |
+| `szsecurity/szseal` | AES-256-GCM sealer of the secrets stored in the database (`SZ_DATA_KEY`), e.g. the CA certificates and their keys |
 
 ### `szlog`
 
@@ -135,7 +135,7 @@ when `level >= verbosity`.
 
 ### `szkafka`
 
-[pkg/szkafka](../staging/src/github.com/sentinez/pkg/szkafka/) talks to Kafka with franz-go.
+[pkg/szstorage/msg/szkafka](../staging/src/github.com/sentinez/pkg/szstorage/msg/szkafka/) talks to Kafka with franz-go.
 
 **Producer** (`NewProducer(Config)`):
 
@@ -202,7 +202,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | `pkg/network/wsz` | WebSocket server + client manager |
 | `pkg/pools/{ingress,egress,secrule,secruleset,trafficrule,matchedrule}` | Pools of the edge events (`httppb.IngressEvent`, `httppb.EgressEvent`, `secpb.SecRuleEvent`, `secpb.SecRulesetEvent`, `deliveryrulepb.TrafficRuleEvent`, `secpb.MatchedRules`), reset with `ResetVT` |
 | `pkg/cluster` | Embedded Olric; `SyncMap[T]` syncs a local map between edges; the Olric and memberlist binds (`SZ_OLRIC_ADDRESS`, `SZ_DISCOVERY_ADDRESS`: loopback alone, a private IP in a cluster, never a public one picked by Olric), the Olric password and gossip key (`SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`), and the `Publisher` of centraldata (seeds, failover to the next seed); see [03-edge.md](03-edge.md#38-cluster-olric) |
-| `pkg/cluster/leader` | Zone leader election through a Consul session lock; the leader keeps the zone status in Consul KV with fenced writes (`pkg/szconsul` `PutFenced`), see [03-edge.md](03-edge.md#zone-leader-election) |
+| `pkg/cluster/leader` | Zone leader election through a Consul session lock; the leader keeps the zone status in Consul KV with fenced writes (`pkg/sznet/szconsul` `PutFenced`), see [03-edge.md](03-edge.md#zone-leader-election) |
 
 ## 9.7 `contrib/httphz`
 

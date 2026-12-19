@@ -14,7 +14,7 @@
 
 package szhttp
 
-import "github.com/sentinez/pkg/szatomic"
+import "github.com/sentinez/pkg/szsync/szatomic"
 
 var _ RequestContext = (*BaseContext)(nil)
 

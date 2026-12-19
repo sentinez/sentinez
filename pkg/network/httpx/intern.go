@@ -18,7 +18,7 @@ import (
 	"net/textproto"
 
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 )
 
 // The header names and values the edge sets, as the strings a response

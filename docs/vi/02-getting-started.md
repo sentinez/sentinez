@@ -117,7 +117,7 @@ Có hai dạng, theo loại biến:
 
 - **`SZ_*_URI`, nơi service kết nối tới:**
   `scheme://[user:password@]host:port[,host:port...][/path][?query]`,
-  parse bằng `pkg/szuri`. Scheme quyết định có TLS hay không: `https`,
+  parse bằng `pkg/sznet/szuri`. Scheme quyết định có TLS hay không: `https`,
   `kafkas`, `olrics`. Certificate client của mTLS lấy từ các file
   `SZ_TLS_*`. Giá trị không có scheme (chỉ `host:port`) bị từ chối lúc
   khởi động.
@@ -148,7 +148,7 @@ Có hai dạng, theo loại biến:
 | `SZ_ADMIN_USERNAME` / `SZ_ADMIN_PASSWORD` | IAM | Tài khoản admin tĩnh |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | Collector OTLP/gRPC cho log hệ thống, `http://host:4317` (`https://` để có TLS); không đặt thì không push |
 | `SZ_OTLP_EXTERNAL_URI` | edge, apiserver | Collector OTLP/gRPC cho log traffic của edge (node `logging` trong func chains) và audit log, `http(s)://host:4317`; không đặt thì không push |
-| `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`pkg/szkafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
+| `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`pkg/szstorage/msg/szkafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
 | `SZ_ZONE` | edge | Zone nơi node được deploy (vd `ap-southeast-1a`); làm tiền tố cho mọi id sinh từ `szrand` `NewULID`/`NewNanoId` (id request và event của handler chain: `<zone>-req_<ulid>`, `<zone>-srevt_<ulid>`, `<zone>-rsevt_<ulid>`; không đặt: `req_<ulid>`). Primary key (`NewUUID`) không bao giờ gắn zone. Cũng là zone mà edge tranh quyền leader; bắt buộc khi có `SZ_CONSUL_URI` |
 | `SZ_SERVICE_KEY` | centraldata, `szservicetoken` | Khoá HMAC (base64) ký và kiểm tra token service. Chỉ nơi kiểm tra và ký token giữ, edge không bao giờ giữ; đừng đặt vào shared env |
 | `SZ_SERVICE_TOKEN` | edge | Token service edge trình cho centraldata (`szservicetoken -name <CN>`); có giá trị thì edge leader theo dõi centraldata |
@@ -296,7 +296,7 @@ make fmt.proto             # buf format -w
 
 Test hiện có tập trung ở: `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service với mock),
-`pkg/{szconfig,szerror,szperms,szprotobuf,szlog,sztoken,szseal}`, `pkg/apps/dmz/edge`,
+`pkg/{szconfig,szerror,szlog,szcodec/szprotobuf,szsecurity/{szperms,sztoken,szseal}}`, `pkg/apps/dmz/edge`,
 `pkg/apps/gateway/apiserver`.
 
 Quy tắc lint (`.golangci.yaml`): `lll` 80 cột (tab = 4), `funlen` 35 dòng,

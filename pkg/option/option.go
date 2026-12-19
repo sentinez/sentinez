@@ -20,7 +20,7 @@ import (
 	"io"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsdklog"
+	"github.com/sentinez/pkg/szlog/szsdklog"
 )
 
 // Options is the resolved configuration of a chain node.

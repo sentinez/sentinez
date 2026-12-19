@@ -20,9 +20,9 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/modules/szcrypto/certs"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznormalize"
-	"github.com/sentinez/pkg/szseal"
+	"github.com/sentinez/pkg/szsecurity/szseal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

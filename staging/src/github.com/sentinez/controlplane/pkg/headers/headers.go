@@ -19,8 +19,8 @@ import (
 	"slices"
 
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szperms"
-	"github.com/sentinez/pkg/sztoken"
+	"github.com/sentinez/pkg/szsecurity/szperms"
+	"github.com/sentinez/pkg/szsecurity/sztoken"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc/metadata"
 )

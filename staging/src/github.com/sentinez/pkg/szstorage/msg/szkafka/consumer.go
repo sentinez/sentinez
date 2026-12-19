@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sztopic"
+	"github.com/sentinez/pkg/szstorage/sztopic"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 

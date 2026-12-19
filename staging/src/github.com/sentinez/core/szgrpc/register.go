@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/sentinez/core/szgrpc/client/discovery"
-	"github.com/sentinez/pkg/szcron"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szruntime/szcron"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sony/gobreaker"
 )

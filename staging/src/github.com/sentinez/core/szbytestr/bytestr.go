@@ -16,7 +16,7 @@ package szbytestr
 
 import (
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szcode"
+	"github.com/sentinez/pkg/szdef/szcode"
 )
 
 var (

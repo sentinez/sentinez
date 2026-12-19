@@ -29,7 +29,7 @@ import (
 	"time"
 
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/sztoken"
+	"github.com/sentinez/pkg/szsecurity/sztoken"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

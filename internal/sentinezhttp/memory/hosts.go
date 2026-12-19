@@ -17,7 +17,7 @@ package memory
 import (
 	"strings"
 
-	"github.com/sentinez/pkg/sznormalize"
+	"github.com/sentinez/pkg/szdef/sznormalize"
 )
 
 // hosts resolves the host of a request to its namespace: the internal

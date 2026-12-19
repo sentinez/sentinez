@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsdklog"
+	"github.com/sentinez/pkg/szlog/szsdklog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
