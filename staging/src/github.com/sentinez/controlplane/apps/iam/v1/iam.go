@@ -36,12 +36,17 @@ type IAM struct {
 // opts are the options of the gRPC server, at least the authorization
 // of interceptor.ServerOptions: without it every method is open.
 func NewService(ctx context.Context, conf *settingpb.Config,
-	opts []grpc.ServerOption) *IAM {
+	opts []grpc.ServerOption) (*IAM, error) {
+	hdl, err := iamfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
 	return &IAM{
 		Server: szgrpc.New(opts...),
-		hdl:    iamfac.NewDefaultHandler(ctx, conf),
+		hdl:    hdl,
 		conf:   conf,
-	}
+	}, nil
 }
 
 // Start serves IAM, registered in consul; opts are applied after the

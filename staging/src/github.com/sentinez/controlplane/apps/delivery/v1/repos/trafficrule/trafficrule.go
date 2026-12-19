@@ -12,31 +12,32 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficrule stores the traffic rules in postgres.
+// Package trafficrule stores the traffic rules in sqlb.
 package trafficrule
 
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 var _ deliveryrepos.ITrafficRule = (*TrafficRule)(nil)
 
-// New the repository of the traffic rules of appConf.
+// New the repository of the traffic rules in p.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (deliveryrepos.ITrafficRule, error) {
-	storage, err := postgres.New[deliverypb.TrafficRule](ctx, appConf,
-		schema.DeliveryTrafficRules())
+	p dbx.Platform) (deliveryrepos.ITrafficRule, error) {
+	storage, err := sqlb.Open[deliverypb.TrafficRule](
+		ctx,
+		p,
+		schema.DeliveryTrafficRules(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +84,7 @@ func (r *TrafficRule) Create(ctx context.Context,
 		return nil, err
 	}
 
-	query := postgres.InsertReturning(r.storage, values,
+	query := sqlb.InsertReturning(r.storage, values,
 		deliverypb.TrafficRuleColumns()...)
 
 	return r.storage.CollectOneRow(ctx, query,
@@ -99,7 +100,7 @@ func (r *TrafficRule) Delete(ctx context.Context, id string) error {
 func (r *TrafficRule) Get(ctx context.Context,
 	id string) (*deliverypb.TrafficRule, error) {
 	builder := r.selectQuery(nil).
-		Where(sq.Eq{deliverypb.TrafficRule_Id: id})
+		Where(sqlb.Eq{deliverypb.TrafficRule_Id: id})
 
 	return r.storage.Select(ctx, builder, deliverypb.ScanOneTrafficRule)
 }
@@ -113,7 +114,7 @@ func (r *TrafficRule) Update(ctx context.Context,
 		return err
 	}
 
-	query := postgres.UpdateBuilder(r.storage, model.GetId()).
+	query := sqlb.UpdateBuilder(r.storage, model.GetId()).
 		SetMap(values.Only(paths))
 
 	_, err = r.storage.Exec(ctx, query)
@@ -123,7 +124,7 @@ func (r *TrafficRule) Update(ctx context.Context,
 // total counts the rows matching the list filters.
 func (r *TrafficRule) total(ctx context.Context,
 	req *deliverypb.ListTrafficRulesRequest) (int64, error) {
-	builder := buildListQuery(postgres.CountBuilder(r.storage), req)
+	builder := buildListQuery(sqlb.CountBuilder(r.storage), req)
 
 	var total int64
 	if err := r.storage.Query(ctx, builder, &total); err != nil {
@@ -133,34 +134,34 @@ func (r *TrafficRule) total(ctx context.Context,
 	return total, nil
 }
 
-func (r *TrafficRule) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *TrafficRule) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		deliverypb.TrafficRuleColumns()...)
 }
 
-func buildListQuery(builder sq.SelectBuilder,
-	req *deliverypb.ListTrafficRulesRequest) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt,
+	req *deliverypb.ListTrafficRulesRequest) sqlb.SelectStmt {
 	if ids := req.GetIds(); len(ids) > 0 {
-		builder = builder.Where(sq.Eq{deliverypb.TrafficRule_Id: ids})
+		builder = builder.Where(sqlb.Eq{deliverypb.TrafficRule_Id: ids})
 	}
 
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		builder = builder.Where(
-			sq.Eq{deliverypb.TrafficRule_OwnerResourceId: ids})
+			sqlb.Eq{deliverypb.TrafficRule_OwnerResourceId: ids})
 	}
 
 	return builder
 }
 
 // trafficRuleRow the stored columns of model.
-func trafficRuleRow(model *deliverypb.TrafficRule) (postgres.M, error) {
-	params, err := postgres.ProtoJSON(model.GetActionParams())
+func trafficRuleRow(model *deliverypb.TrafficRule) (sqlb.M, error) {
+	params, err := sqlb.ProtoJSON(model.GetActionParams())
 	if err != nil {
 		return nil, err
 	}
 
 	owner := model.GetOwner()
-	return postgres.M{
+	return sqlb.M{
 		deliverypb.TrafficRule_Id:              model.GetId(),
 		deliverypb.TrafficRule_Name:            model.GetName(),
 		deliverypb.TrafficRule_Description:     model.GetDescription(),

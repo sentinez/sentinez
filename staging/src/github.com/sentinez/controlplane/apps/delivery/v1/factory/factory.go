@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/waitingroomrule"
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -63,17 +64,22 @@ func NewDefaultService(ctx context.Context,
 // newRepos the repositories of the delivery rules of appConf.
 func newRepos(ctx context.Context,
 	appConf *settingpb.Config) (deliverysvc.Repos, error) {
-	traffic, err := trafficrule.New(ctx, appConf)
+	p, err := engines.Open(appConf)
+	if err != nil {
+		return deliverysvc.Repos{}, err
+	}
+
+	traffic, err := trafficrule.New(ctx, p)
 	if err != nil {
 		return deliverysvc.Repos{}, fmt.Errorf("trafficrule repo: %w", err)
 	}
 
-	cdn, err := cdnrule.New(ctx, appConf)
+	cdn, err := cdnrule.New(ctx, p)
 	if err != nil {
 		return deliverysvc.Repos{}, fmt.Errorf("cdnrule repo: %w", err)
 	}
 
-	room, err := waitingroomrule.New(ctx, appConf)
+	room, err := waitingroomrule.New(ctx, p)
 	if err != nil {
 		return deliverysvc.Repos{},
 			fmt.Errorf("waitingroomrule repo: %w", err)

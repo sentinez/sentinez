@@ -18,7 +18,7 @@ The business logic is isolated from the database implementations: `service`, `ha
 `ingest`, the interfaces of `repos` and the shared packages they use
 (`pkg/authz`, `pkg/chart`, `pkg/eventfilter`, ...) may use the helpers of `dbx` (`dbx.Table`,
 `dbx.Transactor`, `dbx/query`, `dbx/histogram`), but import no implementation
-(`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+(`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`),
 directly or not. Only `factory` knows both sides.
 [internal/arch](../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
 checks it on the whole import graph: every package is business logic but the
@@ -29,13 +29,32 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 
 ## 7.1 Storage layer (`pkg/szstorage/dbx`)
 
+`dbx` is the port and reaches no database:
+
+| Package | Role |
+|---|---|
+| `dbx` | the port: `Schema`, `Database[T]`, `Transactor`, `Platform`, `Conn`, `Dialect` |
+| `dbx/sqlb` | the `Database[T]` of any platform and the statement builders: what the repos use |
+| `dbx/platform/postgres` | PostgreSQL: pool, transactions, DDL, dialect, LISTEN/NOTIFY |
+| `dbx/platform/timescale` | hypertables and continuous aggregates, on `postgres` |
+| `dbx/platform/memdb` | the go-memdb table of a schema |
+| `dbx/platform/clickhouse` | the place of ClickHouse |
+| `dbx/platform/engines` | picks the platform from `SZ_DATABASE_ENGINE` (unset: `postgres`) |
+
+To move to another database, write `dbx/platform/<db>` implementing
+`dbx.Platform` and `dbx.Dialect`, and add a case to `engines.Open`; the repos
+stay as they are. Two parts remain tied to PostgreSQL: the centraldata sync
+(LISTEN/NOTIFY) and the analytic event store (`eventstore/timescale`, picked
+apart by `SZ_ANALYTIC_ENGINE`). `Index.Where` is raw SQL. A `ColumnType` is a
+neutral value, named by `Dialect.SQLType`.
+
 [pkg/szstorage/dbx](../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (the names of its timestamp columns), plus
   `Exec`, `Query`, `CollectRows`, `CollectOneRow` taking a `query.Query`
   (squirrel's `ToSql()` interface).
-- `postgres.New[T](ctx, conf, schema)`, where `schema` is a `dbx.Schema`
+- `sqlb.Open[T](ctx, platform, schema)`, where `schema` is a `dbx.Schema`
   (table, typed columns, indexes, timestamp column names) from
   [controlplane/pkg/schema](../staging/src/github.com/sentinez/controlplane/pkg/schema/)
   (`schema.Tenants()`, ...; `schema.All()` lists them all):
@@ -58,7 +77,7 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
     the generated constants: `metadata_created_at` (iam users and accounts,
     tenants, members, resources), `owner_created_at` (secrules, rate
     limits, rulesets, activities).
-  - The same schema builds a go-memdb table (`dbx.MemDBSchema`): centraldata
+  - The same schema builds a go-memdb table (`memdb.Schema`): centraldata
     keeps every controlplane table in memory this way.
   - Uses one global `pgxpool.Pool` from `SZ_POSTGRES_URI`.
 - Helpers: `SelectBuilder` (+ paging `LIMIT/OFFSET ORDER BY <created at> DESC`
@@ -80,7 +99,7 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   [dbx.Transactor](../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) and
   call `Do(ctx, func(ctx) error)`; every `Database[T]` given the context of
   the function joins its transaction, committed when it returns nil, else
-  rolled back. `postgres.NewTX(conf)` is the one of the factories,
+  rolled back. `the platform (`dbx.Platform`)` is the one of the factories,
   `dbxtest.Recorder` that of the tests.
 - A missing row is `szerror.ErrNotFound`: `pgx.ErrNoRows` does not leave the
   postgres package. A write breaking a unique index (SQLSTATE 23505) is
@@ -116,12 +135,12 @@ table schema.
 
 ### TimescaleDB: hypertables and continuous aggregates
 
-[pkg/szstorage/dbx/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
-is built on `postgres.Open`: it shares the pool and joins the transactions
-of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
+[pkg/szstorage/dbx/platform/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+is built on `sqlb.OpenWith`: it shares the pool and joins the transactions
+of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 `sentinez.timescale` container that `hack/timescale-up.sh` starts).
 
-- `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
+- `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
   ChunkInterval, Retention})` creates the `timescaledb` extension, the
   table, its missing columns, the hypertable, its indexes and its
   retention policy, in one round trip. An existing plain table is migrated
@@ -571,7 +590,7 @@ copies the masked fields onto it with `szprotobuf.ApplyMask`, checks the
 result (the domain of a resource and the plan of a tenant are required,
 a rate limit and a ruleset are validated whole), and the repo's
 `Update(ctx, model, paths)` writes only the columns of those paths
-(`postgres.M.Only`). Each service lists its updatable fields; ids, owners
+(`sqlb.M.Only`). Each service lists its updatable fields; ids, owners
 and tenants never change. `UpdateMember` and `UpdateUser` set their one
 field (`roles`, `full_name`) and take no mask.
 
@@ -834,7 +853,7 @@ eventstore/engines       Open(conf): picks the adapter by SZ_ANALYTIC_ENGINE
   events repo open it once and give it to every kind of event.
 - The `internal/arch` test keeps the logic free of engines: nothing under
   `apps/collector/v1/repos` but `eventstore/<engine>` and `eventstore/engines`
-  imports `dbx/{postgres,timescale,clickhouse,stmt}` or a driver.
+  imports `dbx/sqlb`, `dbx/platform/*` or a driver.
 
 To add an engine (ClickHouse, say), implement `eventstore/<engine>`:
 
@@ -881,7 +900,7 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 [eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 reads, for each event table, the views of the `Source` (on TimescaleDB, the
 continuous aggregates of
-[dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
 one per
 `HistogramInterval` (the buckets of a range, and the points that fill them,
 are [dbx/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), which

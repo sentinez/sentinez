@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szsecurity/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -50,8 +51,12 @@ func liveRepoOfKey(t *testing.T, ttl time.Duration, b byte) *Ceremonies {
 	sealer, err := szseal.NewSealer(key)
 	require.NoError(t, err)
 
-	repo, err := New(context.Background(), dbxtest.LiveConfig(t), sealer,
-		ttl)
+	repo, err := New(
+		context.Background(),
+		postgres.New(dbxtest.LiveConfig(t)),
+		sealer,
+		ttl,
+	)
 	require.NoError(t, err)
 
 	return repo

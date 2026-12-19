@@ -84,8 +84,8 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `core/internal/render` | `templ` templates for the 400/403/404/429/500 pages, the proof-of-work challenge and the waiting room (position, a gopher run mini-game, a script polling the page with `HEAD` and reading `X-Queue-Position`); compiled once with markers, `Append*` only fills their holes |
 | `pkg/szstorage/cache/mem` | Generic cache on top of `patrickmn/go-cache` |
 | `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |
-| `pkg/szstorage/dbx/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
-| `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Empty packages (planned) |
+| `pkg/szstorage/dbx/platform/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
+| `pkg/szstorage/{cache/keyval,dbx/platform/clickhouse,search/elastic}` | Empty packages (planned) |
 | `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
 | `pkg/szruntime/szqueue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |

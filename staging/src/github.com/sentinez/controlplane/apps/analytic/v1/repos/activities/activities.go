@@ -17,16 +17,14 @@ package activitiesrepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -35,9 +33,12 @@ var (
 )
 
 func New(ctx context.Context,
-	appConf *settingpb.Config) (analyticrepos.IActivity, error) {
-	storage, err := postgres.New[analyticpb.Activity](ctx, appConf,
-		schema.AnalyticActivities())
+	p dbx.Platform) (analyticrepos.IActivity, error) {
+	storage, err := sqlb.Open[analyticpb.Activity](
+		ctx,
+		p,
+		schema.AnalyticActivities(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -52,14 +53,16 @@ type Activities struct {
 }
 
 // nolint:funlen
-func buildListQuery(builder sq.SelectBuilder,
-	req *analyticpb.ListActivitiesRequest) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt,
+	req *analyticpb.ListActivitiesRequest) sqlb.SelectStmt {
 	for _, id := range req.GetIds() {
-		builder = builder.Where(sq.Eq{analyticpb.Activity_Id: id})
+		builder = builder.Where(sqlb.Eq{analyticpb.Activity_Id: id})
 	}
 
 	if ids := req.GetResourceIds(); len(ids) > 0 {
-		builder = builder.Where(sq.Eq{analyticpb.Activity_OwnerResourceId: ids})
+		builder = builder.Where(
+			sqlb.Eq{analyticpb.Activity_OwnerResourceId: ids},
+		)
 	}
 
 	return builder
@@ -104,7 +107,7 @@ func (a *Activities) total(
 	ctx context.Context, req *analyticpb.ListActivitiesRequest,
 ) (int64, error) {
 	builder := buildListQuery(
-		postgres.CountBuilder(a.storage), req)
+		sqlb.CountBuilder(a.storage), req)
 
 	var total int64
 	if err := a.storage.Query(ctx, builder, &total); err != nil {
@@ -120,7 +123,7 @@ func (a *Activities) Create(ctx context.Context,
 
 	activity.Id = szrand.NewUUID(szprefix.Activity)
 	owner := activity.GetOwner()
-	query := postgres.InsertReturning(a.storage, postgres.M{
+	query := sqlb.InsertReturning(a.storage, sqlb.M{
 		analyticpb.Activity_Id:              activity.GetId(),
 		analyticpb.Activity_OwnerResourceId: owner.GetResourceId(),
 		analyticpb.Activity_OwnerTenantId:   owner.GetTenantId(),
@@ -139,7 +142,7 @@ func (a *Activities) Delete(ctx context.Context, id string) error {
 // Get implements IActivity.
 func (a *Activities) Get(ctx context.Context,
 	id string) (*analyticpb.Activity, error) {
-	builder := a.selectQuery(nil).Where(sq.Eq{analyticpb.Activity_Id: id})
+	builder := a.selectQuery(nil).Where(sqlb.Eq{analyticpb.Activity_Id: id})
 	return a.storage.Select(ctx, builder, analyticpb.ScanOneActivity)
 }
 
@@ -147,7 +150,7 @@ func (a *Activities) Get(ctx context.Context,
 func (a *Activities) Update(ctx context.Context,
 	activity *analyticpb.Activity) error {
 
-	query := postgres.UpdateBuilder(a.storage, activity.GetId())
+	query := sqlb.UpdateBuilder(a.storage, activity.GetId())
 
 	if len(activity.GetUniqueVisitor()) > 0 {
 		query = query.Set(
@@ -162,7 +165,7 @@ func (a *Activities) Update(ctx context.Context,
 	return nil
 }
 
-func (a *Activities) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(a.storage, page,
+func (a *Activities) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(a.storage, page,
 		analyticpb.ActivityColumns()...)
 }

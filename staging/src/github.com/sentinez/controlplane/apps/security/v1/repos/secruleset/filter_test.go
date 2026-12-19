@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -158,7 +159,7 @@ func TestListConditions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			conds, err := listConditions(tt.give)
+			conds, err := listConditions(postgres.Dialect{}, tt.give)
 			require.NoError(t, err)
 
 			builder := sq.Select("1")

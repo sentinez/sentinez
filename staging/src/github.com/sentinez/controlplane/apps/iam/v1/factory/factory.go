@@ -29,7 +29,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsecurity/szseal"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -37,31 +37,43 @@ import (
 // _ceremonyTTL how long a passkey challenge waits for the authenticator.
 const _ceremonyTTL = time.Hour
 
-// nolint:funlen
+// NewDefaultHandler initializes the IAM handler with its dependencies.
 func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
-) iampb.IdentityAccessManagementServiceServer {
+) (iampb.IdentityAccessManagementServiceServer, error) {
 
-	service := NewDefaultService(ctx, appConf)
+	service, err := NewDefaultService(ctx, appConf)
+	if err != nil {
+		return nil, err
+	}
 
 	geeterCli := clients.NewLocalGreeter(
 		greeterfac.NewDefaultHandler(appConf))
 
-	return iamhdl.New(service, geeterCli)
+	return iamhdl.New(service, geeterCli), nil
 }
 
-func NewDefaultService(
-	ctx context.Context, appConf *settingpb.Config) *iamsvc.IAMService {
-	userrepos, err := usersrepo.New(ctx, appConf)
+// NewDefaultService initializes the IAM service; an error only for an
+// unknown database engine, the other failures are logged.
+//
+// nolint:funlen
+func NewDefaultService(ctx context.Context,
+	appConf *settingpb.Config) (*iamsvc.IAMService, error) {
+	p, err := engines.Open(appConf)
+	if err != nil {
+		return nil, err
+	}
+
+	userrepos, err := usersrepo.New(ctx, p)
 	if err != nil {
 		szlog.Errorf("iamfactory: init user repo err=%v", err)
 	}
 
-	accountrepos, err := accountrepo.New(ctx, appConf)
+	accountrepos, err := accountrepo.New(ctx, p)
 	if err != nil {
 		szlog.Errorf("iamfactory: init account repo err=%v", err)
 	}
 
-	memberrepos, err := memberrepo.New(ctx, appConf)
+	memberrepos, err := memberrepo.New(ctx, p)
 	if err != nil {
 		szlog.Errorf("iamfactory: init member repo err=%v", err)
 	}
@@ -76,13 +88,11 @@ func NewDefaultService(
 		szlog.Errorf("iamfactory: data key err=%v", err)
 	}
 
-	ceremonies, err := ceremonyrepo.New(ctx, appConf, sealer, _ceremonyTTL)
+	ceremonies, err := ceremonyrepo.New(ctx, p, sealer, _ceremonyTTL)
 	if err != nil {
 		szlog.Errorf("iamfactory: init passkey ceremony repo err=%v", err)
 	}
 
-	tx := postgres.NewTX(appConf)
-
-	return iamsvc.New(
-		appConf, tx, ceremonies, userrepos, accountrepos, memberrepos, az)
+	return iamsvc.New(appConf, p, ceremonies,
+		userrepos, accountrepos, memberrepos, az), nil
 }

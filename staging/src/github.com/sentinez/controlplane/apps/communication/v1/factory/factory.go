@@ -22,6 +22,7 @@ import (
 	communicationhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
 	notificationrepo "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications"
 	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -29,7 +30,12 @@ import (
 // Notify stores a notification and pushes it to the open streams.
 func NewDefaultHandler(ctx context.Context,
 	conf *settingpb.Config) (*communicationhdl.Communication, error) {
-	notifications, err := notificationrepo.New(ctx, conf)
+	p, err := engines.Open(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	notifications, err := notificationrepo.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("notification repo: %w", err)
 	}

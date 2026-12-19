@@ -12,31 +12,32 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package waitingroomrule stores the waiting room rules in postgres.
+// Package waitingroomrule stores the waiting room rules in sqlb.
 package waitingroomrule
 
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 var _ deliveryrepos.IWaitingRoomRule = (*WaitingRoomRule)(nil)
 
-// New the repository of the waiting room rules of appConf.
+// New the repository of the waiting room rules in p.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (deliveryrepos.IWaitingRoomRule, error) {
-	storage, err := postgres.New[deliverypb.WaitingRoomRule](ctx, appConf,
-		schema.DeliveryWaitingRoomRules())
+	p dbx.Platform) (deliveryrepos.IWaitingRoomRule, error) {
+	storage, err := sqlb.Open[deliverypb.WaitingRoomRule](
+		ctx,
+		p,
+		schema.DeliveryWaitingRoomRules(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +81,7 @@ func (r *WaitingRoomRule) Create(ctx context.Context,
 	model *deliverypb.WaitingRoomRule) (*deliverypb.WaitingRoomRule, error) {
 	model.Id = szrand.NewUUID(szprefix.WaitingRoomRule)
 	values := waitingRoomRuleRow(model)
-	query := postgres.InsertReturning(r.storage, values,
+	query := sqlb.InsertReturning(r.storage, values,
 		deliverypb.WaitingRoomRuleColumns()...)
 
 	return r.storage.CollectOneRow(ctx, query,
@@ -96,7 +97,7 @@ func (r *WaitingRoomRule) Delete(ctx context.Context, id string) error {
 func (r *WaitingRoomRule) Get(ctx context.Context,
 	id string) (*deliverypb.WaitingRoomRule, error) {
 	builder := r.selectQuery(nil).
-		Where(sq.Eq{deliverypb.WaitingRoomRule_Id: id})
+		Where(sqlb.Eq{deliverypb.WaitingRoomRule_Id: id})
 
 	return r.storage.Select(ctx, builder, deliverypb.ScanOneWaitingRoomRule)
 }
@@ -105,7 +106,7 @@ func (r *WaitingRoomRule) Get(ctx context.Context,
 // szprotobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *WaitingRoomRule) Update(ctx context.Context,
 	model *deliverypb.WaitingRoomRule, paths []string) error {
-	query := postgres.UpdateBuilder(r.storage, model.GetId()).
+	query := sqlb.UpdateBuilder(r.storage, model.GetId()).
 		SetMap(waitingRoomRuleRow(model).Only(paths))
 
 	_, err := r.storage.Exec(ctx, query)
@@ -115,7 +116,7 @@ func (r *WaitingRoomRule) Update(ctx context.Context,
 // total counts the rows matching the list filters.
 func (r *WaitingRoomRule) total(ctx context.Context,
 	req *deliverypb.ListWaitingRoomRulesRequest) (int64, error) {
-	builder := buildListQuery(postgres.CountBuilder(r.storage), req)
+	builder := buildListQuery(sqlb.CountBuilder(r.storage), req)
 
 	var total int64
 	if err := r.storage.Query(ctx, builder, &total); err != nil {
@@ -125,29 +126,29 @@ func (r *WaitingRoomRule) total(ctx context.Context,
 	return total, nil
 }
 
-func (r *WaitingRoomRule) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *WaitingRoomRule) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		deliverypb.WaitingRoomRuleColumns()...)
 }
 
-func buildListQuery(builder sq.SelectBuilder,
-	req *deliverypb.ListWaitingRoomRulesRequest) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt,
+	req *deliverypb.ListWaitingRoomRulesRequest) sqlb.SelectStmt {
 	if ids := req.GetIds(); len(ids) > 0 {
-		builder = builder.Where(sq.Eq{deliverypb.WaitingRoomRule_Id: ids})
+		builder = builder.Where(sqlb.Eq{deliverypb.WaitingRoomRule_Id: ids})
 	}
 
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		builder = builder.Where(
-			sq.Eq{deliverypb.WaitingRoomRule_OwnerResourceId: ids})
+			sqlb.Eq{deliverypb.WaitingRoomRule_OwnerResourceId: ids})
 	}
 
 	return builder
 }
 
 // waitingRoomRuleRow the stored columns of model.
-func waitingRoomRuleRow(model *deliverypb.WaitingRoomRule) postgres.M {
+func waitingRoomRuleRow(model *deliverypb.WaitingRoomRule) sqlb.M {
 	owner := model.GetOwner()
-	return postgres.M{
+	return sqlb.M{
 		deliverypb.WaitingRoomRule_Id:              model.GetId(),
 		deliverypb.WaitingRoomRule_Name:            model.GetName(),
 		deliverypb.WaitingRoomRule_Description:     model.GetDescription(),

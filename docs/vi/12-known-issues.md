@@ -38,7 +38,7 @@ xoá mục tương ứng.
 - [#398](https://github.com/sentinez/sentinez/issues/398) Zone leader ghi zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) và theo dõi centraldata; chưa có
   gì đọc status.
-- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/sztopic`, `pkg/szstorage/{cache/keyval,dbx/clickhouse,
+- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/sztopic`, `pkg/szstorage/{cache/keyval,dbx/platform/clickhouse,
   search/elastic}` là package rỗng; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI`
   khai báo nhưng chưa dùng.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` chưa có handler.

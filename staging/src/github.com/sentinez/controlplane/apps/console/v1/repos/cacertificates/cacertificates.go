@@ -18,7 +18,6 @@ import (
 	"context"
 	"fmt"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
@@ -26,9 +25,8 @@ import (
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsecurity/szseal"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -36,11 +34,14 @@ var _ consolerepos.ICaCertificate = (*CaCertificates)(nil)
 
 // New creates the repository backed by Postgres; sealer seals the pem and
 // the private key before they are stored.
-func New(ctx context.Context, appConf *settingpb.Config,
+func New(ctx context.Context, p dbx.Platform,
 	sealer *szseal.Sealer) (consolerepos.ICaCertificate, error) {
 
-	storage, err := postgres.New[consolepb.CaCertificate](ctx, appConf,
-		schema.ConsoleCaCertificates())
+	storage, err := sqlb.Open[consolepb.CaCertificate](
+		ctx,
+		p,
+		schema.ConsoleCaCertificates(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +66,7 @@ func (r *CaCertificates) Create(ctx context.Context,
 		return nil, err
 	}
 
-	query := postgres.InsertBuilder(r.storage, values)
+	query := sqlb.InsertBuilder(r.storage, values)
 	if _, err = r.storage.Insert(ctx, query); err != nil {
 		return nil, err
 	}
@@ -77,7 +78,7 @@ func (r *CaCertificates) Create(ctx context.Context,
 
 // insertValues are the columns of cert, with its secrets sealed for its id.
 func (r *CaCertificates) insertValues(
-	cert *consolepb.CaCertificate) (postgres.M, error) {
+	cert *consolepb.CaCertificate) (sqlb.M, error) {
 
 	pem, err := r.sealer.Seal(cert.GetPem(), cert.GetId())
 	if err != nil {
@@ -97,11 +98,11 @@ func (r *CaCertificates) insertValues(
 }
 
 func plainValues(
-	cert *consolepb.CaCertificate, pem, key string) postgres.M {
+	cert *consolepb.CaCertificate, pem, key string) sqlb.M {
 
 	owner := cert.GetOwner()
 
-	return postgres.M{
+	return sqlb.M{
 		consolepb.CaCertificate_Id:                cert.GetId(),
 		consolepb.CaCertificate_Name:              cert.GetName(),
 		consolepb.CaCertificate_Description:       cert.GetDescription(),
@@ -132,7 +133,7 @@ func (r *CaCertificates) Get(
 	ctx context.Context, id string) (*consolepb.CaCertificate, error) {
 
 	builder := r.selectQuery(nil).
-		Where(sq.Eq{consolepb.CaCertificate_Id: id})
+		Where(sqlb.Eq{consolepb.CaCertificate_Id: id})
 
 	cert, err := r.storage.Select(ctx, builder,
 		consolepb.ScanOneCaCertificate)
@@ -176,7 +177,7 @@ func (r *CaCertificates) List(ctx context.Context,
 // rows reads the page of certificates matching conds, with their secrets
 // unsealed.
 func (r *CaCertificates) rows(ctx context.Context, page *typepb.Pages,
-	conds []sq.Sqlizer) ([]*consolepb.CaCertificate, error) {
+	conds []sqlb.Sqlizer) ([]*consolepb.CaCertificate, error) {
 
 	builder := r.selectQuery(page)
 	for _, cond := range conds {
@@ -226,29 +227,29 @@ func hideKey(cert *consolepb.CaCertificate) {
 
 // listConditions maps the filters of the request to WHERE conditions,
 // all of them must match.
-func listConditions(req *consolepb.ListCaCertificateRequest) []sq.Sqlizer {
-	var conds []sq.Sqlizer
+func listConditions(req *consolepb.ListCaCertificateRequest) []sqlb.Sqlizer {
+	var conds []sqlb.Sqlizer
 
 	// a slice becomes owner_resource_id IN (...)
 	if ids := req.GetResourceIds(); len(ids) != 0 {
 		conds = append(conds,
-			sq.Eq{consolepb.CaCertificate_OwnerResourceId: ids})
+			sqlb.Eq{consolepb.CaCertificate_OwnerResourceId: ids})
 	}
 
 	if usage := req.GetUsage(); usage !=
 		consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UNSPECIFIED {
 		conds = append(conds,
-			sq.Eq{consolepb.CaCertificate_Usage: int32(usage)})
+			sqlb.Eq{consolepb.CaCertificate_Usage: int32(usage)})
 	}
 
 	if fp := req.GetFingerprintSha256(); fp != "" {
 		conds = append(conds,
-			sq.Eq{consolepb.CaCertificate_FingerprintSha256: fp})
+			sqlb.Eq{consolepb.CaCertificate_FingerprintSha256: fp})
 	}
 
 	if provider := req.GetProvider(); provider != "" {
 		conds = append(conds,
-			sq.Eq{consolepb.CaCertificate_Provider: provider})
+			sqlb.Eq{consolepb.CaCertificate_Provider: provider})
 	}
 
 	return conds
@@ -256,9 +257,9 @@ func listConditions(req *consolepb.ListCaCertificateRequest) []sq.Sqlizer {
 
 // total counts the rows matching the list conditions.
 func (r *CaCertificates) total(
-	ctx context.Context, conds []sq.Sqlizer,
+	ctx context.Context, conds []sqlb.Sqlizer,
 ) (int64, error) {
-	builder := postgres.CountBuilder(r.storage)
+	builder := sqlb.CountBuilder(r.storage)
 	for _, cond := range conds {
 		builder = builder.Where(cond)
 	}
@@ -271,7 +272,7 @@ func (r *CaCertificates) total(
 	return total, nil
 }
 
-func (r *CaCertificates) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *CaCertificates) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		consolepb.CaCertificateColumns()...)
 }

@@ -26,7 +26,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	"github.com/stretchr/testify/assert"
@@ -78,7 +78,7 @@ func refreshViews(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { assert.NoError(t, conn.Close(ctx)) }()
 
-	table, err := postgres.TableName(dbxtest.LiveConfig(t),
+	table, err := postgres.New(dbxtest.LiveConfig(t)).Table(
 		_spec.Table.Schema.Table)
 	require.NoError(t, err)
 	rows, err := conn.Query(ctx, "SELECT view_name::TEXT "+

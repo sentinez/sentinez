@@ -65,30 +65,33 @@ func (s Schema) ColumnNames() []string {
 }
 
 // Column a typed column of a Schema; MemIndex also indexes it in the
-// go-memdb table derived by Schema.MemDB.
+// in-memory table of platform/memdb.
 type Column struct {
 	Name     string
 	Type     ColumnType
 	MemIndex bool
 }
 
-// ColumnType SQL type of a column, ex: TEXT.
+// ColumnType the type of the values of a column, the same on every
+// platform: Dialect.SQLType names it in the database.
 type ColumnType string
 
 const (
-	Timestamp ColumnType = "TIMESTAMPTZ"
+	// Timestamp an instant.
+	Timestamp ColumnType = "timestamp"
 	// Interval scans into a time.Duration.
-	Interval ColumnType = "INTERVAL"
-	Text     ColumnType = "TEXT"
-	TextArr  ColumnType = "TEXT[]"
-	IntArr   ColumnType = "INTEGER[]"
-	ByteA    ColumnType = "BYTEA"
-	Int4     ColumnType = "INTEGER"
-	Int8     ColumnType = "BIGINT"
-	Float4   ColumnType = "REAL"
-	Float8   ColumnType = "DOUBLE PRECISION"
-	Bool     ColumnType = "BOOLEAN"
-	JSONB    ColumnType = "JSONB"
+	Interval ColumnType = "interval"
+	Text     ColumnType = "text"
+	TextArr  ColumnType = "text[]"
+	IntArr   ColumnType = "int32[]"
+	ByteA    ColumnType = "bytes"
+	Int4     ColumnType = "int32"
+	Int8     ColumnType = "int64"
+	Float4   ColumnType = "float32"
+	Float8   ColumnType = "float64"
+	Bool     ColumnType = "bool"
+	// JSONB a JSON document, searched by Dialect.JSONContains.
+	JSONB ColumnType = "json"
 )
 
 // Index an index of a Schema over Column, or over Columns when set.
@@ -103,7 +106,8 @@ type Index struct {
 	// columns, which an existing table keeps.
 	Unique bool
 	// Where the SQL predicate of a partial index, the rows it holds;
-	// all rows when empty. A constant of the code, never user input.
+	// all rows when empty. A constant of the code, never user input,
+	// written in SQL every platform reads.
 	Where string
 }
 
@@ -116,12 +120,14 @@ func (i Index) ColumnNames() []string {
 	return []string{i.Column}
 }
 
-// IndexMethod access method of an index, ex: GIN.
+// IndexMethod what an index serves; each platform picks its access
+// method.
 type IndexMethod string
 
 const (
-	BTree IndexMethod = "BTREE"
-	// GIN indexes the keys and values of a JSONB column, it serves the
-	// containment operator (@>).
-	GIN IndexMethod = "GIN"
+	// BTree serves equality and ranges.
+	BTree IndexMethod = "btree"
+	// GIN indexes the keys and values of a JSONB column, it serves
+	// Dialect.JSONContains.
+	GIN IndexMethod = "gin"
 )

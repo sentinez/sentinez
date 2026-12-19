@@ -82,8 +82,8 @@ riêng (`github.com/sentinez/core/modules`) phụ thuộc vào `core`; bản th�
 | `core/internal/render` | Template `templ` cho trang 400/403/404/429/500, trang challenge proof-of-work và trang chờ (vị trí, mini-game gopher chạy, script poll trang bằng `HEAD` và đọc `X-Queue-Position`); compile một lần với marker, `Append*` chỉ điền các chỗ trống |
 | `pkg/szstorage/cache/mem` | Cache generic dựa trên `patrickmn/go-cache` |
 | `pkg/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-pkgszstoragedbx) |
-| `pkg/szstorage/dbx/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
-| `pkg/szstorage/{cache/keyval,dbx/clickhouse,search/elastic}` | Package rỗng (dự kiến) |
+| `pkg/szstorage/dbx/platform/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
+| `pkg/szstorage/{cache/keyval,dbx/platform/clickhouse,search/elastic}` | Package rỗng (dự kiến) |
 | `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | Xem [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
 | `pkg/szruntime/szqueue` | `Queue`: hàng đợi FIFO của một waiting room (`Limits{Max, Idle, Claim}`, `Enter` cho khách mới, `Visit` cho khách có vé, `SetLimits` khi reload); chỉ các session đã được nhận chiếm bộ nhớ, dọn dần trên đường đi của request |

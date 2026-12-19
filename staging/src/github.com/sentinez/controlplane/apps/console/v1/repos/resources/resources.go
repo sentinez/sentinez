@@ -17,21 +17,22 @@ package resourcerepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-func New(ctx context.Context, appConf *settingpb.Config) (*Resources, error) {
-	storage, err := postgres.New[consolepb.Resource](ctx, appConf,
-		schema.ConsoleResources())
+func New(ctx context.Context, p dbx.Platform) (*Resources, error) {
+	storage, err := sqlb.Open[consolepb.Resource](
+		ctx,
+		p,
+		schema.ConsoleResources(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +76,7 @@ func (rsc *Resources) List(ctx context.Context,
 func (rsc *Resources) Upsert(ctx context.Context,
 	rs *consolepb.Resource) error {
 	_, err := rsc.storage.Insert(ctx,
-		postgres.UpsertBuilder(rsc.storage, resourceRow(rs)))
+		sqlb.UpsertBuilder(rsc.storage, resourceRow(rs)))
 
 	return err
 }
@@ -86,14 +87,14 @@ func (rsc *Resources) Create(
 	rs.Id = szrand.NewUUID(szprefix.TenantResource)
 
 	return rsc.storage.CollectOneRow(ctx,
-		postgres.InsertReturning(rsc.storage, resourceRow(rs),
+		sqlb.InsertReturning(rsc.storage, resourceRow(rs),
 			consolepb.ResourceColumns()...),
 		consolepb.ScanOneResource)
 }
 
 // resourceRow is the stored columns of rs.
-func resourceRow(rs *consolepb.Resource) postgres.M {
-	return postgres.M{
+func resourceRow(rs *consolepb.Resource) sqlb.M {
+	return sqlb.M{
 		consolepb.Resource_Id:        rs.GetId(),
 		consolepb.Resource_TenantId:  rs.GetTenantId(),
 		consolepb.Resource_Name:      rs.GetName(),
@@ -110,7 +111,7 @@ func resourceRow(rs *consolepb.Resource) postgres.M {
 func (rsc *Resources) Update(ctx context.Context, rs *consolepb.Resource,
 	paths []string) error {
 
-	q := postgres.UpdateBuilder(rsc.storage, rs.GetId()).
+	q := sqlb.UpdateBuilder(rsc.storage, rs.GetId()).
 		SetMap(resourceRow(rs).Only(paths))
 
 	_, err := rsc.storage.Exec(ctx, q)
@@ -120,7 +121,7 @@ func (rsc *Resources) Update(ctx context.Context, rs *consolepb.Resource,
 
 func (rsc *Resources) Get(
 	ctx context.Context, id string) (*consolepb.Resource, error) {
-	q := rsc.selectQ(nil).Where(sq.Eq{consolepb.Resource_Id: id})
+	q := rsc.selectQ(nil).Where(sqlb.Eq{consolepb.Resource_Id: id})
 
 	return rsc.storage.CollectOneRow(ctx, q, consolepb.ScanOneResource)
 }
@@ -132,34 +133,34 @@ func (rsc *Resources) Delete(ctx context.Context, id string) error {
 // listQ selects the page of resources matching the filters of req.
 func (rsc *Resources) listQ(
 	req *consolepb.ListResourceRequest,
-) sq.SelectBuilder {
+) sqlb.SelectStmt {
 	q := rsc.selectQ(req.GetPage())
 	if req.GetStatus() != typepb.Status_STATUS_UNSPECIFIED {
-		q = q.Where(sq.Eq{consolepb.Resource_Status: req.GetStatus()})
+		q = q.Where(sqlb.Eq{consolepb.Resource_Status: req.GetStatus()})
 	}
 
 	if len(req.GetResourceDomain()) != 0 {
 		q = q.Where(
-			sq.Eq{consolepb.Resource_Domain: req.GetResourceDomain()})
+			sqlb.Eq{consolepb.Resource_Domain: req.GetResourceDomain()})
 	}
 
 	if len(req.GetResourceNamespace()) != 0 {
-		q = q.Where(sq.Eq{
+		q = q.Where(sqlb.Eq{
 			consolepb.Resource_Namespace: req.GetResourceNamespace()})
 	}
 
 	if len(req.GetResourceName()) != 0 {
-		q = q.Where(sq.Eq{consolepb.Resource_Name: req.GetResourceName()})
+		q = q.Where(sqlb.Eq{consolepb.Resource_Name: req.GetResourceName()})
 	}
 
 	if len(req.GetTenantIds()) != 0 {
-		q = q.Where(sq.Eq{consolepb.Resource_TenantId: req.GetTenantIds()})
+		q = q.Where(sqlb.Eq{consolepb.Resource_TenantId: req.GetTenantIds()})
 	}
 
 	return q
 }
 
-func (rsc *Resources) selectQ(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(rsc.storage, page,
+func (rsc *Resources) selectQ(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(rsc.storage, page,
 		consolepb.ResourceColumns()...)
 }

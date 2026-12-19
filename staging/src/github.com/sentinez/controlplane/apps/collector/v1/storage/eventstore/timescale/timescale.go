@@ -25,10 +25,11 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
+	tshistogram "github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram"
 	"github.com/sentinez/pkg/szstorage/dbx/query"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -42,12 +43,12 @@ var (
 
 // Engine the eventstore.Engine of the TimescaleDB of conf.
 type Engine struct {
-	conf *settingpb.Config
+	db *postgres.Platform
 }
 
 // New returns the Engine of the database of conf.
 func New(conf *settingpb.Config) *Engine {
-	return &Engine{conf: conf}
+	return &Engine{db: postgres.New(conf)}
 }
 
 // Dialect implements eventstore.Engine.
@@ -72,21 +73,21 @@ func (e *Engine) Open(ctx context.Context,
 		return nil, fmt.Errorf("%s: %w", ts.Schema.Table, errTimeColumn)
 	}
 
-	db, err := dbxts.New[struct{}](ctx, e.conf, ht)
+	db, err := dbxts.New[struct{}](ctx, e.db, ht)
 	if err != nil {
 		return nil, err
 	}
 
-	return &source{conf: e.conf, ht: ht, db: db,
+	return &source{platform: e.db, ht: ht, db: db,
 		table: eventstore.Table{Name: db.Table(),
 			TimeColumn: ht.TimeColumn, Read: readEvents}}, nil
 }
 
 // source the events of a hypertable.
 type source struct {
-	conf *settingpb.Config
-	ht   dbxts.Hypertable
-	db   dbx.Database[struct{}]
+	platform *postgres.Platform
+	ht       dbxts.Hypertable
+	db       dbx.Database[struct{}]
 	// table the events table, built once.
 	table eventstore.Table
 }
@@ -99,7 +100,7 @@ func (s *source) Table() eventstore.Table {
 // Insert implements eventstore.Source.
 func (s *source) Insert(ctx context.Context, columns []string,
 	rows [][]any) error {
-	b, err := postgres.InsertRowsBuilder(s.db, columns, rows,
+	b, err := sqlb.InsertRowsBuilder(s.db, columns, rows,
 		func(row []any) ([]any, error) { return row, nil })
 	if err != nil {
 		return err
@@ -136,7 +137,7 @@ func (s *source) Delete(ctx context.Context, id string) error {
 // OpenViews implements eventstore.Source: the continuous aggregates of def.
 func (s *source) OpenViews(ctx context.Context, def eventstore.ViewDef,
 	levels []histogram.Interval) (eventstore.Views, error) {
-	opened, err := tshistogram.NewViews(ctx, s.conf, tshistogram.ViewDef{
+	opened, err := tshistogram.NewViews(ctx, s.platform, tshistogram.ViewDef{
 		Source:     s.ht,
 		Name:       def.Name,
 		GroupBy:    def.GroupBy,

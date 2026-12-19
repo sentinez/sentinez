@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secruleset"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -44,17 +45,22 @@ func NewDefaultHandler(ctx context.Context,
 func NewDefaultService(ctx context.Context,
 	appConf *settingpb.Config,
 ) (*securitysvc.SecurityService, error) {
-	secRuleRepo, err := secrule.New(ctx, appConf)
+	p, err := engines.Open(appConf)
+	if err != nil {
+		return nil, err
+	}
+
+	secRuleRepo, err := secrule.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("secrule repo: %w", err)
 	}
 
-	secRateLimitRepo, err := secratelimit.New(ctx, appConf)
+	secRateLimitRepo, err := secratelimit.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("ratelimit repo: %w", err)
 	}
 
-	secRulesetRepo, err := secruleset.New(ctx, appConf)
+	secRulesetRepo, err := secruleset.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("ruleset repo: %w", err)
 	}

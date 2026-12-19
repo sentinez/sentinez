@@ -17,25 +17,22 @@ package memberrepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 var _ consolerepos.IMember = (*Members)(nil)
 
 func New(ctx context.Context,
-	appConf *settingpb.Config) (consolerepos.IMember, error) {
-	storage, err := postgres.New[consolepb.Member](ctx, appConf,
-		schema.ConsoleMembers())
+	p dbx.Platform) (consolerepos.IMember, error) {
+	storage, err := sqlb.Open[consolepb.Member](ctx, p, schema.ConsoleMembers())
 	if err != nil {
 		return nil, err
 	}
@@ -51,16 +48,16 @@ type Members struct {
 
 // listConditions maps the filters of the request to WHERE conditions,
 // all of them must match.
-func listConditions(req *consolepb.ListMemberRequest) []sq.Sqlizer {
-	var conds []sq.Sqlizer
+func listConditions(req *consolepb.ListMemberRequest) []sqlb.Sqlizer {
+	var conds []sqlb.Sqlizer
 
 	// a slice becomes tenant_id IN (...)
 	if tenantIds := req.GetTenantIds(); len(tenantIds) != 0 {
-		conds = append(conds, sq.Eq{consolepb.Member_TenantId: tenantIds})
+		conds = append(conds, sqlb.Eq{consolepb.Member_TenantId: tenantIds})
 	}
 
 	if userId := req.GetUserId(); userId != "" {
-		conds = append(conds, sq.Eq{consolepb.Member_UserId: userId})
+		conds = append(conds, sqlb.Eq{consolepb.Member_UserId: userId})
 	}
 
 	return conds
@@ -101,9 +98,9 @@ func (m *Members) List(ctx context.Context,
 
 // total counts the rows matching the list conditions.
 func (m *Members) total(
-	ctx context.Context, conds []sq.Sqlizer,
+	ctx context.Context, conds []sqlb.Sqlizer,
 ) (int64, error) {
-	builder := postgres.CountBuilder(m.storage)
+	builder := sqlb.CountBuilder(m.storage)
 	for _, cond := range conds {
 		builder = builder.Where(cond)
 	}
@@ -121,7 +118,7 @@ func (m *Members) Create(ctx context.Context,
 	member *consolepb.Member) (*consolepb.Member, error) {
 
 	member.Id = szrand.NewUUID(szprefix.Member)
-	query := postgres.InsertReturning(m.storage, postgres.M{
+	query := sqlb.InsertReturning(m.storage, sqlb.M{
 		consolepb.Member_Id:       member.GetId(),
 		consolepb.Member_UserId:   member.GetUserId(),
 		consolepb.Member_TenantId: member.GetTenantId(),
@@ -141,13 +138,13 @@ func (m *Members) Delete(ctx context.Context, id string) error {
 func (m *Members) Get(
 	ctx context.Context, id string) (*consolepb.Member, error) {
 
-	builder := m.selectQuery(nil).Where(sq.Eq{consolepb.Member_Id: id})
+	builder := m.selectQuery(nil).Where(sqlb.Eq{consolepb.Member_Id: id})
 	return m.storage.Select(ctx, builder, consolepb.ScanOneMember)
 }
 
 // Update implements IMember. Only the roles of a member can change.
 func (m *Members) Update(ctx context.Context, member *consolepb.Member) error {
-	query := postgres.UpdateBuilder(m.storage, member.GetId())
+	query := sqlb.UpdateBuilder(m.storage, member.GetId())
 
 	if len(member.GetRoles()) != 0 {
 		query = query.Set(
@@ -158,8 +155,8 @@ func (m *Members) Update(ctx context.Context, member *consolepb.Member) error {
 	return err
 }
 
-func (m *Members) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(m.storage, page,
+func (m *Members) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(m.storage, page,
 		consolepb.MemberColumns()...)
 }
 

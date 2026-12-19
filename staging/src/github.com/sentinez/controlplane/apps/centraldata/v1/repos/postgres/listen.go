@@ -21,8 +21,7 @@ import (
 
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 )
 
 var _ centraldatarepos.Subscription = (*subscription)(nil)
@@ -41,19 +40,19 @@ type subscription struct {
 }
 
 // Listen subscribes to the changes of tables, which notify channel (Open).
-func Listen(ctx context.Context, conf *settingpb.Config,
+func Listen(ctx context.Context, p *postgres.Platform,
 	tables []dbx.Table, channel postgres.Channel,
 ) (centraldatarepos.Subscription, error) {
 	byRelation := make(map[string]dbx.Table, len(tables))
 	for _, table := range tables {
-		relation, err := postgres.TableName(conf, table)
+		relation, err := p.Table(table)
 		if err != nil {
 			return nil, fmt.Errorf("listen: %w", err)
 		}
 		byRelation[strings.ToLower(relation.String())] = table
 	}
 
-	sub, err := postgres.Listen(ctx, conf, channel)
+	sub, err := postgres.Listen(ctx, p, channel)
 	if err != nil {
 		return nil, err
 	}

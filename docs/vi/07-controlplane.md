@@ -18,7 +18,7 @@ Nghiệp vụ tách khỏi các bản cài đặt database: `service`, `handler`
 interface của `repos` và những package dùng chung của chúng (`pkg/authz`,
 `pkg/passkey`, ...) được dùng các helper của `dbx` (`dbx.Table`,
 `dbx.Transactor`, `dbx/query`, `dbx/histogram`), nhưng không import bản cài đặt
-nào (`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+nào (`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`),
 dù trực tiếp hay gián tiếp. Chỉ `factory` biết cả hai phía.
 [internal/arch](../../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
 kiểm tra điều này trên toàn bộ đồ thị import: mọi package là nghiệp vụ, trừ
@@ -29,13 +29,31 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
 
 ## 7.1 Lớp lưu trữ (`pkg/szstorage/dbx`)
 
+Package `dbx` là port và không chạm tới database nào. Cách bố trí:
+
+| Package | Vai trò |
+|---|---|
+| `dbx` | port: `Schema`, `Database[T]`, `Transactor`, `Platform`, `Conn`, `Dialect` |
+| `dbx/sqlb` | `Database[T]` của mọi platform và builder câu lệnh: thứ repo dùng |
+| `dbx/platform/postgres` | PostgreSQL: pool, transaction, DDL, dialect, LISTEN/NOTIFY |
+| `dbx/platform/timescale` | hypertable và continuous aggregate, trên `postgres` |
+| `dbx/platform/memdb` | bảng go-memdb dựng từ schema |
+| `dbx/platform/clickhouse` | chỗ dành cho ClickHouse |
+| `dbx/platform/engines` | chọn platform theo `SZ_DATABASE_ENGINE` (để trống: `postgres`) |
+
+Đổi database: viết `dbx/platform/<db>` cài `dbx.Platform` và `dbx.Dialect`, rồi
+thêm một case vào `engines.Open`; repo giữ nguyên. Hai phần vẫn gắn với
+PostgreSQL: đồng bộ centraldata (LISTEN/NOTIFY) và event store analytic
+(`eventstore/timescale`, chọn riêng bằng `SZ_ANALYTIC_ENGINE`). `Index.Where`
+là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt tên kiểu.
+
 [pkg/szstorage/dbx](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (tên hai cột timestamp của bảng), cùng
   `Exec`, `Query`, `CollectRows`, `CollectOneRow` nhận `query.Query`
   (interface `ToSql()` của squirrel).
-- `postgres.New[T](ctx, conf, schema)`, với `schema` là một `dbx.Schema`
+- `sqlb.Open[T](ctx, platform, schema)`, với `schema` là một `dbx.Schema`
   (bảng, cột có kiểu, index, tên cột timestamp) lấy từ
   [controlplane/pkg/schema](../../staging/src/github.com/sentinez/controlplane/pkg/schema/)
   (`schema.Tenants()`, ...; `schema.All()` liệt kê tất cả):
@@ -58,7 +76,7 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
     sinh: `metadata_created_at` (iam users và accounts, tenants, members,
     resources), `owner_created_at` (secrules, rate limits, rulesets,
     activities).
-  - Cùng schema đó dựng được bảng go-memdb (`dbx.MemDBSchema`): centraldata
+  - Cùng schema đó dựng được bảng go-memdb (`memdb.Schema`): centraldata
     giữ mọi bảng controlplane trong bộ nhớ theo cách này.
   - Dùng một `pgxpool.Pool` toàn cục từ `SZ_POSTGRES_URI`.
 - Helper: `SelectBuilder` (+ phân trang `LIMIT/OFFSET ORDER BY <created at> DESC`
@@ -80,7 +98,7 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   [dbx.Transactor](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) và
   gọi `Do(ctx, func(ctx) error)`; mọi `Database[T]` nhận context của hàm đó đều
   tham gia transaction, commit khi hàm trả về nil, ngược lại rollback. Factory
-  dùng `postgres.NewTX(conf)`, test dùng `dbxtest.Recorder`.
+  dùng `chính platform (`dbx.Platform`)`, test dùng `dbxtest.Recorder`.
 - Dòng không tồn tại là `szerror.ErrNotFound`: `pgx.ErrNoRows` không ra khỏi
   package postgres. Lệnh ghi vi phạm unique index (SQLSTATE 23505) là
   `szerror.ErrAlreadyExists`, kèm tên index trong message: service vẫn kiểm
@@ -114,12 +132,12 @@ bảng.
 
 ### TimescaleDB: hypertable và continuous aggregate
 
-[pkg/szstorage/dbx/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
-xây trên `postgres.Open`: dùng chung pool và tham gia được transaction của
-`postgres.Tx`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
+[pkg/szstorage/dbx/platform/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction của
+`the platform`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
 `sentinez.timescale` mà `hack/timescale-up.sh` bật).
 
-- `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
+- `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
   ChunkInterval, Retention})` tạo extension `timescaledb`, bảng, các cột
   còn thiếu, hypertable, index và retention policy, trong một round trip.
   Bảng thường đã có được chuyển tại chỗ (`migrate_data`, bỏ primary key).
@@ -560,7 +578,7 @@ Trong body JSON, mask là chuỗi tên lowerCamelCase:
 trường trong mask lên nó bằng `szprotobuf.ApplyMask`, kiểm tra kết quả
 (domain của resource và plan của tenant là bắt buộc, rate limit và core
 ruleset được validate toàn bộ), rồi repo `Update(ctx, model, paths)` chỉ
-ghi các cột của các path đó (`postgres.M.Only`). Mỗi service tự liệt kê
+ghi các cột của các path đó (`sqlb.M.Only`). Mỗi service tự liệt kê
 các trường được phép cập nhật; id, owner và tenant không bao giờ đổi.
 `UpdateMember` và `UpdateUser` chỉ đặt một trường (`roles`, `full_name`)
 nên không nhận mask.
@@ -816,7 +834,7 @@ eventstore/engines       Open(conf): chọn adapter theo SZ_ANALYTIC_ENGINE
   của analytic mở nó một lần rồi đưa cho mọi loại event.
 - Test `internal/arch` giữ logic không biết engine: dưới
   `apps/collector/v1/repos` chỉ `eventstore/<engine>` và `eventstore/engines`
-  được import `dbx/{postgres,timescale,clickhouse,stmt}` hoặc driver.
+  được import `dbx/sqlb`, `dbx/platform/*` hoặc driver.
 
 Để thêm một engine (ví dụ ClickHouse), viết `eventstore/<engine>`:
 
@@ -862,7 +880,7 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
 [eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 đọc, cho mỗi bảng event, các view của `Source` (trên TimescaleDB là các
 continuous aggregate của
-[dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
 mỗi
 `HistogramInterval` (các bucket của một khoảng và điểm lấp đầy chúng nằm ở
 [dbx/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), không chạm

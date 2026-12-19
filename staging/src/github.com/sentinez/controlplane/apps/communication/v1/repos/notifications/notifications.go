@@ -18,15 +18,13 @@ package notificationrepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	communicationrepos "github.com/sentinez/controlplane/apps/communication/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szdef/szprefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _ communicationrepos.INotification = (*Notifications)(nil)
@@ -39,9 +37,12 @@ type Notifications struct {
 
 // New opens the notification table, created when missing.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (communicationrepos.INotification, error) {
-	storage, err := postgres.New[communicationpb.Notification](ctx, appConf,
-		schema.CommunicationNotifications())
+	p dbx.Platform) (communicationrepos.INotification, error) {
+	storage, err := sqlb.Open[communicationpb.Notification](
+		ctx,
+		p,
+		schema.CommunicationNotifications(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -51,17 +52,17 @@ func New(ctx context.Context,
 
 // listCondition is the WHERE condition of the filters of the request, all
 // of them must match.
-func listCondition(req *communicationpb.ListNotificationsRequest) sq.And {
-	var conds sq.And
+func listCondition(req *communicationpb.ListNotificationsRequest) sqlb.And {
+	var conds sqlb.And
 
 	// a slice becomes id IN (...)
 	if ids := req.GetIds(); len(ids) != 0 {
-		conds = append(conds, sq.Eq{communicationpb.Notification_Id: ids})
+		conds = append(conds, sqlb.Eq{communicationpb.Notification_Id: ids})
 	}
 
 	if tenantIds := req.GetTenantIds(); len(tenantIds) != 0 {
 		conds = append(conds,
-			sq.Eq{communicationpb.Notification_TenantId: tenantIds})
+			sqlb.Eq{communicationpb.Notification_TenantId: tenantIds})
 	}
 
 	return conds
@@ -73,7 +74,7 @@ func (n *Notifications) List(ctx context.Context,
 ) (*communicationpb.ListNotificationsResponse, error) {
 	cond := listCondition(req)
 
-	builder := postgres.LimitOffset(n.selectQuery(), req.GetPage()).
+	builder := sqlb.LimitOffset(n.selectQuery(), req.GetPage()).
 		Where(cond).
 		OrderBy(n.storage.CreatedAt() + " DESC")
 
@@ -98,8 +99,8 @@ func (n *Notifications) List(ctx context.Context,
 
 // total counts the rows matching the list condition.
 func (n *Notifications) total(ctx context.Context,
-	cond sq.Sqlizer) (int64, error) {
-	builder := postgres.CountBuilder(n.storage).Where(cond)
+	cond sqlb.Sqlizer) (int64, error) {
+	builder := sqlb.CountBuilder(n.storage).Where(cond)
 
 	var total int64
 	if err := n.storage.Query(ctx, builder, &total); err != nil {
@@ -117,7 +118,7 @@ func (n *Notifications) Create(ctx context.Context,
 	notification.Id = szrand.NewUUID(szprefix.Notification)
 
 	event := notification.GetEvent()
-	query := postgres.InsertReturning(n.storage, postgres.M{
+	query := sqlb.InsertReturning(n.storage, sqlb.M{
 		communicationpb.Notification_Id:            notification.GetId(),
 		communicationpb.Notification_EventTitle:    event.GetTitle(),
 		communicationpb.Notification_EventNotiType: event.GetNotiType(),
@@ -138,7 +139,7 @@ func (n *Notifications) Delete(ctx context.Context, id string) error {
 func (n *Notifications) Get(ctx context.Context,
 	id string) (*communicationpb.Notification, error) {
 	builder := n.selectQuery().
-		Where(sq.Eq{communicationpb.Notification_Id: id})
+		Where(sqlb.Eq{communicationpb.Notification_Id: id})
 
 	return n.storage.Select(ctx, builder,
 		communicationpb.ScanOneNotification)
@@ -147,7 +148,7 @@ func (n *Notifications) Get(ctx context.Context,
 // Update implements INotification: the set fields of the event.
 func (n *Notifications) Update(ctx context.Context,
 	notification *communicationpb.Notification) error {
-	query := postgres.UpdateBuilder(n.storage, notification.GetId())
+	query := sqlb.UpdateBuilder(n.storage, notification.GetId())
 
 	event := notification.GetEvent()
 	if event.GetTitle() != "" {
@@ -170,7 +171,7 @@ func (n *Notifications) Update(ctx context.Context,
 	return err
 }
 
-func (n *Notifications) selectQuery() sq.SelectBuilder {
-	return postgres.SelectBuilder(n.storage, nil,
+func (n *Notifications) selectQuery() sqlb.SelectStmt {
+	return sqlb.SelectBuilder(n.storage, nil,
 		communicationpb.NotificationColumns()...)
 }

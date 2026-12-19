@@ -77,11 +77,16 @@ func NewHandlers(ctx context.Context,
 		return nil, err
 	}
 
+	iam, err := iamfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Handlers{
 		Analytic:      analytic,
 		Communication: communication,
 		Greeter:       greeterfac.NewDefaultHandler(conf),
-		IAM:           iamfac.NewDefaultHandler(ctx, conf),
+		IAM:           iam,
 		Security:      securityhdl.New(imported.security),
 		Delivery:      deliveryhdl.New(imported.delivery),
 		Console:       consolehdl.New(imported.console),
