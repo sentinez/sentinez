@@ -82,7 +82,9 @@ func TestUnknownSurvivesBinaryDecoding(t *testing.T) {
 func TestUnknownInMapValue(t *testing.T) {
 	s, err := structpb.NewStruct(map[string]any{"k": "v"})
 	require.NoError(t, err)
-	withField(s.Fields["k"], 90, 1)
+	value := s.GetFields()["k"]
+	require.NotNil(t, value)
+	withField(value, 90, 1)
 
 	assert.Equal(t, []string{`fields["k"]: field 90`}, Unknown(s))
 }
