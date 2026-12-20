@@ -19,7 +19,7 @@ import (
 
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -177,7 +177,7 @@ func (acc *Accounts) getOne(ctx context.Context,
 func (acc *Accounts) Create(ctx context.Context,
 	account *iamrepos.AccountX) (*iamrepos.AccountX, error) {
 
-	account.Id = szrand.NewUUID(szprefix.Account)
+	account.Id = szrand.NewUUID(prefix.Account)
 
 	query := sqlb.InsertBuilder(acc.storage, sqlb.M{
 		iampb.Account_Id:             account.GetId(),

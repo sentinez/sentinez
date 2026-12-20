@@ -19,7 +19,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"google.golang.org/protobuf/proto"
@@ -103,7 +103,7 @@ func (svc *Service) UpdateEdgeCluster(ctx context.Context,
 	}
 
 	before := proto.CloneOf(cluster)
-	paths, err := szprotobuf.ApplyMask(cluster, req.GetCluster(),
+	paths, err := protobuf.ApplyMask(cluster, req.GetCluster(),
 		req.GetUpdateMask(), _edgeClusterUpdatable...)
 	if err != nil {
 		return nil, err

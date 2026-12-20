@@ -106,13 +106,13 @@ neutral value, named by `Dialect.SQLType`.
   `szerror.ErrAlreadyExists`, the index named in the message: the service
   checks uniqueness first for a clear message, and turns the error of a
   write that lost a race with `szerror.AlreadyExistsF(err, format, ...)`.
-- Record IDs: `szrand.NewUUID(szprefix.<Entity>.Key())` =
+- Record IDs: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
-  [pkg/szdef/szprefix](../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
+  [pkg/szdef/prefix](../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
   (a-z, 2 to 5 chars, never changed once public); proto `id` prefix rules
   must match.
 
-Table names ([pkg/szstorage/sztable](../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
+Table names ([pkg/szstorage/table](../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -182,11 +182,11 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 ## 7.2 Authentication & authorization
 
 [controlplane/pkg](../staging/src/github.com/sentinez/controlplane/pkg/), and
-[pkg/szsecurity/sztoken](../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) for the tokens:
+[pkg/szsecurity/token](../staging/src/github.com/sentinez/pkg/szsecurity/token/) for the tokens:
 
 | Package | Purpose |
 |---|---|
-| `sztoken` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name` (`CONTROL_PLANE_SERVICE`), e.g. the cron jobs |
 | `authz` | `Unary()` / `Stream()`, installed together by `ServerOptions()`: the deny-by-default interceptors (see below); `Authorizer`: what a caller may do in the tenants; `Scoped`: limits a list request to the resources of the caller |
 | `loginlimit` | `Limiter`: blocks a key after N failed sign-ins in a window; used by IAM |
@@ -335,7 +335,7 @@ registrations, an `iampb.PasskeyRegistration{user_id, email, handle}`.
 The `iamrepos.ICeremony` of the api server is the table
 `iam.passkey_ceremonies` (`ceremonyrepo`, a row an
 `iampb.PasskeyCeremonyRecord`: the ceremony as protobuf, sealed by
-`szseal` under `SZ_DATA_KEY` with the session id, as it holds the
+`seal` under `SZ_DATA_KEY` with the session id, as it holds the
 challenge and the email; `expires_at` one hour on), so a challenge issued by
 one replica is answered on any other, and survives a restart. `Take`
 deletes the row `RETURNING` it, unexpired: a challenge is answered at most
@@ -417,9 +417,9 @@ Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
 table `console.resources` with one column each (`locations` as JSONB, the
 `edgepb.Location`s of the domain). `CreateResource` carries an
 `edgepb.Resource` (`resource`), turned into these fields by
-`sznormalize.TenantResource`; `UpdateResource` carries a `Resource` and an
+`normalize.TenantResource`; `UpdateResource` carries a `Resource` and an
 `update_mask` (see [Updates](#updates-and-their-update_mask));
-the edge gets its setting back with `sznormalize.EdgeSetting` /
+the edge gets its setting back with `normalize.EdgeSetting` /
 `EdgeResource`, whose `id` is always the resource `id`. The
 service lower-cases the domain as the edge matches it, and refuses a
 resource without one.
@@ -586,7 +586,7 @@ and a `google.protobuf.FieldMask` `update_mask`, read as AIP-134 reads it:
 
 In the JSON body the mask is a string of lowerCamelCase names:
 `"updateMask": "name,timeWindow"`. The service reads the stored row,
-copies the masked fields onto it with `szprotobuf.ApplyMask`, checks the
+copies the masked fields onto it with `protobuf.ApplyMask`, checks the
 result (the domain of a resource and the plan of a tenant are required,
 a rate limit and a ruleset are validated whole), and the repo's
 `Update(ctx, model, paths)` writes only the columns of those paths
@@ -769,7 +769,7 @@ batches, in the analytic event tables.
 
 Flow of a batch:
 
-1. `szkafka.Consumer` polls up to 1000 records. The consumer group is the
+1. `kafka.Consumer` polls up to 1000 records. The consumer group is the
    service key (`sentinez.apps.collector.v1`), so the collector replicas
    share the partitions.
 2. `Ingest.Handle` groups the records by topic and runs the sink of each
@@ -1116,7 +1116,7 @@ Configuration: `SZ_KAFKA_URI`, `kafka://` or `kafkas://` with the client
 certificate of `SZ_TLS_*` (unset: ingest disabled with a warning,
 the gRPC server still runs) and the database of `SZ_POSTGRES_URI`. The
 consumer limits that bound its memory are in
-[09-core-shared.md](09-core-shared.md#szkafka).
+[09-core-shared.md](09-core-shared.md#kafka).
 
 ### Communication: notifications
 
@@ -1150,7 +1150,7 @@ platform, as a second app of `szapiserver` on the same
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
 | `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
 | `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
-| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`szcron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
+| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`cron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
 only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
@@ -1196,5 +1196,5 @@ status with a message of the caller, other errors kept.
 - Repository mocks generated with mockery:
   `iam/v1/repos/{accounts,users}/mock`, `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
+  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
   `pkg`).

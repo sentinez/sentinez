@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sentinez/pkg/szsecurity/sztoken"
+	"github.com/sentinez/pkg/szsecurity/token"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,7 +33,7 @@ func TestRun(t *testing.T) {
 	err := run([]string{"-name", "edge-1", "-ttl", "1h"}, &out)
 
 	require.NoError(t, err)
-	got, ok := sztoken.ServiceTokenVerifier(strings.TrimSpace(out.String()))
+	got, ok := token.ServiceTokenVerifier(strings.TrimSpace(out.String()))
 	require.True(t, ok)
 	assert.Equal(t, "edge-1", got.GetName())
 }

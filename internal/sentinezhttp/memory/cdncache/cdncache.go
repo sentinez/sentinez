@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/sznet/uri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
@@ -74,7 +74,7 @@ func New(conf *settingpb.Config, n node) (Store, error) {
 		raw = _schemeMemory + "://"
 	}
 
-	u, err := szuri.Parse(raw)
+	u, err := uri.Parse(raw)
 	if err != nil {
 		return nil, fmt.Errorf("cdn cache uri: %w", err)
 	}

@@ -20,19 +20,19 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/szsecurity/sztls/sztlstest"
+	"github.com/sentinez/pkg/szsecurity/tls/tlstest"
 )
 
 // CA signs the certificates of a test.
 type CA struct {
-	ca *sztlstest.CA
+	ca *tlstest.CA
 }
 
 // NewCA returns a CA writing its files under the temporary directory of t.
 func NewCA(t *testing.T) *CA {
 	t.Helper()
 
-	return &CA{ca: sztlstest.NewCA(t)}
+	return &CA{ca: tlstest.NewCA(t)}
 }
 
 // Issue writes a certificate of the common name cn, valid for localhost

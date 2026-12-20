@@ -19,7 +19,7 @@ import (
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -136,7 +136,7 @@ func (t *Tenants) Upsert(ctx context.Context, tenant *consolepb.Tenant) error {
 func (t *Tenants) Create(ctx context.Context,
 	tenant *consolepb.Tenant) (*consolepb.Tenant, error) {
 
-	tenant.Id = szrand.NewUUID(szprefix.Tenant)
+	tenant.Id = szrand.NewUUID(prefix.Tenant)
 	query := sqlb.InsertReturning(t.storage, tenantRow(tenant),
 		consolepb.TenantColumns()...)
 
@@ -158,7 +158,7 @@ func (t *Tenants) Get(
 }
 
 // Update implements ITenant: it writes the columns of the fields of
-// tenant paths names, as szprotobuf.ApplyMask returns them; a path of no
+// tenant paths names, as protobuf.ApplyMask returns them; a path of no
 // column is skipped.
 func (t *Tenants) Update(ctx context.Context, tenant *consolepb.Tenant,
 	paths []string) error {

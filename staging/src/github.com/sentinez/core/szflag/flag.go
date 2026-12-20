@@ -22,7 +22,7 @@ import (
 	"os"
 
 	"github.com/sentinez/core/internal/brand"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/spf13/pflag"
@@ -92,7 +92,7 @@ func parse(fs *pflag.FlagSet, args []string, envFile string,
 		return nil, fmt.Errorf("parse flags: %w", err)
 	}
 
-	if err := szprotobuf.Validate(conf); err != nil {
+	if err := protobuf.Validate(conf); err != nil {
 		return nil, fmt.Errorf("validate flags: %w", err)
 	}
 

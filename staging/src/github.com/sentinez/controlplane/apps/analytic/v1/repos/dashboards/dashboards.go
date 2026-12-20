@@ -20,7 +20,7 @@ import (
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -40,7 +40,7 @@ type Dashboards struct {
 	storage dbx.Database[analyticpb.Dashboard]
 }
 
-// New returns the repository of the sztable.AnalyticDashboards table.
+// New returns the repository of the table.AnalyticDashboards table.
 func New(ctx context.Context,
 	p dbx.Platform) (analyticrepos.IDashboard, error) {
 	storage, err := sqlb.Open[analyticpb.Dashboard](
@@ -58,7 +58,7 @@ func New(ctx context.Context,
 // Create implements IDashboard.
 func (r *Dashboards) Create(ctx context.Context,
 	model *analyticpb.Dashboard) (*analyticpb.Dashboard, error) {
-	model.Id = szrand.NewUUID(szprefix.Dashboard)
+	model.Id = szrand.NewUUID(prefix.Dashboard)
 
 	row, err := rowOf(model)
 	if err != nil {

@@ -65,7 +65,7 @@ import {
   tenantStore,
 } from '@/lib/faker/console';
 
-/** The edge resource of r: what the edge serves it as (EdgeResource of sznormalize) */
+/** The edge resource of r: what the edge serves it as (EdgeResource of normalize) */
 export function edgeResourceOf(r: Resource): EdgeResource {
   return EdgeResource.fromPartial({
     id: r.id,

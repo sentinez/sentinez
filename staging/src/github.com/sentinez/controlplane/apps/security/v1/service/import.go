@@ -29,7 +29,7 @@ import (
 // the ruleset (one per resource, named name) and the secrules and
 // limiters, matched by name against the rules owner already has. Stored
 // rules missing from sec are left untouched. sec must be normalized
-// (sznormalize.NormalizeEdgeSetting) so its rules carry their ids.
+// (normalize.NormalizeEdgeSetting) so its rules carry their ids.
 func (srv *SecurityService) ImportSecurity(ctx context.Context,
 	owner *typepb.Owner, name string, sec *edgepb.Security) error {
 

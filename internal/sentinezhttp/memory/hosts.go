@@ -17,7 +17,7 @@ package memory
 import (
 	"strings"
 
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 )
 
 // hosts resolves the host of a request to its namespace: the internal
@@ -35,7 +35,7 @@ type hosts struct {
 // serves the custom domains only.
 func newHosts(base string) *hosts {
 	h := &hosts{byDomain: newClaims()}
-	if base = sznormalize.ResourceDomain(base); base != "" {
+	if base = normalize.ResourceDomain(base); base != "" {
 		h.suffix = "." + base
 	}
 
@@ -46,7 +46,7 @@ func newHosts(base string) *hosts {
 // under SZ_EDGE_DOMAIN but the one of a setting stored before namespace,
 // which keeps its name: the custom domains are looked up first.
 func (h *hosts) namespace(host string) (string, bool) {
-	host = sznormalize.ResourceDomain(host)
+	host = normalize.ResourceDomain(host)
 	if ns, ok := h.byDomain.holder(host); ok {
 		return ns, true
 	}

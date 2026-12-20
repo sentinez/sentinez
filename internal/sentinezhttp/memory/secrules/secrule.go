@@ -18,7 +18,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szcodec/szjson"
+	"github.com/sentinez/pkg/szcodec/json"
 	"github.com/sentinez/pkg/szlog"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rulechain"
@@ -52,7 +52,7 @@ func Build(rules []*secpb.SecRule) ([]Entry, error) {
 // newEntry the entry of r, its script converted to its expr and action. The
 // tags of the matched conditions are collected for the SET_TAG rules only.
 func newEntry(r *secpb.SecRule) (Entry, error) {
-	val, _ := szjson.Marshal(r)
+	val, _ := json.Marshal(r)
 	szlog.Debugf("rule: load config: %s", val)
 
 	rule, err := scripts.Rule(r)

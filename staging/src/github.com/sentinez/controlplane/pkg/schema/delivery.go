@@ -16,15 +16,15 @@ package schema
 
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 )
 
-// DeliveryTrafficRules the schema of the sztable.DeliveryTrafficRules
+// DeliveryTrafficRules the schema of the table.DeliveryTrafficRules
 // table.
 func DeliveryTrafficRules() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.DeliveryTrafficRules,
+		Table:     table.DeliveryTrafficRules,
 		CreatedAt: deliverypb.TrafficRule_OwnerCreatedAt,
 		UpdatedAt: deliverypb.TrafficRule_OwnerUpdatedAt,
 		Columns: []dbx.Column{
@@ -42,10 +42,10 @@ func DeliveryTrafficRules() dbx.Schema {
 	}
 }
 
-// DeliveryCDNRules the schema of the sztable.DeliveryCDNRules table.
+// DeliveryCDNRules the schema of the table.DeliveryCDNRules table.
 func DeliveryCDNRules() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.DeliveryCDNRules,
+		Table:     table.DeliveryCDNRules,
 		CreatedAt: deliverypb.CDNRule_OwnerCreatedAt,
 		UpdatedAt: deliverypb.CDNRule_OwnerUpdatedAt,
 		Columns: []dbx.Column{
@@ -62,10 +62,10 @@ func DeliveryCDNRules() dbx.Schema {
 }
 
 // DeliveryWaitingRoomRules the schema of the
-// sztable.DeliveryWaitingRoomRules table.
+// table.DeliveryWaitingRoomRules table.
 func DeliveryWaitingRoomRules() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.DeliveryWaitingRoomRules,
+		Table:     table.DeliveryWaitingRoomRules,
 		CreatedAt: deliverypb.WaitingRoomRule_OwnerCreatedAt,
 		UpdatedAt: deliverypb.WaitingRoomRule_OwnerUpdatedAt,
 		Columns: []dbx.Column{

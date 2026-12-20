@@ -31,7 +31,7 @@ import (
 	"github.com/sentinez/core/szflag"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
@@ -148,10 +148,10 @@ func (p *Provider) addConsul(env map[string]string) error {
 }
 
 func fetchConsul(ctx context.Context, uri string) (map[string]string, error) {
-	client, err := szconsul.New(uri)
+	client, err := consul.New(uri)
 	if err != nil {
 		return nil, err
 	}
 
-	return szconsul.List[string](ctx, client, KVPrefix)
+	return consul.List[string](ctx, client, KVPrefix)
 }

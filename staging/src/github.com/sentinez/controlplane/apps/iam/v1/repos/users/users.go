@@ -19,7 +19,7 @@ import (
 
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -120,7 +120,7 @@ func (u *Users) total(
 func (u *Users) Create(ctx context.Context,
 	user *iampb.User) (*iampb.User, error) {
 
-	user.Id = szrand.NewUUID(szprefix.User)
+	user.Id = szrand.NewUUID(prefix.User)
 	query := sqlb.InsertReturning(u.storage, sqlb.M{
 		iampb.User_Id:           user.GetId(),
 		iampb.User_Email:        user.GetEmail(),

@@ -20,7 +20,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -132,7 +132,7 @@ func TestStoreProxyDerivedResourceId(t *testing.T) {
 		})
 
 	require.NoError(t, err)
-	assert.Equal(t, sznormalize.ResourceId("shop"), tenant.resource.GetId())
+	assert.Equal(t, normalize.ResourceId("shop"), tenant.resource.GetId())
 }
 
 func TestStoreProxyErrors(t *testing.T) {

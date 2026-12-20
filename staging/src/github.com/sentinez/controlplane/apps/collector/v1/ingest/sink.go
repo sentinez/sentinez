@@ -29,7 +29,7 @@ import (
 	secrulesetpool "github.com/sentinez/controlplane/pkg/pools/secruleset"
 	trafficrulepool "github.com/sentinez/controlplane/pkg/pools/trafficrule"
 	waitingroompool "github.com/sentinez/controlplane/pkg/pools/waitingroom"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	szprefix "github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"

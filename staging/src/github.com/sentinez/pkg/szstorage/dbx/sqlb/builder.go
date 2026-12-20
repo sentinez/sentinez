@@ -40,7 +40,7 @@ func ProtoJSON(msg proto.Message) ([]byte, error) {
 }
 
 // Only the columns of m among names, as an update writes the fields its
-// mask names (see szprotobuf.ApplyMask); a name m lacks is skipped.
+// mask names (see protobuf.ApplyMask); a name m lacks is skipped.
 func (m M) Only(names []string) M {
 	out := make(M, len(names))
 	for _, name := range names {

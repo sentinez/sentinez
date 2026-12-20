@@ -21,8 +21,8 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/sentinez/pkg/sznet/szuri"
-	"github.com/sentinez/pkg/szsecurity/sztls"
+	"github.com/sentinez/pkg/sznet/uri"
+	"github.com/sentinez/pkg/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -50,8 +50,8 @@ type redisBackend struct {
 
 // newRedisOf the store of u, redis:// or rediss://, with the TLS files of
 // conf.
-func newRedisOf(conf *settingpb.Config, u szuri.URI) (Store, error) {
-	opts, err := redisOptions(u, sztls.FilesOf(conf))
+func newRedisOf(conf *settingpb.Config, u uri.URI) (Store, error) {
+	opts, err := redisOptions(u, tls.FilesOf(conf))
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func newRedis(opts *redis.ClusterOptions) Store {
 // user and password authenticate, ?pool_size bounds the connections to a
 // node. Each node gets as few connections as it can: none until used,
 // none kept idle past _connMaxIdle, no replica read, no retry.
-func redisOptions(u szuri.URI, files sztls.Files) (*redis.ClusterOptions,
+func redisOptions(u uri.URI, files tls.Files) (*redis.ClusterOptions,
 	error) {
 	secure, err := u.Secure(_schemeRedis, _schemeRedisTLS)
 	if err != nil {
@@ -122,7 +122,7 @@ func clusterOptions(hosts []string, pool int) *redis.ClusterOptions {
 }
 
 // poolSize the ?pool_size of u, _defaultPoolSize without.
-func poolSize(u szuri.URI) (int, error) {
+func poolSize(u uri.URI) (int, error) {
 	return parseInt("cdn cache uri: pool_size", u.Query.Get("pool_size"),
 		_defaultPoolSize, _maxPoolSize)
 }

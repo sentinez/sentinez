@@ -16,9 +16,9 @@ package apiserver
 
 import (
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/szsdklog"
-	"github.com/sentinez/pkg/szstorage/msg/szkafka"
-	"github.com/sentinez/pkg/szstorage/sztopic"
+	"github.com/sentinez/pkg/szlog/sdklog"
+	"github.com/sentinez/pkg/szmsg/platform/kafka"
+	"github.com/sentinez/pkg/szmsg/topic"
 	apiserverpb "github.com/sentinez/sentinez/api/proto/sentinez/gateway/apiserver/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -29,12 +29,12 @@ import (
 // auditInterceptor returns the interceptor that writes the audit log of the
 // methods that set x_method.audit, and the exporter it writes through, for
 // the caller to flush at shutdown. The log goes where the edge traffic logs
-// do (see szsdklog.New): Kafka, else OTLP, else the console only.
+// do (see sdklog.New): Kafka, else OTLP, else the console only.
 func auditInterceptor(conf *settingpb.Config,
-) (grpc.UnaryServerInterceptor, *szsdklog.Exporter, error) {
-	exporter, err := szsdklog.New(conf, szkafka.WithTopics(
-		map[typepb.LogType]sztopic.Topic{
-			typepb.LogType_LOG_TYPE_AUDIT: sztopic.EventActivityAuditLog,
+) (grpc.UnaryServerInterceptor, *sdklog.Exporter, error) {
+	exporter, err := sdklog.New(conf, kafka.WithTopics(
+		map[typepb.LogType]topic.Topic{
+			typepb.LogType_LOG_TYPE_AUDIT: topic.EventActivityAuditLog,
 		}))
 	if err != nil {
 		return nil, nil, err

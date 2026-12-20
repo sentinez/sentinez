@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/szsdklog"
+	"github.com/sentinez/pkg/szlog/sdklog"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -29,7 +29,7 @@ func TestNewDefaults(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
-	exporter := &szsdklog.Exporter{}
+	exporter := &sdklog.Exporter{}
 	tests := []struct {
 		name     string
 		giveOpts []Option

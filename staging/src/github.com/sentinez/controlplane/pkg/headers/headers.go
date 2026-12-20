@@ -19,8 +19,8 @@ import (
 	"slices"
 
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szsecurity/szperms"
-	"github.com/sentinez/pkg/szsecurity/sztoken"
+	"github.com/sentinez/pkg/szsecurity/perms"
+	"github.com/sentinez/pkg/szsecurity/token"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc/metadata"
 )
@@ -45,7 +45,7 @@ func (a *Auth) Check(method *typepb.XMethod) error {
 		return szerror.StatusForbiddenF("access denied: service not allowed")
 	}
 
-	if err := szperms.Allow(method, a.GetControlPlane()); err != nil {
+	if err := perms.Allow(method, a.GetControlPlane()); err != nil {
 		return szerror.StatusForbiddenF("%v", err)
 	}
 
@@ -90,11 +90,11 @@ func GetAuth(ctx context.Context) (*Auth, error) {
 		return nil, szerror.StatusUnauthorizedF("Invalid Access Token")
 	}
 
-	if pl, ok := sztoken.BearerTokenVerifier(accessToken[0]); ok {
+	if pl, ok := token.BearerTokenVerifier(accessToken[0]); ok {
 		return &Auth{Context: pl}, nil
 	}
 
-	if pl, ok := sztoken.ServiceTokenVerifier(accessToken[0]); ok {
+	if pl, ok := token.ServiceTokenVerifier(accessToken[0]); ok {
 		return &Auth{Context: pl}, nil
 	}
 

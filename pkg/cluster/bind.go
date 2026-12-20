@@ -20,7 +20,7 @@ import (
 	"net"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/sznet/uri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 )
@@ -88,7 +88,7 @@ func bindOf(addr string, privateIP privateIPFunc) (string, int, error) {
 		return "", 0, err
 	}
 
-	port, err := szuri.ParsePort(rawPort)
+	port, err := uri.ParsePort(rawPort)
 	if err != nil {
 		return "", 0, err
 	}

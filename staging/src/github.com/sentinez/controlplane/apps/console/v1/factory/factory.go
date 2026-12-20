@@ -28,7 +28,7 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/console/v1/repos/tenants"
 	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
@@ -64,7 +64,7 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("tenant repo: %w", err)
 	}
 
-	sealer, err := szseal.NewSealerFromEnv()
+	sealer, err := seal.NewSealerFromEnv()
 	if err != nil {
 		return nil, fmt.Errorf("data key: %w", err)
 	}

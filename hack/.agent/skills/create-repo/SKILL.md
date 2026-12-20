@@ -18,9 +18,9 @@ When asked to create a new repository for a given protobuf model, you must follo
 The interface goes in `apps/<domain>/v1/repos/<model_plural>.go` (package `<domain>repos`), which imports no database implementation (the helpers of `dbx` are fine), so the business logic can depend on it (`internal/arch` checks it). The repository that implements it goes in a package below, `repos/<model_plural>`.
 Use standard imports, especially:
 - Protobuf models from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1`
-- `github.com/sentinez/pkg/szstorage/sztable` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
+- `github.com/sentinez/pkg/szstorage/table` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
 - `github.com/sentinez/pkg/szstorage/dbx` and `github.com/sentinez/pkg/szstorage/dbx/sqlb` for database interactions (conditions and builders included): a repo imports no platform nor squirrel
-- `github.com/sentinez/pkg/szdef/szprefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
+- `github.com/sentinez/pkg/szdef/prefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
 - `github.com/sentinez/pkg/szrand` for ID generation (`szrand.NewUUID`)
 
 ## 2. Define the Interface
@@ -60,13 +60,13 @@ func New(ctx context.Context, p dbx.Platform) (<domain>repos.I<ModelName>, error
 }
 ```
 
-The table is declared in `github.com/sentinez/controlplane/pkg/schema/<domain>.go`, one function per table named after its `sztable` constant, and listed in `schema.All()` (centraldata builds its go-memdb tables from it):
+The table is declared in `github.com/sentinez/controlplane/pkg/schema/<domain>.go`, one function per table named after its `table` constant, and listed in `schema.All()` (centraldata builds its go-memdb tables from it):
 
 ```go
-// <ModelNamePlural> the schema of the sztable.<ModelNamePlural> table.
+// <ModelNamePlural> the schema of the table.<ModelNamePlural> table.
 func <ModelNamePlural>() dbx.Schema {
 	return dbx.Schema{
-		Table: sztable.<ModelNamePlural>,
+		Table: table.<ModelNamePlural>,
 		Columns: []dbx.Column{
 			{Name: <domain>pb.<ModelName>_Id, Type: dbx.Text},
 			// Other protobuf fields with their dbx types, in order;
@@ -124,7 +124,7 @@ func (r *<ModelNamePlural>) List(ctx context.Context, req *<domain>pb.List<Model
 Generate a new ID and insert.
 ```go
 func (r *<ModelNamePlural>) Create(ctx context.Context, model *<domain>pb.<ModelName>) (*<domain>pb.<ModelName>, error) {
-	model.Id = szrand.NewUUID(szprefix.<ModelName>.Key())
+	model.Id = szrand.NewUUID(prefix.<ModelName>.Key())
 	query := sqlb.InsertBuilder(r.storage, sqlb.M{
 		<domain>pb.<ModelName>_Id: model.GetId(),
 		// Set other fields...

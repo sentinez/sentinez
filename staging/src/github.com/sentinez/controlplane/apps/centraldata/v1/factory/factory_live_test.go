@@ -24,7 +24,7 @@ import (
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -82,7 +82,7 @@ func startLive(t *testing.T) *liveEnv {
 	ctx := context.Background()
 	conf := liveConf(uri)
 
-	relation, err := postgres.New(conf).Table(sztable.SecuritySecRules)
+	relation, err := postgres.New(conf).Table(table.SecuritySecRules)
 	require.NoError(t, err)
 
 	conn, err := pgx.Connect(ctx, uri)
@@ -130,7 +130,7 @@ func (e *liveEnv) name(t *testing.T) string {
 	t.Helper()
 
 	row, err := memrepo.Get[securitypb.SecRule](e.service.Memory(),
-		sztable.SecuritySecRules, "sr-1")
+		table.SecuritySecRules, "sr-1")
 	require.NoError(t, err)
 
 	return row.GetName()
@@ -159,6 +159,6 @@ func TestSyncLive(t *testing.T) {
 	env.exec(t, "DELETE FROM "+env.relation)
 	assert.Equal(t, centraldatapb.Change_OP_DELETE, next(t, env.pub).GetOp())
 	_, err := memrepo.Get[securitypb.SecRule](env.service.Memory(),
-		sztable.SecuritySecRules, "sr-1")
+		table.SecuritySecRules, "sr-1")
 	require.Error(t, err)
 }

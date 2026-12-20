@@ -26,7 +26,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -48,7 +48,7 @@ func liveRepoOfKey(t *testing.T, ttl time.Duration, b byte) *Ceremonies {
 	t.Helper()
 
 	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32))
-	sealer, err := szseal.NewSealer(key)
+	sealer, err := seal.NewSealer(key)
 	require.NoError(t, err)
 
 	repo, err := New(
@@ -104,7 +104,7 @@ func TestLiveCeremonySealed(t *testing.T) {
 	assert.NotContains(t, stored, "bob@x.io")
 
 	_, err := liveRepoOfKey(t, time.Minute, 'o').Take(ctx, id)
-	assert.ErrorIs(t, err, szseal.ErrOpen)
+	assert.ErrorIs(t, err, seal.ErrOpen)
 }
 
 func TestLiveTakeExpired(t *testing.T) {

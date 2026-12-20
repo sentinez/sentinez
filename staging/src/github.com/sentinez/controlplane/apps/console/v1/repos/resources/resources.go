@@ -19,7 +19,7 @@ import (
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -84,7 +84,7 @@ func (rsc *Resources) Upsert(ctx context.Context,
 func (rsc *Resources) Create(
 	ctx context.Context, rs *consolepb.Resource) (*consolepb.Resource, error) {
 
-	rs.Id = szrand.NewUUID(szprefix.TenantResource)
+	rs.Id = szrand.NewUUID(prefix.TenantResource)
 
 	return rsc.storage.CollectOneRow(ctx,
 		sqlb.InsertReturning(rsc.storage, resourceRow(rs),
@@ -107,7 +107,7 @@ func resourceRow(rs *consolepb.Resource) sqlb.M {
 }
 
 // Update writes the columns of the fields of rs paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (rsc *Resources) Update(ctx context.Context, rs *consolepb.Resource,
 	paths []string) error {
 

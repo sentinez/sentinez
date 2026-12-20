@@ -31,7 +31,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/sztoken"
+	"github.com/sentinez/pkg/szsecurity/token"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -301,7 +301,7 @@ func newAccessToken(user *iampb.User) (string, error) {
 		controlPlane = typepb.ControlPlane_CONTROL_PLANE_PORTAL
 	}
 
-	return sztoken.TokenGenerator(&typepb.Context{
+	return token.TokenGenerator(&typepb.Context{
 		Name:         user.GetFullName(),
 		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
 		UserId:       user.GetId(),
@@ -317,7 +317,7 @@ func (srv *IAMService) loginAdmin(
 			"username, email or password is wrong!")
 	}
 
-	accessToken, err := sztoken.TokenGenerator(&typepb.Context{
+	accessToken, err := token.TokenGenerator(&typepb.Context{
 		Name:         req.GetEmailOrUsername(),
 		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
 		UserId:       "sentinez.admin",

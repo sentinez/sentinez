@@ -28,7 +28,7 @@ import (
 	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -83,7 +83,7 @@ func NewDefaultService(ctx context.Context,
 		szlog.Errorf("iamfactory: init authorizer err=%v", err)
 	}
 
-	sealer, err := szseal.NewSealerFromEnv()
+	sealer, err := seal.NewSealerFromEnv()
 	if err != nil {
 		szlog.Errorf("iamfactory: data key err=%v", err)
 	}

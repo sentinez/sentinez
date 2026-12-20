@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package cdnruleeventsrepo stores the deliveryrulepb.CDNRuleEvent
-// records consumed from kafka (sztopic.EventHTTPCDNRule).
+// records consumed from kafka (topic.EventHTTPCDNRule).
 package cdnruleeventsrepo
 
 import (
@@ -77,7 +77,7 @@ type CDNRuleEvents struct {
 	*eventreader.Reader[deliveryrulepb.CDNRuleEvent]
 }
 
-// New returns the repo of the sztable.AnalyticCDNRulesEvent
+// New returns the repo of the table.AnalyticCDNRulesEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*CDNRuleEvents, error) {

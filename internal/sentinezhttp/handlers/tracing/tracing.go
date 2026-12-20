@@ -17,7 +17,7 @@ package tracing
 import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 )
 
@@ -36,7 +36,7 @@ func (*Tracer) ID() string { return TracerId }
 // context that has none, so a request never gets a second id.
 func (*Tracer) Handle(ctx szhttp.Context, next chains.Handler) error {
 	if ctx.RequestId() == "" {
-		ctx.SetRequestId(szrand.NewULID(szprefix.Request))
+		ctx.SetRequestId(szrand.NewULID(prefix.Request))
 	}
 
 	return next.Handle(ctx)

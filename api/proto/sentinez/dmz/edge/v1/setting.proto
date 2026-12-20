@@ -106,7 +106,7 @@ message Metadata {
 // Resource defines where the request goes and how the edge processes it:
 message Resource {
   // Id of the resource, filled into the events of its requests;
-  // derived from its namespace when empty (sznormalize.ResourceId).
+  // derived from its namespace when empty (normalize.ResourceId).
   string id = 1; // @gotags: yaml:"id"
 
   string name = 2 [(buf.validate.field) = {

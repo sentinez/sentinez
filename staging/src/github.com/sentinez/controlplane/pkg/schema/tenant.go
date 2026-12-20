@@ -16,14 +16,14 @@ package schema
 
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 )
 
-// Tenants the schema of the sztable.Tenants table.
+// Tenants the schema of the table.Tenants table.
 func Tenants() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.Tenants,
+		Table:     table.Tenants,
 		CreatedAt: consolepb.Tenant_MetadataCreatedAt,
 		UpdatedAt: consolepb.Tenant_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -35,10 +35,10 @@ func Tenants() dbx.Schema {
 	}
 }
 
-// ConsoleMembers the schema of the sztable.ConsoleMembers table.
+// ConsoleMembers the schema of the table.ConsoleMembers table.
 func ConsoleMembers() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.ConsoleMembers,
+		Table:     table.ConsoleMembers,
 		CreatedAt: consolepb.Member_MetadataCreatedAt,
 		UpdatedAt: consolepb.Member_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -50,10 +50,10 @@ func ConsoleMembers() dbx.Schema {
 	}
 }
 
-// ConsoleResources the schema of the sztable.ConsoleResources table.
+// ConsoleResources the schema of the table.ConsoleResources table.
 func ConsoleResources() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.ConsoleResources,
+		Table:     table.ConsoleResources,
 		CreatedAt: consolepb.Resource_MetadataCreatedAt,
 		UpdatedAt: consolepb.Resource_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -70,11 +70,11 @@ func ConsoleResources() dbx.Schema {
 	}
 }
 
-// ConsoleCaCertificates the schema of the sztable.ConsoleCaCertificates
+// ConsoleCaCertificates the schema of the table.ConsoleCaCertificates
 // table. The pem and private_key columns hold sealed values.
 func ConsoleCaCertificates() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.ConsoleCaCertificates,
+		Table:     table.ConsoleCaCertificates,
 		CreatedAt: consolepb.CaCertificate_OwnerCreatedAt,
 		UpdatedAt: consolepb.CaCertificate_OwnerUpdatedAt,
 		Columns:   caCertificateColumns(),
@@ -117,10 +117,10 @@ func caCertificateColumns() []dbx.Column {
 	}
 }
 
-// ConsoleEdgeClusters the schema of the sztable.ConsoleEdgeClusters table.
+// ConsoleEdgeClusters the schema of the table.ConsoleEdgeClusters table.
 func ConsoleEdgeClusters() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.ConsoleEdgeClusters,
+		Table:     table.ConsoleEdgeClusters,
 		CreatedAt: consolepb.EdgeCluster_MetadataCreatedAt,
 		UpdatedAt: consolepb.EdgeCluster_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -136,11 +136,11 @@ func ConsoleEdgeClusters() dbx.Schema {
 	}
 }
 
-// ConsoleDomainRoutes the schema of the sztable.ConsoleDomainRoutes table:
+// ConsoleDomainRoutes the schema of the table.ConsoleDomainRoutes table:
 // a row per resource, its id derived from the resource id.
 func ConsoleDomainRoutes() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.ConsoleDomainRoutes,
+		Table:     table.ConsoleDomainRoutes,
 		CreatedAt: consolepb.DomainRoute_OwnerCreatedAt,
 		UpdatedAt: consolepb.DomainRoute_OwnerUpdatedAt,
 		Columns: []dbx.Column{

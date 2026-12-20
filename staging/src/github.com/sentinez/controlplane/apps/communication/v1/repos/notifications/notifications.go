@@ -20,7 +20,7 @@ import (
 
 	communicationrepos "github.com/sentinez/controlplane/apps/communication/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -30,7 +30,7 @@ import (
 var _ communicationrepos.INotification = (*Notifications)(nil)
 
 // Notifications is the INotification of the
-// sztable.CommunicationNotifications table.
+// table.CommunicationNotifications table.
 type Notifications struct {
 	storage dbx.Database[communicationpb.Notification]
 }
@@ -115,7 +115,7 @@ func (n *Notifications) total(ctx context.Context,
 func (n *Notifications) Create(ctx context.Context,
 	notification *communicationpb.Notification,
 ) (*communicationpb.Notification, error) {
-	notification.Id = szrand.NewUUID(szprefix.Notification)
+	notification.Id = szrand.NewUUID(prefix.Notification)
 
 	event := notification.GetEvent()
 	query := sqlb.InsertReturning(n.storage, sqlb.M{

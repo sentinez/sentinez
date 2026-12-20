@@ -24,7 +24,7 @@ import (
 
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	szseal "github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
@@ -33,7 +33,7 @@ import (
 
 var _ iamrepos.ICeremony = (*Ceremonies)(nil)
 
-// Ceremonies is the iamrepos.ICeremony of the sztable.IAMPasskeyCeremonies
+// Ceremonies is the iamrepos.ICeremony of the table.IAMPasskeyCeremonies
 // table, a row an iampb.PasskeyCeremonyRecord. A ceremony is sealed under
 // its id, and expires by the clock of the database, the same for every
 // replica.

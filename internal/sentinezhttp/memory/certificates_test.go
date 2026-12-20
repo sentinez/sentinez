@@ -26,8 +26,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szsecurity/szseal"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szsecurity/seal"
+	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -98,20 +98,20 @@ func leafTmpl(serial int64, domain string, notAfter time.Time,
 	}
 }
 
-func newTestSealer(t *testing.T) *szseal.Sealer {
+func newTestSealer(t *testing.T) *seal.Sealer {
 	t.Helper()
 
 	raw := make([]byte, 32)
 	_, err := rand.Read(raw)
 	require.NoError(t, err)
 
-	sealer, err := szseal.NewSealer(base64.StdEncoding.EncodeToString(raw))
+	sealer, err := seal.NewSealer(base64.StdEncoding.EncodeToString(raw))
 	require.NoError(t, err)
 
 	return sealer
 }
 
-func sealed(t *testing.T, sealer *szseal.Sealer, id string,
+func sealed(t *testing.T, sealer *seal.Sealer, id string,
 	c *issued, withKey bool) *edgepb.Certificate {
 	t.Helper()
 
@@ -214,7 +214,7 @@ func TestLoadCertificateNeedsDataKey(t *testing.T) {
 	err := m.loadCertificate(tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
 
-	require.ErrorIs(t, err, szseal.ErrNoDataKey)
+	require.ErrorIs(t, err, seal.ErrNoDataKey)
 }
 
 func TestUnloadDropsCertificate(t *testing.T) {
@@ -277,7 +277,7 @@ func caCertRow(t *testing.T, id string, usage consolepb.CaCertificateUsage,
 ) *centraldatapb.Change {
 	t.Helper()
 
-	return upsertOf(t, sztable.ConsoleCaCertificates, id,
+	return upsertOf(t, table.ConsoleCaCertificates, id,
 		&consolepb.CaCertificate{
 			Id: id, Owner: &typepb.Owner{ResourceId: "rsrc_1"},
 			Usage: usage, Pem: "v1:pem-" + id, PrivateKey: "v1:key",

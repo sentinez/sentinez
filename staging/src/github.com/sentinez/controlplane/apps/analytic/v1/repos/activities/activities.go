@@ -19,7 +19,7 @@ import (
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -121,7 +121,7 @@ func (a *Activities) total(
 func (a *Activities) Create(ctx context.Context,
 	activity *analyticpb.Activity) (*analyticpb.Activity, error) {
 
-	activity.Id = szrand.NewUUID(szprefix.Activity)
+	activity.Id = szrand.NewUUID(prefix.Activity)
 	owner := activity.GetOwner()
 	query := sqlb.InsertReturning(a.storage, sqlb.M{
 		analyticpb.Activity_Id:              activity.GetId(),

@@ -23,8 +23,8 @@ import (
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szcodec/protobuf"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -137,11 +137,11 @@ func (svc *Service) GetResourceByDomain(ctx context.Context,
 func byDomainOrNamespace(key string) *consolepb.ListResourceRequest {
 	if !strings.Contains(key, ".") {
 		return &consolepb.ListResourceRequest{
-			ResourceNamespace: sznormalize.NamespaceLabel(key)}
+			ResourceNamespace: normalize.NamespaceLabel(key)}
 	}
 
 	return &consolepb.ListResourceRequest{
-		ResourceDomain: sznormalize.ResourceDomain(key)}
+		ResourceDomain: normalize.ResourceDomain(key)}
 }
 
 var (
@@ -165,7 +165,7 @@ var _resourceUpdatable = []string{
 // as the edge keys and matches it; errNoNamespace without a namespace or
 // a domain.
 func resourceOf(srv *edgepb.Resource) (*consolepb.Resource, error) {
-	rsc := sznormalize.TenantResource(srv)
+	rsc := normalize.TenantResource(srv)
 	if rsc == nil {
 		return nil, errNoNamespace
 	}
@@ -180,8 +180,8 @@ func resourceOf(srv *edgepb.Resource) (*consolepb.Resource, error) {
 // normalizeResource sets the namespace and the domain of rsc as the edge
 // keys and matches them, errNoNamespace without either.
 func normalizeResource(rsc *consolepb.Resource) error {
-	rsc.Namespace = sznormalize.NamespaceLabel(rsc.GetNamespace())
-	rsc.Domain = sznormalize.ResourceDomain(rsc.GetDomain())
+	rsc.Namespace = normalize.NamespaceLabel(rsc.GetNamespace())
+	rsc.Domain = normalize.ResourceDomain(rsc.GetDomain())
 	if rsc.GetNamespace() == "" && rsc.GetDomain() == "" {
 		return errNoNamespace
 	}
@@ -243,9 +243,9 @@ func (svc *Service) claimDomain(ctx context.Context,
 	}
 
 	// a resource without a namespace is keyed by its domain, which may be
-	// anything (sznormalize.Namespace)
+	// anything (normalize.Namespace)
 	if rsc.GetNamespace() != "" &&
-		sznormalize.UnderEdgeDomain(domain, svc.edgeDomain) {
+		normalize.UnderEdgeDomain(domain, svc.edgeDomain) {
 		return szerror.StatusInvalidArgumentF("resource.domain %q is under "+
 			"the edge domain %q, of the namespaces", domain, svc.edgeDomain)
 	}
@@ -349,7 +349,7 @@ func (svc *Service) UpdateResource(ctx context.Context,
 	}
 
 	before := proto.CloneOf(rsc)
-	paths, err := szprotobuf.ApplyMask(rsc, req.GetResource(),
+	paths, err := protobuf.ApplyMask(rsc, req.GetResource(),
 		req.GetUpdateMask(), _resourceUpdatable...)
 	if err != nil {
 		return nil, err

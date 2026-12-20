@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/apps/centraldata/v1"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -37,7 +37,7 @@ func main() {
 }
 
 func run() error {
-	r, err := szrunner.New(config.Config, szcode.Code)
+	r, err := szrunner.New(config.Config, code.Code)
 	if err != nil {
 		return err
 	}

@@ -13,14 +13,14 @@
 // limitations under the License.
 
 // Package certificates keeps the TLS certificates the edge serves, keyed by
-// the custom domain of their resource (as sznormalize.ResourceDomain gives
+// the custom domain of their resource (as normalize.ResourceDomain gives
 // it); the internal domains are served the certificate of the flags.
 package certificates
 
 import (
 	"crypto/tls"
 
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szsync"
 )
 
@@ -68,7 +68,7 @@ func (c *Certificates) GetCertificate(
 		return nil, nil
 	}
 
-	cert, _ := c.space.Load(sznormalize.ResourceDomain(hello.ServerName))
+	cert, _ := c.space.Load(normalize.ResourceDomain(hello.ServerName))
 
 	return cert, nil
 }

@@ -19,7 +19,7 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"github.com/sentinez/pkg/sznet/szuri"
+	"github.com/sentinez/pkg/sznet/uri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,5 +62,5 @@ func TestNewPublisherRefusesABareAddress(t *testing.T) {
 		"SZ_SYNC_KEY":  key,
 	}))
 
-	require.ErrorIs(t, err, szuri.ErrNoScheme)
+	require.ErrorIs(t, err, uri.ErrNoScheme)
 }

@@ -19,17 +19,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 	"github.com/sony/gobreaker"
 )
 
 type ServiceDiscovery interface {
-	Discover(name string) ([]szconsul.Instance, error)
+	Discover(name string) ([]consul.Instance, error)
 }
 
 type Resolver struct {
 	discovery ServiceDiscovery
-	cache     map[string][]szconsul.Instance
+	cache     map[string][]consul.Instance
 	lastFetch map[string]time.Time
 	breakers  map[string]*gobreaker.CircuitBreaker
 	mu        sync.RWMutex
@@ -39,14 +39,14 @@ type Resolver struct {
 func New(sd ServiceDiscovery) *Resolver {
 	return &Resolver{
 		discovery: sd,
-		cache:     make(map[string][]szconsul.Instance),
+		cache:     make(map[string][]consul.Instance),
 		lastFetch: make(map[string]time.Time),
 		breakers:  make(map[string]*gobreaker.CircuitBreaker),
 		index:     make(map[string]int),
 	}
 }
 
-func (r *Resolver) GetInstances(name string) ([]szconsul.Instance, error) {
+func (r *Resolver) GetInstances(name string) ([]consul.Instance, error) {
 	r.mu.RLock()
 	instances, ok := r.cache[name]
 	last := r.lastFetch[name]
@@ -69,7 +69,7 @@ func (r *Resolver) GetInstances(name string) ([]szconsul.Instance, error) {
 	return newInstances, nil
 }
 
-func (r *Resolver) PickInstance(name string) (*szconsul.Instance, error) {
+func (r *Resolver) PickInstance(name string) (*consul.Instance, error) {
 	instances, err := r.GetInstances(name)
 	if err != nil {
 		return nil, err

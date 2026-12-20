@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -67,7 +67,7 @@ func ClientOrigins(config *settingpb.Config) []string {
 func NewWebAuthn(config *settingpb.Config) *webauthn.WebAuthn {
 	wconfig := &webauthn.Config{
 		// Display Name for your site
-		RPDisplayName: szcode.Name,
+		RPDisplayName: code.Name,
 		// Generally the FQDN for your site
 		RPID: config.Get(settingpb.Sz_SZ_HOSTNAME),
 		// The origin URLs allowed for WebAuthn

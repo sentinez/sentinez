@@ -19,7 +19,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -33,7 +33,7 @@ var _nameRe = regexp.MustCompile(
 // it is not a safe table name.
 func QualifiedTable(conf *settingpb.Config, name Table) (Table, error) {
 	full := fmt.Sprintf("%s.%s.%s",
-		conf.GetFlag().GetEnvMode(), szcode.BaseName, name)
+		conf.GetFlag().GetEnvMode(), code.BaseName, name)
 
 	table := Table(strings.ReplaceAll(full, ".", "_"))
 	if !_nameRe.MatchString(table.String()) {

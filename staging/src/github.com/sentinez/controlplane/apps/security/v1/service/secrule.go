@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -141,7 +141,7 @@ func (srv *SecurityService) UpdateSecRule(ctx context.Context,
 	}
 
 	before := proto.CloneOf(dbRB)
-	paths, err := szprotobuf.ApplyMask(dbRB, req.GetSecrule(),
+	paths, err := protobuf.ApplyMask(dbRB, req.GetSecrule(),
 		req.GetUpdateMask(), _secRuleUpdatable...)
 	if err != nil {
 		return nil, err

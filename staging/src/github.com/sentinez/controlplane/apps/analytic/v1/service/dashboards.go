@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/protobuf/proto"
@@ -82,7 +82,7 @@ func (srv *AnalyticService) UpdateDashboard(ctx context.Context,
 	}
 
 	before := proto.CloneOf(dashboard)
-	paths, err := szprotobuf.ApplyMask(dashboard, &pb.Dashboard{
+	paths, err := protobuf.ApplyMask(dashboard, &pb.Dashboard{
 		Name:        req.GetName(),
 		Description: req.GetDescription(),
 		Layout:      req.GetLayout(),

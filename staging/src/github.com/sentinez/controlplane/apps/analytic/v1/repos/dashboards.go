@@ -26,7 +26,7 @@ type IDashboard interface {
 	Create(ctx context.Context,
 		model *analyticpb.Dashboard) (*analyticpb.Dashboard, error)
 	// Update writes the columns of the fields of model paths names, as
-	// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+	// protobuf.ApplyMask returns them; a path of no column is skipped.
 	Update(ctx context.Context, model *analyticpb.Dashboard,
 		paths []string) error
 	Get(ctx context.Context, id string) (*analyticpb.Dashboard, error)

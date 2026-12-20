@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package secruleseteventsrepo stores the secpb.SecRulesetEvent
-// records consumed from kafka (sztopic.EventHTTPSecRuleset).
+// records consumed from kafka (topic.EventHTTPSecRuleset).
 package secruleseteventsrepo
 
 import (
@@ -89,7 +89,7 @@ type SecRulesetEvents struct {
 	*eventreader.Reader[secpb.SecRulesetEvent]
 }
 
-// New returns the repo of the sztable.AnalyticSecRulesetsEvent
+// New returns the repo of the table.AnalyticSecRulesetsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*SecRulesetEvents, error) {

@@ -20,7 +20,7 @@ import (
 	"sync"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -105,7 +105,7 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 // newMemory the store of shared; maxConns bounds the connections to an
 // upstream that sets no bound of its own, cache keeps the CDN responses,
 // edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
-func newMemory(shared *cluster.Cluster, sealer *szseal.Sealer,
+func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
 	return &Memory{
 		src: sources{
@@ -188,7 +188,7 @@ type certStore struct {
 	byDomain *certificates.Certificates
 	// sealer opens the certificates of the settings; nil without
 	// SZ_DATA_KEY
-	sealer *szseal.Sealer
+	sealer *seal.Sealer
 }
 
 func (m *Memory) Shutdown(ctx context.Context) error {

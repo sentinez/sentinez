@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -92,7 +92,7 @@ func (srv *DeliveryService) UpdateTrafficRule(ctx context.Context,
 	}
 
 	before := proto.CloneOf(rule)
-	paths, err := szprotobuf.ApplyMask(rule, req.GetTrafficrule(),
+	paths, err := protobuf.ApplyMask(rule, req.GetTrafficrule(),
 		req.GetUpdateMask(), _trafficRuleUpdatable...)
 	if err != nil {
 		return nil, err

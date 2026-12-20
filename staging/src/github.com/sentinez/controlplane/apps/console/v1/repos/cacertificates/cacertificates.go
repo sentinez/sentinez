@@ -20,10 +20,10 @@ import (
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
@@ -35,7 +35,7 @@ var _ consolerepos.ICaCertificate = (*CaCertificates)(nil)
 // New creates the repository backed by Postgres; sealer seals the pem and
 // the private key before they are stored.
 func New(ctx context.Context, p dbx.Platform,
-	sealer *szseal.Sealer) (consolerepos.ICaCertificate, error) {
+	sealer *seal.Sealer) (consolerepos.ICaCertificate, error) {
 
 	storage, err := sqlb.Open[consolepb.CaCertificate](
 		ctx,
@@ -51,7 +51,7 @@ func New(ctx context.Context, p dbx.Platform,
 
 type CaCertificates struct {
 	storage dbx.Database[consolepb.CaCertificate]
-	sealer  *szseal.Sealer
+	sealer  *seal.Sealer
 }
 
 // Create implements ICaCertificate. The returned certificate has its id, and
@@ -59,7 +59,7 @@ type CaCertificates struct {
 func (r *CaCertificates) Create(ctx context.Context,
 	cert *consolepb.CaCertificate) (*consolepb.CaCertificate, error) {
 
-	cert.Id = szrand.NewUUID(szprefix.CaCertificate)
+	cert.Id = szrand.NewUUID(prefix.CaCertificate)
 
 	values, err := r.insertValues(cert)
 	if err != nil {

@@ -104,13 +104,13 @@ là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt 
   `szerror.ErrAlreadyExists`, kèm tên index trong message: service vẫn kiểm
   tra trước để có thông báo rõ ràng, và đổi lỗi của lệnh ghi thua race bằng
   `szerror.AlreadyExistsF(err, format, ...)`.
-- ID bản ghi: `szrand.NewUUID(szprefix.<Entity>.Key())` =
+- ID bản ghi: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
-  [pkg/szdef/szprefix](../../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
+  [pkg/szdef/prefix](../../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
   (a-z, 2 đến 5 ký tự, không đổi sau khi công khai); rule prefix `id` trong
   proto phải khớp.
 
-Tên bảng ([pkg/szstorage/sztable](../../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
+Tên bảng ([pkg/szstorage/table](../../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -179,11 +179,11 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
 ## 7.2 Xác thực & phân quyền
 
 [controlplane/pkg](../../staging/src/github.com/sentinez/controlplane/pkg/), và
-[pkg/szsecurity/sztoken](../../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) cho token:
+[pkg/szsecurity/token](../../staging/src/github.com/sentinez/pkg/szsecurity/token/) cho token:
 
 | Gói | Chức năng |
 |---|---|
-| `sztoken` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name` (`CONTROL_PLANE_SERVICE`), ví dụ các job cron |
 | `authz` | `Unary()` / `Stream()`, cài cùng nhau bằng `ServerOptions()`: các interceptor từ chối mặc định (xem dưới); `Authorizer`: người gọi được làm gì trong các tenant; `Scoped`: giới hạn request list theo resource của người gọi |
 | `loginlimit` | `Limiter`: chặn một key sau N lần đăng nhập thất bại trong một cửa sổ; IAM dùng |
@@ -328,7 +328,7 @@ trả về: `SessionData` của WebAuthn (`session`, JSON của thư viện:
 `passkey.NewCeremony` / `passkey.Session`) và, với đăng ký, một
 `iampb.PasskeyRegistration{user_id, email, handle}`. `iamrepos.ICeremony` của
 apiserver là bảng `iam.passkey_ceremonies` (`ceremonyrepo`, mỗi dòng
-một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `szseal`
+một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `seal`
 mã hoá bằng `SZ_DATA_KEY` với session id, vì nó chứa challenge và email;
 `expires_at` sau một giờ), nên challenge do một bản sao cấp được trả lời ở
 bất kỳ bản sao nào, và còn nguyên sau khi restart. `Take` xoá dòng
@@ -407,10 +407,10 @@ Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
 `Resource` gồm `id, tenant_id, name, domain, locations, status, tls_mode`, lưu
 trong bảng `console.resources` mỗi field một cột (`locations` dạng JSONB,
 các `edgepb.Location` của domain). `CreateResource` mang một
-`edgepb.Resource` (`resource`), được `sznormalize.TenantResource` tách
+`edgepb.Resource` (`resource`), được `normalize.TenantResource` tách
 thành các field này; `UpdateResource` mang một `Resource` và một
 `update_mask` (xem [Cập nhật](#cập-nhật-và-update_mask));
-edge nhận lại setting qua `sznormalize.EdgeSetting` / `EdgeResource`, với
+edge nhận lại setting qua `normalize.EdgeSetting` / `EdgeResource`, với
 `id` luôn là `id` của resource. Service
 đổi domain về chữ thường như edge so khớp, và từ chối resource không có
 domain.
@@ -575,7 +575,7 @@ một `google.protobuf.FieldMask` `update_mask`, đọc theo AIP-134:
 
 Trong body JSON, mask là chuỗi tên lowerCamelCase:
 `"updateMask": "name,timeWindow"`. Service đọc bản ghi đang lưu, chép các
-trường trong mask lên nó bằng `szprotobuf.ApplyMask`, kiểm tra kết quả
+trường trong mask lên nó bằng `protobuf.ApplyMask`, kiểm tra kết quả
 (domain của resource và plan của tenant là bắt buộc, rate limit và core
 ruleset được validate toàn bộ), rồi repo `Update(ctx, model, paths)` chỉ
 ghi các cột của các path đó (`sqlb.M.Only`). Mỗi service tự liệt kê
@@ -754,7 +754,7 @@ bảng event analytic.
 
 Luồng xử lý một batch:
 
-1. `szkafka.Consumer` poll tối đa 1000 record. Consumer group là service
+1. `kafka.Consumer` poll tối đa 1000 record. Consumer group là service
    key (`sentinez.apps.collector.v1`), nên các replica collector chia nhau
    partition.
 2. `Ingest.Handle` gom record theo topic và chạy sink của từng topic song
@@ -1086,7 +1086,7 @@ Cấu hình: `SZ_KAFKA_URI`, `kafka://` hoặc `kafkas://` kèm certificate
 client của `SZ_TLS_*` (không đặt: ingest bị tắt kèm cảnh báo,
 gRPC server vẫn chạy) và database của `SZ_POSTGRES_URI`. Các giới hạn
 giữ bộ nhớ của consumer nằm ở
-[09-core-shared.md](09-core-shared.md#szkafka).
+[09-core-shared.md](09-core-shared.md#kafka).
 
 ### Communication: thông báo
 
@@ -1120,7 +1120,7 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
 | `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
 | `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
-| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`szcron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
+| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`cron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
 được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
@@ -1166,5 +1166,5 @@ message của caller, giữ nguyên các lỗi khác.
 - Mock repository sinh bằng mockery: `iam/v1/repos/{accounts,users}/mock`,
   `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
+  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
   `pkg`).

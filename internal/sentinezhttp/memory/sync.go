@@ -19,7 +19,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -192,7 +192,7 @@ func (m *Memory) restore(ns string) {
 }
 
 // namespace of the raw (not normalized) s, as
-// sznormalize.NormalizeEdgeSetting normalizes it.
+// normalize.NormalizeEdgeSetting normalizes it.
 func namespace(s *edgepb.Setting) string {
-	return sznormalize.ResourceNamespace(s.GetIngress().GetResource())
+	return normalize.ResourceNamespace(s.GetIngress().GetResource())
 }

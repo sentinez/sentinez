@@ -16,14 +16,14 @@ package schema
 
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 )
 
-// SecuritySecRules the schema of the sztable.SecuritySecRules table.
+// SecuritySecRules the schema of the table.SecuritySecRules table.
 func SecuritySecRules() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.SecuritySecRules,
+		Table:     table.SecuritySecRules,
 		CreatedAt: securitypb.SecRule_OwnerCreatedAt,
 		UpdatedAt: securitypb.SecRule_OwnerUpdatedAt,
 		Columns: []dbx.Column{
@@ -41,10 +41,10 @@ func SecuritySecRules() dbx.Schema {
 	}
 }
 
-// SecuritySecRateLimits the schema of the sztable.SecuritySecRateLimits table.
+// SecuritySecRateLimits the schema of the table.SecuritySecRateLimits table.
 func SecuritySecRateLimits() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.SecuritySecRateLimits,
+		Table:     table.SecuritySecRateLimits,
 		CreatedAt: securitypb.SecRateLimit_OwnerCreatedAt,
 		UpdatedAt: securitypb.SecRateLimit_OwnerUpdatedAt,
 		Columns: []dbx.Column{
@@ -65,10 +65,10 @@ func SecuritySecRateLimits() dbx.Schema {
 	}
 }
 
-// SecuritySecRulesets the schema of the sztable.SecuritySecRulesets table.
+// SecuritySecRulesets the schema of the table.SecuritySecRulesets table.
 func SecuritySecRulesets() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.SecuritySecRulesets,
+		Table:     table.SecuritySecRulesets,
 		CreatedAt: securitypb.SecRuleset_OwnerCreatedAt,
 		UpdatedAt: securitypb.SecRuleset_OwnerUpdatedAt,
 		Columns: []dbx.Column{

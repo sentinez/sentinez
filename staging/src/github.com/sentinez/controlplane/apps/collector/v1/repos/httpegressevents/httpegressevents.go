@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package httpegresseventsrepo stores the httppb.EgressEvent records
-// consumed from kafka (sztopic.EventHTTPEgress): one per request the edge
+// consumed from kafka (topic.EventHTTPEgress): one per request the edge
 // proxied to its upstream origin.
 package httpegresseventsrepo
 
@@ -97,7 +97,7 @@ type HttpEgressEvents struct {
 	latency *latencyReader
 }
 
-// New returns the repo of the sztable.AnalyticHttpEgressEvent
+// New returns the repo of the table.AnalyticHttpEgressEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*HttpEgressEvents, error) {

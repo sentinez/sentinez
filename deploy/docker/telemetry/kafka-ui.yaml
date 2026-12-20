@@ -1,7 +1,7 @@
 # kafbat/kafka-ui (https://github.com/kafbat/kafka-ui): decode the protobuf
 # messages, so they show as JSON. The collector's otlp_proto encoding is
 # wire-compatible with LogsData / TracesData / MetricsData; the edge
-# (shared/szkafka) writes the raw event protos, with metadata in sz-* headers.
+# (pkg/szmsg/platform/kafka) writes the raw event protos, with metadata in sz-* headers.
 kafka:
   clusters:
     - name: sentinez

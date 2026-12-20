@@ -20,22 +20,22 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/modules/szcrypto/certs"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // newSealer the sealer of SZ_DATA_KEY, nil when it is not set: the edge
 // then serves no certificate of centraldata.
-func newSealer(conf *settingpb.Config) (*szseal.Sealer, error) {
+func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
 	key := conf.Get(settingpb.Sz_SZ_DATA_KEY)
 	if key == "" {
 		return nil, nil
 	}
 
-	return szseal.NewSealer(key)
+	return seal.NewSealer(key)
 }
 
 // loadCertificate stores the certificate s serves for its custom domain;
@@ -43,7 +43,7 @@ func newSealer(conf *settingpb.Config) (*szseal.Sealer, error) {
 // one.
 func (m *Memory) loadCertificate(s *edgepb.Setting) error {
 	res := s.GetIngress().GetResource()
-	cert, err := m.buildCertificate(sznormalize.ResourceNamespace(res), s)
+	cert, err := m.buildCertificate(normalize.ResourceNamespace(res), s)
 	m.swapCertificate(res.GetDomain(), cert)
 
 	return err
@@ -81,7 +81,7 @@ func (m *Memory) swapCertificate(domain string, cert *tls.Certificate) {
 func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,
 ) (*tls.Certificate, error) {
 	if m.cert.sealer == nil {
-		return nil, szseal.ErrNoDataKey
+		return nil, seal.ErrNoDataKey
 	}
 
 	pairs, pool, err := openAll(m.cert.sealer, sealed)
@@ -93,7 +93,7 @@ func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,
 }
 
 // openAll opens sealed: the key pairs, and the certificates without a key.
-func openAll(sealer *szseal.Sealer, sealed []*edgepb.Certificate,
+func openAll(sealer *seal.Sealer, sealed []*edgepb.Certificate,
 ) ([]tls.Certificate, []*x509.Certificate, error) {
 	var (
 		pairs []tls.Certificate
@@ -125,7 +125,7 @@ func openAll(sealer *szseal.Sealer, sealed []*edgepb.Certificate,
 	return pairs, pool, nil
 }
 
-func openPair(sealer *szseal.Sealer, c *edgepb.Certificate, certPem string,
+func openPair(sealer *seal.Sealer, c *edgepb.Certificate, certPem string,
 ) (tls.Certificate, error) {
 	keyPem, err := sealer.Open(c.GetPrivateKey(), c.GetId())
 	if err != nil {

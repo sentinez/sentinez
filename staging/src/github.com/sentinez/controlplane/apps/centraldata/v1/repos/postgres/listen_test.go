@@ -22,7 +22,7 @@ import (
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	sztable "github.com/sentinez/pkg/szstorage/table"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

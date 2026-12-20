@@ -19,7 +19,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -112,7 +112,7 @@ func TestRejectedLoadReleasesItsSharedProxies(t *testing.T) {
 
 // ownSetting a setting of _upstreamNs dialing _upstreamServer with its
 // own upstream CA, so its proxy is its own.
-func ownSetting(t *testing.T, sealer *szseal.Sealer) *edgepb.Setting {
+func ownSetting(t *testing.T, sealer *seal.Sealer) *edgepb.Setting {
 	t.Helper()
 
 	ca := issue(t, caTmpl(1, "upstream root"), nil)

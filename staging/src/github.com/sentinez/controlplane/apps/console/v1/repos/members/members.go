@@ -19,7 +19,7 @@ import (
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -117,7 +117,7 @@ func (m *Members) total(
 func (m *Members) Create(ctx context.Context,
 	member *consolepb.Member) (*consolepb.Member, error) {
 
-	member.Id = szrand.NewUUID(szprefix.Member)
+	member.Id = szrand.NewUUID(prefix.Member)
 	query := sqlb.InsertReturning(m.storage, sqlb.M{
 		consolepb.Member_Id:       member.GetId(),
 		consolepb.Member_UserId:   member.GetUserId(),

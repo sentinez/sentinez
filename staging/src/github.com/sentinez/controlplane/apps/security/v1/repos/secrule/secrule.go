@@ -19,7 +19,7 @@ import (
 
 	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -105,7 +105,7 @@ func (r *SecRule) total(
 
 func (r *SecRule) Create(ctx context.Context,
 	model *securitypb.SecRule) (*securitypb.SecRule, error) {
-	model.Id = szrand.NewUUID(szprefix.SecRule)
+	model.Id = szrand.NewUUID(prefix.SecRule)
 	values, err := secRuleRow(model)
 	if err != nil {
 		return nil, err
@@ -131,7 +131,7 @@ func (r *SecRule) Get(
 }
 
 // Update writes the columns of the fields of model paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *SecRule) Update(ctx context.Context, model *securitypb.SecRule,
 	paths []string) error {
 

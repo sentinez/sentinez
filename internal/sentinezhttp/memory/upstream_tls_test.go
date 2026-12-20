@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -88,7 +88,7 @@ func upstreamSetting(t *edgepb.Tls) *edgepb.Setting {
 	return st
 }
 
-func upstreamStore(t *testing.T, sealer *szseal.Sealer,
+func upstreamStore(t *testing.T, sealer *seal.Sealer,
 ) (*Memory, *acceptServer) {
 	t.Helper()
 
@@ -145,11 +145,11 @@ func TestLoadReverseProxyDialsWithUpstreamTLS(t *testing.T) {
 // failClosedCase upstream certificates the edge can not dial with.
 type failClosedCase struct {
 	name       string
-	giveSealer *szseal.Sealer
+	giveSealer *seal.Sealer
 	giveTls    *edgepb.Tls
 }
 
-func failClosedCases(t *testing.T, sealer *szseal.Sealer) []failClosedCase {
+func failClosedCases(t *testing.T, sealer *seal.Sealer) []failClosedCase {
 	t.Helper()
 
 	ca := issue(t, caTmpl(1, "upstream root"), nil)

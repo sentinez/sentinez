@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package trafficruleeventsrepo stores the deliveryrulepb.TrafficRuleEvent
-// records consumed from kafka (sztopic.EventHTTPTrafficRule).
+// records consumed from kafka (topic.EventHTTPTrafficRule).
 package trafficruleeventsrepo
 
 import (
@@ -78,7 +78,7 @@ type TrafficRuleEvents struct {
 	*eventreader.Reader[deliveryrulepb.TrafficRuleEvent]
 }
 
-// New returns the repo of the sztable.AnalyticTrafficRulesEvent
+// New returns the repo of the table.AnalyticTrafficRulesEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*TrafficRuleEvents, error) {

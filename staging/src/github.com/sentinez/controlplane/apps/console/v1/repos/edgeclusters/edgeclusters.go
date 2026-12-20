@@ -20,7 +20,7 @@ import (
 
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -55,7 +55,7 @@ func New(ctx context.Context,
 func (r *EdgeClusters) Create(ctx context.Context,
 	cluster *consolepb.EdgeCluster) (*consolepb.EdgeCluster, error) {
 
-	cluster.Id = szrand.NewUUID(szprefix.EdgeCluster)
+	cluster.Id = szrand.NewUUID(prefix.EdgeCluster)
 	q := sqlb.InsertReturning(r.storage, clusterRow(cluster),
 		consolepb.EdgeClusterColumns()...)
 	return r.storage.CollectOneRow(ctx, q,

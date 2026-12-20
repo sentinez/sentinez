@@ -20,7 +20,7 @@ import (
 
 	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -45,7 +45,7 @@ func New(ctx context.Context,
 	return &CDNRule{storage: storage}, nil
 }
 
-// CDNRule stores the CDN rules in sztable.DeliveryCDNRules.
+// CDNRule stores the CDN rules in table.DeliveryCDNRules.
 type CDNRule struct {
 	storage dbx.Database[deliverypb.CDNRule]
 }
@@ -78,7 +78,7 @@ func (r *CDNRule) List(ctx context.Context,
 // Create stores model under a new id.
 func (r *CDNRule) Create(ctx context.Context,
 	model *deliverypb.CDNRule) (*deliverypb.CDNRule, error) {
-	model.Id = szrand.NewUUID(szprefix.CDNRule)
+	model.Id = szrand.NewUUID(prefix.CDNRule)
 	values := cdnRuleRow(model)
 	query := sqlb.InsertReturning(r.storage, values,
 		deliverypb.CDNRuleColumns()...)
@@ -102,7 +102,7 @@ func (r *CDNRule) Get(ctx context.Context,
 }
 
 // Update writes the columns of the fields of model paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *CDNRule) Update(ctx context.Context,
 	model *deliverypb.CDNRule, paths []string) error {
 	query := sqlb.UpdateBuilder(r.storage, model.GetId()).

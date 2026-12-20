@@ -16,12 +16,12 @@ package szbytestr
 
 import (
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 )
 
 var (
-	DefaultServerName = []byte(szcode.Name)
-	DefaultUserAgent  = []byte(szcode.BaseName)
+	DefaultServerName = []byte(code.Name)
+	DefaultUserAgent  = []byte(code.BaseName)
 )
 
 var (

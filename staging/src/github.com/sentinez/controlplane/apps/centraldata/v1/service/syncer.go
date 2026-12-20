@@ -21,7 +21,7 @@ import (
 	"time"
 
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szcolor"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
@@ -479,7 +479,7 @@ func (d rowDiff) String() string {
 	}
 
 	return szcolor.Yellow.Add(d.table.String()) + " " + d.id + "\n" +
-		szprotobuf.Diff{Old: old, New: d.row}.String()
+		protobuf.Diff{Old: old, New: d.row}.String()
 }
 
 // closedSubscription ends the listen loop once ctx is done.

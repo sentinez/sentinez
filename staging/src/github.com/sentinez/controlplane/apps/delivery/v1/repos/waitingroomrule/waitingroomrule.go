@@ -20,7 +20,7 @@ import (
 
 	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -46,7 +46,7 @@ func New(ctx context.Context,
 }
 
 // WaitingRoomRule stores the waiting room rules in
-// sztable.DeliveryWaitingRoomRules.
+// table.DeliveryWaitingRoomRules.
 type WaitingRoomRule struct {
 	storage dbx.Database[deliverypb.WaitingRoomRule]
 }
@@ -79,7 +79,7 @@ func (r *WaitingRoomRule) List(ctx context.Context,
 // Create stores model under a new id.
 func (r *WaitingRoomRule) Create(ctx context.Context,
 	model *deliverypb.WaitingRoomRule) (*deliverypb.WaitingRoomRule, error) {
-	model.Id = szrand.NewUUID(szprefix.WaitingRoomRule)
+	model.Id = szrand.NewUUID(prefix.WaitingRoomRule)
 	values := waitingRoomRuleRow(model)
 	query := sqlb.InsertReturning(r.storage, values,
 		deliverypb.WaitingRoomRuleColumns()...)
@@ -103,7 +103,7 @@ func (r *WaitingRoomRule) Get(ctx context.Context,
 }
 
 // Update writes the columns of the fields of model paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *WaitingRoomRule) Update(ctx context.Context,
 	model *deliverypb.WaitingRoomRule, paths []string) error {
 	query := sqlb.UpdateBuilder(r.storage, model.GetId()).

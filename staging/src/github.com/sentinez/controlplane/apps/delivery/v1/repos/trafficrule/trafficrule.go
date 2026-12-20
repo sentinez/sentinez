@@ -20,7 +20,7 @@ import (
 
 	deliveryrepos "github.com/sentinez/controlplane/apps/delivery/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
@@ -45,7 +45,7 @@ func New(ctx context.Context,
 	return &TrafficRule{storage: storage}, nil
 }
 
-// TrafficRule stores the traffic rules in sztable.DeliveryTrafficRules.
+// TrafficRule stores the traffic rules in table.DeliveryTrafficRules.
 type TrafficRule struct {
 	storage dbx.Database[deliverypb.TrafficRule]
 }
@@ -78,7 +78,7 @@ func (r *TrafficRule) List(ctx context.Context,
 // Create stores model under a new id.
 func (r *TrafficRule) Create(ctx context.Context,
 	model *deliverypb.TrafficRule) (*deliverypb.TrafficRule, error) {
-	model.Id = szrand.NewUUID(szprefix.TrafficRule)
+	model.Id = szrand.NewUUID(prefix.TrafficRule)
 	values, err := trafficRuleRow(model)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func (r *TrafficRule) Get(ctx context.Context,
 }
 
 // Update writes the columns of the fields of model paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *TrafficRule) Update(ctx context.Context,
 	model *deliverypb.TrafficRule, paths []string) error {
 	values, err := trafficRuleRow(model)

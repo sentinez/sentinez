@@ -18,7 +18,7 @@ package cdnrule
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsync"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -49,7 +49,7 @@ func (e *CDNRuleEvent) Close() error {
 // Acquire returns a cleared event with a new id.
 func Acquire() *CDNRuleEvent {
 	obj := _pool.Get()
-	obj.Id = szrand.NewULID(szprefix.CDNRuleEvent)
+	obj.Id = szrand.NewULID(prefix.CDNRuleEvent)
 
 	return obj
 }

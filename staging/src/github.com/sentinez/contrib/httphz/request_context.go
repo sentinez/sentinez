@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsync"
@@ -49,7 +49,7 @@ var (
 func NewContext(ctx context.Context, c *app.RequestContext,
 	proxies szhttp.TrustedProxies) *Context {
 	hctx := _ctxPool.Get()
-	hctx.SetRequestId(szrand.NewULID(szprefix.Request))
+	hctx.SetRequestId(szrand.NewULID(prefix.Request))
 	hctx.req = c
 	hctx.ctx = ctx
 	hctx.proxies = proxies

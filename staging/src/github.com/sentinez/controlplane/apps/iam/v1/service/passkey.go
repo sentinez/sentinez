@@ -25,8 +25,8 @@ import (
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/passkey"
-	"github.com/sentinez/pkg/szcodec/szprotobuf/protox"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szcodec/protobuf/protox"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
@@ -168,7 +168,7 @@ func (srv *IAMService) PasskeyRegisterChallenge(ctx context.Context,
 
 	options, sid, err := srv.beginRegistration(ctx, &iampb.PasskeyRegistration{
 		Email:  email,
-		Handle: szrand.NewUUID(szprefix.None),
+		Handle: szrand.NewUUID(prefix.None),
 	})
 	if err != nil {
 		return nil, err
@@ -223,7 +223,7 @@ func (srv *IAMService) linkRegistration(ctx context.Context,
 	reg := &iampb.PasskeyRegistration{
 		UserId: user.GetId(),
 		Email:  user.GetEmail(),
-		Handle: szrand.NewUUID(szprefix.None),
+		Handle: szrand.NewUUID(prefix.None),
 	}
 	if acc != nil {
 		// every passkey of a user shares the handle of its account
@@ -262,7 +262,7 @@ func (srv *IAMService) saveCeremony(ctx context.Context,
 		return "", err
 	}
 
-	sid := szrand.NewNanoId(szprefix.Session)
+	sid := szrand.NewNanoId(prefix.Session)
 	if err := srv.store.Save(ctx, sid, c); err != nil {
 		return "", fmt.Errorf("save passkey ceremony: %w", err)
 	}
