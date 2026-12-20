@@ -19,8 +19,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sentinez/pkg/szdef/szprefix"
-	"github.com/sentinez/pkg/szstorage/sztopic"
+	"github.com/sentinez/pkg/szdef/prefix"
+	sztopic "github.com/sentinez/pkg/szmsg/topic"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -81,7 +81,7 @@ func TestSecRuleEventSinkInsert(t *testing.T) {
 	got := repo.batches[0]
 	require.Len(t, got, 2)
 	assert.Equal(t, "srevt_a", got[0].GetId())
-	assert.Equal(t, szprefix.SecRuleEvent.Key()+"t-2-9", got[1].GetId())
+	assert.Equal(t, prefix.SecRuleEvent.Key()+"t-2-9", got[1].GetId())
 	assert.Equal(t, "/x", got[1].GetRequestPath())
 }
 
@@ -108,7 +108,7 @@ func TestHttpIngressEventSinkInsert(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "req_a", got[0].GetId())
 	assert.Equal(t, int32(200), got[0].GetStatus())
-	assert.Equal(t, szprefix.Request.Key()+"t-1-5", got[1].GetId())
+	assert.Equal(t, prefix.Request.Key()+"t-1-5", got[1].GetId())
 	assert.Equal(t, "a.test", got[1].GetHost())
 }
 
@@ -136,7 +136,7 @@ func TestHttpEgressEventSinkInsert(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "req_a", got[0].GetId())
 	assert.Equal(t, int32(502), got[0].GetStatus())
-	assert.Equal(t, szprefix.Request.Key()+"t-1-5", got[1].GetId())
+	assert.Equal(t, prefix.Request.Key()+"t-1-5", got[1].GetId())
 	assert.Equal(t, "http://o", got[1].GetUpstream())
 }
 
@@ -163,7 +163,7 @@ func TestAuditLogSinkInsert(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "aud_a", got[0].GetId())
 	assert.Equal(t, uint32(7), got[0].GetCode())
-	assert.Equal(t, szprefix.AuditLog.Key()+"t-1-5", got[1].GetId())
+	assert.Equal(t, prefix.AuditLog.Key()+"t-1-5", got[1].GetId())
 	assert.Equal(t, "/s.S/M", got[1].GetMethod())
 }
 

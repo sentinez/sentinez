@@ -17,15 +17,13 @@ package accrepos
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -34,10 +32,9 @@ var (
 )
 
 func New(ctx context.Context,
-	appConf *settingpb.Config) (iamrepos.IAccount, error) {
+	p dbx.Platform) (iamrepos.IAccount, error) {
 
-	storage, err := postgres.New[iamrepos.AccountX](ctx, appConf,
-		schema.IAMAccounts())
+	storage, err := sqlb.Open[iamrepos.AccountX](ctx, p, schema.IAMAccounts())
 	if err != nil {
 		return nil, err
 	}
@@ -52,24 +49,24 @@ type Accounts struct {
 }
 
 // nolint:funlen
-func buildListQuery(builder sq.SelectBuilder,
-	req *iampb.ListAccountsRequest) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt,
+	req *iampb.ListAccountsRequest) sqlb.SelectStmt {
 
 	if len(req.GetIds()) > 0 {
-		builder = builder.Where(sq.Eq{iampb.Account_Id: req.GetIds()})
+		builder = builder.Where(sqlb.Eq{iampb.Account_Id: req.GetIds()})
 	}
 
 	if len(req.GetEmails()) > 0 {
-		builder = builder.Where(sq.Eq{iampb.Account_Email: req.GetEmails()})
+		builder = builder.Where(sqlb.Eq{iampb.Account_Email: req.GetEmails()})
 	}
 
 	if len(req.GetUserIds()) > 0 {
-		builder = builder.Where(sq.Eq{iampb.Account_UserId: req.GetUserIds()})
+		builder = builder.Where(sqlb.Eq{iampb.Account_UserId: req.GetUserIds()})
 	}
 
 	if len(req.GetUsernames()) > 0 {
 		builder = builder.Where(
-			sq.Eq{iampb.Account_Username: req.GetUsernames()})
+			sqlb.Eq{iampb.Account_Username: req.GetUsernames()})
 	}
 
 	return builder
@@ -122,8 +119,8 @@ func (acc *Accounts) GetByUsernameOrEmail(ctx context.Context,
 func (acc *Accounts) GetByProvider(ctx context.Context,
 	provider iampb.Provider, input string) (*iamrepos.AccountX, error) {
 
-	return acc.getOne(ctx, sq.And{
-		sq.Eq{iampb.Account_Provider: provider},
+	return acc.getOne(ctx, sqlb.And{
+		sqlb.Eq{iampb.Account_Provider: provider},
 		usernameOrEmail(input),
 	})
 }
@@ -133,7 +130,7 @@ func (acc *Accounts) GetByProviderUserId(ctx context.Context,
 	provider iampb.Provider,
 	providerUserId string) (*iamrepos.AccountX, error) {
 
-	return acc.getOne(ctx, sq.Eq{
+	return acc.getOne(ctx, sqlb.Eq{
 		iampb.Account_Provider:       provider,
 		iampb.Account_ProviderUserId: providerUserId,
 	})
@@ -143,7 +140,7 @@ func (acc *Accounts) GetByProviderUserId(ctx context.Context,
 func (acc *Accounts) GetByUserId(ctx context.Context,
 	provider iampb.Provider, userId string) (*iamrepos.AccountX, error) {
 
-	return acc.getOne(ctx, sq.Eq{
+	return acc.getOne(ctx, sqlb.Eq{
 		iampb.Account_Provider: provider,
 		iampb.Account_UserId:   userId,
 	})
@@ -153,24 +150,24 @@ func (acc *Accounts) GetByUserId(ctx context.Context,
 func (acc *Accounts) DeleteByUserId(
 	ctx context.Context, userId string) error {
 
-	query := sq.Delete(acc.storage.Table().String()).
-		Where(sq.Eq{iampb.Account_UserId: userId})
+	query := sqlb.Delete(acc.storage.Table()).
+		Where(sqlb.Eq{iampb.Account_UserId: userId})
 
 	_, err := acc.storage.Exec(ctx, query)
 	return err
 }
 
-func usernameOrEmail(input string) sq.Or {
-	return sq.Or{
-		sq.Eq{iampb.Account_Username: input},
-		sq.Eq{iampb.Account_Email: input},
+func usernameOrEmail(input string) sqlb.Or {
+	return sqlb.Or{
+		sqlb.Eq{iampb.Account_Username: input},
+		sqlb.Eq{iampb.Account_Email: input},
 	}
 }
 
 // getOne returns the account matching where, szerror.ErrNotFound if there is
 // none.
 func (acc *Accounts) getOne(ctx context.Context,
-	where sq.Sqlizer) (*iamrepos.AccountX, error) {
+	where sqlb.Sqlizer) (*iamrepos.AccountX, error) {
 
 	return acc.storage.CollectOneRow(ctx,
 		acc.selectQuery(nil).Where(where), scanOne)
@@ -180,9 +177,9 @@ func (acc *Accounts) getOne(ctx context.Context,
 func (acc *Accounts) Create(ctx context.Context,
 	account *iamrepos.AccountX) (*iamrepos.AccountX, error) {
 
-	account.Id = szrand.NewUUID(szprefix.Account)
+	account.Id = szrand.NewUUID(prefix.Account)
 
-	query := postgres.InsertBuilder(acc.storage, postgres.M{
+	query := sqlb.InsertBuilder(acc.storage, sqlb.M{
 		iampb.Account_Id:             account.GetId(),
 		iampb.Account_Credentials:    account.GetCredentials(),
 		iampb.Account_Username:       account.GetUsername(),
@@ -209,7 +206,7 @@ func (acc *Accounts) Delete(ctx context.Context, id string) error {
 // Get implements IAccount.
 func (acc *Accounts) Get(ctx context.Context,
 	id string) (*iamrepos.AccountX, error) {
-	builder := acc.selectQuery(nil).Where(sq.Eq{iampb.Account_Id: id})
+	builder := acc.selectQuery(nil).Where(sqlb.Eq{iampb.Account_Id: id})
 	return acc.storage.Select(ctx, builder, scanOne)
 }
 
@@ -218,7 +215,7 @@ func (acc *Accounts) Get(ctx context.Context,
 func (acc *Accounts) Update(ctx context.Context,
 	account *iamrepos.AccountX) error {
 
-	query := postgres.UpdateBuilder(acc.storage, account.GetId())
+	query := sqlb.UpdateBuilder(acc.storage, account.GetId())
 
 	if account.GetEmail() != "" {
 		query = query.Set(iampb.Account_Email, account.GetEmail())
@@ -257,8 +254,8 @@ func (acc *Accounts) Update(ctx context.Context,
 	return nil
 }
 
-func (acc *Accounts) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(acc.storage, page,
+func (acc *Accounts) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(acc.storage, page,
 		iampb.AccountColumns()...)
 }
 

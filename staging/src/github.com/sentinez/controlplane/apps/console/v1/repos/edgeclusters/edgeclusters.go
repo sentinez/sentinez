@@ -12,21 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package edgeclusterrepo stores the edge clusters in postgres.
+// Package edgeclusterrepo stores the edge clusters in sqlb.
 package edgeclusterrepo
 
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -37,12 +35,15 @@ type EdgeClusters struct {
 	storage dbx.Database[consolepb.EdgeCluster]
 }
 
-// New returns the IEdgeCluster of the database of appConf.
+// New returns the IEdgeCluster of the platform p.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (consolerepos.IEdgeCluster, error) {
+	p dbx.Platform) (consolerepos.IEdgeCluster, error) {
 
-	storage, err := postgres.New[consolepb.EdgeCluster](ctx, appConf,
-		schema.ConsoleEdgeClusters())
+	storage, err := sqlb.Open[consolepb.EdgeCluster](
+		ctx,
+		p,
+		schema.ConsoleEdgeClusters(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -54,8 +55,8 @@ func New(ctx context.Context,
 func (r *EdgeClusters) Create(ctx context.Context,
 	cluster *consolepb.EdgeCluster) (*consolepb.EdgeCluster, error) {
 
-	cluster.Id = szrand.NewUUID(szprefix.EdgeCluster)
-	q := postgres.InsertReturning(r.storage, clusterRow(cluster),
+	cluster.Id = szrand.NewUUID(prefix.EdgeCluster)
+	q := sqlb.InsertReturning(r.storage, clusterRow(cluster),
 		consolepb.EdgeClusterColumns()...)
 	return r.storage.CollectOneRow(ctx, q,
 		consolepb.ScanOneEdgeCluster)
@@ -65,7 +66,7 @@ func (r *EdgeClusters) Create(ctx context.Context,
 func (r *EdgeClusters) Get(ctx context.Context,
 	id string) (*consolepb.EdgeCluster, error) {
 
-	q := r.selectQ(nil).Where(sq.Eq{consolepb.EdgeCluster_Id: id})
+	q := r.selectQ(nil).Where(sqlb.Eq{consolepb.EdgeCluster_Id: id})
 
 	return r.storage.CollectOneRow(ctx, q, consolepb.ScanOneEdgeCluster)
 }
@@ -74,7 +75,7 @@ func (r *EdgeClusters) Get(ctx context.Context,
 func (r *EdgeClusters) Update(ctx context.Context,
 	cluster *consolepb.EdgeCluster, paths []string) error {
 
-	q := postgres.UpdateBuilder(r.storage, cluster.GetId()).
+	q := sqlb.UpdateBuilder(r.storage, cluster.GetId()).
 		SetMap(clusterRow(cluster).Only(paths))
 	_, err := r.storage.Exec(ctx, q)
 
@@ -91,9 +92,9 @@ func (r *EdgeClusters) List(ctx context.Context,
 	req *consolepb.ListEdgeClusterRequest,
 ) (*consolepb.ListEdgeClusterResponse, error) {
 
-	var conds []sq.Sqlizer
+	var conds []sqlb.Sqlizer
 	if region := req.GetRegion(); region != 0 {
-		conds = append(conds, sq.Eq{consolepb.EdgeCluster_Region: region})
+		conds = append(conds, sqlb.Eq{consolepb.EdgeCluster_Region: region})
 	}
 
 	q := r.selectQ(req.GetPage())
@@ -117,9 +118,9 @@ func (r *EdgeClusters) List(ctx context.Context,
 
 // total counts the rows matching conds.
 func (r *EdgeClusters) total(ctx context.Context,
-	conds []sq.Sqlizer) (int64, error) {
+	conds []sqlb.Sqlizer) (int64, error) {
 
-	q := postgres.CountBuilder(r.storage)
+	q := sqlb.CountBuilder(r.storage)
 	for _, cond := range conds {
 		q = q.Where(cond)
 	}
@@ -131,8 +132,8 @@ func (r *EdgeClusters) total(ctx context.Context,
 }
 
 // clusterRow the stored columns of cluster.
-func clusterRow(cluster *consolepb.EdgeCluster) postgres.M {
-	return postgres.M{
+func clusterRow(cluster *consolepb.EdgeCluster) sqlb.M {
+	return sqlb.M{
 		consolepb.EdgeCluster_Id:      cluster.GetId(),
 		consolepb.EdgeCluster_Name:    cluster.GetName(),
 		consolepb.EdgeCluster_Region:  cluster.GetRegion(),
@@ -153,7 +154,7 @@ func anycastOf(cluster *consolepb.EdgeCluster) []string {
 	return cluster.GetAnycast()
 }
 
-func (r *EdgeClusters) selectQ(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *EdgeClusters) selectQ(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		consolepb.EdgeClusterColumns()...)
 }

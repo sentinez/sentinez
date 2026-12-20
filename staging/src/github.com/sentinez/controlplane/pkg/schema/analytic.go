@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	sztable "github.com/sentinez/pkg/szstorage/table"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
@@ -98,7 +98,7 @@ func AnalyticDashboards() dbx.Schema {
 }
 
 // AnalyticSecRulesEvent the schema of the sztable.AnalyticSecRulesEvent
-// table: the secpb.SecRuleEvent records of the sztopic.EventHTTPSecRule
+// table: the secpb.SecRuleEvent records of the topic.EventHTTPSecRule
 // topic.
 func AnalyticSecRulesEvent() dbx.Schema {
 	return secRuleEvents(sztable.AnalyticSecRulesEvent)
@@ -106,14 +106,14 @@ func AnalyticSecRulesEvent() dbx.Schema {
 
 // AnalyticSecRateLimitsEvent the schema of the
 // sztable.AnalyticSecRateLimitsEvent table: the secpb.SecRuleEvent records
-// of the sztopic.EventHTTPSecRateLimit topic.
+// of the topic.EventHTTPSecRateLimit topic.
 func AnalyticSecRateLimitsEvent() dbx.Schema {
 	return secRuleEvents(sztable.AnalyticSecRateLimitsEvent)
 }
 
 // AnalyticSecRulesetsEvent the schema of the
 // sztable.AnalyticSecRulesetsEvent table: the secpb.SecRulesetEvent
-// records of the sztopic.EventHTTPSecRuleset topic.
+// records of the topic.EventHTTPSecRuleset topic.
 func AnalyticSecRulesetsEvent() dbx.Schema {
 	return dbx.Schema{
 		Table: sztable.AnalyticSecRulesetsEvent,
@@ -144,7 +144,7 @@ func AnalyticSecRulesetsEvent() dbx.Schema {
 // AnalyticTrafficRulesEvent the schema of the
 // sztable.AnalyticTrafficRulesEvent table: the
 // deliveryrulepb.TrafficRuleEvent records of the
-// sztopic.EventHTTPTrafficRule topic, one per request matched by traffic
+// topic.EventHTTPTrafficRule topic, one per request matched by traffic
 // rules.
 func AnalyticTrafficRulesEvent() dbx.Schema {
 	return dbx.Schema{
@@ -182,7 +182,7 @@ func trafficRuleEventColumns() []dbx.Column {
 // AnalyticCDNRulesEvent the schema of the
 // sztable.AnalyticCDNRulesEvent table: the
 // deliveryrulepb.CDNRuleEvent records of the
-// sztopic.EventHTTPCDNRule topic, one per request matched by CDN
+// topic.EventHTTPCDNRule topic, one per request matched by CDN
 // rules.
 func AnalyticCDNRulesEvent() dbx.Schema {
 	return dbx.Schema{
@@ -218,7 +218,7 @@ func cdnRuleEventColumns() []dbx.Column {
 // AnalyticWaitingRoomsEvent the schema of the
 // sztable.AnalyticWaitingRoomsEvent table: the
 // deliveryrulepb.WaitingRoomEvent records of the
-// sztopic.EventHTTPWaitingRoom topic, one per request matched by waiting
+// topic.EventHTTPWaitingRoom topic, one per request matched by waiting
 // rooms.
 func AnalyticWaitingRoomsEvent() dbx.Schema {
 	return dbx.Schema{
@@ -257,7 +257,7 @@ func waitingRoomEventColumns() []dbx.Column {
 
 // AnalyticHttpIngressEvent the schema of the
 // sztable.AnalyticHttpIngressEvent table: the httppb.IngressEvent records
-// of the sztopic.EventHTTPIngress topic, one per request of the edge.
+// of the topic.EventHTTPIngress topic, one per request of the edge.
 func AnalyticHttpIngressEvent() dbx.Schema {
 	return dbx.Schema{
 		Table: sztable.AnalyticHttpIngressEvent,
@@ -294,7 +294,7 @@ func AnalyticHttpIngressEvent() dbx.Schema {
 }
 
 // AnalyticHttpEgressEvent the schema of the sztable.AnalyticHttpEgressEvent
-// table: the httppb.EgressEvent records of the sztopic.EventHTTPEgress
+// table: the httppb.EgressEvent records of the topic.EventHTTPEgress
 // topic, one per request the edge proxied to its upstream origin.
 func AnalyticHttpEgressEvent() dbx.Schema {
 	return dbx.Schema{
@@ -325,7 +325,7 @@ func AnalyticHttpEgressEvent() dbx.Schema {
 }
 
 // AnalyticAuditLogsEvent the schema of the sztable.AnalyticAuditLogsEvent
-// table: the observepb.AuditLog records of the sztopic.EventActivityAuditLog
+// table: the observepb.AuditLog records of the topic.EventActivityAuditLog
 // topic, one per call of an audited control plane method.
 func AnalyticAuditLogsEvent() dbx.Schema {
 	return dbx.Schema{

@@ -18,7 +18,7 @@ import (
 	"net/textproto"
 
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 )
 
 // The header names and values the edge sets, as the strings a response
@@ -37,7 +37,7 @@ var (
 	)
 
 	_internedValues = identityOf(
-		szcode.Name,
+		code.Name,
 		httpconst.ValueTextPlain, httpconst.ValueTextHTML,
 		httpconst.ValueAppJSON, httpconst.ValueNoSniff,
 		httpconst.ValueAllowGetHead, httpconst.ValueNoStore,

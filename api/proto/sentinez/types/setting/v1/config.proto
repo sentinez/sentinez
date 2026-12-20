@@ -116,6 +116,9 @@ enum Sz {
   // engine the analytic events are stored in, one per process: timescale
   // (SZ_POSTGRES_URI); unset: timescale
   SZ_ANALYTIC_ENGINE = 35;
+  // database the control plane stores its data in, one per process:
+  // postgres (SZ_POSTGRES_URI); unset: postgres
+  SZ_DATABASE_ENGINE = 36;
 }
 
 message Config {

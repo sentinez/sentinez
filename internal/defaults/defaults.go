@@ -42,7 +42,7 @@ const ProxyConfigKey = "sentinez/proxy.yaml"
 // setting. TenantId is also the one of a setting that declares no
 // metadata.tenantId: for local use, such a setting is not synced. A
 // resource without an id gets one from its namespace instead
-// (sznormalize.ResourceId).
+// (normalize.ResourceId).
 const (
 	TenantId   = "tnt_default"
 	ResourceId = "rsrc_default"

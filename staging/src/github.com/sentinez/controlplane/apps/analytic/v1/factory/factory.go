@@ -25,6 +25,7 @@ import (
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
 	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -34,12 +35,17 @@ func NewDefaultService(ctx context.Context,
 	appConf *settingpb.Config,
 	az *authz.Authorizer,
 ) (*analyticsvc.AnalyticService, error) {
-	activities, err := activitiesrepo.New(ctx, appConf)
+	p, err := engines.Open(appConf)
+	if err != nil {
+		return nil, err
+	}
+
+	activities, err := activitiesrepo.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("activities repo: %w", err)
 	}
 
-	dashboards, err := dashboardsrepo.New(ctx, appConf)
+	dashboards, err := dashboardsrepo.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("dashboards repo: %w", err)
 	}

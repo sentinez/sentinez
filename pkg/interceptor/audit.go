@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
@@ -121,7 +121,7 @@ func (c *call) entry() *observepb.AuditLog {
 	setOwner(c.checked, c.req, c.resp)
 	tenantId, resourceId := c.checked.Ids()
 	entry := &observepb.AuditLog{
-		Id:           szrand.NewUUID(szprefix.AuditLog),
+		Id:           szrand.NewUUID(prefix.AuditLog),
 		Method:       c.method,
 		RemoteAddr:   c.addr,
 		UserAgent:    c.agent,

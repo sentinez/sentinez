@@ -21,7 +21,7 @@ import (
 
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 	"github.com/sentinez/sentinez/pkg/apps/cron"
@@ -48,7 +48,7 @@ func main() {
 }
 
 func run() error {
-	r, err := szrunner.New(config.Config, szcode.Code)
+	r, err := szrunner.New(config.Config, code.Code)
 	if err != nil {
 		return err
 	}

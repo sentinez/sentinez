@@ -59,7 +59,7 @@ func main() {
 }
 
 func run() error {
-	r, err := szrunner.New(config.Config, szcode.Code)
+	r, err := szrunner.New(config.Config, code.Code)
 	if err != nil {
 		return err
 	}

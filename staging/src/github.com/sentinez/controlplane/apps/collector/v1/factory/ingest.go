@@ -33,9 +33,9 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/engines"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/sztls"
-	"github.com/sentinez/pkg/szstorage/msg/szkafka"
-	"github.com/sentinez/pkg/szstorage/sztopic"
+	"github.com/sentinez/pkg/szmsg/platform/kafka"
+	"github.com/sentinez/pkg/szmsg/topic"
+	"github.com/sentinez/pkg/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -52,7 +52,7 @@ func NewDefaultIngest(conf *settingpb.Config) (*ingest.Ingest, error) {
 		return ingest.New(nil, nil), nil
 	}
 
-	ep, err := szkafka.ParseURI(uri, sztls.FilesOf(conf))
+	ep, err := kafka.ParseURI(uri, tls.FilesOf(conf))
 	if err != nil {
 		return nil, fmt.Errorf("ingest: %w", err)
 	}
@@ -66,7 +66,7 @@ func NewDefaultIngest(conf *settingpb.Config) (*ingest.Ingest, error) {
 	}
 
 	service := conf.GetMeta().GetServiceKey()
-	consumer, err := szkafka.NewConsumer(szkafka.ConsumerConfig{
+	consumer, err := kafka.NewConsumer(kafka.ConsumerConfig{
 		Brokers:     ep.Brokers,
 		TLS:         ep.TLS,
 		Group:       service,
@@ -83,7 +83,7 @@ func NewDefaultIngest(conf *settingpb.Config) (*ingest.Ingest, error) {
 // newSinks the sink of each topic of an event table: the edge events and
 // the audit logs of the control plane.
 func newSinks(ctx context.Context,
-	conf *settingpb.Config) (map[sztopic.Topic]ingest.Sink, error) {
+	conf *settingpb.Config) (map[topic.Topic]ingest.Sink, error) {
 	engine, err := engines.Open(conf)
 	if err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func newSinks(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	sinks[sztopic.EventActivityAuditLog] = ingest.NewAuditLogSink(
+	sinks[topic.EventActivityAuditLog] = ingest.NewAuditLogSink(
 		auditLogs.Create)
 
 	return sinks, nil
@@ -106,7 +106,7 @@ func newSinks(ctx context.Context,
 
 // newEdgeSinks the sink of each topic of an edge event table.
 func newEdgeSinks(ctx context.Context,
-	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
 	sinks, err := newRuleSinks(ctx, engine)
 	if err != nil {
 		return nil, err
@@ -121,9 +121,9 @@ func newEdgeSinks(ctx context.Context,
 		return nil, err
 	}
 
-	sinks[sztopic.EventHTTPIngress] = ingest.NewHttpIngressEventSink(
+	sinks[topic.EventHTTPIngress] = ingest.NewHttpIngressEventSink(
 		ingress.Create)
-	sinks[sztopic.EventHTTPEgress] = ingest.NewHttpEgressEventSink(
+	sinks[topic.EventHTTPEgress] = ingest.NewHttpEgressEventSink(
 		egress.Create)
 
 	return sinks, nil
@@ -132,7 +132,7 @@ func newEdgeSinks(ctx context.Context,
 // newRuleSinks the sink of each topic of the events of the edge rules:
 // secrules, rate limits and rulesets, and those of newDeliverySinks.
 func newRuleSinks(ctx context.Context,
-	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
 	secRules, err := secruleeventsrepo.NewSecRules(ctx, engine)
 	if err != nil {
 		return nil, err
@@ -150,11 +150,11 @@ func newRuleSinks(ctx context.Context,
 		return nil, err
 	}
 
-	sinks[sztopic.EventHTTPSecRule] = ingest.NewSecRuleEventSink(
+	sinks[topic.EventHTTPSecRule] = ingest.NewSecRuleEventSink(
 		secRules.Create)
-	sinks[sztopic.EventHTTPSecRateLimit] = ingest.NewSecRuleEventSink(
+	sinks[topic.EventHTTPSecRateLimit] = ingest.NewSecRuleEventSink(
 		secRateLimits.Create)
-	sinks[sztopic.EventHTTPSecRuleset] = ingest.NewSecRulesetEventSink(
+	sinks[topic.EventHTTPSecRuleset] = ingest.NewSecRulesetEventSink(
 		secRulesets.Create)
 
 	return sinks, nil
@@ -163,7 +163,7 @@ func newRuleSinks(ctx context.Context,
 // newDeliverySinks the sink of each topic of the events of the delivery
 // rules: traffic rules, CDN rules and waiting rooms.
 func newDeliverySinks(ctx context.Context,
-	engine eventstore.Engine) (map[sztopic.Topic]ingest.Sink, error) {
+	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
 	trafficRules, err := trafficruleeventsrepo.New(ctx, engine)
 	if err != nil {
 		return nil, err
@@ -177,12 +177,12 @@ func newDeliverySinks(ctx context.Context,
 		return nil, err
 	}
 
-	return map[sztopic.Topic]ingest.Sink{
-		sztopic.EventHTTPTrafficRule: ingest.NewTrafficRuleEventSink(
+	return map[topic.Topic]ingest.Sink{
+		topic.EventHTTPTrafficRule: ingest.NewTrafficRuleEventSink(
 			trafficRules.Create),
-		sztopic.EventHTTPCDNRule: ingest.NewCDNRuleEventSink(
+		topic.EventHTTPCDNRule: ingest.NewCDNRuleEventSink(
 			cdnRules.Create),
-		sztopic.EventHTTPWaitingRoom: ingest.NewWaitingRoomEventSink(
+		topic.EventHTTPWaitingRoom: ingest.NewWaitingRoomEventSink(
 			waitingRooms.Create),
 	}, nil
 }

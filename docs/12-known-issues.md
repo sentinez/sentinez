@@ -39,9 +39,8 @@ Remove an entry once it is fixed.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.
-- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/sztopic`, `pkg/szstorage/{cache/keyval,dbx/clickhouse,
-  search/elastic}` are empty packages; `SZ_TIMESCALE_URI`,
-  `SZ_CLICKHOUSE_URI` are declared but unused.
+- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` is an empty
+  package; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` are declared but unused.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` has no handler.
 - [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` is a no-op (`httpx/std.Shutdown` is a
   placeholder).

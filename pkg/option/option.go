@@ -20,14 +20,14 @@ import (
 	"io"
 
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/szsdklog"
+	"github.com/sentinez/pkg/szlog/sdklog"
 )
 
 // Options is the resolved configuration of a chain node.
 type Options struct {
 	Named    string
 	Level    szlog.Level
-	Exporter *szsdklog.Exporter
+	Exporter *sdklog.Exporter
 	// LogWriter receives the JSON lines of the loggers, the stdout when
 	// nil.
 	LogWriter io.Writer
@@ -92,7 +92,7 @@ func WithLevel(level szlog.Level) Option {
 }
 
 type exporterOption struct {
-	exporter *szsdklog.Exporter
+	exporter *sdklog.Exporter
 }
 
 func (e exporterOption) apply(o *Options) {
@@ -100,7 +100,7 @@ func (e exporterOption) apply(o *Options) {
 }
 
 // WithExporter exports the node's records through exporter.
-func WithExporter(exporter *szsdklog.Exporter) Option {
+func WithExporter(exporter *sdklog.Exporter) Option {
 	return exporterOption{exporter: exporter}
 }
 

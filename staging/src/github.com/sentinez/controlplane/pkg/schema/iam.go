@@ -18,14 +18,14 @@ import (
 	"fmt"
 
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 )
 
-// IAMUsers the schema of the sztable.IAMUsers table.
+// IAMUsers the schema of the table.IAMUsers table.
 func IAMUsers() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.IAMUsers,
+		Table:     table.IAMUsers,
 		CreatedAt: iampb.User_MetadataCreatedAt,
 		UpdatedAt: iampb.User_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -44,10 +44,10 @@ func IAMUsers() dbx.Schema {
 	}
 }
 
-// IAMAccounts the schema of the sztable.IAMAccounts table.
+// IAMAccounts the schema of the table.IAMAccounts table.
 func IAMAccounts() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.IAMAccounts,
+		Table:     table.IAMAccounts,
 		CreatedAt: iampb.Account_MetadataCreatedAt,
 		UpdatedAt: iampb.Account_MetadataUpdatedAt,
 		Columns: []dbx.Column{
@@ -83,13 +83,13 @@ func accountIndexes() []dbx.Index {
 	}
 }
 
-// IAMPasskeyCeremonies the schema of the sztable.IAMPasskeyCeremonies
+// IAMPasskeyCeremonies the schema of the table.IAMPasskeyCeremonies
 // table, of iampb.PasskeyCeremonyRecord: the ceremony sealed under its
 // session id. Kept out of All: the ceremonies stay in the api
 // server.
 func IAMPasskeyCeremonies() dbx.Schema {
 	return dbx.Schema{
-		Table: sztable.IAMPasskeyCeremonies,
+		Table: table.IAMPasskeyCeremonies,
 		Columns: []dbx.Column{
 			{Name: iampb.PasskeyCeremonyRecord_Ceremony, Type: dbx.Text},
 			{

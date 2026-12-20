@@ -29,7 +29,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/szsdklog"
+	"github.com/sentinez/pkg/szlog/sdklog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -74,7 +74,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 		return nil, err
 	}
 
-	logExporter, err := szsdklog.New(conf)
+	logExporter, err := sdklog.New(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ type SentinezEdgeServer struct {
 	setting     *edgepb.Setting
 	memstore    *memory.Memory
 	chain       *chains.Chain
-	logExporter *szsdklog.Exporter
+	logExporter *sdklog.Exporter
 	elector     *leader.Elector
 	// synced is closed once the memstore synced with the cluster
 	synced chan struct{}

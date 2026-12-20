@@ -18,7 +18,7 @@ Nghiệp vụ tách khỏi các bản cài đặt database: `service`, `handler`
 interface của `repos` và những package dùng chung của chúng (`pkg/authz`,
 `pkg/passkey`, ...) được dùng các helper của `dbx` (`dbx.Table`,
 `dbx.Transactor`, `dbx/query`, `dbx/histogram`), nhưng không import bản cài đặt
-nào (`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+nào (`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`),
 dù trực tiếp hay gián tiếp. Chỉ `factory` biết cả hai phía.
 [internal/arch](../../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
 kiểm tra điều này trên toàn bộ đồ thị import: mọi package là nghiệp vụ, trừ
@@ -29,13 +29,31 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
 
 ## 7.1 Lớp lưu trữ (`pkg/szstorage/dbx`)
 
+Package `dbx` là port và không chạm tới database nào. Cách bố trí:
+
+| Package | Vai trò |
+|---|---|
+| `dbx` | port: `Schema`, `Database[T]`, `Transactor`, `Platform`, `Conn`, `Dialect` |
+| `dbx/sqlb` | `Database[T]` của mọi platform và builder câu lệnh: thứ repo dùng |
+| `dbx/platform/postgres` | PostgreSQL: pool, transaction, DDL, dialect, LISTEN/NOTIFY |
+| `dbx/platform/timescale` | hypertable và continuous aggregate, trên `postgres` |
+| `dbx/platform/memdb` | bảng go-memdb dựng từ schema |
+| `dbx/platform/clickhouse` | chỗ dành cho ClickHouse |
+| `dbx/platform/engines` | chọn platform theo `SZ_DATABASE_ENGINE` (để trống: `postgres`) |
+
+Đổi database: viết `dbx/platform/<db>` cài `dbx.Platform` và `dbx.Dialect`, rồi
+thêm một case vào `engines.Open`; repo giữ nguyên. Hai phần vẫn gắn với
+PostgreSQL: đồng bộ centraldata (LISTEN/NOTIFY) và event store analytic
+(`eventstore/timescale`, chọn riêng bằng `SZ_ANALYTIC_ENGINE`). `Index.Where`
+là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt tên kiểu.
+
 [pkg/szstorage/dbx](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (tên hai cột timestamp của bảng), cùng
   `Exec`, `Query`, `CollectRows`, `CollectOneRow` nhận `query.Query`
   (interface `ToSql()` của squirrel).
-- `postgres.New[T](ctx, conf, schema)`, với `schema` là một `dbx.Schema`
+- `sqlb.Open[T](ctx, platform, schema)`, với `schema` là một `dbx.Schema`
   (bảng, cột có kiểu, index, tên cột timestamp) lấy từ
   [controlplane/pkg/schema](../../staging/src/github.com/sentinez/controlplane/pkg/schema/)
   (`schema.Tenants()`, ...; `schema.All()` liệt kê tất cả):
@@ -58,7 +76,7 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
     sinh: `metadata_created_at` (iam users và accounts, tenants, members,
     resources), `owner_created_at` (secrules, rate limits, rulesets,
     activities).
-  - Cùng schema đó dựng được bảng go-memdb (`dbx.MemDBSchema`): centraldata
+  - Cùng schema đó dựng được bảng go-memdb (`memdb.Schema`): centraldata
     giữ mọi bảng controlplane trong bộ nhớ theo cách này.
   - Dùng một `pgxpool.Pool` toàn cục từ `SZ_POSTGRES_URI`.
 - Helper: `SelectBuilder` (+ phân trang `LIMIT/OFFSET ORDER BY <created at> DESC`
@@ -80,19 +98,19 @@ Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-servi
   [dbx.Transactor](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) và
   gọi `Do(ctx, func(ctx) error)`; mọi `Database[T]` nhận context của hàm đó đều
   tham gia transaction, commit khi hàm trả về nil, ngược lại rollback. Factory
-  dùng `postgres.NewTX(conf)`, test dùng `dbxtest.Recorder`.
+  dùng `chính platform (`dbx.Platform`)`, test dùng `dbxtest.Recorder`.
 - Dòng không tồn tại là `szerror.ErrNotFound`: `pgx.ErrNoRows` không ra khỏi
   package postgres. Lệnh ghi vi phạm unique index (SQLSTATE 23505) là
   `szerror.ErrAlreadyExists`, kèm tên index trong message: service vẫn kiểm
   tra trước để có thông báo rõ ràng, và đổi lỗi của lệnh ghi thua race bằng
   `szerror.AlreadyExistsF(err, format, ...)`.
-- ID bản ghi: `szrand.NewUUID(szprefix.<Entity>.Key())` =
+- ID bản ghi: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
-  [pkg/szdef/szprefix](../../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
+  [pkg/szdef/prefix](../../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
   (a-z, 2 đến 5 ký tự, không đổi sau khi công khai); rule prefix `id` trong
   proto phải khớp.
 
-Tên bảng ([pkg/szstorage/sztable](../../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
+Tên bảng ([pkg/szstorage/table](../../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -114,12 +132,12 @@ bảng.
 
 ### TimescaleDB: hypertable và continuous aggregate
 
-[pkg/szstorage/dbx/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
-xây trên `postgres.Open`: dùng chung pool và tham gia được transaction của
-`postgres.Tx`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
+[pkg/szstorage/dbx/platform/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction của
+`the platform`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
 `sentinez.timescale` mà `hack/timescale-up.sh` bật).
 
-- `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
+- `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
   ChunkInterval, Retention})` tạo extension `timescaledb`, bảng, các cột
   còn thiếu, hypertable, index và retention policy, trong một round trip.
   Bảng thường đã có được chuyển tại chỗ (`migrate_data`, bỏ primary key).
@@ -161,11 +179,11 @@ xây trên `postgres.Open`: dùng chung pool và tham gia được transaction c
 ## 7.2 Xác thực & phân quyền
 
 [controlplane/pkg](../../staging/src/github.com/sentinez/controlplane/pkg/), và
-[pkg/szsecurity/sztoken](../../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) cho token:
+[pkg/szsecurity/token](../../staging/src/github.com/sentinez/pkg/szsecurity/token/) cho token:
 
 | Gói | Chức năng |
 |---|---|
-| `sztoken` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name` (`CONTROL_PLANE_SERVICE`), ví dụ các job cron |
 | `authz` | `Unary()` / `Stream()`, cài cùng nhau bằng `ServerOptions()`: các interceptor từ chối mặc định (xem dưới); `Authorizer`: người gọi được làm gì trong các tenant; `Scoped`: giới hạn request list theo resource của người gọi |
 | `loginlimit` | `Limiter`: chặn một key sau N lần đăng nhập thất bại trong một cửa sổ; IAM dùng |
@@ -310,7 +328,7 @@ trả về: `SessionData` của WebAuthn (`session`, JSON của thư viện:
 `passkey.NewCeremony` / `passkey.Session`) và, với đăng ký, một
 `iampb.PasskeyRegistration{user_id, email, handle}`. `iamrepos.ICeremony` của
 apiserver là bảng `iam.passkey_ceremonies` (`ceremonyrepo`, mỗi dòng
-một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `szseal`
+một `iampb.PasskeyCeremonyRecord`: ceremony dạng protobuf, được `seal`
 mã hoá bằng `SZ_DATA_KEY` với session id, vì nó chứa challenge và email;
 `expires_at` sau một giờ), nên challenge do một bản sao cấp được trả lời ở
 bất kỳ bản sao nào, và còn nguyên sau khi restart. `Take` xoá dòng
@@ -389,10 +407,10 @@ Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
 `Resource` gồm `id, tenant_id, name, domain, locations, status, tls_mode`, lưu
 trong bảng `console.resources` mỗi field một cột (`locations` dạng JSONB,
 các `edgepb.Location` của domain). `CreateResource` mang một
-`edgepb.Resource` (`resource`), được `sznormalize.TenantResource` tách
+`edgepb.Resource` (`resource`), được `normalize.TenantResource` tách
 thành các field này; `UpdateResource` mang một `Resource` và một
 `update_mask` (xem [Cập nhật](#cập-nhật-và-update_mask));
-edge nhận lại setting qua `sznormalize.EdgeSetting` / `EdgeResource`, với
+edge nhận lại setting qua `normalize.EdgeSetting` / `EdgeResource`, với
 `id` luôn là `id` của resource. Service
 đổi domain về chữ thường như edge so khớp, và từ chối resource không có
 domain.
@@ -557,10 +575,10 @@ một `google.protobuf.FieldMask` `update_mask`, đọc theo AIP-134:
 
 Trong body JSON, mask là chuỗi tên lowerCamelCase:
 `"updateMask": "name,timeWindow"`. Service đọc bản ghi đang lưu, chép các
-trường trong mask lên nó bằng `szprotobuf.ApplyMask`, kiểm tra kết quả
+trường trong mask lên nó bằng `protobuf.ApplyMask`, kiểm tra kết quả
 (domain của resource và plan của tenant là bắt buộc, rate limit và core
 ruleset được validate toàn bộ), rồi repo `Update(ctx, model, paths)` chỉ
-ghi các cột của các path đó (`postgres.M.Only`). Mỗi service tự liệt kê
+ghi các cột của các path đó (`sqlb.M.Only`). Mỗi service tự liệt kê
 các trường được phép cập nhật; id, owner và tenant không bao giờ đổi.
 `UpdateMember` và `UpdateUser` chỉ đặt một trường (`roles`, `full_name`)
 nên không nhận mask.
@@ -736,7 +754,7 @@ bảng event analytic.
 
 Luồng xử lý một batch:
 
-1. `szkafka.Consumer` poll tối đa 1000 record. Consumer group là service
+1. `kafka.Consumer` poll tối đa 1000 record. Consumer group là service
    key (`sentinez.apps.collector.v1`), nên các replica collector chia nhau
    partition.
 2. `Ingest.Handle` gom record theo topic và chạy sink của từng topic song
@@ -816,7 +834,7 @@ eventstore/engines       Open(conf): chọn adapter theo SZ_ANALYTIC_ENGINE
   của analytic mở nó một lần rồi đưa cho mọi loại event.
 - Test `internal/arch` giữ logic không biết engine: dưới
   `apps/collector/v1/repos` chỉ `eventstore/<engine>` và `eventstore/engines`
-  được import `dbx/{postgres,timescale,clickhouse,stmt}` hoặc driver.
+  được import `dbx/sqlb`, `dbx/platform/*` hoặc driver.
 
 Để thêm một engine (ví dụ ClickHouse), viết `eventstore/<engine>`:
 
@@ -862,7 +880,7 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
 [eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 đọc, cho mỗi bảng event, các view của `Source` (trên TimescaleDB là các
 continuous aggregate của
-[dbx/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
 mỗi
 `HistogramInterval` (các bucket của một khoảng và điểm lấp đầy chúng nằm ở
 [dbx/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), không chạm
@@ -1068,7 +1086,7 @@ Cấu hình: `SZ_KAFKA_URI`, `kafka://` hoặc `kafkas://` kèm certificate
 client của `SZ_TLS_*` (không đặt: ingest bị tắt kèm cảnh báo,
 gRPC server vẫn chạy) và database của `SZ_POSTGRES_URI`. Các giới hạn
 giữ bộ nhớ của consumer nằm ở
-[09-core-shared.md](09-core-shared.md#szkafka).
+[09-core-shared.md](09-core-shared.md#kafka).
 
 ### Communication: thông báo
 
@@ -1102,7 +1120,7 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
 | `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
 | `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
-| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`szcron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
+| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`cron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
 được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
@@ -1148,5 +1166,5 @@ message của caller, giữ nguyên các lỗi khác.
 - Mock repository sinh bằng mockery: `iam/v1/repos/{accounts,users}/mock`,
   `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
+  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
   `pkg`).

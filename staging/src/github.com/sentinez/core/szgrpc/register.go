@@ -22,7 +22,7 @@ import (
 
 	"github.com/sentinez/core/szgrpc/client/discovery"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szruntime/szcron"
+	"github.com/sentinez/pkg/szruntime/cron"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sony/gobreaker"
 )
@@ -108,7 +108,7 @@ func startCron(
 	timeout time.Duration,
 ) <-chan struct{} {
 	// Periodic heartbeat, also protected by breaker
-	return szcron.Start(ctx, timeout, func() {
+	return cron.Start(ctx, timeout, func() {
 		if _, err := cb.Execute(func() (any, error) {
 			return nil, d.Heartbeat(serviceId)
 

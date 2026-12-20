@@ -269,7 +269,7 @@ export interface Metadata {
 export interface Resource {
   /**
    * Id of the resource, filled into the events of its requests;
-   * derived from its namespace when empty (sznormalize.ResourceId).
+   * derived from its namespace when empty (normalize.ResourceId).
    */
   id: string;
   /** @gotags: yaml:"name" */

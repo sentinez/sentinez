@@ -26,7 +26,7 @@ import (
 
 // Table is a synced table.
 type Table interface {
-	// Name the table, ex: sztable.SecuritySecRules.
+	// Name the table, ex: table.SecuritySecRules.
 	Name() dbx.Table
 	// List all the rows, as pointers to the model of the table.
 	List(ctx context.Context) ([]proto.Message, error)

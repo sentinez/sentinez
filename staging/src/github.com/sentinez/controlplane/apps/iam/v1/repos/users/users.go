@@ -17,16 +17,14 @@ package usersrepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
@@ -35,9 +33,8 @@ var (
 )
 
 func New(ctx context.Context,
-	appConf *settingpb.Config) (iamrepos.IUser, error) {
-	storage, err := postgres.New[iampb.User](ctx, appConf,
-		schema.IAMUsers())
+	p dbx.Platform) (iamrepos.IUser, error) {
+	storage, err := sqlb.Open[iampb.User](ctx, p, schema.IAMUsers())
 	if err != nil {
 		return nil, err
 	}
@@ -54,15 +51,15 @@ type Users struct {
 // listConditions maps the filters of the request to WHERE conditions. A
 // user matches a filter when it has any of the listed values (IN), and
 // it must match every filter that is set.
-func listConditions(req *iampb.ListUsersRequest) []sq.Sqlizer {
-	var conds []sq.Sqlizer
+func listConditions(req *iampb.ListUsersRequest) []sqlb.Sqlizer {
+	var conds []sqlb.Sqlizer
 
 	if ids := req.GetIds(); len(ids) != 0 {
-		conds = append(conds, sq.Eq{iampb.User_Id: ids})
+		conds = append(conds, sqlb.Eq{iampb.User_Id: ids})
 	}
 
 	if emails := req.GetEmails(); len(emails) != 0 {
-		conds = append(conds, sq.Eq{iampb.User_Email: emails})
+		conds = append(conds, sqlb.Eq{iampb.User_Email: emails})
 	}
 
 	return conds
@@ -104,9 +101,9 @@ func (u *Users) List(ctx context.Context,
 
 // total counts the rows matching the list conditions.
 func (u *Users) total(
-	ctx context.Context, conds []sq.Sqlizer,
+	ctx context.Context, conds []sqlb.Sqlizer,
 ) (int64, error) {
-	builder := postgres.CountBuilder(u.storage)
+	builder := sqlb.CountBuilder(u.storage)
 	for _, cond := range conds {
 		builder = builder.Where(cond)
 	}
@@ -123,8 +120,8 @@ func (u *Users) total(
 func (u *Users) Create(ctx context.Context,
 	user *iampb.User) (*iampb.User, error) {
 
-	user.Id = szrand.NewUUID(szprefix.User)
-	query := postgres.InsertReturning(u.storage, postgres.M{
+	user.Id = szrand.NewUUID(prefix.User)
+	query := sqlb.InsertReturning(u.storage, sqlb.M{
 		iampb.User_Id:           user.GetId(),
 		iampb.User_Email:        user.GetEmail(),
 		iampb.User_FullName:     user.GetFullName(),
@@ -142,7 +139,7 @@ func (u *Users) Delete(ctx context.Context, id string) error {
 
 // Get implements IUser.
 func (u *Users) Get(ctx context.Context, id string) (*iampb.User, error) {
-	builder := u.selectQuery(nil).Where(sq.Eq{iampb.User_Id: id})
+	builder := u.selectQuery(nil).Where(sqlb.Eq{iampb.User_Id: id})
 	return u.storage.Select(ctx, builder, iampb.ScanOneUser)
 }
 
@@ -151,7 +148,7 @@ func (u *Users) Get(ctx context.Context, id string) (*iampb.User, error) {
 func (u *Users) GetByEmail(
 	ctx context.Context, email string) (*iampb.User, error) {
 
-	builder := u.selectQuery(nil).Where(sq.Eq{iampb.User_Email: email})
+	builder := u.selectQuery(nil).Where(sqlb.Eq{iampb.User_Email: email})
 
 	return u.storage.CollectOneRow(ctx, builder, iampb.ScanOneUser)
 }
@@ -159,7 +156,7 @@ func (u *Users) GetByEmail(
 // Update implements IUser.
 func (u *Users) Update(ctx context.Context, user *iampb.User) error {
 
-	query := postgres.UpdateBuilder(u.storage, user.GetId())
+	query := sqlb.UpdateBuilder(u.storage, user.GetId())
 
 	if user.GetEmail() != "" {
 		query = query.Set(iampb.User_Email, user.GetEmail())
@@ -177,7 +174,7 @@ func (u *Users) Update(ctx context.Context, user *iampb.User) error {
 	return nil
 }
 
-func (u *Users) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(u.storage, page,
+func (u *Users) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(u.storage, page,
 		iampb.UserColumns()...)
 }

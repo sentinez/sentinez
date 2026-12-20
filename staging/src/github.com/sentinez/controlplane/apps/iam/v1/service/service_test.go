@@ -24,7 +24,7 @@ import (
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szsecurity/sztoken"
+	"github.com/sentinez/pkg/szsecurity/token"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -80,7 +80,7 @@ func TestLogin(t *testing.T) {
 	assert.Equal(t, user, resp.User)
 	assert.NotEmpty(t, resp.AccessToken)
 
-	tokenCtx, ok := sztoken.BearerTokenVerifier(resp.AccessToken)
+	tokenCtx, ok := token.BearerTokenVerifier(resp.AccessToken)
 	if !ok {
 		assert.Error(t, fmt.Errorf("token invalid"))
 	}

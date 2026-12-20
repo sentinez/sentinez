@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -167,7 +167,7 @@ func (svc *Service) UpdateTenant(ctx context.Context,
 	}
 
 	before := proto.CloneOf(tenant)
-	paths, err := szprotobuf.ApplyMask(tenant, req.GetTenant(),
+	paths, err := protobuf.ApplyMask(tenant, req.GetTenant(),
 		req.GetUpdateMask(), _tenantUpdatable...)
 	if err != nil {
 		return nil, err

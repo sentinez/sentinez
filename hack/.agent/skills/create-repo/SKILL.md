@@ -17,11 +17,10 @@ When asked to create a new repository for a given protobuf model, you must follo
 
 The interface goes in `apps/<domain>/v1/repos/<model_plural>.go` (package `<domain>repos`), which imports no database implementation (the helpers of `dbx` are fine), so the business logic can depend on it (`internal/arch` checks it). The repository that implements it goes in a package below, `repos/<model_plural>`.
 Use standard imports, especially:
-- `github.com/Masterminds/squirrel` for query building
 - Protobuf models from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1`
-- `github.com/sentinez/pkg/szstorage/sztable` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
-- `github.com/sentinez/pkg/szstorage/dbx` and `github.com/sentinez/pkg/szstorage/dbx/postgres` for database interactions
-- `github.com/sentinez/pkg/szdef/szprefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
+- `github.com/sentinez/pkg/szstorage/table` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
+- `github.com/sentinez/pkg/szstorage/dbx` and `github.com/sentinez/pkg/szstorage/dbx/sqlb` for database interactions (conditions and builders included): a repo imports no platform nor squirrel
+- `github.com/sentinez/pkg/szdef/prefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
 - `github.com/sentinez/pkg/szrand` for ID generation (`szrand.NewUUID`)
 
 ## 2. Define the Interface
@@ -48,8 +47,8 @@ type <ModelNamePlural> struct {
 	storage dbx.Database[<domain>pb.<ModelName>]
 }
 
-func New(ctx context.Context, appConf *settingpb.Config) (<domain>repos.I<ModelName>, error) {
-	storage, err := postgres.New[<domain>pb.<ModelName>](ctx, appConf,
+func New(ctx context.Context, p dbx.Platform) (<domain>repos.I<ModelName>, error) {
+	storage, err := sqlb.Open[<domain>pb.<ModelName>](ctx, p,
 		schema.<ModelNamePlural>())
 	if err != nil {
 		return nil, err
@@ -61,13 +60,13 @@ func New(ctx context.Context, appConf *settingpb.Config) (<domain>repos.I<ModelN
 }
 ```
 
-The table is declared in `github.com/sentinez/controlplane/pkg/schema/<domain>.go`, one function per table named after its `sztable` constant, and listed in `schema.All()` (centraldata builds its go-memdb tables from it):
+The table is declared in `github.com/sentinez/controlplane/pkg/schema/<domain>.go`, one function per table named after its `table` constant, and listed in `schema.All()` (centraldata builds its go-memdb tables from it):
 
 ```go
-// <ModelNamePlural> the schema of the sztable.<ModelNamePlural> table.
+// <ModelNamePlural> the schema of the table.<ModelNamePlural> table.
 func <ModelNamePlural>() dbx.Schema {
 	return dbx.Schema{
-		Table: sztable.<ModelNamePlural>,
+		Table: table.<ModelNamePlural>,
 		Columns: []dbx.Column{
 			{Name: <domain>pb.<ModelName>_Id, Type: dbx.Text},
 			// Other protobuf fields with their dbx types, in order;
@@ -86,16 +85,16 @@ Nothing to write: `dbx.Database` runs its statements in the transaction of the c
 ### List and Query Building
 Implement `buildListQuery` to handle filter conditions defined in the List request.
 ```go
-func buildListQuery(builder sq.SelectBuilder, req *<domain>pb.List<ModelNamePlural>Request) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt, req *<domain>pb.List<ModelNamePlural>Request) sqlb.SelectStmt {
 	for _, id := range req.GetIds() {
-		builder = builder.Where(sq.Eq{<domain>pb.<ModelName>_Id: id})
+		builder = builder.Where(sqlb.Eq{<domain>pb.<ModelName>_Id: id})
 	}
 	// Handle other filters...
 	return builder
 }
 
 func (r *<ModelNamePlural>) List(ctx context.Context, req *<domain>pb.List<ModelNamePlural>Request) (*<domain>pb.List<ModelNamePlural>Response, error) {
-	builder := postgres.SelectBuilder(r.storage, req.GetPage())
+	builder := sqlb.SelectBuilder(r.storage, req.GetPage())
 	builder = buildListQuery(builder, req)
 
 	var total int64
@@ -125,8 +124,8 @@ func (r *<ModelNamePlural>) List(ctx context.Context, req *<domain>pb.List<Model
 Generate a new ID and insert.
 ```go
 func (r *<ModelNamePlural>) Create(ctx context.Context, model *<domain>pb.<ModelName>) (*<domain>pb.<ModelName>, error) {
-	model.Id = szrand.NewUUID(szprefix.<ModelName>.Key())
-	query := postgres.InsertBuilder(r.storage, postgres.M{
+	model.Id = szrand.NewUUID(prefix.<ModelName>.Key())
+	query := sqlb.InsertBuilder(r.storage, sqlb.M{
 		<domain>pb.<ModelName>_Id: model.GetId(),
 		// Set other fields...
 	})
@@ -146,12 +145,12 @@ func (r *<ModelNamePlural>) Delete(ctx context.Context, id string) error {
 }
 
 func (r *<ModelNamePlural>) Get(ctx context.Context, id string) (*<domain>pb.<ModelName>, error) {
-	builder := r.selectQuery(nil).Where(sq.Eq{<domain>pb.<ModelName>_Id: id})
+	builder := r.selectQuery(nil).Where(sqlb.Eq{<domain>pb.<ModelName>_Id: id})
 	return r.storage.Select(ctx, builder, scanOne)
 }
 
 func (r *<ModelNamePlural>) Update(ctx context.Context, model *<domain>pb.<ModelName>) error {
-	query := postgres.UpdateBuilder(r.storage, model.GetId())
+	query := sqlb.UpdateBuilder(r.storage, model.GetId())
 
 	if model.GetSomeField() != "" {
 		query = query.Set(<domain>pb.<ModelName>_SomeField, model.GetSomeField())
@@ -168,8 +167,8 @@ func (r *<ModelNamePlural>) Update(ctx context.Context, model *<domain>pb.<Model
 Implement `selectQuery`, `scan`, and `scanOne`. Be sure to attach `CreatedAt` and `UpdatedAt` from the row's base meta mapping to the protobuf `Metadata`.
 
 ```go
-func (r *<ModelNamePlural>) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *<ModelNamePlural>) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		<domain>pb.<ModelName>_Id,
 		// Other fields...
 		dbx.FieldCreatedAt,

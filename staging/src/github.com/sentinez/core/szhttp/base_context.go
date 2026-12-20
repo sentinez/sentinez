@@ -14,14 +14,14 @@
 
 package szhttp
 
-import "github.com/sentinez/pkg/szsync/szatomic"
+import "github.com/sentinez/pkg/szsync/atomic"
 
 var _ RequestContext = (*BaseContext)(nil)
 
 type BaseContext struct {
-	requestId  szatomic.WriteOnce[string]
-	resourceId szatomic.WriteOnce[string]
-	tenantId   szatomic.WriteOnce[string]
+	requestId  atomic.WriteOnce[string]
+	resourceId atomic.WriteOnce[string]
+	tenantId   atomic.WriteOnce[string]
 
 	// bodyLimit caps the request body Body reads, 0 = the default of the
 	// implementation.

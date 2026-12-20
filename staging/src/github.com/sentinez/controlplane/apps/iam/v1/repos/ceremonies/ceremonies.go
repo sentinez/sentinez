@@ -20,23 +20,20 @@ package ceremonyrepo
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
-	sq "github.com/Masterminds/squirrel"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	szseal "github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/protobuf/proto"
 )
 
 var _ iamrepos.ICeremony = (*Ceremonies)(nil)
 
-// Ceremonies is the iamrepos.ICeremony of the sztable.IAMPasskeyCeremonies
+// Ceremonies is the iamrepos.ICeremony of the table.IAMPasskeyCeremonies
 // table, a row an iampb.PasskeyCeremonyRecord. A ceremony is sealed under
 // its id, and expires by the clock of the database, the same for every
 // replica.
@@ -48,10 +45,13 @@ type Ceremonies struct {
 
 // New opens the ceremony table, created when missing; a ceremony is
 // sealed by sealer, and kept for ttl.
-func New(ctx context.Context, appConf *settingpb.Config,
+func New(ctx context.Context, p dbx.Platform,
 	sealer *szseal.Sealer, ttl time.Duration) (*Ceremonies, error) {
-	storage, err := postgres.New[iampb.PasskeyCeremonyRecord](ctx,
-		appConf, schema.IAMPasskeyCeremonies())
+	storage, err := sqlb.Open[iampb.PasskeyCeremonyRecord](
+		ctx,
+		p,
+		schema.IAMPasskeyCeremonies(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -74,14 +74,14 @@ func (c *Ceremonies) Save(ctx context.Context, id string,
 		return err
 	}
 	// expires_at, the last column, by the clock of the database
-	values[len(values)-1] = sq.Expr("now() + make_interval(secs => ?)",
-		c.ttl.Seconds())
+	d := c.storage.Dialect()
+	values[len(values)-1] = sqlb.After(d, c.ttl)
 
-	table := c.storage.Table().String()
-	expired := sq.Delete(table).
-		Where(iampb.PasskeyCeremonyRecord_ExpiresAt + " <= now()")
-	query := sq.Insert(table).
-		PrefixExpr(sq.Expr("WITH expired AS (?)", expired)).
+	table := c.storage.Table()
+	expired := sqlb.Delete(table).
+		Where(iampb.PasskeyCeremonyRecord_ExpiresAt + " <= " + d.Now())
+	query := sqlb.Insert(table).
+		PrefixExpr(sqlb.Expr(d.With("expired"), expired)).
 		Columns(iampb.PasskeyCeremonyRecordColumns()...).
 		Values(values...)
 
@@ -94,11 +94,11 @@ func (c *Ceremonies) Save(ctx context.Context, id string,
 // unknown or expired. One statement: two replicas cannot both take it.
 func (c *Ceremonies) Take(ctx context.Context,
 	id string) (*iampb.PasskeyCeremony, error) {
-	query := sq.Delete(c.storage.Table().String()).
-		Where(sq.Eq{iampb.PasskeyCeremonyRecord_Id: id}).
-		Where(iampb.PasskeyCeremonyRecord_ExpiresAt + " > now()").
-		Suffix("RETURNING " +
-			strings.Join(iampb.PasskeyCeremonyRecordColumns(), ", "))
+	d := c.storage.Dialect()
+	query := sqlb.Delete(c.storage.Table()).
+		Where(sqlb.Eq{iampb.PasskeyCeremonyRecord_Id: id}).
+		Where(iampb.PasskeyCeremonyRecord_ExpiresAt + " > " + d.Now()).
+		Suffix(d.Returning(iampb.PasskeyCeremonyRecordColumns()...))
 
 	record, err := c.storage.CollectOneRow(ctx, query,
 		iampb.ScanOnePasskeyCeremonyRecord[dbx.Row])

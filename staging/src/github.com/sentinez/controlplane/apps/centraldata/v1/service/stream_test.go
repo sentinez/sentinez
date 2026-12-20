@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
@@ -48,12 +48,12 @@ func newSyncService(t *testing.T) *CentralDataService {
 
 	memory, err := memrepo.New()
 	require.NoError(t, err)
-	require.NoError(t, memory.Upsert(sztable.SecuritySecRules,
+	require.NoError(t, memory.Upsert(table.SecuritySecRules,
 		rule("b", "two"), rule("a", "one")))
-	require.NoError(t, memory.Upsert(sztable.ConsoleResources,
+	require.NoError(t, memory.Upsert(table.ConsoleResources,
 		&consolepb.Resource{Id: "r"}))
 
-	return New(nil, memory, sztable.SecuritySecRules, sztable.ConsoleResources)
+	return New(nil, memory, table.SecuritySecRules, table.ConsoleResources)
 }
 
 func TestSyncStreamsRowsThenSnapshot(t *testing.T) {

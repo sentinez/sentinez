@@ -19,8 +19,8 @@ package ingest
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szstorage/msg/szkafka"
-	"github.com/sentinez/pkg/szstorage/sztopic"
+	"github.com/sentinez/pkg/szmsg/platform/kafka"
+	sztopic "github.com/sentinez/pkg/szmsg/topic"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"golang.org/x/sync/errgroup"
 )
@@ -28,13 +28,13 @@ import (
 // Ingest hands the batches polled by its consumer to the sink of each
 // record's topic.
 type Ingest struct {
-	consumer *szkafka.Consumer
+	consumer *kafka.Consumer
 	sinks    map[sztopic.Topic]Sink
 }
 
 // New returns the ingest of the topics of sinks; a nil consumer disables
 // it.
-func New(consumer *szkafka.Consumer,
+func New(consumer *kafka.Consumer,
 	sinks map[sztopic.Topic]Sink) *Ingest {
 
 	return &Ingest{consumer: consumer, sinks: sinks}

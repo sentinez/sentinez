@@ -15,16 +15,12 @@
 package secruleset
 
 import (
-	"strings"
-
-	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
-
-// _likeEscaper escapes the wildcards of a LIKE pattern.
-var _likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // partial a partial setting, the setting of a matching row contains it.
 type partial = secpb.Setting
@@ -36,28 +32,27 @@ func crsPartial(crs *secpb.Crs) *partial {
 
 // listConditions maps the filters of the request to WHERE conditions,
 // all of them must match.
-func listConditions(
+func listConditions(d dbx.Dialect,
 	req *securitypb.ListSecRulesetsRequest,
-) ([]sq.Sqlizer, error) {
-	var conds []sq.Sqlizer
+) ([]sqlb.Sqlizer, error) {
+	var conds []sqlb.Sqlizer
 
 	if len(req.GetIds()) > 0 {
-		conds = append(conds, sq.Eq{securitypb.SecRuleset_Id: req.GetIds()})
+		conds = append(conds, sqlb.Eq{securitypb.SecRuleset_Id: req.GetIds()})
 	}
 
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		conds = append(conds,
-			sq.Eq{securitypb.SecRuleset_OwnerResourceId: ids})
+			sqlb.Eq{securitypb.SecRuleset_OwnerResourceId: ids})
 	}
 
 	if name := req.GetName(); name != "" {
-		conds = append(conds, sq.ILike{
-			securitypb.SecRuleset_Name: "%" + _likeEscaper.Replace(name) + "%",
-		})
+		conds = append(conds,
+			sqlb.ContainsFold(d, securitypb.SecRuleset_Name, name))
 	}
 
 	for _, alternatives := range rulesetFilters(req) {
-		cond, err := containsAny(alternatives)
+		cond, err := containsAny(d, alternatives)
 		if err != nil {
 			return nil, err
 		}
@@ -154,12 +149,13 @@ func overrideRulePartial(id uint32) *partial {
 
 // containsAny the setting contains one of the partial settings (JSONB
 // containment), nil = no condition.
-func containsAny(alternatives []*partial) (sq.Sqlizer, error) {
+func containsAny(d dbx.Dialect,
+	alternatives []*partial) (sqlb.Sqlizer, error) {
 	if len(alternatives) == 0 {
 		return nil, nil
 	}
 
-	or := make(sq.Or, 0, len(alternatives))
+	or := make(sqlb.Or, 0, len(alternatives))
 
 	for _, p := range alternatives {
 		data, err := _marshalRuleset.Marshal(p)
@@ -167,9 +163,8 @@ func containsAny(alternatives []*partial) (sq.Sqlizer, error) {
 			return nil, err
 		}
 
-		or = append(or, sq.Expr(
-			securitypb.SecRuleset_Setting+" @> ?::jsonb", string(data),
-		))
+		or = append(or, sqlb.JSONContains(d,
+			securitypb.SecRuleset_Setting, string(data)))
 	}
 
 	return or, nil

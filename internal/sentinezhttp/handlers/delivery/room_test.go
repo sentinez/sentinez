@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szruntime/szqueue"
+	"github.com/sentinez/pkg/szruntime/queue"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
@@ -68,7 +68,7 @@ func testRoom(now *time.Time, before ...rooms.Config) *WaitingRoom {
 		Id:   _roomId,
 		Name: "Shop sale",
 		Eval: szrule.NewUntaggedEval(_roomId, nil),
-		Limits: szqueue.Limits{
+		Limits: queue.Limits{
 			Max: 1, Idle: time.Minute, Claim: 30 * time.Second,
 		},
 		Message: "Server is busy",
@@ -129,7 +129,7 @@ func TestWaitingRoomTakesTheFirstMatchingRoom(t *testing.T) {
 	w := testRoom(&now, rooms.Config{
 		Id:     "wroom_post",
 		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
-		Limits: szqueue.Limits{Max: 1, Idle: time.Minute},
+		Limits: queue.Limits{Max: 1, Idle: time.Minute},
 	})
 
 	first := serve(t, w, _ns, "")
@@ -145,7 +145,7 @@ func TestWaitingRoomNoMatchingRoomPasses(t *testing.T) {
 	rs.Swap(_ns, []rooms.Config{{
 		Id:     "wroom_post",
 		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
-		Limits: szqueue.Limits{Max: 1, Idle: time.Minute},
+		Limits: queue.Limits{Max: 1, Idle: time.Minute},
 	}})
 	w := &WaitingRoom{rooms: rs, now: time.Now}
 

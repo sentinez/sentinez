@@ -19,7 +19,7 @@ The service should be placed in an appropriate package under `github.com/sentine
 Use standard imports, especially:
 - Protobuf generated code from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` (aliased as `<domain>pb`)
 - Configuration types from `github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1` (aliased as `settingpb`)
-- Repository interfaces from `github.com/sentinez/controlplane/apps/<domain>/v1/repos` (aliased as `<domain>repos`), never the packages below it: a service imports no database implementation (`dbx/postgres`, ...), only the helpers of `dbx`; `internal/arch` fails otherwise
+- Repository interfaces from `github.com/sentinez/controlplane/apps/<domain>/v1/repos` (aliased as `<domain>repos`), never the packages below it: a service imports no database implementation (`dbx/sqlb`, `dbx/platform/*`), only the helpers of `dbx`; `internal/arch` fails otherwise
 - Standard error handling from `github.com/sentinez/pkg/szerror`
 - Transactions from `github.com/sentinez/pkg/szstorage/dbx` (`dbx.Transactor`)
 - Logging from `github.com/sentinez/pkg/szlog`

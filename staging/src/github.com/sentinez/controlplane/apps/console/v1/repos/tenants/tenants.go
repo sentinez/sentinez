@@ -16,30 +16,23 @@ package tenantrepo
 
 import (
 	"context"
-	"strings"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 var _ consolerepos.ITenant = (*Tenants)(nil)
 
-// _likeEscaper escapes the wildcards of a LIKE pattern.
-var _likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 func New(ctx context.Context,
-	appConf *settingpb.Config) (consolerepos.ITenant, error) {
-	storage, err := postgres.New[consolepb.Tenant](ctx, appConf,
-		schema.Tenants())
+	p dbx.Platform) (consolerepos.ITenant, error) {
+	storage, err := sqlb.Open[consolepb.Tenant](ctx, p, schema.Tenants())
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +50,7 @@ type Tenants struct {
 func (t *Tenants) List(ctx context.Context,
 	req *consolepb.ListTenantRequest) (*consolepb.ListTenantResponse, error) {
 
-	conds := listConditions(req)
+	conds := listConditions(t.storage.Dialect(), req)
 
 	builder := t.selectQuery(req.GetPage())
 	for _, cond := range conds {
@@ -88,9 +81,9 @@ func (t *Tenants) List(ctx context.Context,
 
 // total counts the rows matching the list conditions.
 func (t *Tenants) total(
-	ctx context.Context, conds []sq.Sqlizer,
+	ctx context.Context, conds []sqlb.Sqlizer,
 ) (int64, error) {
-	builder := postgres.CountBuilder(t.storage)
+	builder := sqlb.CountBuilder(t.storage)
 	for _, cond := range conds {
 		builder = builder.Where(cond)
 	}
@@ -105,22 +98,22 @@ func (t *Tenants) total(
 
 // listConditions maps the filters of the request to WHERE conditions,
 // all of them must match.
-func listConditions(req *consolepb.ListTenantRequest) []sq.Sqlizer {
-	var conds []sq.Sqlizer
+func listConditions(d dbx.Dialect,
+	req *consolepb.ListTenantRequest) []sqlb.Sqlizer {
+	var conds []sqlb.Sqlizer
 
 	if req.GetPlan() != typepb.Plan_PLAN_UNSPECIFIED {
-		conds = append(conds, sq.Eq{consolepb.Tenant_Plan: req.GetPlan()})
+		conds = append(conds, sqlb.Eq{consolepb.Tenant_Plan: req.GetPlan()})
 	}
 
 	// a slice becomes id IN (...)
 	if ids := req.GetIds(); len(ids) != 0 {
-		conds = append(conds, sq.Eq{consolepb.Tenant_Id: ids})
+		conds = append(conds, sqlb.Eq{consolepb.Tenant_Id: ids})
 	}
 
 	if name := req.GetName(); name != "" {
-		conds = append(conds, sq.ILike{
-			consolepb.Tenant_Name: "%" + _likeEscaper.Replace(name) + "%",
-		})
+		conds = append(conds,
+			sqlb.ContainsFold(d, consolepb.Tenant_Name, name))
 	}
 
 	return conds
@@ -129,7 +122,7 @@ func listConditions(req *consolepb.ListTenantRequest) []sq.Sqlizer {
 // Upsert inserts tenant under its own id, or updates its name and plan
 // when the id exists; the description is left as it is.
 func (t *Tenants) Upsert(ctx context.Context, tenant *consolepb.Tenant) error {
-	query := postgres.UpsertBuilder(t.storage, postgres.M{
+	query := sqlb.UpsertBuilder(t.storage, sqlb.M{
 		consolepb.Tenant_Id:   tenant.GetId(),
 		consolepb.Tenant_Name: tenant.GetName(),
 		consolepb.Tenant_Plan: tenant.GetPlan(),
@@ -143,8 +136,8 @@ func (t *Tenants) Upsert(ctx context.Context, tenant *consolepb.Tenant) error {
 func (t *Tenants) Create(ctx context.Context,
 	tenant *consolepb.Tenant) (*consolepb.Tenant, error) {
 
-	tenant.Id = szrand.NewUUID(szprefix.Tenant)
-	query := postgres.InsertReturning(t.storage, tenantRow(tenant),
+	tenant.Id = szrand.NewUUID(prefix.Tenant)
+	query := sqlb.InsertReturning(t.storage, tenantRow(tenant),
 		consolepb.TenantColumns()...)
 
 	return t.storage.CollectOneRow(ctx, query,
@@ -160,17 +153,17 @@ func (t *Tenants) Delete(ctx context.Context, id string) error {
 func (t *Tenants) Get(
 	ctx context.Context, id string) (*consolepb.Tenant, error) {
 
-	builder := t.selectQuery(nil).Where(sq.Eq{consolepb.Tenant_Id: id})
+	builder := t.selectQuery(nil).Where(sqlb.Eq{consolepb.Tenant_Id: id})
 	return t.storage.Select(ctx, builder, consolepb.ScanOneTenant)
 }
 
 // Update implements ITenant: it writes the columns of the fields of
-// tenant paths names, as szprotobuf.ApplyMask returns them; a path of no
+// tenant paths names, as protobuf.ApplyMask returns them; a path of no
 // column is skipped.
 func (t *Tenants) Update(ctx context.Context, tenant *consolepb.Tenant,
 	paths []string) error {
 
-	query := postgres.UpdateBuilder(t.storage, tenant.GetId()).
+	query := sqlb.UpdateBuilder(t.storage, tenant.GetId()).
 		SetMap(tenantRow(tenant).Only(paths))
 
 	_, err := t.storage.Exec(ctx, query)
@@ -178,8 +171,8 @@ func (t *Tenants) Update(ctx context.Context, tenant *consolepb.Tenant,
 }
 
 // tenantRow the stored columns of tenant.
-func tenantRow(tenant *consolepb.Tenant) postgres.M {
-	return postgres.M{
+func tenantRow(tenant *consolepb.Tenant) sqlb.M {
+	return sqlb.M{
 		consolepb.Tenant_Id:          tenant.GetId(),
 		consolepb.Tenant_Name:        tenant.GetName(),
 		consolepb.Tenant_Description: tenant.GetDescription(),
@@ -187,7 +180,7 @@ func tenantRow(tenant *consolepb.Tenant) postgres.M {
 	}
 }
 
-func (t *Tenants) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(t.storage, page,
+func (t *Tenants) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(t.storage, page,
 		consolepb.TenantColumns()...)
 }

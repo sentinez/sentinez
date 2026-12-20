@@ -20,8 +20,8 @@ import (
 
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/timescale/histogram"
+	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
+	tshistogram "github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram"
 	"github.com/stretchr/testify/assert"
 )
 

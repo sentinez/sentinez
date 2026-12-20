@@ -30,7 +30,7 @@ import (
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szdef/szcode"
+	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -167,7 +167,7 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 	s.core.AddProtocol("h2", factory.NewServerFactory())
 
 	s.core.NoRoute(s.buildHandler(opt.TrustedProxies))
-	s.core.Name = szcode.Name
+	s.core.Name = code.Name
 
 	return nil
 }

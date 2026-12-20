@@ -213,9 +213,9 @@ These win over the upstream guide wherever they differ:
   ```go
   // nothing is marshaled or diffed unless debug is on
   szlog.Debugf("centraldata: diff %s %s\n%v", table, id,
-      szprotobuf.Diff{Old: old, New: row})
+      protobuf.Diff{Old: old, New: row})
   ```
-- **Show how a proto message changed with `szprotobuf.Diff{Old, New}`**: a `git diff`-like colored line diff of the prototext (`Old` nil = created, `New` nil = deleted). Do not write another diff.
+- **Show how a proto message changed with `protobuf.Diff{Old, New}`**: a `git diff`-like colored line diff of the prototext (`Old` nil = created, `New` nil = deleted). Do not write another diff.
 - **Colors (`szcolor`) only in debug output** meant for the terminal: they end up as escape codes in files and OTLP.
 - **Write the pieces in a `strings.Builder`**, not their concatenation: `b.WriteString(a); b.WriteString(c)` rather than `b.WriteString(a + c)` (the linter flags it).
 

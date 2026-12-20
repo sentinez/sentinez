@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -96,7 +96,7 @@ func (srv *DeliveryService) UpdateWaitingRoomRule(ctx context.Context,
 	}
 
 	before := proto.CloneOf(rule)
-	paths, err := szprotobuf.ApplyMask(rule, req.GetWaitingroomrule(),
+	paths, err := protobuf.ApplyMask(rule, req.GetWaitingroomrule(),
 		req.GetUpdateMask(), _roomRuleUpdatable...)
 	if err != nil {
 		return nil, err

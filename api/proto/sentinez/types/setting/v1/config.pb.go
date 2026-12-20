@@ -133,6 +133,9 @@ const (
 	// engine the analytic events are stored in, one per process: timescale
 	// (SZ_POSTGRES_URI); unset: timescale
 	Sz_SZ_ANALYTIC_ENGINE Sz = 35
+	// database the control plane stores its data in, one per process:
+	// postgres (SZ_POSTGRES_URI); unset: postgres
+	Sz_SZ_DATABASE_ENGINE Sz = 36
 )
 
 // Enum value maps for Sz.
@@ -174,6 +177,7 @@ var (
 		33: "SZ_CDN_CACHE_SIZE",
 		34: "SZ_EDGE_DOMAIN",
 		35: "SZ_ANALYTIC_ENGINE",
+		36: "SZ_DATABASE_ENGINE",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":        0,
@@ -212,6 +216,7 @@ var (
 		"SZ_CDN_CACHE_SIZE":     33,
 		"SZ_EDGE_DOMAIN":        34,
 		"SZ_ANALYTIC_ENGINE":    35,
+		"SZ_DATABASE_ENGINE":    36,
 	}
 )
 
@@ -313,7 +318,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xf1\x05\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x89\x06\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -353,7 +358,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x10SZ_CDN_CACHE_URI\x10 \x12\x15\n" +
 	"\x11SZ_CDN_CACHE_SIZE\x10!\x12\x12\n" +
 	"\x0eSZ_EDGE_DOMAIN\x10\"\x12\x16\n" +
-	"\x12SZ_ANALYTIC_ENGINE\x10#BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x12SZ_ANALYTIC_ENGINE\x10#\x12\x16\n" +
+	"\x12SZ_DATABASE_ENGINE\x10$BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

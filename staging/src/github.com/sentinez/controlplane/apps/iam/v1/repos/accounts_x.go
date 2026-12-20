@@ -16,7 +16,7 @@ package iamrepos
 
 import (
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/sentinez/pkg/szcodec/szjson"
+	"github.com/sentinez/pkg/szcodec/json"
 	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 )
@@ -26,7 +26,7 @@ type AccountX struct {
 }
 
 func (ax *AccountX) AddCredential(credential *webauthn.Credential) {
-	data, err := szjson.Marshal(credential)
+	data, err := json.Marshal(credential)
 	if err != nil {
 		szlog.Errorf("failed to marshal credential: %v", err)
 	}
@@ -37,13 +37,13 @@ func (ax *AccountX) UpdateCredential(credential *webauthn.Credential) {
 	for i, c := range ax.GetCredentials() {
 		var cred webauthn.Credential
 
-		if err := szjson.Unmarshal([]byte(c), &cred); err != nil {
+		if err := json.Unmarshal([]byte(c), &cred); err != nil {
 			szlog.Errorf("failed to unmarshal credential: %v", err)
 			return
 		}
 
 		if string(cred.ID) == string(credential.ID) {
-			data, err := szjson.Marshal(credential)
+			data, err := json.Marshal(credential)
 			if err != nil {
 				szlog.Errorf("failed to marshal credential: %v", err)
 				return
@@ -72,7 +72,7 @@ func (ax *AccountX) WebAuthnCredentials() []webauthn.Credential {
 	var resp []webauthn.Credential
 	for _, c := range ax.GetCredentials() {
 		var cred webauthn.Credential
-		if err := szjson.Unmarshal([]byte(c), &cred); err != nil {
+		if err := json.Unmarshal([]byte(c), &cred); err != nil {
 			szlog.Errorf("failed to unmarshal credential: %v", err)
 			continue
 		}

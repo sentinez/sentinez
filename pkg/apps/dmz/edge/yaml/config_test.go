@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"
@@ -61,7 +61,7 @@ func TestReadProxyFromConsul(t *testing.T) {
 }
 
 func TestReadProxyFileWhenConsulHasNoKey(t *testing.T) {
-	getter := &fakeGetter{err: szconsul.ErrKeyNotFound}
+	getter := &fakeGetter{err: consul.ErrKeyNotFound}
 
 	data, err := readProxy(getter, fileWith(t, "from file"))
 

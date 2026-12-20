@@ -17,7 +17,7 @@ package secruleset
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szsync"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -43,7 +43,7 @@ func (re *SecRulesetEvent) Close() error {
 
 func Acquire() *SecRulesetEvent {
 	obj := _pool.Get()
-	obj.Id = szrand.NewULID(szprefix.SecRulesetEvent)
+	obj.Id = szrand.NewULID(prefix.SecRulesetEvent)
 
 	return obj
 }

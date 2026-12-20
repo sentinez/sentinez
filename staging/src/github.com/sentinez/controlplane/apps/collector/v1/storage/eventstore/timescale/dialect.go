@@ -19,7 +19,8 @@ import (
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/timescale"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
 )
 
 var _ eventstore.Dialect = Dialect{}
@@ -34,7 +35,7 @@ func (Dialect) Bucket(width time.Duration, column string) string {
 
 // Cast implements eventstore.Dialect.
 func (Dialect) Cast(expr string, t dbx.ColumnType) string {
-	return expr + "::" + string(t)
+	return expr + "::" + postgres.Dialect{}.SQLType(t)
 }
 
 // Has implements eventstore.Dialect.

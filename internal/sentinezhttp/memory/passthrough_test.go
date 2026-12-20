@@ -17,7 +17,7 @@ package memory
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,7 +29,7 @@ func loadMode(t *testing.T, st *edgepb.Setting) *Memory {
 	t.Helper()
 
 	m, _ := upstreamStore(t, nil)
-	domain := sznormalize.ResourceDomain(
+	domain := normalize.ResourceDomain(
 		st.GetIngress().GetResource().GetDomain())
 	m.hosts.claim(domain, domain)
 	require.NoError(t, m.loadReverseProxy(st))

@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,12 +51,12 @@ func TestPublishRetriesUntilWritten(t *testing.T) {
 }
 
 func TestPublishFencedEndsTerm(t *testing.T) {
-	store := &fakeStore{errs: []error{szconsul.ErrFenced}}
+	store := &fakeStore{errs: []error{consul.ErrFenced}}
 	task := newZoneElector(store).Publish("setting/web", "v")
 
 	err := task(context.Background(), Term{Index: 4})
 
-	require.ErrorIs(t, err, szconsul.ErrFenced)
+	require.ErrorIs(t, err, consul.ErrFenced)
 }
 
 func TestPublishStandalone(t *testing.T) {

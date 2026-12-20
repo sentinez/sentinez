@@ -45,7 +45,7 @@ The tests already guard these contracts:
   `internal/sentinezhttp/handlers/script_stages_test.go`.
 - The shipped `proxy.yaml` imports into the control plane:
   `pkg/apps/controlplane/proxyimport_test.go`.
-- The edge setting is normalized: `pkg/szdef/sznormalize`.
+- The edge setting is normalized: `pkg/szdef/normalize`.
 
 ## 14.3 Manual tests
 

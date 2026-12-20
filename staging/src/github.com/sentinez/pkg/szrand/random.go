@@ -25,7 +25,7 @@ import (
 	"github.com/google/uuid"
 	gonanoid "github.com/matoous/go-nanoid/v2"
 	"github.com/oklog/ulid/v2"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szsync"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -53,12 +53,12 @@ var _zone = sync.OnceValue(loadZone)
 
 // NewUUID returns a prefixed, never zoned UUID: the primary key of a
 // record, matched by the proto id prefix rules.
-func NewUUID(p szprefix.Prefix) string {
+func NewUUID(p prefix.Prefix) string {
 	return p.Key() + uuid.NewString()
 }
 
 // NewNanoId returns a zoned, prefixed nanoid.
-func NewNanoId(p szprefix.Prefix) string {
+func NewNanoId(p prefix.Prefix) string {
 	id, _ := gonanoid.New()
 	return zoned(p, id)
 }
@@ -74,7 +74,7 @@ var _entropy = szsync.NewPoolCtr(newChaCha8)
 // NewULID returns a zoned, prefixed ULID, sortable by creation time to the
 // millisecond: the id of requests and the events raised while handling
 // them.
-func NewULID(p szprefix.Prefix) string {
+func NewULID(p prefix.Prefix) string {
 	r := _entropy.Get()
 	id, _ := ulid.New(ulid.Now(), r) // a ChaCha8 never fails a read
 	_entropy.Put(r)
@@ -82,7 +82,7 @@ func NewULID(p szprefix.Prefix) string {
 	return zoned(p, id.String())
 }
 
-func zoned(p szprefix.Prefix, id string) string {
+func zoned(p prefix.Prefix, id string) string {
 	return _zone() + p.Key() + id
 }
 

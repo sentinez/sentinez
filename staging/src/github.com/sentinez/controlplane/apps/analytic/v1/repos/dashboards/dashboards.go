@@ -18,15 +18,13 @@ package dashboardsrepo
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -42,11 +40,14 @@ type Dashboards struct {
 	storage dbx.Database[analyticpb.Dashboard]
 }
 
-// New returns the repository of the sztable.AnalyticDashboards table.
+// New returns the repository of the table.AnalyticDashboards table.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (analyticrepos.IDashboard, error) {
-	storage, err := postgres.New[analyticpb.Dashboard](ctx, appConf,
-		schema.AnalyticDashboards())
+	p dbx.Platform) (analyticrepos.IDashboard, error) {
+	storage, err := sqlb.Open[analyticpb.Dashboard](
+		ctx,
+		p,
+		schema.AnalyticDashboards(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +58,7 @@ func New(ctx context.Context,
 // Create implements IDashboard.
 func (r *Dashboards) Create(ctx context.Context,
 	model *analyticpb.Dashboard) (*analyticpb.Dashboard, error) {
-	model.Id = szrand.NewUUID(szprefix.Dashboard)
+	model.Id = szrand.NewUUID(prefix.Dashboard)
 
 	row, err := rowOf(model)
 	if err != nil {
@@ -65,7 +66,7 @@ func (r *Dashboards) Create(ctx context.Context,
 	}
 
 	return r.storage.CollectOneRow(ctx,
-		postgres.InsertReturning(r.storage, row,
+		sqlb.InsertReturning(r.storage, row,
 			analyticpb.DashboardColumns()...),
 		analyticpb.ScanOneDashboard)
 }
@@ -79,7 +80,7 @@ func (r *Dashboards) Update(ctx context.Context,
 	}
 
 	_, err = r.storage.Exec(ctx,
-		postgres.UpdateBuilder(r.storage, model.GetId()).
+		sqlb.UpdateBuilder(r.storage, model.GetId()).
 			SetMap(row.Only(paths)))
 
 	return err
@@ -88,7 +89,7 @@ func (r *Dashboards) Update(ctx context.Context,
 // Get implements IDashboard.
 func (r *Dashboards) Get(ctx context.Context,
 	id string) (*analyticpb.Dashboard, error) {
-	builder := r.selectQuery(nil).Where(sq.Eq{analyticpb.Dashboard_Id: id})
+	builder := r.selectQuery(nil).Where(sqlb.Eq{analyticpb.Dashboard_Id: id})
 
 	return r.storage.Select(ctx, builder, analyticpb.ScanOneDashboard)
 }
@@ -112,7 +113,7 @@ func (r *Dashboards) List(ctx context.Context,
 
 	var total int64
 	err = r.storage.Query(ctx,
-		filtered(postgres.CountBuilder(r.storage), req), &total)
+		filtered(sqlb.CountBuilder(r.storage), req), &total)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -121,21 +122,21 @@ func (r *Dashboards) List(ctx context.Context,
 }
 
 // filtered builder with the conditions of req.
-func filtered(builder sq.SelectBuilder,
-	req *analyticpb.ListDashboardsRequest) sq.SelectBuilder {
+func filtered(builder sqlb.SelectStmt,
+	req *analyticpb.ListDashboardsRequest) sqlb.SelectStmt {
 	if ids := req.GetIds(); len(ids) > 0 {
-		builder = builder.Where(sq.Eq{analyticpb.Dashboard_Id: ids})
+		builder = builder.Where(sqlb.Eq{analyticpb.Dashboard_Id: ids})
 	}
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		builder = builder.Where(
-			sq.Eq{analyticpb.Dashboard_OwnerResourceId: ids})
+			sqlb.Eq{analyticpb.Dashboard_OwnerResourceId: ids})
 	}
 
 	return builder
 }
 
 // rowOf the stored columns of model.
-func rowOf(model *analyticpb.Dashboard) (postgres.M, error) {
+func rowOf(model *analyticpb.Dashboard) (sqlb.M, error) {
 	layout := model.GetLayout()
 	if layout == nil {
 		layout = &analyticpb.DashboardLayout{}
@@ -148,7 +149,7 @@ func rowOf(model *analyticpb.Dashboard) (postgres.M, error) {
 
 	owner := model.GetOwner()
 
-	return postgres.M{
+	return sqlb.M{
 		analyticpb.Dashboard_Id:              model.GetId(),
 		analyticpb.Dashboard_Name:            model.GetName(),
 		analyticpb.Dashboard_Description:     model.GetDescription(),
@@ -158,7 +159,7 @@ func rowOf(model *analyticpb.Dashboard) (postgres.M, error) {
 	}, nil
 }
 
-func (r *Dashboards) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *Dashboards) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		analyticpb.DashboardColumns()...)
 }

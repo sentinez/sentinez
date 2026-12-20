@@ -25,7 +25,7 @@ import (
 	"github.com/corazawaf/libinjection-go"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 )
@@ -219,7 +219,7 @@ func detect(input string) (string, bool) {
 func forbidden(w http.ResponseWriter, r *http.Request, v violation) {
 	id := r.Header.Get(httpconst.HeaderXRequestId)
 	if id == "" {
-		id = szrand.NewULID(szprefix.Request)
+		id = szrand.NewULID(prefix.Request)
 	}
 
 	szlog.Warnf("deny http request: %s in %s method=%s path=%s id=%s",

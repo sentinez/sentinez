@@ -20,7 +20,7 @@ import (
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/settings"
@@ -61,7 +61,7 @@ func (d *DomainBased) Handle(
 		return szhttp.BadRequest(ctx)
 	}
 
-	host := sznormalize.ResourceDomain(
+	host := normalize.ResourceDomain(
 		bytesconv.B2s(szhttp.StripPort(ctx.Host())),
 	)
 	if misdirected(ctx, host) {
@@ -117,5 +117,5 @@ func (d *DomainBased) namespaceOf(xctx *edgepb.ContextExtra,
 func misdirected(ctx szhttp.Context, host string) bool {
 	sni := ctx.ServerName()
 
-	return sni != "" && sznormalize.ResourceDomain(sni) != host
+	return sni != "" && normalize.ResourceDomain(sni) != host
 }

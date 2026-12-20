@@ -12,20 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package domainrouterepo stores the routes of the domains in postgres.
+// Package domainrouterepo stores the routes of the domains in sqlb.
 package domainrouterepo
 
 import (
 	"context"
 	"encoding/json"
 
-	sq "github.com/Masterminds/squirrel"
 	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 var _ consolerepos.IDomainRoute = (*DomainRoutes)(nil)
@@ -35,12 +33,15 @@ type DomainRoutes struct {
 	storage dbx.Database[consolepb.DomainRoute]
 }
 
-// New returns the IDomainRoute of the database of appConf.
+// New returns the IDomainRoute of the platform p.
 func New(ctx context.Context,
-	appConf *settingpb.Config) (consolerepos.IDomainRoute, error) {
+	p dbx.Platform) (consolerepos.IDomainRoute, error) {
 
-	storage, err := postgres.New[consolepb.DomainRoute](ctx, appConf,
-		schema.ConsoleDomainRoutes())
+	storage, err := sqlb.Open[consolepb.DomainRoute](
+		ctx,
+		p,
+		schema.ConsoleDomainRoutes(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -53,8 +54,8 @@ func (r *DomainRoutes) Upsert(ctx context.Context,
 	route *consolepb.DomainRoute) error {
 
 	owner := route.GetOwner()
-	_, err := r.storage.Insert(ctx, postgres.UpsertBuilder(r.storage,
-		postgres.M{
+	_, err := r.storage.Insert(ctx, sqlb.UpsertBuilder(r.storage,
+		sqlb.M{
 			consolepb.DomainRoute_Id:              route.GetId(),
 			consolepb.DomainRoute_Policy:          route.GetPolicy(),
 			consolepb.DomainRoute_Targets:         route.GetTargets(),
@@ -74,11 +75,11 @@ func (r *DomainRoutes) Delete(ctx context.Context, id string) error {
 func (r *DomainRoutes) List(ctx context.Context,
 	resourceIds []string) ([]*consolepb.DomainRoute, error) {
 
-	q := postgres.SelectBuilder(r.storage, nil,
+	q := sqlb.SelectBuilder(r.storage, nil,
 		consolepb.DomainRouteColumns()...)
 	if len(resourceIds) != 0 {
 		q = q.Where(
-			sq.Eq{consolepb.DomainRoute_OwnerResourceId: resourceIds})
+			sqlb.Eq{consolepb.DomainRoute_OwnerResourceId: resourceIds})
 	}
 
 	return r.storage.CollectRows(ctx, q, consolepb.ScanDomainRoute)
@@ -96,8 +97,8 @@ func (r *DomainRoutes) CountTargeting(ctx context.Context,
 		return 0, err
 	}
 
-	q := postgres.CountBuilder(r.storage).Where(sq.Expr(
-		consolepb.DomainRoute_Targets+" @> ?::jsonb", string(target)))
+	q := sqlb.CountBuilder(r.storage).Where(sqlb.JSONContains(
+		r.storage.Dialect(), consolepb.DomainRoute_Targets, string(target)))
 
 	var total int64
 	err = r.storage.Query(ctx, q, &total)

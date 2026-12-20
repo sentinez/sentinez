@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	consolehandler "github.com/sentinez/controlplane/apps/console/v1/handler"
+	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	cacertrepo "github.com/sentinez/controlplane/apps/console/v1/repos/cacertificates"
 	domainrouterepo "github.com/sentinez/controlplane/apps/console/v1/repos/domainroutes"
 	edgeclusterrepo "github.com/sentinez/controlplane/apps/console/v1/repos/edgeclusters"
@@ -27,8 +28,9 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/console/v1/repos/tenants"
 	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szsecurity/szseal"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szsecurity/seal"
+	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -47,52 +49,51 @@ func NewDefaultHandler(ctx context.Context,
 // NewDefaultService initializes the Tenant service.
 func NewDefaultService(ctx context.Context,
 	conf *settingpb.Config) (*consolesvc.Service, error) {
-	rscrepo, err := resourcerepo.New(ctx, conf)
-	if err != nil {
-		return nil, fmt.Errorf("resource repo: %w", err)
-	}
-
-	mbrrepo, err := memberrepo.New(ctx, conf)
-	if err != nil {
-		return nil, fmt.Errorf("member repo: %w", err)
-	}
-
-	tntrepo, err := tenantrepo.New(ctx, conf)
-	if err != nil {
-		return nil, fmt.Errorf("tenant repo: %w", err)
-	}
-
-	sealer, err := szseal.NewSealerFromEnv()
-	if err != nil {
-		return nil, fmt.Errorf("data key: %w", err)
-	}
-
-	cacrepo, err := cacertrepo.New(ctx, conf, sealer)
-	if err != nil {
-		return nil, fmt.Errorf("ca certificate repo: %w", err)
-	}
-
-	edge, err := newEdge(ctx, conf)
+	p, err := engines.Open(conf)
 	if err != nil {
 		return nil, err
 	}
 
-	tx := postgres.NewTX(conf)
-	return consolesvc.New(tx, rscrepo, mbrrepo, tntrepo, cacrepo, edge,
+	mbrrepo, rscrepo, err := newMembership(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	tntrepo, err := tenantrepo.New(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("tenant repo: %w", err)
+	}
+
+	sealer, err := seal.NewSealerFromEnv()
+	if err != nil {
+		return nil, fmt.Errorf("data key: %w", err)
+	}
+
+	cacrepo, err := cacertrepo.New(ctx, p, sealer)
+	if err != nil {
+		return nil, fmt.Errorf("ca certificate repo: %w", err)
+	}
+
+	edge, err := newEdge(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	return consolesvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo, edge,
 		consolesvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))), nil
 }
 
 // newEdge the option of the service storing the edge clusters and the
 // routes of the domains.
 func newEdge(ctx context.Context,
-	conf *settingpb.Config) (consolesvc.Option, error) {
+	p dbx.Platform) (consolesvc.Option, error) {
 
-	clusters, err := edgeclusterrepo.New(ctx, conf)
+	clusters, err := edgeclusterrepo.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("edge cluster repo: %w", err)
 	}
 
-	routes, err := domainrouterepo.New(ctx, conf)
+	routes, err := domainrouterepo.New(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("domain route repo: %w", err)
 	}
@@ -105,15 +106,32 @@ func newEdge(ctx context.Context,
 // to the tenants of the caller.
 func NewAuthorizer(ctx context.Context,
 	conf *settingpb.Config) (*authz.Authorizer, error) {
-	members, err := memberrepo.New(ctx, conf)
+	p, err := engines.Open(conf)
 	if err != nil {
-		return nil, fmt.Errorf("member repo: %w", err)
+		return nil, err
 	}
 
-	resources, err := resourcerepo.New(ctx, conf)
+	members, resources, err := newMembership(ctx, p)
 	if err != nil {
-		return nil, fmt.Errorf("resource repo: %w", err)
+		return nil, err
 	}
 
 	return authz.New(members, resources), nil
+}
+
+// newMembership the repositories of who may reach what: the members of the
+// tenants, and their resources.
+func newMembership(ctx context.Context, p dbx.Platform,
+) (consolerepos.IMember, consolerepos.IResource, error) {
+	members, err := memberrepo.New(ctx, p)
+	if err != nil {
+		return nil, nil, fmt.Errorf("member repo: %w", err)
+	}
+
+	resources, err := resourcerepo.New(ctx, p)
+	if err != nil {
+		return nil, nil, fmt.Errorf("resource repo: %w", err)
+	}
+
+	return members, resources, nil
 }

@@ -20,7 +20,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/sentinez/pkg/sznet/szuri"
+	szuri "github.com/sentinez/pkg/sznet/uri"
 	"go.opentelemetry.io/contrib/bridges/otelzap"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"

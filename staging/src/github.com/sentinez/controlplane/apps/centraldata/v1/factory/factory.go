@@ -17,6 +17,7 @@ package centraldatafac
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	centraldatahdl "github.com/sentinez/controlplane/apps/centraldata/v1/handler"
@@ -24,7 +25,8 @@ import (
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	pgrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/postgres"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -76,16 +78,38 @@ func NewSyncer(conf *settingpb.Config,
 	ctx, cancel := context.WithTimeout(context.Background(), _openTimeout)
 	defer cancel()
 
-	tables, err := pgrepo.Open(ctx, conf, service.Tables(), Channel)
+	db, err := postgresOf(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	tables, err := pgrepo.Open(ctx, db, service.Tables(), Channel)
 	if err != nil {
 		return nil, err
 	}
 
 	listen := func(
 		ctx context.Context) (centraldatarepos.Subscription, error) {
-		return pgrepo.Listen(ctx, conf, service.Tables(), Channel)
+		return pgrepo.Listen(ctx, db, service.Tables(), Channel)
 	}
 
 	return centraldatasvc.NewSyncer(service.Memory(), tables, listen,
 		publisher, centraldatasvc.DefaultReconcile), nil
+}
+
+// postgresOf the platform of conf, which must be PostgreSQL: the syncer
+// follows the tables by LISTEN / NOTIFY.
+func postgresOf(conf *settingpb.Config) (*postgres.Platform, error) {
+	p, err := engines.Open(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	db, ok := p.(*postgres.Platform)
+	if !ok {
+		return nil, fmt.Errorf("centraldata sync: unsupported platform %s",
+			p.Name())
+	}
+
+	return db, nil
 }

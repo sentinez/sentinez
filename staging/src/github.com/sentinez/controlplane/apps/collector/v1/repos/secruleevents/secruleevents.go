@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Package secruleeventsrepo stores the secpb.SecRuleEvent records consumed
-// from kafka: the secrule matches (sztopic.EventHTTPSecRule) and the rate
-// limit rejections (sztopic.EventHTTPSecRateLimit), one table each.
+// from kafka: the secrule matches (topic.EventHTTPSecRule) and the rate
+// limit rejections (topic.EventHTTPSecRateLimit), one table each.
 package secruleeventsrepo
 
 import (
@@ -78,14 +78,14 @@ type SecRuleEvents struct {
 	*eventreader.Reader[secpb.SecRuleEvent]
 }
 
-// NewSecRules returns the repo of the sztable.AnalyticSecRulesEvent
+// NewSecRules returns the repo of the table.AnalyticSecRulesEvent
 // hypertable, and of its histograms.
 func NewSecRules(ctx context.Context,
 	engine es.Engine) (*SecRuleEvents, error) {
 	return newSecRuleEvents(ctx, engine, schema.AnalyticSecRulesEvent())
 }
 
-// NewSecRateLimits returns the repo of the sztable.AnalyticSecRateLimitsEvent
+// NewSecRateLimits returns the repo of the table.AnalyticSecRateLimitsEvent
 // hypertable, and of its histograms.
 func NewSecRateLimits(ctx context.Context,
 	engine es.Engine) (*SecRuleEvents, error) {

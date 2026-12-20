@@ -23,7 +23,7 @@ import (
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -35,7 +35,7 @@ import (
 func liveRepo(t *testing.T) analyticrepos.IDashboard {
 	t.Helper()
 
-	repo, err := New(context.Background(), dbxtest.LiveConfig(t))
+	repo, err := New(context.Background(), postgres.New(dbxtest.LiveConfig(t)))
 	require.NoError(t, err)
 
 	return repo
@@ -89,7 +89,7 @@ func TestLiveDashboards(t *testing.T) {
 // succeeds.
 func TestLiveDashboardTx(t *testing.T) {
 	repo := liveRepo(t)
-	tx := postgres.NewTX(nil) // the pool is that of repo
+	tx := postgres.New(dbxtest.LiveConfig(t))
 
 	tests := []struct {
 		name    string

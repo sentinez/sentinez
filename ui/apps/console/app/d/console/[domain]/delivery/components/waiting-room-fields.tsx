@@ -37,7 +37,7 @@ const NAME_MAX_LEN = 128;
 const DESCRIPTION_MAX_LEN = 512;
 const MESSAGE_MAX_LEN = 512;
 
-// The defaults of the edge (sznormalize)
+// The defaults of the edge (normalize)
 const DEFAULT_MAX_CONCURRENT = 500;
 const DEFAULT_SESSION_DURATION = '5m';
 const DEFAULT_REFRESH_INTERVAL = '10s';

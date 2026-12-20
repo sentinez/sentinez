@@ -17,23 +17,24 @@ package secrule
 import (
 	"context"
 
-	sq "github.com/Masterminds/squirrel"
 	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 func New(ctx context.Context,
-	appConf *settingpb.Config) (securityrepos.ISecRule, error) {
-	storage, err := postgres.New[securitypb.SecRule](ctx, appConf,
-		schema.SecuritySecRules())
+	p dbx.Platform) (securityrepos.ISecRule, error) {
+	storage, err := sqlb.Open[securitypb.SecRule](
+		ctx,
+		p,
+		schema.SecuritySecRules(),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -47,14 +48,14 @@ type SecRule struct {
 	storage dbx.Database[securitypb.SecRule]
 }
 
-func buildListQuery(builder sq.SelectBuilder,
-	req *securitypb.ListSecRulesRequest) sq.SelectBuilder {
+func buildListQuery(builder sqlb.SelectStmt,
+	req *securitypb.ListSecRulesRequest) sqlb.SelectStmt {
 	if len(req.GetIds()) > 0 {
-		builder = builder.Where(sq.Eq{securitypb.SecRule_Id: req.GetIds()})
+		builder = builder.Where(sqlb.Eq{securitypb.SecRule_Id: req.GetIds()})
 	}
 	if ids := req.GetResourceIds(); len(ids) > 0 {
 		builder = builder.Where(
-			sq.Eq{securitypb.SecRule_OwnerResourceId: ids})
+			sqlb.Eq{securitypb.SecRule_OwnerResourceId: ids})
 	}
 	return builder
 }
@@ -92,7 +93,7 @@ func (r *SecRule) total(
 	ctx context.Context, req *securitypb.ListSecRulesRequest,
 ) (int64, error) {
 	builder := buildListQuery(
-		postgres.CountBuilder(r.storage), req)
+		sqlb.CountBuilder(r.storage), req)
 
 	var total int64
 	if err := r.storage.Query(ctx, builder, &total); err != nil {
@@ -104,13 +105,13 @@ func (r *SecRule) total(
 
 func (r *SecRule) Create(ctx context.Context,
 	model *securitypb.SecRule) (*securitypb.SecRule, error) {
-	model.Id = szrand.NewUUID(szprefix.SecRule)
+	model.Id = szrand.NewUUID(prefix.SecRule)
 	values, err := secRuleRow(model)
 	if err != nil {
 		return nil, err
 	}
 
-	query := postgres.InsertReturning(r.storage, values,
+	query := sqlb.InsertReturning(r.storage, values,
 		securitypb.SecRuleColumns()...)
 
 	return r.storage.CollectOneRow(ctx, query,
@@ -125,12 +126,12 @@ func (r *SecRule) Get(
 	ctx context.Context,
 	id string,
 ) (*securitypb.SecRule, error) {
-	builder := r.selectQuery(nil).Where(sq.Eq{securitypb.SecRule_Id: id})
+	builder := r.selectQuery(nil).Where(sqlb.Eq{securitypb.SecRule_Id: id})
 	return r.storage.Select(ctx, builder, securitypb.ScanOneSecRule)
 }
 
 // Update writes the columns of the fields of model paths names, as
-// szprotobuf.ApplyMask returns them; a path of no column is skipped.
+// protobuf.ApplyMask returns them; a path of no column is skipped.
 func (r *SecRule) Update(ctx context.Context, model *securitypb.SecRule,
 	paths []string) error {
 
@@ -139,7 +140,7 @@ func (r *SecRule) Update(ctx context.Context, model *securitypb.SecRule,
 		return err
 	}
 
-	query := postgres.UpdateBuilder(r.storage, model.GetId()).
+	query := sqlb.UpdateBuilder(r.storage, model.GetId()).
 		SetMap(values.Only(paths))
 
 	_, err = r.storage.Exec(ctx, query)
@@ -147,13 +148,13 @@ func (r *SecRule) Update(ctx context.Context, model *securitypb.SecRule,
 }
 
 // secRuleRow the stored columns of model.
-func secRuleRow(model *securitypb.SecRule) (postgres.M, error) {
-	params, err := postgres.ProtoJSON(model.GetActionParams())
+func secRuleRow(model *securitypb.SecRule) (sqlb.M, error) {
+	params, err := sqlb.ProtoJSON(model.GetActionParams())
 	if err != nil {
 		return nil, err
 	}
 
-	return postgres.M{
+	return sqlb.M{
 		securitypb.SecRule_Id:              model.GetId(),
 		securitypb.SecRule_Name:            model.GetName(),
 		securitypb.SecRule_Description:     model.GetDescription(),
@@ -167,7 +168,7 @@ func secRuleRow(model *securitypb.SecRule) (postgres.M, error) {
 	}, nil
 }
 
-func (r *SecRule) selectQuery(page *typepb.Pages) sq.SelectBuilder {
-	return postgres.SelectBuilder(r.storage, page,
+func (r *SecRule) selectQuery(page *typepb.Pages) sqlb.SelectStmt {
+	return sqlb.SelectBuilder(r.storage, page,
 		securitypb.SecRuleColumns()...)
 }

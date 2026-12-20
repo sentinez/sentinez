@@ -22,7 +22,7 @@ import (
 
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/modules/szscript"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -60,7 +60,7 @@ type stores struct {
 // keeps the setting it runs, or is not served if it runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
 	st, _ := proto.Clone(s).(*edgepb.Setting)
-	sznormalize.NormalizeEdgeSetting(st)
+	normalize.NormalizeEdgeSetting(st)
 
 	// the stores key st by it too
 	ns := st.GetIngress().GetResource().GetNamespace()

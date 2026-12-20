@@ -21,7 +21,7 @@ import (
 
 // EventExporter receives the events of the loggers given WithEventExporter,
 // as the proto messages they were logged with, e.g. a Kafka producer
-// (shared/szkafka).
+// (pkg/szmsg/szplatform/kafka).
 type EventExporter interface {
 	// Export must not keep event once it returns: the caller may release
 	// it to a pool right after. It should not block.

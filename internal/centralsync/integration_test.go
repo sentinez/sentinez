@@ -32,9 +32,9 @@ import (
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szsecurity/szsign"
-	"github.com/sentinez/pkg/szsecurity/sztoken"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szsecurity/sign"
+	sztoken "github.com/sentinez/pkg/szsecurity/token"
+	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -68,7 +68,7 @@ func startCentral(t *testing.T) *central {
 
 	memory, err := memrepo.New()
 	require.NoError(t, err)
-	require.NoError(t, memory.Upsert(sztable.SecuritySecRules,
+	require.NoError(t, memory.Upsert(table.SecuritySecRules,
 		&securitypb.SecRule{Id: "srule_1", Name: "one"},
 		&securitypb.SecRule{Id: "srule_2", Name: "two"}))
 
@@ -76,7 +76,7 @@ func startCentral(t *testing.T) *central {
 	creds, err := ca.Issue(t, identity.CentralData).ServerCredentials()
 	require.NoError(t, err)
 
-	service := centraldatasvc.New(nil, memory, sztable.SecuritySecRules)
+	service := centraldatasvc.New(nil, memory, table.SecuritySecRules)
 	opts := append(interceptor.ServerOptions(), grpc.Creds(creds))
 	srv := szgrpc.New(opts...)
 	centraldatapb.RegisterCentralDataServiceServer(srv.AsServer(),
@@ -155,8 +155,8 @@ func TestEdgeLoadsAndFollowsCentraldata(t *testing.T) {
 
 	// a change published after the snapshot
 	version := c.memory.Version()
-	data, err := szsign.Seal(_syncKey, &centraldatapb.Change{
-		Table: sztable.SecuritySecRules.String(), Id: "srule_3",
+	data, err := sign.Seal(_syncKey, &centraldatapb.Change{
+		Table: table.SecuritySecRules.String(), Id: "srule_3",
 		Op: centraldatapb.Change_OP_UPSERT, Version: version + 1,
 		Epoch: c.memory.Epoch(),
 	})

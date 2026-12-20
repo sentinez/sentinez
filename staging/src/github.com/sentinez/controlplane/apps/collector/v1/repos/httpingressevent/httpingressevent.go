@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package httpingresseventrepo stores the httppb.IngressEvent records
-// consumed from kafka (sztopic.EventHTTPIngress): one per request of the
+// consumed from kafka (topic.EventHTTPIngress): one per request of the
 // edge.
 package httpingresseventrepo
 
@@ -113,7 +113,7 @@ type HttpIngressEvent struct {
 	visitors *eventhist.Values
 }
 
-// New returns the repo of the sztable.AnalyticHttpIngressEvent
+// New returns the repo of the table.AnalyticHttpIngressEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*HttpIngressEvent, error) {

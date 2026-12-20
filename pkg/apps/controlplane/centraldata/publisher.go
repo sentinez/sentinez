@@ -20,8 +20,8 @@ import (
 
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/szsign"
-	"github.com/sentinez/pkg/szsecurity/sztls"
+	"github.com/sentinez/pkg/szsecurity/sign"
+	"github.com/sentinez/pkg/szsecurity/tls"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/cluster"
@@ -51,7 +51,7 @@ func NewPublisher(conf *settingpb.Config) (centraldatasvc.Publisher, error) {
 	}
 
 	// olrics:// reaches the TLS proxies in front of the nodes
-	ep, err := sztls.ParseURI(uri, "olric", "olrics", sztls.FilesOf(conf))
+	ep, err := tls.ParseURI(uri, "olric", "olrics", tls.FilesOf(conf))
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func syncKey(conf *settingpb.Config) ([]byte, error) {
 		return nil, errNoSyncKey
 	}
 
-	return szsign.ParseKey(encoded)
+	return sign.ParseKey(encoded)
 }
 
 // signedPublisher publishes the changes in an envelope signed with key.
@@ -83,7 +83,7 @@ type signedPublisher struct {
 func (p *signedPublisher) Publish(ctx context.Context,
 	change *centraldatapb.Change) error {
 
-	data, err := szsign.Seal(p.key, change)
+	data, err := sign.Seal(p.key, change)
 	if err != nil {
 		return err
 	}

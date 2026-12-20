@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szerror"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	"google.golang.org/protobuf/proto"
@@ -106,7 +106,7 @@ func (srv *SecurityService) UpdateSecRuleset(ctx context.Context,
 	}
 
 	before := proto.CloneOf(dbRuleset)
-	paths, err := szprotobuf.ApplyMask(dbRuleset, req.GetSecruleset(),
+	paths, err := protobuf.ApplyMask(dbRuleset, req.GetSecruleset(),
 		req.GetUpdateMask(), _rulesetUpdatable...)
 	if err != nil {
 		return nil, err

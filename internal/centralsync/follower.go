@@ -27,7 +27,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/szsign"
+	"github.com/sentinez/pkg/szsecurity/sign"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 )
 
@@ -233,7 +233,7 @@ func (f *Follower) follow(ctx context.Context, msgs <-chan *redis.Message,
 // returns the version reached. A forged or old envelope changes nothing.
 func (f *Follower) step(data []byte, epoch string, last uint64,
 ) (uint64, error) {
-	change, err := szsign.Open(f.key, data)
+	change, err := sign.Open(f.key, data)
 	if err != nil {
 		szlog.Warnf("centralsync: dropped a change: %v", err)
 

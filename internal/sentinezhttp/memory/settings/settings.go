@@ -35,7 +35,7 @@ type Setting struct {
 }
 
 // Store sets the setting of its namespace, replacing the previous one: st
-// is normalized (sznormalize.NormalizeEdgeSetting fills the namespace).
+// is normalized (normalize.NormalizeEdgeSetting fills the namespace).
 func (s *Setting) Store(st *edgepb.Setting) {
 	s.setting.Store(st.GetIngress().GetResource().GetNamespace(), st)
 }

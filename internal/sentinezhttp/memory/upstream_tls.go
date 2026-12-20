@@ -21,7 +21,7 @@ import (
 	"fmt"
 
 	"github.com/sentinez/core/modules/szcrypto/certs"
-	"github.com/sentinez/pkg/szsecurity/szseal"
+	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
@@ -44,7 +44,7 @@ func (m *Memory) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 	}
 
 	if m.cert.sealer == nil {
-		return nil, szseal.ErrNoDataKey
+		return nil, seal.ErrNoDataKey
 	}
 
 	conf := &tls.Config{MinVersion: _upstreamMinVersion}
@@ -69,7 +69,7 @@ func (m *Memory) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 }
 
 // openRoots the pool of the CAs cas.
-func openRoots(sealer *szseal.Sealer, cas []*edgepb.Certificate,
+func openRoots(sealer *seal.Sealer, cas []*edgepb.Certificate,
 ) (*x509.CertPool, error) {
 	pool := x509.NewCertPool()
 	for _, c := range cas {
@@ -91,7 +91,7 @@ func openRoots(sealer *szseal.Sealer, cas []*edgepb.Certificate,
 
 // openClientCertificate the client certificate out of sealed, with the
 // chain of its issuers.
-func openClientCertificate(sealer *szseal.Sealer,
+func openClientCertificate(sealer *seal.Sealer,
 	sealed []*edgepb.Certificate) (*tls.Certificate, error) {
 	pairs, pool, err := openAll(sealer, sealed)
 	if err != nil {

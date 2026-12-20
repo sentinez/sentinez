@@ -18,7 +18,7 @@ The business logic is isolated from the database implementations: `service`, `ha
 `ingest`, the interfaces of `repos` and the shared packages they use
 (`pkg/authz`, `pkg/chart`, `pkg/eventfilter`, ...) may use the helpers of `dbx` (`dbx.Table`,
 `dbx.Transactor`, `dbx/query`, `dbx/histogram`), but import no implementation
-(`dbx/{postgres,timescale,clickhouse,stmt}`, squirrel, pgx, `pkg/schema`),
+(`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`),
 directly or not. Only `factory` knows both sides.
 [internal/arch](../staging/src/github.com/sentinez/controlplane/internal/arch/arch_test.go)
 checks it on the whole import graph: every package is business logic but the
@@ -29,13 +29,32 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 
 ## 7.1 Storage layer (`pkg/szstorage/dbx`)
 
+`dbx` is the port and reaches no database:
+
+| Package | Role |
+|---|---|
+| `dbx` | the port: `Schema`, `Database[T]`, `Transactor`, `Platform`, `Conn`, `Dialect` |
+| `dbx/sqlb` | the `Database[T]` of any platform and the statement builders: what the repos use |
+| `dbx/platform/postgres` | PostgreSQL: pool, transactions, DDL, dialect, LISTEN/NOTIFY |
+| `dbx/platform/timescale` | hypertables and continuous aggregates, on `postgres` |
+| `dbx/platform/memdb` | the go-memdb table of a schema |
+| `dbx/platform/clickhouse` | the place of ClickHouse |
+| `dbx/platform/engines` | picks the platform from `SZ_DATABASE_ENGINE` (unset: `postgres`) |
+
+To move to another database, write `dbx/platform/<db>` implementing
+`dbx.Platform` and `dbx.Dialect`, and add a case to `engines.Open`; the repos
+stay as they are. Two parts remain tied to PostgreSQL: the centraldata sync
+(LISTEN/NOTIFY) and the analytic event store (`eventstore/timescale`, picked
+apart by `SZ_ANALYTIC_ENGINE`). `Index.Where` is raw SQL. A `ColumnType` is a
+neutral value, named by `Dialect.SQLType`.
+
 [pkg/szstorage/dbx](../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (the names of its timestamp columns), plus
   `Exec`, `Query`, `CollectRows`, `CollectOneRow` taking a `query.Query`
   (squirrel's `ToSql()` interface).
-- `postgres.New[T](ctx, conf, schema)`, where `schema` is a `dbx.Schema`
+- `sqlb.Open[T](ctx, platform, schema)`, where `schema` is a `dbx.Schema`
   (table, typed columns, indexes, timestamp column names) from
   [controlplane/pkg/schema](../staging/src/github.com/sentinez/controlplane/pkg/schema/)
   (`schema.Tenants()`, ...; `schema.All()` lists them all):
@@ -58,7 +77,7 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
     the generated constants: `metadata_created_at` (iam users and accounts,
     tenants, members, resources), `owner_created_at` (secrules, rate
     limits, rulesets, activities).
-  - The same schema builds a go-memdb table (`dbx.MemDBSchema`): centraldata
+  - The same schema builds a go-memdb table (`memdb.Schema`): centraldata
     keeps every controlplane table in memory this way.
   - Uses one global `pgxpool.Pool` from `SZ_POSTGRES_URI`.
 - Helpers: `SelectBuilder` (+ paging `LIMIT/OFFSET ORDER BY <created at> DESC`
@@ -80,20 +99,20 @@ Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
   [dbx.Transactor](../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) and
   call `Do(ctx, func(ctx) error)`; every `Database[T]` given the context of
   the function joins its transaction, committed when it returns nil, else
-  rolled back. `postgres.NewTX(conf)` is the one of the factories,
+  rolled back. `the platform (`dbx.Platform`)` is the one of the factories,
   `dbxtest.Recorder` that of the tests.
 - A missing row is `szerror.ErrNotFound`: `pgx.ErrNoRows` does not leave the
   postgres package. A write breaking a unique index (SQLSTATE 23505) is
   `szerror.ErrAlreadyExists`, the index named in the message: the service
   checks uniqueness first for a clear message, and turns the error of a
   write that lost a race with `szerror.AlreadyExistsF(err, format, ...)`.
-- Record IDs: `szrand.NewUUID(szprefix.<Entity>.Key())` =
+- Record IDs: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
-  [pkg/szdef/szprefix](../staging/src/github.com/sentinez/pkg/szdef/szprefix/prefix.go)
+  [pkg/szdef/prefix](../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
   (a-z, 2 to 5 chars, never changed once public); proto `id` prefix rules
   must match.
 
-Table names ([pkg/szstorage/sztable](../staging/src/github.com/sentinez/pkg/szstorage/sztable/tables.go)):
+Table names ([pkg/szstorage/table](../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
 `security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -116,12 +135,12 @@ table schema.
 
 ### TimescaleDB: hypertables and continuous aggregates
 
-[pkg/szstorage/dbx/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/)
-is built on `postgres.Open`: it shares the pool and joins the transactions
-of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
+[pkg/szstorage/dbx/platform/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+is built on `sqlb.OpenWith`: it shares the pool and joins the transactions
+of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 `sentinez.timescale` container that `hack/timescale-up.sh` starts).
 
-- `timescale.New[T](ctx, conf, timescale.Hypertable{Schema, TimeColumn,
+- `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
   ChunkInterval, Retention})` creates the `timescaledb` extension, the
   table, its missing columns, the hypertable, its indexes and its
   retention policy, in one round trip. An existing plain table is migrated
@@ -163,11 +182,11 @@ of `postgres.Tx`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 ## 7.2 Authentication & authorization
 
 [controlplane/pkg](../staging/src/github.com/sentinez/controlplane/pkg/), and
-[pkg/szsecurity/sztoken](../staging/src/github.com/sentinez/pkg/szsecurity/sztoken/) for the tokens:
+[pkg/szsecurity/token](../staging/src/github.com/sentinez/pkg/szsecurity/token/) for the tokens:
 
 | Package | Purpose |
 |---|---|
-| `sztoken` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
+| `token` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
 | `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name` (`CONTROL_PLANE_SERVICE`), e.g. the cron jobs |
 | `authz` | `Unary()` / `Stream()`, installed together by `ServerOptions()`: the deny-by-default interceptors (see below); `Authorizer`: what a caller may do in the tenants; `Scoped`: limits a list request to the resources of the caller |
 | `loginlimit` | `Limiter`: blocks a key after N failed sign-ins in a window; used by IAM |
@@ -316,7 +335,7 @@ registrations, an `iampb.PasskeyRegistration{user_id, email, handle}`.
 The `iamrepos.ICeremony` of the api server is the table
 `iam.passkey_ceremonies` (`ceremonyrepo`, a row an
 `iampb.PasskeyCeremonyRecord`: the ceremony as protobuf, sealed by
-`szseal` under `SZ_DATA_KEY` with the session id, as it holds the
+`seal` under `SZ_DATA_KEY` with the session id, as it holds the
 challenge and the email; `expires_at` one hour on), so a challenge issued by
 one replica is answered on any other, and survives a restart. `Take`
 deletes the row `RETURNING` it, unexpired: a challenge is answered at most
@@ -398,9 +417,9 @@ Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
 table `console.resources` with one column each (`locations` as JSONB, the
 `edgepb.Location`s of the domain). `CreateResource` carries an
 `edgepb.Resource` (`resource`), turned into these fields by
-`sznormalize.TenantResource`; `UpdateResource` carries a `Resource` and an
+`normalize.TenantResource`; `UpdateResource` carries a `Resource` and an
 `update_mask` (see [Updates](#updates-and-their-update_mask));
-the edge gets its setting back with `sznormalize.EdgeSetting` /
+the edge gets its setting back with `normalize.EdgeSetting` /
 `EdgeResource`, whose `id` is always the resource `id`. The
 service lower-cases the domain as the edge matches it, and refuses a
 resource without one.
@@ -567,11 +586,11 @@ and a `google.protobuf.FieldMask` `update_mask`, read as AIP-134 reads it:
 
 In the JSON body the mask is a string of lowerCamelCase names:
 `"updateMask": "name,timeWindow"`. The service reads the stored row,
-copies the masked fields onto it with `szprotobuf.ApplyMask`, checks the
+copies the masked fields onto it with `protobuf.ApplyMask`, checks the
 result (the domain of a resource and the plan of a tenant are required,
 a rate limit and a ruleset are validated whole), and the repo's
 `Update(ctx, model, paths)` writes only the columns of those paths
-(`postgres.M.Only`). Each service lists its updatable fields; ids, owners
+(`sqlb.M.Only`). Each service lists its updatable fields; ids, owners
 and tenants never change. `UpdateMember` and `UpdateUser` set their one
 field (`roles`, `full_name`) and take no mask.
 
@@ -750,7 +769,7 @@ batches, in the analytic event tables.
 
 Flow of a batch:
 
-1. `szkafka.Consumer` polls up to 1000 records. The consumer group is the
+1. `kafka.Consumer` polls up to 1000 records. The consumer group is the
    service key (`sentinez.apps.collector.v1`), so the collector replicas
    share the partitions.
 2. `Ingest.Handle` groups the records by topic and runs the sink of each
@@ -834,7 +853,7 @@ eventstore/engines       Open(conf): picks the adapter by SZ_ANALYTIC_ENGINE
   events repo open it once and give it to every kind of event.
 - The `internal/arch` test keeps the logic free of engines: nothing under
   `apps/collector/v1/repos` but `eventstore/<engine>` and `eventstore/engines`
-  imports `dbx/{postgres,timescale,clickhouse,stmt}` or a driver.
+  imports `dbx/sqlb`, `dbx/platform/*` or a driver.
 
 To add an engine (ClickHouse, say), implement `eventstore/<engine>`:
 
@@ -881,7 +900,7 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 [eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 reads, for each event table, the views of the `Source` (on TimescaleDB, the
 continuous aggregates of
-[dbx/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
 one per
 `HistogramInterval` (the buckets of a range, and the points that fill them,
 are [dbx/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), which
@@ -1097,7 +1116,7 @@ Configuration: `SZ_KAFKA_URI`, `kafka://` or `kafkas://` with the client
 certificate of `SZ_TLS_*` (unset: ingest disabled with a warning,
 the gRPC server still runs) and the database of `SZ_POSTGRES_URI`. The
 consumer limits that bound its memory are in
-[09-core-shared.md](09-core-shared.md#szkafka).
+[09-core-shared.md](09-core-shared.md#kafka).
 
 ### Communication: notifications
 
@@ -1131,7 +1150,7 @@ platform, as a second app of `szapiserver` on the same
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
 | `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
 | `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
-| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`szcron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
+| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`cron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
 only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
@@ -1177,5 +1196,5 @@ status with a message of the caller, other errors kept.
 - Repository mocks generated with mockery:
   `iam/v1/repos/{accounts,users}/mock`, `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/sztoken/{token,service}_test.go`, `pkg/szsecurity/szseal/seal_test.go` (module
+  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
   `pkg`).

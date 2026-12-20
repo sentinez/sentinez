@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/sentinez/pkg/sznet/szuri"
-	"github.com/sentinez/pkg/szsecurity/sztls"
+	"github.com/sentinez/pkg/sznet/uri"
+	"github.com/sentinez/pkg/szsecurity/tls"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -32,7 +32,7 @@ func TestRedisStoresInTheCluster(t *testing.T) {
 	srv := miniredis.RunT(t)
 
 	opts, err := redisOptions(mustParse(t, "redis://"+srv.Addr()),
-		sztls.Files{})
+		tls.Files{})
 	require.NoError(t, err)
 
 	s := newRedis(opts)
@@ -56,7 +56,7 @@ func TestRedisStoresInTheCluster(t *testing.T) {
 func TestRedisOptions(t *testing.T) {
 	opts, err := redisOptions(
 		mustParse(t, "rediss://u:p%40ss@r1:6379,r2:6379?pool_size=2"),
-		sztls.Files{})
+		tls.Files{})
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"r1:6379", "r2:6379"}, opts.Addrs)
@@ -71,7 +71,7 @@ func TestRedisOptions(t *testing.T) {
 
 func TestRedisOptionsDefaultPool(t *testing.T) {
 	opts, err := redisOptions(mustParse(t, "redis://r1:6379"),
-		sztls.Files{})
+		tls.Files{})
 	require.NoError(t, err)
 
 	assert.Equal(t, _defaultPoolSize, opts.PoolSize)
@@ -92,17 +92,17 @@ func TestRedisOptionsFail(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := redisOptions(mustParse(t, tt.give), sztls.Files{})
+			_, err := redisOptions(mustParse(t, tt.give), tls.Files{})
 
 			assert.Error(t, err)
 		})
 	}
 }
 
-func mustParse(t *testing.T, s string) szuri.URI {
+func mustParse(t *testing.T, s string) uri.URI {
 	t.Helper()
 
-	u, err := szuri.Parse(s)
+	u, err := uri.Parse(s)
 	require.NoError(t, err)
 
 	return u

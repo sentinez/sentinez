@@ -31,7 +31,7 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szruntime/szqueue"
+	szqueue "github.com/sentinez/pkg/szruntime/queue"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 )

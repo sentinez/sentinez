@@ -25,7 +25,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sentinez/core/szgrpc/client/resolver"
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 )
 
 var (
@@ -56,11 +56,11 @@ func GetDiscovery(opts ...Option) (*Discovery, error) {
 }
 
 // New returns the Discovery of the consul of opts, an error when its URL
-// is invalid (see szconsul.New).
+// is invalid (see consul.New).
 func New(opts ...Option) (*Discovery, error) {
 	o := newOptions(opts)
 
-	csClient, err := szconsul.New(o.consulURL)
+	csClient, err := consul.New(o.consulURL)
 	if err != nil {
 		return nil, fmt.Errorf("discovery: %w", err)
 	}
@@ -73,7 +73,7 @@ func New(opts ...Option) (*Discovery, error) {
 
 // Discovery is a service registry for the sentinez.
 type Discovery struct {
-	client   *szconsul.Client
+	client   *consul.Client
 	resolver *resolver.Resolver
 }
 
@@ -153,6 +153,6 @@ func (dcv *Discovery) Discover(
 }
 
 // hostPort returns the address of inst, IPv6 hosts bracketed.
-func hostPort(inst szconsul.Instance) string {
+func hostPort(inst consul.Instance) string {
 	return net.JoinHostPort(inst.Address, strconv.Itoa(inst.Port))
 }

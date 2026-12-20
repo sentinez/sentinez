@@ -22,7 +22,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szruntime/szqueue"
+	"github.com/sentinez/pkg/szruntime/queue"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
@@ -103,7 +103,7 @@ func (w *WaitingRoom) Handle(ctx szhttp.Context, next chains.Handler) error {
 // logVisit emits a waiting room event for the visitor of ctx, admitted or
 // queued as ticket tells.
 func (w *WaitingRoom) logVisit(
-	ctx szhttp.Context, room *rooms.Room, ticket szqueue.Ticket,
+	ctx szhttp.Context, room *rooms.Room, ticket queue.Ticket,
 ) {
 	event := waitingroom.Acquire()
 

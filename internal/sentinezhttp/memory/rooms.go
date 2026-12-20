@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/pkg/szruntime/szqueue"
+	"github.com/sentinez/pkg/szruntime/queue"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/rooms"
@@ -76,7 +76,7 @@ func roomConfig(rule *deliveryrulepb.WaitingRoomRule) (rooms.Config, error) {
 		Id:   rule.GetId(),
 		Name: rule.GetName(),
 		Eval: szrule.NewUntaggedEval(rule.GetId(), rule.GetExpr()),
-		Limits: szqueue.Limits{
+		Limits: queue.Limits{
 			Max:   int(rule.GetMaxConcurrent()),
 			Idle:  idle,
 			Claim: _claimRefreshes * refresh,

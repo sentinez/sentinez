@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package waitingroomeventsrepo stores the deliveryrulepb.WaitingRoomEvent
-// records consumed from kafka (sztopic.EventHTTPWaitingRoom).
+// records consumed from kafka (topic.EventHTTPWaitingRoom).
 package waitingroomeventsrepo
 
 import (
@@ -77,7 +77,7 @@ type WaitingRoomEvents struct {
 	*eventreader.Reader[deliveryrulepb.WaitingRoomEvent]
 }
 
-// New returns the repo of the sztable.AnalyticWaitingRoomsEvent
+// New returns the repo of the table.AnalyticWaitingRoomsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*WaitingRoomEvents, error) {

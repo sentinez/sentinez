@@ -21,7 +21,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	sztable "github.com/sentinez/pkg/szstorage/table"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

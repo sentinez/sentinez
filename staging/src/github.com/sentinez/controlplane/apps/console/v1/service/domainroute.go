@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	"github.com/sentinez/pkg/szerror"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -108,8 +108,8 @@ func (svc *Service) DeleteDomainRoute(ctx context.Context,
 // DomainRouteId the id of the route of the resource resourceId: the random
 // part of the resource id under the DomainRoute prefix.
 func DomainRouteId(resourceId string) string {
-	return szprefix.DomainRoute.Key() +
-		strings.TrimPrefix(resourceId, szprefix.TenantResource.Key())
+	return prefix.DomainRoute.Key() +
+		strings.TrimPrefix(resourceId, prefix.TenantResource.Key())
 }
 
 // getResource returns the resource, or a NotFound status when it is

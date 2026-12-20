@@ -27,7 +27,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szconfig"
 	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szsecurity/sztoken"
+	sztoken "github.com/sentinez/pkg/szsecurity/token"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"

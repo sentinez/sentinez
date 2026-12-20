@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package auditlogsrepo stores the observepb.AuditLog records consumed from
-// kafka (sztopic.EventActivityAuditLog).
+// kafka (topic.EventActivityAuditLog).
 package auditlogsrepo
 
 import (
@@ -58,12 +58,12 @@ var _fields = []eventsql.Field{
 	eventsql.Column(observepb.AuditLog_UserAgent),
 }
 
-// AuditLogs the repo of the sztable.AnalyticAuditLogsEvent hypertable.
+// AuditLogs the repo of the table.AnalyticAuditLogsEvent hypertable.
 type AuditLogs struct {
 	*eventreader.Reader[observepb.AuditLog]
 }
 
-// New returns the repo of the sztable.AnalyticAuditLogsEvent hypertable, and
+// New returns the repo of the table.AnalyticAuditLogsEvent hypertable, and
 // of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*AuditLogs, error) {

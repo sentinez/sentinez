@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/stretchr/testify/assert"
@@ -30,7 +31,7 @@ import (
 // stored: the times are those of the database, as Get reads them.
 func TestLiveCreateReturnsStoredRow(t *testing.T) {
 	ctx := context.Background()
-	repo, err := New(ctx, dbxtest.LiveConfig(t))
+	repo, err := New(ctx, postgres.New(dbxtest.LiveConfig(t)))
 	require.NoError(t, err)
 
 	created, err := repo.Create(ctx, &pb.Notification{

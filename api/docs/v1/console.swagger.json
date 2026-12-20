@@ -1173,7 +1173,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Id of the resource, filled into the events of its requests;\nderived from its namespace when empty (sznormalize.ResourceId).\n\n@gotags: yaml:\"id\""
+          "description": "Id of the resource, filled into the events of its requests;\nderived from its namespace when empty (normalize.ResourceId).\n\n@gotags: yaml:\"id\""
         },
         "name": {
           "type": "string",

@@ -68,7 +68,7 @@ func (r *route) upstream() (string, error) {
 
 // nolint:funlen
 func (r *Router) Store(server *edgepb.Resource) {
-	// normalized: sznormalize.NormalizeEdgeSetting fills it
+	// normalized: normalize.NormalizeEdgeSetting fills it
 	ns := server.GetNamespace()
 
 	// an update without locations drops the previous routes

@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/szsdklog"
+	"github.com/sentinez/pkg/szlog/sdklog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
@@ -56,7 +56,7 @@ type Server struct {
 	server grpcgateway.Server
 	conf   *settingpb.Config
 	// auditExporter takes the audit log to Kafka or OTLP, nil without one.
-	auditExporter *szsdklog.Exporter
+	auditExporter *sdklog.Exporter
 	// notifications serves the notification streams, nil until
 	// initialized; closing it ends them.
 	notifications *grpcgateway.LocalConn

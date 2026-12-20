@@ -19,7 +19,7 @@ import (
 
 	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szcodec/szjson"
+	"github.com/sentinez/pkg/szcodec/json"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -58,7 +58,7 @@ func (rc *Rule) Store(namespace string, delivery *edgepb.Delivery) {
 			continue
 		}
 
-		val, _ := szjson.Marshal(rule)
+		val, _ := json.Marshal(rule)
 		szlog.Debugf("cdn rule: load config: %s", val)
 
 		chain = append(chain, Entry{

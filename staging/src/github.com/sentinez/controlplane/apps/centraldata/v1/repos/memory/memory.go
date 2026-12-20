@@ -27,6 +27,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
+	dbxmem "github.com/sentinez/pkg/szstorage/dbx/platform/memdb"
 )
 
 var _ centraldatarepos.Memory = (*Memory)(nil)
@@ -47,7 +48,7 @@ type Memory struct {
 
 // New creates the Memory with a table per schema of schema.All.
 func New() (*Memory, error) {
-	dbSchema, err := dbx.MemDBSchema(schema.All()...)
+	dbSchema, err := dbxmem.Schema(schema.All()...)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +91,7 @@ func (m *Memory) Reset() string {
 
 // Upsert inserts the rows into table, replacing those of the same id,
 // all or none. A row is a pointer to the model of the table, ex:
-// *consolepb.Tenant for sztable.Tenants.
+// *consolepb.Tenant for table.Tenants.
 func (m *Memory) Upsert(table dbx.Table, rows ...any) error {
 	_, err := m.UpsertAt(table, rows...)
 
@@ -168,7 +169,7 @@ func (m *Memory) Snapshot(tables []dbx.Table,
 	m.mu.Unlock()
 
 	for _, table := range tables {
-		it, err := txn.Get(table.String(), dbx.MemIdIndex)
+		it, err := txn.Get(table.String(), dbxmem.IdIndex)
 		if err != nil {
 			return 0, "", fmt.Errorf("snapshot %s: %w", table, err)
 		}
@@ -202,7 +203,7 @@ func (m *Memory) Row(table dbx.Table, id string) (any, error) {
 
 // List the rows of table ordered by id, as *T.
 func List[T any](m *Memory, table dbx.Table) ([]*T, error) {
-	it, err := m.db.Txn(false).Get(table.String(), dbx.MemIdIndex)
+	it, err := m.db.Txn(false).Get(table.String(), dbxmem.IdIndex)
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", table, err)
 	}
@@ -222,7 +223,7 @@ func List[T any](m *Memory, table dbx.Table) ([]*T, error) {
 
 // first the row of id in table, szerror.ErrNotFound when there is none.
 func first(txn *memdb.Txn, table dbx.Table, id string) (any, error) {
-	row, err := txn.First(table.String(), dbx.MemIdIndex, id)
+	row, err := txn.First(table.String(), dbxmem.IdIndex, id)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", table, err)
 	}

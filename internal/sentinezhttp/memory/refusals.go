@@ -17,7 +17,7 @@ package memory
 import (
 	"strings"
 
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
+	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -27,7 +27,7 @@ import (
 type applyFunc func(id string, prev, next *edgepb.Setting)
 
 // refusals the settings of a synced map this edge refuses: those holding
-// what it does not understand (szprotobuf.Unknown), written by a newer
+// what it does not understand (protobuf.Unknown), written by a newer
 // edge or control plane. Serving one would drop what it does not
 // understand, e.g. a condition narrowing a BLOCK rule, which then blocks
 // more: the setting in force stays until one this edge understands
@@ -78,7 +78,7 @@ func (r *refusals) current(id string, s *edgepb.Setting) *edgepb.Setting {
 // refuse reports whether next holds what this edge does not understand,
 // keeping prev as the setting in force of id at the first refusal.
 func (r *refusals) refuse(id string, prev, next *edgepb.Setting) bool {
-	unknown := szprotobuf.Unknown(next)
+	unknown := protobuf.Unknown(next)
 	if len(unknown) == 0 {
 		return false
 	}
@@ -92,7 +92,7 @@ func (r *refusals) refuse(id string, prev, next *edgepb.Setting) bool {
 }
 
 // logRefused logs that what, of source, is refused for holding unknown,
-// the paths of szprotobuf.Unknown.
+// the paths of protobuf.Unknown.
 func logRefused(source, what string, unknown []string) {
 	szlog.Errorf("edge: %s: %s refused, the setting in force stays: "+
 		"written by a newer version, it holds what this edge does not "+

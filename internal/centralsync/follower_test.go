@@ -24,7 +24,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/sentinez/pkg/szsecurity/szsign"
+	"github.com/sentinez/pkg/szsecurity/sign"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,7 +32,7 @@ import (
 
 const _wait = 5 * time.Second
 
-var _key = bytes.Repeat([]byte{7}, szsign.MinKeyBytes)
+var _key = bytes.Repeat([]byte{7}, sign.MinKeyBytes)
 
 // session what one subscribe + one stream of the fake source give.
 type session struct {
@@ -195,7 +195,7 @@ func start(t *testing.T, src *fakeSource, resync time.Duration,
 func publish(t *testing.T, s *session, key []byte, c *centraldatapb.Change) {
 	t.Helper()
 
-	data, err := szsign.Seal(key, c)
+	data, err := sign.Seal(key, c)
 	require.NoError(t, err)
 	s.msgs <- &redis.Message{Payload: string(data)}
 }
@@ -228,7 +228,7 @@ func TestDropsAForgedChange(t *testing.T) {
 	sink := start(t, newFakeSource(s), time.Hour)
 	sink.next(t)
 
-	publish(t, s, bytes.Repeat([]byte{9}, szsign.MinKeyBytes),
+	publish(t, s, bytes.Repeat([]byte{9}, sign.MinKeyBytes),
 		upsert("forged", 6, "e1"))
 	s.msgs <- &redis.Message{Payload: "garbage"}
 	publish(t, s, _key, upsert("real", 6, "e1"))

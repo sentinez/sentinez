@@ -21,9 +21,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet/szconsul"
+	"github.com/sentinez/pkg/sznet/consul"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -76,7 +76,7 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 		return nil
 	}
 
-	client, err := szconsul.New(uri)
+	client, err := consul.New(uri)
 	if err != nil {
 		return fmt.Errorf("consul: %w", err)
 	}
@@ -87,7 +87,7 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 
 	key := conf.GetFlag().GetProxyConfig()
 	data, err := client.GetRaw(ctx, key)
-	if errors.Is(err, szconsul.ErrKeyNotFound) {
+	if errors.Is(err, consul.ErrKeyNotFound) {
 		szlog.Warnf("proxy import: no consul key %q, skipped", key)
 		return nil
 	}
@@ -107,7 +107,7 @@ func storeProxy(ctx context.Context, data []byte, imp importers) error {
 	if err != nil {
 		return err
 	}
-	sznormalize.NormalizeEdgeSetting(setting)
+	normalize.NormalizeEdgeSetting(setting)
 	srv := setting.GetIngress().GetResource()
 	if srv == nil {
 		return errNoResource

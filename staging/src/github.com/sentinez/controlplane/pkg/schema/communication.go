@@ -16,16 +16,16 @@ package schema
 
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/table"
 	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
 )
 
 // CommunicationNotifications the schema of the
-// sztable.CommunicationNotifications table: listed per tenant, the newest
+// table.CommunicationNotifications table: listed per tenant, the newest
 // first.
 func CommunicationNotifications() dbx.Schema {
 	return dbx.Schema{
-		Table:     sztable.CommunicationNotifications,
+		Table:     table.CommunicationNotifications,
 		CreatedAt: communicationpb.Notification_MetadataCreatedAt,
 		UpdatedAt: communicationpb.Notification_MetadataUpdatedAt,
 		Columns: []dbx.Column{

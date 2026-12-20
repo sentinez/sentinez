@@ -24,10 +24,10 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 
-	"github.com/sentinez/pkg/szcodec/szprotobuf"
-	"github.com/sentinez/pkg/szdef/sznormalize"
+	"github.com/sentinez/pkg/szcodec/protobuf"
+	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	sztable "github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
@@ -61,7 +61,7 @@ type CentralSink struct {
 	mu   sync.Mutex
 	rows rows
 	// unknown what the rows hold that this edge does not understand
-	// (szprotobuf.Unknown), checked once as they are decoded: the
+	// (protobuf.Unknown), checked once as they are decoded: the
 	// settings of their resources are not rebuilt
 	unknown map[rowKey][]string
 }
@@ -153,7 +153,7 @@ func (c *CentralSink) Apply(change *centraldatapb.Change) error {
 // setUnknown records in unknown what msg, the row of key, holds that
 // this edge does not understand, if anything.
 func setUnknown(unknown map[rowKey][]string, key rowKey, msg proto.Message) {
-	if paths := szprotobuf.Unknown(msg); len(paths) > 0 {
+	if paths := protobuf.Unknown(msg); len(paths) > 0 {
 		unknown[key] = paths
 
 		return
@@ -274,7 +274,7 @@ func (c *CentralSink) unknownOf(id string) []string {
 func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 	res, ok := r[sztable.ConsoleResources][id].(*consolepb.Resource)
 
-	return res, ok && sznormalize.TenantNamespace(res) != ""
+	return res, ok && normalize.TenantNamespace(res) != ""
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,
@@ -282,9 +282,9 @@ func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 // rules of the rows.
 func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
-	cur, _ := c.m.setting.Load(sznormalize.TenantNamespace(res))
+	cur, _ := c.m.setting.Load(normalize.TenantNamespace(res))
 
-	st := sznormalize.EdgeSetting(res, cur)
+	st := normalize.EdgeSetting(res, cur)
 	st.Ingress.Tls = c.tls(res.GetId())
 	st.Security = c.security(res.GetId(), st.GetSecurity())
 	st.Delivery = c.delivery(res.GetId())

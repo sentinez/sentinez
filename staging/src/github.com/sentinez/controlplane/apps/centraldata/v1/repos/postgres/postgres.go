@@ -21,16 +21,15 @@ import (
 	"fmt"
 	"strings"
 
-	sq "github.com/Masterminds/squirrel"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/postgres"
-	"github.com/sentinez/pkg/szstorage/sztable"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
+	sztable "github.com/sentinez/pkg/szstorage/table"
 	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -72,7 +71,7 @@ func Parse(list string) ([]dbx.Table, error) {
 }
 
 // Open the tables, creating them and their notify trigger on channel.
-func Open(ctx context.Context, conf *settingpb.Config,
+func Open(ctx context.Context, p *postgres.Platform,
 	tables []dbx.Table, channel postgres.Channel,
 ) ([]centraldatarepos.Table, error) {
 
@@ -83,7 +82,7 @@ func Open(ctx context.Context, conf *settingpb.Config,
 			return nil, fmt.Errorf("table %q cannot be synced", name)
 		}
 
-		table, err := open(ctx, conf, channel)
+		table, err := open(ctx, p, channel)
 		if err != nil {
 			return nil, fmt.Errorf("open %s: %w", name, err)
 		}
@@ -94,7 +93,7 @@ func Open(ctx context.Context, conf *settingpb.Config,
 	return opened, nil
 }
 
-type opener func(context.Context, *settingpb.Config,
+type opener func(context.Context, *postgres.Platform,
 	postgres.Channel) (centraldatarepos.Table, error)
 
 // _openers the tables that can be synced, each with the scanners generated
@@ -131,10 +130,10 @@ func openerOf[T any, P rowPtr[T]](sch func() dbx.Schema,
 	columns func() []string, scan dbx.ScanFn[T],
 	scanOne dbx.ScanOneFn[T]) opener {
 
-	return func(ctx context.Context, conf *settingpb.Config,
+	return func(ctx context.Context, p *postgres.Platform,
 		channel postgres.Channel) (centraldatarepos.Table, error) {
 
-		return open[T, P](ctx, conf, channel, sch(), columns(), scan,
+		return open[T, P](ctx, p, channel, sch(), columns(), scan,
 			scanOne)
 	}
 }
@@ -153,12 +152,12 @@ type table[T any, P rowPtr[T]] struct {
 	scanOne dbx.ScanOneFn[T]
 }
 
-func open[T any, P rowPtr[T]](ctx context.Context, conf *settingpb.Config,
+func open[T any, P rowPtr[T]](ctx context.Context, p *postgres.Platform,
 	channel postgres.Channel, sch dbx.Schema, columns []string,
 	scan dbx.ScanFn[T], scanOne dbx.ScanOneFn[T],
 ) (centraldatarepos.Table, error) {
 
-	storage, err := postgres.NewNotifying[T](ctx, conf, sch, channel)
+	storage, err := postgres.NewNotifying[T](ctx, p, sch, channel)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +190,7 @@ func (t *table[T, P]) List(ctx context.Context) ([]proto.Message, error) {
 func (t *table[T, P]) Get(ctx context.Context,
 	id string) (proto.Message, error) {
 
-	q := t.selectQ().Where(sq.Eq{_idColumn: id})
+	q := t.selectQ().Where(sqlb.Eq{_idColumn: id})
 
 	row, err := t.storage.CollectOneRow(ctx, q, t.scanOne)
 	if err != nil {
@@ -201,6 +200,6 @@ func (t *table[T, P]) Get(ctx context.Context,
 	return P(row), nil
 }
 
-func (t *table[T, P]) selectQ() sq.SelectBuilder {
-	return postgres.SelectBuilder(t.storage, nil, t.columns...)
+func (t *table[T, P]) selectQ() sqlb.SelectStmt {
+	return sqlb.SelectBuilder(t.storage, nil, t.columns...)
 }

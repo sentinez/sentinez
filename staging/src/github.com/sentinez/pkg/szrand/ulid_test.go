@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"buf.build/go/protovalidate"
-	"github.com/sentinez/pkg/szdef/szprefix"
+	"github.com/sentinez/pkg/szdef/prefix"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
@@ -28,18 +28,18 @@ import (
 
 // eventMsgs builds every event message whose ids NewULID generates.
 func eventMsgs() []proto.Message {
-	reqId := NewULID(szprefix.Request)
+	reqId := NewULID(prefix.Request)
 
 	return []proto.Message{
 		&httppb.Request{Id: reqId},
 		&httppb.RequestEvent{Id: reqId},
 		&httppb.IngressEvent{Id: reqId},
 		&secpb.SecRuleEvent{
-			Id:        NewULID(szprefix.SecRuleEvent),
+			Id:        NewULID(prefix.SecRuleEvent),
 			RequestId: reqId,
 		},
 		&secpb.SecRulesetEvent{
-			Id:        NewULID(szprefix.SecRulesetEvent),
+			Id:        NewULID(prefix.SecRulesetEvent),
 			RequestId: reqId,
 		},
 	}
@@ -82,7 +82,7 @@ func TestEventIdRejectsWrongFormat(t *testing.T) {
 		giveId string
 	}{
 		{name: "xid", giveId: "req_csmqt6lv0bqs73ffrl4g"},
-		{name: "wrong prefix", giveId: NewULID(szprefix.Event)},
+		{name: "wrong prefix", giveId: NewULID(prefix.Event)},
 		{name: "no separator", giveId: "req01ARZ3NDEKTSV4RRFFQ69G5FAV"},
 		{name: "empty", giveId: ""},
 	}
@@ -105,7 +105,7 @@ func TestULIDUniqueAcrossGoroutines(t *testing.T) {
 	for g := range goroutines {
 		wg.Go(func() {
 			for range perGoroutine {
-				ids[g] = append(ids[g], NewULID(szprefix.Request))
+				ids[g] = append(ids[g], NewULID(prefix.Request))
 			}
 		})
 	}
@@ -130,7 +130,7 @@ func BenchmarkNewULID(b *testing.B) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		_ = NewULID(szprefix.Request)
+		_ = NewULID(prefix.Request)
 	}
 }
 
@@ -139,7 +139,7 @@ func BenchmarkNewULIDParallel(b *testing.B) {
 
 	b.RunParallel(func(pb *testing.PB) {
 		for pb.Next() {
-			_ = NewULID(szprefix.Request)
+			_ = NewULID(prefix.Request)
 		}
 	})
 }

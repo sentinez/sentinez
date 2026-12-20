@@ -25,7 +25,7 @@ Use standard imports, especially:
 - Repositories from `github.com/sentinez/controlplane/apps/<domain>/v1/repos/<model>`: only the factory imports them
 - The service package from `github.com/sentinez/controlplane/<domain>/v1/service` (aliased as `<domain>svc`)
 - The handler package from `github.com/sentinez/controlplane/<domain>/v1/handler` (aliased as `<domain>hdl`)
-- Database context/transactions from `github.com/sentinez/pkg/szstorage/dbx/postgres`
+- The database platform from `github.com/sentinez/pkg/szstorage/dbx/platform/engines`: it is also the `dbx.Transactor`
 - Logging from `github.com/sentinez/pkg/szlog`
 
 ## 2. Initialize the Service: `NewDefaultService`
@@ -34,21 +34,23 @@ Define `NewDefaultService` (mirroring `iamfac.NewDefaultService`) to initialize 
 
 ```go
 func NewDefaultService(
-	ctx context.Context, appConf *settingpb.Config) *<domain>svc.<Domain>Service {
-	
+	ctx context.Context,
+	appConf *settingpb.Config) (*<domain>svc.<Domain>Service, error) {
+	p, err := engines.Open(appConf)
+	if err != nil {
+		return nil, err
+	}
+
 	// 1. Initialize all necessary repositories
-	<model>repos, err := <model>repo.New(ctx, appConf)
+	<model>repos, err := <model>repo.New(ctx, p)
 	if err != nil {
 		szlog.Errorf("<domain>fac: init <model> repo err=%v", err)
 	}
 
 	// Wait for other initializations if necessary...
 
-	// 2. Initialize transactional database dependency if needed
-	tx := postgres.NewTX(appConf)
-
-	// 3. Inject them into the Service and return
-	return <domain>svc.New(appConf, tx, <model>repos)
+	// 2. Inject them into the Service and return; p runs its transactions
+	return <domain>svc.New(appConf, p, <model>repos), nil
 }
 ```
 
@@ -58,10 +60,13 @@ Define `NewDefaultHandler` that returns the gRPC server interface (`<domain>pb.<
 
 ```go
 func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
-) <domain>pb.<Domain>ServiceServer {
+) (<domain>pb.<Domain>ServiceServer, error) {
 
 	// 1. Initialize the Service using the factory method above
-	service := NewDefaultService(ctx, appConf)
+	service, err := NewDefaultService(ctx, appConf)
+	if err != nil {
+		return nil, err
+	}
 
 	// 2. Initialize any external gRPC Clients via their respective factories
 	// In-process client over bufconn; `clients` is
