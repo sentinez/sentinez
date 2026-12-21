@@ -6,7 +6,7 @@ import type {
   HistogramInterval,
   HistogramResolution,
 } from '@sentinez/proto/sentinez/types/v1/known';
-import { parseFilter } from '@/components/event-explorer/types';
+import { parseFilter, type FilterOp } from '@/components/event-explorer/types';
 import { MAX_BUCKETS, bucketMillisOf, spanOf } from '@/lib/api/analytic/common';
 
 // The sample buckets of a resolution, or of the narrower interval: those
@@ -69,12 +69,33 @@ export const ofRequests =
   (e: T) =>
     requestIds.length === 0 || requestIds.includes(requestOf(e));
 
-// Whether a sample record holds the values of the field filters, as the
-// API filters them: an element of a repeated field
+// The number of an IPv4, NaN of another text
+const ipv4Of = (ip: string) =>
+  /^\d+(\.\d+){3}$/.test(ip) ? ip.split('.').reduce((n, octet) => n * 256 + Number(octet), 0) : NaN;
+
+// Whether ip is of the CIDR, or is the IP, network; the samples are IPv4
+function inNetwork(ip: string, network: string): boolean {
+  const [base = '', bits = '32'] = network.split('/');
+  const size = 2 ** (32 - Number(bits));
+  return Math.floor(ipv4Of(ip) / size) === Math.floor(ipv4Of(base) / size);
+}
+
+// How the operators of the API compare a value got to the wanted one
+const COMPARE: Record<Exclude<FilterOp, 'ne'>, (got: string, want: string) => boolean> = {
+  eq: (got, want) => got === want,
+  contains: (got, want) => got.toLowerCase().includes(want.toLowerCase()),
+  prefix: (got, want) => got.toLowerCase().startsWith(want.toLowerCase()),
+  gte: (got, want) => Number(got) >= Number(want),
+  lte: (got, want) => Number(got) <= Number(want),
+  cidr: inNetwork,
+};
+
+// Whether a sample record matches all the field filters, as the API filters
+// them: by an element of a repeated field, none of them for `ne`
 export const matchesFilters = (r: SampleRecord, filters: string[]) =>
-  filters.map(parseFilter).every(({ field, value: want }) => {
-    const value = r.fields[field];
-    return Array.isArray(value) ? value.includes(want) : value === want;
+  filters.map(parseFilter).every(({ field, op = 'eq', value: want }) => {
+    const got = [r.fields[field] ?? []].flat();
+    return op === 'ne' ? !got.includes(want) : got.some((v) => COMPARE[op](v, want));
   });
 
 // Adds the records to the points of the histogram of buckets of millis,

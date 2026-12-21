@@ -60,13 +60,18 @@ func TestFilterOfInvalid(t *testing.T) {
 }
 
 func TestMatchesOf(t *testing.T) {
-	got, err := MatchesOf([]string{"status:429", "path:/a:b", "q: x "})
+	got, err := MatchesOf([]string{"status:429", "path:/a:b", "q: x ",
+		"ip|cidr:2001:db8::/32", "path|ne:/a|b", "path:/a|b", "status|eq:4"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []Match{
 		{Field: "status", Value: "429"},
 		{Field: "path", Value: "/a:b"},
 		{Field: "q", Value: " x "},
+		{Field: "ip", Op: OpCIDR, Value: "2001:db8::/32"},
+		{Field: "path", Op: OpNe, Value: "/a|b"},
+		{Field: "path", Value: "/a|b"},
+		{Field: "status", Value: "4"},
 	}, got)
 }
 
@@ -78,7 +83,8 @@ func TestMatchesOfNone(t *testing.T) {
 }
 
 func TestMatchesOfRejectsFilter(t *testing.T) {
-	for _, give := range []string{"status", ":429", ""} {
+	for _, give := range []string{"status", ":429", "",
+		"status|:429", "status|like:4", "|ne:4"} {
 		t.Run(give, func(t *testing.T) {
 			_, err := MatchesOf([]string{give})
 

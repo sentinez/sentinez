@@ -44,6 +44,13 @@ func (Dialect) Has(array, value string) string {
 	return value + " = ANY(" + array + ")"
 }
 
+// InNetwork implements eventstore.Dialect: a CASE, as it is evaluated in
+// order, so no text that is not an IP is cast.
+func (Dialect) InNetwork(expr, network string) string {
+	return "CASE WHEN pg_input_is_valid(" + expr + ", 'inet') THEN " +
+		expr + "::inet <<= " + network + "::text::inet ELSE FALSE END"
+}
+
 // Unnest implements eventstore.Dialect.
 func (Dialect) Unnest(array string) string {
 	return "unnest(" + array + ")"

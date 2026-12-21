@@ -33,6 +33,13 @@ const seriesOf = (key: number) =>
         ? 'log'
         : 'other';
 
+// The behaviors a condition can be on
+const BEHAVIORS = [
+  RuleBehavior.RULE_BEHAVIOR_DENY,
+  RuleBehavior.RULE_BEHAVIOR_ALLOW,
+  RuleBehavior.RULE_BEHAVIOR_LOG,
+];
+
 const distinct = (values: string[]) => [...new Set(values)];
 
 /** The explorer of the ruleset (OWASP CRS) matches */
@@ -89,30 +96,19 @@ export function useRulesetConfig(): EventConfig<SecRulesetEvent> {
         {
           name: 'matched_rule_ids',
           label: c('rules'),
-          get: (e) => e.matchedRuleIds.map(String),
+          type: 'numbers',
         },
-        { name: 'severities', label: c('severities'), get: (e) => e.severities },
+        { name: 'severities', label: c('severities'), type: 'list' },
         {
           name: 'behavior',
           label: c('behavior'),
-          get: (e) => String(e.behavior),
+          options: BEHAVIORS.map(String),
           format: (v) => behaviorLabel(Number(v) as RuleBehavior),
         },
-        { name: 'total_score', label: c('score'), get: (e) => String(e.totalScore) },
-        ...ruleRequestFields<SecRulesetEvent>(c),
+        { name: 'total_score', label: c('score'), type: 'number' },
+        ...ruleRequestFields(c),
       ],
       requestOf: ruleRequestOf,
-      text: (e) => [
-        e.requestId,
-        behaviorLabel(e.behavior),
-        e.requestDomain,
-        e.requestPath,
-        e.requestQuery,
-        e.requestIp,
-        ...e.matchedRuleIds.map(String),
-        ...e.severities,
-        ...e.messages,
-      ],
       detail: {
         title: (e) => (
           <>

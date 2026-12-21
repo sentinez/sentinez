@@ -89,6 +89,9 @@ func TestDialect(t *testing.T) {
 	assert.Equal(t, "(a)::TEXT", d.Cast("(a)", dbx.Text))
 	assert.Equal(t, "? = ANY(tags)", d.Has("tags", "?"))
 	assert.Equal(t, "unnest(tags)", d.Unnest("tags"))
+	assert.Equal(t, "CASE WHEN pg_input_is_valid(ip, 'inet') "+
+		"THEN ip::inet <<= ?::text::inet ELSE FALSE END",
+		d.InNetwork("ip", "?"))
 
 	table, column := d.Elements("tags")
 	assert.Equal(t, "LATERAL (SELECT DISTINCT unnest(tags)::TEXT "+

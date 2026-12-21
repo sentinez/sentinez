@@ -965,9 +965,30 @@
     "histogramHint": "Bấm vào một cột để xem các sự kiện của nó, kéo qua nhiều cột để phóng to (ngày → giờ → phút → giây)",
     "timeZone": "Giờ theo {zone}",
     "clearBucket": "Bỏ chọn khoảng thời gian",
-    "filterPlaceholder": "Tìm trong các sự kiện đã tải, hoặc một request id",
+    "query": {
+      "title": "Truy vấn",
+      "and": "AND",
+      "hint": "Bấm vào một điều kiện để sửa hoặc xoá.",
+      "empty": "Chưa có điều kiện: hiển thị mọi sự kiện trong khoảng thời gian.",
+      "add": "Thêm điều kiện",
+      "field": "Trường",
+      "operator": "Toán tử",
+      "value": "Giá trị",
+      "suggestions": "Giá trị phổ biến",
+      "invalidNumber": "Nhập một số nguyên",
+      "invalidNetwork": "Nhập một IP hoặc CIDR, ví dụ 192.168.1.0/24",
+      "op": {
+        "eq": "bằng",
+        "ne": "khác",
+        "contains": "chứa",
+        "prefix": "bắt đầu bằng",
+        "gte": "từ",
+        "lte": "đến",
+        "cidr": "thuộc CIDR"
+      }
+    },
     "resetFilters": "Đặt lại bộ lọc",
-    "resetFiltersHint": "Xoá bộ lọc và khoảng thời gian đã chọn trên biểu đồ",
+    "resetFiltersHint": "Xoá truy vấn và khoảng thời gian đã chọn trên biểu đồ",
     "fields": "Trường",
     "fieldsDescription": "Giá trị phổ biến nhất trong {count} sự kiện của khoảng thời gian",
     "filterFor": "Lọc theo {field}: {value}",
@@ -978,7 +999,6 @@
     },
     "viewRequest": "Xem request trong Ingress",
     "requestId": "Request ID",
-    "removeFilter": "Bỏ bộ lọc {filter}",
     "histogramTruncated": "Khoảng thời gian có quá nhiều cột: hiển thị {count} cột mới nhất"
   },
   "Logs": {
@@ -1082,6 +1102,7 @@
     "streamed": "stream"
   },
   "AuditLog": {
+    "logId": "ID log",
     "title": "Nhật ký kiểm toán",
     "subtitle": "Các thay đổi qua console và API trên tenant và các domain của nó",
     "scope": {

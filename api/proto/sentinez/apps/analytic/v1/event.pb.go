@@ -1953,8 +1953,14 @@ type GetEventTopValuesRequest struct {
 	Limit int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Field filters, all of them, each "field:value": the events holding
 	// the value in the field, compared in the type of the field (a number
-	// for status; an element of a repeated one). The field is before the first colon, one of those of fields;
-	// the value is the rest, colons and spaces included.
+	// for status; an element of a repeated one). The field is before the
+	// first colon, one of those of fields; the value is the rest, colons and
+	// spaces included. "field|op:value" compares it by an operator:
+	//   - ne: not the value; no element of a repeated field is.
+	//   - contains, prefix: a text holding, or starting with, the value,
+	//     whatever the case.
+	//   - gte, lte: a number, at least or at most the value.
+	//   - cidr: an IP of the value, a CIDR or an IP.
 	Filters []string `protobuf:"bytes,7,rep,name=filters,proto3" json:"filters,omitempty"`
 	// Requests of the events, by request id, any of them (see
 	// ListHttpIngressEventsRequest.request_ids); all when empty.
