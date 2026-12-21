@@ -129,6 +129,75 @@ func TestWhereMatches(t *testing.T) {
 	assert.Equal(t, []any{int32(429), "941100", int32(7), "8"}, gotArgs)
 }
 
+// _action the expression of the action field of _cols.
+const _action = "(action->>'type')"
+
+var _operatorCases = []struct {
+	give     eventfilter.Match
+	wantCond string
+	wantArg  any
+}{
+	{eventfilter.Match{Field: "status", Op: eventfilter.OpNe, Value: "4"},
+		"COALESCE(NOT ((status) = ?), TRUE)", int32(4)},
+	{eventfilter.Match{Field: "rule_ids", Op: eventfilter.OpNe, Value: "a"},
+		"COALESCE(NOT (? = ANY(rule_ids)), TRUE)", "a"},
+	{eventfilter.Match{Field: "status", Op: eventfilter.OpGte, Value: "4"},
+		"(status) >= ?", int32(4)},
+	{eventfilter.Match{Field: "status", Op: eventfilter.OpLte, Value: "4"},
+		"(status) <= ?", int32(4)},
+	{eventfilter.Match{Field: "action", Op: eventfilter.OpContains,
+		Value: `A_%\`}, "LOWER(" + _action + "::TEXT) LIKE ?",
+		`%a\_\%\\%`},
+	{eventfilter.Match{Field: "action", Op: eventfilter.OpPrefix,
+		Value: "/Api"}, "LOWER(" + _action + "::TEXT) LIKE ?", "/api%"},
+	{eventfilter.Match{Field: "action", Op: eventfilter.OpCIDR,
+		Value: "192.168.1.7/24"}, tsstore.Dialect{}.InNetwork(
+		_action+"::TEXT", "?"), "192.168.1.0/24"},
+	{eventfilter.Match{Field: "action", Op: eventfilter.OpCIDR,
+		Value: "::1"}, tsstore.Dialect{}.InNetwork(
+		_action+"::TEXT", "?"), "::1/128"},
+}
+
+func TestWhereOperators(t *testing.T) {
+	for _, tt := range _operatorCases {
+		t.Run(tt.give.Field+" "+string(tt.give.Op), func(t *testing.T) {
+			b, err := Where(sq.Select("id").From("t"), &eventfilter.Filter{
+				Matches: []eventfilter.Match{tt.give}}, _cols)
+			require.NoError(t, err)
+
+			gotSQL, gotArgs, err := b.ToSql()
+			require.NoError(t, err)
+			assert.Equal(t, "SELECT id FROM t WHERE "+tt.wantCond, gotSQL)
+			assert.Equal(t, []any{tt.wantArg}, gotArgs)
+		})
+	}
+}
+
+func TestWhereRejectsOperator(t *testing.T) {
+	tests := []struct {
+		give    eventfilter.Match
+		wantErr error
+	}{
+		{eventfilter.Match{Field: "status", Op: eventfilter.OpContains,
+			Value: "4"}, eventfilter.ErrInvalidFilter},
+		{eventfilter.Match{Field: "action", Op: eventfilter.OpGte,
+			Value: "4"}, eventfilter.ErrInvalidFilter},
+		{eventfilter.Match{Field: "rule_ids", Op: eventfilter.OpPrefix,
+			Value: "a"}, eventfilter.ErrInvalidFilter},
+		{eventfilter.Match{Field: "action", Op: eventfilter.OpCIDR,
+			Value: "10.0.0.0/99"}, eventfilter.ErrInvalidValue},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.give.Field+" "+string(tt.give.Op), func(t *testing.T) {
+			_, err := Where(sq.Select("id").From("t"), &eventfilter.Filter{
+				Matches: []eventfilter.Match{tt.give}}, _cols)
+
+			assert.ErrorIs(t, err, tt.wantErr)
+		})
+	}
+}
+
 func TestMatchValue(t *testing.T) {
 	tests := []struct {
 		name string

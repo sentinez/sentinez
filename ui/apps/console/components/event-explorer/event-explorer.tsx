@@ -4,11 +4,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { PaginationState } from '@tanstack/react-table';
-import { RotateCcw, Search } from 'lucide-react';
 
-import { Button } from '@sentinez/ui/components/button';
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
-import { Input } from '@sentinez/ui/components/input';
 import { ChartFrame } from '@/components/chart-frame';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
@@ -18,8 +15,8 @@ import { EventDetail } from './event-detail';
 import { EventFields } from './event-fields';
 import { EventHistogram, bucketsOf } from './event-histogram';
 import { DEFAULT_PAGE_SIZE, EventTable } from './event-table';
-import { matchesTerms, requestIdsOf, termsOf } from './query';
-import { FieldFilters } from './field-filters';
+import { EventQuery } from './event-query';
+import { REQUEST_FIELD, withCondition } from './query';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
 import {
@@ -32,7 +29,7 @@ import {
   type TimeRange,
 } from '@/lib/time-range';
 import { TimeRangePicker } from './time-range-picker';
-import { filterParam, type EventConfig, type FieldFilter } from './types';
+import { filterParam, type EventConfig, type FieldDef, type FieldFilter } from './types';
 import { CompactNumber } from '@/components/compact-number';
 
 const FIRST_PAGE: PaginationState = { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE };
@@ -58,8 +55,8 @@ const AROUND_MILLIS = 30 * 1000;
 /**
  * Kibana Discover-like explorer of the events of a kind, for resources: a
  * time range, the histogram of the events per series, the top values of
- * their fields (counted by the API over the range), a filter of the page
- * and the page of events, each opened in a detail sheet. A click on a bar
+ * their fields (counted by the API over the range), the query filtering
+ * them all and the page of events, each opened in a detail sheet. A click on a bar
  * narrows the list and the top values to its bucket.
  */
 export function EventExplorer<T>({
@@ -81,7 +78,7 @@ export function EventExplorer<T>({
   const locale = useLocale();
 
   // A link to a request (RequestLink) opens the page around its time, the
-  // filter on its id and its detail
+  // query on its id and its detail
   const params = useSearchParams();
   const focusId = params.get(REQUEST_PARAM) ?? '';
   const focusAt = Number(params.get(AT_PARAM)) || 0;
@@ -96,11 +93,11 @@ export function EventExplorer<T>({
   // The start of the bucket a click on the histogram selected
   const [bucket, setBucket] = useState<number | undefined>();
   const [pagination, setPagination] = useState<PaginationState>(FIRST_PAGE);
-  const [query, setQuery] = useState(focusId);
-  // The field filters a click on a top value adds: the API applies them to
-  // the list and the top values
-  const [filters, setFilters] = useState<FieldFilter[]>([]);
-  const filterParams = useMemo(() => filters.map(filterParam), [filters]);
+  // The conditions of the query, which a click on a top value adds to: the
+  // API applies them to the histogram, the list and the top values
+  const [conditions, setConditions] = useState<FieldFilter[]>(() =>
+    focusId ? [{ field: REQUEST_FIELD, value: focusId }] : [],
+  );
   // The event a click opened, null when closed; undefined until then, the
   // event of the request of a link opening
   const [selected, setSelected] = useState<T | null | undefined>();
@@ -110,7 +107,6 @@ export function EventExplorer<T>({
   const [reloadKey, setReloadKey] = useState(0);
 
   const { list, seriesOf } = config;
-  const idsOf = config.idsOf ?? requestIdsOf;
   const fetchHistogram = useMemo(() => keyed(config.histogram), [config.histogram]);
   const fetchTopValues = useMemo(() => keyed(config.topValues), [config.topValues]);
   const resolution = resolutionOf(range, now);
@@ -119,16 +115,13 @@ export function EventExplorer<T>({
   // buckets; a past one cannot change, a refresh keeps it
   const loaded = ('loaded' in range && range.loaded) || bounds;
   const histogramKey = loaded.to !== undefined && loaded.to <= now ? 0 : reloadKey;
-  // The request ids of the filter are asked to the API, the other terms
-  // filter the page; the histogram counts those of the API filters
-  const requestIds = useMemo(() => idsOf(query), [idsOf, query]);
   const selection = useMemo(
     () => ({
       resourceIds,
-      requestIds,
-      filters: filterParams,
+      requestIds: conditions.filter((c) => c.field === REQUEST_FIELD).map((c) => c.value),
+      filters: conditions.filter((c) => c.field !== REQUEST_FIELD).map(filterParam),
     }),
-    [resourceIds, requestIds, filterParams],
+    [resourceIds, conditions],
   );
   // An absolute range ends its buckets with it: the API ends them before
   // to, back the span of the resolution
@@ -169,6 +162,11 @@ export function EventExplorer<T>({
       to: bucket === undefined ? bounds.to : bucket + bucketMillis,
     }),
     [bucket, bounds, bucketMillis],
+  );
+  const idLabel = config.idLabel ?? t('requestId');
+  const queryFields = useMemo<FieldDef[]>(
+    () => [...config.fields, { name: REQUEST_FIELD, label: idLabel }],
+    [config.fields, idLabel],
   );
   const fieldNames = useMemo(() => config.fields.map((f) => f.name), [config.fields]);
   const topValues = useApi(
@@ -222,11 +220,6 @@ export function EventExplorer<T>({
   );
   const loading = page.isLoading;
 
-  const shown = useMemo(() => {
-    const terms = termsOf(query);
-    return events.filter((e) => matchesTerms(e, terms, config));
-  }, [events, query, config]);
-
   const firstPage = () => setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
   const pickRange = (r: TimeRange) => {
     setRange(r);
@@ -239,32 +232,18 @@ export function EventExplorer<T>({
     setReloadKey((k) => k + 1);
     firstPage();
   };
-  // A new request id of the filter changes the list: back to its first page
-  const changeQuery = (next: string) => {
-    if (idsOf(next).join() !== requestIds.join()) firstPage();
-    setQuery(next);
-  };
-  const filtered = query.trim() !== '' || bucket !== undefined || filters.length > 0;
-  const resetFilters = () => {
-    setQuery('');
-    setFilters([]);
-    setBucket(undefined);
+  const changeConditions = (next: FieldFilter[]) => {
+    setConditions(next);
     firstPage();
   };
   const pickBucket = (time?: number) => {
     setBucket(time === bucket ? undefined : time);
     firstPage();
   };
-  const addFilter = (field: string, value: string) => {
-    setFilters((fs) =>
-      fs.some((f) => f.field === field && f.value === value) ? fs : [...fs, { field, value }],
-    );
-    firstPage();
-  };
-  const removeFilter = (index: number) => {
-    setFilters((fs) => fs.filter((_, i) => i !== index));
-    firstPage();
-  };
+  const addFilter = (field: string, value: string) =>
+    changeConditions(withCondition(conditions, { field, value }));
+  const suggestionsOf = (field: string) =>
+    topValues.data?.fields.find((f) => f.field === field)?.values.map((v) => v.value) ?? [];
   const bucketLabel = (time: number) =>
     format.dateTimeRange(new Date(time), new Date(time + bucketMillis), DATE_TIME_ZONE);
 
@@ -325,30 +304,17 @@ export function EventExplorer<T>({
           </CardContent>
         </Card>
 
-        <div className="flex w-full max-w-2xl items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => changeQuery(e.target.value)}
-              placeholder={t('filterPlaceholder')}
-              aria-label={t('filterPlaceholder')}
-              className="pl-8 font-mono text-sm"
-            />
-          </div>
-          <Button
-            variant="outline"
-            className="shrink-0"
-            disabled={!filtered}
-            title={t('resetFiltersHint')}
-            onClick={resetFilters}
-          >
-            <RotateCcw />
-            <span className="hidden sm:inline">{t('resetFilters')}</span>
-            <span className="sr-only sm:hidden">{t('resetFilters')}</span>
-          </Button>
-        </div>
-        <FieldFilters fields={config.fields} filters={filters} onRemove={removeFilter} />
+        <EventQuery
+          fields={queryFields}
+          conditions={conditions}
+          onChange={changeConditions}
+          suggestionsOf={suggestionsOf}
+          canReset={conditions.length > 0 || bucket !== undefined}
+          onReset={() => {
+            setBucket(undefined);
+            changeConditions([]);
+          }}
+        />
 
         {/* Sized by the content width (sidebar, zoom), not the viewport */}
         {/* Its skeletons are still: pulsing, they blink by the chart drawn above */}
@@ -367,7 +333,7 @@ export function EventExplorer<T>({
             </div>
             <EventTable
               config={config}
-              events={shown}
+              events={events}
               loading={loading}
               initial={page.data === null}
               pagination={pagination}

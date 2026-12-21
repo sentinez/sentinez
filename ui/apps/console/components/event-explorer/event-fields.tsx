@@ -9,13 +9,13 @@ import { SHARE_FORMAT } from '@/lib/number';
 import { dimmed } from './dimmed';
 import type { FieldDef } from './types';
 
-interface Props<T> {
-  fields: FieldDef<T>[];
+interface Props {
+  fields: FieldDef[];
   /** The top values of the range, counted by the API; null until loaded */
   data: GetEventTopValuesResponse | null;
   /** Refetching: the last top values stay, dimmed */
   loading: boolean;
-  /** Adds `field:value` to the filter */
+  /** Adds the condition of the field holding the value to the query */
   onFilter: (field: string, value: string) => void;
 }
 
@@ -23,7 +23,7 @@ interface Props<T> {
  * Kibana-style field list: the most frequent values of each field among
  * the events of the time range, and their share, as the API counts them.
  */
-export function EventFields<T>({ fields, data, loading, onFilter }: Props<T>) {
+export function EventFields({ fields, data, loading, onFilter }: Props) {
   const t = useTranslations('Explorer');
   const format = useFormatter();
 

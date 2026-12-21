@@ -41,7 +41,7 @@ export const draftsOf = (filters: string[]): FilterDraft[] =>
 
 export const filtersOf = (drafts: FilterDraft[]) =>
   drafts
-    .map((d) => ({ field: d.field, value: d.value.trim() }))
+    .map((d) => ({ field: d.field, op: d.op, value: d.value.trim() }))
     .filter((f) => f.value)
     .map(filterParam);
 
@@ -237,7 +237,7 @@ export function FilterFields({
           key={f.id}
           className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-2"
         >
-          <Select value={f.field} onValueChange={(field) => patch(f.id, { field })}>
+          <Select value={f.field} onValueChange={(field) => patch(f.id, { field, op: undefined })}>
             <SelectTrigger className="w-full min-w-0" aria-label={t('field')}>
               <SelectValue />
             </SelectTrigger>

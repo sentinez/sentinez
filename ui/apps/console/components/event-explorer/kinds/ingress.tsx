@@ -73,14 +73,14 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
       series: statusSeries(t),
       seriesOf: statusClassOf,
       fields: [
-        { name: 'method', label: c('method'), get: (e) => e.method },
-        { name: 'status', label: c('status'), get: (e) => String(e.status) },
-        { name: 'host', label: c('host'), get: (e) => e.host },
-        { name: 'client_ip', label: c('clientIp'), get: (e) => e.clientIp },
-        { name: 'country', label: c('country'), get: (e) => e.country },
-        { name: 'protocol', label: c('protocol'), get: (e) => e.protocol },
-        { name: 'path', label: c('path'), get: (e) => e.path },
-        { name: 'user_agent', label: c('userAgent'), get: (e) => e.userAgent },
+        { name: 'method', label: c('method') },
+        { name: 'status', label: c('status'), type: 'number' },
+        { name: 'host', label: c('host') },
+        { name: 'client_ip', label: c('clientIp'), type: 'ip' },
+        { name: 'country', label: c('country') },
+        { name: 'protocol', label: c('protocol') },
+        { name: 'path', label: c('path') },
+        { name: 'user_agent', label: c('userAgent') },
       ],
       byId: async ({ id, resourceId, from, to }, options) => {
         const res = await listHttpIngressEvents(
@@ -95,17 +95,6 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
         );
         return res.events[0] ?? null;
       },
-      text: (e) => [
-        e.id,
-        String(e.status),
-        e.method,
-        e.host,
-        e.path,
-        e.queries,
-        e.clientIp,
-        e.userAgent,
-        e.country,
-      ],
       detail: {
         title: (e) => (
           <>

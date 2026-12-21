@@ -11,7 +11,7 @@ import type { ApiOptions, Pages } from '@/lib/api/analytic';
 // ListRequest the request of a page of events, the latest first
 export type ListRequest = {
   resourceIds: string[];
-  /** The requests of the events: those the filter names (requestIdsOf) */
+  /** The requests of the events: the one the query names (REQUEST_FIELD) */
   requestIds: string[];
   /** The field filters of the page, all of them, as filterParam makes them */
   filters: string[];
@@ -33,16 +33,24 @@ export type TopValuesRequest = Omit<ListRequest, 'page'> & { fields: string[] };
 // TopValuesData the top values of the fields of the events
 export type TopValuesData = GetEventTopValuesResponse;
 
-// FieldFilter the events holding value in the field of the name field
-export type FieldFilter = { field: string; value: string };
+// FilterOp how a filter compares a field to its value, as the API names it
+export type FilterOp = 'eq' | 'ne' | 'contains' | 'prefix' | 'gte' | 'lte' | 'cidr';
 
-// The API form of a filter, "field:value" (the field before the first colon)
-export const filterParam = (f: FieldFilter) => `${f.field}:${f.value}`;
+// FieldFilter the events whose field of the name field compares to value by
+// op, equal to it by default
+export type FieldFilter = { field: string; op?: FilterOp; value: string };
+
+// The API form of a filter: "field:value", "field|op:value" with an operator
+// (the field before the first colon)
+export const filterParam = ({ field, op = 'eq', value }: FieldFilter) =>
+  op === 'eq' ? `${field}:${value}` : `${field}|${op}:${value}`;
 
 // The filter of its API form
 export function parseFilter(param: string): FieldFilter {
   const at = param.indexOf(':');
-  return { field: param.slice(0, at), value: param.slice(at + 1) };
+  const [field = '', op] = param.slice(0, at).split('|');
+  const value = param.slice(at + 1);
+  return op ? { field, op: op as FilterOp, value } : { field, value };
 }
 
 // SeriesDef a series of the histogram, the events of some keys
@@ -53,13 +61,19 @@ export interface SeriesDef {
   color: string;
 }
 
-// FieldDef a field of the events: its top values, and a filter term
-export interface FieldDef<T> {
-  /** The name of the API (the proto field name), the key of a filter term */
+// FieldType what a field holds, which gives the operators of its conditions:
+// a list (of numbers) is repeated, or an id only compared as a whole
+export type FieldType = 'text' | 'number' | 'ip' | 'list' | 'numbers';
+
+// FieldDef a field of the events: its top values, and the conditions on it
+export interface FieldDef {
+  /** The name of the API (the proto field name) */
   name: string;
   label: string;
-  /** The values of an event a `name:value` term compares */
-  get: (e: T) => string | string[];
+  /** Text by default */
+  type?: FieldType;
+  /** All the values it can hold, when they are known: the codes of an enum */
+  options?: string[];
   /** The label of a top value, the value itself by default */
   format?: (value: string) => string;
 }
@@ -86,8 +100,8 @@ export interface EventConfig<T> {
   histogram: (req: HistogramRequest, options?: ApiOptions) => Promise<HistogramData>;
   /** The top values of the fields of the events */
   topValues: (req: TopValuesRequest, options?: ApiOptions) => Promise<TopValuesData>;
-  /** The ids a filter names, which the list asks the API for (requestIdsOf) */
-  idsOf?: (query: string) => string[];
+  /** The label of the id the API takes as request_ids, `Request ID` by default */
+  idLabel?: string;
   idOf: (e: T) => string;
   /** When the event happened, in millis */
   timeOf: (e: T) => number;
@@ -97,9 +111,7 @@ export interface EventConfig<T> {
   /** The series of a key of the histogram (see GetEventHistogramRequest) */
   seriesOf: (key: number) => string;
   /** The fields of the field list, in this order */
-  fields: FieldDef<T>[];
-  /** The texts a free-text filter term is searched in */
-  text: (e: T) => string[];
+  fields: FieldDef[];
   /** The request an event is about, linked to the ingress page */
   requestOf?: (e: T) => RequestRef | undefined;
   /**

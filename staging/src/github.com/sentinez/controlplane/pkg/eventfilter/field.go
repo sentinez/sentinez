@@ -44,16 +44,31 @@ func (f Field) IsArray() bool {
 	return f.Type == dbx.TextArr || f.Type == dbx.IntArr
 }
 
-// Match the events holding Value in the field Field (an element of an
-// Array one), compared in the type of the field.
+// Match the events whose field Field (an element of an array one) compares
+// to Value by Op, in the type of the field.
 type Match struct {
 	Field string
+	Op    Op
 	Value string
 }
 
-// ValueOf the value of m as field holds it; an ErrInvalidValue when it is
-// not one.
+// ValueOf the value of m as field holds it, the network of an OpCIDR; an
+// ErrInvalidValue when it is not one, an ErrInvalidFilter when the operator
+// of m does not compare the type of field.
 func (m Match) ValueOf(field Field) (any, error) {
+	if !m.Op.appliesTo(field.Type) {
+		return nil, fmt.Errorf("%w: no %q of field %s",
+			ErrInvalidFilter, m.Op, field.Name)
+	}
+	if m.Op == OpCIDR {
+		return networkOf(m.Value)
+	}
+
+	return m.typed(field)
+}
+
+// typed the value of m in the type of field.
+func (m Match) typed(field Field) (any, error) {
 	var (
 		value any
 		err   error

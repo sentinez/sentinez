@@ -91,26 +91,16 @@ export function ruleEventConfig<T extends RuleEvent, A extends number>(
     ],
     seriesOf: (key) => (drawn.includes(key) ? String(key) : 'other'),
     fields: [
-      { name: spec.rulesField, label: c(spec.rulesColumn), get: idsOf },
+      { name: spec.rulesField, label: c(spec.rulesColumn), type: 'list' },
       {
         name: spec.keyField,
         label: c(spec.keyColumn),
-        get: (e) => String(keyOf(e)),
+        options: Object.keys(spec.badgeVariant).filter((k) => Number(k) > 0),
         format: (v) => keyLabel(Number(v) as A),
       },
-      ...ruleRequestFields<T>(c),
+      ...ruleRequestFields(c),
     ],
     requestOf: ruleRequestOf,
-    text: (e) => [
-      e.requestId,
-      keyLabel(keyOf(e)),
-      e.requestDomain,
-      e.requestPath,
-      e.requestQuery,
-      e.requestIp,
-      ...idsOf(e),
-      ...messagesOf(e),
-    ],
     detail: {
       title: (e) => (
         <>

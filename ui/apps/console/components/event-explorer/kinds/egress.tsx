@@ -95,16 +95,15 @@ export function useEgressConfig(): EventConfig<EgressEvent> {
       series: statusSeries(t),
       seriesOf: statusClassOf,
       fields: [
-        { name: 'upstream', label: c('upstream'), get: (e) => e.upstream },
-        { name: 'status', label: c('status'), get: (e) => String(e.status) },
-        { name: 'method', label: c('method'), get: (e) => e.method },
-        { name: 'path', label: c('path'), get: (e) => e.path },
-        { name: 'content_type', label: c('contentType'), get: (e) => e.contentType },
-        { name: 'protocol', label: c('protocol'), get: (e) => e.protocol },
+        { name: 'upstream', label: c('upstream') },
+        { name: 'status', label: c('status'), type: 'number' },
+        { name: 'method', label: c('method') },
+        { name: 'path', label: c('path') },
+        { name: 'content_type', label: c('contentType') },
+        { name: 'protocol', label: c('protocol') },
       ],
       // the leg to the origin of the request of the same id
       requestOf: (e) => ({ id: e.id, time: e.timestamp }),
-      text: (e) => [e.id, String(e.status), e.method, e.upstream, e.path, e.queries, e.contentType],
       detail: {
         title: (e) => (
           <>

@@ -23,8 +23,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// ErrInvalidFilter the error of a field filter that is not "field:value".
-var ErrInvalidFilter = errors.New("invalid filter: want field:value")
+// ErrInvalidFilter the error of a field filter that is not "field:value"
+// nor "field|op:value", or whose operator does not apply to its field.
+var ErrInvalidFilter = errors.New(
+	"invalid filter: want field:value or field|op:value")
 
 // Selection what a request selects of the events: the requests of the
 // lists, the histogram and the top values, and the EventSelection message,
@@ -54,9 +56,10 @@ func FilterOf(sel Selection) (*Filter, error) {
 	}, nil
 }
 
-// MatchesOf the Match of each of filters, each "field:value": the field
-// is before the first colon, the value is the rest. A filter without a
-// field is an ErrInvalidFilter.
+// MatchesOf the Match of each of filters, each "field:value", or
+// "field|op:value" with an operator (see Op): the field is before the first
+// colon, the value is the rest. A filter without a field, or of an unknown
+// operator, is an ErrInvalidFilter.
 func MatchesOf(filters []string) ([]Match, error) {
 	if len(filters) == 0 {
 		return nil, nil
@@ -64,14 +67,30 @@ func MatchesOf(filters []string) ([]Match, error) {
 
 	matches := make([]Match, 0, len(filters))
 	for _, f := range filters {
-		field, value, ok := strings.Cut(f, ":")
-		if !ok || field == "" {
+		match, ok := matchOf(f)
+		if !ok {
 			return nil, fmt.Errorf("%w: %q", ErrInvalidFilter, f)
 		}
-		matches = append(matches, Match{Field: field, Value: value})
+		matches = append(matches, match)
 	}
 
 	return matches, nil
+}
+
+// matchOf the Match of filter, false when it is not one.
+func matchOf(filter string) (Match, bool) {
+	name, value, ok := strings.Cut(filter, ":")
+	if !ok {
+		return Match{}, false
+	}
+
+	field, opName, named := strings.Cut(name, "|")
+	match := Match{Field: field, Value: value}
+	if named {
+		match.Op, ok = parseOp(opName)
+	}
+
+	return match, ok && field != ""
 }
 
 // TimeOf the time of ts, zero when unset.
