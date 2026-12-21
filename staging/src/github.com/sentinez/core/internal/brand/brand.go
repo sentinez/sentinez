@@ -49,7 +49,7 @@ var _logo = []string{
 	"XX.XX.XX.XX.XX.XX.XX",
 	"XX.XX.XX.XX.XX.XX.XX",
 	"XX.XX.XX.XX.XX.XX.XX",
-	"XX.XX....XX....XX.XX",
+	"XX.......XX.......XX",
 	"XX.......XX.......XX",
 }
 

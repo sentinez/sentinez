@@ -2,7 +2,7 @@ import {
   BalanceStrategy,
   ProxyProtocol,
   TlsMode,
-} from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+} from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 
 // Helpers of the edge setting (Resource, Location, Upstream): the labels of
 // its enums and the patterns its protobuf validation (buf.validate) holds.

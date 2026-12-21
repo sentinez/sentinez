@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Resource as EdgeResource } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { Resource as EdgeResource } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { CodeBlock } from '@/components/code-block';
 
 /** The edge setting of a resource as raw JSON, folded until asked for */

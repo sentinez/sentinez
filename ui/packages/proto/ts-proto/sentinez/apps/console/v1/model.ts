@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON } from "../../../dmz/edge/v1/setting";
+import { Location, TlsMode, tlsModeFromJSON, tlsModeToJSON } from "../../../dmz/edge/v1/types";
 import {
   Plan,
   planFromJSON,

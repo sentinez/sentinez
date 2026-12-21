@@ -21,6 +21,7 @@
 package secpb
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -150,11 +151,149 @@ func (x *SecRule) GetScript() string {
 	return ""
 }
 
+type RateLimit struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Expr        *Expression            `protobuf:"bytes,4,opt,name=expr,proto3" json:"expr,omitempty"`
+	Action      *SecurityAction        `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	Status      v1.Status              `protobuf:"varint,6,opt,name=status,proto3,enum=sentinez.types.v1.Status" json:"status,omitempty"`
+	Priority    int32                  `protobuf:"varint,7,opt,name=priority,proto3" json:"priority,omitempty"`
+	ExprPreview string                 `protobuf:"bytes,8,opt,name=expr_preview,json=exprPreview,proto3" json:"expr_preview,omitempty"`
+	// A Lua source the edge runs in place of expr and action; a rule sets
+	// one or the other. A secrule defines a global match(ctx) returning nil
+	// or false (no match), an action constant (SZ_BLOCK) or an action table
+	// ({type = SZ_REDIRECT, params = {location = "/"}}). A rate limiter
+	// defines a global key(ctx) returning the key the request is counted
+	// under, true for the client IP, or nil or false not to count it.
+	Script        string `protobuf:"bytes,9,opt,name=script,proto3" json:"script,omitempty"`
+	TimeWindow    string `protobuf:"bytes,11,opt,name=time_window,json=timeWindow,proto3" json:"time_window,omitempty" yaml:"timeWindow"`      //@gotags: yaml:"timeWindow"
+	MaxRequests   int64  `protobuf:"varint,12,opt,name=max_requests,json=maxRequests,proto3" json:"max_requests,omitempty" yaml:"maxRequests"` //@gotags: yaml:"maxRequests"
+	Timeout       string `protobuf:"bytes,13,opt,name=timeout,proto3" json:"timeout,omitempty" yaml:"timeout"`                                 //@gotags: yaml:"timeout"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RateLimit) Reset() {
+	*x = RateLimit{}
+	mi := &file_sentinez_types_security_v1_secrule_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RateLimit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RateLimit) ProtoMessage() {}
+
+func (x *RateLimit) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_security_v1_secrule_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RateLimit.ProtoReflect.Descriptor instead.
+func (*RateLimit) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_security_v1_secrule_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RateLimit) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RateLimit) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RateLimit) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *RateLimit) GetExpr() *Expression {
+	if x != nil {
+		return x.Expr
+	}
+	return nil
+}
+
+func (x *RateLimit) GetAction() *SecurityAction {
+	if x != nil {
+		return x.Action
+	}
+	return nil
+}
+
+func (x *RateLimit) GetStatus() v1.Status {
+	if x != nil {
+		return x.Status
+	}
+	return v1.Status(0)
+}
+
+func (x *RateLimit) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *RateLimit) GetExprPreview() string {
+	if x != nil {
+		return x.ExprPreview
+	}
+	return ""
+}
+
+func (x *RateLimit) GetScript() string {
+	if x != nil {
+		return x.Script
+	}
+	return ""
+}
+
+func (x *RateLimit) GetTimeWindow() string {
+	if x != nil {
+		return x.TimeWindow
+	}
+	return ""
+}
+
+func (x *RateLimit) GetMaxRequests() int64 {
+	if x != nil {
+		return x.MaxRequests
+	}
+	return 0
+}
+
+func (x *RateLimit) GetTimeout() string {
+	if x != nil {
+		return x.Timeout
+	}
+	return ""
+}
+
 var File_sentinez_types_security_v1_secrule_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_security_v1_secrule_proto_rawDesc = "" +
 	"\n" +
-	"(sentinez/types/security/v1/secrule.proto\x12\x1asentinez.types.security.v1\x1a%sentinez/types/security/v1/rule.proto\x1a\x1dsentinez/types/v1/known.proto\"\xd9\x02\n" +
+	"(sentinez/types/security/v1/secrule.proto\x12\x1asentinez.types.security.v1\x1a\x1bbuf/validate/validate.proto\x1a%sentinez/types/security/v1/rule.proto\x1a\x1dsentinez/types/v1/known.proto\"\xd9\x02\n" +
 	"\aSecRule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -164,7 +303,21 @@ const file_sentinez_types_security_v1_secrule_proto_rawDesc = "" +
 	"\x06status\x18\x06 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
 	"\bpriority\x18\a \x01(\x05R\bpriority\x12!\n" +
 	"\fexpr_preview\x18\b \x01(\tR\vexprPreview\x12\x16\n" +
-	"\x06script\x18\t \x01(\tR\x06scriptBIZGgithub.com/sentinez/sentinez/api/proto/sentinez/types/security/v1;secpbb\x06proto3"
+	"\x06script\x18\t \x01(\tR\x06script\"\xa3\x04\n" +
+	"\tRateLimit\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12:\n" +
+	"\x04expr\x18\x04 \x01(\v2&.sentinez.types.security.v1.ExpressionR\x04expr\x12B\n" +
+	"\x06action\x18\x05 \x01(\v2*.sentinez.types.security.v1.SecurityActionR\x06action\x121\n" +
+	"\x06status\x18\x06 \x01(\x0e2\x19.sentinez.types.v1.StatusR\x06status\x12\x1a\n" +
+	"\bpriority\x18\a \x01(\x05R\bpriority\x12!\n" +
+	"\fexpr_preview\x18\b \x01(\tR\vexprPreview\x12\x16\n" +
+	"\x06script\x18\t \x01(\tR\x06script\x12T\n" +
+	"\vtime_window\x18\v \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\n" +
+	"timeWindow\x12!\n" +
+	"\fmax_requests\x18\f \x01(\x03R\vmaxRequests\x12M\n" +
+	"\atimeout\x18\r \x01(\tB3\xbaH0r.2,^-?(?:\\d+(?:\\.\\d+)?(?:ns|us|µs|ms|s|m|h))+$R\atimeoutBIZGgithub.com/sentinez/sentinez/api/proto/sentinez/types/security/v1;secpbb\x06proto3"
 
 var (
 	file_sentinez_types_security_v1_secrule_proto_rawDescOnce sync.Once
@@ -178,22 +331,26 @@ func file_sentinez_types_security_v1_secrule_proto_rawDescGZIP() []byte {
 	return file_sentinez_types_security_v1_secrule_proto_rawDescData
 }
 
-var file_sentinez_types_security_v1_secrule_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_sentinez_types_security_v1_secrule_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sentinez_types_security_v1_secrule_proto_goTypes = []any{
 	(*SecRule)(nil),        // 0: sentinez.types.security.v1.SecRule
-	(*Expression)(nil),     // 1: sentinez.types.security.v1.Expression
-	(*SecurityAction)(nil), // 2: sentinez.types.security.v1.SecurityAction
-	(v1.Status)(0),         // 3: sentinez.types.v1.Status
+	(*RateLimit)(nil),      // 1: sentinez.types.security.v1.RateLimit
+	(*Expression)(nil),     // 2: sentinez.types.security.v1.Expression
+	(*SecurityAction)(nil), // 3: sentinez.types.security.v1.SecurityAction
+	(v1.Status)(0),         // 4: sentinez.types.v1.Status
 }
 var file_sentinez_types_security_v1_secrule_proto_depIdxs = []int32{
-	1, // 0: sentinez.types.security.v1.SecRule.expr:type_name -> sentinez.types.security.v1.Expression
-	2, // 1: sentinez.types.security.v1.SecRule.action:type_name -> sentinez.types.security.v1.SecurityAction
-	3, // 2: sentinez.types.security.v1.SecRule.status:type_name -> sentinez.types.v1.Status
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	2, // 0: sentinez.types.security.v1.SecRule.expr:type_name -> sentinez.types.security.v1.Expression
+	3, // 1: sentinez.types.security.v1.SecRule.action:type_name -> sentinez.types.security.v1.SecurityAction
+	4, // 2: sentinez.types.security.v1.SecRule.status:type_name -> sentinez.types.v1.Status
+	2, // 3: sentinez.types.security.v1.RateLimit.expr:type_name -> sentinez.types.security.v1.Expression
+	3, // 4: sentinez.types.security.v1.RateLimit.action:type_name -> sentinez.types.security.v1.SecurityAction
+	4, // 5: sentinez.types.security.v1.RateLimit.status:type_name -> sentinez.types.v1.Status
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_security_v1_secrule_proto_init() }
@@ -208,7 +365,7 @@ func file_sentinez_types_security_v1_secrule_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_types_security_v1_secrule_proto_rawDesc), len(file_sentinez_types_security_v1_secrule_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

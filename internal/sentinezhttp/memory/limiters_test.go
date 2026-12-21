@@ -37,7 +37,7 @@ func TestLoadLimitersKeepsAllLimiters(t *testing.T) {
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "multi-limiter"},
 		},
-		Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{
+		Security: &edgepb.Security{Limiters: []*secpb.RateLimit{
 			newRateLimit("a", typepb.Status_STATUS_ACTIVE, 1),
 			newRateLimit("b", typepb.Status_STATUS_DISABLE, 1),
 			newRateLimit("c", typepb.Status_STATUS_ACTIVE, 2),
@@ -68,7 +68,7 @@ func TestLoadLimitersKeepsAllLimiters(t *testing.T) {
 
 func TestLoadLimitersKeepsCounters(t *testing.T) {
 	m := &Memory{limiter: secratelimits.New()}
-	load := func(limits ...*edgepb.RateLimit) []secratelimits.Entry {
+	load := func(limits ...*secpb.RateLimit) []secratelimits.Entry {
 		t.Helper()
 		err := m.loadLimiters(&edgepb.Setting{
 			Ingress: &edgepb.Ingress{
@@ -102,10 +102,8 @@ func TestLoadLimitersRequiresExpr(t *testing.T) {
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "no-expr-limiter"},
 		},
-		Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{{
-			Ingress: &secpb.SecRule{
-				Id: "a", Status: typepb.Status_STATUS_ACTIVE,
-			},
+		Security: &edgepb.Security{Limiters: []*secpb.RateLimit{{
+			Id: "a", Status: typepb.Status_STATUS_ACTIVE,
 			TimeWindow: "1s",
 			Timeout:    "1s",
 		}}},
@@ -118,15 +116,13 @@ func TestLoadLimitersRequiresExpr(t *testing.T) {
 
 func newRateLimit(
 	id string, status typepb.Status, limit int64,
-) *edgepb.RateLimit {
+) *secpb.RateLimit {
 	expr := &secpb.Expression{
 		OrCondition: []*secpb.AndCondition{{}},
 	}
 
-	return &edgepb.RateLimit{
-		Ingress: &secpb.SecRule{
-			Id: id, Status: status, Expr: expr,
-		},
+	return &secpb.RateLimit{
+		Id: id, Status: status, Expr: expr,
 		TimeWindow:  "1s",
 		Timeout:     "1s",
 		MaxRequests: limit,
@@ -139,23 +135,23 @@ end`
 
 type limiterScriptTest struct {
 	name    string
-	give    *secpb.SecRule
+	give    *secpb.RateLimit
 	wantErr error
 }
 
 func limiterScriptTests() []limiterScriptTest {
 	return []limiterScriptTest{
-		{"script", &secpb.SecRule{Script: _keySrc}, nil},
-		{"not declarative", &secpb.SecRule{
+		{"script", &secpb.RateLimit{Script: _keySrc}, nil},
+		{"not declarative", &secpb.RateLimit{
 			Script: `function key(ctx) return ctx:header("K") end`,
 		}, szscript.ErrNotDeclarative},
-		{"both", &secpb.SecRule{
+		{"both", &secpb.RateLimit{
 			Script: _keySrc,
 			Expr: &secpb.Expression{
 				OrCondition: []*secpb.AndCondition{{}},
 			},
 		}, scripts.ErrExprAndScript},
-		{"neither", &secpb.SecRule{}, errLimiterNoExpr},
+		{"neither", &secpb.RateLimit{}, errLimiterNoExpr},
 	}
 }
 
@@ -171,8 +167,9 @@ func TestLoadLimitersScript(t *testing.T) {
 				Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
 					Domain: "script-" + tt.name,
 				}},
-				Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{{
-					Ingress: tt.give, TimeWindow: "1s", Timeout: "1s",
+				Security: &edgepb.Security{Limiters: []*secpb.RateLimit{{
+					Id: tt.give.Id, Script: tt.give.Script, Expr: tt.give.Expr,
+					Status: tt.give.Status, TimeWindow: "1s", Timeout: "1s",
 				}}},
 			})
 
@@ -189,11 +186,9 @@ func TestLoadLimitersScriptNoKey(t *testing.T) {
 		Ingress: &edgepb.Ingress{
 			Resource: &edgepb.Resource{Domain: "script-nokey"},
 		},
-		Security: &edgepb.Security{Limiters: []*edgepb.RateLimit{{
-			Ingress: &secpb.SecRule{
-				Status: typepb.Status_STATUS_ACTIVE,
-				Script: `function match(ctx) end`,
-			},
+		Security: &edgepb.Security{Limiters: []*secpb.RateLimit{{
+			Status:     typepb.Status_STATUS_ACTIVE,
+			Script:     `function match(ctx) end`,
 			TimeWindow: "1s", Timeout: "1s",
 		}}},
 	})
@@ -207,14 +202,14 @@ func TestLoadLimitersBlocksInHandshake(t *testing.T) {
 	const ns = "transport-limiter"
 	addr := netip.MustParseAddr("192.0.2.1")
 	m := &Memory{limiter: secratelimits.New(), blocklist: blocklist.New()}
-	load := func(limit *edgepb.RateLimit) []secratelimits.Entry {
+	load := func(limit *secpb.RateLimit) []secratelimits.Entry {
 		t.Helper()
 		err := m.loadLimiters(&edgepb.Setting{
 			Ingress: &edgepb.Ingress{
 				Resource: &edgepb.Resource{Domain: ns},
 			},
 			Security: &edgepb.Security{
-				Limiters: []*edgepb.RateLimit{limit},
+				Limiters: []*secpb.RateLimit{limit},
 			},
 		})
 		require.NoError(t, err)
@@ -236,9 +231,9 @@ func TestLoadLimitersBlocksInHandshake(t *testing.T) {
 }
 
 // loginRateLimit newRateLimit of the requests of /login only.
-func loginRateLimit(id string, limit int64) *edgepb.RateLimit {
+func loginRateLimit(id string, limit int64) *secpb.RateLimit {
 	l := newRateLimit(id, typepb.Status_STATUS_ACTIVE, limit)
-	l.Ingress.Expr = exprOf(condRule(secpb.FieldSource_FIELD_SOURCE_PATH,
+	l.Expr = exprOf(condRule(secpb.FieldSource_FIELD_SOURCE_PATH,
 		secpb.Operator_OPERATOR_PREFIX, "/login"))
 
 	return l

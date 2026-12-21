@@ -345,9 +345,8 @@ func (c *CentralSink) security(id string, base *edgepb.Security,
 	sec := &edgepb.Security{Ruleset: base.GetRuleset()}
 
 	for _, msg := range c.sorted(sztable.SecuritySecRules, id) {
-		sec.Secrules = append(sec.Secrules, &edgepb.SecRule{
-			Ingress: secRuleOf(msg.(*securitypb.SecRule)),
-		})
+		sec.Secrules = append(sec.Secrules,
+			secRuleOf(msg.(*securitypb.SecRule)))
 	}
 
 	for _, msg := range c.sorted(sztable.SecuritySecRateLimits, id) {
@@ -437,9 +436,15 @@ func secRuleOf(row securityRow) *secpb.SecRule {
 	}
 }
 
-func rateLimitOf(row *securitypb.SecRateLimit) *edgepb.RateLimit {
-	return &edgepb.RateLimit{
-		Ingress:     secRuleOf(row),
+func rateLimitOf(row *securitypb.SecRateLimit) *secpb.RateLimit {
+	return &secpb.RateLimit{
+		Id:          row.GetId(),
+		Name:        row.GetName(),
+		Description: row.GetDescription(),
+		Expr:        row.GetExpr(),
+		Action:      actionOf(row.GetAction(), row.GetActionParams()),
+		Status:      row.GetStatus(),
+		Priority:    row.GetPriority(),
 		TimeWindow:  row.GetTimeWindow(),
 		MaxRequests: row.GetMaxRequests(),
 		Timeout:     row.GetTimeout(),

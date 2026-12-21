@@ -150,6 +150,11 @@ export enum Sz {
    * (SZ_POSTGRES_URI); unset: timescale
    */
   SZ_ANALYTIC_ENGINE = 35,
+  /**
+   * SZ_DATABASE_ENGINE - database the control plane stores its data in, one per process:
+   * postgres (SZ_POSTGRES_URI); unset: postgres
+   */
+  SZ_DATABASE_ENGINE = 36,
   UNRECOGNIZED = -1,
 }
 
@@ -263,6 +268,9 @@ export function szFromJSON(object: any): Sz {
     case 35:
     case "SZ_ANALYTIC_ENGINE":
       return Sz.SZ_ANALYTIC_ENGINE;
+    case 36:
+    case "SZ_DATABASE_ENGINE":
+      return Sz.SZ_DATABASE_ENGINE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -344,6 +352,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_EDGE_DOMAIN";
     case Sz.SZ_ANALYTIC_ENGINE:
       return "SZ_ANALYTIC_ENGINE";
+    case Sz.SZ_DATABASE_ENGINE:
+      return "SZ_DATABASE_ENGINE";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

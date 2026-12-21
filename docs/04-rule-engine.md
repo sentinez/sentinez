@@ -126,19 +126,17 @@ numbers and booleans are formatted as strings):
 
 ```yaml
 secrules:
-  - ingress:
-      name: "Block the admin from outside"
-      status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
-      action:
-        type: SECURITY_ACTION_TYPE_BLOCK
-  - ingress:
-      name: "Tag large pages"
-      status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
-      action:
-        type: SECURITY_ACTION_TYPE_SET_TAG
-        params: {deep_paging: true}
+  - name: "Block the admin from outside"
+    status: STATUS_ACTIVE
+    expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
+    action:
+      type: SECURITY_ACTION_TYPE_BLOCK
+  - name: "Tag large pages"
+    status: STATUS_ACTIVE
+    expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
+    action:
+      type: SECURITY_ACTION_TYPE_SET_TAG
+      params: {deep_paging: true}
 ```
 
 ### Lua rule scripts
@@ -149,19 +147,18 @@ when the setting loads. A secrule script defines a global `match(ctx)`:
 
 ```yaml
 secrules:
-  - ingress:
-      name: "Script: block X-Debug"
-      status: STATUS_ACTIVE
-      script: |
-        ---@param ctx sz.Context
-        function match(ctx)
-          if ctx:header("X-Debug") == "1" then
-            return SZ_BLOCK
-          end
-          if ctx:path() == "/old" then
-            return {type = SZ_SET_TAG, params = {legacy = "yes"}}
-          end
+  - name: "Script: block X-Debug"
+    status: STATUS_ACTIVE
+    script: |
+      ---@param ctx sz.Context
+      function match(ctx)
+        if ctx:header("X-Debug") == "1" then
+          return SZ_BLOCK
         end
+        if ctx:path() == "/old" then
+          return {type = SZ_SET_TAG, params = {legacy = "yes"}}
+        end
+      end
 ```
 
 - `nil` or `false`: the rule does not match.
@@ -200,7 +197,7 @@ There are three SecRule shapes in the protos:
 |---|---|
 | `apps.security.v1.SecRule` | API/DB model (control plane), with `owner`, `action` (`SecurityActionType`) + `action_params` |
 | `types.security.v1.SecRule` | Edge runtime and YAML input form |
-| `dmz.edge.v1.SecRule` | Wrapper inside `Setting`: `{ingress: SecRule}` |
+| `types.security.v1.RateLimit` | Rate limiter in `Setting` (a SecRule plus `time_window`, `max_requests`, `timeout`) |
 
 ### Traffic rules
 
@@ -330,16 +327,15 @@ client IP too:
 
 ```yaml
 limiters:
-  - ingress:
-      name: "Script: rate limit the login"
-      status: STATUS_ACTIVE
-      script: |
-        ---@param ctx sz.Context
-        function key(ctx)
-          if ctx:path() == "/login" then
-            return true
-          end
+  - name: "Script: rate limit the login"
+    status: STATUS_ACTIVE
+    script: |
+      ---@param ctx sz.Context
+      function key(ctx)
+        if ctx:path() == "/login" then
+          return true
         end
+      end
     timeWindow: 5s
     maxRequests: 20
     timeout: 5s

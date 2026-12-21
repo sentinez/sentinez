@@ -31,6 +31,32 @@ export interface SecRule {
   script: string;
 }
 
+export interface RateLimit {
+  id: string;
+  name: string;
+  description: string;
+  expr?: Expression | undefined;
+  action?: SecurityAction | undefined;
+  status: Status;
+  priority: number;
+  exprPreview: string;
+  /**
+   * A Lua source the edge runs in place of expr and action; a rule sets
+   * one or the other. A secrule defines a global match(ctx) returning nil
+   * or false (no match), an action constant (SZ_BLOCK) or an action table
+   * ({type = SZ_REDIRECT, params = {location = "/"}}). A rate limiter
+   * defines a global key(ctx) returning the key the request is counted
+   * under, true for the client IP, or nil or false not to count it.
+   */
+  script: string;
+  /** @gotags: yaml:"timeWindow" */
+  timeWindow: string;
+  /** @gotags: yaml:"maxRequests" */
+  maxRequests: number;
+  /** @gotags: yaml:"timeout" */
+  timeout: string;
+}
+
 function createBaseSecRule(): SecRule {
   return {
     id: "",
@@ -246,6 +272,280 @@ export const SecRule: MessageFns<SecRule> = {
   },
 };
 
+function createBaseRateLimit(): RateLimit {
+  return {
+    id: "",
+    name: "",
+    description: "",
+    expr: undefined,
+    action: undefined,
+    status: 0,
+    priority: 0,
+    exprPreview: "",
+    script: "",
+    timeWindow: "",
+    maxRequests: 0,
+    timeout: "",
+  };
+}
+
+export const RateLimit: MessageFns<RateLimit> = {
+  encode(message: RateLimit, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.description !== "") {
+      writer.uint32(26).string(message.description);
+    }
+    if (message.expr !== undefined) {
+      Expression.encode(message.expr, writer.uint32(34).fork()).join();
+    }
+    if (message.action !== undefined) {
+      SecurityAction.encode(message.action, writer.uint32(42).fork()).join();
+    }
+    if (message.status !== 0) {
+      writer.uint32(48).int32(message.status);
+    }
+    if (message.priority !== 0) {
+      writer.uint32(56).int32(message.priority);
+    }
+    if (message.exprPreview !== "") {
+      writer.uint32(66).string(message.exprPreview);
+    }
+    if (message.script !== "") {
+      writer.uint32(74).string(message.script);
+    }
+    if (message.timeWindow !== "") {
+      writer.uint32(90).string(message.timeWindow);
+    }
+    if (message.maxRequests !== 0) {
+      writer.uint32(96).int64(message.maxRequests);
+    }
+    if (message.timeout !== "") {
+      writer.uint32(106).string(message.timeout);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RateLimit {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRateLimit();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.expr = Expression.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.action = SecurityAction.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.priority = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.exprPreview = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.script = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.timeWindow = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.maxRequests = longToNumber(reader.int64());
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.timeout = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RateLimit {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      description: isSet(object.description) ? globalThis.String(object.description) : "",
+      expr: isSet(object.expr) ? Expression.fromJSON(object.expr) : undefined,
+      action: isSet(object.action) ? SecurityAction.fromJSON(object.action) : undefined,
+      status: isSet(object.status) ? statusFromJSON(object.status) : 0,
+      priority: isSet(object.priority) ? globalThis.Number(object.priority) : 0,
+      exprPreview: isSet(object.exprPreview)
+        ? globalThis.String(object.exprPreview)
+        : isSet(object.expr_preview)
+        ? globalThis.String(object.expr_preview)
+        : "",
+      script: isSet(object.script) ? globalThis.String(object.script) : "",
+      timeWindow: isSet(object.timeWindow)
+        ? globalThis.String(object.timeWindow)
+        : isSet(object.time_window)
+        ? globalThis.String(object.time_window)
+        : "",
+      maxRequests: isSet(object.maxRequests)
+        ? globalThis.Number(object.maxRequests)
+        : isSet(object.max_requests)
+        ? globalThis.Number(object.max_requests)
+        : 0,
+      timeout: isSet(object.timeout) ? globalThis.String(object.timeout) : "",
+    };
+  },
+
+  toJSON(message: RateLimit): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.description !== "") {
+      obj.description = message.description;
+    }
+    if (message.expr !== undefined) {
+      obj.expr = Expression.toJSON(message.expr);
+    }
+    if (message.action !== undefined) {
+      obj.action = SecurityAction.toJSON(message.action);
+    }
+    if (message.status !== 0) {
+      obj.status = statusToJSON(message.status);
+    }
+    if (message.priority !== 0) {
+      obj.priority = Math.round(message.priority);
+    }
+    if (message.exprPreview !== "") {
+      obj.exprPreview = message.exprPreview;
+    }
+    if (message.script !== "") {
+      obj.script = message.script;
+    }
+    if (message.timeWindow !== "") {
+      obj.timeWindow = message.timeWindow;
+    }
+    if (message.maxRequests !== 0) {
+      obj.maxRequests = Math.round(message.maxRequests);
+    }
+    if (message.timeout !== "") {
+      obj.timeout = message.timeout;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RateLimit>, I>>(base?: I): RateLimit {
+    return RateLimit.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RateLimit>, I>>(object: I): RateLimit {
+    const message = createBaseRateLimit();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.description = object.description ?? "";
+    message.expr = (object.expr !== undefined && object.expr !== null)
+      ? Expression.fromPartial(object.expr)
+      : undefined;
+    message.action = (object.action !== undefined && object.action !== null)
+      ? SecurityAction.fromPartial(object.action)
+      : undefined;
+    message.status = object.status ?? 0;
+    message.priority = object.priority ?? 0;
+    message.exprPreview = object.exprPreview ?? "";
+    message.script = object.script ?? "";
+    message.timeWindow = object.timeWindow ?? "";
+    message.maxRequests = object.maxRequests ?? 0;
+    message.timeout = object.timeout ?? "";
+    return message;
+  },
+};
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
@@ -257,6 +557,17 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(int64: { toString(): string }): number {
+  const num = globalThis.Number(int64.toString());
+  if (num > globalThis.Number.MAX_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (num < globalThis.Number.MIN_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return num;
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

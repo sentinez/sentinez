@@ -19,7 +19,7 @@ import {
   ProxyProtocol,
   TlsMode,
   type Upstream,
-} from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+} from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   DOMAIN_RE,

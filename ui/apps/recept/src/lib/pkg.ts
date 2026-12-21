@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import { marked } from 'marked';
 
-import { fileDoc, luaRules, yamlRules, type Lang, type Rule } from './rule';
+import { fileDoc, luaRules, yamlRules, yamlVersion, type Lang, type Rule } from './rule';
 import { KINDS, type Kind, type PackageSummary } from './summary';
 
 export type SourceFile = { path: string; name: string; content: string; lines: number; lang: Lang };
@@ -113,7 +113,9 @@ function load(): Package[] {
       id,
       synopsis: synopsisOf(text) || `${rules.length} security rules.`,
       docHtml: text ? (marked.parse(text, { async: false }) as string) : '',
-      version: tags.version,
+      version:
+        tags.version ??
+        files.map((f) => (f.lang === 'yaml' ? yamlVersion(f.content) : undefined)).find(Boolean),
       license: tags.license ?? 'Apache-2.0',
       keywords: tags.keywords?.split(/[,\s]+/).filter(Boolean) ?? [],
       // uncommitted: the newest of its files on disk

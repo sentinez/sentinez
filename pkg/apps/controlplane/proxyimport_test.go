@@ -96,8 +96,8 @@ func TestStoreProxy(t *testing.T) {
 		TenantId: "tnt_default_admin", ResourceId: "rsrc_default",
 	}, security.owner)
 	require.NotEmpty(t, security.sec.GetSecrules())
-	assert.NotNil(t, security.sec.GetSecrules()[0].GetIngress())
-	assert.NotNil(t, security.sec.GetLimiters()[0].GetIngress())
+	assert.NotNil(t, security.sec.GetSecrules()[0])
+	assert.NotNil(t, security.sec.GetLimiters()[0])
 	assert.Equal(t, security.owner, delivery.owner)
 	require.NotEmpty(t, delivery.delivery.GetTrafficRules())
 	require.NotEmpty(t, delivery.delivery.GetCdn())

@@ -67,9 +67,9 @@ func newerSetting(id, ns string) *edgepb.Setting {
 	s := newSetting(id, ns)
 	expr := &secpb.Expression{}
 	expr.ProtoReflect().SetUnknown(newerField(nil))
-	s.Security = &edgepb.Security{Secrules: []*edgepb.SecRule{{
-		Ingress: &secpb.SecRule{Id: "srule_1", Expr: expr},
-	}}}
+	s.Security = &edgepb.Security{Secrules: []*secpb.SecRule{
+		{Id: "srule_1", Expr: expr},
+	}}
 
 	return s
 }

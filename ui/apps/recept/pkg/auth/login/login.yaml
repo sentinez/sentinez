@@ -8,44 +8,47 @@
 #
 # Change `/login` to the path of your sign-in form.
 #
-# @version v2.0.0
 # @keywords login, credential-stuffing, brute-force
 
-secrules:
-  # The form: GET only, a POST body would be lost by the challenge.
-  - ingress:
-      name: Challenge GET /login
-      status: STATUS_ACTIVE
-      expr:
-        orCondition:
-          - rules:
-            - condition:
-                source: FIELD_SOURCE_PATH
-                operator: OPERATOR_EQ
-                value: /login
-            - condition:
-                source: FIELD_SOURCE_METHOD
-                operator: OPERATOR_EQ
-                value: GET
-    action:
-      type: SECURITY_ACTION_TYPE_CHALLENGE
+meta:
+  name: auth/login
+spec:
+  version: v2.0.0
+  component:
+    security:
+      secrules:
+        # The form: GET only, a POST body would be lost by the challenge.
+        - name: Challenge GET /login
+          status: STATUS_ACTIVE
+          expr:
+            orCondition:
+              - rules:
+                - condition:
+                    source: FIELD_SOURCE_PATH
+                    operator: OPERATOR_EQ
+                    value: /login
+                - condition:
+                    source: FIELD_SOURCE_METHOD
+                    operator: OPERATOR_EQ
+                    value: GET
+          type: SECURITY_ACTION_TYPE_CHALLENGE
+          action:
 
-limiters:
-  # The sign-in requests, counted per client IP.
-  - ingress:
-      name: Rate limit POST /login
-      status: STATUS_ACTIVE
-      expr:
-        orCondition:
-          - rules:
-            - condition:
-                source: FIELD_SOURCE_PATH
-                operator: OPERATOR_EQ
-                value: /login
-            - condition:
-                source: FIELD_SOURCE_METHOD
-                operator: OPERATOR_EQ
-                value: POST
-    timeWindow: 1m
-    maxRequests: 10
-    timeout: 5m
+      limiters:
+        # The sign-in requests, counted per client IP.
+        - name: Rate limit POST /login
+          status: STATUS_ACTIVE
+          expr:
+            orCondition:
+              - rules:
+                - condition:
+                    source: FIELD_SOURCE_PATH
+                    operator: OPERATOR_EQ
+                    value: /login
+                - condition:
+                    source: FIELD_SOURCE_METHOD
+                    operator: OPERATOR_EQ
+                    value: POST
+          timeWindow: 1m
+          maxRequests: 10
+          timeout: 5m

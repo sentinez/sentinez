@@ -89,11 +89,11 @@ func TestResourceId(t *testing.T) {
 	assert.Regexp(t, `^rsrc_[0-9a-f]{32}$`, a)
 }
 
-func TestNormalizeEdgeSettingLimiterNoIngress(t *testing.T) {
-	lim := &edgepb.RateLimit{}
+func TestNormalizeEdgeSettingLimiterNoId(t *testing.T) {
+	lim := &secpb.RateLimit{}
 	normalizeLimiter(lim)
 
-	assert.Nil(t, lim.GetIngress())
+	assert.NotEmpty(t, lim.GetId())
 }
 
 func TestNormalizeEdgeSettingLimiterDurations(t *testing.T) {
@@ -121,7 +121,7 @@ func TestNormalizeEdgeSettingLimiterDurations(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lim := &edgepb.RateLimit{
+			lim := &secpb.RateLimit{
 				TimeWindow: tt.give[0],
 				Timeout:    tt.give[1],
 			}
@@ -204,15 +204,16 @@ func TestNormalizeKeepsDatabaseRule(t *testing.T) {
 		Id: "cond_1", Value: structpb.NewStringValue("POST"),
 	}
 	runtime := &secpb.SecRule{Id: "r1", Expr: exprOf(cond)}
+	limiter := &secpb.RateLimit{Id: "r1", Expr: exprOf(cond)}
 	setting := &edgepb.Setting{Security: &edgepb.Security{
-		Secrules: []*edgepb.SecRule{{Ingress: runtime}},
-		Limiters: []*edgepb.RateLimit{{Ingress: runtime}},
+		Secrules: []*secpb.SecRule{runtime},
+		Limiters: []*secpb.RateLimit{limiter},
 	}}
 
 	NormalizeEdgeSetting(setting)
 
 	sec := setting.GetSecurity()
-	assert.Same(t, runtime, sec.GetSecrules()[0].GetIngress())
+	assert.Same(t, runtime, sec.GetSecrules()[0])
 	assert.Equal(t, "r1", runtime.GetId())
 	assert.Equal(t, "cond_1", cond.GetId())
 	assert.Equal(t, "5s", sec.GetLimiters()[0].GetTimeWindow())

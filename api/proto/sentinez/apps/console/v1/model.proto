@@ -18,7 +18,7 @@ package sentinez.apps.console.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "sentinez/dmz/edge/v1/setting.proto";
+import "sentinez/dmz/edge/v1/types.proto";
 import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";

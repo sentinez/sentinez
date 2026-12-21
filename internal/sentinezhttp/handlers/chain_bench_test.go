@@ -110,18 +110,20 @@ func benchSettings() []*edgepb.Setting {
 	return []*edgepb.Setting{
 		benchSetting(_benchPlain, nil),
 		benchSetting(_benchSecured, &edgepb.Security{
-			Secrules: []*edgepb.SecRule{{Ingress: secRule("srule_bench",
-				pathIs("/never"), block)}},
-			Limiters: []*edgepb.RateLimit{{
-				Ingress:     secRule("srlim_bench", all, 0),
+			Secrules: []*secpb.SecRule{secRule("srule_bench",
+				pathIs("/never"), block)},
+			Limiters: []*secpb.RateLimit{{
+				Id:          "srlim_bench",
+				Status:      typepb.Status_STATUS_ACTIVE,
+				Expr:        all,
 				TimeWindow:  "1s",
 				Timeout:     "1s",
 				MaxRequests: 1 << 62,
 			}},
 		}),
 		benchSetting(_benchBlocked, &edgepb.Security{
-			Secrules: []*edgepb.SecRule{{Ingress: secRule("srule_bench",
-				all, block)}},
+			Secrules: []*secpb.SecRule{secRule("srule_bench",
+				all, block)},
 		}),
 	}
 }

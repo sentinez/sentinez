@@ -79,11 +79,11 @@ func (srv *SecurityService) importRuleset(ctx context.Context,
 
 // importSecRules upserts rules by name among the sec rules of owner.
 func (srv *SecurityService) importSecRules(ctx context.Context,
-	owner *typepb.Owner, rules []*edgepb.SecRule) error {
+	owner *typepb.Owner, rules []*secpb.SecRule) error {
 
 	models := make([]*securitypb.SecRule, 0, len(rules))
 	for _, rule := range rules {
-		model := secRuleFromEdge(owner, rule.GetIngress())
+		model := secRuleFromEdge(owner, rule)
 		if err := validateSecRule(model); err != nil {
 			return fmt.Errorf("%q: %w", model.GetName(), err)
 		}
@@ -112,7 +112,7 @@ func (srv *SecurityService) importSecRules(ctx context.Context,
 // importRateLimits upserts limiters by name among the rate limits of
 // owner.
 func (srv *SecurityService) importRateLimits(ctx context.Context,
-	owner *typepb.Owner, limiters []*edgepb.RateLimit) error {
+	owner *typepb.Owner, limiters []*secpb.RateLimit) error {
 
 	stored, _, err := srv.secRateLimitRepo.List(ctx,
 		&securitypb.ListSecRateLimitsRequest{
@@ -161,9 +161,9 @@ func secRuleFromEdge(owner *typepb.Owner,
 
 // rateLimitFromEdge maps a proxy.yaml limiter to the API model.
 func rateLimitFromEdge(owner *typepb.Owner,
-	limiter *edgepb.RateLimit) (*securitypb.SecRateLimit, error) {
+	limiter *secpb.RateLimit) (*securitypb.SecRateLimit, error) {
 
-	rule := limiter.GetIngress()
+	rule := limiter
 	model := &securitypb.SecRateLimit{
 		Owner:        owner,
 		Name:         rule.GetName(),

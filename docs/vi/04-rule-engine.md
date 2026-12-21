@@ -126,19 +126,17 @@ boolean được đổi thành chuỗi):
 
 ```yaml
 secrules:
-  - ingress:
-      name: "Chặn trang admin từ bên ngoài"
-      status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
-      action:
-        type: SECURITY_ACTION_TYPE_BLOCK
-  - ingress:
-      name: "Gắn tag trang phân trang sâu"
-      status: STATUS_ACTIVE
-      expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
-      action:
-        type: SECURITY_ACTION_TYPE_SET_TAG
-        params: {deep_paging: true}
+  - name: "Chặn trang admin từ bên ngoài"
+    status: STATUS_ACTIVE
+    expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_PATH, operator: OPERATOR_PREFIX, value: "/admin"}}]}]}
+    action:
+      type: SECURITY_ACTION_TYPE_BLOCK
+  - name: "Gắn tag trang phân trang sâu"
+    status: STATUS_ACTIVE
+    expr: {orCondition: [{rules: [{condition: {source: FIELD_SOURCE_QUERY, key: "page", operator: OPERATOR_GT, value: "100"}}]}]}
+    action:
+      type: SECURITY_ACTION_TYPE_SET_TAG
+      params: {deep_paging: true}
 ```
 
 ### Rule viết bằng Lua
@@ -149,19 +147,18 @@ khi nạp setting. Script của secrule định nghĩa hàm global `match(ctx)`:
 
 ```yaml
 secrules:
-  - ingress:
-      name: "Script: block X-Debug"
-      status: STATUS_ACTIVE
-      script: |
-        ---@param ctx sz.Context
-        function match(ctx)
-          if ctx:header("X-Debug") == "1" then
-            return SZ_BLOCK
-          end
-          if ctx:path() == "/old" then
-            return {type = SZ_SET_TAG, params = {legacy = "yes"}}
-          end
+  - name: "Script: block X-Debug"
+    status: STATUS_ACTIVE
+    script: |
+      ---@param ctx sz.Context
+      function match(ctx)
+        if ctx:header("X-Debug") == "1" then
+          return SZ_BLOCK
         end
+        if ctx:path() == "/old" then
+          return {type = SZ_SET_TAG, params = {legacy = "yes"}}
+        end
+      end
 ```
 
 - `nil` hoặc `false`: rule không khớp.
@@ -199,7 +196,7 @@ Có ba dạng SecRule trong proto:
 |---|---|
 | `apps.security.v1.SecRule` | Model API/DB (control plane), có `owner`, `action` (`SecurityActionType`) + `action_params` |
 | `types.security.v1.SecRule` | Runtime ở edge và dạng nhập YAML |
-| `dmz.edge.v1.SecRule` | Wrapper trong `Setting`: `{ingress: SecRule}` |
+| `types.security.v1.RateLimit` | Rate limiter trong `Setting` (SecRule cộng `time_window`, `max_requests`, `timeout`) |
 
 ### Traffic rule
 
@@ -327,16 +324,15 @@ cần đếm, được chuyển thành `expr` lúc nạp như script secrule; re
 
 ```yaml
 limiters:
-  - ingress:
-      name: "Script: rate limit the login"
-      status: STATUS_ACTIVE
-      script: |
-        ---@param ctx sz.Context
-        function key(ctx)
-          if ctx:path() == "/login" then
-            return true
-          end
+  - name: "Script: rate limit the login"
+    status: STATUS_ACTIVE
+    script: |
+      ---@param ctx sz.Context
+      function key(ctx)
+        if ctx:path() == "/login" then
+          return true
         end
+      end
     timeWindow: 5s
     maxRequests: 20
     timeout: 5s

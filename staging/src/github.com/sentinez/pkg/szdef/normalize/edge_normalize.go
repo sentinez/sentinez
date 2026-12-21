@@ -94,7 +94,7 @@ func hashedId(prefix szprefix.Prefix, key string) string {
 
 func normalizeEdgeSecurity(edgeSec *edgepb.Security) {
 	for _, rule := range edgeSec.GetSecrules() {
-		normalizeSecRule(rule.GetIngress())
+		normalizeSecRule(rule)
 	}
 
 	for _, lim := range edgeSec.GetLimiters() {
@@ -102,8 +102,8 @@ func normalizeEdgeSecurity(edgeSec *edgepb.Security) {
 	}
 }
 
-func normalizeLimiter(lim *edgepb.RateLimit) {
-	normalizeSecRule(lim.GetIngress())
+func normalizeLimiter(lim *secpb.RateLimit) {
+	normalizeRule(&lim.Id, lim.GetExpr(), szprefix.SecRule)
 
 	if lim.GetTimeWindow() == "" {
 		lim.TimeWindow = _defaultLimiterDuration

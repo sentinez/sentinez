@@ -27,8 +27,10 @@ A package is a folder of `pkg/` holding YAML and Lua files only; its path is
 the folder path (`pkg/auth/login` → `auth/login`). The page is read from the
 files, as pkg.go.dev reads Go: no README.
 
-- **YAML**: the `security` block of `proxy.yaml` (`cmd/szedge/v1`), with or
-  without its `security:` key: `secrules`, `limiters`, `ruleset`. Each rule is
+- **YAML**: a recept (`dmz.edge.v1.Recept`, `api/proto/sentinez/dmz/edge/v1/recept.proto`):
+  `meta.name`, `spec.version` and `spec.component.security`, whose
+  `secrules`, `limiters` and `ruleset` are those of the `security` block of
+  `proxy.yaml` (`cmd/szedge/v1`). Each rule is
   documented by the comment right above it; the page shows its condition as
   text (`path == "/login" and method == "GET"`), its action, its limit, or the
   settings of the ruleset.
@@ -39,7 +41,8 @@ files, as pkg.go.dev reads Go: no README.
 
 The package doc is the first comment block of a file, when a blank line
 follows it (else it documents the rule below). Its first sentence is the
-synopsis; markdown is rendered; `@tag value` lines set the metadata:
+synopsis; markdown is rendered; `@tag value` lines set the metadata (the version of a YAML file is its
+`spec.version`):
 
 ```yaml
 # Protects a login page: a challenge before the form, and a rate limit on
@@ -47,15 +50,19 @@ synopsis; markdown is rendered; `@tag value` lines set the metadata:
 #
 # Longer description, in markdown.
 #
-# @version v2.0.0
 # @license Apache-2.0
 # @keywords login, brute-force
 
-secrules:
-  # The form: GET only.
-  - ingress:
-      name: Challenge GET /login
-      ...
+meta:
+  name: auth/login
+spec:
+  version: v2.0.0
+  component:
+    security:
+      secrules:
+        # The form: GET only.
+        - name: Challenge GET /login
+          ...
 ```
 
 In Lua the same block is written with `--`. The "Updated" date is the last

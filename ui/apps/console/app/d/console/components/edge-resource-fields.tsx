@@ -12,7 +12,7 @@ import {
   TlsMode,
   type Location,
   type Resource as EdgeResource,
-} from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+} from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import {
   OptionSelect,
   OriginRows,

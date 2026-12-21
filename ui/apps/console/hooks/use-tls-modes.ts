@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { TLS_MODES } from '@/lib/type/edge';
 
 /** The TLS modes as select options, and the label of one */

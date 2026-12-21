@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { FieldMask } from "../../../../google/protobuf/field_mask";
-import { Resource as Resource1 } from "../../../dmz/edge/v1/setting";
+import { Resource as Resource1 } from "../../../dmz/edge/v1/types";
 import {
   Plan,
   planFromJSON,

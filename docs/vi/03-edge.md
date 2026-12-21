@@ -365,18 +365,17 @@ setting:
       # managed:                 # dùng với provider: PROVIDER_MANAGED
       #   mode: ENGINE_MODE_DETECTION_ONLY
     secrules:                   # SecRule
-      - ingress:
-          name: "Block /block"
-          status: STATUS_ACTIVE
-          expr:
-            orCondition:
-              - rules:
-                  - condition:
-                      source: FIELD_SOURCE_PATH
-                      operator: OPERATOR_EQ
-                      value: "/block"
-          action:
-            type: SECURITY_ACTION_TYPE_BLOCK
+      - name: "Block /block"
+        status: STATUS_ACTIVE
+        expr:
+          orCondition:
+            - rules:
+                - condition:
+                    source: FIELD_SOURCE_PATH
+                    operator: OPERATOR_EQ
+                    value: "/block"
+        action:
+          type: SECURITY_ACTION_TYPE_BLOCK
     limiters:
       - timeWindow: 5s
         maxRequests: 500
