@@ -82,15 +82,10 @@ func (srv *AnalyticService) QueryChart(ctx context.Context,
 // chartRows the rows of req, read in its turn, within _chartTimeout.
 func (srv *AnalyticService) chartRows(ctx context.Context,
 	reader chart.Reader, req *chart.Request) (*chart.Rows, error) {
-	ctx, cancel := context.WithTimeout(ctx, _chartTimeout)
-	defer cancel()
-
-	if err := srv.charts.Acquire(ctx, 1); err != nil {
-		return nil, err
-	}
-	defer srv.charts.Release(1)
-
-	return reader.ChartRows(ctx, req)
+	return inTurn(ctx, srv.charts,
+		func(ctx context.Context) (*chart.Rows, error) {
+			return reader.ChartRows(ctx, req)
+		})
 }
 
 // checkChart fails unless a chart can be made of q.

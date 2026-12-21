@@ -1005,7 +1005,10 @@ Building it syncs the tables and views, as the collector does.
   and returns `HistogramPoint{time, resource_id, key, total}`, oldest first,
   plus `from`, `to`, `interval`, and `truncated`.
 - `GetEventTopValues` counts field occurrences over `from`..`to`, filtered by
-  `resource_ids`, `request_ids`, and `filters`.
+  `resource_ids`, `request_ids`, and `filters`. It scans the events, not the
+  rollups: a query lasts at most 10 seconds (`DeadlineExceeded` after), and
+  at most 4 run at once per process, those of `GetAuditLogTopValues`
+  included.
 - `GetEgressLatency` takes `EventSelection` (defaulting to the last 24h),
   groups by `upstream`, and returns `total`, `avg_micros` and
   `max_micros`.

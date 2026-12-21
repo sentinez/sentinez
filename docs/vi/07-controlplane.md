@@ -981,7 +981,9 @@ Khi dựng, nó sync bảng và view như collector.
   trả về `HistogramPoint{time, resource_id, key, total}`, cũ nhất trước, cùng
   với `from`, `to`, `interval`, và `truncated`.
 - `GetEventTopValues` đếm số lần xuất hiện của các trường trong khoảng `from`..`to`,
-  lọc theo `resource_ids`, `request_ids`, và `filters`.
+  lọc theo `resource_ids`, `request_ids`, và `filters`. Nó quét event chứ không
+  đọc rollup: một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4
+  query đồng thời mỗi process, tính cả `GetAuditLogTopValues`.
 - `GetEgressLatency` nhận `EventSelection` (mặc định 24h gần nhất), gom nhóm
   theo `upstream`, trả về `total`, `avg_micros` và `max_micros`.
 - `EventSelection` là message chuẩn đại diện cho các tiêu chí lọc resource, request,
