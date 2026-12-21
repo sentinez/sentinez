@@ -59,6 +59,7 @@ const (
 	SecuritySecRules      dbx.Table = "security.secrules"
 	SecuritySecRateLimits dbx.Table = "security.secratelimits"
 	SecuritySecRulesets   dbx.Table = "security.secrulesets"
+	SecurityBots          dbx.Table = "security.bots"
 )
 
 const (

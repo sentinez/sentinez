@@ -145,6 +145,36 @@ func (h *Security) ListCRSRuleTags(ctx context.Context,
 	return h.service.ListCRSRuleTags(ctx, req)
 }
 
+func (h *Security) ListBots(ctx context.Context,
+	req *securitypb.ListBotsRequest,
+) (*securitypb.ListBotsResponse, error) {
+	return h.service.ListBots(ctx, req)
+}
+
+func (h *Security) GetBot(ctx context.Context,
+	req *securitypb.GetBotRequest,
+) (*securitypb.GetBotResponse, error) {
+	return h.service.GetBot(ctx, req)
+}
+
+func (h *Security) CreateBot(ctx context.Context,
+	req *securitypb.CreateBotRequest,
+) (*securitypb.CreateBotResponse, error) {
+	return h.service.CreateBot(ctx, req)
+}
+
+func (h *Security) UpdateBot(ctx context.Context,
+	req *securitypb.UpdateBotRequest,
+) (*securitypb.UpdateBotResponse, error) {
+	return h.service.UpdateBot(ctx, req)
+}
+
+func (h *Security) DeleteBot(ctx context.Context,
+	req *securitypb.DeleteBotRequest,
+) (*securitypb.DeleteBotResponse, error) {
+	return h.service.DeleteBot(ctx, req)
+}
+
 func (h *Security) GetConditionSchema(ctx context.Context,
 	req *securitypb.GetConditionSchemaRequest,
 ) (*securitypb.GetConditionSchemaResponse, error) {

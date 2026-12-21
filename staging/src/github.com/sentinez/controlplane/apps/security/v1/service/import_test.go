@@ -100,7 +100,7 @@ func newImportService(rules *fakeRepo[*securitypb.SecRule],
 	limits *fakeRepo[*securitypb.SecRateLimit],
 	crs *fakeRepo[*securitypb.SecRuleset]) *SecurityService {
 	return New(nil, fakeSecRules{fakeRepo: rules},
-		fakeRateLimits{fakeRepo: limits}, fakeRulesets{fakeRepo: crs}, nil)
+		fakeRateLimits{fakeRepo: limits}, fakeRulesets{fakeRepo: crs}, nil, nil)
 }
 
 // importSecurity is a normalized proxy.yaml security block with a core

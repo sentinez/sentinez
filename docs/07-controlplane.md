@@ -530,6 +530,26 @@ The service requires `secrule` on create/update; `UpdateSecRule` loads the
 record and writes the fields its `update_mask` names (see
 [Updates](#updates-and-their-update_mask)). Rules stored here reach the edges through [centraldata](#centraldata-sync-of-the-tables-to-the-edges).
 
+#### Bot directory
+
+A `Bot` (`bot_...`, [types/observe/v1](../api/proto/sentinez/types/observe/v1/bot.proto),
+table `security.bots`) is a known bot: `name`, `provider`, `description`,
+`url`, `tags`, and what its requests are recognised by, `user_agents` and
+`ips` (addresses or CIDR ranges, starting at their network address). As the
+edge clusters, the bots belong to no tenant: every signed-in caller reads
+them, only a super admin writes them. The table starts empty and is not
+synced to the edges: nothing matches the requests with it yet.
+
+| RPC | REST | Notes |
+|---|---|---|
+| `ListBots` | `GET /security/bots` | Filter `query` (part of the name or provider), paging |
+| `GetBot` | `GET /security/bot/{id}` | |
+| `CreateBot` | `POST /security/bot` | Super admin; `name` required |
+| `UpdateBot` | `PUT /security/bot/{id}` | Super admin; the fields of `bot` its `update_mask` names |
+| `DeleteBot` | `DELETE /security/bot/{id}` | Super admin |
+
+The console page is `/d/analytic/bot/directory`.
+
 ### Delivery
 
 Protos: [apps/delivery/v1](../api/proto/sentinez/apps/delivery/v1/),

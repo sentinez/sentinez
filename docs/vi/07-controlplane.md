@@ -521,6 +521,26 @@ ghi rồi ghi các trường mà `update_mask` nêu (xem
 [Cập nhật](#cập-nhật-và-update_mask)). Rule lưu ở đây tới
 edge qua centraldata (xem [CentralData](#centraldata-đồng-bộ-các-bảng-xuống-edge)).
 
+#### Danh mục bot
+
+`Bot` (`bot_...`, [types/observe/v1](../../api/proto/sentinez/types/observe/v1/bot.proto),
+bảng `security.bots`) là một bot đã biết: `name`, `provider`, `description`,
+`url`, `tags`, và thứ để nhận diện request của nó, `user_agents` và `ips`
+(địa chỉ hoặc dải CIDR, bắt đầu từ địa chỉ mạng). Như các edge cluster, bot
+không thuộc tenant nào: mọi người đã đăng nhập đều đọc được, chỉ super admin
+được ghi. Bảng ban đầu trống và chưa đồng bộ xuống edge: chưa có gì dùng nó để
+khớp request.
+
+| RPC | REST | Ghi chú |
+|---|---|---|
+| `ListBots` | `GET /security/bots` | Lọc `query` (một phần tên hoặc nhà cung cấp), phân trang |
+| `GetBot` | `GET /security/bot/{id}` | |
+| `CreateBot` | `POST /security/bot` | Super admin; bắt buộc `name` |
+| `UpdateBot` | `PUT /security/bot/{id}` | Super admin; các trường của `bot` mà `update_mask` nêu |
+| `DeleteBot` | `DELETE /security/bot/{id}` | Super admin |
+
+Trang console là `/d/analytic/bot/directory`.
+
 ### Delivery
 
 Proto: [apps/delivery/v1](../../api/proto/sentinez/apps/delivery/v1/),

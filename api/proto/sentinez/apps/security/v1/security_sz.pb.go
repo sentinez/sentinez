@@ -123,6 +123,41 @@ func GetSecurityServiceListSecRulesets() *v1.XMethod {
 	}
 }
 
+func GetSecurityServiceListBots() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetSecurityServiceGetBot() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetSecurityServiceCreateBot() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetSecurityServiceUpdateBot() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
+func GetSecurityServiceDeleteBot() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+	}
+}
+
 func GetSecurityServiceStatus() *v1.XMethod {
 	return &v1.XMethod{
 		Public: true,

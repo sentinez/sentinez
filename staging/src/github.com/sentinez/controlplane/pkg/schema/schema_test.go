@@ -82,6 +82,7 @@ func tableColumnsTests() []scannedColumnsTest {
 			securitypb.SecRateLimitColumns(),
 		},
 		{"rulesets", SecuritySecRulesets(), securitypb.SecRulesetColumns()},
+		{"bots", SecurityBots(), observepb.BotColumns()},
 		{
 			"trafficrules", DeliveryTrafficRules(),
 			deliverypb.TrafficRuleColumns(),

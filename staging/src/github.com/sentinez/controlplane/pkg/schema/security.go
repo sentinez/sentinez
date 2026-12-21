@@ -18,6 +18,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/table"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
+	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 )
 
 // SecuritySecRules the schema of the table.SecuritySecRules table.
@@ -85,6 +86,25 @@ func SecuritySecRulesets() dbx.Schema {
 		// The list filters on content are JSONB containments.
 		Indexes: []dbx.Index{
 			{Column: securitypb.SecRuleset_Setting, Method: dbx.GIN},
+		},
+	}
+}
+
+// SecurityBots the schema of the table.SecurityBots table, of no tenant.
+func SecurityBots() dbx.Schema {
+	return dbx.Schema{
+		Table:     table.SecurityBots,
+		CreatedAt: observepb.Bot_MetadataCreatedAt,
+		UpdatedAt: observepb.Bot_MetadataUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: observepb.Bot_Id, Type: dbx.Text},
+			{Name: observepb.Bot_Name, Type: dbx.Text},
+			{Name: observepb.Bot_Description, Type: dbx.Text},
+			{Name: observepb.Bot_Tags, Type: dbx.TextArr},
+			{Name: observepb.Bot_Url, Type: dbx.Text},
+			{Name: observepb.Bot_Provider, Type: dbx.Text},
+			{Name: observepb.Bot_UserAgents, Type: dbx.TextArr},
+			{Name: observepb.Bot_Ips, Type: dbx.TextArr},
 		},
 	}
 }

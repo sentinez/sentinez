@@ -108,6 +108,7 @@ type fixture struct {
 	rules  *authSecRules
 	limits *authRateLimits
 	crs    *authRulesets
+	bots   *authBots
 }
 
 func ownedBy(resourceId string) *typepb.Owner {
@@ -189,7 +190,9 @@ func newFixture(t *testing.T, role typepb.Role) *fixture {
 				_foreignRul: {Id: _foreignRul, Owner: ownedBy(_foreignId)},
 			}}},
 	}
-	f.svc = New(nil, f.rules, f.limits, f.crs, authz.New(members, resources))
+	f.bots = newAuthBots()
+	f.svc = New(nil, f.rules, f.limits, f.crs, f.bots,
+		authz.New(members, resources))
 
 	return f
 }

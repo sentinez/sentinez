@@ -1,17 +1,23 @@
 import { SecRuleset, SecRateLimit, SecRule } from '@sentinez/proto/sentinez/apps/security/v1/model';
 import {
+  CreateBotRequest,
+  CreateBotResponse,
   CreateSecRulesetRequest,
   CreateSecRulesetResponse,
   CreateSecRateLimitRequest,
   CreateSecRateLimitResponse,
   CreateSecRuleRequest,
   CreateSecRuleResponse,
+  DeleteBotRequest,
+  DeleteBotResponse,
   DeleteSecRulesetRequest,
   DeleteSecRulesetResponse,
   DeleteSecRateLimitRequest,
   DeleteSecRateLimitResponse,
   DeleteSecRuleRequest,
   DeleteSecRuleResponse,
+  GetBotRequest,
+  GetBotResponse,
   GetSecRulesetRequest,
   GetSecRulesetResponse,
   GetSecRateLimitRequest,
@@ -21,6 +27,8 @@ import {
   GetConditionSchemaResponse,
   GetSecRuleRequest,
   GetSecRuleResponse,
+  ListBotsRequest,
+  ListBotsResponse,
   ListSecRulesetsRequest,
   ListSecRulesetsResponse,
   ListSecRateLimitsRequest,
@@ -32,6 +40,8 @@ import {
   ListSecRulesRequest,
   ListSecRulesResponse,
   StatusResponse,
+  UpdateBotRequest,
+  UpdateBotResponse,
   UpdateSecRulesetRequest,
   UpdateSecRulesetResponse,
   UpdateSecRateLimitRequest,
@@ -39,9 +49,11 @@ import {
   UpdateSecRuleRequest,
   UpdateSecRuleResponse,
 } from '@sentinez/proto/sentinez/apps/security/v1/security';
+import { Bot } from '@sentinez/proto/sentinez/types/observe/v1/bot';
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
+import { applyMask } from '@/lib/api/mask';
 import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { type Pages, paginate, toQuery } from '@/lib/api/pages';
@@ -55,6 +67,7 @@ import {
   rulesetStore,
   sampleCRSRuleTags,
 } from '@/lib/faker/security';
+import { botStore, filterBots } from '@/lib/faker/bots';
 import { byIds, byResources } from '@/lib/faker/store';
 
 export type { Pages };
@@ -402,5 +415,86 @@ export async function getSecurityStatus(options?: ApiOptions): Promise<StatusRes
   }))(async () => {
     const resp = await axios.get(`${API_BASE_PATH}/security/status`, { signal: options?.signal });
     return StatusResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /security/bots
+export async function listBots(
+  req: Partial<ListBotsRequest> = {},
+  options?: ApiOptions,
+): Promise<ListBotsResponse> {
+  return withFallback('listBots', () => {
+    const list = filterBots(req.query);
+    return { bots: paginate(list, req.page), total: list.length };
+  })(async () => {
+    const resp = await axios.get(`${API_BASE_PATH}/security/bots`, {
+      params: toQuery(ListBotsRequest.toJSON(ListBotsRequest.fromPartial(req))),
+      signal: options?.signal,
+    });
+    return ListBotsResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// GET /security/bot/{id}
+export async function getBot(req: GetBotRequest, options?: ApiOptions): Promise<GetBotResponse> {
+  return withFallback<GetBotResponse>('getBot', () => ({
+    bot: botStore.find(req.id) ?? botStore.all()[0],
+  }))(async () => {
+    const endpoint = `${API_BASE_PATH}/security/bot/${encodeURIComponent(req.id)}`;
+    const resp = await axios.get(endpoint, { signal: options?.signal });
+    return GetBotResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// POST /security/bot
+export async function createBot(
+  req: CreateBotRequest,
+  options?: ApiOptions,
+): Promise<CreateBotResponse> {
+  return withFallback<CreateBotResponse>('createBot', () => {
+    const bot = Bot.fromPartial({ ...req.bot, id: `bot_sample-${Date.now()}` });
+    botStore.add(bot);
+    return { bot };
+  })(async () => {
+    const resp = await axios.post(`${API_BASE_PATH}/security/bot`, CreateBotRequest.toJSON(req), {
+      signal: options?.signal,
+    });
+    return CreateBotResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// PUT /security/bot/{id}
+export async function updateBot(
+  req: UpdateBotRequest,
+  options?: ApiOptions,
+): Promise<UpdateBotResponse> {
+  return withFallback<UpdateBotResponse>('updateBot', () => {
+    const empty = Bot.fromPartial({});
+    const stored = botStore.find(req.id) ?? { ...empty, id: req.id };
+    const bot = { ...applyMask(stored, req.bot, req.updateMask, empty), id: req.id };
+    botStore.replace(req.id, bot);
+    return { bot };
+  })(async () => {
+    const resp = await axios.put(
+      `${API_BASE_PATH}/security/bot/${encodeURIComponent(req.id)}`,
+      UpdateBotRequest.toJSON(req),
+      { signal: options?.signal },
+    );
+    return UpdateBotResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// DELETE /security/bot/{id}
+export async function deleteBot(
+  req: DeleteBotRequest,
+  options?: ApiOptions,
+): Promise<DeleteBotResponse> {
+  return withFallback('deleteBot', () => {
+    botStore.remove(req.id);
+    return {};
+  })(async () => {
+    const endpoint = `${API_BASE_PATH}/security/bot/${encodeURIComponent(req.id)}`;
+    const resp = await axios.delete(endpoint, { signal: options?.signal });
+    return DeleteBotResponse.fromJSON(resp.data ?? {});
   });
 }
