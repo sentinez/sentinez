@@ -1321,7 +1321,7 @@
       },
       "caching": {
         "name": "CDN cache",
-        "description": "Trả response đã cache theo CDN rule, chỉ cấu hình trong proxy.yaml"
+        "description": "Trả response đã cache theo CDN rule: các request GET khớp biểu thức của rule"
       },
       "ratelimit": {
         "name": "Giới hạn tốc độ",

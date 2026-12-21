@@ -7,7 +7,7 @@ import IsLoading from '@sentinez/ui/components/common/loading';
 import { CaCertificateUsage, type Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { listSecRateLimits, listSecRules, listSecRulesets } from '@/lib/api/security';
 import { listCaCertificates } from '@/lib/api/platform';
-import { listTrafficRules, listWaitingRoomRules } from '@/lib/api/delivery';
+import { listCDNRules, listTrafficRules, listWaitingRoomRules } from '@/lib/api/delivery';
 import { toast } from '@/lib/toast';
 import { ResourceUnavailable } from '../../../components/resource-unavailable';
 import { useResource } from '../../resource-context';
@@ -46,7 +46,7 @@ function ResourceFlow({ resource }: { resource: Resource }) {
   );
 }
 
-// The rules, rate limits, rulesets and traffic rules of a resource, all of
+// The rules, rate limits, rulesets, CDN rules and traffic rules of a resource, all of
 // them (no page),
 // and the count of its server certificates: null while loading
 function useResourceLists(resourceId: string): Lists | null {
@@ -61,6 +61,7 @@ function useResourceLists(resourceId: string): Lists | null {
       listSecRules(req, options),
       listSecRateLimits(req, options),
       listSecRulesets(req, options),
+      listCDNRules(req, options),
       listTrafficRules(req, options),
       listWaitingRoomRules(req, options),
       // the count only: one row, and the total
@@ -72,7 +73,7 @@ function useResourceLists(resourceId: string): Lists | null {
         },
         options,
       ),
-    ]).then(([rules, limits, rulesets, traffic, rooms, certs]) => {
+    ]).then(([rules, limits, rulesets, cdn, traffic, rooms, certs]) => {
       if (controller.signal.aborted) return;
       const valueOf = <T,>(r: PromiseSettledResult<T>) =>
         r.status === 'fulfilled' ? r.value : undefined;
@@ -80,6 +81,7 @@ function useResourceLists(resourceId: string): Lists | null {
         secrules: valueOf(rules)?.secrules,
         rateLimits: valueOf(limits)?.secratelimits,
         rulesets: valueOf(rulesets)?.secrulesets,
+        cdnRules: valueOf(cdn)?.cdnrules,
         trafficRules: valueOf(traffic)?.trafficrules,
         waitingRooms: valueOf(rooms)?.waitingroomrules,
         serverCertificates: valueOf(certs)?.total,

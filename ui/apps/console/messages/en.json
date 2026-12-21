@@ -1321,7 +1321,7 @@
       },
       "caching": {
         "name": "CDN cache",
-        "description": "Serves cached responses of the CDN rules, set in proxy.yaml only"
+        "description": "Serves cached responses of the CDN rules: GET requests their expression matches"
       },
       "ratelimit": {
         "name": "Rate limit",
