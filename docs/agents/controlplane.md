@@ -1,0 +1,6 @@
+# Control plane boundaries
+
+Moved from CLAUDE.md; paths are relative to the repo root.
+
+- The business logic of `controlplane` (every package but `factory`, `repos/<name>`, the domain roots and `pkg/schema`) may import the helpers of `dbx` (`dbx.Table`, `dbx.Transactor`, `dbx/query`, `dbx/histogram`) but no implementation (`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`), directly or not (`internal/arch` test): repos are interfaces of package `<domain>repos`, implemented in `repos/<name>` and wired by `factory`; transactions go through `dbx.Transactor.Do` (the repos join the one of their context); a missing row is `szerror.ErrNotFound`.
+- The analytic events are stored through the port `controlplane/apps/collector/v1/storage/eventstore` (`Engine`, `Source`, `Dialect`, the rollup `Views`): the repos under `apps/collector/v1/repos` (the kinds) and the helpers under `apps/collector/v1/storage` (`eventreader`, `eventsql`, `chartquery`, `topvalues`, `eventhist`) import no engine (`internal/arch`); `eventstore/timescale` is the only adapter, picked by `eventstore/engines` from `SZ_ANALYTIC_ENGINE` (unset: `timescale`), one engine per process. A new engine is a new `eventstore/<engine>` package and a case in `engines.Open` (checklist in `docs/07-controlplane.md`, "Event store engines").
