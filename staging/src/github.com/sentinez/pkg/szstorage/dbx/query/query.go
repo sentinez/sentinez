@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package query writes the SQL a platform sends as is, a function per
+// statement: those of PostgreSQL in postgres.go, of TimescaleDB in
+// timescale.go. Their arguments are written in the SQL unescaped, so none
+// may come from a request.
 package query
 
 type Query interface {

@@ -31,41 +31,6 @@ import (
 // BucketColumn the column of a View holding the start of its buckets.
 const BucketColumn = "bucket"
 
-const (
-	_viewExistsStmt = `SELECT to_regclass($1) IS NOT NULL`
-
-	// WITH NO DATA: WITH DATA would materialize the bucket in progress,
-	// hiding its next rows from RealTime until refreshed; backfillView
-	// materializes the complete ones.
-	_createViewStmt = `
-		CREATE MATERIALIZED VIEW %s
-		WITH (timescaledb.continuous,
-			timescaledb.create_group_indexes = false) AS
-		SELECT %s FROM %s GROUP BY %s
-		WITH NO DATA
-	`
-
-	_indexViewStmt = `CREATE INDEX ON %s (%s, ` + BucketColumn + `)`
-
-	_setRealTimeStmt = `
-		ALTER MATERIALIZED VIEW %s
-		SET (timescaledb.materialized_only = %t)
-	`
-
-	// a policy is removed then added again, so a change applies.
-	_removeRefreshStmt = `
-		SELECT remove_continuous_aggregate_policy('%s',
-			if_exists => TRUE)
-	`
-	_addRefreshStmt = `
-		SELECT add_continuous_aggregate_policy('%s',
-			start_offset => %s, end_offset => %s,
-			schedule_interval => %s)
-	`
-
-	_refreshStmt = `CALL refresh_continuous_aggregate('%s', %s, %s)`
-)
-
 var errBucket = errors.New("view bucket: must be positive")
 
 // ViewSchema describes a continuous aggregate: a materialized view of
@@ -167,8 +132,8 @@ func (v *View[T]) CollectRows(ctx context.Context,
 // Refresh materializes the buckets of the view held in [from, to), an
 // unbounded end when zero. It runs outside a transaction.
 func (v *View[T]) Refresh(ctx context.Context, from, to time.Time) error {
-	_, err := v.db.Exec(ctx, sqlb.Expr(fmt.Sprintf(_refreshStmt,
-		v.Table(), v.kind.instant(from), v.kind.instant(to))))
+	_, err := v.db.Exec(ctx, sqlb.Expr(query.RefreshView(
+		v.Table().String(), v.kind.instant(from), v.kind.instant(to))))
 	if err != nil {
 		return fmt.Errorf("refresh view %s: %w", v.Table(), err)
 	}
@@ -185,7 +150,7 @@ func syncView(ctx context.Context, client dbx.Conn,
 	viewName, sourceName dbx.Table, schema ViewSchema) error {
 
 	var exists bool
-	err := client.QueryRow(ctx, _viewExistsStmt, viewName.String()).
+	err := client.QueryRow(ctx, query.RelationExists(), viewName.String()).
 		Scan(&exists)
 	if err != nil {
 		return fmt.Errorf("view %s exists: %w", viewName, err)
@@ -216,7 +181,8 @@ func createView(ctx context.Context, client dbx.Conn,
 	}
 
 	for _, column := range schema.Indexes {
-		index := fmt.Sprintf(_indexViewStmt, viewName, column)
+		index := query.CreateViewIndex(
+			viewName.String(), column, BucketColumn)
 		if _, err := client.Exec(ctx, index); err != nil {
 			return fmt.Errorf("index view %s: %w", viewName, err)
 		}
@@ -237,7 +203,7 @@ func backfillView(ctx context.Context, client dbx.Conn,
 		from = now.Add(-schema.Retention)
 	}
 
-	refresh := fmt.Sprintf(_refreshStmt, viewName, kind.instant(from),
+	refresh := query.RefreshView(viewName.String(), kind.instant(from),
 		kind.instant(now.Add(-schema.Refresh.EndOffset)))
 	if _, err := client.Exec(ctx, refresh); err != nil {
 		return fmt.Errorf("backfill view %s: %w", viewName, err)
@@ -269,9 +235,12 @@ func createViewStmt(viewName, sourceName dbx.Table,
 	// not by BucketColumn, also a column of the parent
 	groupBy := append([]string{bucket}, schema.GroupBy...)
 
-	return fmt.Sprintf(_createViewStmt, viewName,
-		strings.Join(columns, ", "), sourceName,
-		strings.Join(groupBy, ", "))
+	return query.CreateView(query.View{
+		Name:    viewName.String(),
+		Source:  sourceName.String(),
+		Columns: columns,
+		GroupBy: groupBy,
+	})
 }
 
 // viewPolicyStmts sets the real time mode of the view, then its refresh
@@ -279,7 +248,7 @@ func createViewStmt(viewName, sourceName dbx.Table,
 func viewPolicyStmts(viewName dbx.Table, schema ViewSchema) []string {
 	kind := schema.Source.kind
 	stmts := []string{
-		fmt.Sprintf(_setRealTimeStmt, viewName, !schema.RealTime),
+		query.SetRealTime(viewName.String(), schema.RealTime),
 	}
 	stmts = append(stmts, refreshStmts(viewName, schema.Refresh, kind)...)
 
@@ -291,7 +260,7 @@ func viewPolicyStmts(viewName dbx.Table, schema ViewSchema) []string {
 func refreshStmts(viewName dbx.Table, policy RefreshPolicy,
 	kind timeKind) []string {
 
-	stmts := []string{fmt.Sprintf(_removeRefreshStmt, viewName)}
+	stmts := []string{query.RemoveRefreshPolicy(viewName.String())}
 	if policy.Schedule <= 0 {
 		return stmts
 	}
@@ -301,6 +270,10 @@ func refreshStmts(viewName dbx.Table, policy RefreshPolicy,
 		start = kind.interval(policy.StartOffset)
 	}
 
-	return append(stmts, fmt.Sprintf(_addRefreshStmt, viewName, start,
-		kind.interval(policy.EndOffset), interval(policy.Schedule)))
+	return append(stmts, query.AddRefreshPolicy(query.RefreshPolicy{
+		View:        viewName.String(),
+		StartOffset: start,
+		EndOffset:   kind.interval(policy.EndOffset),
+		Schedule:    interval(policy.Schedule),
+	}))
 }

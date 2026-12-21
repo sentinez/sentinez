@@ -17,6 +17,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -25,8 +26,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// rawClient keeps the SQL as sent: fakeClient splits it at every ";",
-// which the body of the trigger function holds.
+// rawClient keeps the SQL whole, on one line: fakeClient splits it at every
+// ";", which the body of the trigger function holds.
 type rawClient struct {
 	fakeClient
 	sql string
@@ -35,7 +36,7 @@ type rawClient struct {
 func (c *rawClient) Exec(ctx context.Context, sql string,
 	args ...any) (pgconn.CommandTag, error) {
 
-	c.sql = sql
+	c.sql = strings.Join(strings.Fields(sql), " ")
 
 	return c.fakeClient.Exec(ctx, sql, args...)
 }
@@ -51,8 +52,8 @@ func TestNotifyChange(t *testing.T) {
 		NotifyFunction+"() RETURNS trigger")
 	assert.Contains(t, client.sql, "$$ BEGIN PERFORM pg_notify(TG_ARGV[0],")
 	assert.Contains(t, client.sql,
-		";DROP TRIGGER IF EXISTS security_secrules_notify ON "+
-			"security_secrules;")
+		"DROP TRIGGER IF EXISTS security_secrules_notify ON "+
+			"security_secrules; ")
 	assert.Contains(t, client.sql,
 		"CREATE TRIGGER security_secrules_notify AFTER INSERT OR UPDATE "+
 			"OR DELETE ON security_secrules FOR EACH ROW EXECUTE "+

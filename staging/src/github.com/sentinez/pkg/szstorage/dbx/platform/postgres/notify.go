@@ -23,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/pkg/szstorage/dbx/query"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 )
 
@@ -76,15 +77,14 @@ func notifyStmts(tableName dbx.Table, channel Channel) []string {
 	trigger := strings.ReplaceAll(table, ".", "_") + "_notify"
 
 	return []string{
-		`CREATE OR REPLACE FUNCTION ` + NotifyFunction + `() RETURNS trigger ` +
-			`LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_notify(TG_ARGV[0], ` +
-			`json_build_object('t', TG_TABLE_NAME, 'op', TG_OP, 'id', ` +
-			`CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END)::text); ` +
-			`RETURN NULL; END $$`,
-		`DROP TRIGGER IF EXISTS ` + trigger + ` ON ` + table,
-		`CREATE TRIGGER ` + trigger + ` AFTER INSERT OR UPDATE OR DELETE ON ` +
-			table + ` FOR EACH ROW EXECUTE FUNCTION ` + NotifyFunction +
-			`('` + channel.String() + `')`,
+		query.CreateNotifyFunction(NotifyFunction),
+		query.DropTrigger(trigger, table),
+		query.CreateNotifyTrigger(query.NotifyTrigger{
+			Name:     trigger,
+			Table:    table,
+			Function: NotifyFunction,
+			Channel:  channel.String(),
+		}),
 	}
 }
 
@@ -130,7 +130,8 @@ func Listen(ctx context.Context, p *Platform,
 	}
 
 	conn := acquired.Hijack()
-	if _, err := conn.Exec(ctx, "LISTEN "+channel.String()); err != nil {
+	_, err = conn.Exec(ctx, query.Listen(channel.String()))
+	if err != nil {
 		_ = conn.Close(ctx)
 
 		return nil, fmt.Errorf("listen %s: %w", channel, err)
