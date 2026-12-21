@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 
 import { Badge } from '@sentinez/ui/components/badge';
-import { type Location, type Upstream } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { type Location, type Upstream } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { balanceLabelKey, schemeOf } from '@/lib/type/edge';
 
 /**

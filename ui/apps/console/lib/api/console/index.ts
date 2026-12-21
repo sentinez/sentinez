@@ -41,7 +41,7 @@ import {
   UpdateTenantRequest,
   UpdateTenantResponse,
 } from '@sentinez/proto/sentinez/apps/console/v1/console';
-import { Resource as EdgeResource } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { Resource as EdgeResource } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';

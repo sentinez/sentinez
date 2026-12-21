@@ -44,7 +44,7 @@ import type { Pages } from '@/lib/api/pages';
 import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
 import { statusToJSON } from '@sentinez/proto/sentinez/types/v1/known';
 import { listResources } from '@/lib/api/console';
-import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/setting';
+import { TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { useTlsModes } from '@/hooks/use-tls-modes';
 import { VISITORS_RESOLUTION, getUniqueVisitorHistogram } from '@/lib/api/analytic';
 import axios from 'axios';

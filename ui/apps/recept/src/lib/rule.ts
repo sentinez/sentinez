@@ -249,8 +249,16 @@ function rulesetRule(
   };
 }
 
+/** The `spec.version` of a YAML recept, if any */
+export function yamlVersion(source: string): string | undefined {
+  const doc = parseDocument(source);
+  const version = doc.getIn(['spec', 'version']);
+  return typeof version === 'string' ? version : undefined;
+}
+
 /**
- * The rules of a YAML file: `security:` (or `setting.security`) or its
+ * The rules of a YAML file: the `spec.component.security` of a recept
+ * (dmz.edge.v1.Recept), `setting.security` or `security:`, or its
  * content at the root. The first `docLines` lines, the file doc, are left
  * out, so no rule takes them for its own comment.
  */
@@ -262,7 +270,7 @@ export function yamlRules(source: string, file: string, docLines: number): Rule[
   const doc = parseDocument(src);
   if (doc.errors.length) throw new Error(`${file}: ${doc.errors[0].message}`);
   let root: unknown = doc.contents;
-  for (const key of ['setting', 'security']) {
+  for (const key of ['setting', 'spec', 'component', 'security']) {
     const next = isMap(root) ? (root as YAMLMap).get(key, true) : undefined;
     if (isMap(next)) root = next;
   }

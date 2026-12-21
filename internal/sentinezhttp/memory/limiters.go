@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secratelimits"
@@ -82,7 +83,7 @@ func (m *Memory) buildLimiters(ns string, s *edgepb.Setting,
 			return nil, fmt.Errorf("rate limiter %d: %w", i, err)
 		}
 
-		if l.GetIngress().GetStatus() != typepb.Status_STATUS_ACTIVE {
+		if l.GetStatus() != typepb.Status_STATUS_ACTIVE {
 			szlog.Infof("edge:limiter: ignore '%s'", ns)
 			continue
 		}
@@ -100,9 +101,8 @@ func (m *Memory) buildLimiters(ns string, s *edgepb.Setting,
 
 // checkLimiter a limiter must say what it counts: an expr, a nil one would
 // match every request, or a script (scripts.KeyRule rejects both).
-func checkLimiter(l *edgepb.RateLimit) error {
-	rule := l.GetIngress()
-	if len(rule.GetExpr().GetOrCondition()) == 0 && rule.GetScript() == "" {
+func checkLimiter(l *secpb.RateLimit) error {
+	if len(l.GetExpr().GetOrCondition()) == 0 && l.GetScript() == "" {
 		return errLimiterNoExpr
 	}
 
@@ -114,7 +114,7 @@ func checkLimiter(l *edgepb.RateLimit) error {
 // when its settings are the same: a reload of the namespace does not
 // unblock the limited clients. A limiter of every request blocks its
 // clients in the TLS handshake too.
-func (m *Memory) newLimiterEntry(ns string, l *edgepb.RateLimit,
+func (m *Memory) newLimiterEntry(ns string, l *secpb.RateLimit,
 	prev []secratelimits.Entry) (secratelimits.Entry, error) {
 	size, err := time.ParseDuration(l.GetTimeWindow())
 	if err != nil {
@@ -126,7 +126,7 @@ func (m *Memory) newLimiterEntry(ns string, l *edgepb.RateLimit,
 		return secratelimits.Entry{}, fmt.Errorf("timeout: %w", err)
 	}
 
-	rule, err := scripts.KeyRule(l.GetIngress())
+	rule, err := scripts.KeyRule(limitRule(l))
 	if err != nil {
 		return secratelimits.Entry{}, err
 	}
@@ -144,6 +144,21 @@ func (m *Memory) newLimiterEntry(ns string, l *edgepb.RateLimit,
 	}
 
 	return want, nil
+}
+
+// limitRule the rule of limiter l: what it matches, or counts under.
+func limitRule(l *secpb.RateLimit) *secpb.SecRule {
+	return &secpb.SecRule{
+		Id:          l.GetId(),
+		Name:        l.GetName(),
+		Description: l.GetDescription(),
+		Expr:        l.GetExpr(),
+		Action:      l.GetAction(),
+		Status:      l.GetStatus(),
+		Priority:    l.GetPriority(),
+		ExprPreview: l.GetExprPreview(),
+		Script:      l.GetScript(),
+	}
 }
 
 // blockOption the options of a limiter of namespace ns: one blocking in

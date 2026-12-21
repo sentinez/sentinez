@@ -114,12 +114,12 @@ func importSecurity() *edgepb.Security {
 		Ruleset: &secpb.Setting{
 			Crs: &secpb.Crs{ParanoiaLevel: 1},
 		},
-		Secrules: []*edgepb.SecRule{
-			{Ingress: &secpb.SecRule{Name: "block", Action: block}},
-			{Ingress: &secpb.SecRule{Name: "challenge"}},
+		Secrules: []*secpb.SecRule{
+			{Name: "block", Action: block},
+			{Name: "challenge"},
 		},
-		Limiters: []*edgepb.RateLimit{{
-			Ingress:     &secpb.SecRule{Name: "limit"},
+		Limiters: []*secpb.RateLimit{{
+			Name:        "limit",
 			TimeWindow:  "5s",
 			MaxRequests: 100,
 			Timeout:     "5s",
@@ -152,7 +152,7 @@ func TestImportSecurityKeepsTheActionParams(t *testing.T) {
 	params, err := structpb.NewStruct(map[string]any{"bot": "yes"})
 	require.NoError(t, err)
 	sec := importSecurity()
-	sec.Secrules[0].Ingress.Action = &secpb.SecurityAction{
+	sec.Secrules[0].Action = &secpb.SecurityAction{
 		Type:   secpb.SecurityActionType_SECURITY_ACTION_TYPE_SET_TAG,
 		Params: params,
 	}
@@ -219,13 +219,12 @@ func TestImportSecurityInvalid(t *testing.T) {
 func importUnnamedTests() []importInvalidTest {
 	return []importInvalidTest{
 		{"unnamed sec rule", &edgepb.Security{
-			Secrules: []*edgepb.SecRule{
-				{Ingress: &secpb.SecRule{}},
+			Secrules: []*secpb.SecRule{
+				{},
 			},
 		}},
 		{"unnamed limiter", &edgepb.Security{
-			Limiters: []*edgepb.RateLimit{{
-				Ingress:    &secpb.SecRule{},
+			Limiters: []*secpb.RateLimit{{
 				TimeWindow: "5s", MaxRequests: 1,
 			}},
 		}},
@@ -236,23 +235,21 @@ func importUnnamedTests() []importInvalidTest {
 func importInvalidRuleTests() []importInvalidTest {
 	return []importInvalidTest{
 		{"sec rule with an invalid expr", &edgepb.Security{
-			Secrules: []*edgepb.SecRule{
-				{Ingress: &secpb.SecRule{
+			Secrules: []*secpb.SecRule{
+				{
 					Name: "rule", Expr: invalidExpr(),
-				}},
+				},
 			},
 		}},
 		{"limiter with an invalid expr", &edgepb.Security{
-			Limiters: []*edgepb.RateLimit{{
-				Ingress: &secpb.SecRule{
-					Name: "limit", Expr: invalidExpr(),
-				},
+			Limiters: []*secpb.RateLimit{{
+				Name: "limit", Expr: invalidExpr(),
 				TimeWindow: "5s", MaxRequests: 1,
 			}},
 		}},
 		{"limiter without max requests", &edgepb.Security{
-			Limiters: []*edgepb.RateLimit{{
-				Ingress:    &secpb.SecRule{Name: "limit"},
+			Limiters: []*secpb.RateLimit{{
+				Name:       "limit",
 				TimeWindow: "5s",
 			}},
 		}},

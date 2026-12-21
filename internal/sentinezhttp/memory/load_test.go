@@ -33,14 +33,14 @@ func securedSetting(ns, ruleId, limiterId string, bad bool,
 	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
 	limiter := newRateLimit(limiterId, typepb.Status_STATUS_ACTIVE, 1)
 	if bad {
-		limiter.Ingress.Expr = nil
+		limiter.Expr = nil
 	}
 
 	st.Security = &edgepb.Security{
-		Secrules: []*edgepb.SecRule{{Ingress: &secpb.SecRule{
+		Secrules: []*secpb.SecRule{{
 			Id: ruleId, Status: typepb.Status_STATUS_ACTIVE, Expr: expr,
-		}}},
-		Limiters: []*edgepb.RateLimit{limiter},
+		}},
+		Limiters: []*secpb.RateLimit{limiter},
 	}
 
 	return st
@@ -99,10 +99,10 @@ func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
 	addr := netip.MustParseAddr("10.1.2.3")
 	m := newSyncStore()
 	blocking := securedSetting(ns, "srule_1", "srlim_1", false)
-	blocking.Security.Secrules[0].Ingress.Action = &secpb.SecurityAction{
+	blocking.Security.Secrules[0].Action = &secpb.SecurityAction{
 		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
 	}
-	blocking.Security.Secrules[0].Ingress.Expr = exprOf(condRule(
+	blocking.Security.Secrules[0].Expr = exprOf(condRule(
 		secpb.FieldSource_FIELD_SOURCE_IP, secpb.Operator_OPERATOR_EQ,
 		"10.0.0.0/8"))
 

@@ -89,8 +89,8 @@ func TestParseShippedProxyAndGroups(t *testing.T) {
 
 	var expr *secpb.Expression
 	for _, r := range setting.GetSecurity().GetSecrules() {
-		if r.GetIngress().GetName() == "Challenge GET/HEAD on /a or /b" {
-			expr = r.GetIngress().GetExpr()
+		if r.GetName() == "Challenge GET/HEAD on /a or /b" {
+			expr = r.GetExpr()
 		}
 	}
 

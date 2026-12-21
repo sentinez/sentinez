@@ -248,10 +248,5 @@ func buildRulesets(s *edgepb.Setting) (coraza.WAF, error) {
 
 // secRules the rules of the secrules of s.
 func secRules(s *edgepb.Setting) []*secpb.SecRule {
-	rules := make([]*secpb.SecRule, 0, len(s.GetSecurity().GetSecrules()))
-	for _, rule := range s.GetSecurity().GetSecrules() {
-		rules = append(rules, rule.GetIngress())
-	}
-
-	return rules
+	return s.GetSecurity().GetSecrules()
 }
