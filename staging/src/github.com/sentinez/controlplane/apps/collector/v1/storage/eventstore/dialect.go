@@ -31,6 +31,9 @@ type Dialect interface {
 	Cast(expr string, t dbx.ColumnType) string
 	// Has whether the array holds value: value is one of array.
 	Has(array, value string) string
+	// InNetwork whether the text expr is an IP of network, a CIDR as text;
+	// false when expr is not an IP.
+	InNetwork(expr, network string) string
 	// Unnest the rows of the elements of the array, one per element, as a
 	// select item.
 	Unnest(array string) string

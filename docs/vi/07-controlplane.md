@@ -870,6 +870,11 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
   và `eventsql.Cond`
   biên dịch các điều kiện thành `sq.Sqlizer`. `eventfilter.Selection` là
   interface được thoả mãn bởi cả các field phẳng của request và `EventSelection`.
+- Một filter là `field:value` (bằng), hoặc `field|op:value` kèm toán tử
+  (`eventfilter.Op`): `ne`; `contains` và `prefix` trên text, không phân biệt
+  hoa thường; `gte` và `lte` trên số; `cidr` trên IP (một CIDR hoặc một IP,
+  `Dialect.InNetwork`). Toán tử không hợp với kiểu của trường là
+  `InvalidArgument`.
 - Repo egress cung cấp thêm `LatencyReader` (xem [Analytic: đọc event](#analytic-đọc-event)).
 - Cột và việc scan dòng dùng các hàm được sinh `<Event>Columns()`,
   `<Event>Values` (cho `Create`, qua `Source.Insert`) và

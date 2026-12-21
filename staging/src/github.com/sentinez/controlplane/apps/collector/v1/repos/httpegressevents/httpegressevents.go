@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -73,8 +74,7 @@ var _measures = []chartquery.Measure{
 	{
 		Field: eventsql.Expression(
 			httppb.EgressEvent_ContentLength, dbx.Int8,
-			"CASE WHEN "+httppb.EgressEvent_ContentLength+
-				" >= 0 THEN "+httppb.EgressEvent_ContentLength+" END",
+			query.NullIfNegative(httppb.EgressEvent_ContentLength),
 		),
 		Unit: analyticpb.ChartUnit_CHART_UNIT_BYTES,
 	},

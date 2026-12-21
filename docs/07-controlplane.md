@@ -889,6 +889,11 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
   equality, and
   `eventsql.Cond` compiles conditions into an `sq.Sqlizer`. `eventfilter.Selection`
   is an interface satisfied by flat request fields and `EventSelection`.
+- A filter is `field:value` (equal), or `field|op:value` with an operator
+  (`eventfilter.Op`): `ne`; `contains` and `prefix`, on a text, whatever the
+  case; `gte` and `lte`, on a number; `cidr`, on an IP (a CIDR or one IP,
+  `Dialect.InNetwork`). An operator that does not apply to the type of its
+  field is an `InvalidArgument`.
 - The egress repository also provides `LatencyReader` (see
   [LatencyReader](#analytic-event-reads)).
 - Their columns and row scans are the generated `<Event>Columns()`,

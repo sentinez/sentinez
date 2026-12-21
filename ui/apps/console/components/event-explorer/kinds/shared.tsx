@@ -145,10 +145,10 @@ export const ruleRequestColumns = <T extends RuleRequest>(c: ColumnOf): ColumnDe
 ];
 
 // The fields of the request of a rule event
-export const ruleRequestFields = <T extends RuleRequest>(c: ColumnOf): FieldDef<T>[] => [
-  { name: 'request_ip', label: c('clientIp'), get: (e) => e.requestIp },
-  { name: 'request_domain', label: c('domain'), get: (e) => e.requestDomain },
-  { name: 'request_path', label: c('path'), get: (e) => e.requestPath },
+export const ruleRequestFields = (c: ColumnOf): FieldDef[] => [
+  { name: 'request_ip', label: c('clientIp'), type: 'ip' },
+  { name: 'request_domain', label: c('domain') },
+  { name: 'request_path', label: c('path') },
 ];
 
 // The detail rows of the request of a rule event

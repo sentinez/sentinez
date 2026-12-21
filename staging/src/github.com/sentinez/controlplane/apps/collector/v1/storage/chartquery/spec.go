@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/chart"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
@@ -148,12 +149,11 @@ func (st *statement) agg(t es.Table, d es.Dialect) string {
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT:
 		return of(es.Total)
 	case analyticpb.ChartMetric_CHART_METRIC_COUNT_DISTINCT:
-		return "count(DISTINCT (" + st.operand.Expr + "))"
+		return query.CountDistinct("(" + st.operand.Expr + ")")
 	case analyticpb.ChartMetric_CHART_METRIC_SUM:
 		return partOf(es.Sum)
 	case analyticpb.ChartMetric_CHART_METRIC_AVG:
-		return float(partOf(es.Sum)) +
-			" / NULLIF(" + partOf(es.Count) + ", 0)"
+		return query.Average(float(partOf(es.Sum)), partOf(es.Count))
 	case analyticpb.ChartMetric_CHART_METRIC_MIN:
 		return partOf(es.Min)
 	default: // CHART_METRIC_MAX: a plan has no other metric

@@ -1489,7 +1489,7 @@
           },
           {
             "name": "filters",
-            "description": "Field filters, all of them, each \"field:value\": the events holding\nthe value in the field, compared in the type of the field (a number\nfor status; an element of a repeated one). The field is before the first colon, one of those of fields;\nthe value is the rest, colons and spaces included.",
+            "description": "Field filters, all of them, each \"field:value\": the events holding\nthe value in the field, compared in the type of the field (a number\nfor status; an element of a repeated one). The field is before the\nfirst colon, one of those of fields; the value is the rest, colons and\nspaces included. \"field|op:value\" compares it by an operator:\n  - ne: not the value; no element of a repeated field is.\n  - contains, prefix: a text holding, or starting with, the value,\n    whatever the case.\n  - gte, lte: a number, at least or at most the value.\n  - cidr: an IP of the value, a CIDR or an IP.",
             "in": "query",
             "required": false,
             "type": "array",

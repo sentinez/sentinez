@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
@@ -43,6 +44,13 @@ func (Dialect) Has(array, value string) string {
 	return value + " = ANY(" + array + ")"
 }
 
+// InNetwork implements eventstore.Dialect: a CASE, as it is evaluated in
+// order, so no text that is not an IP is cast.
+func (Dialect) InNetwork(expr, network string) string {
+	return "CASE WHEN pg_input_is_valid(" + expr + ", 'inet') THEN " +
+		expr + "::inet <<= " + network + "::text::inet ELSE FALSE END"
+}
+
 // Unnest implements eventstore.Dialect.
 func (Dialect) Unnest(array string) string {
 	return "unnest(" + array + ")"
@@ -50,8 +58,7 @@ func (Dialect) Unnest(array string) string {
 
 // Elements implements eventstore.Dialect: a lateral unnest.
 func (d Dialect) Elements(array string) (string, string) {
-	return "LATERAL (SELECT DISTINCT " +
-			d.Cast(d.Unnest(array), dbx.Text) +
-			" AS element) AS elements",
-		"NULLIF(elements.element, '')"
+	return query.Lateral(query.DistinctElements(
+			d.Cast(d.Unnest(array), dbx.Text))),
+		query.NullIfEmpty("elements.element")
 }

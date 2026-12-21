@@ -965,9 +965,30 @@
     "histogramHint": "Click a bar to show its events, drag over bars to zoom in (days → hours → minutes → seconds)",
     "timeZone": "Times in {zone}",
     "clearBucket": "Clear the time selection",
-    "filterPlaceholder": "Search the loaded events, or a request id",
+    "query": {
+      "title": "Query",
+      "and": "AND",
+      "hint": "Click a condition to edit or delete it.",
+      "empty": "No condition: every event of the time range is shown.",
+      "add": "Add condition",
+      "field": "Field",
+      "operator": "Operator",
+      "value": "Value",
+      "suggestions": "Frequent values",
+      "invalidNumber": "Enter a whole number",
+      "invalidNetwork": "Enter an IP or a CIDR, e.g. 192.168.1.0/24",
+      "op": {
+        "eq": "equals",
+        "ne": "not equals",
+        "contains": "contains",
+        "prefix": "starts with",
+        "gte": "at least",
+        "lte": "at most",
+        "cidr": "is in CIDR"
+      }
+    },
     "resetFilters": "Reset filters",
-    "resetFiltersHint": "Clear the filter and the time selection",
+    "resetFiltersHint": "Clear the query and the time selection",
     "fields": "Fields",
     "fieldsDescription": "Top values of the {count} events in the time range",
     "filterFor": "Filter for {field}: {value}",
@@ -978,7 +999,6 @@
     },
     "viewRequest": "View the request in Ingress",
     "requestId": "Request ID",
-    "removeFilter": "Remove the filter {filter}",
     "histogramTruncated": "The range holds too many buckets: showing the latest {count}"
   },
   "Logs": {
@@ -1082,6 +1102,7 @@
     "streamed": "streamed"
   },
   "AuditLog": {
+    "logId": "Log ID",
     "title": "Audit log",
     "subtitle": "Changes made through the console and the API to the tenant and its domains",
     "scope": {

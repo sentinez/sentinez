@@ -16,6 +16,7 @@ package eventsql
 
 import (
 	"fmt"
+	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
@@ -63,8 +64,11 @@ func (cols Columns) Field(name string) (Field, error) {
 	return Field{}, fmt.Errorf("%w %q", eventfilter.ErrUnknownField, name)
 }
 
-// condition the SQL condition of m on field: its value, typed, is the one
-// of the column, or one of its elements.
+// _likeEscaper escapes the wildcards of a LIKE pattern, by a backslash.
+var _likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// condition the SQL condition of m on field: how its value, typed, compares
+// to the one of the column, or is one of its elements.
 func condition(m eventfilter.Match, field Field,
 	d es.Dialect) (sq.Sqlizer, error) {
 	value, err := m.ValueOf(field.Field)
@@ -72,9 +76,42 @@ func condition(m eventfilter.Match, field Field,
 		return nil, err
 	}
 
+	expr := "(" + field.Expr + ")"
+	switch m.Op {
+	case eventfilter.OpNe:
+		// an event without the field does not hold the value either
+		return sq.Expr("COALESCE(NOT ("+
+			equals(field, d)+"), TRUE)", value), nil
+	case eventfilter.OpGte:
+		return sq.Expr(expr+" >= ?", value), nil
+	case eventfilter.OpLte:
+		return sq.Expr(expr+" <= ?", value), nil
+	case eventfilter.OpContains:
+		return like(d.Cast(expr, dbx.Text), "%"+likeOf(m.Value)+"%"), nil
+	case eventfilter.OpPrefix:
+		return like(d.Cast(expr, dbx.Text), likeOf(m.Value)+"%"), nil
+	case eventfilter.OpCIDR:
+		return sq.Expr(d.InNetwork(d.Cast(expr, dbx.Text), "?"), value), nil
+	default:
+		return sq.Expr(equals(field, d), value), nil
+	}
+}
+
+// equals the SQL of field, or one of its elements, being the placeholder.
+func equals(field Field, d es.Dialect) string {
 	if field.IsArray() {
-		return sq.Expr(d.Has(field.Expr, "?"), value), nil
+		return d.Has(field.Expr, "?")
 	}
 
-	return sq.Expr("("+field.Expr+") = ?", value), nil
+	return "(" + field.Expr + ") = ?"
+}
+
+// like the condition of the text expr matching pattern, in lower case.
+func like(expr, pattern string) sq.Sqlizer {
+	return sq.Expr("LOWER("+expr+") LIKE ?", pattern)
+}
+
+// likeOf value in a LIKE pattern: itself, in lower case.
+func likeOf(value string) string {
+	return _likeEscaper.Replace(strings.ToLower(value))
 }

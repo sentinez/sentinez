@@ -20,12 +20,12 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	cpquery "github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	dbxquery "github.com/sentinez/pkg/szstorage/dbx/query"
 )
@@ -38,15 +38,6 @@ var (
 // _fieldName the names a field may have: they are written in the query,
 // not bound.
 var _fieldName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
-
-// _ranked the query ranking the counts of the fields, %s: their values
-// per field, the most frequent first, the empty ones left out but the
-// number of rows, its field empty.
-const _ranked = `SELECT field, value, total FROM (
-SELECT field, value, total,
-row_number() OVER (PARTITION BY field ORDER BY total DESC, value) AS pos
-FROM (%s) AS counts WHERE field = '' OR value <> '') AS ranked
-WHERE pos <= ? ORDER BY field, pos`
 
 // Row a row of a query: the rows holding a value of the field Field, or
 // the number of rows when Field is empty.
@@ -169,8 +160,7 @@ func (q *rankedQuery) ToSql() (string, []any, error) {
 		args = append(args, partArgs...)
 	}
 
-	stmt := fmt.Sprintf(_ranked, strings.Join(stmts, " UNION ALL "))
-	return stmt, append(args, q.limit), nil
+	return cpquery.RankValues(stmts), append(args, q.limit), nil
 }
 
 // scalarCounts counts the values of fields, none Array, in one scan of
@@ -180,25 +170,20 @@ func scalarCounts(
 	b sq.SelectBuilder, d es.Dialect, fields []eventsql.Field,
 ) sq.SelectBuilder {
 	if len(fields) == 0 {
-		return b.Columns("'' AS field", "'' AS value", "count(*) AS total")
+		return b.Columns(cpquery.RowCount()...)
 	}
 
-	whens := make([]string, 0, len(fields))
-	casts := make([]string, 0, len(fields)+1)
-	sets := make([]string, 0, len(fields)+1)
+	scalars := make([]cpquery.ScalarField, 0, len(fields))
 	for _, field := range fields {
-		whens = append(whens, fmt.Sprintf("WHEN GROUPING(%s) = 0 THEN '%s'",
-			field.Expr, field.Name))
-		casts = append(casts, d.Cast("("+field.Expr+")", dbx.Text))
-		sets = append(sets, "("+field.Expr+")")
+		scalars = append(scalars, cpquery.ScalarField{
+			Name: field.Name,
+			Expr: field.Expr,
+			Text: d.Cast("("+field.Expr+")", dbx.Text),
+		})
 	}
 
-	return b.Columns(
-		"CASE "+strings.Join(whens, " ")+" ELSE '' END AS field",
-		"COALESCE("+strings.Join(append(casts, "''"), ", ")+") AS value",
-		"count(*) AS total",
-	).GroupBy("GROUPING SETS (" + strings.Join(append(sets, "()"), ", ") +
-		")")
+	return b.Columns(cpquery.ScalarCounts(scalars)...).
+		GroupBy(cpquery.ScalarSets(scalars))
 }
 
 // arrayCounts counts, in one scan of the rows of b, the rows holding each
@@ -208,19 +193,13 @@ func arrayCounts(
 ) sq.SelectBuilder {
 	elements := make([]string, 0, len(fields))
 	for _, field := range fields {
-		elements = append(elements, fmt.Sprintf("SELECT '%s' AS field, "+
-			"%s AS element FROM (SELECT DISTINCT %s "+
-			"AS element) AS distinct_elements", field.Name,
-			d.Cast("element", dbx.Text), d.Unnest(field.Expr)))
+		elements = append(elements, cpquery.FieldElements(field.Name,
+			d.Unnest(field.Expr), d.Cast("element", dbx.Text)))
 	}
 
-	return b.Columns(
-		"elements.field",
-		"COALESCE(elements.element, '') AS value",
-		"count(*) AS total",
-	).CrossJoin("LATERAL ("+strings.Join(elements, " UNION ALL ")+
-		") AS elements").
-		GroupBy("elements.field", "elements.element")
+	return b.Columns(cpquery.ElementCounts()...).
+		CrossJoin(cpquery.Lateral(elements...)).
+		GroupBy(cpquery.ElementGroup()...)
 }
 
 // check returns an error unless fields has one field at least, each of a

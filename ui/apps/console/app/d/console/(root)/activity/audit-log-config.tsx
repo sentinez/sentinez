@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { AuditLog } from '@sentinez/proto/sentinez/types/observe/v1/audit';
-import { controlPlaneToJSON } from '@sentinez/proto/sentinez/types/v1/known';
+import { ControlPlane, controlPlaneToJSON } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   getAuditLogHistogram,
   getAuditLogTopValues,
@@ -14,7 +14,6 @@ import {
 import { latencyMs } from '@/lib/latency';
 import { FieldChangeValue } from './field-change';
 import { MonoCell } from '@/components/event-explorer/kinds/shared';
-import { idsMatching } from '@/components/event-explorer/query';
 import { STATUS_COLORS } from '@/components/event-explorer/status';
 import { ColoredBadge } from '@/components/event-explorer/status-badge';
 import type {
@@ -47,6 +46,13 @@ const GRPC_CODES = [
   'UNAUTHENTICATED',
 ];
 
+// The control planes a condition can be on
+const CONTROL_PLANES = [
+  ControlPlane.CONTROL_PLANE_PORTAL,
+  ControlPlane.CONTROL_PLANE_ADMIN,
+  ControlPlane.CONTROL_PLANE_SERVICE,
+];
+
 const codeName = (code: number) => GRPC_CODES[code] ?? String(code);
 
 // CodeClass the class of a grpc code, a series of the histogram: the call
@@ -63,9 +69,6 @@ const CODE_COLORS: Record<CodeClass, string> = {
   client: STATUS_COLORS.s4xx,
   server: STATUS_COLORS.s5xx,
 };
-
-// The log ids a filter names, which the list asks the API for
-const idsOf = idsMatching(/^aud_\S+$/);
 
 // The request of the API of an explorer request: within the tenant, else
 // of the logs of no tenant
@@ -136,21 +139,21 @@ export function useAuditLogConfig(tenantId: string): EventConfig<AuditLog> {
       label: t(`series.${id}`),
       color: CODE_COLORS[id],
     }));
-    const fields: FieldDef<AuditLog>[] = [
-      { name: 'method', label: t('column.method'), get: (l) => l.method },
+    const fields: FieldDef[] = [
+      { name: 'method', label: t('column.method') },
       {
         name: 'code',
         label: t('column.code'),
-        get: (l) => String(l.code),
+        options: GRPC_CODES.map((_, code) => String(code)),
         format: (v) => codeName(Number(v)),
       },
-      { name: 'user_id', label: t('column.userId'), get: (l) => l.userId },
-      { name: 'remote_addr', label: t('column.remoteAddr'), get: (l) => l.remoteAddr },
-      { name: 'user_agent', label: t('column.userAgent'), get: (l) => l.userAgent },
+      { name: 'user_id', label: t('column.userId') },
+      { name: 'remote_addr', label: t('column.remoteAddr') },
+      { name: 'user_agent', label: t('column.userAgent') },
       {
         name: 'control_plane',
         label: t('column.controlPlane'),
-        get: (l) => String(l.controlPlane),
+        options: CONTROL_PLANES.map(String),
         format: (v) => controlPlaneToJSON(Number(v)),
       },
     ];
@@ -161,11 +164,10 @@ export function useAuditLogConfig(tenantId: string): EventConfig<AuditLog> {
       title: t('title'),
       subtitle: t('subtitle'),
       ...apis,
-      idsOf,
+      idLabel: t('logId'),
       series,
       seriesOf: codeClassOf,
       fields,
-      text: auditLogText,
       idOf: (l) => l.id,
       timeOf: (l) => l.timestamp,
       columns: [
@@ -245,16 +247,3 @@ export function useAuditLogConfig(tenantId: string): EventConfig<AuditLog> {
     };
   }, [t, format, apis]);
 }
-
-/** The texts a free-text term of the filter is searched in */
-const auditLogText = (l: AuditLog): string[] => [
-  l.id,
-  l.method,
-  codeName(l.code),
-  l.error,
-  l.userId,
-  l.name,
-  l.remoteAddr,
-  l.userAgent,
-  l.resourceId,
-];

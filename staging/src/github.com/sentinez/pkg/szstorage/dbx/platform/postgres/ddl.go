@@ -15,33 +15,10 @@
 package postgres
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/sentinez/pkg/szstorage/dbx"
-)
-
-const (
-	// the id column, then its constraint, then the timestamp columns.
-	_createSchemaStmt = `
-		CREATE TABLE IF NOT EXISTS %s (
-			id TEXT %s,
-			%s TIMESTAMPTZ NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
-			%s TIMESTAMPTZ NOT NULL DEFAULT (now() AT TIME ZONE 'UTC')
-		)
-	`
-
-	_addColumnStmt = `
-		ALTER TABLE %s
-		ADD COLUMN IF NOT EXISTS %s %s
-	`
-
-	// index name: <table>_<column>[_<column>...]_<method>_<suffix>, the
-	// suffix idx, or key for a unique index
-	_createIndexStmt = `
-		CREATE %sINDEX IF NOT EXISTS %s_%s_%s_%s
-		ON %s USING %s (%s)%s
-	`
+	"github.com/sentinez/pkg/szstorage/dbx/query"
 )
 
 // _methods the access method of each index method.
@@ -64,32 +41,40 @@ func CreateKeylessTable(tableName dbx.Table, schema dbx.Schema) string {
 func createTable(tableName dbx.Table, idConstraint string,
 	schema dbx.Schema) string {
 
-	return fmt.Sprintf(_createSchemaStmt, tableName, idConstraint,
-		schema.CreatedAtColumn(), schema.UpdatedAtColumn())
+	return query.CreateTable(query.Table{
+		Name:         tableName.String(),
+		IdConstraint: idConstraint,
+		CreatedAt:    schema.CreatedAtColumn(),
+		UpdatedAt:    schema.UpdatedAtColumn(),
+	})
 }
 
 func AddColumn(tableName dbx.Table, column dbx.Column) string {
-	return fmt.Sprintf(_addColumnStmt,
-		tableName, column.Name, Dialect{}.SQLType(column.Type))
+	return query.AddColumn(tableName.String(), column.Name,
+		Dialect{}.SQLType(column.Type))
 }
 
-// CreateIndex creates the index of tableName, named after its columns.
+// CreateIndex creates the index of tableName, named
+// <table>_<column>[_<column>...]_<method>_<suffix>, the suffix idx, or key
+// for a unique index.
 func CreateIndex(tableName dbx.Table, index dbx.Index) string {
-	method := _methods[index.Method]
 	columns := index.ColumnNames()
+	method := _methods[index.Method]
 
-	unique, suffix := "", "idx"
+	suffix := "idx"
 	if index.Unique {
-		unique, suffix = "UNIQUE ", "key"
+		suffix = "key"
 	}
 
-	var where string
-	if index.Where != "" {
-		where = " WHERE " + index.Where
-	}
+	parts := append([]string{tableName.String()}, columns...)
+	parts = append(parts, strings.ToLower(method), suffix)
 
-	return fmt.Sprintf(_createIndexStmt, unique,
-		tableName, strings.Join(columns, "_"), strings.ToLower(method), suffix,
-		tableName, method, strings.Join(columns, ", "), where,
-	)
+	return query.CreateIndex(query.Index{
+		Name:    strings.Join(parts, "_"),
+		Table:   tableName.String(),
+		Method:  method,
+		Columns: columns,
+		Unique:  index.Unique,
+		Where:   index.Where,
+	})
 }

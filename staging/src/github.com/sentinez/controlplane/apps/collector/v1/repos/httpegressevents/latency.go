@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
@@ -67,9 +68,9 @@ func latencyQuery(b sq.SelectBuilder, d es.Dialect) sq.SelectBuilder {
 
 	return b.Columns(
 		upstream,
-		"count(*)",
-		d.Cast("coalesce(avg("+latency+"), 0)", dbx.Int8),
-		"coalesce(max("+latency+"), 0)",
+		query.CountRows(),
+		d.Cast(query.AvgOrZero(latency), dbx.Int8),
+		query.MaxOrZero(latency),
 	).GroupBy(upstream).OrderBy(upstream)
 }
 
