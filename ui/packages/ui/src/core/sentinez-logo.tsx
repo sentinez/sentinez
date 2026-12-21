@@ -15,6 +15,59 @@ const BARS: [number, number, number][] = [
   [840, 120, 800],
 ];
 
+// The mark redrawn on whole pixels, as in _logo/sz-<size>.svg: the large one
+// scaled down to these sizes blurs. [width, [x, y, height] of each bar]
+const PIXEL_CUTS: Record<number, [number, [number, number, number][]]> = {
+  16: [
+    1,
+    [
+      [1, 1, 13],
+      [3, 4, 9],
+      [5, 5, 7],
+      [7, 1, 13],
+      [9, 5, 7],
+      [11, 4, 9],
+      [13, 1, 13],
+    ],
+  ],
+  24: [
+    2,
+    [
+      [2, 2, 20],
+      [5, 6, 15],
+      [8, 8, 12],
+      [11, 2, 20],
+      [14, 8, 12],
+      [17, 6, 15],
+      [20, 2, 20],
+    ],
+  ],
+  32: [
+    3,
+    [
+      [2, 2, 27],
+      [6, 7, 21],
+      [10, 10, 16],
+      [14, 2, 27],
+      [18, 10, 16],
+      [22, 7, 21],
+      [26, 2, 27],
+    ],
+  ],
+  48: [
+    4,
+    [
+      [4, 4, 40],
+      [10, 12, 30],
+      [16, 16, 24],
+      [22, 4, 40],
+      [28, 16, 24],
+      [34, 12, 30],
+      [40, 4, 40],
+    ],
+  ],
+};
+
 const CENTER = 3;
 // How much longer a stretched bar is, at each end, by default: within the
 // margin of the mark (120)
@@ -78,7 +131,10 @@ export function SentinezLogo({
   label = 'Sentinéz',
   className,
 }: {
-  /** Width and height in px; a size class of className wins */
+  /**
+   * Width and height in px; a size class of className wins. 16, 24, 32 and
+   * 48 are drawn on whole pixels, so prefer them for a small mark
+   */
   size?: number;
   /**
    * The bars fill the box, without the margin of the mark, as a button; the
@@ -94,10 +150,15 @@ export function SentinezLogo({
   label?: string;
   className?: string;
 }) {
+  const cut = full ? undefined : PIXEL_CUTS[size];
+  const [width, bars] = cut ?? [80, BARS];
+  // grow is of the 800 of a tall bar: bring it to the units of the cut
+  const barGrow = (grow * bars[CENTER]![2]) / 800;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={full ? fullViewBox(grow) : VIEW_BOX}
+      viewBox={cut ? `0 0 ${size} ${size}` : full ? fullViewBox(grow) : VIEW_BOX}
       width={size}
       height={size}
       data-animate={animate}
@@ -105,8 +166,8 @@ export function SentinezLogo({
       className={cn('sz-logo shrink-0', className)}
     >
       <style>{CSS}</style>
-      {BARS.map(([x, y, height], i) => (
-        <rect key={x} x={x} y={y} width={80} height={height} fill={fill} style={barStyle(height, i, grow)} />
+      {bars.map(([x, y, height], i) => (
+        <rect key={x} x={x} y={y} width={width} height={height} fill={fill} style={barStyle(height, i, barGrow)} />
       ))}
     </svg>
   );
