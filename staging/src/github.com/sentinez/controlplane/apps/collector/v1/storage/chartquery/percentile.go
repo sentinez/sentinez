@@ -16,10 +16,10 @@ package chartquery
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/pkg/query"
 )
 
 // The percentiles of a measure with Buckets are read from cumulative counts,
@@ -30,12 +30,10 @@ import (
 // bucketPart the column of the views counting the values of field of at most
 // bound.
 func bucketPart(field eventsql.Field, bound int64) es.Part {
-	b := strconv.FormatInt(bound, 10)
-
 	return es.Part{
 		Fn:   es.Sum,
-		Expr: "CASE WHEN (" + field.Expr + ") <= " + b + " THEN 1 ELSE 0 END",
-		As:   field.Name + "_le_" + b,
+		Expr: query.IsAtMost(field.Expr, bound),
+		As:   field.Name + "_le_" + strconv.FormatInt(bound, 10),
 	}
 }
 
@@ -49,38 +47,27 @@ func bucketParts(m Measure) []es.Part {
 	return parts
 }
 
-// percentile the SQL of the quantile q of the operand of st, interpolated
-// linearly inside the bucket the q-th value falls in: from the min to the
-// first bound, and from the last bound to the max. It is kept between the
-// min and the max, NULL without values.
+// percentile the SQL of the quantile q of the operand of st, NULL without
+// values.
 func (st *statement) percentile(q float64, of func(es.Part) string,
 	float func(string) string) string {
 	partOf := func(fn es.AggFn) string {
 		return float(of(part(st.operand, fn)))
 	}
-	n, lo, hi := partOf(es.Count), partOf(es.Min), partOf(es.Max)
-	rank := "(" + strconv.FormatFloat(q, 'f', -1, 64) + " * " + n + ")"
 
-	whens := make([]string, 0, len(st.buckets)+2)
-	whens = append(whens, "WHEN "+n+" = 0 THEN NULL")
-	prevBound, prevCount := lo, "0"
+	buckets := make([]query.Bucket, 0, len(st.buckets))
 	for _, bound := range st.buckets {
-		b := strconv.FormatInt(bound, 10)
-		count := float(of(bucketPart(st.operand, bound)))
-		whens = append(whens, "WHEN "+count+" >= "+rank+" THEN "+
-			interpolate(prevBound, b, prevCount, count, rank))
-		prevBound, prevCount = b, count
+		buckets = append(buckets, query.Bucket{
+			Bound: bound,
+			Count: float(of(bucketPart(st.operand, bound))),
+		})
 	}
-	whens = append(whens,
-		"ELSE "+interpolate(prevBound, hi, prevCount, n, rank))
 
-	return "LEAST(GREATEST(CASE " + strings.Join(whens, " ") + " END, " +
-		lo + "), " + hi + ")"
-}
-
-// interpolate the SQL of the value of rank in a bucket from lo to hi, holding
-// the values of the ranks from below to upto.
-func interpolate(lo, hi, below, upto, rank string) string {
-	return lo + " + (" + hi + " - " + lo + ") * (" + rank + " - " + below +
-		") / NULLIF(" + upto + " - " + below + ", 0)"
+	return query.InterpolateQuantile(query.Quantile{
+		Q:       q,
+		Count:   partOf(es.Count),
+		Min:     partOf(es.Min),
+		Max:     partOf(es.Max),
+		Buckets: buckets,
+	})
 }

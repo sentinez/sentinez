@@ -20,6 +20,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 )
@@ -92,7 +93,7 @@ func valuesQuery(view es.Table, d es.Dialect, column string,
 // resource of the view: over the tenants, a value of several counted once.
 func distinctQuery(view es.Table, d es.Dialect, column string,
 	filter *histogram.Filter, w histogram.Window) sq.SelectBuilder {
-	total := d.Cast("count(DISTINCT "+column+")", dbx.Int8)
+	total := d.Cast(query.CountDistinct(column), dbx.Int8)
 
 	return groupedQuery(view, d, "", total, filter, w)
 }

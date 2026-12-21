@@ -22,48 +22,7 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-)
-
-const (
-	_createExtensionStmt = `CREATE EXTENSION IF NOT EXISTS timescaledb`
-
-	// a primary key of a plain table, id the one of a postgres table,
-	// prevents creating the hypertable: (id, time) replaces it.
-	_dropPrimaryKeyStmt = `ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s_pkey`
-
-	// migrate_data moves the rows of a plain table into chunks; no
-	// default index on the time column, the Schema indexes it.
-	_createHypertableStmt = `
-		SELECT create_hypertable('%s', by_range('%s', %s),
-			if_not_exists => TRUE, migrate_data => TRUE,
-			create_default_indexes => FALSE)
-	`
-
-	_setChunkIntervalStmt = `SELECT set_chunk_time_interval('%s', %s)`
-
-	// _nowFuncStmt the current time of a millisTime column, function
-	// <table>_now; the policies of an integer hypertable need it.
-	_nowFuncStmt = `
-		CREATE OR REPLACE FUNCTION %s_now() RETURNS BIGINT
-		LANGUAGE SQL STABLE
-		AS $$ SELECT (EXTRACT(EPOCH FROM now()) * 1000)::BIGINT $$
-	`
-
-	_setNowFuncStmt = `
-		SELECT set_integer_now_func('%s', '%s_now',
-			replace_if_exists => TRUE)
-	`
-
-	// key name: <table>_id_<time column>_key
-	_createKeyStmt = `
-		CREATE UNIQUE INDEX IF NOT EXISTS %s_id_%s_key ON %s (id, %s)
-	`
-
-	// a policy is removed then added again, so a change applies.
-	_removeRetentionStmt = `
-		SELECT remove_retention_policy('%s', if_exists => TRUE)
-	`
-	_addRetentionStmt = `SELECT add_retention_policy('%s', %s)`
+	"github.com/sentinez/pkg/szstorage/dbx/query"
 )
 
 // syncHypertable runs the statements of hypertableStmts in one round
@@ -86,10 +45,11 @@ func syncHypertable(ctx context.Context, client dbx.Conn,
 // tableName described by ht, normalized: its table and columns, then the
 // hypertable, then its key and indexes, then its retention policy.
 func hypertableStmts(tableName dbx.Table, ht Hypertable) []string {
+	table := tableName.String()
 	stmts := make([]string, 0, 10+len(ht.Schema.Columns)+
 		len(ht.Schema.Indexes))
 	stmts = append(stmts,
-		_createExtensionStmt,
+		query.CreateTimescale(),
 		postgres.CreateKeylessTable(tableName, ht.Schema),
 	)
 
@@ -97,11 +57,9 @@ func hypertableStmts(tableName dbx.Table, ht Hypertable) []string {
 		stmts = append(stmts, postgres.AddColumn(tableName, column))
 	}
 
-	stmts = append(stmts,
-		fmt.Sprintf(_dropPrimaryKeyStmt, tableName, tableName))
+	stmts = append(stmts, query.DropPrimaryKey(table))
 	stmts = append(stmts, chunkStmts(tableName, ht)...)
-	stmts = append(stmts, fmt.Sprintf(_createKeyStmt,
-		tableName, ht.TimeColumn, tableName, ht.TimeColumn))
+	stmts = append(stmts, query.CreateTimeKey(table, ht.TimeColumn))
 
 	for _, index := range ht.Schema.Indexes {
 		stmts = append(stmts, postgres.CreateIndex(tableName, index))
@@ -114,11 +72,11 @@ func hypertableStmts(tableName dbx.Table, ht Hypertable) []string {
 // chunkStmts turns tableName into a hypertable chunked by the time
 // column of ht, with its now function when it is a millisTime one.
 func chunkStmts(tableName dbx.Table, ht Hypertable) []string {
+	table := tableName.String()
 	chunk := ht.kind.interval(ht.ChunkInterval)
 	stmts := []string{
-		fmt.Sprintf(_createHypertableStmt,
-			tableName, ht.TimeColumn, chunk),
-		fmt.Sprintf(_setChunkIntervalStmt, tableName, chunk),
+		query.CreateHypertable(table, ht.TimeColumn, chunk),
+		query.SetChunkInterval(table, chunk),
 	}
 
 	if ht.kind != millisTime {
@@ -126,8 +84,8 @@ func chunkStmts(tableName dbx.Table, ht Hypertable) []string {
 	}
 
 	return append(stmts,
-		fmt.Sprintf(_nowFuncStmt, tableName),
-		fmt.Sprintf(_setNowFuncStmt, tableName, tableName),
+		query.CreateNowFunction(table),
+		query.SetNowFunction(table),
 	)
 }
 
@@ -136,11 +94,11 @@ func chunkStmts(tableName dbx.Table, ht Hypertable) []string {
 func retentionStmts(name dbx.Table, retention time.Duration,
 	kind timeKind) []string {
 
-	stmts := []string{fmt.Sprintf(_removeRetentionStmt, name)}
+	stmts := []string{query.RemoveRetentionPolicy(name.String())}
 	if retention <= 0 {
 		return stmts
 	}
 
-	return append(stmts, fmt.Sprintf(_addRetentionStmt,
-		name, kind.interval(retention)))
+	return append(stmts, query.AddRetentionPolicy(
+		name.String(), kind.interval(retention)))
 }

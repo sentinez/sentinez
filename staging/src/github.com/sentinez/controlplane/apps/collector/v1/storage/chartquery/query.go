@@ -18,6 +18,7 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 )
 
@@ -27,7 +28,7 @@ import (
 func grouped(b sq.SelectBuilder, d es.Dialect,
 	field eventsql.Field) (sq.SelectBuilder, string) {
 	if !field.IsArray() {
-		return b, "NULLIF(" + d.Cast("("+field.Expr+")", dbx.Text) + ", '')"
+		return b, query.NullIfEmpty(d.Cast("("+field.Expr+")", dbx.Text))
 	}
 
 	table, value := d.Elements(field.Expr)
@@ -60,7 +61,7 @@ func seriesQuery(src *source, st *statement,
 		var expr string
 		b, expr = grouped(b, d, *st.group)
 		in := d.Has("?", expr)
-		value = sq.Expr("CASE WHEN "+in+" THEN "+expr+" END", top)
+		value = sq.Expr(query.When(in, expr), top)
 		if st.group.IsArray() {
 			b = b.Where(sq.Expr(in, top))
 		}
