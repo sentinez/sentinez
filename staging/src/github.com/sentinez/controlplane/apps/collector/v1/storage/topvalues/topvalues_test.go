@@ -15,7 +15,6 @@
 package topvalues
 
 import (
-	"fmt"
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
@@ -23,6 +22,7 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
+	cpquery "github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,7 +39,7 @@ var (
 
 // rankedOf the SQL of a query of the parts.
 func rankedOf(parts string) string {
-	return fmt.Sprintf(_ranked, parts)
+	return cpquery.RankValues([]string{parts})
 }
 
 func TestQueryScalars(t *testing.T) {

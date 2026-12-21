@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
+	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
@@ -50,8 +51,7 @@ func (Dialect) Unnest(array string) string {
 
 // Elements implements eventstore.Dialect: a lateral unnest.
 func (d Dialect) Elements(array string) (string, string) {
-	return "LATERAL (SELECT DISTINCT " +
-			d.Cast(d.Unnest(array), dbx.Text) +
-			" AS element) AS elements",
-		"NULLIF(elements.element, '')"
+	return query.Lateral(query.DistinctElements(
+			d.Cast(d.Unnest(array), dbx.Text))),
+		query.NullIfEmpty("elements.element")
 }
