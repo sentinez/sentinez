@@ -230,6 +230,11 @@ export const dashboard: {
               url: '/d/console/analytic/metrics/ingress',
               icon: ArrowDownToLine,
             },
+            {
+              titleKey: 'egressMetrics',
+              url: '/d/console/analytic/metrics/egress',
+              icon: ArrowUpFromLine,
+            },
           ],
         },
         {

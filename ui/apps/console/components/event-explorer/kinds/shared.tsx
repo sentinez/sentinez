@@ -92,15 +92,31 @@ export function PathCell({ host, path, query }: { host?: string; path: string; q
  * of the domain (`sec-rule` or `sec-rate-limit`); a click does not open the
  * row it is in.
  */
-export function RuleLinks({ ids, href }: { ids: string[]; href: (id: string) => string }) {
+export function RuleLinks({
+  ids,
+  href,
+  compact = false,
+}: {
+  ids: string[];
+  href: (id: string) => string;
+  /** One line, for a table cell: the first rule and the count of the others (all in the tooltip) */
+  compact?: boolean;
+}) {
   if (ids.length === 0) return <span>—</span>;
+  const shown = compact ? ids.slice(0, 1) : ids;
   return (
-    <span className="flex min-w-0 flex-wrap gap-x-2">
-      {ids.map((id) => (
+    <span
+      className={cn('flex min-w-0 gap-x-2', compact ? 'items-center' : 'flex-wrap')}
+      title={compact && ids.length > 1 ? ids.join('\n') : undefined}
+    >
+      {shown.map((id) => (
         <RowLink key={id} href={href(id)} className="truncate">
           {id}
         </RowLink>
       ))}
+      {compact && ids.length > 1 && (
+        <span className="shrink-0 text-xs text-muted-foreground">+{ids.length - 1}</span>
+      )}
     </span>
   );
 }

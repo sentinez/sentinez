@@ -81,7 +81,7 @@ export function ruleEventConfig<T extends RuleEvent, A extends number>(
         id: 'rules',
         size: 260,
         header: c(spec.rulesColumn),
-        cell: ({ row }) => <RuleLinks ids={idsOf(row.original)} href={ruleHref} />,
+        cell: ({ row }) => <RuleLinks compact ids={idsOf(row.original)} href={ruleHref} />,
       },
       ...(spec.columns ?? []),
     ],

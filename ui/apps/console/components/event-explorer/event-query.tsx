@@ -13,7 +13,7 @@ import { CirclePlus, RotateCcw } from 'lucide-react';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@sentinez/ui/components/card';
+import { Card } from '@sentinez/ui/components/card';
 import { Input } from '@sentinez/ui/components/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@sentinez/ui/components/popover';
 import {
@@ -42,7 +42,7 @@ interface Props {
 const PILL = 'h-6 max-w-full px-2.5 text-xs group-hover/condition:brightness-110';
 
 /**
- * The query of the events: pills of a field, an operator and a value,
+ * The query of the events, a bar of pills of a field, an operator and a value,
  * joined by AND. A click on a condition edits or deletes it.
  */
 export function EventQuery({
@@ -58,52 +58,49 @@ export function EventQuery({
     onChange(withCondition(conditions, condition, index));
 
   return (
-    <Card className="gap-2 py-4">
-      <CardHeader className="flex items-center justify-between gap-2 px-3 sm:px-4">
-        <CardTitle className="text-sm">{t('query.title')}</CardTitle>
+    <Card
+      role="group"
+      aria-label={t('query.title')}
+      className="flex-row flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:px-4"
+    >
+      {conditions.map((condition, i) => (
+        <Fragment key={filterParam(condition)}>
+          {i > 0 && <span className="text-xs text-muted-foreground">{t('query.and')}</span>}
+          <ConditionPopover
+            fields={fields}
+            condition={condition}
+            suggestionsOf={suggestionsOf}
+            onApply={(next) => put(next, i)}
+            onDelete={() => onChange(conditions.filter((_, other) => other !== i))}
+          >
+            <ConditionPills
+              field={fields.find((f) => f.name === condition.field)}
+              condition={condition}
+            />
+          </ConditionPopover>
+        </Fragment>
+      ))}
+      <ConditionPopover fields={fields} suggestionsOf={suggestionsOf} onApply={put}>
+        <Button variant="ghost" size="sm">
+          <CirclePlus />
+          {t('query.add')}
+        </Button>
+      </ConditionPopover>
+      {canReset && (
         <Button
           variant="ghost"
           size="sm"
-          disabled={!canReset}
+          className="ml-auto"
           title={t('resetFiltersHint')}
           onClick={onReset}
         >
           <RotateCcw />
           {t('resetFilters')}
         </Button>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-2 px-3 sm:px-4">
-        {conditions.length > 0 && (
-          <div className="flex max-w-full flex-wrap items-center gap-2">
-            {conditions.map((condition, i) => (
-              <Fragment key={filterParam(condition)}>
-                {i > 0 && <span className="text-xs text-muted-foreground">{t('query.and')}</span>}
-                <ConditionPopover
-                  fields={fields}
-                  condition={condition}
-                  suggestionsOf={suggestionsOf}
-                  onApply={(next) => put(next, i)}
-                  onDelete={() => onChange(conditions.filter((_, other) => other !== i))}
-                >
-                  <ConditionPills
-                    field={fields.find((f) => f.name === condition.field)}
-                    condition={condition}
-                  />
-                </ConditionPopover>
-              </Fragment>
-            ))}
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {t(conditions.length > 0 ? 'query.hint' : 'query.empty')}
-        </p>
-        <ConditionPopover fields={fields} suggestionsOf={suggestionsOf} onApply={put}>
-          <Button variant="ghost" size="sm" className="-ml-2">
-            <CirclePlus />
-            {t('query.add')}
-          </Button>
-        </ConditionPopover>
-      </CardContent>
+      )}
+      <p className="w-full text-[11px] text-muted-foreground">
+        {t(conditions.length > 0 ? 'query.hint' : 'query.empty')}
+      </p>
     </Card>
   );
 }
@@ -182,7 +179,6 @@ function ConditionForm({ fields, condition, suggestionsOf, onApply, onDelete }: 
 
   const field = fields.find((f) => f.name === name);
   if (!field) return null;
-  const ops = opsOf(field);
   const trimmed = value.trim();
   const error = trimmed ? errorOf(field, op, trimmed) : undefined;
   const suggestions = field.options ? [] : suggestionsOf(name);
@@ -201,44 +197,33 @@ function ConditionForm({ fields, condition, suggestionsOf, onApply, onDelete }: 
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={submit}>
-      <Select value={name} onValueChange={pickField}>
-        <SelectTrigger className="w-full" aria-label={t('query.field')}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper" align="start">
-          {fields.map((f) => (
-            <SelectItem key={f.name} value={f.name}>
-              {f.label}
-              <span className="font-mono text-xs text-muted-foreground">{f.name}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={op} onValueChange={(next) => setOp(next as FilterOp)}>
-        <SelectTrigger className="w-full" aria-label={t('query.operator')}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper" align="start">
-          {ops.map((o) => (
-            <SelectItem key={o} value={o}>
-              {t(`query.op.${o}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <FormSelect
+        label={t('query.field')}
+        value={name}
+        onChange={pickField}
+        options={fields.map((f) => f.name)}
+        render={(o) => (
+          <>
+            {fields.find((f) => f.name === o)?.label}
+            <span className="font-mono text-xs text-muted-foreground">{o}</span>
+          </>
+        )}
+      />
+      <FormSelect
+        label={t('query.operator')}
+        value={op}
+        onChange={setOp}
+        options={opsOf(field)}
+        render={(o) => t(`query.op.${o}`)}
+      />
       {field.options ? (
-        <Select value={value} onValueChange={setValue}>
-          <SelectTrigger className="w-full" aria-label={t('query.value')}>
-            <SelectValue placeholder={t('query.value')} />
-          </SelectTrigger>
-          <SelectContent position="popper" align="start">
-            {field.options.map((o) => (
-              <SelectItem key={o} value={o}>
-                {field.format?.(o) ?? o}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <FormSelect
+          label={t('query.value')}
+          value={value}
+          onChange={setValue}
+          options={field.options}
+          render={(o) => field.format?.(o) ?? o}
+        />
       ) : (
         <Input
           value={value}
@@ -289,5 +274,35 @@ function ConditionForm({ fields, condition, suggestionsOf, onApply, onDelete }: 
         </Button>
       </div>
     </form>
+  );
+}
+
+/** A select of the form of a condition, as wide as it */
+function FormSelect<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  render,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly T[];
+  render: (option: T) => ReactNode;
+}) {
+  return (
+    <Select value={value} onValueChange={(next) => onChange(next as T)}>
+      <SelectTrigger className="w-full" aria-label={label}>
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start">
+        {options.map((o) => (
+          <SelectItem key={o} value={o}>
+            {render(o)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

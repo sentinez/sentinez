@@ -20,7 +20,6 @@ import { REQUEST_FIELD, withCondition } from './query';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
 import {
-  DATE_TIME_ZONE,
   DEFAULT_QUICK_RANGE,
   resolutionOf,
   timeZoneOf,
@@ -244,8 +243,12 @@ export function EventExplorer<T>({
     changeConditions(withCondition(conditions, { field, value }));
   const suggestionsOf = (field: string) =>
     topValues.data?.fields.find((f) => f.field === field)?.values.map((v) => v.value) ?? [];
+  // Without the zone: the header of the histogram shows it
   const bucketLabel = (time: number) =>
-    format.dateTimeRange(new Date(time), new Date(time + bucketMillis), DATE_TIME_ZONE);
+    format.dateTimeRange(new Date(time), new Date(time + bucketMillis), {
+      dateStyle: 'short',
+      timeStyle: 'medium',
+    });
 
   return (
     <PageLayout>
