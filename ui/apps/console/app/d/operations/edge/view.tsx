@@ -13,7 +13,7 @@ import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { USE_SAMPLE } from '@/lib/api/fallback';
 import type { ApiOptions } from '@/lib/api/options';
-import { getTenant, listResources } from '@/lib/api/console';
+import { getTenant, listResources } from '@/lib/api/platform';
 import { listDomainRoutes, listEdgeClusters } from '@/lib/api/edges';
 import { CreateClusterDialog } from './components/create-cluster-dialog';
 import { EdgesCanvas, type EdgesTopology } from './components/edges-canvas';

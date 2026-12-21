@@ -3,7 +3,7 @@ import type {
   SecRule,
   SecRuleset,
 } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import type { TrafficRule, WaitingRoomRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 import { ProxyProtocol, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { EngineMode } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';

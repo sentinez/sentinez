@@ -18,7 +18,7 @@ import (
 	"context"
 	"fmt"
 
-	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secratelimit"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
@@ -66,7 +66,7 @@ func NewDefaultService(ctx context.Context,
 	}
 
 	// who may touch a rule follows the memberships of the tenants
-	az, err := consolefac.NewAuthorizer(ctx, appConf)
+	az, err := platformfac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}

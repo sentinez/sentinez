@@ -21,7 +21,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/pkg/szdef/normalize"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -32,12 +32,12 @@ import (
 // fakeTenant records the imported resource.
 type fakeTenant struct {
 	err      error
-	tenant   *consolepb.Tenant
+	tenant   *platformpb.Tenant
 	resource *edgepb.Resource
 }
 
-func (f *fakeTenant) ImportResource(_ context.Context, tenant *consolepb.Tenant,
-	srv *edgepb.Resource) error {
+func (f *fakeTenant) ImportResource(_ context.Context,
+	tenant *platformpb.Tenant, srv *edgepb.Resource) error {
 	f.tenant, f.resource = tenant, srv
 	return f.err
 }
@@ -80,7 +80,7 @@ func TestStoreProxy(t *testing.T) {
 
 	err := storeProxy(t.Context(), readProxy(t),
 		importers{
-			console: tenant, security: security, delivery: delivery,
+			platform: tenant, security: security, delivery: delivery,
 		})
 
 	require.NoError(t, err)
@@ -110,12 +110,12 @@ func TestStoreProxyDefaults(t *testing.T) {
 	data := []byte("setting: {ingress: {resource: {name: a}}}")
 	err := storeProxy(t.Context(), data,
 		importers{
-			console: tenant, security: &fakeSecurity{},
+			platform: tenant, security: &fakeSecurity{},
 			delivery: &fakeDelivery{},
 		})
 
 	require.NoError(t, err)
-	assert.Equal(t, &consolepb.Tenant{
+	assert.Equal(t, &platformpb.Tenant{
 		Id: defaults.TenantId, Name: defaults.TenantId,
 	}, tenant.tenant)
 	assert.Equal(t, defaults.ResourceId, tenant.resource.GetId())
@@ -127,7 +127,7 @@ func TestStoreProxyDerivedResourceId(t *testing.T) {
 	data := []byte("setting: {ingress: {resource: {namespace: shop}}}")
 	err := storeProxy(t.Context(), data,
 		importers{
-			console: tenant, security: &fakeSecurity{},
+			platform: tenant, security: &fakeSecurity{},
 			delivery: &fakeDelivery{},
 		})
 
@@ -154,7 +154,7 @@ func TestStoreProxyErrors(t *testing.T) {
 
 			err := storeProxy(t.Context(), tt.giveData,
 				importers{
-					console: tt.giveTenant, security: security,
+					platform: tt.giveTenant, security: security,
 					delivery: &fakeDelivery{},
 				})
 

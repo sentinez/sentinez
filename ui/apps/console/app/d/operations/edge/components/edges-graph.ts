@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { MarkerType, type Edge, type Node, type XYPosition } from '@xyflow/react';
 
-import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import {
   REGIONS,
   type DomainRoute,

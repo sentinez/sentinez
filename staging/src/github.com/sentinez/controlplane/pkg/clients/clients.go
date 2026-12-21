@@ -20,7 +20,7 @@ import (
 	"github.com/sentinez/core/szgrpc/client/discovery"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	"google.golang.org/grpc"
@@ -87,12 +87,12 @@ func NewLocalGreeter(hdl greeterpb.GreeterServiceServer,
 	return greeterpb.NewGreeterServiceClient(conn)
 }
 
-// NewCommunication returns the client of the communication service found
+// NewComms returns the client of the comms service found
 // in consul.
-func NewCommunication(opts ...discovery.Option,
-) (communicationpb.CommunicationServiceClient, error) {
+func NewComms(opts ...discovery.Option,
+) (commspb.CommsServiceClient, error) {
 	addr, err := discover(
-		communicationpb.GetMetaCommunicationServiceKey(), opts)
+		commspb.GetMetaCommsServiceKey(), opts)
 	if err != nil {
 		return nil, err
 	}
@@ -102,20 +102,20 @@ func NewCommunication(opts ...discovery.Option,
 		return nil, err
 	}
 
-	return communicationpb.NewCommunicationServiceClient(conn), nil
+	return commspb.NewCommsServiceClient(conn), nil
 }
 
-// NewLocalCommunication returns a client of hdl over a
+// NewLocalComms returns a client of hdl over a
 // grpcgateway.LocalConn, and the conn to close: it ends the open streams.
 // opts are those of the conn, e.g. the interceptors that authorize the
 // calls as on the network.
-func NewLocalCommunication(hdl communicationpb.CommunicationServiceServer,
+func NewLocalComms(hdl commspb.CommsServiceServer,
 	opts ...grpcgateway.LocalOption,
-) (communicationpb.CommunicationServiceClient, *grpcgateway.LocalConn) {
+) (commspb.CommsServiceClient, *grpcgateway.LocalConn) {
 	conn := grpcgateway.NewLocalConn(opts...)
-	communicationpb.RegisterCommunicationServiceServer(conn, hdl)
+	commspb.RegisterCommsServiceServer(conn, hdl)
 
-	return communicationpb.NewCommunicationServiceClient(conn), conn
+	return commspb.NewCommsServiceClient(conn), conn
 }
 
 // discover returns the address of an instance of serviceKey in the consul

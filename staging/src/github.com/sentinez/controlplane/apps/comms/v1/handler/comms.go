@@ -1,0 +1,166 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package commshdl provides the controller of the comms
+// service.
+package commshdl
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	commsrepos "github.com/sentinez/controlplane/apps/comms/v1/repos"
+	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/pkg/szlog"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
+)
+
+type (
+	notificationResponse = commspb.ServerStreamNotificationResponse
+	notificationStream   = grpc.ServerStreamingServer[notificationResponse]
+)
+
+// Comms is the handler of CommsService.
+type Comms struct {
+	commspb.UnimplementedCommsServiceServer
+	hub           *Hub
+	notifications commsrepos.INotification
+	authz         *authz.Authorizer
+}
+
+var _ commspb.CommsServiceServer = (*Comms)(nil)
+
+// New creates the comms handler of the stored notifications; az
+// limits what a caller lists to its tenants.
+func New(notifications commsrepos.INotification,
+	az *authz.Authorizer) *Comms {
+	return &Comms{
+		hub:           NewHub(),
+		notifications: notifications,
+		authz:         az,
+	}
+}
+
+// Notify stores the notification, its id generated, then sends it to the
+// open streams of the callers of its tenant. It is not sent when it cannot
+// be stored. Its tenant is required by the validation of the request,
+// which the server and the in-process conns run.
+func (c *Comms) Notify(ctx context.Context,
+	req *commspb.NotifyRequest,
+) (*commspb.NotifyResponse, error) {
+	n, err := c.notifications.Create(ctx, &commspb.Notification{
+		TenantId: req.GetTenantId(),
+		Event:    req.GetEvent(),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	c.hub.Publish(n)
+
+	return &commspb.NotifyResponse{Notification: n}, nil
+}
+
+// SayHello implements CommsServiceServer.
+func (c *Comms) SayHello(_ context.Context,
+	msg *commspb.SayHelloRequest,
+) (*commspb.SayHelloResponse, error) {
+	szlog.Debugf("comms.SayHello: req = %v", msg)
+
+	resp := fmt.Sprintf("Hello %s! Current time is %s",
+		msg.GetName(), time.Now().Format(time.DateTime),
+	)
+
+	return &commspb.SayHelloResponse{Message: resp}, nil
+}
+
+// Status is the health check of consul.
+func (c *Comms) Status(_ context.Context,
+	msg *commspb.StatusRequest,
+) (*commspb.StatusResponse, error) {
+	szlog.Debugf("comms.Status: req = %v", msg)
+
+	return &commspb.StatusResponse{Message: "ok"}, nil
+}
+
+// ServerStreamNotification streams the notifications of the tenants of the
+// caller (of any tenant for the admin control plane), of those of
+// tenant_ids among them when set, published from now until the caller
+// leaves; the tenants are those of when it opens. The headers go first,
+// once subscribed: the caller knows the stream is authorized, and misses
+// nothing published after them.
+func (c *Comms) ServerStreamNotification(
+	req *commspb.ServerStreamNotificationRequest,
+	stream notificationStream,
+) error {
+	ctx := stream.Context()
+
+	notifications, unsubscribe, err := c.subscribe(ctx, req.GetTenantIds())
+	if err != nil {
+		return err
+	}
+	defer unsubscribe()
+
+	if err := stream.SendHeader(metadata.MD{}); err != nil {
+		return err
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case n := <-notifications:
+			err := stream.Send(&notificationResponse{Notification: n})
+			if err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// ListNotifications lists the notifications of the tenants of the caller,
+// of those of tenant_ids among them when set; the admin control plane
+// lists those of any tenant.
+func (c *Comms) ListNotifications(ctx context.Context,
+	req *commspb.ListNotificationsRequest,
+) (*commspb.ListNotificationsResponse, error) {
+	req, ok, err := authz.ScopedTenants(ctx, c.authz, req)
+	if err != nil || !ok {
+		return &commspb.ListNotificationsResponse{}, err
+	}
+
+	return c.notifications.List(ctx, req)
+}
+
+// subscribe subscribes the caller of ctx to the notifications of its
+// tenants, narrowed to tenantIds when set. A caller of no tenant gets a nil
+// channel, which never receives: its stream stays open, idle.
+func (c *Comms) subscribe(ctx context.Context, tenantIds []string,
+) (<-chan *commspb.Notification, func(), error) {
+	scope, err := c.authz.TenantIds(ctx, tenantIds)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if scope.None {
+		return nil, func() {}, nil
+	}
+
+	notifications, unsubscribe := c.hub.Subscribe(tenantFilter(scope.Ids...))
+
+	return notifications, unsubscribe, nil
+}

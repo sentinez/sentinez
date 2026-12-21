@@ -137,13 +137,13 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | POST | `/iam/passkey/register/verify` | `...PasskeyRegisterVerify` | ignore |
 | GET | `/iam/passkey/login/challenge` | `...PasskeyLoginChallenge` | ignore |
 | PUT | `/iam/passkey/login/verify` | `...PasskeyLoginVerify` | ignore |
-| GET | `/console/status` | `ConsoleService.Status` | ignore |
-| GET | `/console/resources` | `ConsoleService.ListResource` | PORTAL, ADMIN |
-| POST | `/console/resource` | `ConsoleService.CreateResource` | PORTAL, ADMIN |
-| PUT | `/console/resource` | `ConsoleService.UpdateResource` | PORTAL, ADMIN |
-| DELETE | `/console/resource` | `ConsoleService.DeleteResource` | PORTAL, ADMIN |
-| GET | `/console/resource` | `ConsoleService.GetResource` | PORTAL, ADMIN |
-| GET | `/console/resource/{resource_domain}` | `ConsoleService.GetResourceByDomain` | PORTAL, ADMIN |
+| GET | `/platform/status` | `PlatformService.Status` | ignore |
+| GET | `/platform/resources` | `PlatformService.ListResource` | PORTAL, ADMIN |
+| POST | `/platform/resource` | `PlatformService.CreateResource` | PORTAL, ADMIN |
+| PUT | `/platform/resource` | `PlatformService.UpdateResource` | PORTAL, ADMIN |
+| DELETE | `/platform/resource` | `PlatformService.DeleteResource` | PORTAL, ADMIN |
+| GET | `/platform/resource` | `PlatformService.GetResource` | PORTAL, ADMIN |
+| GET | `/platform/resource/{resource_domain}` | `PlatformService.GetResourceByDomain` | PORTAL, ADMIN |
 | POST | `/security/secrule` | `SecurityService.CreateSecRule` | — |
 | GET | `/security/secrule/{id}` | `SecurityService.GetSecRule` | — |
 | PUT | `/security/secrule/{id}` | `SecurityService.UpdateSecRule` | — |
@@ -167,10 +167,10 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | PUT | `/analytic/dashboard/{id}` | `AnalyticService.UpdateDashboard` | ignore |
 | DELETE | `/analytic/dashboard/{id}` | `AnalyticService.DeleteDashboard` | ignore |
 | GET | `/analytic/dashboards` | `AnalyticService.ListDashboards` | ignore |
-| GET | `/communication/say` | `CommunicationService.SayHello` | ignore |
-| GET | `/communication/status` | `CommunicationService.Status` | ignore |
-| GET | `/communication/notifications` | `CommunicationService.ListNotifications` | PORTAL, ADMIN |
-| GET | `/communication/notifications/stream` | `CommunicationService.ServerStreamNotification`, as SSE (not grpc-gateway, see [6.1](06-gateway.md#notification-stream-sse)) | PORTAL, ADMIN |
+| GET | `/comms/say` | `CommsService.SayHello` | ignore |
+| GET | `/comms/status` | `CommsService.Status` | ignore |
+| GET | `/comms/notifications` | `CommsService.ListNotifications` | PORTAL, ADMIN |
+| GET | `/comms/notifications/stream` | `CommsService.ServerStreamNotification`, as SSE (not grpc-gateway, see [6.1](06-gateway.md#notification-stream-sse)) | PORTAL, ADMIN |
 
 "Declared permission" is the option in the proto; the `authz.Unary`
 interceptor enforces it, and denies an RPC with none (see

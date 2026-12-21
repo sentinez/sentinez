@@ -21,7 +21,7 @@ import { CLUSTER_STATUSES, REGIONS, type ClusterStatus, type Region } from '@/li
 import { splitList } from '@/lib/utils';
 import { FormDialog, useSubmit } from './form-dialog';
 
-// The limits of the proto (sentinez.apps.console.v1.EdgeCluster)
+// The limits of the proto (sentinez.apps.platform.v1.EdgeCluster)
 const NAME_MAX_LENGTH = 64;
 const CITY_MAX_LENGTH = 128;
 const ANYCAST_MAX = 16;

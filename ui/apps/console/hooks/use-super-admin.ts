@@ -5,7 +5,7 @@ import axios from 'axios';
 import { ControlPlane, Role } from '@sentinez/proto/sentinez/types/v1/known';
 
 import { useLocalUser } from '@/components/user-menu';
-import { listMembers } from '@/lib/api/console';
+import { listMembers } from '@/lib/api/platform';
 
 /**
  * Whether the signed-in user may write what belongs to no tenant (the edge

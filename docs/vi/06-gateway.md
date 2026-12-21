@@ -5,13 +5,13 @@
 | Đường dẫn | Vai trò |
 |---|---|
 | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Dựng `controlplane.NewHandlers` một lần, rồi chạy hai app trên đó: apiserver (`grpcgateway.NewServer`, `apiserver.New`) và các job cron (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-job-định-kỳ)) |
-| [pkg/apps/controlplane/](../../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service console và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
+| [pkg/apps/controlplane/](../../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service platform và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
-| [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Communication, Console, Greeter, IAM, Security, Traffic |
+| [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
 | [internal/sentinezhttp/apiserver/](../../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
 | [internal/sentinezhttp/apiserver/swagger.go](../../internal/sentinezhttp/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../../internal/sentinezhttp/apiserver/sse.go) | Chuyển `CommunicationService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
+| [internal/sentinezhttp/apiserver/sse.go](../../internal/sentinezhttp/apiserver/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
 | [core/szgrpc/grpcgateway/](../../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Khởi tạo
@@ -21,21 +21,21 @@ srv.server.Use(apiserver.Logging)
 srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
 srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
 srv.server.Use(apiserver.Scope(
-    apiserver.Injection, "/analytic", "/communication", "/console",
-    "/greeter", "/iam",
+    apiserver.Injection, "/analytic", "/comms",
+    "/greeter", "/iam", "/platform",
 ))
 apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
-srv.useNotifications() // SSE, trên h.Communication
+srv.useNotifications() // SSE, trên h.Comms
 // h: controlplane.Handlers của main, dùng chung với cron; lỗi khởi tạo
 // repo trong NewHandlers làm dừng startup.
 srv.Visit(ctx,
     registrar.NewAnalytic(h.Analytic, audit),
-    registrar.NewCommunication(h.Communication, audit),
+    registrar.NewComms(h.Comms, audit),
     registrar.NewGreeter(h.Greeter, audit),
     registrar.NewIAM(h.IAM, audit),
     registrar.NewSecurity(h.Security, audit),
     registrar.NewTraffic(h.Traffic, audit),
-    registrar.NewConsole(h.Console, audit),
+    registrar.NewPlatform(h.Platform, audit),
 )
 ```
 
@@ -61,7 +61,7 @@ chỉ, quảng bá HTTP/3 bằng `Alt-Svc`; không có thì phục vụ HTTP th�
 | `AcceptFromEndpoint(ctx, server, conf)` | `grpcgateway.RegisterServiceFromEndpoint`: gọi `RegisterXxxHandlerFromEndpoint` một lần với target `consul:///<service key>`, do `discovery.Builder` resolve, cân bằng round robin, mTLS khi có `SZ_TLS_*` (node được xác thực theo `identity`) | Chưa (`VisitToEndpoint` không được gọi) |
 
 Như vậy apiserver hiện là **monolith**: IAM/Tenant/Security/Analytic/
-Communication/Greeter chạy trong tiến trình apiserver và dùng chung pool
+Comms/Greeter chạy trong tiến trình apiserver và dùng chung pool
 PostgreSQL. Chuyển một registrar từ `Visit` sang `VisitToEndpoint` thì service
 đó được phục vụ bởi các node trong Consul; các service khác vẫn chạy trong
 tiến trình.
@@ -84,7 +84,7 @@ httpMux:
   /api/      → OpenAPI JSON (api/docs/v1, embed)
   /swagger   → 301 /swagger/
   /swagger/  → Swagger UI (api/docs/swagger, embed); *.json → 307 /api/...
-  GET /communication/notifications/stream → SSE thông báo (sse.go)
+  GET /comms/notifications/stream → SSE thông báo (sse.go)
   /          → grpc-gateway runtime.ServeMux
 ```
 
@@ -104,12 +104,12 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
 
 ### Stream thông báo (SSE)
 
-`GET /communication/notifications/stream[?tenantIds=…]`
+`GET /comms/notifications/stream[?tenantIds=…]`
 (`defaults.SSEPath`, đăng ký bởi `handlers.RegisterServerSentEvents` trong
 `useNotifications` của `initialize.go`):
 
 - Handler chuyển header `Authorization` thành metadata rồi mở
-  `ServerStreamNotification` qua `client.NewLocalCommunication`: một
+  `ServerStreamNotification` qua `client.NewLocalComms`: một
   `grpcgateway.LocalConn` có `interceptor.LocalOptions()`, nên stream được
   `AuthorizeStream` xác thực như một lời gọi qua mạng. Hiện chưa có
   interceptor audit ([#433](https://github.com/sentinez/sentinez/issues/433)).
@@ -122,7 +122,7 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
   gzip) và `X-Accel-Buffering: no`. Mỗi thông báo là một event `id: <id>` /
   `event: notification` / `data: <protojson>`; stream rảnh nhận comment
   `: ping` mỗi 15s.
-- `/communication` nằm trong scope của `Injection`, middleware này chỉ kiểm
+- `/comms` nằm trong scope của `Injection`, middleware này chỉ kiểm
   tra request nên stream vẫn flush được.
 
 ## 6.2 Realtime (`szrealtime`)
@@ -159,7 +159,7 @@ module control plane:
 | Package | Vai trò |
 |---|---|
 | `identity` | Tên trong mTLS nội bộ: CN cert của từng service (`sentinez.apps.<domain>`, không có version như service key) |
-| [clients](../../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (qua Consul), `NewLocalGreeter`, `NewLocalCommunication` (qua một `grpcgateway.LocalConn`; `NewLocalCommunication` nhận option của conn, ví dụ `interceptor.LocalOptions()`, và trả conn để đóng) |
+| [clients](../../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (qua Consul), `NewLocalGreeter`, `NewLocalComms` (qua một `grpcgateway.LocalConn`; `NewLocalComms` nhận option của conn, ví dụ `interceptor.LocalOptions()`, và trả conn để đóng) |
 
 Phía server, `szgrpc.Server.Serve` sẽ gọi `Register` (đăng ký TTL 15s, retry
 qua circuit breaker, heartbeat mỗi 10s) **nếu** tạo server với

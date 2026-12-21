@@ -21,7 +21,7 @@ import { RefreshButton } from '@/components/refresh-button';
 import { UserMenu } from '@/components/user-menu';
 import { useApi } from '@/hooks/use-api';
 import { useDebounced } from '@/hooks/use-debounced';
-import { listTenants } from '@/lib/api/console';
+import { listTenants } from '@/lib/api/platform';
 import { withMinLoading } from '@/lib/delays';
 import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 

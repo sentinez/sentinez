@@ -29,8 +29,8 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	sztable "github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -197,7 +197,7 @@ func diff(old, next rows) map[string]struct{} {
 // owner of the other rows.
 func resourceOf(msg proto.Message) string {
 	switch row := msg.(type) {
-	case *consolepb.Resource:
+	case *platformpb.Resource:
 		return row.GetId()
 	case interface{ GetOwner() *typepb.Owner }:
 		return row.GetOwner().GetResourceId()
@@ -271,8 +271,8 @@ func (c *CentralSink) unknownOf(id string) []string {
 }
 
 // liveResource the resource id of r, when it has a namespace to serve.
-func liveResource(r rows, id string) (*consolepb.Resource, bool) {
-	res, ok := r[sztable.ConsoleResources][id].(*consolepb.Resource)
+func liveResource(r rows, id string) (*platformpb.Resource, bool) {
+	res, ok := r[sztable.PlatformResources][id].(*platformpb.Resource)
 
 	return res, ok && normalize.TenantNamespace(res) != ""
 }
@@ -280,7 +280,7 @@ func liveResource(r rows, id string) (*consolepb.Resource, bool) {
 // setting the setting of res: the one loaded for its namespace, if any,
 // with the resource, the certificates, the security and the traffic
 // rules of the rows.
-func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
+func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
 	// none loaded: the setting is res alone
 	cur, _ := c.m.setting.Load(normalize.TenantNamespace(res))
 
@@ -300,8 +300,8 @@ func (c *CentralSink) setting(res *consolepb.Resource) *edgepb.Setting {
 func (c *CentralSink) tls(id string) *edgepb.Tls {
 	t := &edgepb.Tls{}
 	found := false
-	for _, msg := range c.sorted(sztable.ConsoleCaCertificates, id) {
-		row, ok := msg.(*consolepb.CaCertificate)
+	for _, msg := range c.sorted(sztable.PlatformCaCertificates, id) {
+		row, ok := msg.(*platformpb.CaCertificate)
 		if !ok {
 			continue
 		}
@@ -324,14 +324,14 @@ func (c *CentralSink) tls(id string) *edgepb.Tls {
 }
 
 // tlsSlot the list of t a certificate of usage goes in, nil for none.
-func tlsSlot(t *edgepb.Tls, usage consolepb.CaCertificateUsage,
+func tlsSlot(t *edgepb.Tls, usage platformpb.CaCertificateUsage,
 ) *[]*edgepb.Certificate {
 	switch usage {
-	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER:
+	case platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER:
 		return &t.Certificates
-	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM:
+	case platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM:
 		return &t.UpstreamCas
-	case consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT:
+	case platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT:
 		return &t.UpstreamCertificates
 	default:
 		return nil

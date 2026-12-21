@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/controlplane/pkg/auditowner"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -42,16 +42,16 @@ var _ownerCases = []struct {
 	{
 		name: "id of the request",
 		give: []proto.Message{
-			&consolepb.DeleteResourceRequest{Id: "res_2"},
+			&platformpb.DeleteResourceRequest{Id: "res_2"},
 		},
 		wantResourceId: "res_2",
 	},
 	{
 		name: "request first, then the response",
 		give: []proto.Message{
-			&consolepb.CreateCaCertificateRequest{ResourceId: "res_3"},
-			&consolepb.CreateCaCertificateResponse{
-				CaCertificates: []*consolepb.CaCertificate{{
+			&platformpb.CreateCaCertificateRequest{ResourceId: "res_3"},
+			&platformpb.CreateCaCertificateResponse{
+				CaCertificates: []*platformpb.CaCertificate{{
 					Owner: &typepb.Owner{
 						TenantId: "tnt_3", ResourceId: "res_other",
 					},
@@ -62,7 +62,8 @@ var _ownerCases = []struct {
 	},
 	{
 		name: "unmarked fields, nil response",
-		give: []proto.Message{&consolepb.DeleteMemberRequest{Id: "mem_1"}, nil},
+		give: []proto.Message{
+			&platformpb.DeleteMemberRequest{Id: "mem_1"}, nil},
 	},
 }
 

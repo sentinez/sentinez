@@ -46,7 +46,7 @@ const (
 	User    Prefix = "user" // user
 	Account Prefix = "acct" // login account of a user
 
-	// ── Console (tenants, console.members, .resources, .cacertificates,
+	// ── Platform (tenants, platform.members, .resources, .cacertificates,
 	// .edgeclusters, .domainroutes) ──
 	Tenant         Prefix = "tnt"   // tenant / organization
 	Member         Prefix = "mem"   // membership (user ↔ tenant)

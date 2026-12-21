@@ -18,12 +18,12 @@ import (
 	"context"
 	"testing"
 
-	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -38,7 +38,7 @@ func noService(t *testing.T) *AnalyticHandler {
 
 	members := membermock.NewMockIMember(t)
 	members.EXPECT().List(mock.Anything, mock.Anything).
-		Return(&consolepb.ListMemberResponse{}, nil).Maybe()
+		Return(&platformpb.ListMemberResponse{}, nil).Maybe()
 	resources := resourcemock.NewMockIResource(t)
 
 	return &AnalyticHandler{authz: authz.New(members, resources)}

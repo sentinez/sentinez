@@ -71,7 +71,7 @@ neutral value, named by `Dialect.SQLType`.
     `Index.Where` makes it partial (`WHERE <predicate>`, a constant of the
     code). The unique indexes: `iam.users(email) WHERE email <> ''`,
     `iam.accounts(user_id, provider)`, `iam.accounts(username) WHERE
-    provider = <LOCAL>`, `console.resources(namespace) WHERE namespace <>
+    provider = <LOCAL>`, `platform.resources(namespace) WHERE namespace <>
     ''`.
   - A model whose metadata is flattened names its timestamp columns after
     the generated constants: `metadata_created_at` (iam users and accounts,
@@ -113,8 +113,8 @@ neutral value, named by `Dialect.SQLType`.
   must match.
 
 Table names ([pkg/szstorage/table](../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
-`iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
-`security.secrules`, `communication.notifications`, and the edge event tables `analytic.secrules.events`,
+`iam.users`, `iam.accounts`, `platform.resources`, `analytic.activities`,
+`security.secrules`, `comms.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
 `analytic.trafficrules.events`, `analytic.cdnrules.events`,
 `analytic.waitingrooms.events`,
@@ -214,7 +214,7 @@ conns, and deny by default:
   RPCs and the `Status`/`SayHello` ones. `CreateUser` and `DeleteUser` are
   `ADMIN` only.
 - A service token (`SERVICE`) opens only the methods that list
-  `CONTROL_PLANE_SERVICE` (today centraldata's `Sync` and communication's
+  `CONTROL_PLANE_SERVICE` (today centraldata's `Sync` and comms's
   `Notify`), never one with an
   empty list. On a connection with a verified client certificate, its name
   must be the CN of the certificate.
@@ -223,7 +223,7 @@ conns, and deny by default:
   with `Internal` instead of stopping the process.
 
 **2. Per tenant: the roles of the caller.** The token holds no tenant and no
-role. `authz.Authorizer` reads the memberships (`console.members`) of the
+role. `authz.Authorizer` reads the memberships (`platform.members`) of the
 caller on every call, so a change of role applies at once.
 
 | Needs | Role (or above) | Calls |
@@ -410,11 +410,11 @@ apiserver does not start until they are removed. Find them with, e.g.,
 `SELECT email, count(*) FROM <mode>_sentinez_iam_users WHERE email <> ''
 GROUP BY email HAVING count(*) > 1`.
 
-## 7.4 Console
+## 7.4 Platform
 
-Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
+Protos: [apps/platform/v1](../api/proto/sentinez/apps/platform/v1/). A
 `Resource` is `id, tenant_id, name, domain, locations, status, tls_mode`, stored in
-table `console.resources` with one column each (`locations` as JSONB, the
+table `platform.resources` with one column each (`locations` as JSONB, the
 `edgepb.Location`s of the domain). `CreateResource` carries an
 `edgepb.Resource` (`resource`), turned into these fields by
 `normalize.TenantResource`; `UpdateResource` carries a `Resource` and an
@@ -435,20 +435,20 @@ when it changes the namespace or the domain.
 
 | RPC | REST | Notes |
 |---|---|---|
-| `ListResource` | `GET /console/resources` | Filters `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
-| `CreateResource` | `POST /console/resource` | `resource` with `domain` required |
-| `UpdateResource` | `PUT /console/resource` | Writes the fields of `resource` its `update_mask` names, among `name`, `domain`, `locations`, `status`, `tls_mode` |
-| `DeleteResource` | `DELETE /console/resource` | |
-| `GetResource` | `GET /console/resource` | `default=true` → the resource without its locations |
-| `GetResourceByDomain` | `GET /console/resource/{resource_domain}` | Returns the first record matching the domain |
-| `Status` | `GET /console/status` | |
+| `ListResource` | `GET /platform/resources` | Filters `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
+| `CreateResource` | `POST /platform/resource` | `resource` with `domain` required |
+| `UpdateResource` | `PUT /platform/resource` | Writes the fields of `resource` its `update_mask` names, among `name`, `domain`, `locations`, `status`, `tls_mode` |
+| `DeleteResource` | `DELETE /platform/resource` | |
+| `GetResource` | `GET /platform/resource` | `default=true` → the resource without its locations |
+| `GetResourceByDomain` | `GET /platform/resource/{resource_domain}` | Returns the first record matching the domain |
+| `Status` | `GET /platform/status` | |
 
 These RPCs declare `control_planes: [PORTAL, ADMIN]`, and the service checks
 the role of the caller in the tenant (see 7.2).
 
 ### CA certificates
 
-Protos: [apps/console/v1](../api/proto/sentinez/apps/console/v1/). A
+Protos: [apps/platform/v1](../api/proto/sentinez/apps/platform/v1/). A
 `CaCertificate` is one certificate of a resource, with what is parsed from its
 PEM (`subject`, `issuer`, `provider`, `serial_number`, `fingerprint_sha256`,
 `not_before`, `not_after`, `self_signed`) and its `usage`: `UPSTREAM` (verifies
@@ -463,10 +463,10 @@ there is one). The fingerprint is unique per resource.
 
 | RPC | REST | Notes |
 |---|---|---|
-| `CreateCaCertificate` | `POST /console/cacertificate` | `pem` holds one or more certificates, each stored as its own record |
-| `GetCaCertificate` | `GET /console/cacertificate` | By `id` (`cacrt_...`) |
-| `ListCaCertificate` | `GET /console/cacertificates` | Paging, scoped to the resources of the caller |
-| `DeleteCaCertificate` | `DELETE /console/cacertificate` | |
+| `CreateCaCertificate` | `POST /platform/cacertificate` | `pem` holds one or more certificates, each stored as its own record |
+| `GetCaCertificate` | `GET /platform/cacertificate` | By `id` (`cacrt_...`) |
+| `ListCaCertificate` | `GET /platform/cacertificates` | Paging, scoped to the resources of the caller |
+| `DeleteCaCertificate` | `DELETE /platform/cacertificate` | |
 
 What `CreateCaCertificate` accepts:
 
@@ -481,7 +481,7 @@ What `CreateCaCertificate` accepts:
 
 ### Edge clusters and domain routes
 
-An `EdgeCluster` (`ecl_...`, table `console.edgeclusters`) is a cluster of
+An `EdgeCluster` (`ecl_...`, table `platform.edgeclusters`) is a cluster of
 edge nodes at one location: `name`, `region` (`NA`, `EU`, `APAC`), `city`,
 `country` (ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`;
 healthy when created without one), `nodes` and the `anycast` addresses DNS
@@ -490,7 +490,7 @@ reads them, but only a super admin writes them, that is the admin control
 plane or a user holding `ROLE_SUPER_ADMIN` in any tenant
 (`authz.RequireSuperAdmin`).
 
-A `DomainRoute` (table `console.domainroutes`, `targets` as JSONB) is how DNS
+A `DomainRoute` (table `platform.domainroutes`, `targets` as JSONB) is how DNS
 steers one resource to the clusters: its `policy` (`GEO`, `LATENCY`,
 `WEIGHTED`, `FAILOVER`) and its `targets`, each a cluster with a `weight`
 (weighted, summing to 100) or a `priority` (failover, 1 the primary, all
@@ -499,14 +499,14 @@ the resource id under the `edrt_` prefix.
 
 | RPC | REST | Notes |
 |---|---|---|
-| `ListEdgeCluster` | `GET /console/edge/clusters` | Filter `region`, paging |
-| `GetEdgeCluster` | `GET /console/edge/cluster` | By `id` |
-| `CreateEdgeCluster` | `POST /console/edge/cluster` | Super admin; `name` and `region` required |
-| `UpdateEdgeCluster` | `PUT /console/edge/cluster` | Super admin; the fields of `cluster` its `update_mask` names |
-| `DeleteEdgeCluster` | `DELETE /console/edge/cluster` | Super admin; refused while a route targets the cluster |
-| `ListDomainRoute` | `GET /console/edge/routes` | Scoped to the resources of the caller, filter `resource_ids` |
-| `SetDomainRoute` | `PUT /console/edge/route` | Super admin; replaces the route of `resource_id`, each target an existing cluster, once |
-| `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
+| `ListEdgeCluster` | `GET /platform/edge/clusters` | Filter `region`, paging |
+| `GetEdgeCluster` | `GET /platform/edge/cluster` | By `id` |
+| `CreateEdgeCluster` | `POST /platform/edge/cluster` | Super admin; `name` and `region` required |
+| `UpdateEdgeCluster` | `PUT /platform/edge/cluster` | Super admin; the fields of `cluster` its `update_mask` names |
+| `DeleteEdgeCluster` | `DELETE /platform/edge/cluster` | Super admin; refused while a route targets the cluster |
+| `ListDomainRoute` | `GET /platform/edge/routes` | Scoped to the resources of the caller, filter `resource_ids` |
+| `SetDomainRoute` | `PUT /platform/edge/route` | Super admin; replaces the route of `resource_id`, each target an existing cluster, once |
+| `DeleteDomainRoute` | `DELETE /platform/edge/route` | Super admin |
 
 The console page `/d/operations/edge` draws them; with
 `NEXT_PUBLIC_USE_SAMPLE=true` it falls back to sample data when a call fails.
@@ -594,12 +594,12 @@ a rate limit and a ruleset are validated whole), and the repo's
 and tenants never change. `UpdateMember` and `UpdateUser` set their one
 field (`roles`, `full_name`) and take no mask.
 
-## 7.6 Analytic, Communication, Greeter, CentralData
+## 7.6 Analytic, Comms, Greeter, CentralData
 
 | Domain | Status |
 |---|---|
 | Analytic | `ListActivities` (`GET /analytic/activities`, requires a token) over table `analytic.activities` (`id, resource_id, unique_visitor INTEGER[]`), and the reads of the edge events and their histograms (see [Analytic: event reads](#analytic-event-reads)). Runs in-process in the apiserver |
-| Communication | Notifications of the tenants: `ListNotifications` and the `ServerStreamNotification` stream the apiserver relays as SSE (see [Communication: notifications](#communication-notifications)). Runs in-process in the apiserver |
+| Comms | Notifications of the tenants: `ListNotifications` and the `ServerStreamNotification` stream the apiserver relays as SSE (see [Comms: notifications](#comms-notifications)). Runs in-process in the apiserver |
 | Greeter | Sample service: `SayHello` (`GET /greeter/say?name=`) replies with the current time; `Status`. Has its own `szgreeter` binary and also runs in-process in the apiserver |
 | CentralData | `Status`, and `Sync`: the stream that loads the edges with the tables, below. Binary `szcentraldata` |
 | Collector | `Status`, plus the ingest of the edge events from Kafka (below). Binary `szcollector` |
@@ -608,8 +608,8 @@ field (`roles`, `full_name`) and take no mask.
 
 `szcentraldata` keeps the tables of `SZ_SYNC_TABLES` (default:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`delivery.trafficrules`, `delivery.cdnrules`, `console.resources`,
-`console.cacertificates`) in go-memdb, and the leader
+`delivery.trafficrules`, `delivery.cdnrules`, `platform.resources`,
+`platform.cacertificates`) in go-memdb, and the leader
 edge of each zone follows it for the others:
 
 ```
@@ -1130,17 +1130,17 @@ the gRPC server still runs) and the database of `SZ_POSTGRES_URI`. The
 consumer limits that bound its memory are in
 [09-core-shared.md](09-core-shared.md#kafka).
 
-### Communication: notifications
+### Comms: notifications
 
-[apps/communication/v1](../staging/src/github.com/sentinez/controlplane/apps/communication/v1/)
+[apps/comms/v1](../staging/src/github.com/sentinez/controlplane/apps/comms/v1/)
 stores the notifications of the tenants and pushes them to the console.
 
 | Part | Role |
 |---|---|
-| `repos/notifications` (`notificationrepo.INotification`) | Table `communication.notifications`: `communicationpb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
+| `repos/notifications` (`notificationrepo.INotification`) | Table `comms.notifications`: `commspb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
 | `handler.Hub` | In-memory fan-out: each subscriber has a tenant filter and a buffer of 16; a full subscriber loses notifications rather than block `Publish` |
 | `Notify` (gRPC only, no REST route, `CONTROL_PLANE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)); a service on the network would reach another hub ([#429](https://github.com/sentinez/sentinez/issues/429)) |
-| `ListNotifications` (`GET /communication/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant |
+| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribes to the hub with the tenants of the caller (`authz.TenantIds`, narrowed to `tenant_ids`), resolved once when it opens ([#432](https://github.com/sentinez/sentinez/issues/432)); sends its headers once subscribed, then each matching notification. A caller of no tenant keeps an idle stream. The apiserver relays it as SSE ([6.1](06-gateway.md#notification-stream-sse)) |
 
 The handler and its hub live in the apiserver process, built once by
@@ -1166,7 +1166,7 @@ platform, as a second app of `szapiserver` on the same
 
 A job calls the control plane only through `cp`, as the service `cron`, so
 only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
-`Communication.Notify`); the others answer `PermissionDenied`. Opening a
+`Comms.Notify`); the others answer `PermissionDenied`. Opening a
 method to the jobs means adding `CONTROL_PLANE_SERVICE` to its
 `control_planes`. Example, a job that notifies a tenant every hour:
 
@@ -1175,8 +1175,8 @@ cron.Job{
     Name:     "hello",
     Interval: time.Hour,
     Run: func(ctx context.Context, cp *controlplane.Clients) error {
-        _, err := cp.Communication.Notify(ctx,
-            &communicationpb.NotifyRequest{
+        _, err := cp.Comms.Notify(ctx,
+            &commspb.NotifyRequest{
                 TenantId: "tnt_acme",
                 Event: &observepb.Notification{
                     Title: "Hello", Message: "from cron",

@@ -21,8 +21,8 @@ import (
 
 	sztable "github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -59,7 +59,7 @@ func resourceRow(t *testing.T, id, tenant,
 	domain string) *centraldatapb.Change {
 	t.Helper()
 
-	return upsertOf(t, sztable.ConsoleResources, id, &consolepb.Resource{
+	return upsertOf(t, sztable.PlatformResources, id, &platformpb.Resource{
 		Id:       id,
 		TenantId: tenant,
 		Domain:   domain,
@@ -290,7 +290,7 @@ func TestApplyDeleteOfTheResourceUnloadsIt(t *testing.T) {
 	require.True(t, loadedNs(m, "central-gone.example"))
 
 	require.NoError(t, sink.Apply(&centraldatapb.Change{
-		Table: sztable.ConsoleResources.String(),
+		Table: sztable.PlatformResources.String(),
 		Op:    centraldatapb.Change_OP_DELETE,
 		Id:    "rsrc_1",
 	}))

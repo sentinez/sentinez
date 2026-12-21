@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/pkg/szerror"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -41,15 +41,15 @@ const (
 
 // fakeMembers filters like the member repo: an empty filter matches all.
 type fakeMembers struct {
-	members []*consolepb.Member
+	members []*platformpb.Member
 	calls   int
 }
 
-func (f *fakeMembers) List(_ context.Context, req *consolepb.ListMemberRequest,
-) (*consolepb.ListMemberResponse, error) {
+func (f *fakeMembers) List(_ context.Context, req *platformpb.ListMemberRequest,
+) (*platformpb.ListMemberResponse, error) {
 	f.calls++
 
-	var found []*consolepb.Member
+	var found []*platformpb.Member
 	for _, m := range f.members {
 		inTenants := len(req.GetTenantIds()) == 0 ||
 			slices.Contains(req.GetTenantIds(), m.GetTenantId())
@@ -59,13 +59,13 @@ func (f *fakeMembers) List(_ context.Context, req *consolepb.ListMemberRequest,
 		}
 	}
 
-	return &consolepb.ListMemberResponse{Members: found}, nil
+	return &platformpb.ListMemberResponse{Members: found}, nil
 }
 
-type fakeResources struct{ resources []*consolepb.Resource }
+type fakeResources struct{ resources []*platformpb.Resource }
 
 func (f *fakeResources) Get(_ context.Context, id string,
-) (*consolepb.Resource, error) {
+) (*platformpb.Resource, error) {
 	for _, r := range f.resources {
 		if r.GetId() == id {
 			return r, nil
@@ -76,9 +76,9 @@ func (f *fakeResources) Get(_ context.Context, id string,
 }
 
 func (f *fakeResources) List(_ context.Context,
-	req *consolepb.ListResourceRequest,
-) (*consolepb.ListResourceResponse, error) {
-	var found []*consolepb.Resource
+	req *platformpb.ListResourceRequest,
+) (*platformpb.ListResourceResponse, error) {
+	var found []*platformpb.Resource
 	for _, r := range f.resources {
 		if len(req.GetTenantIds()) == 0 ||
 			slices.Contains(req.GetTenantIds(), r.GetTenantId()) {
@@ -86,29 +86,29 @@ func (f *fakeResources) List(_ context.Context,
 		}
 	}
 
-	return &consolepb.ListResourceResponse{Resources: found}, nil
+	return &platformpb.ListResourceResponse{Resources: found}, nil
 }
 
-func member(userId, tenantId string, role typepb.Role) *consolepb.Member {
-	return &consolepb.Member{
+func member(userId, tenantId string, role typepb.Role) *platformpb.Member {
+	return &platformpb.Member{
 		UserId: userId, TenantId: tenantId, Roles: []typepb.Role{role},
 	}
 }
 
-func resource(id, tenantId string) *consolepb.Resource {
-	return &consolepb.Resource{Id: id, TenantId: tenantId}
+func resource(id, tenantId string) *platformpb.Resource {
+	return &platformpb.Resource{Id: id, TenantId: tenantId}
 }
 
 // newAuthorizer has user_1 as leader of tnt_a and member of tnt_b, user_2
 // as admin of tnt_a, and user_3 in tnt_c.
 func newAuthorizer() (*Authorizer, *fakeMembers) {
-	members := &fakeMembers{members: []*consolepb.Member{
+	members := &fakeMembers{members: []*platformpb.Member{
 		member("user_1", "tnt_a", _leader),
 		member("user_1", "tnt_b", _member),
 		member("user_2", "tnt_a", _tadmin),
 		member("user_3", "tnt_c", _tadmin),
 	}}
-	resources := &fakeResources{resources: []*consolepb.Resource{
+	resources := &fakeResources{resources: []*platformpb.Resource{
 		resource("rsrc_a1", "tnt_a"),
 		resource("rsrc_a2", "tnt_a"),
 		resource("rsrc_b1", "tnt_b"),
@@ -419,7 +419,7 @@ func TestScoped_NothingToSee(t *testing.T) {
 
 func TestScopedTenants(t *testing.T) {
 	az, _ := newAuthorizer()
-	give := &consolepb.ListMemberRequest{TenantIds: []string{"tnt_a", "tnt_c"}}
+	give := &platformpb.ListMemberRequest{TenantIds: []string{"tnt_a", "tnt_c"}}
 
 	got, ok, err := ScopedTenants(asUser("user_1"), az, give)
 

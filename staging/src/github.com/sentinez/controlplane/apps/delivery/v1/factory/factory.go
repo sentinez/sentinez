@@ -19,12 +19,12 @@ import (
 	"context"
 	"fmt"
 
-	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
 	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/cdnrule"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/trafficrule"
 	"github.com/sentinez/controlplane/apps/delivery/v1/repos/waitingroomrule"
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
+	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -53,7 +53,7 @@ func NewDefaultService(ctx context.Context,
 	}
 
 	// who may touch a rule follows the memberships of the tenants
-	az, err := consolefac.NewAuthorizer(ctx, appConf)
+	az, err := platformfac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}

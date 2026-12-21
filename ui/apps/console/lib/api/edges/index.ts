@@ -11,7 +11,7 @@ import {
   EdgeRegion,
   RouteTarget as RouteTargetMessage,
   SteeringPolicy as SteeringPolicyMessage,
-} from '@sentinez/proto/sentinez/apps/console/v1/model';
+} from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import {
   CreateEdgeClusterRequest,
   CreateEdgeClusterResponse,
@@ -21,7 +21,7 @@ import {
   ListEdgeClusterRequest,
   ListEdgeClusterResponse as ListEdgeClusterMessage,
   SetDomainRouteRequest,
-} from '@sentinez/proto/sentinez/apps/console/v1/console';
+} from '@sentinez/proto/sentinez/apps/platform/v1/platform';
 import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
@@ -42,7 +42,7 @@ export type ListEdgeClusterResponse = { clusters: EdgeCluster[] };
 export type ListDomainRouteResponse = { routes: DomainRoute[] };
 
 const withFallback = fallbackOf('edges');
-const BASE = `${API_BASE_PATH}/console/edge`;
+const BASE = `${API_BASE_PATH}/platform/edge`;
 
 // GET /console/edge/clusters
 export async function listEdgeClusters(

@@ -19,10 +19,10 @@ import (
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
@@ -73,9 +73,9 @@ func tableColumnsTests() []scannedColumnsTest {
 	return []scannedColumnsTest{
 		{"users", IAMUsers(), iampb.UserColumns()},
 		{"accounts", IAMAccounts(), iampb.AccountColumns()},
-		{"tenants", Tenants(), consolepb.TenantColumns()},
-		{"members", ConsoleMembers(), consolepb.MemberColumns()},
-		{"resources", ConsoleResources(), consolepb.ResourceColumns()},
+		{"tenants", Tenants(), platformpb.TenantColumns()},
+		{"members", PlatformMembers(), platformpb.MemberColumns()},
+		{"resources", PlatformResources(), platformpb.ResourceColumns()},
 		{"secrules", SecuritySecRules(), securitypb.SecRuleColumns()},
 		{
 			"ratelimits", SecuritySecRateLimits(),
@@ -94,8 +94,8 @@ func tableColumnsTests() []scannedColumnsTest {
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{
-			"notifications", CommunicationNotifications(),
-			communicationpb.NotificationColumns(),
+			"notifications", CommsNotifications(),
+			commspb.NotificationColumns(),
 		},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},

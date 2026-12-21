@@ -21,45 +21,45 @@ import (
 	"context"
 
 	analyticfac "github.com/sentinez/controlplane/apps/analytic/v1/factory"
-	commfac "github.com/sentinez/controlplane/apps/communication/v1/factory"
-	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
-	consolehdl "github.com/sentinez/controlplane/apps/console/v1/handler"
-	consolesvc "github.com/sentinez/controlplane/apps/console/v1/service"
+	commsfac "github.com/sentinez/controlplane/apps/comms/v1/factory"
 	deliveryfac "github.com/sentinez/controlplane/apps/delivery/v1/factory"
 	deliveryhdl "github.com/sentinez/controlplane/apps/delivery/v1/handler"
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamfac "github.com/sentinez/controlplane/apps/iam/v1/factory"
+	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
+	platformhdl "github.com/sentinez/controlplane/apps/platform/v1/handler"
+	platformsvc "github.com/sentinez/controlplane/apps/platform/v1/service"
 	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
 	"github.com/sentinez/pkg/szlog"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // Handlers the handlers of the control plane services, built once per
 // process: the apiserver serves them, the cron jobs call them. The
-// communication one keeps the streams of its notifications in memory, so
+// comms one keeps the streams of its notifications in memory, so
 // a second one would not reach the console.
 type Handlers struct {
-	Analytic      analyticpb.AnalyticServiceServer
-	Communication communicationpb.CommunicationServiceServer
-	Greeter       greeterpb.GreeterServiceServer
-	IAM           iampb.IdentityAccessManagementServiceServer
-	Security      securitypb.SecurityServiceServer
-	Delivery      deliverypb.DeliveryServiceServer
-	Console       consolepb.ConsoleServiceServer
+	Analytic analyticpb.AnalyticServiceServer
+	Comms    commspb.CommsServiceServer
+	Greeter  greeterpb.GreeterServiceServer
+	IAM      iampb.IdentityAccessManagementServiceServer
+	Security securitypb.SecurityServiceServer
+	Delivery deliverypb.DeliveryServiceServer
+	Platform platformpb.PlatformServiceServer
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
-// Consul is imported into the console, security and delivery services.
+// Consul is imported into the platform, security and delivery services.
 func NewHandlers(ctx context.Context,
 	conf *settingpb.Config) (*Handlers, error) {
 	imported, err := importedServices(ctx, conf)
@@ -72,7 +72,7 @@ func NewHandlers(ctx context.Context,
 		return nil, err
 	}
 
-	communication, err := commfac.NewDefaultHandler(ctx, conf)
+	comms, err := commsfac.NewDefaultHandler(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
@@ -83,13 +83,13 @@ func NewHandlers(ctx context.Context,
 	}
 
 	return &Handlers{
-		Analytic:      analytic,
-		Communication: communication,
-		Greeter:       greeterfac.NewDefaultHandler(conf),
-		IAM:           iam,
-		Security:      securityhdl.New(imported.security),
-		Delivery:      deliveryhdl.New(imported.delivery),
-		Console:       consolehdl.New(imported.console),
+		Analytic: analytic,
+		Comms:    comms,
+		Greeter:  greeterfac.NewDefaultHandler(conf),
+		IAM:      iam,
+		Security: securityhdl.New(imported.security),
+		Delivery: deliveryhdl.New(imported.delivery),
+		Platform: platformhdl.New(imported.platform),
 	}, nil
 }
 
@@ -97,10 +97,10 @@ func NewHandlers(ctx context.Context,
 type services struct {
 	security *securitysvc.SecurityService
 	delivery *deliverysvc.DeliveryService
-	console  *consolesvc.Service
+	platform *platformsvc.Service
 }
 
-// importedServices the security, delivery and console services of conf,
+// importedServices the security, delivery and platform services of conf,
 // the proxy.yaml of its Consul imported into them.
 func importedServices(ctx context.Context,
 	conf *settingpb.Config) (*services, error) {
@@ -114,15 +114,15 @@ func importedServices(ctx context.Context,
 		return nil, err
 	}
 
-	console, err := consolefac.NewDefaultService(ctx, conf)
+	platform, err := platformfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
 
-	svc := &services{security: security, delivery: delivery, console: console}
+	svc := &services{security: security, delivery: delivery, platform: platform}
 	// Consul down or a bad proxy.yaml must not stop the services.
 	if err := importProxy(ctx, conf, importers{
-		console: console, security: security, delivery: delivery,
+		platform: platform, security: security, delivery: delivery,
 	}); err != nil {
 		szlog.Warnf("proxy import: %v", err)
 	}

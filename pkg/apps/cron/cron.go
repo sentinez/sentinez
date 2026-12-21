@@ -17,7 +17,7 @@
 // control plane to call, over an in-process conn authorized as on the
 // network. A job calls as the cron service (see Name), so only the
 // methods whose x_method lists CONTROL_PLANE_SERVICE, e.g.
-// Communication.Notify; the others answer PermissionDenied.
+// Comms.Notify; the others answer PermissionDenied.
 package cron
 
 import (

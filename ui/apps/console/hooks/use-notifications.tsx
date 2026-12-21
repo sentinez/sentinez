@@ -1,11 +1,11 @@
 'use client';
 
-import type { Notification } from '@sentinez/proto/sentinez/apps/communication/v1/model';
+import type { Notification } from '@sentinez/proto/sentinez/apps/comms/v1/model';
 import axios from 'axios';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { StreamError, listNotifications, streamNotifications } from '@/lib/api/communication';
+import { StreamError, listNotifications, streamNotifications } from '@/lib/api/comms';
 import { sleep } from '@/lib/delays';
 
 // The notifications kept: the latest page, then those streamed since

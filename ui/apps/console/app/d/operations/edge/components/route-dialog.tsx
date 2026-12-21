@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Trash2 } from 'lucide-react';
-import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 
 import { Button } from '@sentinez/ui/components/button';
 import { Input } from '@sentinez/ui/components/input';

@@ -91,7 +91,7 @@ func (m *Memory) Reset() string {
 
 // Upsert inserts the rows into table, replacing those of the same id,
 // all or none. A row is a pointer to the model of the table, ex:
-// *consolepb.Tenant for table.Tenants.
+// *platformpb.Tenant for table.Tenants.
 func (m *Memory) Upsert(table dbx.Table, rows ...any) error {
 	_, err := m.UpsertAt(table, rows...)
 

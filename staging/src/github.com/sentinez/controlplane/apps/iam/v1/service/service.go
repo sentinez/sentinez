@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
-	consolerepos "github.com/sentinez/controlplane/apps/console/v1/repos"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
+	platformrepos "github.com/sentinez/controlplane/apps/platform/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
@@ -33,8 +33,8 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsecurity/token"
 	"github.com/sentinez/pkg/szstorage/dbx"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"
@@ -48,7 +48,7 @@ func New(config *settingpb.Config,
 	store iamrepos.ICeremony,
 	users iamrepos.IUser,
 	account iamrepos.IAccount,
-	members consolerepos.IMember,
+	members platformrepos.IMember,
 	az *authz.Authorizer,
 ) *IAMService {
 
@@ -72,7 +72,7 @@ type IAMService struct {
 	tx       dbx.Transactor
 	users    iamrepos.IUser
 	accounts iamrepos.IAccount
-	members  consolerepos.IMember
+	members  platformrepos.IMember
 	authz    *authz.Authorizer
 	limits   *signInLimits
 	store    iamrepos.ICeremony
@@ -494,7 +494,7 @@ func (srv *IAMService) deleteMemberships(ctx context.Context,
 	userId string) error {
 
 	resp, err := srv.members.List(ctx,
-		&consolepb.ListMemberRequest{UserId: userId})
+		&platformpb.ListMemberRequest{UserId: userId})
 	if err != nil {
 		return err
 	}

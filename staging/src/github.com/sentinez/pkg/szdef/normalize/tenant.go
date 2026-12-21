@@ -17,7 +17,7 @@ package normalize
 import (
 	"cmp"
 
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -28,7 +28,7 @@ import (
 // waiting room nor traffic rule: the edge adds them, rows of the delivery
 // service. The rest of base (certificates, security) is kept; base itself
 // is not changed.
-func EdgeSetting(res *consolepb.Resource, base *edgepb.Setting,
+func EdgeSetting(res *platformpb.Resource, base *edgepb.Setting,
 ) *edgepb.Setting {
 	st := &edgepb.Setting{}
 	if base != nil {
@@ -69,7 +69,7 @@ func edgeDelivery(delivery *edgepb.Delivery) *edgepb.Delivery {
 // EdgeResource is the tenant resource res as the edge takes it: the
 // resource of its setting, with copies of the locations of res; nil when
 // res is.
-func EdgeResource(res *consolepb.Resource) *edgepb.Resource {
+func EdgeResource(res *platformpb.Resource) *edgepb.Resource {
 	if res == nil {
 		return nil
 	}
@@ -87,12 +87,12 @@ func EdgeResource(res *consolepb.Resource) *edgepb.Resource {
 // TenantResource is the tenant resource of the edge resource srv: its id,
 // name, namespace, domain, TLS mode and copies of its locations; nil when
 // srv is.
-func TenantResource(srv *edgepb.Resource) *consolepb.Resource {
+func TenantResource(srv *edgepb.Resource) *platformpb.Resource {
 	if srv == nil {
 		return nil
 	}
 
-	return &consolepb.Resource{
+	return &platformpb.Resource{
 		Id:        srv.GetId(),
 		Name:      srv.GetName(),
 		Domain:    srv.GetDomain(),

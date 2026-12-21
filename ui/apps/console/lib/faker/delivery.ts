@@ -4,10 +4,10 @@ import {
   WaitingRoomRule,
 } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 
-import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
+import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/platform';
 import { SampleStore } from '@/lib/faker/store';
 
-// Sample rows belong to the first sample resource of lib/faker/console
+// Sample rows belong to the first sample resource of lib/faker/platform
 const owner = { resourceId: SAMPLE_RESOURCES[0]?.id ?? '', tenantId: SAMPLE_TENANT_ID };
 
 // Written as proto JSON (the wire format), parsed with TrafficRule.fromJSON:

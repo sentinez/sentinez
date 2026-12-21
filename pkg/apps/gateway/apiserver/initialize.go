@@ -32,10 +32,10 @@ import (
 // the OpenAPI paths by TestScopeCoversRoutes).
 var _scope = []string{
 	"/analytic",
-	"/communication",
-	"/console",
+	"/comms",
 	"/greeter",
 	"/iam",
+	"/platform",
 }
 
 func (srv *Server) Initialize(
@@ -65,20 +65,20 @@ func (srv *Server) visitServices(ctx context.Context,
 	h := srv.handlers
 	return srv.Visit(ctx,
 		registrar.NewAnalytic(h.Analytic, audit),
-		registrar.NewCommunication(h.Communication, audit),
+		registrar.NewComms(h.Comms, audit),
 		registrar.NewGreeter(h.Greeter, audit),
 		registrar.NewIAM(h.IAM, audit),
 		registrar.NewSecurity(h.Security, audit),
 		registrar.NewDelivery(h.Delivery, audit),
-		registrar.NewConsole(h.Console, audit),
+		registrar.NewPlatform(h.Platform, audit),
 	)
 }
 
-// useNotifications serves the notification stream of the communication
+// useNotifications serves the notification stream of the comms
 // handler as server-sent events, authorized as on the network.
 func (srv *Server) useNotifications() {
-	notifications, conn := clients.NewLocalCommunication(
-		srv.handlers.Communication, interceptor.LocalOptions()...)
+	notifications, conn := clients.NewLocalComms(
+		srv.handlers.Comms, interceptor.LocalOptions()...)
 	srv.notifications = conn
 
 	apiserver.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)

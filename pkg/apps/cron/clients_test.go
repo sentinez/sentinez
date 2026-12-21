@@ -19,14 +19,14 @@ import (
 	"testing"
 	"time"
 
-	commhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
-	notificationmock "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications/mock"
-	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
+	notificationmock "github.com/sentinez/controlplane/apps/comms/v1/repos/notifications/mock"
+	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
@@ -37,23 +37,23 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// communication a communication handler whose repo stores what it is
+// comms a comms handler whose repo stores what it is
 // given.
-func communication(t *testing.T) *commhdl.Communication {
+func comms(t *testing.T) *commshdl.Comms {
 	t.Helper()
 
 	notifications := notificationmock.NewMockINotification(t)
 	notifications.EXPECT().Create(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context,
-			n *communicationpb.Notification,
-		) (*communicationpb.Notification, error) {
+			n *commspb.Notification,
+		) (*commspb.Notification, error) {
 			return n, nil
 		}).Maybe()
 
 	az := authz.New(membermock.NewMockIMember(t),
 		resourcemock.NewMockIResource(t))
 
-	return commhdl.New(notifications, az)
+	return commshdl.New(notifications, az)
 }
 
 // clients the Clients New makes of handlers h.
@@ -67,8 +67,8 @@ func clients(t *testing.T, h *controlplane.Handlers) *controlplane.Clients {
 	return s.clients
 }
 
-func notifyRequest() *communicationpb.NotifyRequest {
-	return &communicationpb.NotifyRequest{
+func notifyRequest() *commspb.NotifyRequest {
+	return &commspb.NotifyRequest{
 		TenantId: "tnt_a",
 		Event:    &observepb.Notification{Title: "hello"},
 	}
@@ -76,15 +76,15 @@ func notifyRequest() *communicationpb.NotifyRequest {
 
 func TestJobNotifies(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	var got *communicationpb.Notification
-	s, err := New(&controlplane.Handlers{Communication: communication(t)},
+	var got *commspb.Notification
+	s, err := New(&controlplane.Handlers{Comms: comms(t)},
 		Job{
 			Name:     "notify",
 			Interval: time.Hour,
 			Run: func(ctx context.Context, cp *controlplane.Clients) error {
 				defer cancel()
 
-				resp, err := cp.Communication.Notify(ctx, notifyRequest())
+				resp, err := cp.Comms.Notify(ctx, notifyRequest())
 				got = resp.GetNotification()
 				return err
 			},
@@ -97,35 +97,35 @@ func TestJobNotifies(t *testing.T) {
 }
 
 func TestNotifyRefusesUsers(t *testing.T) {
-	cp := clients(t, &controlplane.Handlers{Communication: communication(t)})
+	cp := clients(t, &controlplane.Handlers{Comms: comms(t)})
 
-	_, err := cp.Communication.Notify(
+	_, err := cp.Comms.Notify(
 		headerstest.User(t.Context(), "user_1"), notifyRequest())
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
 func TestNotifyRefusesAnonymous(t *testing.T) {
-	cp := clients(t, &controlplane.Handlers{Communication: communication(t)})
+	cp := clients(t, &controlplane.Handlers{Comms: comms(t)})
 
-	_, err := cp.Communication.Notify(t.Context(), notifyRequest())
+	_, err := cp.Comms.Notify(t.Context(), notifyRequest())
 
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
 func TestNotifyValidates(t *testing.T) {
-	cp := clients(t, &controlplane.Handlers{Communication: communication(t)})
+	cp := clients(t, &controlplane.Handlers{Comms: comms(t)})
 
-	_, err := cp.Communication.Notify(headers.WithService(t.Context(), Name),
-		&communicationpb.NotifyRequest{Event: notifyRequest().GetEvent()})
+	_, err := cp.Comms.Notify(headers.WithService(t.Context(), Name),
+		&commspb.NotifyRequest{Event: notifyRequest().GetEvent()})
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestPortalMethodsRefuseJobs(t *testing.T) {
 	cp := clients(t, &controlplane.Handlers{
-		Communication: communication(t),
-		Security:      securitypb.UnimplementedSecurityServiceServer{},
+		Comms:    comms(t),
+		Security: securitypb.UnimplementedSecurityServiceServer{},
 	})
 
 	_, err := cp.Security.ListSecRules(

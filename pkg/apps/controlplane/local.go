@@ -17,24 +17,24 @@ package controlplane
 import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 )
 
 // Clients the RPC clients of the control plane, over the in-process conn
 // of Handlers.Local.
 type Clients struct {
-	Analytic      analyticpb.AnalyticServiceClient
-	Communication communicationpb.CommunicationServiceClient
-	Greeter       greeterpb.GreeterServiceClient
-	IAM           iampb.IdentityAccessManagementServiceClient
-	Security      securitypb.SecurityServiceClient
-	Delivery      deliverypb.DeliveryServiceClient
-	Console       consolepb.ConsoleServiceClient
+	Analytic analyticpb.AnalyticServiceClient
+	Comms    commspb.CommsServiceClient
+	Greeter  greeterpb.GreeterServiceClient
+	IAM      iampb.IdentityAccessManagementServiceClient
+	Security securitypb.SecurityServiceClient
+	Delivery deliverypb.DeliveryServiceClient
+	Platform platformpb.PlatformServiceClient
 }
 
 // Local returns the clients of the handlers of h over one in-process conn
@@ -45,20 +45,20 @@ func (h *Handlers) Local(
 ) (*Clients, *grpcgateway.LocalConn) {
 	conn := grpcgateway.NewLocalConn(opts...)
 	analyticpb.RegisterAnalyticServiceServer(conn, h.Analytic)
-	communicationpb.RegisterCommunicationServiceServer(conn, h.Communication)
+	commspb.RegisterCommsServiceServer(conn, h.Comms)
 	greeterpb.RegisterGreeterServiceServer(conn, h.Greeter)
 	iampb.RegisterIdentityAccessManagementServiceServer(conn, h.IAM)
 	securitypb.RegisterSecurityServiceServer(conn, h.Security)
 	deliverypb.RegisterDeliveryServiceServer(conn, h.Delivery)
-	consolepb.RegisterConsoleServiceServer(conn, h.Console)
+	platformpb.RegisterPlatformServiceServer(conn, h.Platform)
 
 	return &Clients{
-		Analytic:      analyticpb.NewAnalyticServiceClient(conn),
-		Communication: communicationpb.NewCommunicationServiceClient(conn),
-		Greeter:       greeterpb.NewGreeterServiceClient(conn),
-		IAM:           iampb.NewIdentityAccessManagementServiceClient(conn),
-		Security:      securitypb.NewSecurityServiceClient(conn),
-		Delivery:      deliverypb.NewDeliveryServiceClient(conn),
-		Console:       consolepb.NewConsoleServiceClient(conn),
+		Analytic: analyticpb.NewAnalyticServiceClient(conn),
+		Comms:    commspb.NewCommsServiceClient(conn),
+		Greeter:  greeterpb.NewGreeterServiceClient(conn),
+		IAM:      iampb.NewIdentityAccessManagementServiceClient(conn),
+		Security: securitypb.NewSecurityServiceClient(conn),
+		Delivery: deliverypb.NewDeliveryServiceClient(conn),
+		Platform: platformpb.NewPlatformServiceClient(conn),
 	}, conn
 }

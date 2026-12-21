@@ -26,7 +26,7 @@ import {
   type TrafficRuleEvent,
   type WaitingRoomEvent,
 } from '@sentinez/proto/sentinez/types/delivery/v1/event';
-import { SAMPLE_TENANT_ID } from '@/lib/faker/console';
+import { SAMPLE_TENANT_ID } from '@/lib/faker/platform';
 import {
   DAY_MILLIS,
   HOUR_MILLIS,

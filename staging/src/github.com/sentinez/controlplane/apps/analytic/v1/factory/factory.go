@@ -23,7 +23,7 @@ import (
 	dashboardsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/dashboards"
 	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
-	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -63,7 +63,7 @@ func NewDefaultHandler(ctx context.Context,
 	appConf *settingpb.Config,
 ) (pb.AnalyticServiceServer, error) {
 	// who sees the events of a resource follows the tenant memberships
-	az, err := consolefac.NewAuthorizer(ctx, appConf)
+	az, err := platformfac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}

@@ -17,15 +17,15 @@ package normalize
 import (
 	"testing"
 
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/protobuf/proto"
 )
 
-func tenantResource() *consolepb.Resource {
-	return &consolepb.Resource{
+func tenantResource() *platformpb.Resource {
+	return &platformpb.Resource{
 		Id:       "rsrc_shop",
 		TenantId: "tnt_acme",
 		Name:     "shop",
@@ -109,7 +109,7 @@ func TestEdgeSettingKeepsBase(t *testing.T) {
 
 func TestEdgeSettingKeepsBaseTenant(t *testing.T) {
 	base := &edgepb.Setting{Metadata: &edgepb.Metadata{TenantId: "tnt_old"}}
-	res := &consolepb.Resource{Domain: "shop.example.com"}
+	res := &platformpb.Resource{Domain: "shop.example.com"}
 
 	got := EdgeSetting(res, base)
 
