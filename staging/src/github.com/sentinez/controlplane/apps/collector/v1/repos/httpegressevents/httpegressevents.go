@@ -63,13 +63,21 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.EgressEvent_Protocol),
 }
 
+// _latencyBounds the buckets of latency_micros, 1ms to 10s, the percentiles
+// are interpolated in.
+var _latencyBounds = []int64{
+	1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
+	1_000_000, 2_500_000, 5_000_000, 10_000_000,
+}
+
 // _measures the numbers a chart aggregates; the length of a streamed body
 // is unknown, negative.
 var _measures = []chartquery.Measure{
 	{
 		Field: eventsql.TypedColumn(
 			httppb.EgressEvent_LatencyMicros, dbx.Int8),
-		Unit: analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Unit:    analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
+		Buckets: _latencyBounds,
 	},
 	{
 		Field: eventsql.Expression(

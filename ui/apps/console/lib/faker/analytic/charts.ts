@@ -60,7 +60,7 @@ export const SAMPLE_CHART_SOURCES: ChartSource[] = [
     EventKind.EVENT_KIND_HTTP_EGRESS,
     ['upstream', 'status', 'method', 'path', 'content_type', 'protocol'],
     [
-      measure('latency_micros', ChartUnit.CHART_UNIT_MICROSECONDS),
+      measure('latency_micros', ChartUnit.CHART_UNIT_MICROSECONDS, true),
       measure('content_length', ChartUnit.CHART_UNIT_BYTES),
     ],
   ),

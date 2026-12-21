@@ -150,6 +150,11 @@ var _viewQueries = []*pb.ChartQuery{
 		GroupBy: "status", Limit: 2},
 	{Metric: pb.ChartMetric_CHART_METRIC_AVG, Field: "content_length"},
 	{Metric: pb.ChartMetric_CHART_METRIC_MIN, Field: "latency_micros"},
+	{Metric: pb.ChartMetric_CHART_METRIC_P50, Field: "latency_micros"},
+	{Metric: pb.ChartMetric_CHART_METRIC_P95, Field: "latency_micros",
+		GroupBy: "upstream"},
+	{Metric: _liveCount, GroupBy: "upstream",
+		Filters: []string{"status|gte:500"}},
 	{Metric: pb.ChartMetric_CHART_METRIC_MAX, Field: "content_length",
 		GroupBy: "content_type"},
 }
@@ -214,6 +219,12 @@ var _liveValues = []struct {
 		"max",
 		&pb.ChartQuery{Field: "latency_micros",
 			Metric: pb.ChartMetric_CHART_METRIC_MAX},
+		map[string]float64{"": _liveTotal},
+	},
+	{
+		"percentile in the first bucket, kept under the max",
+		&pb.ChartQuery{Field: "latency_micros",
+			Metric: pb.ChartMetric_CHART_METRIC_P50},
 		map[string]float64{"": _liveTotal},
 	},
 	{

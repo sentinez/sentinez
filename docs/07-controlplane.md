@@ -1043,7 +1043,7 @@ resource.
 - The metrics are `COUNT`, `COUNT_DISTINCT` (of a dimension), `SUM`, `AVG`,
   `MIN` and `MAX` (of a measure), and `P50`, `P90`, `P95`, `P99` of a measure
   with `Buckets` (`ChartField.percentiles`; for now the `duration_micros` of
-  the ingress events, 1ms to 10s). A percentile is not merged as such: the
+  the ingress events and the `latency_micros` of the egress ones, 1ms to 10s). A percentile is not merged as such: the
   views keep the cumulative counts of the values under each bound
   (`<field>_le_<bound>`, sums that merge as the others), and the query
   interpolates the value of the rank in its bucket
@@ -1053,6 +1053,10 @@ resource.
   `response_bytes` (the body bytes sent to the client, `szhttp.Context.ResponseSize`)
   and `duration_micros` (from the arrival of the request until the chain
   returned), the measures of the console page `analytic/metrics/ingress`.
+- The egress events carry `latency_micros` (the time the proxy took to relay
+  the request and the answer of the origin) and `content_length` (the
+  Content-Length the origin answered, a streamed body left out), the measures
+  of the console page `analytic/metrics/egress`.
 - With `group_by`, the `limit` greatest values are a series each and the
   rows left, the empty values included, the `other` one. A repeated field
   has no `other`: an event counts once in each of its elements.

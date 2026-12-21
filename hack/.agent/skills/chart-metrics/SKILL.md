@@ -88,9 +88,11 @@ answer.
 
 ## A metrics page
 
-`app/d/console/[domain]/analytic/metrics/ingress/view.tsx` is the model: a
-fixed list of `ChartPanel`s on 12 columns, the `TimeRangePicker` and zoom of
-a dashboard, the buckets of `chartIntervalOf` (`lib/time-range.ts`, shared
+`app/d/console/[domain]/analytic/metrics/{ingress,egress}/view.tsx` are the
+models: a fixed list of cards, made by `cardsOf(kind)`
+(`metrics/components/cards.ts`), given to `MetricsPage`
+(`metrics/components/metrics-page.tsx`). It draws the `ChartPanel`s on 12
+columns, with the `TimeRangePicker` and zoom of a dashboard, the buckets of `chartIntervalOf` (`lib/time-range.ts`, shared
 with the dashboards) per resolution, and:
 
 - `transform` of `ChartPanel` to fold the series before they are drawn

@@ -1015,7 +1015,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 - Các metric là `COUNT`, `COUNT_DISTINCT` (của một dimension), `SUM`, `AVG`,
   `MIN` và `MAX` (của một số đo), và `P50`, `P90`, `P95`, `P99` của một số đo
   có `Buckets` (`ChartField.percentiles`; hiện là `duration_micros` của các
-  event ingress, từ 1ms đến 10s). Percentile không gộp trực tiếp được: các
+  event ingress và `latency_micros` của các event egress, từ 1ms đến 10s). Percentile không gộp trực tiếp được: các
   view giữ số giá trị tích luỹ dưới mỗi ngưỡng (`<field>_le_<bound>`, là tổng
   nên gộp được như các phần khác), và câu truy vấn nội suy giá trị của hạng
   trong bucket chứa nó
@@ -1025,6 +1025,9 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   `response_bytes` (số byte body đã gửi tới client, `szhttp.Context.ResponseSize`)
   và `duration_micros` (từ lúc request tới đến khi chain trả về), là các số đo
   của trang console `analytic/metrics/ingress`.
+- Event egress có `latency_micros` (thời gian proxy chuyển tiếp request và câu
+  trả lời của origin) và `content_length` (Content-Length origin trả về, bỏ qua
+  body được stream), là các số đo của trang console `analytic/metrics/egress`.
 - Có `group_by`: `limit` giá trị lớn nhất là các series, các dòng còn lại (cả
   giá trị rỗng) là `other`. Field mảng không có `other`: một event được đếm
   một lần ở mỗi phần tử.

@@ -20,17 +20,17 @@ export function RemovableBadge({ children, removeLabel, onRemove, className, tit
   return (
     <Badge
       variant="secondary"
-      className={cn('max-w-full gap-1 font-normal', className)}
+      className={cn('h-6 max-w-full gap-1 pr-1 pl-2.5 font-normal tabular-nums', className)}
       title={title}
     >
       <span className="truncate">{children}</span>
       <button
         type="button"
         aria-label={removeLabel}
-        className="shrink-0 rounded-full hover:text-foreground"
+        className="flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         onClick={onRemove}
       >
-        <X />
+        <X className="size-3" />
       </button>
     </Badge>
   );
