@@ -46,6 +46,10 @@ type Spec[T any] struct {
 	// counts by, besides the resource, ex: the http status; none when
 	// empty.
 	Key string
+	// Counted a TEXT column of the table whose values are counted (see
+	// Reader.Counted), ex: the client ip; none when empty. Its views have
+	// up to a row per event.
+	Counted string
 	// Columns those the filters apply to; their Fields are the ones a
 	// match filters and a top value counts, in this order.
 	Columns eventsql.Columns
@@ -75,12 +79,13 @@ type Reader[T any] struct {
 	spec      Spec[T]
 	src       es.Source
 	histogram *eventhist.Histogram
+	counted   *eventhist.Values
 	topValues *topvalues.Reader
 	charts    *chartquery.Reader
 }
 
-// New returns the Reader of spec on engine, its table and the views of its
-// histogram synced on the way.
+// New returns the Reader of spec on engine, its table and views synced on
+// the way.
 func New[T any](ctx context.Context, engine es.Engine,
 	spec Spec[T]) (*Reader[T], error) {
 	src, err := engine.Open(ctx, spec.Table)
@@ -96,20 +101,43 @@ func New[T any](ctx context.Context, engine es.Engine,
 		return nil, err
 	}
 
-	charts, err := chartquery.Open(ctx, chartquery.Spec{
-		Columns:   spec.Columns,
-		Measures:  spec.Measures,
-		Key:       spec.Key,
-		Histogram: hist.Views(),
-		Rollups:   spec.Rollups,
-	}, src)
+	r := &Reader[T]{spec: spec, src: src, histogram: hist,
+		topValues: topvalues.Open(src, spec.Columns)}
+	if spec.Counted != "" {
+		r.counted, err = eventhist.OpenValues(ctx, src, d, spec.Counted)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	r.charts, err = chartquery.Open(ctx, r.chartSpec(), src)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Reader[T]{spec: spec, src: src, histogram: hist,
-		topValues: topvalues.Open(src, spec.Columns),
-		charts:    charts}, nil
+	return r, nil
+}
+
+// chartSpec the charts of the events, read from the views of r too.
+func (r *Reader[T]) chartSpec() chartquery.Spec {
+	spec := chartquery.Spec{
+		Columns:   r.spec.Columns,
+		Measures:  r.spec.Measures,
+		Key:       r.spec.Key,
+		Histogram: r.histogram.Views(),
+		Rollups:   r.spec.Rollups,
+	}
+	if r.counted != nil {
+		spec.Counts = []chartquery.Counts{{
+			Fields: []string{r.spec.Counted}, Views: r.counted.Views()}}
+	}
+
+	return spec
+}
+
+// Counted the values of the Counted column of the Spec, nil without one.
+func (r *Reader[T]) Counted() *eventhist.Values {
+	return r.counted
 }
 
 // Source the events the Reader reads, for the queries of a kind of its own.

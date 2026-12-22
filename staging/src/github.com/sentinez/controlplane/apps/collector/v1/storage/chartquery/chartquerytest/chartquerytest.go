@@ -16,6 +16,7 @@
 package chartquerytest
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
@@ -24,9 +25,10 @@ import (
 )
 
 // AssertRolledUp fails unless every field is key or in a Rollup: a chart of
-// another one scans the events.
+// another one scans the events. Those of unrolled are in none on
+// purpose.
 func AssertRolledUp(t *testing.T, fields []eventsql.Field, key string,
-	rollups []chartquery.Rollup) {
+	rollups []chartquery.Rollup, unrolled ...string) {
 	t.Helper()
 
 	held := map[string]bool{key: true}
@@ -37,6 +39,7 @@ func AssertRolledUp(t *testing.T, fields []eventsql.Field, key string,
 	}
 
 	for _, f := range fields {
-		assert.True(t, held[f.Name], f.Name)
+		assert.Equal(t, !slices.Contains(unrolled, f.Name), held[f.Name],
+			f.Name)
 	}
 }

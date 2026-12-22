@@ -37,7 +37,8 @@ import (
 var _spec = eventreader.Spec[httppb.IngressEvent]{
 	Table: schema.EventTable(
 		schema.AnalyticHttpIngressEvent(), httppb.IngressEvent_Timestamp),
-	Key: httppb.IngressEvent_Status,
+	Key:     httppb.IngressEvent_Status,
+	Counted: httppb.IngressEvent_ClientIp,
 	Columns: eventsql.Columns{
 		RequestId:   httppb.IngressEvent_Id,
 		ResourceId:  httppb.IngressEvent_ResourceId,
@@ -90,7 +91,11 @@ var _measures = []chartquery.Measure{
 	},
 }
 
-// _rollups the views the charts read: every field is in one.
+// _rollups the views the charts read. The fingerprint and the response
+// content type are in none, their charts scan the events: their views, with
+// the user agent that tells a bot, have nearly a row per event. So would one
+// of the client ip: the views counting it serve its charts, but those of a
+// measure or with another field.
 var _rollups = []chartquery.Rollup{
 	{Name: "traffic", Fields: []string{
 		httppb.IngressEvent_Method,
@@ -98,18 +103,8 @@ var _rollups = []chartquery.Rollup{
 		httppb.IngressEvent_Protocol,
 	}},
 	{Name: "host", Fields: []string{httppb.IngressEvent_Host}},
-	{Name: "ip", Fields: []string{httppb.IngressEvent_ClientIp}},
 	{Name: "path", Fields: []string{httppb.IngressEvent_Path}},
 	{Name: "agent", Fields: []string{httppb.IngressEvent_UserAgent}},
-	// with the user agent, which tells the requests of a bot
-	{Name: "agent_ja4", Fields: []string{
-		httppb.IngressEvent_UserAgent,
-		httppb.IngressEvent_Fingerprint,
-	}},
-	{Name: "agent_type", Fields: []string{
-		httppb.IngressEvent_UserAgent,
-		httppb.IngressEvent_ResponseContentType,
-	}},
 }
 
 type HttpIngressEvent struct {
@@ -127,13 +122,7 @@ func New(ctx context.Context,
 		return nil, err
 	}
 
-	visitors, err := eventhist.OpenValues(ctx, reader.Source(),
-		reader.Dialect(), httppb.IngressEvent_ClientIp)
-	if err != nil {
-		return nil, err
-	}
-
-	return &HttpIngressEvent{Reader: reader, visitors: visitors}, nil
+	return &HttpIngressEvent{Reader: reader, visitors: reader.Counted()}, nil
 }
 
 func (r *HttpIngressEvent) UniqueVisitors(ctx context.Context,

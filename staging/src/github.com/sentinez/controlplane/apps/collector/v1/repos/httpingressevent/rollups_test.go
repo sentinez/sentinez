@@ -18,9 +18,18 @@ import (
 	"testing"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery/chartquerytest"
+	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 )
+
+// _unrolled the fields in no rollup: the views counting the client ip serve
+// its charts, those of the others scan the events.
+var _unrolled = []string{
+	httppb.IngressEvent_ClientIp,
+	httppb.IngressEvent_Fingerprint,
+	httppb.IngressEvent_ResponseContentType,
+}
 
 func TestRollupsHoldEveryField(t *testing.T) {
 	chartquerytest.AssertRolledUp(t, _spec.Columns.Fields, _spec.Key,
-		_spec.Rollups)
+		_spec.Rollups, _unrolled...)
 }

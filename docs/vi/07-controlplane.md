@@ -1071,7 +1071,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 
 | Bảng | Rollup (field) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent`, `agent_ja4` (user agent, JA4 fingerprint), `agent_type` (user agent, response content type) | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
@@ -1082,11 +1082,16 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   `_1h` (`retention.Events`); `_1h` dựng từ `_5m`. Field mảng được giữ nguyên,
   tách phần tử lúc query.
 - Field của rollup phải là cột của bảng; field mới phải nằm trong một rollup
-  (`TestRollupsHoldEveryField`). Định nghĩa view không đổi được: danh sách
+  (`TestRollupsHoldEveryField`), trừ client ip, JA4 fingerprint và content
+  type của response trong event ingress: view theo chúng có gần một dòng cho
+  mỗi event. Chart của hai field sau quét bảng event; chart đếm request
+  theo client IP đọc view của visitor (`Spec.Counted`),
+  `<bảng>_client_ip_<bucket>`, trừ khi cần status, số đo hoặc field khác.
+  Định nghĩa view không đổi được: danh sách
   field khác thì cần tên khác, thêm số đo thì phải xoá view.
-- Chỉ quét bảng event khi không view nào đủ: field thuộc nhiều rollup khác
-  nhau, hoặc bucket giây (và bucket phút cũ hơn 7 ngày), trừ các số đếm có
-  trong view histogram.
+- Chỉ quét bảng event khi không view nào đủ: field không nằm trong rollup
+  nào, field thuộc nhiều rollup khác nhau, hoặc bucket giây (và bucket phút
+  cũ hơn 7 ngày), trừ các số đếm có trong view histogram.
 - Chart luôn tính trên bucket trọn vẹn, theo thời gian hay không: khoảng thời
   gian được làm tròn ra biên bucket của resolution. `QueryChartRequest.interval`
   chia nhỏ các bucket đó (`histogram.Window.Refined`: độ rộng bucket của
