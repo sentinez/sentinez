@@ -85,6 +85,8 @@ func (m *IngressEvent) Validate() error {
 
 	// no validation rules for DurationMicros
 
+	// no validation rules for ResponseContentType
+
 	return nil
 }
 

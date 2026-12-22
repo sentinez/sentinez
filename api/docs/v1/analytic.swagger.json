@@ -1470,7 +1470,7 @@
           },
           {
             "name": "fields",
-            "description": "The fields to count, in this order, each once, named as in the event\nmessage of the kind (e.g. client_ip): all those of the kind when empty.\n  - http ingress: method, status, host, client_ip, country, protocol,\n    path, user_agent.\n  - http egress: upstream, status, method, path, content_type,\n    protocol.\n  - sec rule, rate limit: matched_secrule_ids, action (its type, a\n    rule.v1.SecurityActionType number), request_ip, request_domain,\n    request_path.\n  - ruleset: matched_rule_ids, severities, behavior, total_score,\n    request_ip, request_domain, request_path.\n  - traffic rule: matched_trafficrule_ids, action (its type, a\n    rule.v1.TrafficActionType number), request_ip, request_domain,\n    request_path.\n  - cdn rule: matched_cdnrule_id, cache_status (a\n    delivery.v1.CacheStatus number), request_ip, request_domain,\n    request_path.\n  - waiting room: matched_waitingroom_id, outcome (a\n    delivery.v1.WaitingRoomOutcome number), request_ip,\n    request_domain, request_path.\nAn event counts once per element of a repeated field it holds.",
+            "description": "The fields to count, in this order, each once, named as in the event\nmessage of the kind (e.g. client_ip): all those of the kind when empty.\n  - http ingress: method, status, host, client_ip, country, protocol,\n    path, user_agent, fingerprint (JA4), response_content_type.\n  - http egress: upstream, status, method, path, content_type,\n    protocol.\n  - sec rule, rate limit: matched_secrule_ids, action (its type, a\n    rule.v1.SecurityActionType number), request_ip, request_domain,\n    request_path.\n  - ruleset: matched_rule_ids, severities, behavior, total_score,\n    request_ip, request_domain, request_path.\n  - traffic rule: matched_trafficrule_ids, action (its type, a\n    rule.v1.TrafficActionType number), request_ip, request_domain,\n    request_path.\n  - cdn rule: matched_cdnrule_id, cache_status (a\n    delivery.v1.CacheStatus number), request_ip, request_domain,\n    request_path.\n  - waiting room: matched_waitingroom_id, outcome (a\n    delivery.v1.WaitingRoomOutcome number), request_ip,\n    request_domain, request_path.\nAn event counts once per element of a repeated field it holds.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -2751,7 +2751,8 @@
           "type": "string"
         },
         "contentType": {
-          "type": "string"
+          "type": "string",
+          "description": "content_type is the one of the request body, empty without one."
         },
         "timestamp": {
           "type": "string",
@@ -2784,6 +2785,10 @@
           "type": "string",
           "format": "int64",
           "description": "duration_micros is the time the edge took to serve the request,\nfrom its arrival until the chain returned."
+        },
+        "responseContentType": {
+          "type": "string",
+          "description": "response_content_type is the media type of the response sent to the\nclient, without its parameters, e.g. text/html."
         }
       }
     },

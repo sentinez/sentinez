@@ -52,12 +52,13 @@ type IngressEvent struct {
 	UserAgent     string                 `protobuf:"bytes,12,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	Asn           int64                  `protobuf:"varint,14,opt,name=asn,proto3" json:"asn,omitempty"`
 	Country       string                 `protobuf:"bytes,15,opt,name=country,proto3" json:"country,omitempty"`
-	ContentType   string                 `protobuf:"bytes,16,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	Timestamp     int64                  `protobuf:"varint,17,opt,name=timestamp,proto3" json:"timestamp,omitempty"` // milisec
-	Fingerprint   string                 `protobuf:"bytes,18,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
-	ClientIp      string                 `protobuf:"bytes,19,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
-	ResourceId    string                 `protobuf:"bytes,20,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,21,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	// content_type is the one of the request body, empty without one.
+	ContentType string `protobuf:"bytes,16,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Timestamp   int64  `protobuf:"varint,17,opt,name=timestamp,proto3" json:"timestamp,omitempty"` // milisec
+	Fingerprint string `protobuf:"bytes,18,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	ClientIp    string `protobuf:"bytes,19,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	ResourceId  string `protobuf:"bytes,20,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId    string `protobuf:"bytes,21,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	// request_bytes is the Content-Length of the request body, 0 without
 	// one, as for a body streamed without it.
 	RequestBytes int64 `protobuf:"varint,22,opt,name=request_bytes,json=requestBytes,proto3" json:"request_bytes,omitempty"`
@@ -66,8 +67,12 @@ type IngressEvent struct {
 	// duration_micros is the time the edge took to serve the request,
 	// from its arrival until the chain returned.
 	DurationMicros int64 `protobuf:"varint,24,opt,name=duration_micros,json=durationMicros,proto3" json:"duration_micros,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// response_content_type is the media type of the response sent to the
+	// client, without its parameters, e.g. text/html. NULL in the rows
+	// stored before it.
+	ResponseContentType string `protobuf:"bytes,25,opt,name=response_content_type,json=responseContentType,proto3" json:"response_content_type,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *IngressEvent) Reset() {
@@ -254,6 +259,13 @@ func (x *IngressEvent) GetDurationMicros() int64 {
 	return 0
 }
 
+func (x *IngressEvent) GetResponseContentType() string {
+	if x != nil {
+		return x.ResponseContentType
+	}
+	return ""
+}
+
 // EgressEvent is the leg of a request from the reverse proxy to its
 // upstream origin, logged once the origin answered; id is the one of
 // the request IngressEvent.
@@ -433,7 +445,7 @@ var File_sentinez_types_net_http_v1_event_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_net_http_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"&sentinez/types/net/http/v1/event.proto\x12\x1asentinez.types.net.http.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"\xc3\x05\n" +
+	"&sentinez/types/net/http/v1/event.proto\x12\x1asentinez.types.net.http.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"\xff\x05\n" +
 	"\fIngressEvent\x12D\n" +
 	"\x02id\x18\x01 \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x12\x16\n" +
@@ -459,7 +471,8 @@ const file_sentinez_types_net_http_v1_event_proto_rawDesc = "" +
 	"\ttenant_id\x18\x15 \x01(\tR\btenantId\x12#\n" +
 	"\rrequest_bytes\x18\x16 \x01(\x03R\frequestBytes\x12%\n" +
 	"\x0eresponse_bytes\x18\x17 \x01(\x03R\rresponseBytes\x12'\n" +
-	"\x0fduration_micros\x18\x18 \x01(\x03R\x0edurationMicros:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xf2\x03\n" +
+	"\x0fduration_micros\x18\x18 \x01(\x03R\x0edurationMicros\x12:\n" +
+	"\x15response_content_type\x18\x19 \x01(\tB\x06\xca\xf0\x19\x02 \x01R\x13responseContentType:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xf2\x03\n" +
 	"\vEgressEvent\x12D\n" +
 	"\x02id\x18\x01 \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12\x1a\n" +
 	"\bupstream\x18\x02 \x01(\tR\bupstream\x12\x16\n" +

@@ -23,6 +23,7 @@ export interface IngressEvent {
   userAgent: string;
   asn: number;
   country: string;
+  /** content_type is the one of the request body, empty without one. */
   contentType: string;
   /** milisec */
   timestamp: number;
@@ -42,6 +43,12 @@ export interface IngressEvent {
    * from its arrival until the chain returned.
    */
   durationMicros: number;
+  /**
+   * response_content_type is the media type of the response sent to the
+   * client, without its parameters, e.g. text/html. NULL in the rows
+   * stored before it.
+   */
+  responseContentType: string;
 }
 
 /**
@@ -120,6 +127,7 @@ function createBaseIngressEvent(): IngressEvent {
     requestBytes: 0,
     responseBytes: 0,
     durationMicros: 0,
+    responseContentType: "",
   };
 }
 
@@ -190,6 +198,9 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     }
     if (message.durationMicros !== 0) {
       writer.uint32(192).int64(message.durationMicros);
+    }
+    if (message.responseContentType !== "") {
+      writer.uint32(202).string(message.responseContentType);
     }
     return writer;
   },
@@ -383,6 +394,14 @@ export const IngressEvent: MessageFns<IngressEvent> = {
             message.durationMicros = longToNumber(reader.int64());
             continue;
           }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.responseContentType = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -455,6 +474,11 @@ export const IngressEvent: MessageFns<IngressEvent> = {
         : isSet(object.duration_micros)
         ? globalThis.Number(object.duration_micros)
         : 0,
+      responseContentType: isSet(object.responseContentType)
+        ? globalThis.String(object.responseContentType)
+        : isSet(object.response_content_type)
+        ? globalThis.String(object.response_content_type)
+        : "",
     };
   },
 
@@ -526,6 +550,9 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     if (message.durationMicros !== 0) {
       obj.durationMicros = Math.round(message.durationMicros);
     }
+    if (message.responseContentType !== "") {
+      obj.responseContentType = message.responseContentType;
+    }
     return obj;
   },
 
@@ -556,6 +583,7 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     message.requestBytes = object.requestBytes ?? 0;
     message.responseBytes = object.responseBytes ?? 0;
     message.durationMicros = object.durationMicros ?? 0;
+    message.responseContentType = object.responseContentType ?? "";
     return message;
   },
 };

@@ -41,6 +41,7 @@ message IngressEvent {
   string user_agent = 12;
   int64 asn = 14;
   string country = 15;
+  // content_type is the one of the request body, empty without one.
   string content_type = 16;
   int64 timestamp = 17; // milisec
   string fingerprint = 18;
@@ -55,6 +56,10 @@ message IngressEvent {
   // duration_micros is the time the edge took to serve the request,
   // from its arrival until the chain returned.
   int64 duration_micros = 24;
+  // response_content_type is the media type of the response sent to the
+  // client, without its parameters, e.g. text/html. NULL in the rows
+  // stored before it.
+  string response_content_type = 25 [(sentinez.types.v1.x_field).nullable = true];
 }
 
 // EgressEvent is the leg of a request from the reverse proxy to its

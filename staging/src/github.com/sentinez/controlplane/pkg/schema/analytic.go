@@ -284,6 +284,7 @@ func AnalyticHttpIngressEvent() dbx.Schema {
 			{Name: httppb.IngressEvent_RequestBytes, Type: dbx.Int8},
 			{Name: httppb.IngressEvent_ResponseBytes, Type: dbx.Int8},
 			{Name: httppb.IngressEvent_DurationMicros, Type: dbx.Int8},
+			{Name: httppb.IngressEvent_ResponseContentType, Type: dbx.Text},
 		},
 		Indexes: []dbx.Index{
 			{Column: httppb.IngressEvent_Timestamp, Method: dbx.BTree},

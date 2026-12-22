@@ -1091,7 +1091,7 @@ resource.
 
 | Table | Rollups (fields) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent` | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent`, `agent_ja4` (user agent, JA4 fingerprint), `agent_type` (user agent, response content type) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
