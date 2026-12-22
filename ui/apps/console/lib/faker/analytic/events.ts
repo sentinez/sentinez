@@ -72,6 +72,16 @@ const SAMPLE_AGENTS = [
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36',
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
   'curl/8.9.1',
+  // those of the sample bots (lib/faker/bots)
+  'Mozilla/5.0 (compatible; SampleSearchBot/2.1; +https://example.com/searchbot)',
+  'SampleAIBot/1.0 (+https://example.org/aibot)',
+  'SampleUptime/1.0',
+];
+const SAMPLE_JA4S = [
+  't13d1516h2_8daaf6152771_02713d6af862',
+  't13d1517h2_8daaf6152771_b0da82dd1658',
+  't13d190900_9dc949149365_97f8aa674fd9',
+  't12d1209h2_d34a8e72043a_b39be8c56a14',
 ];
 const SAMPLE_SECRULE_IDS = ['srule_sample-block-admin', 'srule_sample-challenge-login'];
 const SAMPLE_RATELIMIT_ID = 'srule_sample-api-limit';
@@ -182,9 +192,10 @@ function sampleIngressEvent(
     userAgent: agent,
     asn: 13335 + Math.floor(random() * 4),
     country: oneOf(SAMPLE_COUNTRIES),
-    contentType: 'text/html; charset=utf-8',
+    contentType: method === 'GET' ? '' : 'application/json',
+    responseContentType: SAMPLE_CONTENT_TYPES[path] ?? 'text/html',
     timestamp: time.getTime() + sampleOffset(burstAt, millis, random),
-    fingerprint: `t13d1516h2_${Math.floor(random() * 9999).toString(16)}`,
+    fingerprint: oneOf(SAMPLE_JA4S),
     clientIp: ip,
     resourceId,
     tenantId: SAMPLE_TENANT_ID,
@@ -276,7 +287,7 @@ function sampleEgressOf(e: IngressEvent): EgressEvent | null {
     path: e.path,
     queries: e.queries,
     status: e.status === 500 ? 502 : e.status,
-    contentType: SAMPLE_CONTENT_TYPES[e.path] ?? e.contentType,
+    contentType: e.responseContentType,
     contentLength: e.status === 304 ? 0 : 1024 + (e.timestamp % 50000),
     latencyMicros: 2000 + (e.timestamp % 400) * 750,
     timestamp: e.timestamp,
@@ -508,6 +519,8 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
           protocol: e.protocol,
           path: e.path,
           user_agent: e.userAgent,
+          fingerprint: e.fingerprint,
+          response_content_type: e.responseContentType,
         },
         measures: {
           duration_micros: e.durationMicros,

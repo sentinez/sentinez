@@ -49,7 +49,18 @@ const sourceOf = (
 export const SAMPLE_CHART_SOURCES: ChartSource[] = [
   sourceOf(
     EventKind.EVENT_KIND_HTTP_INGRESS,
-    ['method', 'status', 'host', 'client_ip', 'country', 'protocol', 'path', 'user_agent'],
+    [
+      'method',
+      'status',
+      'host',
+      'client_ip',
+      'country',
+      'protocol',
+      'path',
+      'user_agent',
+      'fingerprint',
+      'response_content_type',
+    ],
     [
       measure('duration_micros', ChartUnit.CHART_UNIT_MICROSECONDS, true),
       measure('request_bytes', ChartUnit.CHART_UNIT_BYTES),

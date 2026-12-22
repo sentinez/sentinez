@@ -42,7 +42,7 @@ export const dashboardStore = new SampleStore<Dashboard>([
           metric: COUNT,
           groupBy: 'country',
         }),
-        panel('status', 'Requests by status', ChartType.CHART_TYPE_BAR, 12, {
+        panel('status', 'Requests by status', ChartType.CHART_TYPE_AREA_PERCENT, 12, {
           kind: INGRESS,
           metric: COUNT,
           groupBy: 'status',

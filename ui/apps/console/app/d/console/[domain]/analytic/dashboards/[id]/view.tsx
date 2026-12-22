@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { ChartLineIcon, DownloadIcon, PencilIcon, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -15,9 +15,8 @@ import { createEmptyPanel, MAX_PANELS } from '@/components/dashboard/chart-model
 import { DashboardGrid } from '@/components/dashboard/dashboard-grid';
 import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { PanelEditor } from '@/components/dashboard/panel-editor';
-import type { ChartRange } from '@/components/dashboard/use-chart';
+import { useChartRange } from '@/components/dashboard/use-chart-range';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
-import { chartIntervalOf, resolutionOf, windowOf, zoomOf, type TimeRange } from '@/lib/time-range';
 import {
   PageLayout,
   PageLayoutContent,
@@ -53,9 +52,7 @@ export default function View({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [editor, setEditor] = useState<{ panel: ChartPanel; isNew: boolean } | null>(null);
-  const [range, setRange] = useState<TimeRange>({ quick: 'last24h' });
-  // When the range was picked or refreshed: a quick range ends then
-  const [now, setNow] = useState(() => Date.now());
+  const { range, chartRange, pickRange, zoom, refresh } = useChartRange();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,29 +72,6 @@ export default function View({ id }: { id: string }) {
 
   // Only the editor needs what the charts can ask
   const { data: catalog } = useApi(listChartSources, draft ? {} : null);
-
-  const chartRange = useMemo<ChartRange>(() => {
-    const resolution = resolutionOf(range, now);
-    const interval = chartIntervalOf(resolution);
-    return { ...windowOf(range, now), resolution, interval, key: now };
-  }, [range, now]);
-  const pickRange = useCallback((next: TimeRange) => {
-    setRange(next);
-    setNow(Date.now());
-  }, []);
-  // stable, whatever the range: every chart is drawn again, and animated, for
-  // another one
-  const shownRange = useRef(chartRange);
-  useEffect(() => {
-    shownRange.current = chartRange;
-  }, [chartRange]);
-  const zoom = useCallback(
-    (from: number, to: number) => {
-      const { resolution, ...loaded } = shownRange.current;
-      pickRange(zoomOf(resolution, from, to, loaded));
-    },
-    [pickRange],
-  );
 
   if (loading) return <IsLoading />;
   if (!dashboard) {
@@ -197,7 +171,7 @@ export default function View({ id }: { id: string }) {
             )}
             <div className="ml-auto flex min-w-0 items-center gap-2">
               <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton onRefresh={() => setNow(Date.now())} />
+              <RefreshButton onRefresh={refresh} />
             </div>
           </PageLayoutToolbar>
           {shown.panels.length > 0 && (

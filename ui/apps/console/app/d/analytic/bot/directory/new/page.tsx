@@ -58,7 +58,7 @@ export default function CreateBotPage() {
         </div>
       </PageLayoutHeader>
       <PageLayoutContent size="sm">
-        <BotFields value={form} onChange={patchForm} idPrefix="create" />
+        <BotFields value={form} onChange={patchForm} />
       </PageLayoutContent>
     </PageLayout>
   );

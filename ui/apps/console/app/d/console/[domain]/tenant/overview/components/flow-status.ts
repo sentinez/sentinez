@@ -42,12 +42,10 @@ export type StageId =
  * - inactive: run, but nothing of the resource enables it;
  * - warning: configured, but the edge does not run it as is;
  * - always: runs for every request, nothing to configure;
- * - yamlOnly: configured in the proxy.yaml of the edge only, not from the console;
  * - unsupported: not wired yet;
  * - unknown: its configuration could not be loaded
  */
-export type StageState =
-  'active' | 'inactive' | 'warning' | 'always' | 'yamlOnly' | 'unsupported' | 'unknown';
+export type StageState = 'active' | 'inactive' | 'warning' | 'always' | 'unsupported' | 'unknown';
 
 /** A key of `TenantOverview.summary`, with its values */
 export type Summary = {

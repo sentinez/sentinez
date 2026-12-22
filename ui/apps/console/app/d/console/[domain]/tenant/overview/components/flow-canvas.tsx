@@ -16,7 +16,7 @@ const NODE_TYPES: NodeTypes = { stage: StageNode, dmz: DmzNode, zone: ZoneNode }
 const EDGE_TYPES: EdgeTypes = { detour: DetourEdge };
 
 // The states the legend explains, in the order of a request's concern
-const LEGEND: LegendState[] = ['active', 'always', 'inactive', 'warning', 'yamlOnly', 'unknown'];
+const LEGEND: LegendState[] = ['active', 'always', 'inactive', 'warning', 'unknown'];
 
 // The view refitted when the DMZ opens or closes, as FlowShell fits it
 const REFIT = { padding: 0.04, duration: 300 };

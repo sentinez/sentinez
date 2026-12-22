@@ -116,6 +116,7 @@
     "userAgentsHint": "The part of the User-Agent header that names the bot, one per line",
     "ips": "IP addresses",
     "ipsHint": "Addresses or CIDR ranges the bot comes from, one per line. A range starts at its network address: 192.0.2.0/24, not 192.0.2.5/24",
+    "verifiable": "Its IP addresses are known: its requests can be verified",
     "actions": "Actions",
     "copyId": "Copy bot ID",
     "loadFailed": "Failed to load the bots",
@@ -127,6 +128,11 @@
     "created": "Bot created",
     "createFailed": "Failed to create the bot",
     "detailSubtitle": "A known bot, shared by every tenant",
+    "details": "Details",
+    "editTitle": "Edit bot",
+    "responseStatus": "Response status",
+    "contentTypes": "Response content type",
+    "topJa4": "Top JA4 fingerprints",
     "updated": "Bot updated",
     "saveFailed": "Failed to save the bot",
     "nameRequired": "Name is required",
@@ -138,8 +144,16 @@
   },
   "BotTraffic": {
     "title": "Bot traffic",
-    "subtitle": "Requests of bots to the domains of this tenant",
-    "comingSoon": "Bot traffic is not available yet"
+    "subtitle": "The HTTP requests of the known bots to the domains of this tenant",
+    "domain": "Domain",
+    "allDomains": "All domains",
+    "requests": "Requests",
+    "share": "Share of these bots",
+    "unrecognised": "Not charted, without a user agent nor an IP address: {bots}",
+    "byIps": "Recognised by IP address, without a user agent: {bots}",
+    "partial": "Counted by the first 8 user agents or addresses only: {bots}",
+    "noDomains": "This tenant has no domain yet",
+    "domainsLimited": "The charts cover {shown} of the {total} domains"
   },
   "Home": {
     "greetings": [
@@ -1109,6 +1123,7 @@
       "country": "Country",
       "asn": "ASN",
       "contentType": "Content type",
+      "responseContentType": "Response content type",
       "userAgent": "User agent",
       "fingerprint": "Fingerprint",
       "upstream": "Upstream",
@@ -1424,7 +1439,6 @@
       "always": "Always",
       "inactive": "Off",
       "warning": "Check",
-      "yamlOnly": "proxy.yaml",
       "unsupported": "Not wired",
       "unknown": "Unknown",
       "bypassed": "Skipped"
@@ -1434,7 +1448,6 @@
       "always": "runs for every request",
       "inactive": "nothing enabled",
       "warning": "configured, but not running as is",
-      "yamlOnly": "set in the edge proxy.yaml, not here",
       "unknown": "could not be loaded"
     },
     "zones": {

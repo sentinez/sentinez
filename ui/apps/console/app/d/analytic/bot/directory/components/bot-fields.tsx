@@ -6,6 +6,7 @@ import { Bot } from '@sentinez/proto/sentinez/types/observe/v1/bot';
 import { Input } from '@sentinez/ui/components/input';
 import { Label } from '@sentinez/ui/components/label';
 import { Textarea } from '@sentinez/ui/components/textarea';
+import { isNetwork } from '@/components/event-explorer/query';
 import { FieldGrid } from '@/components/field-grid';
 
 /** A bot, as its form edits it: the lists are texts, one value per line */
@@ -35,26 +36,12 @@ const LIST_LIMITS = {
 type ListField = keyof typeof LIST_LIMITS;
 const LIST_FIELDS: ListField[] = ['tags', 'userAgents', 'ips'];
 
-// The shape only: the service checks the address, and that a range has no
-// host bits
-const ADDRESS = /^(\d{1,3}(\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:.]*)(\/\d{1,3})?$/i;
-
 // One value per line: a User-Agent may hold commas and spaces
 const lines = (text: string) =>
   text
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-
-export const createEmptyBotForm = (): BotFormValue => ({
-  name: '',
-  provider: '',
-  description: '',
-  url: '',
-  tags: '',
-  userAgents: '',
-  ips: '',
-});
 
 /** Bot (API) -> form value */
 export const botFormOf = (bot: Bot): BotFormValue => ({
@@ -66,6 +53,8 @@ export const botFormOf = (bot: Bot): BotFormValue => ({
   userAgents: bot.userAgents.join('\n'),
   ips: bot.ips.join('\n'),
 });
+
+export const createEmptyBotForm = (): BotFormValue => botFormOf(Bot.fromPartial({}));
 
 /** Form value -> Bot (API); the server gives a new bot its id */
 export const botOf = (f: BotFormValue, id = ''): Bot =>
@@ -93,14 +82,13 @@ export function validateBotForm(f: BotFormValue, t: Translator): string | null {
     const twice = values.find((v, i) => values.indexOf(v) !== i);
     if (twice) return t('listDuplicate', { field: label, value: twice });
   }
-  const bad = lines(f.ips).find((ip) => !ADDRESS.test(ip));
+  const bad = lines(f.ips).find((ip) => !isNetwork(ip));
   return bad ? t('ipInvalid', { value: bad }) : null;
 }
 
 interface Props {
   value: BotFormValue;
   onChange: (patch: Partial<BotFormValue>) => void;
-  idPrefix?: string;
   /** The fields are shown, not edited */
   readOnly?: boolean;
 }
@@ -112,14 +100,14 @@ const PLACEHOLDERS: Record<ListField, string> = {
 };
 
 /** Form fields of a known bot (types.observe.v1.Bot) */
-export function BotFields({ value, onChange, idPrefix = 'bot', readOnly }: Props) {
+export function BotFields({ value, onChange, readOnly }: Props) {
   const t = useTranslations('BotDirectory');
 
   const text = (field: 'name' | 'provider' | 'url', maxLength: number, placeholder?: string) => (
     <div className="grid gap-2">
-      <Label htmlFor={`${idPrefix}-${field}`}>{t(field)}</Label>
+      <Label htmlFor={`bot-${field}`}>{t(field)}</Label>
       <Input
-        id={`${idPrefix}-${field}`}
+        id={`bot-${field}`}
         maxLength={maxLength}
         placeholder={placeholder}
         readOnly={readOnly}
@@ -136,9 +124,9 @@ export function BotFields({ value, onChange, idPrefix = 'bot', readOnly }: Props
         {text('provider', PROVIDER_MAX_LEN)}
       </FieldGrid>
       <div className="grid gap-2">
-        <Label htmlFor={`${idPrefix}-description`}>{t('description')}</Label>
+        <Label htmlFor="bot-description">{t('description')}</Label>
         <Textarea
-          id={`${idPrefix}-description`}
+          id="bot-description"
           maxLength={DESCRIPTION_MAX_LEN}
           readOnly={readOnly}
           value={value.description}
@@ -148,9 +136,9 @@ export function BotFields({ value, onChange, idPrefix = 'bot', readOnly }: Props
       {text('url', URL_MAX_LEN, 'https://example.com/bot')}
       {LIST_FIELDS.map((field) => (
         <div key={field} className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-${field}`}>{t(field)}</Label>
+          <Label htmlFor={`bot-${field}`}>{t(field)}</Label>
           <Textarea
-            id={`${idPrefix}-${field}`}
+            id={`bot-${field}`}
             className="max-h-64 font-mono"
             placeholder={PLACEHOLDERS[field]}
             readOnly={readOnly}

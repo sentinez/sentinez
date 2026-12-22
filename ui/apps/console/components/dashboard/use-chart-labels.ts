@@ -32,6 +32,8 @@ const FIELD_COLUMNS: Record<string, ColumnKey> = {
   protocol: 'protocol',
   path: 'path',
   user_agent: 'userAgent',
+  fingerprint: 'fingerprint',
+  response_content_type: 'responseContentType',
   upstream: 'upstream',
   content_type: 'contentType',
   content_length: 'contentLength',
