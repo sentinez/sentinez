@@ -80,7 +80,7 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
 | `pkg/szdef/normalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
-| `core/internal/brand` | The logo of `_logo/sz.png` in colored quarter blocks, the service, its key and the startup lines beside it |
+| `core/internal/brand` | The logo of `_logo/sz.png` in block characters, the service, its key and the startup lines beside it |
 | `core/internal/render` | `templ` templates for the 400/403/404/429/500 pages, the proof-of-work challenge and the waiting room (position, a gopher run mini-game, a script polling the page with `HEAD` and reading `X-Queue-Position`); compiled once with markers, `Append*` only fills their holes |
 | `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |
 | `pkg/szstorage/dbx/platform/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
