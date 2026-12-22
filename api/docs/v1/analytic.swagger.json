@@ -1764,6 +1764,14 @@
             "required": false,
             "type": "string",
             "format": "date-time"
+          },
+          {
+            "name": "limit",
+            "description": "The client ips listed, those of the most requests over the buckets: 10\nwhen unset, at most 100.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -2788,7 +2796,7 @@
         },
         "responseContentType": {
           "type": "string",
-          "description": "response_content_type is the media type of the response sent to the\nclient, without its parameters, e.g. text/html."
+          "description": "response_content_type is the media type of the response sent to the\nclient, without its parameters, e.g. text/html. NULL in the rows\nstored before it."
         }
       }
     },
@@ -2941,7 +2949,7 @@
             "type": "object",
             "$ref": "#/definitions/v1VisitorPoint"
           },
-          "description": "Oldest bucket first, then the client ip of the most requests."
+          "description": "The points of the client ips listed (see limit): oldest bucket first,\nthen the client ip of the most requests."
         },
         "interval": {
           "$ref": "#/definitions/v1HistogramInterval",
@@ -2959,6 +2967,11 @@
         "truncated": {
           "type": "boolean",
           "description": "The range held more than 1000 buckets: from was moved later so the\nlatest 1000 are returned."
+        },
+        "total": {
+          "type": "string",
+          "format": "int64",
+          "description": "The distinct client ips over the buckets, listed or not."
         }
       }
     },

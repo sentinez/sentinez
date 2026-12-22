@@ -163,3 +163,39 @@ func TestLiveChartValues(t *testing.T) {
 		})
 	}
 }
+
+// TestLiveVisitors: the points are those of the most frequent client ips, the
+// total counts the others too.
+func TestLiveVisitors(t *testing.T) {
+	ctx, now := context.Background(), time.Now()
+	repo, err := New(ctx, tsstore.New(dbxtest.LiveConfig(t)))
+	require.NoError(t, err)
+
+	resourceId := fmt.Sprintf("rsrc_%d", now.UnixNano())
+	var events []*httppb.IngressEvent
+	for i, ip := range []string{"a", "b", "b", "c", "c", "c"} {
+		events = append(events, &httppb.IngressEvent{
+			Id:         fmt.Sprintf("%s-%d", resourceId, i),
+			ResourceId: resourceId,
+			ClientIp:   ip,
+			Timestamp:  now.UnixMilli(),
+		})
+	}
+	require.NoError(t, repo.Create(ctx, events...))
+
+	got, err := repo.Visitors(ctx, &histogram.Filter{
+		ResourceIds: []string{resourceId}}, 2)
+	require.NoError(t, err)
+
+	assert.Equal(t, int64(3), got.Total)
+	require.Len(t, got.Points, 2)
+	assert.Equal(t, "c", got.Points[0].Value)
+	assert.Equal(t, int64(3), got.Points[0].Total)
+	assert.Equal(t, "b", got.Points[1].Value)
+
+	none, err := repo.Visitors(ctx, &histogram.Filter{
+		ResourceIds: []string{resourceId + "-none"}}, 2)
+	require.NoError(t, err)
+	assert.Empty(t, none.Points)
+	assert.Zero(t, none.Total)
+}

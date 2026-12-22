@@ -76,11 +76,16 @@ func topError(err error) error {
 
 // topLimit limit bounded to _maxTopLimit, _topLimit when unset.
 func topLimit(limit int32) uint64 {
+	return limitOf(limit, _topLimit, _maxTopLimit)
+}
+
+// limitOf limit, at most most, unset when it is not positive.
+func limitOf(limit, unset, most int32) uint64 {
 	if limit <= 0 {
-		return _topLimit
+		return uint64(unset)
 	}
 
-	return uint64(min(limit, _maxTopLimit))
+	return uint64(min(limit, most))
 }
 
 // topValuesResponse the proto of result.

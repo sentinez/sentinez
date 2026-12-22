@@ -464,7 +464,14 @@ export interface ListVisitorsRequest {
    * to pick the resolution when unspecified.
    */
   from?: Date | undefined;
-  to?: Date | undefined;
+  to?:
+    | Date
+    | undefined;
+  /**
+   * The client ips listed, those of the most requests over the buckets: 10
+   * when unset, at most 100.
+   */
+  limit: number;
 }
 
 /**
@@ -479,7 +486,10 @@ export interface VisitorPoint {
 }
 
 export interface ListVisitorsResponse {
-  /** Oldest bucket first, then the client ip of the most requests. */
+  /**
+   * The points of the client ips listed (see limit): oldest bucket first,
+   * then the client ip of the most requests.
+   */
   visitors: VisitorPoint[];
   /**
    * The width of one bucket, that of the resolution asked or picked by
@@ -496,6 +506,8 @@ export interface ListVisitorsResponse {
    * latest 1000 are returned.
    */
   truncated: boolean;
+  /** The distinct client ips over the buckets, listed or not. */
+  total: number;
 }
 
 export interface GetEventTopValuesRequest {
@@ -3378,7 +3390,7 @@ export const GetUniqueVisitorHistogramResponse: MessageFns<GetUniqueVisitorHisto
 };
 
 function createBaseListVisitorsRequest(): ListVisitorsRequest {
-  return { resolution: 0, resourceIds: [], from: undefined, to: undefined };
+  return { resolution: 0, resourceIds: [], from: undefined, to: undefined, limit: 0 };
 }
 
 export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
@@ -3394,6 +3406,9 @@ export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
     }
     if (message.to !== undefined) {
       Timestamp.encode(toTimestamp(message.to), writer.uint32(34).fork()).join();
+    }
+    if (message.limit !== 0) {
+      writer.uint32(40).int32(message.limit);
     }
     return writer;
   },
@@ -3443,6 +3458,14 @@ export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
             message.to = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.limit = reader.int32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3465,6 +3488,7 @@ export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
         : [],
       from: isSet(object.from) ? fromJsonTimestamp(object.from) : undefined,
       to: isSet(object.to) ? fromJsonTimestamp(object.to) : undefined,
+      limit: isSet(object.limit) ? globalThis.Number(object.limit) : 0,
     };
   },
 
@@ -3482,6 +3506,9 @@ export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
     if (message.to !== undefined) {
       obj.to = message.to.toISOString();
     }
+    if (message.limit !== 0) {
+      obj.limit = Math.round(message.limit);
+    }
     return obj;
   },
 
@@ -3494,6 +3521,7 @@ export const ListVisitorsRequest: MessageFns<ListVisitorsRequest> = {
     message.resourceIds = object.resourceIds?.map((e) => e) || [];
     message.from = object.from ?? undefined;
     message.to = object.to ?? undefined;
+    message.limit = object.limit ?? 0;
     return message;
   },
 };
@@ -3624,7 +3652,7 @@ export const VisitorPoint: MessageFns<VisitorPoint> = {
 };
 
 function createBaseListVisitorsResponse(): ListVisitorsResponse {
-  return { visitors: [], interval: 0, from: undefined, to: undefined, truncated: false };
+  return { visitors: [], interval: 0, from: undefined, to: undefined, truncated: false, total: 0 };
 }
 
 export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
@@ -3643,6 +3671,9 @@ export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
     }
     if (message.truncated !== false) {
       writer.uint32(40).bool(message.truncated);
+    }
+    if (message.total !== 0) {
+      writer.uint32(48).int64(message.total);
     }
     return writer;
   },
@@ -3700,6 +3731,14 @@ export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
             message.truncated = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.total = longToNumber(reader.int64());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3721,6 +3760,7 @@ export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
       from: isSet(object.from) ? fromJsonTimestamp(object.from) : undefined,
       to: isSet(object.to) ? fromJsonTimestamp(object.to) : undefined,
       truncated: isSet(object.truncated) ? globalThis.Boolean(object.truncated) : false,
+      total: isSet(object.total) ? globalThis.Number(object.total) : 0,
     };
   },
 
@@ -3741,6 +3781,9 @@ export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
     if (message.truncated !== false) {
       obj.truncated = message.truncated;
     }
+    if (message.total !== 0) {
+      obj.total = Math.round(message.total);
+    }
     return obj;
   },
 
@@ -3754,6 +3797,7 @@ export const ListVisitorsResponse: MessageFns<ListVisitorsResponse> = {
     message.from = object.from ?? undefined;
     message.to = object.to ?? undefined;
     message.truncated = object.truncated ?? false;
+    message.total = object.total ?? 0;
     return message;
   },
 };

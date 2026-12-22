@@ -1029,6 +1029,9 @@ Building it syncs the tables and views, as the collector does.
   rollups: a query lasts at most 10 seconds (`DeadlineExceeded` after), and
   at most 4 run at once per process, those of `GetAuditLogTopValues`
   included.
+- `ListVisitors` lists the points of the `limit` client IPs of the most
+  requests (10 by default, at most 100); `total` is the number of distinct
+  client IPs of the range.
 - `GetEgressLatency` takes `EventSelection` (defaulting to the last 24h),
   groups by `upstream`, and returns `total`, `avg_micros` and
   `max_micros`.
@@ -1114,8 +1117,9 @@ resource.
   narrower ones (`histogram.Window.Refined`: the width of the resolution must
   be a multiple of it, at most 1000 buckets), e.g. the metrics page charts
   24 hours in buckets of 5 minutes so a short peak stands out.
-- A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 8 run
-  at once per process.
+- A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 4 run
+  at once per process, those of `GetUniqueVisitorHistogram` and `ListVisitors`
+  included.
 - `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;
   each is checked as a query of it would be when saved. A query is scoped
   when it runs, never by what is stored.

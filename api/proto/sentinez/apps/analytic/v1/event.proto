@@ -305,6 +305,9 @@ message ListVisitorsRequest {
   // to pick the resolution when unspecified.
   google.protobuf.Timestamp from = 3;
   google.protobuf.Timestamp to = 4;
+  // The client ips listed, those of the most requests over the buckets: 10
+  // when unset, at most 100.
+  int32 limit = 5;
 }
 
 // VisitorPoint the requests of a client ip to a resource in the bucket
@@ -317,7 +320,8 @@ message VisitorPoint {
 }
 
 message ListVisitorsResponse {
-  // Oldest bucket first, then the client ip of the most requests.
+  // The points of the client ips listed (see limit): oldest bucket first,
+  // then the client ip of the most requests.
   repeated VisitorPoint visitors = 1;
   // The width of one bucket, that of the resolution asked or picked by
   // from and to.
@@ -328,6 +332,8 @@ message ListVisitorsResponse {
   // The range held more than 1000 buckets: from was moved later so the
   // latest 1000 are returned.
   bool truncated = 5;
+  // The distinct client ips over the buckets, listed or not.
+  int64 total = 6;
 }
 
 message GetEventTopValuesRequest {

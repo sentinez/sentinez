@@ -20,6 +20,7 @@ package httpingresseventrepo
 import (
 	"context"
 
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
@@ -148,6 +149,11 @@ func (r *HttpIngressEvent) UniqueVisitors(ctx context.Context,
 }
 
 func (r *HttpIngressEvent) Visitors(ctx context.Context,
-	filter *histogram.Filter) ([]*histogram.Point, error) {
-	return r.visitors.Points(ctx, filter)
+	filter *histogram.Filter, limit uint64) (*collectorrepos.Visitors, error) {
+	points, total, err := r.visitors.Top(ctx, filter, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	return &collectorrepos.Visitors{Points: points, Total: total}, nil
 }

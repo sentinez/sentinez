@@ -33,9 +33,11 @@ const (
 	// _chartTimeout how long a chart waits for its turn and is computed:
 	// its query is canceled then.
 	_chartTimeout = 10 * time.Second
-	// _maxCharts the charts computed at once by the process: they share
-	// the connections of every other call.
-	_maxCharts = 8
+	// _maxCharts the charts, those of the visitors included, computed at
+	// once by the process: they share the connections of every other
+	// call, and one scanning the events keeps cores of the database busy
+	// for seconds.
+	_maxCharts = 4
 )
 
 // ListChartSources implements pb.AnalyticServiceServer.

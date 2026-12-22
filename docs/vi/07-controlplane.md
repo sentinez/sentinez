@@ -1004,6 +1004,9 @@ Khi dựng, nó sync bảng và view như collector.
   lọc theo `resource_ids`, `request_ids`, và `filters`. Nó quét event chứ không
   đọc rollup: một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4
   query đồng thời mỗi process, tính cả `GetAuditLogTopValues`.
+- `ListVisitors` trả các điểm của `limit` client IP nhiều request nhất (mặc
+  định 10, tối đa 100); `total` là số client IP khác nhau trong khoảng thời
+  gian.
 - `GetEgressLatency` nhận `EventSelection` (mặc định 24h gần nhất), gom nhóm
   theo `upstream`, trả về `total`, `avg_micros` và `max_micros`.
 - `EventSelection` là message chuẩn đại diện cho các tiêu chí lọc resource, request,
@@ -1082,8 +1085,8 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   chia nhỏ các bucket đó (`histogram.Window.Refined`: độ rộng bucket của
   resolution phải là bội của nó, tối đa 1000 bucket), ví dụ trang metrics vẽ
   24 giờ bằng bucket 5 phút để thấy rõ các đỉnh ngắn.
-- Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 8 query đồng
-  thời mỗi process.
+- Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4 query đồng
+  thời mỗi process, tính cả `GetUniqueVisitorHistogram` và `ListVisitors`.
 - `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi
   panel được kiểm như một query khi lưu. Phạm vi resource áp lúc chạy query,
   không nằm trong định nghĩa đã lưu.
