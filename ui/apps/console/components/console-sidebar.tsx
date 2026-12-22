@@ -183,7 +183,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
           collapsible="none"
           className="w-[calc(var(--sidebar-width-icon)+1px)]! shrink-0 border-r"
         >
-          {/* p-1: the link 40px wide in the 48px column, the logo 28px in
+          {/* p-1: the link 40px wide in the 48px column, the logo 24px in
             its middle; a plain link, not a menu button, whose stock sizes
             (collapsed ones included) would all have to be undone */}
           <SidebarHeader className="items-center p-1">
@@ -192,7 +192,7 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
               aria-label={t('home')}
               className="sz-logo-trigger flex size-10 items-center justify-center rounded-md p-1.5 ring-sidebar-ring outline-hidden focus-visible:ring-2"
             >
-              <SentinezLogo size={28} full grow={40} />
+              <SentinezLogo size={24} />
             </Link>
           </SidebarHeader>
           <SidebarContent>

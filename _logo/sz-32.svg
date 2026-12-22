@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Sentinez logo">
+  <title>Sentinez</title>
+  <g fill="#0504AA">
+    <rect x="2" y="2" width="3" height="27"/>
+    <rect x="6" y="7" width="3" height="21"/>
+    <rect x="10" y="10" width="3" height="16"/>
+    <rect x="14" y="2" width="3" height="27"/>
+    <rect x="18" y="10" width="3" height="16"/>
+    <rect x="22" y="7" width="3" height="21"/>
+    <rect x="26" y="2" width="3" height="27"/>
+  </g>
+</svg>
