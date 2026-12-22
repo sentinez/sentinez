@@ -22,6 +22,14 @@ import (
 	"github.com/sentinez/controlplane/pkg/query"
 )
 
+// LatencyBounds the bounds, in micros, of the buckets the percentiles of a
+// latency are interpolated in: 1ms to 10s. They name columns of the views,
+// which are created once.
+var LatencyBounds = []int64{
+	1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
+	1_000_000, 2_500_000, 5_000_000, 10_000_000,
+}
+
 // The percentiles of a measure with Buckets are read from cumulative counts,
 // as the le buckets of Prometheus: the column <field>_le_<bound> counts the
 // values of at most bound. Being sums, they merge across the buckets of time

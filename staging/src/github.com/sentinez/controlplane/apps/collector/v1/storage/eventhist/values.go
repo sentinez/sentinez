@@ -72,13 +72,8 @@ func (v *Values) Distinct(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := es.Collect(ctx, v.src,
-		distinctQuery(view, v.dialect, v.column, filter, w), scanKey)
-	if err != nil {
-		return nil, err
-	}
-
-	return w.Fill(points, filter.Resources()), nil
+	return filled(ctx, v.src,
+		distinctQuery(view, v.dialect, v.column, filter, w), filter, w)
 }
 
 // valuesQuery sums the totals of the view per bucket, resource and value

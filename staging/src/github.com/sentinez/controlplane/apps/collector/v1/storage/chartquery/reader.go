@@ -32,9 +32,6 @@ type Reader struct {
 	spec    Spec
 	catalog chart.Catalog
 	src     es.Source
-	dialect es.Dialect
-	// events the table of the events, read when no view holds a chart.
-	events es.Table
 	// rollups the views the charts read, the cheapest first.
 	rollups []rollup
 }
@@ -50,17 +47,17 @@ type source struct {
 	bucket string
 }
 
-// Open returns the Reader of the events of spec, held by src, in the SQL of
-// d; the views of its Rollups are created, or synced, by src on the way.
-func Open(ctx context.Context, spec Spec, src es.Source,
-	d es.Dialect) (*Reader, error) {
+// Open returns the Reader of the events of spec, held by src; the views
+// of its Rollups are created, or synced, by src on the way.
+func Open(ctx context.Context, spec Spec,
+	src es.Source) (*Reader, error) {
 	rollups, err := spec.openRollups(ctx, src)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Reader{spec: spec, catalog: spec.catalog(), src: src,
-		dialect: d, events: src.Table(), rollups: rollups}, nil
+		rollups: rollups}, nil
 }
 
 // ChartCatalog implements chart.Reader.
@@ -100,7 +97,7 @@ func (r *Reader) ChartRows(ctx context.Context,
 // events when none does (fields of several Rollups, buckets of seconds).
 func (r *Reader) source(req *chart.Request, st *statement,
 	now time.Time) (*source, error) {
-	table := r.events
+	table := r.src.Table()
 	if view, ok := r.view(req, st, now); ok {
 		table = view
 	}
@@ -113,13 +110,14 @@ func (r *Reader) source(req *chart.Request, st *statement,
 		return nil, err
 	}
 
-	bucket := r.dialect.Cast("0", dbx.Int8)
+	d := cols.Dialect
+	bucket := d.Cast("0", dbx.Int8)
 	if req.OverTime {
-		bucket = r.dialect.Bucket(req.Window.Bucket(), table.TimeColumn)
+		bucket = d.Bucket(req.Window.Bucket(), table.TimeColumn)
 	}
 
-	return &source{dialect: r.dialect, rows: b,
-		agg: st.agg(table, r.dialect), bucket: bucket}, nil
+	return &source{dialect: d, rows: b,
+		agg: st.agg(table, d), bucket: bucket}, nil
 }
 
 // view the first view holding what st needs, in the buckets of req; false
@@ -161,28 +159,16 @@ func (r *Reader) keys(ctx context.Context, src *source,
 
 // scanKeys scans the rows of a topQuery.
 func scanKeys(rows dbx.Rows) ([]*chart.Row, error) {
-	var scanned []*chart.Row
-	for rows.Next() {
-		r := &chart.Row{Key: new(string)}
-		if err := rows.Scan(r.Key); err != nil {
-			return nil, err
-		}
-		scanned = append(scanned, r)
-	}
+	return es.ScanEach(rows, func(r *chart.Row) error {
+		r.Key = new(string)
 
-	return scanned, rows.Err()
+		return rows.Scan(r.Key)
+	})
 }
 
 // scanRows scans the rows of a seriesQuery.
 func scanRows(rows dbx.Rows) ([]*chart.Row, error) {
-	var scanned []*chart.Row
-	for rows.Next() {
-		r := &chart.Row{}
-		if err := rows.Scan(&r.Millis, &r.Key, &r.Value); err != nil {
-			return nil, err
-		}
-		scanned = append(scanned, r)
-	}
-
-	return scanned, rows.Err()
+	return es.ScanEach(rows, func(r *chart.Row) error {
+		return rows.Scan(&r.Millis, &r.Key, &r.Value)
+	})
 }

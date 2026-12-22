@@ -28,34 +28,19 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 )
 
-var _ collectorrepos.LatencyReader = (*latencyReader)(nil)
-
-// latencyReader the LatencyReader of the egress table.
-type latencyReader struct {
-	src     es.Source
-	dialect es.Dialect
-	cols    eventsql.Columns
-}
-
-// newLatency returns the latencyReader of the egress events of src, filtered
-// on cols.
-func newLatency(src es.Source, d es.Dialect,
-	cols eventsql.Columns) *latencyReader {
-	cols.Dialect = d
-
-	return &latencyReader{src: src, dialect: d, cols: cols}
-}
+var _ collectorrepos.LatencyReader = (*HttpEgressEvents)(nil)
 
 // Latency implements LatencyReader.
-func (l *latencyReader) Latency(ctx context.Context,
+func (r *HttpEgressEvents) Latency(ctx context.Context,
 	filter *eventfilter.Filter) ([]*analyticpb.UpstreamLatency, error) {
-	b := sq.Select().From(l.src.Table().Name.String())
-	b, err := eventsql.Where(b, filter, l.cols)
+	b := sq.Select().From(r.Source().Table().Name.String())
+	b, err := eventsql.Where(b, filter, r.Columns())
 	if err != nil {
 		return nil, err
 	}
 
-	return es.Collect(ctx, l.src, latencyQuery(b, l.dialect), scanLatency)
+	return es.Collect(ctx, r.Source(),
+		latencyQuery(b, r.Dialect()), scanLatency)
 }
 
 // latencyQuery selects, per upstream of the rows b selects, their number
@@ -76,17 +61,7 @@ func latencyQuery(b sq.SelectBuilder, d es.Dialect) sq.SelectBuilder {
 
 // scanLatency scans the rows of a latencyQuery.
 func scanLatency(rows dbx.Rows) ([]*analyticpb.UpstreamLatency, error) {
-	var latencies []*analyticpb.UpstreamLatency
-	for rows.Next() {
-		latency := &analyticpb.UpstreamLatency{}
-
-		err := rows.Scan(&latency.Upstream, &latency.Total,
-			&latency.AvgMicros, &latency.MaxMicros)
-		if err != nil {
-			return nil, err
-		}
-		latencies = append(latencies, latency)
-	}
-
-	return latencies, rows.Err()
+	return es.ScanEach(rows, func(l *analyticpb.UpstreamLatency) error {
+		return rows.Scan(&l.Upstream, &l.Total, &l.AvgMicros, &l.MaxMicros)
+	})
 }

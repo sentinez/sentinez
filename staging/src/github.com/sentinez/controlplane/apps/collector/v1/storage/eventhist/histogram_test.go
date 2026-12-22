@@ -182,3 +182,33 @@ func TestViewOfUnknown(t *testing.T) {
 
 	require.EqualError(t, err, "histogram: no view of interval 15")
 }
+
+// oneRow a row of a histogram: 60000 millis, resource "r", total 7.
+type oneRow struct{ read bool }
+
+func (r *oneRow) Next() bool { return !r.read }
+func (r *oneRow) Err() error { return nil }
+
+func (r *oneRow) Scan(dest ...any) error {
+	r.read = true
+	*dest[0].(*int64) = 60_000
+	*dest[1].(*string) = "r"
+	*dest[3].(*int64) = 7
+
+	return nil
+}
+
+func TestScanPoints(t *testing.T) {
+	var column any
+	points, err := scanPoints(&oneRow{}, func(p *histogram.Point) any {
+		column = &p.Key
+
+		return column
+	})
+
+	require.NoError(t, err)
+	require.Len(t, points, 1)
+	assert.Same(t, &points[0].Key, column)
+	assert.Equal(t, &histogram.Point{Time: time.UnixMilli(60_000).UTC(),
+		ResourceId: "r", Total: 7}, points[0])
+}

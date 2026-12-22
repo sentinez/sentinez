@@ -69,6 +69,20 @@ func Collect[T any](ctx context.Context, s Source, q query.Query,
 	return rows, err
 }
 
+// ScanEach the rows left in rows, each scanned into its T by scan.
+func ScanEach[T any](rows dbx.Rows, scan func(*T) error) ([]*T, error) {
+	var scanned []*T
+	for rows.Next() {
+		row := new(T)
+		if err := scan(row); err != nil {
+			return nil, err
+		}
+		scanned = append(scanned, row)
+	}
+
+	return scanned, rows.Err()
+}
+
 // One the row of q, scanned by scan.
 func One[T any](ctx context.Context, s Source, q query.Query,
 	scan dbx.ScanOneFn[T]) (*T, error) {

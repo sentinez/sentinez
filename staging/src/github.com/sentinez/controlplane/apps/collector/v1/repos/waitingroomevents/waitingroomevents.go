@@ -73,18 +73,12 @@ var _rollups = []chartquery.Rollup{
 	}},
 }
 
-type WaitingRoomEvents struct {
-	*eventreader.Reader[deliveryrulepb.WaitingRoomEvent]
-}
+// WaitingRoomEvents the repo of the events.
+type WaitingRoomEvents = eventreader.Reader[deliveryrulepb.WaitingRoomEvent]
 
 // New returns the repo of the table.AnalyticWaitingRoomsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*WaitingRoomEvents, error) {
-	reader, err := eventreader.New(ctx, engine, _spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &WaitingRoomEvents{Reader: reader}, nil
+	return eventreader.New(ctx, engine, _spec)
 }

@@ -85,18 +85,12 @@ var _rollups = []chartquery.Rollup{
 	{Name: "path", Fields: []string{secpb.SecRulesetEvent_RequestPath}},
 }
 
-type SecRulesetEvents struct {
-	*eventreader.Reader[secpb.SecRulesetEvent]
-}
+// SecRulesetEvents the repo of the events.
+type SecRulesetEvents = eventreader.Reader[secpb.SecRulesetEvent]
 
 // New returns the repo of the table.AnalyticSecRulesetsEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*SecRulesetEvents, error) {
-	reader, err := eventreader.New(ctx, engine, _spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &SecRulesetEvents{Reader: reader}, nil
+	return eventreader.New(ctx, engine, _spec)
 }

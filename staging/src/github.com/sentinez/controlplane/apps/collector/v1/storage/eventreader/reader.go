@@ -102,13 +102,13 @@ func New[T any](ctx context.Context, engine es.Engine,
 		Key:       spec.Key,
 		Histogram: hist.Views(),
 		Rollups:   spec.Rollups,
-	}, src, d)
+	}, src)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Reader[T]{spec: spec, src: src, histogram: hist,
-		topValues: topvalues.Open(src, d, spec.Columns),
+		topValues: topvalues.Open(src, spec.Columns),
 		charts:    charts}, nil
 }
 
@@ -120,6 +120,11 @@ func (r *Reader[T]) Source() es.Source {
 // Dialect the SQL of the engine of the events.
 func (r *Reader[T]) Dialect() es.Dialect {
 	return r.spec.Columns.Dialect
+}
+
+// Columns those the filters apply to, in the Dialect of the engine.
+func (r *Reader[T]) Columns() eventsql.Columns {
+	return r.spec.Columns
 }
 
 // Select selects the columns of an event from the table.

@@ -22,8 +22,7 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx/query"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 )
 
 // Columns the columns of an event table the filters apply to.
@@ -37,8 +36,8 @@ type Columns struct {
 	// Fields those a match may filter, and their top values count, in
 	// this order.
 	Fields []Field
-	// Dialect the SQL of the engine the events are in: set by the reader
-	// of the events.
+	// Dialect the SQL of the engine the events are in: set once, by
+	// eventreader.New.
 	Dialect es.Dialect
 }
 
@@ -56,17 +55,7 @@ func Apply(b sq.SelectBuilder, f *eventfilter.Filter,
 		return b, nil
 	}
 
-	return page(b, f.Page), nil
-}
-
-// page the rows of b of the page p, all of them when it has no size.
-func page(b sq.SelectBuilder, p *typepb.Pages) sq.SelectBuilder {
-	size, index := int(p.GetSize()), int(p.GetIndex())
-	if size == 0 || index == 0 {
-		return b
-	}
-
-	return b.Limit(uint64(size)).Offset(uint64(query.GetOffset(index, size)))
+	return sqlb.LimitOffset(b, f.Page), nil
 }
 
 // Where adds the conditions of f, nil included, to b: its requests,
