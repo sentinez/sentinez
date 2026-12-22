@@ -39,11 +39,11 @@ import {
 } from '../../components';
 import { BotDialog } from '../components';
 
-// The charts splitting the requests of the bot by a field of theirs
+// The charts splitting the requests of the bot by a field of theirs, a line
+// per value
 const SPLITS = [
   {
     title: 'responseStatus',
-    type: ChartType.CHART_TYPE_AREA_PERCENT,
     width: 6,
     // every code, folded into its class
     query: { groupBy: 'status', limit: 10 },
@@ -51,16 +51,13 @@ const SPLITS = [
   },
   {
     title: 'contentTypes',
-    type: ChartType.CHART_TYPE_AREA_PERCENT,
     width: 6,
     query: { groupBy: 'response_content_type', limit: 5 },
   },
   {
-    // a table: a fingerprint is too long for the axis of a bar
     title: 'topJa4',
-    type: ChartType.CHART_TYPE_TABLE,
     width: 12,
-    query: { groupBy: 'fingerprint', limit: 10 },
+    query: { groupBy: 'fingerprint', limit: 5 },
   },
 ] as const;
 
@@ -175,7 +172,7 @@ function BotCharts({ bot, resourceIds, range, onSelectRange }: ChartsProps) {
               panel={Panel.fromPartial({
                 id: s.title,
                 title: t(s.title),
-                type: s.type,
+                type: ChartType.CHART_TYPE_LINE,
                 height: ChartHeight.CHART_HEIGHT_MEDIUM,
                 query: s.series[0]?.queries[0],
               })}
