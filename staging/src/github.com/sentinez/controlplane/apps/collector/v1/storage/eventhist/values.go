@@ -53,18 +53,33 @@ func OpenValues(ctx context.Context, src es.Source, d es.Dialect,
 	return &Values{src: src, dialect: d, views: views, column: column}, nil
 }
 
-// Points the events per bucket, resource and value (Point.Value) of
-// filter, nil included: oldest bucket first, then the most frequent value;
-// the buckets without events have none.
-func (v *Values) Points(ctx context.Context,
-	filter *histogram.Filter) ([]*histogram.Point, error) {
+// Top the events per bucket, resource and value (Point.Value) of filter,
+// nil included, of its limit most frequent values, and the number of
+// distinct values: oldest bucket first, then the most frequent value; the
+// buckets without events have none.
+func (v *Values) Top(ctx context.Context, filter *histogram.Filter,
+	limit uint64) ([]*histogram.Point, int64, error) {
 	view, w, err := viewOf(v.views, filter, time.Now())
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return es.Collect(ctx, v.src,
-		valuesQuery(view, v.dialect, v.column, filter, w), scanValue)
+	top, err := es.Collect(ctx, v.src,
+		topQuery(view, v.column, filter, w, limit), scanTop)
+	if err != nil || len(top) == 0 {
+		return nil, 0, err
+	}
+
+	values := make([]string, 0, len(top))
+	for _, t := range top {
+		values = append(values, t.value)
+	}
+
+	points, err := es.Collect(ctx, v.src,
+		valuesQuery(view, v.dialect, v.column, filter, w).
+			Where(sq.Eq{v.column: values}), scanValue)
+
+	return points, top[0].distinct, err
 }
 
 // Distinct the number of distinct values per bucket and resource of
@@ -77,13 +92,38 @@ func (v *Values) Distinct(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := es.Collect(ctx, v.src,
-		distinctQuery(view, v.dialect, v.column, filter, w), scanKey)
-	if err != nil {
-		return nil, err
+	return filled(ctx, v.src,
+		distinctQuery(view, v.dialect, v.column, filter, w), filter, w)
+}
+
+// topValue a row of a topQuery: a value, and the number of distinct ones.
+type topValue struct {
+	value    string
+	distinct int64
+}
+
+// topQuery selects the limit most frequent values of column over the
+// buckets of w, each with the number of distinct ones.
+func topQuery(view es.Table, column string, filter *histogram.Filter,
+	w histogram.Window, limit uint64) sq.SelectBuilder {
+	return within(sq.Select(column, query.CountGroups()), view, filter, w).
+		GroupBy(column).
+		OrderBy(view.Read(es.Total)+" DESC", column).
+		Limit(limit)
+}
+
+// scanTop scans the rows of a topQuery.
+func scanTop(rows dbx.Rows) ([]*topValue, error) {
+	var top []*topValue
+	for rows.Next() {
+		var t topValue
+		if err := rows.Scan(&t.value, &t.distinct); err != nil {
+			return nil, err
+		}
+		top = append(top, &t)
 	}
 
-	return w.Fill(points, filter.Resources()), nil
+	return top, rows.Err()
 }
 
 // valuesQuery sums the totals of the view per bucket, resource and value

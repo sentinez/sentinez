@@ -73,18 +73,12 @@ var _rollups = []chartquery.Rollup{
 	}},
 }
 
-type CDNRuleEvents struct {
-	*eventreader.Reader[deliveryrulepb.CDNRuleEvent]
-}
+// CDNRuleEvents the repo of the events.
+type CDNRuleEvents = eventreader.Reader[deliveryrulepb.CDNRuleEvent]
 
 // New returns the repo of the table.AnalyticCDNRulesEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*CDNRuleEvents, error) {
-	reader, err := eventreader.New(ctx, engine, _spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &CDNRuleEvents{Reader: reader}, nil
+	return eventreader.New(ctx, engine, _spec)
 }

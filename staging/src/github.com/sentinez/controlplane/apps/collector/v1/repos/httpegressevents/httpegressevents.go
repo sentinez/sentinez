@@ -24,7 +24,6 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
-	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/controlplane/pkg/schema"
 	"github.com/sentinez/pkg/szstorage/dbx"
@@ -63,13 +62,6 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.EgressEvent_Protocol),
 }
 
-// _latencyBounds the buckets of latency_micros, 1ms to 10s, the percentiles
-// are interpolated in.
-var _latencyBounds = []int64{
-	1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
-	1_000_000, 2_500_000, 5_000_000, 10_000_000,
-}
-
 // _measures the numbers a chart aggregates; the length of a streamed body
 // is unknown, negative.
 var _measures = []chartquery.Measure{
@@ -77,7 +69,7 @@ var _measures = []chartquery.Measure{
 		Field: eventsql.TypedColumn(
 			httppb.EgressEvent_LatencyMicros, dbx.Int8),
 		Unit:    analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
-		Buckets: _latencyBounds,
+		Buckets: chartquery.LatencyBounds,
 	},
 	{
 		Field: eventsql.Expression(
@@ -101,8 +93,6 @@ var _rollups = []chartquery.Rollup{
 
 type HttpEgressEvents struct {
 	*eventreader.Reader[httppb.EgressEvent]
-
-	latency *latencyReader
 }
 
 // New returns the repo of the table.AnalyticHttpEgressEvent
@@ -114,13 +104,5 @@ func New(ctx context.Context,
 		return nil, err
 	}
 
-	latency := newLatency(reader.Source(), reader.Dialect(), _spec.Columns)
-
-	return &HttpEgressEvents{Reader: reader, latency: latency}, nil
-}
-
-// Latency implements LatencyReader.
-func (r *HttpEgressEvents) Latency(ctx context.Context,
-	filter *eventfilter.Filter) ([]*analyticpb.UpstreamLatency, error) {
-	return r.latency.Latency(ctx, filter)
+	return &HttpEgressEvents{Reader: reader}, nil
 }

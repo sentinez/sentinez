@@ -33,11 +33,8 @@ type Reader struct {
 }
 
 // Open returns the Reader of the events of src, filtered on cols, counting
-// their Fields (in their order when the names are empty); cols are in the
-// dialect d.
-func Open(src es.Source, d es.Dialect, cols eventsql.Columns) *Reader {
-	cols.Dialect = d
-
+// their Fields (in their order when the names are empty).
+func Open(src es.Source, cols eventsql.Columns) *Reader {
 	return &Reader{src: src, cols: cols}
 }
 

@@ -97,6 +97,35 @@ func AddRetentionPolicy(relation, dropAfter string) string {
 		relation, dropAfter)
 }
 
+// SetCompression makes the chunks of table compressible: the rows of a
+// segmentBy value are stored together, the latest of timeColumn first. The
+// chunks compressed already keep theirs.
+//
+// The id of the unique key is in neither, which TimescaleDB warns of: it
+// finds the chunk's rows of an id by a bloom filter then.
+func SetCompression(table, segmentBy, timeColumn string) string {
+	return fmt.Sprintf(`
+		ALTER TABLE %s SET (timescaledb.compress,
+			timescaledb.compress_segmentby = '%s',
+			timescaledb.compress_orderby = '%s DESC')
+	`, table, segmentBy, timeColumn)
+}
+
+// RemoveCompressionPolicy removes the compression policy of table. A policy
+// is removed then added again, so a change applies.
+func RemoveCompressionPolicy(table string) string {
+	return fmt.Sprintf(`
+		SELECT remove_compression_policy('%s', if_exists => TRUE)
+	`, table)
+}
+
+// AddCompressionPolicy compresses the chunks of table whose rows are all
+// older than compressAfter, again when rows were added to them since.
+func AddCompressionPolicy(table, compressAfter string) string {
+	return fmt.Sprintf(`SELECT add_compression_policy('%s', %s)`,
+		table, compressAfter)
+}
+
 // View a continuous aggregate to create.
 type View struct {
 	Name string

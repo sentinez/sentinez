@@ -102,7 +102,7 @@ func New[T any](ctx context.Context, engine es.Engine,
 	}
 
 	r := &Reader[T]{spec: spec, src: src, histogram: hist,
-		topValues: topvalues.Open(src, d, spec.Columns)}
+		topValues: topvalues.Open(src, spec.Columns)}
 	if spec.Counted != "" {
 		r.counted, err = eventhist.OpenValues(ctx, src, d, spec.Counted)
 		if err != nil {
@@ -110,7 +110,7 @@ func New[T any](ctx context.Context, engine es.Engine,
 		}
 	}
 
-	r.charts, err = chartquery.Open(ctx, r.chartSpec(), src, d)
+	r.charts, err = chartquery.Open(ctx, r.chartSpec(), src)
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +148,11 @@ func (r *Reader[T]) Source() es.Source {
 // Dialect the SQL of the engine of the events.
 func (r *Reader[T]) Dialect() es.Dialect {
 	return r.spec.Columns.Dialect
+}
+
+// Columns those the filters apply to, in the Dialect of the engine.
+func (r *Reader[T]) Columns() eventsql.Columns {
+	return r.spec.Columns
 }
 
 // Select selects the columns of an event from the table.

@@ -74,18 +74,12 @@ var _rollups = []chartquery.Rollup{
 	}},
 }
 
-type TrafficRuleEvents struct {
-	*eventreader.Reader[deliveryrulepb.TrafficRuleEvent]
-}
+// TrafficRuleEvents the repo of the events.
+type TrafficRuleEvents = eventreader.Reader[deliveryrulepb.TrafficRuleEvent]
 
 // New returns the repo of the table.AnalyticTrafficRulesEvent
 // hypertable, and of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*TrafficRuleEvents, error) {
-	reader, err := eventreader.New(ctx, engine, _spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &TrafficRuleEvents{Reader: reader}, nil
+	return eventreader.New(ctx, engine, _spec)
 }

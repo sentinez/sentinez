@@ -25,6 +25,12 @@ func CountRows() string {
 	return "count(*)"
 }
 
+// CountGroups the number of groups of the query, on each of them, whatever
+// its LIMIT.
+func CountGroups() string {
+	return "count(*) OVER ()"
+}
+
 // CountDistinct the number of distinct values of expr.
 func CountDistinct(expr string) string {
 	return fmt.Sprintf("count(DISTINCT %s)", expr)

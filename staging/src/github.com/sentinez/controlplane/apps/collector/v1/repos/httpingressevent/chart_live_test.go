@@ -215,3 +215,26 @@ func TestLiveChartByClientIp(t *testing.T) {
 		})
 	}
 }
+
+// TestLiveVisitors: the points are those of the most frequent client ips, the
+// total counts the others too.
+func TestLiveVisitors(t *testing.T) {
+	ctx := context.Background()
+	repo, resourceId := liveIps(t, "a", "b", "b", "c", "c", "c")
+
+	got, err := repo.Visitors(ctx, &histogram.Filter{
+		ResourceIds: []string{resourceId}}, 2)
+	require.NoError(t, err)
+
+	assert.Equal(t, int64(3), got.Total)
+	require.Len(t, got.Points, 2)
+	assert.Equal(t, "c", got.Points[0].Value)
+	assert.Equal(t, int64(3), got.Points[0].Total)
+	assert.Equal(t, "b", got.Points[1].Value)
+
+	none, err := repo.Visitors(ctx, &histogram.Filter{
+		ResourceIds: []string{resourceId + "-none"}}, 2)
+	require.NoError(t, err)
+	assert.Empty(t, none.Points)
+	assert.Zero(t, none.Total)
+}

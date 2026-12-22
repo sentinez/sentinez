@@ -20,6 +20,7 @@ package httpingresseventrepo
 import (
 	"context"
 
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
@@ -69,13 +70,6 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.IngressEvent_ResponseContentType),
 }
 
-// _durationBounds the bounds, in micros, of the buckets the percentiles of
-// the duration are read from: 1ms to 10s.
-var _durationBounds = []int64{
-	1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
-	1_000_000, 2_500_000, 5_000_000, 10_000_000,
-}
-
 // _measures the numbers of the requests the charts aggregate: the time the
 // edge took to serve them, with percentiles, and their sizes.
 var _measures = []chartquery.Measure{
@@ -83,7 +77,7 @@ var _measures = []chartquery.Measure{
 		Field: eventsql.TypedColumn(
 			httppb.IngressEvent_DurationMicros, dbx.Int8),
 		Unit:    analyticpb.ChartUnit_CHART_UNIT_MICROSECONDS,
-		Buckets: _durationBounds,
+		Buckets: chartquery.LatencyBounds,
 	},
 	{
 		Field: eventsql.TypedColumn(
@@ -137,6 +131,11 @@ func (r *HttpIngressEvent) UniqueVisitors(ctx context.Context,
 }
 
 func (r *HttpIngressEvent) Visitors(ctx context.Context,
-	filter *histogram.Filter) ([]*histogram.Point, error) {
-	return r.visitors.Points(ctx, filter)
+	filter *histogram.Filter, limit uint64) (*collectorrepos.Visitors, error) {
+	points, total, err := r.visitors.Top(ctx, filter, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	return &collectorrepos.Visitors{Points: points, Total: total}, nil
 }

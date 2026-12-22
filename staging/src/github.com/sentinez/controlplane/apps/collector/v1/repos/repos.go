@@ -33,9 +33,17 @@ type VisitorReader interface {
 	UniqueVisitors(ctx context.Context,
 		filter *histogram.Filter) ([]*histogram.Point, error)
 	// Visitors counts the requests per bucket, resource and client ip
-	// (histogram.Point.Value), the most frequent ip first.
-	Visitors(ctx context.Context,
-		filter *histogram.Filter) ([]*histogram.Point, error)
+	// (histogram.Point.Value), the most frequent ip first, of the limit
+	// client ips of the most requests.
+	Visitors(ctx context.Context, filter *histogram.Filter,
+		limit uint64) (*Visitors, error)
+}
+
+// Visitors the points of the most frequent client ips.
+type Visitors struct {
+	Points []*histogram.Point
+	// Total the distinct client ips, those without points included.
+	Total int64
 }
 
 // LatencyReader reads the latency of the origins the requests were

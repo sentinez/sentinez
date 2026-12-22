@@ -61,7 +61,7 @@ export function ResourceVisitors({ resourceId }: { resourceId: string }) {
   const t = useTranslations('Resource');
   const req = { resolution: VISITORS_RESOLUTION, resourceIds: [resourceId] };
   const histogram = useApi(getUniqueVisitorHistogram, req);
-  const visitors = useApi(listVisitors, req);
+  const visitors = useApi(listVisitors, { ...req, limit: TOP_VISITORS });
 
   const buckets = useMemo(() => (histogram.data?.points ?? []).map(bucketOf), [histogram.data]);
   const top = useMemo(() => topVisitorsOf(visitors.data?.visitors ?? []), [visitors.data]);
@@ -79,7 +79,7 @@ export function ResourceVisitors({ resourceId }: { resourceId: string }) {
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="min-w-0">
           <ChartFrame className={RESOURCE_CHART.frameClassName}>
-            {!loading && <ResourceVisitorChart data={buckets} total={top.length} />}
+            {!loading && <ResourceVisitorChart data={buckets} total={visitors.data?.total ?? 0} />}
           </ChartFrame>
         </div>
 
@@ -97,7 +97,7 @@ export function ResourceVisitors({ resourceId }: { resourceId: string }) {
               {visitors.isLoading ? (
                 <Skeleton className="h-full min-h-40 w-full" />
               ) : (
-                <TopVisitorTable top={top.slice(0, TOP_VISITORS)} />
+                <TopVisitorTable top={top} />
               )}
             </div>
           </div>

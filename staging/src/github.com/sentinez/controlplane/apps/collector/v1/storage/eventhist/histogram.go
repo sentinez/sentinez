@@ -62,11 +62,6 @@ func (h *Histogram) Views() es.Views {
 	return h.views
 }
 
-// Key the column the points are split by, none when empty.
-func (h *Histogram) Key() string {
-	return h.key
-}
-
 // Points the points of filter, nil included, oldest first: one per
 // bucket, resource and key, 0 when the bucket has no event, a resource of
 // the filter without any counted with key 0.
@@ -77,13 +72,8 @@ func (h *Histogram) Points(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := es.Collect(ctx, h.src,
-		bucketQuery(view, h.dialect, h.key, filter, w), scanKey)
-	if err != nil {
-		return nil, err
-	}
-
-	return w.Fill(points, filter.Resources()), nil
+	return filled(ctx, h.src,
+		bucketQuery(view, h.dialect, h.key, filter, w), filter, w)
 }
 
 // PointsWhere the points of filter, nil included, as Points, but of the
@@ -101,7 +91,14 @@ func (h *Histogram) PointsWhere(ctx context.Context,
 		b = b.Where(where)
 	}
 
-	points, err := es.Collect(ctx, h.src, b, scanKey)
+	return filled(ctx, h.src, b, filter, w)
+}
+
+// filled the points of b, a query of the filter and w, and those of 0 of
+// the buckets without events.
+func filled(ctx context.Context, src es.Source, b sq.SelectBuilder,
+	filter *histogram.Filter, w histogram.Window) ([]*histogram.Point, error) {
+	points, err := es.Collect(ctx, src, b, scanKey)
 	if err != nil {
 		return nil, err
 	}
@@ -149,14 +146,19 @@ func groupedQuery(t es.Table, d es.Dialect, column, total string,
 		groupBy = append(groupBy, column)
 	}
 
-	b := sq.Select(bucket, typepb.Owner_ResourceId, selected, total).
-		From(t.Name.String()).
-		Where(sq.GtOrEq{t.TimeColumn: w.From.UnixMilli()}).
-		Where(sq.Lt{t.TimeColumn: w.To.UnixMilli()}).
+	b := sq.Select(bucket, typepb.Owner_ResourceId, selected, total)
+
+	return within(b, t, filter, w).
 		GroupBy(groupBy...).
 		OrderBy(bucket, typepb.Owner_ResourceId)
+}
 
-	return scoped(b, filter)
+// within b over the rows of t in the buckets of w, of the filter.
+func within(b sq.SelectBuilder, t es.Table, filter *histogram.Filter,
+	w histogram.Window) sq.SelectBuilder {
+	return scoped(b.From(t.Name.String()).
+		Where(sq.GtOrEq{t.TimeColumn: w.From.UnixMilli()}).
+		Where(sq.Lt{t.TimeColumn: w.To.UnixMilli()}), filter)
 }
 
 func scoped(b sq.SelectBuilder, f *histogram.Filter) sq.SelectBuilder {
@@ -184,22 +186,11 @@ func scanValue(rows dbx.Rows) ([]*histogram.Point, error) {
 
 func scanPoints(rows dbx.Rows,
 	column func(*histogram.Point) any) ([]*histogram.Point, error) {
-	var points []*histogram.Point
-	for rows.Next() {
-		var (
-			point  histogram.Point
-			millis int64
-		)
+	return es.ScanEach(rows, func(p *histogram.Point) error {
+		var millis int64
+		err := rows.Scan(&millis, &p.ResourceId, column(p), &p.Total)
+		p.Time = time.UnixMilli(millis).UTC()
 
-		err := rows.Scan(&millis, &point.ResourceId, column(&point),
-			&point.Total)
-		if err != nil {
-			return nil, err
-		}
-
-		point.Time = time.UnixMilli(millis).UTC()
-		points = append(points, &point)
-	}
-
-	return points, rows.Err()
+		return err
+	})
 }
