@@ -1106,7 +1106,7 @@ resource.
   (`TestRollupsHoldEveryField`), but for the client ip, JA4 fingerprint and
   response content type of the ingress events: a view of them has nearly a
   row per event, so their charts scan the events. The visitors read their own
-  views, `<table>_ip_<bucket>`. The definition of a view never changes:
+  views, `<table>_client_ip_<bucket>`. The definition of a view never changes:
   another list of fields needs another name, and a new measure the views
   dropped.
 - The events are scanned only when no view holds the chart: a field in no

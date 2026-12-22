@@ -35,11 +35,11 @@ type Values struct {
 }
 
 // OpenValues returns the Values of column, a TEXT column of the events of
-// src, its views, named name among those of the events, synced on the way.
+// src, its views synced on the way; they are named after it.
 func OpenValues(ctx context.Context, src es.Source, d es.Dialect,
-	name, column string) (*Values, error) {
+	column string) (*Values, error) {
 	views, err := src.OpenViews(ctx,
-		es.ViewDef{Name: name, GroupBy: []string{column}},
+		es.ViewDef{Name: column, GroupBy: []string{column}},
 		histogram.Intervals())
 	if err != nil {
 		return nil, err

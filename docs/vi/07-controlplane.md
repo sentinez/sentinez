@@ -1075,7 +1075,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   (`TestRollupsHoldEveryField`), trừ client ip, JA4 fingerprint và content
   type của response trong event ingress: view theo chúng có gần một dòng cho
   mỗi event, nên chart của chúng quét bảng event. Visitor đọc view riêng,
-  `<bảng>_ip_<bucket>`. Định nghĩa view không đổi được: danh sách
+  `<bảng>_client_ip_<bucket>`. Định nghĩa view không đổi được: danh sách
   field khác thì cần tên khác, thêm số đo thì phải xoá view.
 - Chỉ quét bảng event khi không view nào đủ: field không nằm trong rollup
   nào, field thuộc nhiều rollup khác nhau, hoặc bucket giây (và bucket phút
