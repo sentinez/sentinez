@@ -27,16 +27,30 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
-const _eventChunkInterval = 24 * time.Hour
+const (
+	_eventChunkInterval = 24 * time.Hour
+	// _eventCompressAfter the age the chunks of events are compressed at.
+	// The later events are still written, slower: ex. those of a collector
+	// down for longer.
+	_eventCompressAfter = 3 * 24 * time.Hour
+	// _eventResource the column of the resource, the same in every event
+	// table: the events are read by resource.
+	_eventResource = httppb.IngressEvent_ResourceId
+)
 
 // EventTable the time series of the event table s, partitioned by
-// timeColumn, a column of unix milliseconds, kept for retention.Events.
+// timeColumn, a column of unix milliseconds, kept for retention.Events and
+// compressed after _eventCompressAfter.
 func EventTable(s dbx.Schema, timeColumn string) dbx.TimeSeries {
 	return dbx.TimeSeries{
 		Schema:     s,
 		TimeColumn: timeColumn,
 		Partition:  _eventChunkInterval,
 		Retention:  retention.Events,
+		Compression: dbx.Compression{
+			After:     _eventCompressAfter,
+			SegmentBy: _eventResource,
+		},
 	}
 }
 

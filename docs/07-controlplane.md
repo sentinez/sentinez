@@ -141,7 +141,7 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 `sentinez.timescale` container that `hack/timescale-up.sh` starts).
 
 - `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
-  ChunkInterval, Retention})` creates the `timescaledb` extension, the
+  ChunkInterval, Retention, Compression})` creates the `timescaledb` extension, the
   table, its missing columns, the hypertable, its indexes and its
   retention policy, in one round trip. An existing plain table is migrated
   in place (`migrate_data`, its primary key dropped).
@@ -154,6 +154,11 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
     its duplicates with `Hypertable.OnConflictDoNothing()`
     (`ON CONFLICT (id, <time column>) DO NOTHING`).
   - `Retention` drops the chunks older than it (none when zero).
+  - `Compression{After, SegmentBy}` compresses the chunks older than `After`
+    (none when zero), the rows of a `SegmentBy` value together, the latest
+    first. A late row is still written to a compressed chunk, only
+    slower, and its duplicates still skipped; the policy compresses it later.
+    An insert into a chunk waits for the end of its first compression.
 - `timescale.NewView[T](ctx, conf, timescale.ViewSchema{...})` creates a
   continuous aggregate (materialized view) over a hypertable, which must
   exist: `time_bucket(Bucket, time)` named `bucket`, the `GroupBy` columns,
@@ -845,7 +850,9 @@ the edge answered itself (cache, static, blocked) has no egress row.
 All the event tables are time series
 (`schema.EventTable(schema, timeColumn)`, a `dbx.TimeSeries`), partitioned by
 their time column (`matched_time`, `timestamp`) in partitions of one day, and
-kept for `retention.Events`, 30 days. On TimescaleDB they are hypertables.
+kept for `retention.Events`, 30 days. On TimescaleDB they are hypertables,
+whose chunks are compressed by resource after 3 days (`_eventCompressAfter`).
+Their views are not compressed.
 
 #### Event store engines
 

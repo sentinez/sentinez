@@ -49,6 +49,9 @@ type Hypertable struct {
 	// Retention drops the chunks whose rows are all older than it; the
 	// rows are kept forever when zero.
 	Retention time.Duration
+	// Compression compresses the older chunks; a change of its SegmentBy
+	// applies to the chunks compressed from then on.
+	Compression dbx.Compression
 
 	// kind the kind of TimeColumn, set by Normalized.
 	kind timeKind
@@ -57,7 +60,7 @@ type Hypertable struct {
 // New returns the Database of the hypertable described by ht, synced on
 // the way: the timescaledb extension, the table, its missing columns,
 // the hypertable, its unique (id, time) key, its indexes and its
-// retention policy are created.
+// compression and retention policies are created.
 func New[T any](ctx context.Context, p *postgres.Platform,
 	ht Hypertable) (dbx.Database[T], error) {
 
@@ -81,7 +84,8 @@ func (ht Hypertable) OnConflictDoNothing() string {
 
 // Normalized returns ht with its defaults and the kind of its time
 // column set, as New and NewView take it; an error when the time column
-// is not in the schema or neither a TIMESTAMPTZ nor a BIGINT.
+// is not in the schema or neither a TIMESTAMPTZ nor a BIGINT, or when the
+// column its Compression segments by is not in the schema.
 func (ht Hypertable) Normalized() (Hypertable, error) {
 	ht.TimeColumn = ht.timeColumn()
 	if ht.ChunkInterval <= 0 {
@@ -89,9 +93,26 @@ func (ht Hypertable) Normalized() (Hypertable, error) {
 	}
 
 	kind, err := ht.timeKind()
+	if err != nil {
+		return ht, err
+	}
 	ht.kind = kind
 
-	return ht, err
+	return ht, ht.checkCompression()
+}
+
+// checkCompression whether the chunks of ht, if compressed, are segmented by
+// a column of its schema.
+func (ht Hypertable) checkCompression() error {
+	if ht.Compression.After <= 0 {
+		return nil
+	}
+	if _, ok := ht.column(ht.Compression.SegmentBy); !ok {
+		return fmt.Errorf("compression segment column %q: not in schema %s",
+			ht.Compression.SegmentBy, ht.Schema.Table)
+	}
+
+	return nil
 }
 
 // MillisTime whether the time column of ht, Normalized, holds unix

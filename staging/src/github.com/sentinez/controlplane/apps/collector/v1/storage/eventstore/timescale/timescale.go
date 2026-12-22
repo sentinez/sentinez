@@ -65,6 +65,7 @@ func (e *Engine) Open(ctx context.Context,
 		TimeColumn:    ts.TimeColumn,
 		ChunkInterval: ts.Partition,
 		Retention:     ts.Retention,
+		Compression:   ts.Compression,
 	}.Normalized()
 	if err != nil {
 		return nil, err
