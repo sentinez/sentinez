@@ -96,7 +96,10 @@ var _measures = []chartquery.Measure{
 	},
 }
 
-// _rollups the views the charts read: every field is in one.
+// _rollups the views the charts read. The client ip, the
+// fingerprint and the response content type are in none, their charts scan
+// the events: the views of the ip, or of the others with the user agent that
+// tells a bot, have nearly a row per event.
 var _rollups = []chartquery.Rollup{
 	{Name: "traffic", Fields: []string{
 		httppb.IngressEvent_Method,
@@ -104,19 +107,12 @@ var _rollups = []chartquery.Rollup{
 		httppb.IngressEvent_Protocol,
 	}},
 	{Name: "host", Fields: []string{httppb.IngressEvent_Host}},
-	{Name: "ip", Fields: []string{httppb.IngressEvent_ClientIp}},
 	{Name: "path", Fields: []string{httppb.IngressEvent_Path}},
 	{Name: "agent", Fields: []string{httppb.IngressEvent_UserAgent}},
-	// with the user agent, which tells the requests of a bot
-	{Name: "agent_ja4", Fields: []string{
-		httppb.IngressEvent_UserAgent,
-		httppb.IngressEvent_Fingerprint,
-	}},
-	{Name: "agent_type", Fields: []string{
-		httppb.IngressEvent_UserAgent,
-		httppb.IngressEvent_ResponseContentType,
-	}},
 }
+
+// _visitorViews the name of the views of the requests per client ip.
+const _visitorViews = "ip"
 
 type HttpIngressEvent struct {
 	*eventreader.Reader[httppb.IngressEvent]
@@ -134,7 +130,7 @@ func New(ctx context.Context,
 	}
 
 	visitors, err := eventhist.OpenValues(ctx, reader.Source(),
-		reader.Dialect(), httppb.IngressEvent_ClientIp)
+		reader.Dialect(), _visitorViews, httppb.IngressEvent_ClientIp)
 	if err != nil {
 		return nil, err
 	}

@@ -39,8 +39,10 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// _setupTimeout bounds the sync of the event tables.
-const _setupTimeout = 30 * time.Second
+// _setupTimeout bounds the sync of the event tables. The first start creates
+// some 200 views, 15 to 25 seconds on an empty database, and backfills them:
+// a backfill cut short is not resumed by the next start.
+const _setupTimeout = 5 * time.Minute
 
 // NewDefaultIngest returns the ingest of the edge events of the Kafka of
 // SZ_KAFKA_URI, a disabled one when it is unset.

@@ -1091,7 +1091,7 @@ resource.
 
 | Table | Rollups (fields) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent`, `agent_ja4` (user agent, JA4 fingerprint), `agent_type` (user agent, response content type) | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
@@ -1103,12 +1103,15 @@ resource.
   `_1h` is made of `_5m`. An array is kept whole, its elements are split on
   query.
 - The fields of a rollup are columns of the table; a new field must be in one
-  (`TestRollupsHoldEveryField`). The definition of a view never changes:
+  (`TestRollupsHoldEveryField`), but for the client ip, JA4 fingerprint and
+  response content type of the ingress events: a view of them has nearly a
+  row per event, so their charts scan the events. The visitors read their own
+  views, `<table>_ip_<bucket>`. The definition of a view never changes:
   another list of fields needs another name, and a new measure the views
   dropped.
-- The events are scanned only when no view holds the chart: fields of
-  several rollups together, or buckets of seconds (and minutes older than 7
-  days) but for the counts of the histogram views.
+- The events are scanned only when no view holds the chart: a field in no
+  rollup, fields of several rollups together, or buckets of seconds (and
+  minutes older than 7 days) but for the counts of the histogram views.
 - A chart is of whole buckets, over time or not: the range is rounded out to
   those of its resolution. `QueryChartRequest.interval` splits them into
   narrower ones (`histogram.Window.Refined`: the width of the resolution must
