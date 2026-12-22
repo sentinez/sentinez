@@ -1132,6 +1132,26 @@ resource.
 - A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 4 run
   at once per process, those of `GetUniqueVisitorHistogram` and `ListVisitors`
   included.
+- Turn off the parallel workers of PostgreSQL for the API server: a heavy query
+  takes up to 3 cores with them, so the charts of a dashboard compete and time
+  out. Add `max_parallel_workers_per_gather=0` to its `SZ_POSTGRES_URI`; pgx
+  sets it on every connection, no code nor server change:
+
+  ```sh
+  SZ_POSTGRES_URI="postgres://user:password@host:5432/db?sslmode=verify-full&max_parallel_workers_per_gather=0"
+  ```
+
+  Set it on the apiserver alone (its `.env`, or its own key in Consul), not in
+  the shared env. It takes a restart, and applies to all its queries. Measured
+  on 4 cores, 2M events over 7 days, 8 charts asked together:
+
+  | Charts | 2 workers (default) | No worker |
+  |---|---|---|
+  | 8 by client IP | 7.2 s | 3.0 s |
+  | 8 scanning the events | 3 of 8 time out | 5.8 s, none |
+  | One alone, by client IP / scanning | 0.6 / 1.5 s | 1.2 / 2.1 s |
+
+  Keep the workers when the database has many idle cores and few users.
 - `analytic.dashboards` keeps the panels as JSONB (`layout`), at most 24;
   each is checked as a query of it would be when saved. A query is scoped
   when it runs, never by what is stored.

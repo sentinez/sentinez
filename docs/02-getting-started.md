@@ -141,7 +141,7 @@ Two forms, one per kind of variable:
 | `SZ_SECRET_KEY` | IAM | HMAC key for signing JWTs, **must be base64** |
 | `SZ_DATA_KEY` | apiserver | AES-256 key (32 random bytes, **base64**, `openssl rand -base64 32`) that seals the PEM and the private key of the CA certificates in the database. Required: the apiserver does not start without it. Losing or changing it makes the stored certificates unreadable |
 | `SZ_CLIENT_ORIGIN` | IAM, apiserver | Origin of the console: the allowed WebAuthn origin and the only one allowed by CORS. Several: separate them with commas |
-| `SZ_POSTGRES_URI` | control plane | PostgreSQL URI (pgxpool), `postgres://user:password@host:5432/db?sslmode=...` |
+| `SZ_POSTGRES_URI` | control plane | PostgreSQL URI (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; for the apiserver, add [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Declared but unused |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` or `unix:///path`, for service discovery; on the edge, the zone leader election ([3.8](03-edge.md#zone-leader-election)), required when the edge is clustered |
 | `SZ_MEMBERSHIP_ADDRESS` | edge | `host:port` memberlist peer to join; together with `SZ_DISCOVERY_ADDRESS` it makes the edge clustered |
