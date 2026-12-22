@@ -43,10 +43,11 @@ func syncHypertable(ctx context.Context, client dbx.Conn,
 
 // hypertableStmts the statements creating, or migrating, the hypertable
 // tableName described by ht, normalized: its table and columns, then the
-// hypertable, then its key and indexes, then its retention policy.
+// hypertable, then its key and indexes, then its compression and retention
+// policies.
 func hypertableStmts(tableName dbx.Table, ht Hypertable) []string {
 	table := tableName.String()
-	stmts := make([]string, 0, 10+len(ht.Schema.Columns)+
+	stmts := make([]string, 0, 13+len(ht.Schema.Columns)+
 		len(ht.Schema.Indexes))
 	stmts = append(stmts,
 		query.CreateTimescale(),
@@ -65,8 +66,26 @@ func hypertableStmts(tableName dbx.Table, ht Hypertable) []string {
 		stmts = append(stmts, postgres.CreateIndex(tableName, index))
 	}
 
+	stmts = append(stmts, compressionStmts(tableName, ht)...)
+
 	return append(stmts,
 		retentionStmts(tableName, ht.Retention, ht.kind)...)
+}
+
+// compressionStmts sets the compression, and its policy, of the hypertable
+// tableName: no policy when ht compresses none, its compressed chunks stay.
+func compressionStmts(tableName dbx.Table, ht Hypertable) []string {
+	table := tableName.String()
+	stmts := []string{query.RemoveCompressionPolicy(table)}
+	if ht.Compression.After <= 0 {
+		return stmts
+	}
+
+	return append(stmts,
+		query.SetCompression(table, ht.Compression.SegmentBy,
+			ht.TimeColumn),
+		query.AddCompressionPolicy(table,
+			ht.kind.interval(ht.Compression.After)))
 }
 
 // chunkStmts turns tableName into a hypertable chunked by the time

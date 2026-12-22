@@ -138,7 +138,7 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
 `sentinez.timescale` mà `hack/timescale-up.sh` bật).
 
 - `timescale.New[T](ctx, platform, timescale.Hypertable{Schema, TimeColumn,
-  ChunkInterval, Retention})` tạo extension `timescaledb`, bảng, các cột
+  ChunkInterval, Retention, Compression})` tạo extension `timescaledb`, bảng, các cột
   còn thiếu, hypertable, index và retention policy, trong một round trip.
   Bảng thường đã có được chuyển tại chỗ (`migrate_data`, bỏ primary key).
   - `TimeColumn` dùng để chia partition: cột `TIMESTAMPTZ` (mặc định là
@@ -150,6 +150,11 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
     qua bản ghi trùng bằng `Hypertable.OnConflictDoNothing()`
     (`ON CONFLICT (id, <cột thời gian>) DO NOTHING`).
   - `Retention` xoá các chunk cũ hơn mốc đó (không đặt khi bằng 0).
+  - `Compression{After, SegmentBy}` nén các chunk cũ hơn `After` (không nén
+    khi bằng 0), các dòng cùng giá trị `SegmentBy` nằm cạnh nhau, mới nhất
+    trước. Dòng đến muộn vẫn ghi được vào chunk đã nén, chỉ chậm
+    hơn, và dòng trùng vẫn bị bỏ qua; policy sẽ nén chúng sau. Lệnh ghi vào
+    một chunk phải chờ chunk đó nén xong lần đầu.
 - `timescale.NewView[T](ctx, conf, timescale.ViewSchema{...})` tạo
   continuous aggregate (materialized view) trên một hypertable đã tồn tại:
   `time_bucket(Bucket, cột thời gian)` đặt tên `bucket`, các cột `GroupBy`,
@@ -827,7 +832,9 @@ tự trả lời (cache, static, bị chặn) không có dòng egress.
 Mọi bảng event đều là time series
 (`schema.EventTable(schema, timeColumn)`, một `dbx.TimeSeries`), chia theo cột
 thời gian (`matched_time`, `timestamp`) thành partition một ngày, và giữ trong
-`retention.Events`, 30 ngày. Trên TimescaleDB chúng là hypertable.
+`retention.Events`, 30 ngày. Trên TimescaleDB chúng là hypertable, các chunk
+được nén theo resource sau 3 ngày (`_eventCompressAfter`). Các view của chúng
+không được nén.
 
 #### Engine lưu event
 

@@ -158,6 +158,13 @@ func TestNormalizedError(t *testing.T) {
 			give:    Hypertable{TimeColumn: "resource_id", Schema: schema},
 			wantErr: "time column resource_id: type text",
 		},
+		{
+			name: "missing segment column",
+			give: Hypertable{TimeColumn: "ts", Schema: schema,
+				Compression: dbx.Compression{
+					After: time.Hour, SegmentBy: "tenant_id"}},
+			wantErr: `compression segment column "tenant_id": not in`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -240,7 +247,7 @@ func TestSyncHypertable(t *testing.T) {
 	require.Len(t, client.execs, 1)
 
 	stmts := client.execs[0]
-	require.Len(t, stmts, 13)
+	require.Len(t, stmts, 14)
 	assert.Equal(t, "CREATE EXTENSION IF NOT EXISTS timescaledb", stmts[0])
 	assert.Contains(t, stmts[1],
 		"CREATE TABLE IF NOT EXISTS t ( id TEXT NOT NULL,")
@@ -260,9 +267,31 @@ func TestSyncHypertable(t *testing.T) {
 		"CREATE UNIQUE INDEX IF NOT EXISTS t_id_ts_key ON t (id, ts)",
 		"CREATE INDEX IF NOT EXISTS t_resource_id_btree_idx " +
 			"ON t USING BTREE (resource_id)",
+		"SELECT remove_compression_policy('t', if_exists => TRUE)",
 		"SELECT remove_retention_policy('t', if_exists => TRUE)",
 		"SELECT add_retention_policy('t', 86400000::BIGINT)",
 	}, stmts[8:])
+}
+
+func TestSyncHypertableCompression(t *testing.T) {
+	ht := eventsHypertable()
+	ht.Compression = dbx.Compression{
+		After: 3 * time.Hour, SegmentBy: "resource_id"}
+	client := &fakeClient{}
+
+	err := syncHypertable(context.Background(), client, "t",
+		normalized(t, ht))
+
+	require.NoError(t, err)
+	stmts := client.execs[0]
+	require.Len(t, stmts, 16)
+	assert.Equal(t, []string{
+		"SELECT remove_compression_policy('t', if_exists => TRUE)",
+		"ALTER TABLE t SET (timescaledb.compress, " +
+			"timescaledb.compress_segmentby = 'resource_id', " +
+			"timescaledb.compress_orderby = 'ts DESC')",
+		"SELECT add_compression_policy('t', 10800000::BIGINT)",
+	}, stmts[11:14])
 }
 
 func TestSyncHypertableTimestamp(t *testing.T) {
@@ -276,8 +305,9 @@ func TestSyncHypertableTimestamp(t *testing.T) {
 	assert.Equal(t, []string{
 		"CREATE UNIQUE INDEX IF NOT EXISTS t_id_created_at_key " +
 			"ON t (id, created_at)",
+		"SELECT remove_compression_policy('t', if_exists => TRUE)",
 		"SELECT remove_retention_policy('t', if_exists => TRUE)",
-	}, stmts[len(stmts)-2:])
+	}, stmts[len(stmts)-3:])
 }
 
 func TestSyncHypertableError(t *testing.T) {

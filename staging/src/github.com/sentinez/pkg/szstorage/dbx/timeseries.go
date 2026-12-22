@@ -30,4 +30,19 @@ type TimeSeries struct {
 	// Retention drops the rows older than it; they are kept forever when
 	// zero.
 	Retention time.Duration
+	// Compression how the older partitions are compressed.
+	Compression Compression
+}
+
+// Compression describes how the partitions of a TimeSeries are compressed.
+// Their rows are still read, written and deleted as the others.
+type Compression struct {
+	// After compresses the partitions whose rows are all older than it; none
+	// is when zero. Beyond the age of most late rows: writing them to a
+	// compressed partition is slower.
+	After time.Duration
+	// SegmentBy the column whose equal values are stored together, one the
+	// reads filter by, with many rows per value in a partition; required
+	// with After.
+	SegmentBy string
 }
