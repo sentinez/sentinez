@@ -19,6 +19,7 @@ import (
 	"errors"
 	"time"
 
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szerror"
@@ -178,9 +179,12 @@ func (srv *AnalyticService) GetUniqueVisitorHistogram(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := srv.events.HttpIngress.UniqueVisitors(ctx, filter)
+	points, err := inTurn(ctx, srv.charts,
+		func(ctx context.Context) ([]*histogram.Point, error) {
+			return srv.events.HttpIngress.UniqueVisitors(ctx, filter)
+		})
 	if err != nil {
-		return nil, err
+		return nil, chartError(err)
 	}
 
 	return &pb.GetUniqueVisitorHistogramResponse{
@@ -192,6 +196,12 @@ func (srv *AnalyticService) GetUniqueVisitorHistogram(ctx context.Context,
 	}, nil
 }
 
+// The client ips listed, by default and at most.
+const (
+	_visitorLimit    = 10
+	_maxVisitorLimit = 100
+)
+
 // ListVisitors implements pb.AnalyticServiceServer.
 func (srv *AnalyticService) ListVisitors(ctx context.Context,
 	req *pb.ListVisitorsRequest) (*pb.ListVisitorsResponse, error) {
@@ -200,13 +210,18 @@ func (srv *AnalyticService) ListVisitors(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := srv.events.HttpIngress.Visitors(ctx, filter)
+	visitors, err := inTurn(ctx, srv.charts,
+		func(ctx context.Context) (*collectorrepos.Visitors, error) {
+			return srv.events.HttpIngress.Visitors(ctx, filter,
+				limitOf(req.GetLimit(), _visitorLimit, _maxVisitorLimit))
+		})
 	if err != nil {
-		return nil, err
+		return nil, chartError(err)
 	}
 
 	return &pb.ListVisitorsResponse{
-		Visitors:  visitorPoints(points),
+		Visitors:  visitorPoints(visitors.Points),
+		Total:     visitors.Total,
 		Interval:  window.Interval,
 		From:      timestamppb.New(window.From),
 		To:        timestamppb.New(window.To),

@@ -97,3 +97,14 @@ func distinctQueryTests() []queryTest {
 		},
 	}
 }
+
+func TestTopQuery(t *testing.T) {
+	sql, args, err := topQuery(_view, "ip",
+		&histogram.Filter{ResourceIds: []string{"r1"}}, _window, 10).ToSql()
+
+	require.NoError(t, err)
+	assert.Equal(t, "SELECT ip, count(*) OVER () FROM v "+
+		"WHERE bucket >= ? AND bucket < ? AND resource_id IN (?) "+
+		"GROUP BY ip ORDER BY sum(total)::BIGINT DESC, ip LIMIT 10", sql)
+	assert.Equal(t, []any{int64(1000), int64(3000), "r1"}, args)
+}

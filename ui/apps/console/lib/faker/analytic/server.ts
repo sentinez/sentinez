@@ -130,7 +130,7 @@ const GETS: Record<string, Endpoint> = {
     }),
   ),
   '/analytic/visitors': endpoint(ListVisitorsRequest, ListVisitorsResponse, (r) => ({
-    visitors: sampleVisitors(r),
+    ...sampleVisitors(r),
     interval: intervalOf(sampleResolution(r)),
     truncated: false,
   })),

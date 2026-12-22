@@ -2085,6 +2085,8 @@ func (m *ListVisitorsRequest) Validate() error {
 		}
 	}
 
+	// no validation rules for Limit
+
 	return nil
 }
 
@@ -2271,6 +2273,8 @@ func (m *ListVisitorsResponse) Validate() error {
 	}
 
 	// no validation rules for Truncated
+
+	// no validation rules for Total
 
 	return nil
 }

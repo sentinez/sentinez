@@ -31,7 +31,7 @@ type AnalyticService struct {
 	dashboards analyticrepos.IDashboard
 	events     *analyticrepos.Events
 	authz      *authz.Authorizer
-	// charts the turns of the charts computed at once.
+	// charts the turns of the charts, and of the visitors, computed at once.
 	charts *turns
 	// tops those of the top values, apart: they scan the events, and would
 	// hold back the charts.

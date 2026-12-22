@@ -1701,8 +1701,11 @@ type ListVisitorsRequest struct {
 	// and start at from rounded down to a bucket, else a span of the
 	// resolution before: at most 1000 of them, see the response. from and
 	// to pick the resolution when unspecified.
-	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
-	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	From *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	// The client ips listed, those of the most requests over the buckets: 10
+	// when unset, at most 100.
+	Limit         int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1763,6 +1766,13 @@ func (x *ListVisitorsRequest) GetTo() *timestamppb.Timestamp {
 		return x.To
 	}
 	return nil
+}
+
+func (x *ListVisitorsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
 }
 
 // VisitorPoint the requests of a client ip to a resource in the bucket
@@ -1837,7 +1847,8 @@ func (x *VisitorPoint) GetTotal() int64 {
 
 type ListVisitorsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Oldest bucket first, then the client ip of the most requests.
+	// The points of the client ips listed (see limit): oldest bucket first,
+	// then the client ip of the most requests.
 	Visitors []*VisitorPoint `protobuf:"bytes,1,rep,name=visitors,proto3" json:"visitors,omitempty"`
 	// The width of one bucket, that of the resolution asked or picked by
 	// from and to.
@@ -1847,7 +1858,9 @@ type ListVisitorsResponse struct {
 	To   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
 	// The range held more than 1000 buckets: from was moved later so the
 	// latest 1000 are returned.
-	Truncated     bool `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	Truncated bool `protobuf:"varint,5,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// The distinct client ips over the buckets, listed or not.
+	Total         int64 `protobuf:"varint,6,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1915,6 +1928,13 @@ func (x *ListVisitorsResponse) GetTruncated() bool {
 		return x.Truncated
 	}
 	return false
+}
+
+func (x *ListVisitorsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
 }
 
 type GetEventTopValuesRequest struct {
@@ -3047,26 +3067,28 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\binterval\x18\x02 \x01(\x0e2$.sentinez.types.v1.HistogramIntervalR\binterval\x12.\n" +
 	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1c\n" +
-	"\ttruncated\x18\x05 \x01(\bR\ttruncated\"\xdc\x01\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\"\xf2\x01\n" +
 	"\x13ListVisitorsRequest\x12F\n" +
 	"\n" +
 	"resolution\x18\x01 \x01(\x0e2&.sentinez.types.v1.HistogramResolutionR\n" +
 	"resolution\x12!\n" +
 	"\fresource_ids\x18\x02 \x03(\tR\vresourceIds\x12.\n" +
 	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\x92\x01\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x14\n" +
+	"\x05limit\x18\x05 \x01(\x05R\x05limit\"\x92\x01\n" +
 	"\fVisitorPoint\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x1f\n" +
 	"\vresource_id\x18\x02 \x01(\tR\n" +
 	"resourceId\x12\x1b\n" +
 	"\tclient_ip\x18\x03 \x01(\tR\bclientIp\x12\x14\n" +
-	"\x05total\x18\x04 \x01(\x03R\x05total\"\x97\x02\n" +
+	"\x05total\x18\x04 \x01(\x03R\x05total\"\xad\x02\n" +
 	"\x14ListVisitorsResponse\x12C\n" +
 	"\bvisitors\x18\x01 \x03(\v2'.sentinez.apps.analytic.v1.VisitorPointR\bvisitors\x12@\n" +
 	"\binterval\x18\x02 \x01(\x0e2$.sentinez.types.v1.HistogramIntervalR\binterval\x12.\n" +
 	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1c\n" +
-	"\ttruncated\x18\x05 \x01(\bR\ttruncated\"\xbc\x02\n" +
+	"\ttruncated\x18\x05 \x01(\bR\ttruncated\x12\x14\n" +
+	"\x05total\x18\x06 \x01(\x03R\x05total\"\xbc\x02\n" +
 	"\x18GetEventTopValuesRequest\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.sentinez.apps.analytic.v1.EventKindR\x04kind\x12!\n" +
 	"\fresource_ids\x18\x02 \x03(\tR\vresourceIds\x12.\n" +

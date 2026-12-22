@@ -106,9 +106,22 @@ function sampleBucketVisitors(resourceId: string, time: Date): VisitorPoint[] {
 }
 
 // Sample visitors of each resource per bucket of the resolution
-// (sampleBuckets)
-export function sampleVisitors(req: ListVisitorsRequest): VisitorPoint[] {
-  return sampleBuckets(sampleResolution(req), req.to).flatMap((time) =>
+// (sampleBuckets): the points of the ips of the most requests, as many as the
+// limit of req, and the number of distinct ips
+export function sampleVisitors(req: ListVisitorsRequest): {
+  visitors: VisitorPoint[];
+  total: number;
+} {
+  const points = sampleBuckets(sampleResolution(req), req.to).flatMap((time) =>
     req.resourceIds.flatMap((resourceId) => sampleBucketVisitors(resourceId, time)),
   );
+  const requests = new Map<string, number>();
+  for (const p of points) requests.set(p.clientIp, (requests.get(p.clientIp) ?? 0) + p.total);
+  const top = new Set(
+    [...requests]
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, req.limit || 10)
+      .map(([ip]) => ip),
+  );
+  return { visitors: points.filter((p) => top.has(p.clientIp)), total: requests.size };
 }
