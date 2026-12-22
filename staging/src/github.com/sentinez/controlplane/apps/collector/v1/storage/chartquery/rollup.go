@@ -63,7 +63,7 @@ var _levels = []histogram.Interval{
 	},
 }
 
-// rollup is an opened Rollup, or the histogram.
+// rollup is an opened Rollup, the histogram, or a Counts.
 type rollup struct {
 	fields []string
 	// measures whether the views hold the Measures of the Spec.
@@ -83,11 +83,15 @@ func (r rollup) covers(st *statement) bool {
 }
 
 // openRollups the views the charts of s read, the cheapest first: those of
-// its histogram, then of its Rollups, created, or synced, by src on the way.
+// its histogram, its Counts, then of its Rollups, created, or synced, by src
+// on the way.
 func (s Spec) openRollups(ctx context.Context,
 	src es.Source) ([]rollup, error) {
 	key := s.Key
 	opened := []rollup{{fields: keyed(nil, key), views: s.Histogram}}
+	for _, c := range s.Counts {
+		opened = append(opened, rollup{fields: c.Fields, views: c.Views})
+	}
 	for _, r := range s.Rollups {
 		r.Fields = keyed(r.Fields, key)
 		def, err := s.viewDef(r)

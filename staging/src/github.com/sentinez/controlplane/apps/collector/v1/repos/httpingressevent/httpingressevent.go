@@ -36,7 +36,8 @@ import (
 var _spec = eventreader.Spec[httppb.IngressEvent]{
 	Table: schema.EventTable(
 		schema.AnalyticHttpIngressEvent(), httppb.IngressEvent_Timestamp),
-	Key: httppb.IngressEvent_Status,
+	Key:     httppb.IngressEvent_Status,
+	Counted: httppb.IngressEvent_ClientIp,
 	Columns: eventsql.Columns{
 		RequestId:   httppb.IngressEvent_Id,
 		ResourceId:  httppb.IngressEvent_ResourceId,
@@ -96,10 +97,11 @@ var _measures = []chartquery.Measure{
 	},
 }
 
-// _rollups the views the charts read. The client ip, the fingerprint and the
-// response content type are in none, their charts scan the events: the views
-// of the ip, or of the others with the user agent that tells a bot, have
-// nearly a row per event.
+// _rollups the views the charts read. The fingerprint and the response
+// content type are in none, their charts scan the events: their views, with
+// the user agent that tells a bot, have nearly a row per event. So would one
+// of the client ip: the views counting it serve its charts, but those of a
+// measure or with another field.
 var _rollups = []chartquery.Rollup{
 	{Name: "traffic", Fields: []string{
 		httppb.IngressEvent_Method,
@@ -126,13 +128,7 @@ func New(ctx context.Context,
 		return nil, err
 	}
 
-	visitors, err := eventhist.OpenValues(ctx, reader.Source(),
-		reader.Dialect(), httppb.IngressEvent_ClientIp)
-	if err != nil {
-		return nil, err
-	}
-
-	return &HttpIngressEvent{Reader: reader, visitors: visitors}, nil
+	return &HttpIngressEvent{Reader: reader, visitors: reader.Counted()}, nil
 }
 
 func (r *HttpIngressEvent) UniqueVisitors(ctx context.Context,

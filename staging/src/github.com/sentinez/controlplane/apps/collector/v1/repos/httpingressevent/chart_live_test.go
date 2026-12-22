@@ -163,3 +163,55 @@ func TestLiveChartValues(t *testing.T) {
 		})
 	}
 }
+
+// liveIps a repo, and a resource with an event of each of ips.
+func liveIps(t *testing.T, ips ...string) (*HttpIngressEvent, string) {
+	t.Helper()
+
+	ctx, now := context.Background(), time.Now()
+	repo, err := New(ctx, tsstore.New(dbxtest.LiveConfig(t)))
+	require.NoError(t, err)
+
+	resourceId := fmt.Sprintf("rsrc_%d", now.UnixNano())
+	events := make([]*httppb.IngressEvent, 0, len(ips))
+	for i, ip := range ips {
+		events = append(events, &httppb.IngressEvent{
+			Id:         fmt.Sprintf("%s-%d", resourceId, i),
+			ResourceId: resourceId,
+			ClientIp:   ip,
+			Timestamp:  now.UnixMilli(),
+		})
+	}
+	require.NoError(t, repo.Create(ctx, events...))
+
+	return repo, resourceId
+}
+
+// TestLiveChartByClientIp: the charts read from the views counting the client
+// ips are those of the events.
+func TestLiveChartByClientIp(t *testing.T) {
+	repo, resourceId := liveIps(t, "a", "b", "b", "c", "c", "c")
+	tests := []struct {
+		name string
+		give *pb.ChartQuery
+		want float64
+	}{
+		{"of an ip", &pb.ChartQuery{
+			Metric:  pb.ChartMetric_CHART_METRIC_COUNT,
+			Filters: []string{"client_ip:c"}}, 3},
+		{"distinct", &pb.ChartQuery{
+			Metric: pb.ChartMetric_CHART_METRIC_COUNT_DISTINCT,
+			Field:  "client_ip"}, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			scanned := proto.CloneOf(tt.give)
+			scanned.Filters = append(scanned.Filters, _everyEvent...)
+
+			assert.Equal(t, tt.want,
+				liveTotal(t, repo, resourceId, tt.give), "views")
+			assert.Equal(t, tt.want,
+				liveTotal(t, repo, resourceId, scanned), "events")
+		})
+	}
+}

@@ -1105,8 +1105,10 @@ resource.
 - The fields of a rollup are columns of the table; a new field must be in one
   (`TestRollupsHoldEveryField`), but for the client ip, JA4 fingerprint and
   response content type of the ingress events: a view of them has nearly a
-  row per event, so their charts scan the events. The visitors read their own
-  views, `<table>_client_ip_<bucket>`. The definition of a view never changes:
+  row per event. The charts of the last two scan the events; those counting
+  the requests by client IP read the views of the visitors (`Spec.Counted`),
+  `<table>_client_ip_<bucket>`, unless they need the status, a measure or
+  another field. The definition of a view never changes:
   another list of fields needs another name, and a new measure the views
   dropped.
 - The events are scanned only when no view holds the chart: a field in no

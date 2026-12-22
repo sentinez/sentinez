@@ -15,6 +15,7 @@
 package chartquery
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -106,5 +107,54 @@ func TestViewDefRejects(t *testing.T) {
 		_, err := spec.viewDef(Rollup{Fields: []string{name}})
 
 		assert.Error(t, err, name)
+	}
+}
+
+// viewsOf a es.Source whose every view is views.
+type viewsOf struct {
+	es.Source
+	views es.Views
+}
+
+func (v viewsOf) OpenViews(context.Context, es.ViewDef,
+	[]histogram.Interval) (es.Views, error) {
+	return v.views, nil
+}
+
+// TestOpenRollupsCounts: a chart reads the Counts before a Rollup of the same
+// field, but for a measure or the key of the histogram, which they lack.
+func TestOpenRollupsCounts(t *testing.T) {
+	spec := Spec{
+		Key:     "status",
+		Counts:  []Counts{{Fields: []string{"path"}}},
+		Rollups: []Rollup{{Name: "path", Fields: []string{"path"}}},
+		Columns: eventsql.Columns{Fields: []eventsql.Field{
+			eventsql.Column("path"),
+			eventsql.TypedColumn("status", dbx.Int4),
+		}},
+	}
+	rollups, err := spec.openRollups(t.Context(), viewsOf{})
+	require.NoError(t, err)
+	require.Len(t, rollups, 3)
+
+	tests := []struct {
+		name string
+		give *pb.ChartQuery
+		want int
+	}{
+		{"count", &pb.ChartQuery{Metric: _count, GroupBy: "path"}, 1},
+		{"distinct", &pb.ChartQuery{Metric: _distinct, Field: "path"}, 1},
+		{"key", &pb.ChartQuery{Metric: _count, GroupBy: "path",
+			Filters: []string{"status:500"}}, 2},
+		{"measure", &pb.ChartQuery{Metric: _sum, Field: "latency",
+			GroupBy: "path"}, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			st := statementOf(t, tt.give)
+
+			assert.Equal(t, tt.want, slices.IndexFunc(rollups,
+				func(r rollup) bool { return r.covers(st) }))
+		})
 	}
 }

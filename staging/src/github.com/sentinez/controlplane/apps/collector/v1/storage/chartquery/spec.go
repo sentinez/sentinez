@@ -47,8 +47,19 @@ type Spec struct {
 	// Histogram the views of the histogram of the events, the cheapest a
 	// chart reads: their Total, per bucket, resource and Key.
 	Histogram es.Views
+	// Counts the other views of the number of the events alone, read after
+	// Histogram.
+	Counts []Counts
 	// Rollups the views the charts read, the cheapest first.
 	Rollups []Rollup
+}
+
+// Counts views opened already, of the number of the events per bucket,
+// resource and value of Fields: they hold neither the measures nor the key
+// of the histogram.
+type Counts struct {
+	Fields []string
+	Views  es.Views
 }
 
 // catalog what a chart of s can name, without its SQL.

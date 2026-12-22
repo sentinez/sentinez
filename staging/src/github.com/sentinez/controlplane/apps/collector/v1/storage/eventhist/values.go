@@ -34,6 +34,11 @@ type Values struct {
 	column  string
 }
 
+// Views the views of v.
+func (v *Values) Views() es.Views {
+	return v.views
+}
+
 // OpenValues returns the Values of column, a TEXT column of the events of
 // src, its views synced on the way; they are named after it.
 func OpenValues(ctx context.Context, src es.Source, d es.Dialect,

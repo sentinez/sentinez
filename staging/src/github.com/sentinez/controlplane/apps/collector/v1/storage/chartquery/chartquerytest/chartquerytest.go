@@ -25,10 +25,10 @@ import (
 )
 
 // AssertRolledUp fails unless every field is key or in a Rollup: a chart of
-// another one scans the events. Those of scanned do on purpose: they must be
-// in none.
+// another one scans the events. Those of unrolled are in none on
+// purpose.
 func AssertRolledUp(t *testing.T, fields []eventsql.Field, key string,
-	rollups []chartquery.Rollup, scanned ...string) {
+	rollups []chartquery.Rollup, unrolled ...string) {
 	t.Helper()
 
 	held := map[string]bool{key: true}
@@ -39,7 +39,7 @@ func AssertRolledUp(t *testing.T, fields []eventsql.Field, key string,
 	}
 
 	for _, f := range fields {
-		assert.Equal(t, !slices.Contains(scanned, f.Name), held[f.Name],
+		assert.Equal(t, !slices.Contains(unrolled, f.Name), held[f.Name],
 			f.Name)
 	}
 }

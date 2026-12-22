@@ -1074,8 +1074,10 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 - Field của rollup phải là cột của bảng; field mới phải nằm trong một rollup
   (`TestRollupsHoldEveryField`), trừ client ip, JA4 fingerprint và content
   type của response trong event ingress: view theo chúng có gần một dòng cho
-  mỗi event, nên chart của chúng quét bảng event. Visitor đọc view riêng,
-  `<bảng>_client_ip_<bucket>`. Định nghĩa view không đổi được: danh sách
+  mỗi event. Chart của hai field sau quét bảng event; chart đếm request
+  theo client IP đọc view của visitor (`Spec.Counted`),
+  `<bảng>_client_ip_<bucket>`, trừ khi cần status, số đo hoặc field khác.
+  Định nghĩa view không đổi được: danh sách
   field khác thì cần tên khác, thêm số đo thì phải xoá view.
 - Chỉ quét bảng event khi không view nào đủ: field không nằm trong rollup
   nào, field thuộc nhiều rollup khác nhau, hoặc bucket giây (và bucket phút
