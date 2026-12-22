@@ -77,16 +77,9 @@ func query(b sq.SelectBuilder, d es.Dialect, fields []eventsql.Field,
 
 // collect scans the rows of a query.
 func collect(rows dbx.Rows) ([]*Row, error) {
-	var collected []*Row
-	for rows.Next() {
-		var row Row
-		if err := rows.Scan(&row.Field, &row.Value, &row.Total); err != nil {
-			return nil, err
-		}
-		collected = append(collected, &row)
-	}
-
-	return collected, rows.Err()
+	return es.ScanEach(rows, func(row *Row) error {
+		return rows.Scan(&row.Field, &row.Value, &row.Total)
+	})
 }
 
 // group the Result of the rows of a query of fields.

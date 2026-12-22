@@ -59,20 +59,13 @@ var _fields = []eventsql.Field{
 }
 
 // AuditLogs the repo of the table.AnalyticAuditLogsEvent hypertable.
-type AuditLogs struct {
-	*eventreader.Reader[observepb.AuditLog]
-}
+type AuditLogs = eventreader.Reader[observepb.AuditLog]
 
 // New returns the repo of the table.AnalyticAuditLogsEvent hypertable, and
 // of its histograms.
 func New(ctx context.Context,
 	engine es.Engine) (*AuditLogs, error) {
-	reader, err := eventreader.New(ctx, engine, _spec)
-	if err != nil {
-		return nil, err
-	}
-
-	return &AuditLogs{Reader: reader}, nil
+	return eventreader.New(ctx, engine, _spec)
 }
 
 // table the events table of the logs, kept for retention.AuditLogs.

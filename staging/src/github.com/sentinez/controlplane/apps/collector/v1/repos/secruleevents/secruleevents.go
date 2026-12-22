@@ -74,32 +74,21 @@ func specOf(sch dbx.Schema) eventreader.Spec[secpb.SecRuleEvent] {
 	}
 }
 
-type SecRuleEvents struct {
-	*eventreader.Reader[secpb.SecRuleEvent]
-}
+// SecRuleEvents the repo of the events.
+type SecRuleEvents = eventreader.Reader[secpb.SecRuleEvent]
 
 // NewSecRules returns the repo of the table.AnalyticSecRulesEvent
 // hypertable, and of its histograms.
 func NewSecRules(ctx context.Context,
 	engine es.Engine) (*SecRuleEvents, error) {
-	return newSecRuleEvents(ctx, engine, schema.AnalyticSecRulesEvent())
+	return eventreader.New(ctx, engine,
+		specOf(schema.AnalyticSecRulesEvent()))
 }
 
 // NewSecRateLimits returns the repo of the table.AnalyticSecRateLimitsEvent
 // hypertable, and of its histograms.
 func NewSecRateLimits(ctx context.Context,
 	engine es.Engine) (*SecRuleEvents, error) {
-	return newSecRuleEvents(ctx, engine, schema.AnalyticSecRateLimitsEvent())
-}
-
-// newSecRuleEvents returns the repo of the hypertable of sch, and of its
-// histograms.
-func newSecRuleEvents(ctx context.Context, engine es.Engine,
-	sch dbx.Schema) (*SecRuleEvents, error) {
-	reader, err := eventreader.New(ctx, engine, specOf(sch))
-	if err != nil {
-		return nil, err
-	}
-
-	return &SecRuleEvents{Reader: reader}, nil
+	return eventreader.New(ctx, engine,
+		specOf(schema.AnalyticSecRateLimitsEvent()))
 }

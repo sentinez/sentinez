@@ -59,8 +59,8 @@ sample mode.
 ## Add percentiles
 
 Give the `Measure` its `Buckets`: ascending bounds in its unit, few (each is a
-column of every view), spanning the values that matter (`_durationBounds` of
-`httpingressevent`: 1ms to 10s). `viewDef` adds the `<m>_le_<bound>` sums,
+column of every view), spanning the values that matter (a latency takes
+`chartquery.LatencyBounds`: 1ms to 10s). `viewDef` adds the `<m>_le_<bound>` sums,
 `chart.Catalog` exposes `percentiles`, and `CHART_METRIC_P50..P99` apply. A
 value above the last bound reads as the max. Done when `percentile_test.go`
 style tests pass and, with `SZ_TEST_PG_URI` set, a live test like

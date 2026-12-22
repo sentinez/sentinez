@@ -80,8 +80,59 @@ func NewDefaultIngest(conf *settingpb.Config) (*ingest.Ingest, error) {
 	return ingest.New(consumer, sinks), nil
 }
 
-// newSinks the sink of each topic of an event table: the edge events and
-// the audit logs of the control plane.
+// openFn opens the repo of a topic on engine, its table synced on the way,
+// and returns the sink inserting in it.
+type openFn func(ctx context.Context,
+	engine eventstore.Engine) (ingest.Sink, error)
+
+// _sinks how the sink of each topic of an event table is opened, in this
+// order: the edge events and the audit logs of the control plane.
+var _sinks = []struct {
+	topic topic.Topic
+	open  openFn
+}{
+	{topic.EventHTTPSecRule,
+		into(secruleeventsrepo.NewSecRules, ingest.NewSecRuleEventSink)},
+	{topic.EventHTTPSecRateLimit,
+		into(secruleeventsrepo.NewSecRateLimits, ingest.NewSecRuleEventSink)},
+	{topic.EventHTTPSecRuleset,
+		into(secruleseteventsrepo.New, ingest.NewSecRulesetEventSink)},
+	{topic.EventHTTPTrafficRule,
+		into(trafficruleeventsrepo.New, ingest.NewTrafficRuleEventSink)},
+	{topic.EventHTTPCDNRule,
+		into(cdnruleeventsrepo.New, ingest.NewCDNRuleEventSink)},
+	{topic.EventHTTPWaitingRoom,
+		into(waitingroomeventsrepo.New, ingest.NewWaitingRoomEventSink)},
+	{topic.EventHTTPIngress,
+		into(httpingresseventrepo.New, ingest.NewHttpIngressEventSink)},
+	{topic.EventHTTPEgress,
+		into(httpegresseventsrepo.New, ingest.NewHttpEgressEventSink)},
+	{topic.EventActivityAuditLog,
+		into(auditlogsrepo.New, ingest.NewAuditLogSink)},
+}
+
+// creator is a repo of the events E.
+type creator[E any] interface {
+	Create(ctx context.Context, events ...*E) error
+}
+
+// into the openFn of the sink of the repo that open returns.
+func into[E any, R creator[E]](
+	open func(context.Context, eventstore.Engine) (R, error),
+	sink func(ingest.CreateFn[E]) ingest.Sink,
+) openFn {
+	return func(ctx context.Context,
+		engine eventstore.Engine) (ingest.Sink, error) {
+		repo, err := open(ctx, engine)
+		if err != nil {
+			return nil, err
+		}
+
+		return sink(repo.Create), nil
+	}
+}
+
+// newSinks the sink of each topic of _sinks, on the engine of conf.
 func newSinks(ctx context.Context,
 	conf *settingpb.Config) (map[topic.Topic]ingest.Sink, error) {
 	engine, err := engines.Open(conf)
@@ -89,100 +140,13 @@ func newSinks(ctx context.Context,
 		return nil, err
 	}
 
-	sinks, err := newEdgeSinks(ctx, engine)
-	if err != nil {
-		return nil, err
+	sinks := make(map[topic.Topic]ingest.Sink, len(_sinks))
+	for _, s := range _sinks {
+		sinks[s.topic], err = s.open(ctx, engine)
+		if err != nil {
+			return nil, err
+		}
 	}
-
-	auditLogs, err := auditlogsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	sinks[topic.EventActivityAuditLog] = ingest.NewAuditLogSink(
-		auditLogs.Create)
 
 	return sinks, nil
-}
-
-// newEdgeSinks the sink of each topic of an edge event table.
-func newEdgeSinks(ctx context.Context,
-	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
-	sinks, err := newRuleSinks(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-
-	ingress, err := httpingresseventrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	egress, err := httpegresseventsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-
-	sinks[topic.EventHTTPIngress] = ingest.NewHttpIngressEventSink(
-		ingress.Create)
-	sinks[topic.EventHTTPEgress] = ingest.NewHttpEgressEventSink(
-		egress.Create)
-
-	return sinks, nil
-}
-
-// newRuleSinks the sink of each topic of the events of the edge rules:
-// secrules, rate limits and rulesets, and those of newDeliverySinks.
-func newRuleSinks(ctx context.Context,
-	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
-	secRules, err := secruleeventsrepo.NewSecRules(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	secRateLimits, err := secruleeventsrepo.NewSecRateLimits(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	secRulesets, err := secruleseteventsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	sinks, err := newDeliverySinks(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-
-	sinks[topic.EventHTTPSecRule] = ingest.NewSecRuleEventSink(
-		secRules.Create)
-	sinks[topic.EventHTTPSecRateLimit] = ingest.NewSecRuleEventSink(
-		secRateLimits.Create)
-	sinks[topic.EventHTTPSecRuleset] = ingest.NewSecRulesetEventSink(
-		secRulesets.Create)
-
-	return sinks, nil
-}
-
-// newDeliverySinks the sink of each topic of the events of the delivery
-// rules: traffic rules, CDN rules and waiting rooms.
-func newDeliverySinks(ctx context.Context,
-	engine eventstore.Engine) (map[topic.Topic]ingest.Sink, error) {
-	trafficRules, err := trafficruleeventsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	cdnRules, err := cdnruleeventsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-	waitingRooms, err := waitingroomeventsrepo.New(ctx, engine)
-	if err != nil {
-		return nil, err
-	}
-
-	return map[topic.Topic]ingest.Sink{
-		topic.EventHTTPTrafficRule: ingest.NewTrafficRuleEventSink(
-			trafficRules.Create),
-		topic.EventHTTPCDNRule: ingest.NewCDNRuleEventSink(
-			cdnRules.Create),
-		topic.EventHTTPWaitingRoom: ingest.NewWaitingRoomEventSink(
-			waitingRooms.Create),
-	}, nil
 }
