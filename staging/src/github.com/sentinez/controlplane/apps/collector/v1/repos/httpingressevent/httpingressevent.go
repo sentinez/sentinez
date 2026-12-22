@@ -64,6 +64,8 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.IngressEvent_Protocol),
 	eventsql.Column(httppb.IngressEvent_Path),
 	eventsql.Column(httppb.IngressEvent_UserAgent),
+	eventsql.Column(httppb.IngressEvent_Fingerprint),
+	eventsql.Column(httppb.IngressEvent_ResponseContentType),
 }
 
 // _durationBounds the bounds, in micros, of the buckets the percentiles of
@@ -105,6 +107,15 @@ var _rollups = []chartquery.Rollup{
 	{Name: "ip", Fields: []string{httppb.IngressEvent_ClientIp}},
 	{Name: "path", Fields: []string{httppb.IngressEvent_Path}},
 	{Name: "agent", Fields: []string{httppb.IngressEvent_UserAgent}},
+	// with the user agent, which tells the requests of a bot
+	{Name: "agent_ja4", Fields: []string{
+		httppb.IngressEvent_UserAgent,
+		httppb.IngressEvent_Fingerprint,
+	}},
+	{Name: "agent_type", Fields: []string{
+		httppb.IngressEvent_UserAgent,
+		httppb.IngressEvent_ResponseContentType,
+	}},
 }
 
 type HttpIngressEvent struct {

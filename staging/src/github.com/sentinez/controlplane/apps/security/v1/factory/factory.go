@@ -18,8 +18,9 @@ import (
 	"context"
 	"fmt"
 
-	consolefac "github.com/sentinez/controlplane/apps/console/v1/factory"
+	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
+	"github.com/sentinez/controlplane/apps/security/v1/repos/bots"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secratelimit"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secruleset"
@@ -65,14 +66,17 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("ruleset repo: %w", err)
 	}
 
+	botRepo, err := bots.New(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("bot repo: %w", err)
+	}
+
 	// who may touch a rule follows the memberships of the tenants
-	az, err := consolefac.NewAuthorizer(ctx, appConf)
+	az, err := platformfac.NewAuthorizer(ctx, appConf)
 	if err != nil {
 		return nil, err
 	}
 
-	return securitysvc.New(
-		appConf, secRuleRepo, secRateLimitRepo, secRulesetRepo,
-		az,
-	), nil
+	return securitysvc.New(appConf, secRuleRepo, secRateLimitRepo,
+		secRulesetRepo, botRepo, az), nil
 }

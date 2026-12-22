@@ -57,7 +57,7 @@ import { ResizableSidebarRail } from './resizable-sidebar';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
 
-/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/operations`, `/d/setting`). */
+/** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/analytic`, `/d/operations`, `/d/setting`). */
 export function RootSidebar(props: SidebarProps) {
   return <ConsoleSidebar navMain={ROOT_NAV} {...props} />;
 }

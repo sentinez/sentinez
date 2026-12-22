@@ -18,7 +18,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | ↳ `core/modules` | Security engines (limiter, Coraza, rules, CRS, certs, PoW); `core` never imports it |
 | ↳ `core/modules/szscript` | Lua runtime of the edge |
 | ↳ `pkg` | Utility libs; only top-level folders are `sz`-prefixed (`szlog`, `szmsg/platform/kafka`, `szstorage/dbx`, ...) |
-| ↳ `controlplane` | Domain services (`iam`, `console`, `security`, `delivery`, `analytic`, `centraldata`, `communication`, `collector`, ...) |
+| ↳ `controlplane` | Domain services (`iam`, `platform`, `security`, `delivery`, `analytic`, `centraldata`, `comms`, `collector`, ...) |
 | ↳ `bpf` | eBPF programs (cilium/ebpf) |
 | ↳ `contrib/httphz` | HTTP helpers |
 | ↳ `tools` | Code gen / rule parser tooling, and `cmd/szservicetoken` (signs the service token of an edge with `SZ_SERVICE_KEY`) |

@@ -18,6 +18,7 @@ import (
 	"context"
 	"time"
 
+	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/retention"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -95,10 +96,13 @@ func (srv *AnalyticService) GetAuditLogTopValues(ctx context.Context,
 	}
 	filter.TenantIds = req.GetTenantIds()
 
-	result, err := srv.events.AuditLog.TopValues(ctx, filter,
-		req.GetFields(), topLimit(req.GetLimit()))
+	result, err := inTurn(ctx, srv.tops,
+		func(ctx context.Context) (*collectorrepos.TopValues, error) {
+			return srv.events.AuditLog.TopValues(ctx, filter,
+				req.GetFields(), topLimit(req.GetLimit()))
+		})
 	if err != nil {
-		return nil, filterError(err)
+		return nil, topError(err)
 	}
 
 	top := topValuesResponse(result)

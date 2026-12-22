@@ -33,7 +33,7 @@ type listRules = securitypb.ListCRSRuleInfosRequest
 func listRuleIds(t *testing.T, req *listRules) ([]uint32, int64) {
 	t.Helper()
 
-	resp, err := New(nil, nil, nil, nil, nil).
+	resp, err := New(nil, nil, nil, nil, nil, nil).
 		ListCRSRuleInfos(context.Background(), req)
 	require.NoError(t, err)
 
@@ -148,7 +148,7 @@ type listTags = securitypb.ListCRSRuleTagsRequest
 func listTagNames(t *testing.T, req *listTags) ([]string, int64) {
 	t.Helper()
 
-	resp, err := New(nil, nil, nil, nil, nil).
+	resp, err := New(nil, nil, nil, nil, nil, nil).
 		ListCRSRuleTags(context.Background(), req)
 	require.NoError(t, err)
 
@@ -197,7 +197,7 @@ func TestListCRSRuleTags(t *testing.T) {
 }
 
 func TestListCRSRuleTagsCount(t *testing.T) {
-	srv := New(nil, nil, nil, nil, nil)
+	srv := New(nil, nil, nil, nil, nil, nil)
 
 	tags, err := srv.ListCRSRuleTags(context.Background(),
 		&listTags{Search: "crs/attack-sqli"})
@@ -222,7 +222,7 @@ func TestListCRSRuleTagsSystem(t *testing.T) {
 }
 
 func TestGetCRSRuleInfo(t *testing.T) {
-	srv := New(nil, nil, nil, nil, nil)
+	srv := New(nil, nil, nil, nil, nil, nil)
 
 	resp, err := srv.GetCRSRuleInfo(context.Background(),
 		&securitypb.GetCRSRuleInfoRequest{Id: 942100})

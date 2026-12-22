@@ -23,16 +23,16 @@ import (
 	"testing"
 	"time"
 
-	commhdl "github.com/sentinez/controlplane/apps/communication/v1/handler"
-	notificationmock "github.com/sentinez/controlplane/apps/communication/v1/repos/notifications/mock"
-	membermock "github.com/sentinez/controlplane/apps/console/v1/repos/members/mock"
-	resourcemock "github.com/sentinez/controlplane/apps/console/v1/repos/resources/mock"
+	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
+	notificationmock "github.com/sentinez/controlplane/apps/comms/v1/repos/notifications/mock"
+	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
+	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/interceptor"
@@ -45,11 +45,11 @@ import (
 
 // serve serves hdl over a local conn with opts, and the SSE route on an
 // HTTP test server, whose URL it returns.
-func serveSSE(t *testing.T, hdl *commhdl.Communication,
+func serveSSE(t *testing.T, hdl *commshdl.Comms,
 	opts ...grpcgateway.LocalOption) string {
 	t.Helper()
 
-	cli, conn := clients.NewLocalCommunication(hdl, opts...)
+	cli, conn := clients.NewLocalComms(hdl, opts...)
 	t.Cleanup(func() { _ = conn.Close() })
 
 	mux := http.NewServeMux()
@@ -62,32 +62,32 @@ func serveSSE(t *testing.T, hdl *commhdl.Communication,
 	return hs.URL + defaults.SSEPath
 }
 
-// handler returns the communication handler of a caller member of
+// handler returns the comms handler of a caller member of
 // tenantIds, its stored notifications created by the repo mock as given.
-func handler(t *testing.T, tenantIds ...string) *commhdl.Communication {
+func handler(t *testing.T, tenantIds ...string) *commshdl.Comms {
 	t.Helper()
 
-	var members []*consolepb.Member
+	var members []*platformpb.Member
 	for _, id := range tenantIds {
-		members = append(members, &consolepb.Member{TenantId: id})
+		members = append(members, &platformpb.Member{TenantId: id})
 	}
 
 	memberRepo := membermock.NewMockIMember(t)
 	memberRepo.EXPECT().List(mock.Anything, mock.Anything).
-		Return(&consolepb.ListMemberResponse{Members: members}, nil).Maybe()
+		Return(&platformpb.ListMemberResponse{Members: members}, nil).Maybe()
 
 	notifications := notificationmock.NewMockINotification(t)
 	notifications.EXPECT().Create(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context,
-			n *communicationpb.Notification,
-		) (*communicationpb.Notification, error) {
+			n *commspb.Notification,
+		) (*commspb.Notification, error) {
 			n.Id = "ntf_" + n.GetEvent().GetTitle()
 			return n, nil
 		}).Maybe()
 
 	az := authz.New(memberRepo, resourcemock.NewMockIResource(t))
 
-	return commhdl.New(notifications, az)
+	return commshdl.New(notifications, az)
 }
 
 // signedIn signs every stream in as user_1, as the authorization
@@ -146,18 +146,18 @@ func TestServerSentEventsRelay(t *testing.T) {
 	assert.Equal(t, "id: "+n.GetId(), lines[0])
 	assert.Equal(t, "event: notification", lines[1])
 
-	var got communicationpb.Notification
+	var got commspb.Notification
 	data, ok := strings.CutPrefix(lines[2], "data: ")
 	require.True(t, ok)
 	require.NoError(t, protojson.Unmarshal([]byte(data), &got))
 	assert.Equal(t, "hi", got.GetEvent().GetTitle())
 }
 
-func notify(t *testing.T, hdl *commhdl.Communication,
-	tenantId, title string) *communicationpb.Notification {
+func notify(t *testing.T, hdl *commshdl.Comms,
+	tenantId, title string) *commspb.Notification {
 	t.Helper()
 
-	resp, err := hdl.Notify(t.Context(), &communicationpb.NotifyRequest{
+	resp, err := hdl.Notify(t.Context(), &commspb.NotifyRequest{
 		TenantId: tenantId,
 		Event:    &observepb.Notification{Title: title},
 	})

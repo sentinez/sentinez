@@ -70,7 +70,7 @@ là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt 
     `Index.Where` biến nó thành index một phần (`WHERE <predicate>`, một
     hằng của code). Các unique index: `iam.users(email) WHERE email <> ''`,
     `iam.accounts(user_id, provider)`, `iam.accounts(username) WHERE
-    provider = <LOCAL>`, `console.resources(namespace) WHERE namespace <>
+    provider = <LOCAL>`, `platform.resources(namespace) WHERE namespace <>
     ''`.
   - Model có metadata được flatten đặt tên cột timestamp theo hằng được
     sinh: `metadata_created_at` (iam users và accounts, tenants, members,
@@ -111,8 +111,8 @@ là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt 
   proto phải khớp.
 
 Tên bảng ([pkg/szstorage/table](../../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
-`iam.users`, `iam.accounts`, `console.resources`, `analytic.activities`,
-`security.secrules`, `communication.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
+`iam.users`, `iam.accounts`, `platform.resources`, `analytic.activities`,
+`security.secrules`, `comms.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
 `analytic.trafficrules.events`, `analytic.cdnrules.events`,
 `analytic.waitingrooms.events`,
@@ -212,7 +212,7 @@ gateway, và từ chối mặc định:
   control plane `ADMIN`.
 - Token service (`SERVICE`) chỉ mở được các method liệt kê
   `CONTROL_PLANE_SERVICE` (hiện là `Sync` của centraldata và `Notify` của
-  communication), không bao giờ mở
+  comms), không bao giờ mở
   method có danh sách rỗng. Trên kết nối có client certificate đã verify,
   tên trong token phải trùng CN của certificate.
 - `szgrpc.New` và `grpcgateway.NewLocalConn` đặt `recovery.Unary()` và
@@ -220,7 +220,7 @@ gateway, và từ chối mặc định:
   lỗi `Internal` thay vì dừng process.
 
 **2. Theo từng tenant: vai trò của người gọi.** Token không chứa tenant hay
-vai trò. `authz.Authorizer` đọc membership (`console.members`) của người gọi
+vai trò. `authz.Authorizer` đọc membership (`platform.members`) của người gọi
 ở mỗi call, nên đổi vai trò có hiệu lực ngay.
 
 | Cần | Vai trò (hoặc cao hơn) | Call |
@@ -401,11 +401,11 @@ cho tới khi xoá các dòng trùng. Tìm chúng bằng, ví dụ,
 `SELECT email, count(*) FROM <mode>_sentinez_iam_users WHERE email <> ''
 GROUP BY email HAVING count(*) > 1`.
 
-## 7.4 Console
+## 7.4 Platform
 
-Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
+Proto: [apps/platform/v1](../../api/proto/sentinez/apps/platform/v1/). Một
 `Resource` gồm `id, tenant_id, name, domain, locations, status, tls_mode`, lưu
-trong bảng `console.resources` mỗi field một cột (`locations` dạng JSONB,
+trong bảng `platform.resources` mỗi field một cột (`locations` dạng JSONB,
 các `edgepb.Location` của domain). `CreateResource` mang một
 `edgepb.Resource` (`resource`), được `normalize.TenantResource` tách
 thành các field này; `UpdateResource` mang một `Resource` và một
@@ -426,20 +426,20 @@ domain.
 
 | RPC | REST | Ghi chú |
 |---|---|---|
-| `ListResource` | `GET /console/resources` | Lọc `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
-| `CreateResource` | `POST /console/resource` | Bắt buộc `resource` có `domain` |
-| `UpdateResource` | `PUT /console/resource` | Ghi các trường của `resource` mà `update_mask` nêu, trong `name`, `domain`, `locations`, `status`, `tls_mode` |
-| `DeleteResource` | `DELETE /console/resource` | |
-| `GetResource` | `GET /console/resource` | `default=true` → resource bỏ các location |
-| `GetResourceByDomain` | `GET /console/resource/{resource_domain}` | Lấy bản ghi đầu tiên khớp domain |
-| `Status` | `GET /console/status` | |
+| `ListResource` | `GET /platform/resources` | Lọc `status`, `resource_name` (`name`), `resource_domain` (`domain`), `tenant_ids` |
+| `CreateResource` | `POST /platform/resource` | Bắt buộc `resource` có `domain` |
+| `UpdateResource` | `PUT /platform/resource` | Ghi các trường của `resource` mà `update_mask` nêu, trong `name`, `domain`, `locations`, `status`, `tls_mode` |
+| `DeleteResource` | `DELETE /platform/resource` | |
+| `GetResource` | `GET /platform/resource` | `default=true` → resource bỏ các location |
+| `GetResourceByDomain` | `GET /platform/resource/{resource_domain}` | Lấy bản ghi đầu tiên khớp domain |
+| `Status` | `GET /platform/status` | |
 
 Các RPC trên khai báo `control_planes: [PORTAL, ADMIN]`, và service kiểm tra
 vai trò của người gọi trong tenant (xem 7.2).
 
 ### CA certificate
 
-Proto: [apps/console/v1](../../api/proto/sentinez/apps/console/v1/). Một
+Proto: [apps/platform/v1](../../api/proto/sentinez/apps/platform/v1/). Một
 `CaCertificate` là một chứng chỉ của resource, cùng các trường được parse từ
 PEM (`subject`, `issuer`, `provider`, `serial_number`, `fingerprint_sha256`,
 `not_before`, `not_after`, `self_signed`) và `usage`: `UPSTREAM` (kiểm tra các
@@ -454,10 +454,10 @@ một resource.
 
 | RPC | REST | Ghi chú |
 |---|---|---|
-| `CreateCaCertificate` | `POST /console/cacertificate` | `pem` chứa một hoặc nhiều chứng chỉ, mỗi chứng chỉ lưu thành một bản ghi |
-| `GetCaCertificate` | `GET /console/cacertificate` | Theo `id` (`cacrt_...`) |
-| `ListCaCertificate` | `GET /console/cacertificates` | Phân trang, giới hạn theo các resource của người gọi |
-| `DeleteCaCertificate` | `DELETE /console/cacertificate` | |
+| `CreateCaCertificate` | `POST /platform/cacertificate` | `pem` chứa một hoặc nhiều chứng chỉ, mỗi chứng chỉ lưu thành một bản ghi |
+| `GetCaCertificate` | `GET /platform/cacertificate` | Theo `id` (`cacrt_...`) |
+| `ListCaCertificate` | `GET /platform/cacertificates` | Phân trang, giới hạn theo các resource của người gọi |
+| `DeleteCaCertificate` | `DELETE /platform/cacertificate` | |
 
 `CreateCaCertificate` nhận:
 
@@ -472,7 +472,7 @@ một resource.
 
 ### Edge cluster và route của domain
 
-Một `EdgeCluster` (`ecl_...`, bảng `console.edgeclusters`) là một cụm edge
+Một `EdgeCluster` (`ecl_...`, bảng `platform.edgeclusters`) là một cụm edge
 node tại một nơi: `name`, `region` (`NA`, `EU`, `APAC`), `city`, `country`
 (ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`; mặc định
 healthy khi tạo), `nodes` và các địa chỉ `anycast` DNS trả về cho cụm. Cluster
@@ -480,7 +480,7 @@ không thuộc tenant nào: mọi người gọi đã đăng nhập đều đọ
 super admin được ghi, tức admin control plane hoặc user có `ROLE_SUPER_ADMIN`
 ở bất kỳ tenant nào (`authz.RequireSuperAdmin`).
 
-Một `DomainRoute` (bảng `console.domainroutes`, `targets` lưu JSONB) là cách
+Một `DomainRoute` (bảng `platform.domainroutes`, `targets` lưu JSONB) là cách
 DNS điều hướng một resource tới các cluster: `policy` (`GEO`, `LATENCY`,
 `WEIGHTED`, `FAILOVER`) và `targets`, mỗi target là một cluster kèm `weight`
 (weighted, tổng bằng 100) hoặc `priority` (failover, 1 là chính, không trùng).
@@ -489,14 +489,14 @@ Mỗi resource có một route, id là phần ngẫu nhiên của id resource v�
 
 | RPC | REST | Ghi chú |
 |---|---|---|
-| `ListEdgeCluster` | `GET /console/edge/clusters` | Lọc `region`, phân trang |
-| `GetEdgeCluster` | `GET /console/edge/cluster` | Theo `id` |
-| `CreateEdgeCluster` | `POST /console/edge/cluster` | Super admin; bắt buộc `name` và `region` |
-| `UpdateEdgeCluster` | `PUT /console/edge/cluster` | Super admin; ghi các trường của `cluster` mà `update_mask` nêu |
-| `DeleteEdgeCluster` | `DELETE /console/edge/cluster` | Super admin; bị từ chối khi còn route trỏ tới cluster |
-| `ListDomainRoute` | `GET /console/edge/routes` | Giới hạn theo các resource của người gọi, lọc `resource_ids` |
-| `SetDomainRoute` | `PUT /console/edge/route` | Super admin; thay route của `resource_id`, mỗi target là một cluster có thật, không lặp |
-| `DeleteDomainRoute` | `DELETE /console/edge/route` | Super admin |
+| `ListEdgeCluster` | `GET /platform/edge/clusters` | Lọc `region`, phân trang |
+| `GetEdgeCluster` | `GET /platform/edge/cluster` | Theo `id` |
+| `CreateEdgeCluster` | `POST /platform/edge/cluster` | Super admin; bắt buộc `name` và `region` |
+| `UpdateEdgeCluster` | `PUT /platform/edge/cluster` | Super admin; ghi các trường của `cluster` mà `update_mask` nêu |
+| `DeleteEdgeCluster` | `DELETE /platform/edge/cluster` | Super admin; bị từ chối khi còn route trỏ tới cluster |
+| `ListDomainRoute` | `GET /platform/edge/routes` | Giới hạn theo các resource của người gọi, lọc `resource_ids` |
+| `SetDomainRoute` | `PUT /platform/edge/route` | Super admin; thay route của `resource_id`, mỗi target là một cluster có thật, không lặp |
+| `DeleteDomainRoute` | `DELETE /platform/edge/route` | Super admin |
 
 Trang console `/d/operations/edge` vẽ chúng; với `NEXT_PUBLIC_USE_SAMPLE=true`
 trang dùng dữ liệu mẫu khi một lời gọi lỗi.
@@ -520,6 +520,26 @@ Service kiểm tra `secrule` bắt buộc khi tạo/sửa; `UpdateSecRule` đọ
 ghi rồi ghi các trường mà `update_mask` nêu (xem
 [Cập nhật](#cập-nhật-và-update_mask)). Rule lưu ở đây tới
 edge qua centraldata (xem [CentralData](#centraldata-đồng-bộ-các-bảng-xuống-edge)).
+
+#### Danh mục bot
+
+`Bot` (`bot_...`, [types/observe/v1](../../api/proto/sentinez/types/observe/v1/bot.proto),
+bảng `security.bots`) là một bot đã biết: `name`, `provider`, `description`,
+`url`, `tags`, và thứ để nhận diện request của nó, `user_agents` và `ips`
+(địa chỉ hoặc dải CIDR, bắt đầu từ địa chỉ mạng). Như các edge cluster, bot
+không thuộc tenant nào: mọi người đã đăng nhập đều đọc được, chỉ super admin
+được ghi. Bảng ban đầu trống và chưa đồng bộ xuống edge: chưa có gì dùng nó để
+khớp request.
+
+| RPC | REST | Ghi chú |
+|---|---|---|
+| `ListBots` | `GET /security/bots` | Lọc `query` (một phần tên hoặc nhà cung cấp), phân trang |
+| `GetBot` | `GET /security/bot/{id}` | |
+| `CreateBot` | `POST /security/bot` | Super admin; bắt buộc `name` |
+| `UpdateBot` | `PUT /security/bot/{id}` | Super admin; các trường của `bot` mà `update_mask` nêu |
+| `DeleteBot` | `DELETE /security/bot/{id}` | Super admin |
+
+Trang console là `/d/analytic/bot/directory`.
 
 ### Delivery
 
@@ -583,12 +603,12 @@ các trường được phép cập nhật; id, owner và tenant không bao gi�
 `UpdateMember` và `UpdateUser` chỉ đặt một trường (`roles`, `full_name`)
 nên không nhận mask.
 
-## 7.6 Analytic, Communication, Greeter, CentralData
+## 7.6 Analytic, Comms, Greeter, CentralData
 
 | Domain | Trạng thái |
 |---|---|
 | Analytic | `ListActivities` (`GET /analytic/activities`, cần token) trên bảng `analytic.activities` (`id, resource_id, unique_visitor INTEGER[]`), cùng các API đọc event của edge và histogram của chúng (xem [Analytic: đọc event](#analytic-đọc-event)). Chạy trong tiến trình apiserver |
-| Communication | Thông báo của các tenant: `ListNotifications` và stream `ServerStreamNotification` mà apiserver chuyển thành SSE (xem [Communication: thông báo](#communication-thông-báo)). Chạy trong tiến trình apiserver |
+| Comms | Thông báo của các tenant: `ListNotifications` và stream `ServerStreamNotification` mà apiserver chuyển thành SSE (xem [Comms: thông báo](#comms-thông-báo)). Chạy trong tiến trình apiserver |
 | Greeter | Service mẫu: `SayHello` (`GET /greeter/say?name=`) trả lời kèm thời gian; `Status`. Có binary riêng `szgreeter` và cũng chạy in-process trong apiserver |
 | CentralData | `Status`, và `Sync`: stream nạp các bảng cho edge, xem dưới. Binary `szcentraldata` |
 | Collector | `Status`, cùng phần thu nạp event của edge từ Kafka (bên dưới). Binary `szcollector` |
@@ -597,8 +617,8 @@ nên không nhận mask.
 
 `szcentraldata` giữ các bảng trong `SZ_SYNC_TABLES` (mặc định:
 `security.secrules`, `security.secratelimits`, `security.secrulesets`,
-`delivery.trafficrules`, `delivery.cdnrules`, `console.resources`,
-`console.cacertificates`) trong go-memdb, và edge leader
+`delivery.trafficrules`, `delivery.cdnrules`, `platform.resources`,
+`platform.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
 ```
@@ -981,7 +1001,9 @@ Khi dựng, nó sync bảng và view như collector.
   trả về `HistogramPoint{time, resource_id, key, total}`, cũ nhất trước, cùng
   với `from`, `to`, `interval`, và `truncated`.
 - `GetEventTopValues` đếm số lần xuất hiện của các trường trong khoảng `from`..`to`,
-  lọc theo `resource_ids`, `request_ids`, và `filters`.
+  lọc theo `resource_ids`, `request_ids`, và `filters`. Nó quét event chứ không
+  đọc rollup: một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4
+  query đồng thời mỗi process, tính cả `GetAuditLogTopValues`.
 - `GetEgressLatency` nhận `EventSelection` (mặc định 24h gần nhất), gom nhóm
   theo `upstream`, trả về `total`, `avg_micros` và `max_micros`.
 - `EventSelection` là message chuẩn đại diện cho các tiêu chí lọc resource, request,
@@ -1039,7 +1061,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 
 | Bảng | Rollup (field) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent` | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `ip`, `path`, `agent`, `agent_ja4` (user agent, JA4 fingerprint), `agent_type` (user agent, response content type) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
@@ -1096,17 +1118,17 @@ gRPC server vẫn chạy) và database của `SZ_POSTGRES_URI`. Các giới hạ
 giữ bộ nhớ của consumer nằm ở
 [09-core-shared.md](09-core-shared.md#kafka).
 
-### Communication: thông báo
+### Comms: thông báo
 
-[apps/communication/v1](../../staging/src/github.com/sentinez/controlplane/apps/communication/v1/)
+[apps/comms/v1](../../staging/src/github.com/sentinez/controlplane/apps/comms/v1/)
 lưu thông báo của các tenant và đẩy chúng xuống console.
 
 | Phần | Vai trò |
 |---|---|
-| `repos/notifications` (`notificationrepo.INotification`) | Bảng `communication.notifications`: `communicationpb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
+| `repos/notifications` (`notificationrepo.INotification`) | Bảng `comms.notifications`: `commspb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
 | `handler.Hub` | Phát tán trong bộ nhớ: mỗi subscriber có bộ lọc tenant và bộ đệm 16; subscriber đầy thì mất thông báo chứ không chặn `Publish` |
 | `Notify` (chỉ gRPC, không có route REST, chỉ `CONTROL_PLANE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)); một service qua mạng sẽ tới một hub khác ([#429](https://github.com/sentinez/sentinez/issues/429)) |
-| `ListNotifications` (`GET /communication/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
+| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribe hub với các tenant của người gọi (`authz.TenantIds`, thu hẹp theo `tenant_ids`), chốt một lần lúc mở ([#432](https://github.com/sentinez/sentinez/issues/432)); gửi header khi đã subscribe, rồi từng thông báo khớp. Người không thuộc tenant nào giữ một stream rảnh. Apiserver chuyển nó thành SSE ([6.1](06-gateway.md#stream-thông-báo-sse)) |
 
 Handler và hub của nó sống trong tiến trình apiserver, do
@@ -1132,7 +1154,7 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
 được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
-`Communication.Notify`); method khác trả `PermissionDenied`. Muốn mở một
+`Comms.Notify`); method khác trả `PermissionDenied`. Muốn mở một
 method cho job thì thêm `CONTROL_PLANE_SERVICE` vào `control_planes` của
 nó. Ví dụ, một job gửi thông báo cho một tenant mỗi giờ:
 
@@ -1141,8 +1163,8 @@ cron.Job{
     Name:     "hello",
     Interval: time.Hour,
     Run: func(ctx context.Context, cp *controlplane.Clients) error {
-        _, err := cp.Communication.Notify(ctx,
-            &communicationpb.NotifyRequest{
+        _, err := cp.Comms.Notify(ctx,
+            &commspb.NotifyRequest{
                 TenantId: "tnt_acme",
                 Event: &observepb.Notification{
                     Title: "Hello", Message: "from cron",

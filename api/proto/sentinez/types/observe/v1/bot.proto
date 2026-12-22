@@ -1,0 +1,91 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.types.observe.v1;
+
+import "buf/validate/validate.proto";
+import "sentinez/types/v1/model.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1;observepb";
+
+// Bot is a known bot: who runs it, and how its requests are recognised.
+// The bots belong to no tenant: every signed-in caller reads them, only a
+// super admin writes them.
+message Bot {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  // Set by the service on create.
+  string id = 1 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "bot_"}
+  }];
+
+  // Required.
+  string name = 2 [(buf.validate.field).string.max_len = 128];
+  string description = 3 [(buf.validate.field).string.max_len = 1024];
+  repeated string tags = 4 [(buf.validate.field).repeated = {
+    unique: true
+    max_items: 32
+    items: {
+      string: {
+        min_len: 1
+        max_len: 64
+      }
+    }
+  }];
+
+  // The page of the provider about the bot, http or https.
+  string url = 5 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {
+      uri: true
+      pattern: "^https?://"
+      max_len: 2048
+    }
+  }];
+  string provider = 6 [(buf.validate.field).string.max_len = 128];
+
+  sentinez.types.v1.Metadata metadata = 7 [(sentinez.types.v1.x_field).flatten = true];
+
+  // The parts of a User-Agent header that name the bot, e.g. Googlebot.
+  repeated string user_agents = 10 [(buf.validate.field).repeated = {
+    unique: true
+    max_items: 64
+    items: {
+      string: {
+        min_len: 1
+        max_len: 512
+      }
+    }
+  }];
+
+  // The addresses the bot comes from: IPs or CIDR ranges, IPv4 or IPv6.
+  repeated string ips = 11 [(buf.validate.field).repeated = {
+    unique: true
+    max_items: 4096
+    items: {
+      cel: {
+        id: "bot.ips.ip_or_cidr"
+        message: "must be an IP address or a CIDR range"
+        expression: "this.isIp() || this.isIpPrefix(true)"
+      }
+    }
+  }];
+}

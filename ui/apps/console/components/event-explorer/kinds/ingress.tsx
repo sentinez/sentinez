@@ -81,6 +81,8 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
         { name: 'protocol', label: c('protocol') },
         { name: 'path', label: c('path') },
         { name: 'user_agent', label: c('userAgent') },
+        { name: 'fingerprint', label: c('fingerprint') },
+        { name: 'response_content_type', label: c('responseContentType') },
       ],
       byId: async ({ id, resourceId, from, to }, options) => {
         const res = await listHttpIngressEvents(
@@ -116,6 +118,7 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
           [c('country'), e.country],
           [c('asn'), e.asn ? `AS${e.asn}` : ''],
           [c('contentType'), e.contentType],
+          [c('responseContentType'), e.responseContentType],
           [c('userAgent'), e.userAgent],
           [c('fingerprint'), e.fingerprint],
         ],

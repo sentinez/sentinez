@@ -25,12 +25,12 @@ const (
 )
 
 const (
-	Tenants               dbx.Table = "tenants"
-	ConsoleResources      dbx.Table = "console.resources"
-	ConsoleMembers        dbx.Table = "console.members"
-	ConsoleCaCertificates dbx.Table = "console.cacertificates"
-	ConsoleEdgeClusters   dbx.Table = "console.edgeclusters"
-	ConsoleDomainRoutes   dbx.Table = "console.domainroutes"
+	Tenants                dbx.Table = "tenants"
+	PlatformResources      dbx.Table = "platform.resources"
+	PlatformMembers        dbx.Table = "platform.members"
+	PlatformCaCertificates dbx.Table = "platform.cacertificates"
+	PlatformEdgeClusters   dbx.Table = "platform.edgeclusters"
+	PlatformDomainRoutes   dbx.Table = "platform.domainroutes"
 )
 
 const (
@@ -52,13 +52,14 @@ const (
 )
 
 const (
-	CommunicationNotifications dbx.Table = "communication.notifications"
+	CommsNotifications dbx.Table = "comms.notifications"
 )
 
 const (
 	SecuritySecRules      dbx.Table = "security.secrules"
 	SecuritySecRateLimits dbx.Table = "security.secratelimits"
 	SecuritySecRulesets   dbx.Table = "security.secrulesets"
+	SecurityBots          dbx.Table = "security.bots"
 )
 
 const (

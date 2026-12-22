@@ -21,7 +21,7 @@ import { RESIZE_SETTLE_MILLIS } from '@/lib/delays';
 import { barIntervalOf } from '@/lib/time-range';
 import { panelHeightClassOf, isOverTime } from './chart-model';
 import { ChartView } from './chart-view';
-import { useChart, type ChartRange } from './use-chart';
+import { useChart, type ChartLine, type ChartRange } from './use-chart';
 import { useChartLabels } from './use-chart-labels';
 
 // A chart is loaded as its panel comes near the viewport
@@ -29,7 +29,8 @@ const NEAR = { rootMargin: '200px' };
 
 interface Props {
   panel: Panel;
-  resourceId: string;
+  /** The resource of the events, or several together */
+  resourceId: string | readonly string[];
   range: ChartRange;
   /** A drag over the chart: the range it went over */
   onSelectRange?: (from: number, to: number) => void;
@@ -42,12 +43,14 @@ interface Props {
   chartClassName?: string;
   /** The series drawn, made of those of the API, e.g. folded together */
   transform?: (data: QueryChartResponse) => QueryChartResponse;
+  /** Under the chart, made of the data it draws */
+  footer?: (data: QueryChartResponse) => ReactNode;
   /** A bar chart asks buckets as wide as its width needs (barIntervalOf) */
   fitBars?: boolean;
   /** The charts over time of the same id show their tooltip at the same time */
   syncId?: string;
-  /** The queries drawn together, a series each, instead of that of the panel */
-  series?: readonly { name: string; query: ChartQuery }[];
+  /** The lines drawn together, instead of the query of the panel */
+  series?: readonly ChartLine[];
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -61,6 +64,7 @@ export function ChartPanel({
   className,
   chartClassName,
   transform,
+  footer,
   fitBars = false,
   syncId,
   series,
@@ -81,13 +85,14 @@ export function ChartPanel({
   }, [fitted, range, width]);
   // A fitted chart waits for its width, not to be loaded twice
   // Stable while `series` is (a page memoizes it): the chart is not drawn again
-  const queries = useMemo(
-    () => series?.map((s) => s.query) ?? [panel.query ?? ChartQuery.fromPartial({})],
+  const lines = useMemo(
+    () => series?.map((s) => s.queries) ?? [[panel.query ?? ChartQuery.fromPartial({})]],
     [series, panel.query],
   );
-  const names = useMemo(() => series?.map((s) => s.name), [series]);
+  const split = !!lines[0]?.[0]?.groupBy;
+  const names = useMemo(() => (split ? undefined : series?.map((s) => s.name)), [split, series]);
   const { data, failure, loading, retry } = useChart(
-    queries,
+    lines,
     isOverTime(panel.type),
     resourceId,
     asked,
@@ -143,6 +148,7 @@ export function ChartPanel({
           </ChartFrame>
         )}
       </div>
+      {!failure && drawn && footer?.(drawn)}
       {data?.resp.truncated && <p className="text-xs text-muted-foreground">{t('truncated')}</p>}
     </Card>
   );

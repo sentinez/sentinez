@@ -51,6 +51,11 @@ const (
 	SecurityService_GetCRSRuleInfo_FullMethodName     = "/sentinez.apps.security.v1.SecurityService/GetCRSRuleInfo"
 	SecurityService_ListCRSRuleInfos_FullMethodName   = "/sentinez.apps.security.v1.SecurityService/ListCRSRuleInfos"
 	SecurityService_ListCRSRuleTags_FullMethodName    = "/sentinez.apps.security.v1.SecurityService/ListCRSRuleTags"
+	SecurityService_ListBots_FullMethodName           = "/sentinez.apps.security.v1.SecurityService/ListBots"
+	SecurityService_GetBot_FullMethodName             = "/sentinez.apps.security.v1.SecurityService/GetBot"
+	SecurityService_CreateBot_FullMethodName          = "/sentinez.apps.security.v1.SecurityService/CreateBot"
+	SecurityService_UpdateBot_FullMethodName          = "/sentinez.apps.security.v1.SecurityService/UpdateBot"
+	SecurityService_DeleteBot_FullMethodName          = "/sentinez.apps.security.v1.SecurityService/DeleteBot"
 	SecurityService_GetConditionSchema_FullMethodName = "/sentinez.apps.security.v1.SecurityService/GetConditionSchema"
 	SecurityService_Status_FullMethodName             = "/sentinez.apps.security.v1.SecurityService/Status"
 )
@@ -101,6 +106,16 @@ type SecurityServiceClient interface {
 	// catalog: the values a Ruleset can exclude, or ListCRSRuleInfos can
 	// filter by
 	ListCRSRuleTags(ctx context.Context, in *ListCRSRuleTagsRequest, opts ...grpc.CallOption) (*ListCRSRuleTagsResponse, error)
+	// ListBots lists the known bots, shared by every tenant
+	ListBots(ctx context.Context, in *ListBotsRequest, opts ...grpc.CallOption) (*ListBotsResponse, error)
+	// GetBot retrieves a bot by ID
+	GetBot(ctx context.Context, in *GetBotRequest, opts ...grpc.CallOption) (*GetBotResponse, error)
+	// CreateBot adds a bot to the directory; super admin only
+	CreateBot(ctx context.Context, in *CreateBotRequest, opts ...grpc.CallOption) (*CreateBotResponse, error)
+	// UpdateBot updates a bot; super admin only
+	UpdateBot(ctx context.Context, in *UpdateBotRequest, opts ...grpc.CallOption) (*UpdateBotResponse, error)
+	// DeleteBot removes a bot by ID; super admin only
+	DeleteBot(ctx context.Context, in *DeleteBotRequest, opts ...grpc.CallOption) (*DeleteBotResponse, error)
 	// GetConditionSchema returns the conditions a rule expression accepts:
 	// the operators and values of each source, the console builds its
 	// expression editor from it
@@ -297,6 +312,56 @@ func (c *securityServiceClient) ListCRSRuleTags(ctx context.Context, in *ListCRS
 	return out, nil
 }
 
+func (c *securityServiceClient) ListBots(ctx context.Context, in *ListBotsRequest, opts ...grpc.CallOption) (*ListBotsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBotsResponse)
+	err := c.cc.Invoke(ctx, SecurityService_ListBots_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityServiceClient) GetBot(ctx context.Context, in *GetBotRequest, opts ...grpc.CallOption) (*GetBotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBotResponse)
+	err := c.cc.Invoke(ctx, SecurityService_GetBot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityServiceClient) CreateBot(ctx context.Context, in *CreateBotRequest, opts ...grpc.CallOption) (*CreateBotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateBotResponse)
+	err := c.cc.Invoke(ctx, SecurityService_CreateBot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityServiceClient) UpdateBot(ctx context.Context, in *UpdateBotRequest, opts ...grpc.CallOption) (*UpdateBotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateBotResponse)
+	err := c.cc.Invoke(ctx, SecurityService_UpdateBot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityServiceClient) DeleteBot(ctx context.Context, in *DeleteBotRequest, opts ...grpc.CallOption) (*DeleteBotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteBotResponse)
+	err := c.cc.Invoke(ctx, SecurityService_DeleteBot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *securityServiceClient) GetConditionSchema(ctx context.Context, in *GetConditionSchemaRequest, opts ...grpc.CallOption) (*GetConditionSchemaResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetConditionSchemaResponse)
@@ -363,6 +428,16 @@ type SecurityServiceServer interface {
 	// catalog: the values a Ruleset can exclude, or ListCRSRuleInfos can
 	// filter by
 	ListCRSRuleTags(context.Context, *ListCRSRuleTagsRequest) (*ListCRSRuleTagsResponse, error)
+	// ListBots lists the known bots, shared by every tenant
+	ListBots(context.Context, *ListBotsRequest) (*ListBotsResponse, error)
+	// GetBot retrieves a bot by ID
+	GetBot(context.Context, *GetBotRequest) (*GetBotResponse, error)
+	// CreateBot adds a bot to the directory; super admin only
+	CreateBot(context.Context, *CreateBotRequest) (*CreateBotResponse, error)
+	// UpdateBot updates a bot; super admin only
+	UpdateBot(context.Context, *UpdateBotRequest) (*UpdateBotResponse, error)
+	// DeleteBot removes a bot by ID; super admin only
+	DeleteBot(context.Context, *DeleteBotRequest) (*DeleteBotResponse, error)
 	// GetConditionSchema returns the conditions a rule expression accepts:
 	// the operators and values of each source, the console builds its
 	// expression editor from it
@@ -431,6 +506,21 @@ func (UnimplementedSecurityServiceServer) ListCRSRuleInfos(context.Context, *Lis
 }
 func (UnimplementedSecurityServiceServer) ListCRSRuleTags(context.Context, *ListCRSRuleTagsRequest) (*ListCRSRuleTagsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCRSRuleTags not implemented")
+}
+func (UnimplementedSecurityServiceServer) ListBots(context.Context, *ListBotsRequest) (*ListBotsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBots not implemented")
+}
+func (UnimplementedSecurityServiceServer) GetBot(context.Context, *GetBotRequest) (*GetBotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBot not implemented")
+}
+func (UnimplementedSecurityServiceServer) CreateBot(context.Context, *CreateBotRequest) (*CreateBotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBot not implemented")
+}
+func (UnimplementedSecurityServiceServer) UpdateBot(context.Context, *UpdateBotRequest) (*UpdateBotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateBot not implemented")
+}
+func (UnimplementedSecurityServiceServer) DeleteBot(context.Context, *DeleteBotRequest) (*DeleteBotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteBot not implemented")
 }
 func (UnimplementedSecurityServiceServer) GetConditionSchema(context.Context, *GetConditionSchemaRequest) (*GetConditionSchemaResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetConditionSchema not implemented")
@@ -782,6 +872,96 @@ func _SecurityService_ListCRSRuleTags_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SecurityService_ListBots_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBotsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).ListBots(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_ListBots_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).ListBots(ctx, req.(*ListBotsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityService_GetBot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).GetBot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_GetBot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).GetBot(ctx, req.(*GetBotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityService_CreateBot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).CreateBot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_CreateBot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).CreateBot(ctx, req.(*CreateBotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityService_UpdateBot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).UpdateBot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_UpdateBot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).UpdateBot(ctx, req.(*UpdateBotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityService_DeleteBot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityServiceServer).DeleteBot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityService_DeleteBot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityServiceServer).DeleteBot(ctx, req.(*DeleteBotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SecurityService_GetConditionSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetConditionSchemaRequest)
 	if err := dec(in); err != nil {
@@ -896,6 +1076,26 @@ var SecurityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCRSRuleTags",
 			Handler:    _SecurityService_ListCRSRuleTags_Handler,
+		},
+		{
+			MethodName: "ListBots",
+			Handler:    _SecurityService_ListBots_Handler,
+		},
+		{
+			MethodName: "GetBot",
+			Handler:    _SecurityService_GetBot_Handler,
+		},
+		{
+			MethodName: "CreateBot",
+			Handler:    _SecurityService_CreateBot_Handler,
+		},
+		{
+			MethodName: "UpdateBot",
+			Handler:    _SecurityService_UpdateBot_Handler,
+		},
+		{
+			MethodName: "DeleteBot",
+			Handler:    _SecurityService_DeleteBot_Handler,
 		},
 		{
 			MethodName: "GetConditionSchema",

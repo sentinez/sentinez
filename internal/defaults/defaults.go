@@ -49,7 +49,7 @@ const (
 )
 
 const (
-	SSEPath = "/communication/notifications/stream"
+	SSEPath = "/comms/notifications/stream"
 )
 
 // UpstreamMaxConns the bound on the connections of the edge to one

@@ -159,8 +159,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | API-08 | Upload một CA certificate cho một resource | Được lưu dạng đã seal, không đọc được PEM trong bảng. Đọc lại qua API thì được |
 | API-09 | Sửa một resource, rồi mở trang activity | Có một mục audit ghi người gọi và các trường đã thay đổi |
 | API-10 | Gọi một endpoint PORTAL/ADMIN không kèm token, rồi kèm một token đã hết hạn | `401` |
-| API-11 | `POST /console/edge/cluster` bằng `SZ_ADMIN_USERNAME`, bằng user có `ROLE_SUPER_ADMIN` trong một tenant, rồi bằng admin của tenant | Hai lần đầu tạo được cluster, lần ba nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /console/edge/clusters`) |
-| API-12 | `PUT /console/edge/route` cho một domain: target weighted tổng 90, rồi 100; sau đó `DELETE /console/edge/cluster` của một cluster đang được trỏ tới | `400` với 90, route được lưu với 100; lệnh xoá bị từ chối khi route còn trỏ tới cluster |
+| API-11 | `POST /platform/edge/cluster` bằng `SZ_ADMIN_USERNAME`, bằng user có `ROLE_SUPER_ADMIN` trong một tenant, rồi bằng admin của tenant | Hai lần đầu tạo được cluster, lần ba nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /platform/edge/clusters`) |
+| API-12 | `PUT /platform/edge/route` cho một domain: target weighted tổng 90, rồi 100; sau đó `DELETE /platform/edge/cluster` của một cluster đang được trỏ tới | `400` với 90, route được lưu với 100; lệnh xoá bị từ chối khi route còn trỏ tới cluster |
 
 ### EVT: event và analytics
 

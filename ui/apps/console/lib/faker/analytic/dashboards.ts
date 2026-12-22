@@ -7,7 +7,7 @@ import {
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
 import { SampleStore } from '@/lib/faker/store';
-import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/console';
+import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/platform';
 
 // The sample dashboards stay in the browser, as the rows of the other sample
 // services: the charts they draw are sampled by the server (./server.ts)
@@ -42,7 +42,7 @@ export const dashboardStore = new SampleStore<Dashboard>([
           metric: COUNT,
           groupBy: 'country',
         }),
-        panel('status', 'Requests by status', ChartType.CHART_TYPE_BAR, 12, {
+        panel('status', 'Requests by status', ChartType.CHART_TYPE_LINE, 12, {
           kind: INGRESS,
           metric: COUNT,
           groupBy: 'status',

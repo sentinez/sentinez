@@ -71,6 +71,33 @@ func TestSetMeasures(t *testing.T) {
 	}
 }
 
+func TestSetResponseType(t *testing.T) {
+	tests := []struct {
+		name        string
+		giveHeaders [][2]string
+		want        string
+	}{
+		{name: "parameters", giveHeaders: [][2]string{
+			{"X-A", "1"}, {"content-type", "text/html ; charset=utf-8"},
+		}, want: "text/html"},
+		{name: "bare", giveHeaders: [][2]string{
+			{"Content-Type", "application/json"},
+		}, want: "application/json"},
+		{name: "none"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			event := ingress.Acquire()
+			defer ingress.Release(event)
+
+			setResponseType(&fakeContext{headers: tt.giveHeaders}, event)
+
+			assert.Equal(t, tt.want, event.ResponseContentType)
+		})
+	}
+}
+
 func TestSetHeaders(t *testing.T) {
 	ctx := &fakeContext{headers: [][2]string{
 		{"User-Agent", "ua"},

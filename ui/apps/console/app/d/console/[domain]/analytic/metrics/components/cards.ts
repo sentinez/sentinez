@@ -5,6 +5,7 @@ import {
   ChartQuery,
   ChartType,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
+import type { ChartLine } from '@/components/dashboard/use-chart';
 import type { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type messages from '@/messages/en.json';
 
@@ -15,7 +16,7 @@ export type MessageKey = Exclude<
   'perSecond' | 'perMinute' | 'peakAt'
 >;
 // A line of a panel of several queries
-type Line = { name: MessageKey; query: ChartQuery };
+type Line = ChartLine & { name: MessageKey };
 
 /** The makers of the cards of a metrics page, of the events of kind */
 export function cardsOf(kind: EventKind) {
@@ -48,7 +49,7 @@ export function cardsOf(kind: EventKind) {
       width,
       series[0]?.[1] ?? {},
       ChartHeight.CHART_HEIGHT_MEDIUM,
-      series.map(([name, query]) => ({ name, query: queryOf(query) })),
+      series.map(([name, query]) => ({ name, queries: [queryOf(query)] })),
     );
 
   // The card of the busiest bucket of the events

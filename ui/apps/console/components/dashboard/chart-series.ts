@@ -51,6 +51,19 @@ function meaningOf(field: string, key: string): string | undefined {
 const classOfKey = (key: string): StatusClass =>
   key.endsWith('xx') ? (`s${key}` as StatusClass) : statusClassOf(Number(key));
 
+/** The points of a and b added up, bucket by bucket, in the series a */
+export const addSeries = (a: ApiSeries, b: ApiSeries): ApiSeries => ({
+  ...a,
+  points: a.points.map((p, i) => {
+    const q = b.points[i];
+    return q ? { ...p, value: p.value + q.value, empty: p.empty && q.empty } : p;
+  }),
+});
+
+/** The values of a series added up over its buckets */
+export const volumeOf = (s: ApiSeries) =>
+  s.points.reduce((sum, p) => sum + (p.empty ? 0 : p.value), 0);
+
 /**
  * data, a count by status, made a series per class (2xx, 3xx, 4xx, 5xx), the
  * lowest first: the values of its codes added up per bucket. The other
@@ -62,21 +75,32 @@ export function byStatusClass(data: QueryChartResponse): QueryChartResponse {
     const cls = s.other ? 'other' : statusClassOf(Number(s.key));
     const key = cls === 'other' ? '' : cls.slice(1);
     const into = classes.get(key);
-    if (!into) {
-      classes.set(key, { key, other: !key, points: s.points.map((p) => ({ ...p })) });
-      continue;
-    }
-    s.points.forEach((p, i) => {
-      const at = into.points[i];
-      if (!at) return;
-      at.value += p.value;
-      at.empty = at.empty && p.empty;
-    });
+    classes.set(key, into ? addSeries(into, s) : { key, other: !key, points: s.points });
   }
   const series = [...classes.values()].sort(
     (a, b) => Number(a.other) - Number(b.other) || a.key.localeCompare(b.key),
   );
   return { ...data, series };
+}
+
+/**
+ * The series of several queries split by the same field, those of a value
+ * added up: the greatest first, past limit in the other one, last.
+ */
+export function addGroups(series: readonly ApiSeries[], limit: number): ApiSeries[] {
+  const groups = new Map<string, ApiSeries>();
+  let other: ApiSeries | undefined;
+  const toOther = (s: ApiSeries) => {
+    other = other ? addSeries(other, s) : { ...s, key: '', other: true };
+  };
+  for (const s of series) {
+    const sum = groups.get(s.key);
+    if (s.other) toOther(s);
+    else groups.set(s.key, sum ? addSeries(sum, s) : s);
+  }
+  const ranked = [...groups.values()].sort((a, b) => volumeOf(b) - volumeOf(a));
+  ranked.slice(limit).forEach(toOther);
+  return [...ranked.slice(0, limit), ...(other ? [other] : [])];
 }
 
 // The colors, beside STATUS_COLORS, of the later values of one meaning
@@ -100,9 +124,12 @@ function colorsOf(field: string, keys: string[]): Map<string, string> {
   return colors;
 }
 
+/** The color of the line at an index of a chart of several lines (ChartLine) */
+export const lineColorOf = (index: number): string => SERIES_COLORS[index] ?? OTHER_COLOR;
+
 /**
  * The series of a response, labeled and colored, in its order. With names,
- * those of several queries (keyed by their index), one color each
+ * those of several lines (keyed by their index), one color each
  */
 export function drawnSeries(
   query: ChartQuery,
@@ -116,7 +143,7 @@ export function drawnSeries(
       ...s,
       id: `s${i}`,
       label: names[Number(s.key)] ?? labels.metric(query),
-      color: SERIES_COLORS[Number(s.key)] ?? OTHER_COLOR,
+      color: lineColorOf(Number(s.key)),
     }));
   }
   const colors = colorsOf(

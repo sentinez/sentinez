@@ -23,6 +23,7 @@ package securitypb
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
+	v12 "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
@@ -2009,6 +2010,476 @@ func (x *ListCRSRuleTagsResponse) GetTotal() int64 {
 	return 0
 }
 
+type ListBotsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	// Case-insensitive part of the name or of the provider.
+	Query         string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBotsRequest) Reset() {
+	*x = ListBotsRequest{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBotsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBotsRequest) ProtoMessage() {}
+
+func (x *ListBotsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBotsRequest.ProtoReflect.Descriptor instead.
+func (*ListBotsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListBotsRequest) GetPage() *v1.Pages {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
+func (x *ListBotsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+type ListBotsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bots          []*v12.Bot             `protobuf:"bytes,1,rep,name=bots,proto3" json:"bots,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBotsResponse) Reset() {
+	*x = ListBotsResponse{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBotsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBotsResponse) ProtoMessage() {}
+
+func (x *ListBotsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBotsResponse.ProtoReflect.Descriptor instead.
+func (*ListBotsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListBotsResponse) GetBots() []*v12.Bot {
+	if x != nil {
+		return x.Bots
+	}
+	return nil
+}
+
+func (x *ListBotsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type GetBotRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBotRequest) Reset() {
+	*x = GetBotRequest{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBotRequest) ProtoMessage() {}
+
+func (x *GetBotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBotRequest.ProtoReflect.Descriptor instead.
+func (*GetBotRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *GetBotRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetBotResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bot           *v12.Bot               `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBotResponse) Reset() {
+	*x = GetBotResponse{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBotResponse) ProtoMessage() {}
+
+func (x *GetBotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBotResponse.ProtoReflect.Descriptor instead.
+func (*GetBotResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *GetBotResponse) GetBot() *v12.Bot {
+	if x != nil {
+		return x.Bot
+	}
+	return nil
+}
+
+type CreateBotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The bot to create; its id is set by the service.
+	Bot           *v12.Bot `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBotRequest) Reset() {
+	*x = CreateBotRequest{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBotRequest) ProtoMessage() {}
+
+func (x *CreateBotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBotRequest.ProtoReflect.Descriptor instead.
+func (*CreateBotRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *CreateBotRequest) GetBot() *v12.Bot {
+	if x != nil {
+		return x.Bot
+	}
+	return nil
+}
+
+type CreateBotResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bot           *v12.Bot               `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBotResponse) Reset() {
+	*x = CreateBotResponse{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBotResponse) ProtoMessage() {}
+
+func (x *CreateBotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBotResponse.ProtoReflect.Descriptor instead.
+func (*CreateBotResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *CreateBotResponse) GetBot() *v12.Bot {
+	if x != nil {
+		return x.Bot
+	}
+	return nil
+}
+
+type UpdateBotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The fields to write, those update_mask names; its id is ignored.
+	Bot *v12.Bot `protobuf:"bytes,2,opt,name=bot,proto3" json:"bot,omitempty"`
+	// Fields of bot to update, among name, description, tags, url, provider,
+	// user_agents and ips ("*" for all of them); without one, those set in
+	// bot.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateBotRequest) Reset() {
+	*x = UpdateBotRequest{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateBotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateBotRequest) ProtoMessage() {}
+
+func (x *UpdateBotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateBotRequest.ProtoReflect.Descriptor instead.
+func (*UpdateBotRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *UpdateBotRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateBotRequest) GetBot() *v12.Bot {
+	if x != nil {
+		return x.Bot
+	}
+	return nil
+}
+
+func (x *UpdateBotRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateBotResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bot           *v12.Bot               `protobuf:"bytes,1,opt,name=bot,proto3" json:"bot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateBotResponse) Reset() {
+	*x = UpdateBotResponse{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateBotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateBotResponse) ProtoMessage() {}
+
+func (x *UpdateBotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateBotResponse.ProtoReflect.Descriptor instead.
+func (*UpdateBotResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *UpdateBotResponse) GetBot() *v12.Bot {
+	if x != nil {
+		return x.Bot
+	}
+	return nil
+}
+
+type DeleteBotRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteBotRequest) Reset() {
+	*x = DeleteBotRequest{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteBotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteBotRequest) ProtoMessage() {}
+
+func (x *DeleteBotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteBotRequest.ProtoReflect.Descriptor instead.
+func (*DeleteBotRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *DeleteBotRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteBotResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteBotResponse) Reset() {
+	*x = DeleteBotResponse{}
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteBotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteBotResponse) ProtoMessage() {}
+
+func (x *DeleteBotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteBotResponse.ProtoReflect.Descriptor instead.
+func (*DeleteBotResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{46}
+}
+
 type StatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2017,7 +2488,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[37]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2029,7 +2500,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[37]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2042,7 +2513,7 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{37}
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{47}
 }
 
 type StatusResponse struct {
@@ -2054,7 +2525,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[38]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2066,7 +2537,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[38]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2079,7 +2550,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{38}
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *StatusResponse) GetMsg() string {
@@ -2097,7 +2568,7 @@ type GetConditionSchemaRequest struct {
 
 func (x *GetConditionSchemaRequest) Reset() {
 	*x = GetConditionSchemaRequest{}
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[39]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2109,7 +2580,7 @@ func (x *GetConditionSchemaRequest) String() string {
 func (*GetConditionSchemaRequest) ProtoMessage() {}
 
 func (x *GetConditionSchemaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[39]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2122,7 +2593,7 @@ func (x *GetConditionSchemaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConditionSchemaRequest.ProtoReflect.Descriptor instead.
 func (*GetConditionSchemaRequest) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{39}
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{49}
 }
 
 type GetConditionSchemaResponse struct {
@@ -2134,7 +2605,7 @@ type GetConditionSchemaResponse struct {
 
 func (x *GetConditionSchemaResponse) Reset() {
 	*x = GetConditionSchemaResponse{}
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[40]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2146,7 +2617,7 @@ func (x *GetConditionSchemaResponse) String() string {
 func (*GetConditionSchemaResponse) ProtoMessage() {}
 
 func (x *GetConditionSchemaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[40]
+	mi := &file_sentinez_apps_security_v1_security_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2159,7 +2630,7 @@ func (x *GetConditionSchemaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConditionSchemaResponse.ProtoReflect.Descriptor instead.
 func (*GetConditionSchemaResponse) Descriptor() ([]byte, []int) {
-	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{40}
+	return file_sentinez_apps_security_v1_security_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetConditionSchemaResponse) GetSchema() *v11.ConditionSchema {
@@ -2173,7 +2644,7 @@ var File_sentinez_apps_security_v1_security_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\n" +
-	"(sentinez/apps/security/v1/security.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a%sentinez/apps/security/v1/model.proto\x1a%sentinez/types/security/v1/rule.proto\x1a0sentinez/types/security/v1/ruleset_setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\\\n" +
+	"(sentinez/apps/security/v1/security.proto\x12\x19sentinez.apps.security.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a%sentinez/apps/security/v1/model.proto\x1a#sentinez/types/observe/v1/bot.proto\x1a%sentinez/types/security/v1/rule.proto\x1a0sentinez/types/security/v1/ruleset_setting.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\\\n" +
 	"\x14CreateSecRuleRequest\x12D\n" +
 	"\asecrule\x18\x01 \x01(\v2\".sentinez.apps.security.v1.SecRuleB\x06\xbaH\x03\xc8\x01\x01R\asecrule\"'\n" +
 	"\x15CreateSecRuleResponse\x12\x0e\n" +
@@ -2307,13 +2778,37 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\x0einclude_system\x18\x0f \x01(\bR\rincludeSystem\"g\n" +
 	"\x17ListCRSRuleTagsResponse\x126\n" +
 	"\x04tags\x18\x01 \x03(\v2\".sentinez.apps.security.v1.RuleTagR\x04tags\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\x0f\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"_\n" +
+	"\x0fListBotsRequest\x12,\n" +
+	"\x04page\x18\x01 \x01(\v2\x18.sentinez.types.v1.PagesR\x04page\x12\x1e\n" +
+	"\x05query\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x05query\"\\\n" +
+	"\x10ListBotsResponse\x122\n" +
+	"\x04bots\x18\x01 \x03(\v2\x1e.sentinez.types.observe.v1.BotR\x04bots\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"/\n" +
+	"\rGetBotRequest\x12\x1e\n" +
+	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04bot_R\x02id\"B\n" +
+	"\x0eGetBotResponse\x120\n" +
+	"\x03bot\x18\x01 \x01(\v2\x1e.sentinez.types.observe.v1.BotR\x03bot\"L\n" +
+	"\x10CreateBotRequest\x128\n" +
+	"\x03bot\x18\x01 \x01(\v2\x1e.sentinez.types.observe.v1.BotB\x06\xbaH\x03\xc8\x01\x01R\x03bot\"E\n" +
+	"\x11CreateBotResponse\x120\n" +
+	"\x03bot\x18\x01 \x01(\v2\x1e.sentinez.types.observe.v1.BotR\x03bot\"\xa9\x01\n" +
+	"\x10UpdateBotRequest\x12\x1e\n" +
+	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04bot_R\x02id\x128\n" +
+	"\x03bot\x18\x02 \x01(\v2\x1e.sentinez.types.observe.v1.BotB\x06\xbaH\x03\xc8\x01\x01R\x03bot\x12;\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"E\n" +
+	"\x11UpdateBotResponse\x120\n" +
+	"\x03bot\x18\x01 \x01(\v2\x1e.sentinez.types.observe.v1.BotR\x03bot\"2\n" +
+	"\x10DeleteBotRequest\x12\x1e\n" +
+	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04bot_R\x02id\"\x13\n" +
+	"\x11DeleteBotResponse\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\"\x1b\n" +
 	"\x19GetConditionSchemaRequest\"a\n" +
 	"\x1aGetConditionSchemaResponse\x12C\n" +
-	"\x06schema\x18\x01 \x01(\v2+.sentinez.types.security.v1.ConditionSchemaR\x06schema2\x92\x19\n" +
+	"\x06schema\x18\x01 \x01(\v2+.sentinez.types.security.v1.ConditionSchemaR\x06schema2\xc4\x1e\n" +
 	"\x0fSecurityService\x12\x96\x01\n" +
 	"\rCreateSecRule\x12/.sentinez.apps.security.v1.CreateSecRuleRequest\x1a0.sentinez.apps.security.v1.CreateSecRuleResponse\"\"\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/security/secrule\x12\x8f\x01\n" +
 	"\n" +
@@ -2333,7 +2828,12 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\x0fListSecRulesets\x121.sentinez.apps.security.v1.ListSecRulesetsRequest\x1a2.sentinez.apps.security.v1.ListSecRulesetsResponse\"#\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x17\x12\x15/security/secrulesets\x12\x97\x01\n" +
 	"\x0eGetCRSRuleInfo\x120.sentinez.apps.security.v1.GetCRSRuleInfoRequest\x1a1.sentinez.apps.security.v1.GetCRSRuleInfoResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/security/crs/rules/{id}\x12\x98\x01\n" +
 	"\x10ListCRSRuleInfos\x122.sentinez.apps.security.v1.ListCRSRuleInfosRequest\x1a3.sentinez.apps.security.v1.ListCRSRuleInfosResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/security/crs/rules\x12\x94\x01\n" +
-	"\x0fListCRSRuleTags\x121.sentinez.apps.security.v1.ListCRSRuleTagsRequest\x1a2.sentinez.apps.security.v1.ListCRSRuleTagsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/security/crs/tags\x12\xa5\x01\n" +
+	"\x0fListCRSRuleTags\x121.sentinez.apps.security.v1.ListCRSRuleTagsRequest\x1a2.sentinez.apps.security.v1.ListCRSRuleTagsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/security/crs/tags\x12\x83\x01\n" +
+	"\bListBots\x12*.sentinez.apps.security.v1.ListBotsRequest\x1a+.sentinez.apps.security.v1.ListBotsResponse\"\x1e\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x10\x12\x0e/security/bots\x12\x81\x01\n" +
+	"\x06GetBot\x12(.sentinez.apps.security.v1.GetBotRequest\x1a).sentinez.apps.security.v1.GetBotResponse\"\"\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/security/bot/{id}\x12\x88\x01\n" +
+	"\tCreateBot\x12+.sentinez.apps.security.v1.CreateBotRequest\x1a,.sentinez.apps.security.v1.CreateBotResponse\" \x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/security/bot\x12\x8d\x01\n" +
+	"\tUpdateBot\x12+.sentinez.apps.security.v1.UpdateBotRequest\x1a,.sentinez.apps.security.v1.UpdateBotResponse\"%\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/security/bot/{id}\x12\x8a\x01\n" +
+	"\tDeleteBot\x12+.sentinez.apps.security.v1.DeleteBotRequest\x1a,.sentinez.apps.security.v1.DeleteBotResponse\"\"\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x14*\x12/security/bot/{id}\x12\xa5\x01\n" +
 	"\x12GetConditionSchema\x124.sentinez.apps.security.v1.GetConditionSchemaRequest\x1a5.sentinez.apps.security.v1.GetConditionSchemaResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/security/condition-schema\x12}\n" +
 	"\x06Status\x12(.sentinez.apps.security.v1.StatusRequest\x1a).sentinez.apps.security.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/security/statusB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Security Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
@@ -2357,7 +2857,7 @@ func file_sentinez_apps_security_v1_security_proto_rawDescGZIP() []byte {
 	return file_sentinez_apps_security_v1_security_proto_rawDescData
 }
 
-var file_sentinez_apps_security_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
+var file_sentinez_apps_security_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_sentinez_apps_security_v1_security_proto_goTypes = []any{
 	(*CreateSecRuleRequest)(nil),       // 0: sentinez.apps.security.v1.CreateSecRuleRequest
 	(*CreateSecRuleResponse)(nil),      // 1: sentinez.apps.security.v1.CreateSecRuleResponse
@@ -2396,105 +2896,134 @@ var file_sentinez_apps_security_v1_security_proto_goTypes = []any{
 	(*RuleTag)(nil),                    // 34: sentinez.apps.security.v1.RuleTag
 	(*ListCRSRuleTagsRequest)(nil),     // 35: sentinez.apps.security.v1.ListCRSRuleTagsRequest
 	(*ListCRSRuleTagsResponse)(nil),    // 36: sentinez.apps.security.v1.ListCRSRuleTagsResponse
-	(*StatusRequest)(nil),              // 37: sentinez.apps.security.v1.StatusRequest
-	(*StatusResponse)(nil),             // 38: sentinez.apps.security.v1.StatusResponse
-	(*GetConditionSchemaRequest)(nil),  // 39: sentinez.apps.security.v1.GetConditionSchemaRequest
-	(*GetConditionSchemaResponse)(nil), // 40: sentinez.apps.security.v1.GetConditionSchemaResponse
-	(*SecRule)(nil),                    // 41: sentinez.apps.security.v1.SecRule
-	(*fieldmaskpb.FieldMask)(nil),      // 42: google.protobuf.FieldMask
-	(*v1.Pages)(nil),                   // 43: sentinez.types.v1.Pages
-	(*SecRateLimit)(nil),               // 44: sentinez.apps.security.v1.SecRateLimit
-	(*SecRuleset)(nil),                 // 45: sentinez.apps.security.v1.SecRuleset
-	(v11.EngineMode)(0),                // 46: sentinez.types.security.v1.EngineMode
-	(v11.CRSVersion)(0),                // 47: sentinez.types.security.v1.CRSVersion
-	(v1.Status)(0),                     // 48: sentinez.types.v1.Status
-	(v11.Category)(0),                  // 49: sentinez.types.security.v1.Category
-	(v11.Provider)(0),                  // 50: sentinez.types.security.v1.Provider
-	(*v11.RuleInfo)(nil),               // 51: sentinez.types.security.v1.RuleInfo
-	(*v11.ConditionSchema)(nil),        // 52: sentinez.types.security.v1.ConditionSchema
+	(*ListBotsRequest)(nil),            // 37: sentinez.apps.security.v1.ListBotsRequest
+	(*ListBotsResponse)(nil),           // 38: sentinez.apps.security.v1.ListBotsResponse
+	(*GetBotRequest)(nil),              // 39: sentinez.apps.security.v1.GetBotRequest
+	(*GetBotResponse)(nil),             // 40: sentinez.apps.security.v1.GetBotResponse
+	(*CreateBotRequest)(nil),           // 41: sentinez.apps.security.v1.CreateBotRequest
+	(*CreateBotResponse)(nil),          // 42: sentinez.apps.security.v1.CreateBotResponse
+	(*UpdateBotRequest)(nil),           // 43: sentinez.apps.security.v1.UpdateBotRequest
+	(*UpdateBotResponse)(nil),          // 44: sentinez.apps.security.v1.UpdateBotResponse
+	(*DeleteBotRequest)(nil),           // 45: sentinez.apps.security.v1.DeleteBotRequest
+	(*DeleteBotResponse)(nil),          // 46: sentinez.apps.security.v1.DeleteBotResponse
+	(*StatusRequest)(nil),              // 47: sentinez.apps.security.v1.StatusRequest
+	(*StatusResponse)(nil),             // 48: sentinez.apps.security.v1.StatusResponse
+	(*GetConditionSchemaRequest)(nil),  // 49: sentinez.apps.security.v1.GetConditionSchemaRequest
+	(*GetConditionSchemaResponse)(nil), // 50: sentinez.apps.security.v1.GetConditionSchemaResponse
+	(*SecRule)(nil),                    // 51: sentinez.apps.security.v1.SecRule
+	(*fieldmaskpb.FieldMask)(nil),      // 52: google.protobuf.FieldMask
+	(*v1.Pages)(nil),                   // 53: sentinez.types.v1.Pages
+	(*SecRateLimit)(nil),               // 54: sentinez.apps.security.v1.SecRateLimit
+	(*SecRuleset)(nil),                 // 55: sentinez.apps.security.v1.SecRuleset
+	(v11.EngineMode)(0),                // 56: sentinez.types.security.v1.EngineMode
+	(v11.CRSVersion)(0),                // 57: sentinez.types.security.v1.CRSVersion
+	(v1.Status)(0),                     // 58: sentinez.types.v1.Status
+	(v11.Category)(0),                  // 59: sentinez.types.security.v1.Category
+	(v11.Provider)(0),                  // 60: sentinez.types.security.v1.Provider
+	(*v11.RuleInfo)(nil),               // 61: sentinez.types.security.v1.RuleInfo
+	(*v12.Bot)(nil),                    // 62: sentinez.types.observe.v1.Bot
+	(*v11.ConditionSchema)(nil),        // 63: sentinez.types.security.v1.ConditionSchema
 }
 var file_sentinez_apps_security_v1_security_proto_depIdxs = []int32{
-	41, // 0: sentinez.apps.security.v1.CreateSecRuleRequest.secrule:type_name -> sentinez.apps.security.v1.SecRule
-	41, // 1: sentinez.apps.security.v1.GetSecRuleResponse.secrule:type_name -> sentinez.apps.security.v1.SecRule
-	41, // 2: sentinez.apps.security.v1.UpdateSecRuleRequest.secrule:type_name -> sentinez.apps.security.v1.SecRule
-	42, // 3: sentinez.apps.security.v1.UpdateSecRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
-	41, // 4: sentinez.apps.security.v1.UpdateSecRuleResponse.secrule:type_name -> sentinez.apps.security.v1.SecRule
-	43, // 5: sentinez.apps.security.v1.ListSecRulesRequest.page:type_name -> sentinez.types.v1.Pages
-	41, // 6: sentinez.apps.security.v1.ListSecRulesResponse.secrules:type_name -> sentinez.apps.security.v1.SecRule
-	44, // 7: sentinez.apps.security.v1.CreateSecRateLimitRequest.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
-	44, // 8: sentinez.apps.security.v1.GetSecRateLimitResponse.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
-	44, // 9: sentinez.apps.security.v1.UpdateSecRateLimitRequest.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
-	42, // 10: sentinez.apps.security.v1.UpdateSecRateLimitRequest.update_mask:type_name -> google.protobuf.FieldMask
-	44, // 11: sentinez.apps.security.v1.UpdateSecRateLimitResponse.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
-	43, // 12: sentinez.apps.security.v1.ListSecRateLimitsRequest.page:type_name -> sentinez.types.v1.Pages
-	44, // 13: sentinez.apps.security.v1.ListSecRateLimitsResponse.secratelimits:type_name -> sentinez.apps.security.v1.SecRateLimit
-	45, // 14: sentinez.apps.security.v1.CreateSecRulesetRequest.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
-	45, // 15: sentinez.apps.security.v1.GetSecRulesetResponse.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
-	45, // 16: sentinez.apps.security.v1.UpdateSecRulesetRequest.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
-	42, // 17: sentinez.apps.security.v1.UpdateSecRulesetRequest.update_mask:type_name -> google.protobuf.FieldMask
-	45, // 18: sentinez.apps.security.v1.UpdateSecRulesetResponse.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
-	43, // 19: sentinez.apps.security.v1.ListSecRulesetsRequest.page:type_name -> sentinez.types.v1.Pages
-	46, // 20: sentinez.apps.security.v1.ListSecRulesetsRequest.modes:type_name -> sentinez.types.security.v1.EngineMode
-	47, // 21: sentinez.apps.security.v1.ListSecRulesetsRequest.versions:type_name -> sentinez.types.security.v1.CRSVersion
-	48, // 22: sentinez.apps.security.v1.ListSecRulesetsRequest.statuses:type_name -> sentinez.types.v1.Status
-	49, // 23: sentinez.apps.security.v1.ListSecRulesetsRequest.categories:type_name -> sentinez.types.security.v1.Category
-	50, // 24: sentinez.apps.security.v1.ListSecRulesetsRequest.providers:type_name -> sentinez.types.security.v1.Provider
-	45, // 25: sentinez.apps.security.v1.ListSecRulesetsResponse.secrulesets:type_name -> sentinez.apps.security.v1.SecRuleset
-	47, // 26: sentinez.apps.security.v1.GetCRSRuleInfoRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
-	51, // 27: sentinez.apps.security.v1.GetCRSRuleInfoResponse.rule:type_name -> sentinez.types.security.v1.RuleInfo
-	43, // 28: sentinez.apps.security.v1.ListCRSRuleInfosRequest.page:type_name -> sentinez.types.v1.Pages
-	47, // 29: sentinez.apps.security.v1.ListCRSRuleInfosRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
-	49, // 30: sentinez.apps.security.v1.ListCRSRuleInfosRequest.categories:type_name -> sentinez.types.security.v1.Category
-	51, // 31: sentinez.apps.security.v1.ListCRSRuleInfosResponse.rules:type_name -> sentinez.types.security.v1.RuleInfo
-	43, // 32: sentinez.apps.security.v1.ListCRSRuleTagsRequest.page:type_name -> sentinez.types.v1.Pages
-	47, // 33: sentinez.apps.security.v1.ListCRSRuleTagsRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
+	51, // 0: sentinez.apps.security.v1.CreateSecRuleRequest.secrule:type_name -> sentinez.apps.security.v1.SecRule
+	51, // 1: sentinez.apps.security.v1.GetSecRuleResponse.secrule:type_name -> sentinez.apps.security.v1.SecRule
+	51, // 2: sentinez.apps.security.v1.UpdateSecRuleRequest.secrule:type_name -> sentinez.apps.security.v1.SecRule
+	52, // 3: sentinez.apps.security.v1.UpdateSecRuleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	51, // 4: sentinez.apps.security.v1.UpdateSecRuleResponse.secrule:type_name -> sentinez.apps.security.v1.SecRule
+	53, // 5: sentinez.apps.security.v1.ListSecRulesRequest.page:type_name -> sentinez.types.v1.Pages
+	51, // 6: sentinez.apps.security.v1.ListSecRulesResponse.secrules:type_name -> sentinez.apps.security.v1.SecRule
+	54, // 7: sentinez.apps.security.v1.CreateSecRateLimitRequest.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
+	54, // 8: sentinez.apps.security.v1.GetSecRateLimitResponse.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
+	54, // 9: sentinez.apps.security.v1.UpdateSecRateLimitRequest.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
+	52, // 10: sentinez.apps.security.v1.UpdateSecRateLimitRequest.update_mask:type_name -> google.protobuf.FieldMask
+	54, // 11: sentinez.apps.security.v1.UpdateSecRateLimitResponse.secratelimit:type_name -> sentinez.apps.security.v1.SecRateLimit
+	53, // 12: sentinez.apps.security.v1.ListSecRateLimitsRequest.page:type_name -> sentinez.types.v1.Pages
+	54, // 13: sentinez.apps.security.v1.ListSecRateLimitsResponse.secratelimits:type_name -> sentinez.apps.security.v1.SecRateLimit
+	55, // 14: sentinez.apps.security.v1.CreateSecRulesetRequest.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
+	55, // 15: sentinez.apps.security.v1.GetSecRulesetResponse.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
+	55, // 16: sentinez.apps.security.v1.UpdateSecRulesetRequest.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
+	52, // 17: sentinez.apps.security.v1.UpdateSecRulesetRequest.update_mask:type_name -> google.protobuf.FieldMask
+	55, // 18: sentinez.apps.security.v1.UpdateSecRulesetResponse.secruleset:type_name -> sentinez.apps.security.v1.SecRuleset
+	53, // 19: sentinez.apps.security.v1.ListSecRulesetsRequest.page:type_name -> sentinez.types.v1.Pages
+	56, // 20: sentinez.apps.security.v1.ListSecRulesetsRequest.modes:type_name -> sentinez.types.security.v1.EngineMode
+	57, // 21: sentinez.apps.security.v1.ListSecRulesetsRequest.versions:type_name -> sentinez.types.security.v1.CRSVersion
+	58, // 22: sentinez.apps.security.v1.ListSecRulesetsRequest.statuses:type_name -> sentinez.types.v1.Status
+	59, // 23: sentinez.apps.security.v1.ListSecRulesetsRequest.categories:type_name -> sentinez.types.security.v1.Category
+	60, // 24: sentinez.apps.security.v1.ListSecRulesetsRequest.providers:type_name -> sentinez.types.security.v1.Provider
+	55, // 25: sentinez.apps.security.v1.ListSecRulesetsResponse.secrulesets:type_name -> sentinez.apps.security.v1.SecRuleset
+	57, // 26: sentinez.apps.security.v1.GetCRSRuleInfoRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
+	61, // 27: sentinez.apps.security.v1.GetCRSRuleInfoResponse.rule:type_name -> sentinez.types.security.v1.RuleInfo
+	53, // 28: sentinez.apps.security.v1.ListCRSRuleInfosRequest.page:type_name -> sentinez.types.v1.Pages
+	57, // 29: sentinez.apps.security.v1.ListCRSRuleInfosRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
+	59, // 30: sentinez.apps.security.v1.ListCRSRuleInfosRequest.categories:type_name -> sentinez.types.security.v1.Category
+	61, // 31: sentinez.apps.security.v1.ListCRSRuleInfosResponse.rules:type_name -> sentinez.types.security.v1.RuleInfo
+	53, // 32: sentinez.apps.security.v1.ListCRSRuleTagsRequest.page:type_name -> sentinez.types.v1.Pages
+	57, // 33: sentinez.apps.security.v1.ListCRSRuleTagsRequest.version:type_name -> sentinez.types.security.v1.CRSVersion
 	34, // 34: sentinez.apps.security.v1.ListCRSRuleTagsResponse.tags:type_name -> sentinez.apps.security.v1.RuleTag
-	52, // 35: sentinez.apps.security.v1.GetConditionSchemaResponse.schema:type_name -> sentinez.types.security.v1.ConditionSchema
-	0,  // 36: sentinez.apps.security.v1.SecurityService.CreateSecRule:input_type -> sentinez.apps.security.v1.CreateSecRuleRequest
-	2,  // 37: sentinez.apps.security.v1.SecurityService.GetSecRule:input_type -> sentinez.apps.security.v1.GetSecRuleRequest
-	4,  // 38: sentinez.apps.security.v1.SecurityService.UpdateSecRule:input_type -> sentinez.apps.security.v1.UpdateSecRuleRequest
-	6,  // 39: sentinez.apps.security.v1.SecurityService.DeleteSecRule:input_type -> sentinez.apps.security.v1.DeleteSecRuleRequest
-	8,  // 40: sentinez.apps.security.v1.SecurityService.ListSecRules:input_type -> sentinez.apps.security.v1.ListSecRulesRequest
-	10, // 41: sentinez.apps.security.v1.SecurityService.CreateSecRateLimit:input_type -> sentinez.apps.security.v1.CreateSecRateLimitRequest
-	12, // 42: sentinez.apps.security.v1.SecurityService.GetSecRateLimit:input_type -> sentinez.apps.security.v1.GetSecRateLimitRequest
-	14, // 43: sentinez.apps.security.v1.SecurityService.UpdateSecRateLimit:input_type -> sentinez.apps.security.v1.UpdateSecRateLimitRequest
-	16, // 44: sentinez.apps.security.v1.SecurityService.DeleteSecRateLimit:input_type -> sentinez.apps.security.v1.DeleteSecRateLimitRequest
-	18, // 45: sentinez.apps.security.v1.SecurityService.ListSecRateLimits:input_type -> sentinez.apps.security.v1.ListSecRateLimitsRequest
-	20, // 46: sentinez.apps.security.v1.SecurityService.CreateSecRuleset:input_type -> sentinez.apps.security.v1.CreateSecRulesetRequest
-	22, // 47: sentinez.apps.security.v1.SecurityService.GetSecRuleset:input_type -> sentinez.apps.security.v1.GetSecRulesetRequest
-	24, // 48: sentinez.apps.security.v1.SecurityService.UpdateSecRuleset:input_type -> sentinez.apps.security.v1.UpdateSecRulesetRequest
-	26, // 49: sentinez.apps.security.v1.SecurityService.DeleteSecRuleset:input_type -> sentinez.apps.security.v1.DeleteSecRulesetRequest
-	28, // 50: sentinez.apps.security.v1.SecurityService.ListSecRulesets:input_type -> sentinez.apps.security.v1.ListSecRulesetsRequest
-	30, // 51: sentinez.apps.security.v1.SecurityService.GetCRSRuleInfo:input_type -> sentinez.apps.security.v1.GetCRSRuleInfoRequest
-	32, // 52: sentinez.apps.security.v1.SecurityService.ListCRSRuleInfos:input_type -> sentinez.apps.security.v1.ListCRSRuleInfosRequest
-	35, // 53: sentinez.apps.security.v1.SecurityService.ListCRSRuleTags:input_type -> sentinez.apps.security.v1.ListCRSRuleTagsRequest
-	39, // 54: sentinez.apps.security.v1.SecurityService.GetConditionSchema:input_type -> sentinez.apps.security.v1.GetConditionSchemaRequest
-	37, // 55: sentinez.apps.security.v1.SecurityService.Status:input_type -> sentinez.apps.security.v1.StatusRequest
-	1,  // 56: sentinez.apps.security.v1.SecurityService.CreateSecRule:output_type -> sentinez.apps.security.v1.CreateSecRuleResponse
-	3,  // 57: sentinez.apps.security.v1.SecurityService.GetSecRule:output_type -> sentinez.apps.security.v1.GetSecRuleResponse
-	5,  // 58: sentinez.apps.security.v1.SecurityService.UpdateSecRule:output_type -> sentinez.apps.security.v1.UpdateSecRuleResponse
-	7,  // 59: sentinez.apps.security.v1.SecurityService.DeleteSecRule:output_type -> sentinez.apps.security.v1.DeleteSecRuleResponse
-	9,  // 60: sentinez.apps.security.v1.SecurityService.ListSecRules:output_type -> sentinez.apps.security.v1.ListSecRulesResponse
-	11, // 61: sentinez.apps.security.v1.SecurityService.CreateSecRateLimit:output_type -> sentinez.apps.security.v1.CreateSecRateLimitResponse
-	13, // 62: sentinez.apps.security.v1.SecurityService.GetSecRateLimit:output_type -> sentinez.apps.security.v1.GetSecRateLimitResponse
-	15, // 63: sentinez.apps.security.v1.SecurityService.UpdateSecRateLimit:output_type -> sentinez.apps.security.v1.UpdateSecRateLimitResponse
-	17, // 64: sentinez.apps.security.v1.SecurityService.DeleteSecRateLimit:output_type -> sentinez.apps.security.v1.DeleteSecRateLimitResponse
-	19, // 65: sentinez.apps.security.v1.SecurityService.ListSecRateLimits:output_type -> sentinez.apps.security.v1.ListSecRateLimitsResponse
-	21, // 66: sentinez.apps.security.v1.SecurityService.CreateSecRuleset:output_type -> sentinez.apps.security.v1.CreateSecRulesetResponse
-	23, // 67: sentinez.apps.security.v1.SecurityService.GetSecRuleset:output_type -> sentinez.apps.security.v1.GetSecRulesetResponse
-	25, // 68: sentinez.apps.security.v1.SecurityService.UpdateSecRuleset:output_type -> sentinez.apps.security.v1.UpdateSecRulesetResponse
-	27, // 69: sentinez.apps.security.v1.SecurityService.DeleteSecRuleset:output_type -> sentinez.apps.security.v1.DeleteSecRulesetResponse
-	29, // 70: sentinez.apps.security.v1.SecurityService.ListSecRulesets:output_type -> sentinez.apps.security.v1.ListSecRulesetsResponse
-	31, // 71: sentinez.apps.security.v1.SecurityService.GetCRSRuleInfo:output_type -> sentinez.apps.security.v1.GetCRSRuleInfoResponse
-	33, // 72: sentinez.apps.security.v1.SecurityService.ListCRSRuleInfos:output_type -> sentinez.apps.security.v1.ListCRSRuleInfosResponse
-	36, // 73: sentinez.apps.security.v1.SecurityService.ListCRSRuleTags:output_type -> sentinez.apps.security.v1.ListCRSRuleTagsResponse
-	40, // 74: sentinez.apps.security.v1.SecurityService.GetConditionSchema:output_type -> sentinez.apps.security.v1.GetConditionSchemaResponse
-	38, // 75: sentinez.apps.security.v1.SecurityService.Status:output_type -> sentinez.apps.security.v1.StatusResponse
-	56, // [56:76] is the sub-list for method output_type
-	36, // [36:56] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	53, // 35: sentinez.apps.security.v1.ListBotsRequest.page:type_name -> sentinez.types.v1.Pages
+	62, // 36: sentinez.apps.security.v1.ListBotsResponse.bots:type_name -> sentinez.types.observe.v1.Bot
+	62, // 37: sentinez.apps.security.v1.GetBotResponse.bot:type_name -> sentinez.types.observe.v1.Bot
+	62, // 38: sentinez.apps.security.v1.CreateBotRequest.bot:type_name -> sentinez.types.observe.v1.Bot
+	62, // 39: sentinez.apps.security.v1.CreateBotResponse.bot:type_name -> sentinez.types.observe.v1.Bot
+	62, // 40: sentinez.apps.security.v1.UpdateBotRequest.bot:type_name -> sentinez.types.observe.v1.Bot
+	52, // 41: sentinez.apps.security.v1.UpdateBotRequest.update_mask:type_name -> google.protobuf.FieldMask
+	62, // 42: sentinez.apps.security.v1.UpdateBotResponse.bot:type_name -> sentinez.types.observe.v1.Bot
+	63, // 43: sentinez.apps.security.v1.GetConditionSchemaResponse.schema:type_name -> sentinez.types.security.v1.ConditionSchema
+	0,  // 44: sentinez.apps.security.v1.SecurityService.CreateSecRule:input_type -> sentinez.apps.security.v1.CreateSecRuleRequest
+	2,  // 45: sentinez.apps.security.v1.SecurityService.GetSecRule:input_type -> sentinez.apps.security.v1.GetSecRuleRequest
+	4,  // 46: sentinez.apps.security.v1.SecurityService.UpdateSecRule:input_type -> sentinez.apps.security.v1.UpdateSecRuleRequest
+	6,  // 47: sentinez.apps.security.v1.SecurityService.DeleteSecRule:input_type -> sentinez.apps.security.v1.DeleteSecRuleRequest
+	8,  // 48: sentinez.apps.security.v1.SecurityService.ListSecRules:input_type -> sentinez.apps.security.v1.ListSecRulesRequest
+	10, // 49: sentinez.apps.security.v1.SecurityService.CreateSecRateLimit:input_type -> sentinez.apps.security.v1.CreateSecRateLimitRequest
+	12, // 50: sentinez.apps.security.v1.SecurityService.GetSecRateLimit:input_type -> sentinez.apps.security.v1.GetSecRateLimitRequest
+	14, // 51: sentinez.apps.security.v1.SecurityService.UpdateSecRateLimit:input_type -> sentinez.apps.security.v1.UpdateSecRateLimitRequest
+	16, // 52: sentinez.apps.security.v1.SecurityService.DeleteSecRateLimit:input_type -> sentinez.apps.security.v1.DeleteSecRateLimitRequest
+	18, // 53: sentinez.apps.security.v1.SecurityService.ListSecRateLimits:input_type -> sentinez.apps.security.v1.ListSecRateLimitsRequest
+	20, // 54: sentinez.apps.security.v1.SecurityService.CreateSecRuleset:input_type -> sentinez.apps.security.v1.CreateSecRulesetRequest
+	22, // 55: sentinez.apps.security.v1.SecurityService.GetSecRuleset:input_type -> sentinez.apps.security.v1.GetSecRulesetRequest
+	24, // 56: sentinez.apps.security.v1.SecurityService.UpdateSecRuleset:input_type -> sentinez.apps.security.v1.UpdateSecRulesetRequest
+	26, // 57: sentinez.apps.security.v1.SecurityService.DeleteSecRuleset:input_type -> sentinez.apps.security.v1.DeleteSecRulesetRequest
+	28, // 58: sentinez.apps.security.v1.SecurityService.ListSecRulesets:input_type -> sentinez.apps.security.v1.ListSecRulesetsRequest
+	30, // 59: sentinez.apps.security.v1.SecurityService.GetCRSRuleInfo:input_type -> sentinez.apps.security.v1.GetCRSRuleInfoRequest
+	32, // 60: sentinez.apps.security.v1.SecurityService.ListCRSRuleInfos:input_type -> sentinez.apps.security.v1.ListCRSRuleInfosRequest
+	35, // 61: sentinez.apps.security.v1.SecurityService.ListCRSRuleTags:input_type -> sentinez.apps.security.v1.ListCRSRuleTagsRequest
+	37, // 62: sentinez.apps.security.v1.SecurityService.ListBots:input_type -> sentinez.apps.security.v1.ListBotsRequest
+	39, // 63: sentinez.apps.security.v1.SecurityService.GetBot:input_type -> sentinez.apps.security.v1.GetBotRequest
+	41, // 64: sentinez.apps.security.v1.SecurityService.CreateBot:input_type -> sentinez.apps.security.v1.CreateBotRequest
+	43, // 65: sentinez.apps.security.v1.SecurityService.UpdateBot:input_type -> sentinez.apps.security.v1.UpdateBotRequest
+	45, // 66: sentinez.apps.security.v1.SecurityService.DeleteBot:input_type -> sentinez.apps.security.v1.DeleteBotRequest
+	49, // 67: sentinez.apps.security.v1.SecurityService.GetConditionSchema:input_type -> sentinez.apps.security.v1.GetConditionSchemaRequest
+	47, // 68: sentinez.apps.security.v1.SecurityService.Status:input_type -> sentinez.apps.security.v1.StatusRequest
+	1,  // 69: sentinez.apps.security.v1.SecurityService.CreateSecRule:output_type -> sentinez.apps.security.v1.CreateSecRuleResponse
+	3,  // 70: sentinez.apps.security.v1.SecurityService.GetSecRule:output_type -> sentinez.apps.security.v1.GetSecRuleResponse
+	5,  // 71: sentinez.apps.security.v1.SecurityService.UpdateSecRule:output_type -> sentinez.apps.security.v1.UpdateSecRuleResponse
+	7,  // 72: sentinez.apps.security.v1.SecurityService.DeleteSecRule:output_type -> sentinez.apps.security.v1.DeleteSecRuleResponse
+	9,  // 73: sentinez.apps.security.v1.SecurityService.ListSecRules:output_type -> sentinez.apps.security.v1.ListSecRulesResponse
+	11, // 74: sentinez.apps.security.v1.SecurityService.CreateSecRateLimit:output_type -> sentinez.apps.security.v1.CreateSecRateLimitResponse
+	13, // 75: sentinez.apps.security.v1.SecurityService.GetSecRateLimit:output_type -> sentinez.apps.security.v1.GetSecRateLimitResponse
+	15, // 76: sentinez.apps.security.v1.SecurityService.UpdateSecRateLimit:output_type -> sentinez.apps.security.v1.UpdateSecRateLimitResponse
+	17, // 77: sentinez.apps.security.v1.SecurityService.DeleteSecRateLimit:output_type -> sentinez.apps.security.v1.DeleteSecRateLimitResponse
+	19, // 78: sentinez.apps.security.v1.SecurityService.ListSecRateLimits:output_type -> sentinez.apps.security.v1.ListSecRateLimitsResponse
+	21, // 79: sentinez.apps.security.v1.SecurityService.CreateSecRuleset:output_type -> sentinez.apps.security.v1.CreateSecRulesetResponse
+	23, // 80: sentinez.apps.security.v1.SecurityService.GetSecRuleset:output_type -> sentinez.apps.security.v1.GetSecRulesetResponse
+	25, // 81: sentinez.apps.security.v1.SecurityService.UpdateSecRuleset:output_type -> sentinez.apps.security.v1.UpdateSecRulesetResponse
+	27, // 82: sentinez.apps.security.v1.SecurityService.DeleteSecRuleset:output_type -> sentinez.apps.security.v1.DeleteSecRulesetResponse
+	29, // 83: sentinez.apps.security.v1.SecurityService.ListSecRulesets:output_type -> sentinez.apps.security.v1.ListSecRulesetsResponse
+	31, // 84: sentinez.apps.security.v1.SecurityService.GetCRSRuleInfo:output_type -> sentinez.apps.security.v1.GetCRSRuleInfoResponse
+	33, // 85: sentinez.apps.security.v1.SecurityService.ListCRSRuleInfos:output_type -> sentinez.apps.security.v1.ListCRSRuleInfosResponse
+	36, // 86: sentinez.apps.security.v1.SecurityService.ListCRSRuleTags:output_type -> sentinez.apps.security.v1.ListCRSRuleTagsResponse
+	38, // 87: sentinez.apps.security.v1.SecurityService.ListBots:output_type -> sentinez.apps.security.v1.ListBotsResponse
+	40, // 88: sentinez.apps.security.v1.SecurityService.GetBot:output_type -> sentinez.apps.security.v1.GetBotResponse
+	42, // 89: sentinez.apps.security.v1.SecurityService.CreateBot:output_type -> sentinez.apps.security.v1.CreateBotResponse
+	44, // 90: sentinez.apps.security.v1.SecurityService.UpdateBot:output_type -> sentinez.apps.security.v1.UpdateBotResponse
+	46, // 91: sentinez.apps.security.v1.SecurityService.DeleteBot:output_type -> sentinez.apps.security.v1.DeleteBotResponse
+	50, // 92: sentinez.apps.security.v1.SecurityService.GetConditionSchema:output_type -> sentinez.apps.security.v1.GetConditionSchemaResponse
+	48, // 93: sentinez.apps.security.v1.SecurityService.Status:output_type -> sentinez.apps.security.v1.StatusResponse
+	69, // [69:94] is the sub-list for method output_type
+	44, // [44:69] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_security_v1_security_proto_init() }
@@ -2509,7 +3038,7 @@ func file_sentinez_apps_security_v1_security_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_apps_security_v1_security_proto_rawDesc), len(file_sentinez_apps_security_v1_security_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   41,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

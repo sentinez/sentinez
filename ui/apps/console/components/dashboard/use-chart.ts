@@ -12,7 +12,9 @@ import type {
   HistogramResolution,
 } from '@sentinez/proto/sentinez/types/v1/known';
 import { queryChart } from '@/lib/api/analytic';
+import { mapLimited } from '@/lib/concurrency';
 import { withMinLoading } from '@/lib/delays';
+import { addGroups, addSeries } from './chart-series';
 
 // ChartRange the time range of the charts of a page; its key changes when
 // they are loaded again
@@ -50,16 +52,36 @@ const EMPTY: QueryChartResponse = {
   truncated: false,
 };
 
+// The groups of a query without a limit, as the API has it
+const DEFAULT_LIMIT = 5;
+
+// The queries of a chart running at once: the API computes few charts at a
+// time, and those waiting for their turn may time out
+const MAX_RUNNING = 4;
+
+/** A line of a chart: its queries, the values of them all added up */
+export type ChartLine = { name: string; queries: readonly ChartQuery[] };
+
 /**
- * The series of several queries side by side, one response: each series
- * keyed by the index of its query, the unit and buckets those of the first
+ * The answers to the queries of each line, one response, the unit and buckets
+ * those of the first: a series per line, keyed by its index, or, of queries
+ * split by a field, a series per value (addGroups)
  */
-function merged(resps: QueryChartResponse[]): QueryChartResponse {
+function merged(lines: QueryChartResponse[][], query: ChartQuery): QueryChartResponse {
+  const resps = lines.flat();
   const [first] = resps;
-  if (!first || resps.length === 1) return first ?? EMPTY;
+  if (!first || (query.groupBy && resps.length === 1)) return first ?? EMPTY;
   return {
     ...first,
-    series: resps.flatMap((r, i) => r.series.map((s) => ({ ...s, key: String(i) }))),
+    series: query.groupBy
+      ? addGroups(
+          resps.flatMap((r) => r.series),
+          query.limit || DEFAULT_LIMIT,
+        )
+      : lines.flatMap((line, i) => {
+          const [head, ...rest] = line.flatMap((r) => r.series);
+          return head ? [{ ...rest.reduce(addSeries, head), key: String(i) }] : [];
+        }),
     truncated: resps.some((r) => r.truncated),
   };
 }
@@ -68,12 +90,14 @@ function merged(resps: QueryChartResponse[]): QueryChartResponse {
  * The chart of a query over a range, over time or not, its failure kept: a dashboard shows it
  * in the panel, not as a toast. Nothing is loaded while `enabled` is false;
  * the chart before stays while the next one loads, unless it is of the other
- * shape (over time or not). Several queries are drawn together (merged).
+ * shape (over time or not). Several lines, of a query or more each, are drawn
+ * together (merged).
+ * The events are those of a resource, or of several together.
  */
 export function useChart(
-  queries: readonly ChartQuery[],
+  lines: readonly (readonly ChartQuery[])[],
   timeSeries: boolean,
-  resourceId: string,
+  resourceId: string | readonly string[],
   range: ChartRange,
   enabled: boolean,
 ) {
@@ -81,7 +105,8 @@ export function useChart(
   const [failure, setFailure] = useState<ChartFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const queryKey = JSON.stringify(queries);
+  const queryKey = JSON.stringify(lines);
+  const resourceKey = [resourceId].flat().join();
   const { from, to, resolution, interval, key } = range;
   const shown = data?.timeSeries === timeSeries ? data : null;
   // Synced before the effect that loads
@@ -91,24 +116,28 @@ export function useChart(
   });
 
   useEffect(() => {
-    if (!enabled || !resourceId || !queryKey) return;
+    if (!enabled || !resourceKey || !queryKey) return;
     const controller = new AbortController();
-    const asked = JSON.parse(queryKey) as ChartQuery[];
-    const [shownQuery] = asked;
+    const asked = JSON.parse(queryKey) as ChartQuery[][];
+    const shownQuery = asked[0]?.[0];
     if (!shownQuery) return;
     setLoading(true);
     setFailure(null);
     const window = {
       timeSeries,
-      resourceIds: [resourceId],
+      resourceIds: resourceKey.split(','),
       from: new Date(from),
       to: to === undefined ? undefined : new Date(to),
       resolution,
       interval,
     };
-    const request = Promise.all(
-      asked.map((query) => queryChart({ ...window, query }, { signal: controller.signal })),
-    ).then(merged);
+    const request = mapLimited(asked.flat(), MAX_RUNNING, (query) =>
+      queryChart({ ...window, query }, { signal: controller.signal }),
+    ).then((resps) => {
+      let end = 0;
+      const lines = asked.map((line) => resps.slice(end, (end += line.length)));
+      return merged(lines, shownQuery);
+    });
     // Without a chart to keep, the placeholder stands in, not for an instant
     (kept.current ? request : withMinLoading(request))
       .then((resp) => {
@@ -119,12 +148,15 @@ export function useChart(
         if (axios.isCancel(err) || controller.signal.aborted) return;
         setData(null);
         setFailure(failureOf(err));
+        setLoading(false);
+        // the queries left would be for nothing
+        controller.abort();
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [queryKey, timeSeries, resourceId, from, to, resolution, interval, key, attempt, enabled]);
+  }, [queryKey, timeSeries, resourceKey, from, to, resolution, interval, key, attempt, enabled]);
 
   return { data: shown, failure, loading, retry: () => setAttempt((n) => n + 1) };
 }

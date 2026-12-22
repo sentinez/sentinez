@@ -17,72 +17,72 @@ package schema
 import (
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/table"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 )
 
 // Tenants the schema of the table.Tenants table.
 func Tenants() dbx.Schema {
 	return dbx.Schema{
 		Table:     table.Tenants,
-		CreatedAt: consolepb.Tenant_MetadataCreatedAt,
-		UpdatedAt: consolepb.Tenant_MetadataUpdatedAt,
+		CreatedAt: platformpb.Tenant_MetadataCreatedAt,
+		UpdatedAt: platformpb.Tenant_MetadataUpdatedAt,
 		Columns: []dbx.Column{
-			{Name: consolepb.Tenant_Id, Type: dbx.Text},
-			{Name: consolepb.Tenant_Name, Type: dbx.Text},
-			{Name: consolepb.Tenant_Description, Type: dbx.Text},
-			{Name: consolepb.Tenant_Plan, Type: dbx.Int4},
+			{Name: platformpb.Tenant_Id, Type: dbx.Text},
+			{Name: platformpb.Tenant_Name, Type: dbx.Text},
+			{Name: platformpb.Tenant_Description, Type: dbx.Text},
+			{Name: platformpb.Tenant_Plan, Type: dbx.Int4},
 		},
 	}
 }
 
-// ConsoleMembers the schema of the table.ConsoleMembers table.
-func ConsoleMembers() dbx.Schema {
+// PlatformMembers the schema of the table.PlatformMembers table.
+func PlatformMembers() dbx.Schema {
 	return dbx.Schema{
-		Table:     table.ConsoleMembers,
-		CreatedAt: consolepb.Member_MetadataCreatedAt,
-		UpdatedAt: consolepb.Member_MetadataUpdatedAt,
+		Table:     table.PlatformMembers,
+		CreatedAt: platformpb.Member_MetadataCreatedAt,
+		UpdatedAt: platformpb.Member_MetadataUpdatedAt,
 		Columns: []dbx.Column{
-			{Name: consolepb.Member_Id, Type: dbx.Text},
-			{Name: consolepb.Member_UserId, Type: dbx.Text},
-			{Name: consolepb.Member_TenantId, Type: dbx.Text},
-			{Name: consolepb.Member_Roles, Type: dbx.IntArr},
+			{Name: platformpb.Member_Id, Type: dbx.Text},
+			{Name: platformpb.Member_UserId, Type: dbx.Text},
+			{Name: platformpb.Member_TenantId, Type: dbx.Text},
+			{Name: platformpb.Member_Roles, Type: dbx.IntArr},
 		},
 	}
 }
 
-// ConsoleResources the schema of the table.ConsoleResources table.
-func ConsoleResources() dbx.Schema {
+// PlatformResources the schema of the table.PlatformResources table.
+func PlatformResources() dbx.Schema {
 	return dbx.Schema{
-		Table:     table.ConsoleResources,
-		CreatedAt: consolepb.Resource_MetadataCreatedAt,
-		UpdatedAt: consolepb.Resource_MetadataUpdatedAt,
+		Table:     table.PlatformResources,
+		CreatedAt: platformpb.Resource_MetadataCreatedAt,
+		UpdatedAt: platformpb.Resource_MetadataUpdatedAt,
 		Columns: []dbx.Column{
-			{Name: consolepb.Resource_Id, Type: dbx.Text},
-			{Name: consolepb.Resource_Name, Type: dbx.Text},
-			{Name: consolepb.Resource_Domain, Type: dbx.Text},
-			{Name: consolepb.Resource_Locations, Type: dbx.JSONB},
-			{Name: consolepb.Resource_TenantId, Type: dbx.Text},
-			{Name: consolepb.Resource_Status, Type: dbx.Int4},
-			{Name: consolepb.Resource_TlsMode, Type: dbx.Int4},
-			{Name: consolepb.Resource_Namespace, Type: dbx.Text},
+			{Name: platformpb.Resource_Id, Type: dbx.Text},
+			{Name: platformpb.Resource_Name, Type: dbx.Text},
+			{Name: platformpb.Resource_Domain, Type: dbx.Text},
+			{Name: platformpb.Resource_Locations, Type: dbx.JSONB},
+			{Name: platformpb.Resource_TenantId, Type: dbx.Text},
+			{Name: platformpb.Resource_Status, Type: dbx.Int4},
+			{Name: platformpb.Resource_TlsMode, Type: dbx.Int4},
+			{Name: platformpb.Resource_Namespace, Type: dbx.Text},
 		},
 		Indexes: resourceIndexes(),
 	}
 }
 
-// ConsoleCaCertificates the schema of the table.ConsoleCaCertificates
+// PlatformCaCertificates the schema of the table.PlatformCaCertificates
 // table. The pem and private_key columns hold sealed values.
-func ConsoleCaCertificates() dbx.Schema {
+func PlatformCaCertificates() dbx.Schema {
 	return dbx.Schema{
-		Table:     table.ConsoleCaCertificates,
-		CreatedAt: consolepb.CaCertificate_OwnerCreatedAt,
-		UpdatedAt: consolepb.CaCertificate_OwnerUpdatedAt,
+		Table:     table.PlatformCaCertificates,
+		CreatedAt: platformpb.CaCertificate_OwnerCreatedAt,
+		UpdatedAt: platformpb.CaCertificate_OwnerUpdatedAt,
 		Columns:   caCertificateColumns(),
 		// The duplicate check looks a fingerprint up within a resource.
 		Indexes: []dbx.Index{{
 			Columns: []string{
-				consolepb.CaCertificate_OwnerResourceId,
-				consolepb.CaCertificate_FingerprintSha256,
+				platformpb.CaCertificate_OwnerResourceId,
+				platformpb.CaCertificate_FingerprintSha256,
 			},
 			Method: dbx.BTree,
 		}},
@@ -91,68 +91,68 @@ func ConsoleCaCertificates() dbx.Schema {
 
 func caCertificateColumns() []dbx.Column {
 	return []dbx.Column{
-		{Name: consolepb.CaCertificate_Id, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Name, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Description, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Usage, Type: dbx.Int4},
-		{Name: consolepb.CaCertificate_Status, Type: dbx.Int4},
-		{Name: consolepb.CaCertificate_Pem, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_PrivateKey, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Subject, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Issuer, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_Provider, Type: dbx.Text},
-		{Name: consolepb.CaCertificate_SerialNumber, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Id, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Name, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Description, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Usage, Type: dbx.Int4},
+		{Name: platformpb.CaCertificate_Status, Type: dbx.Int4},
+		{Name: platformpb.CaCertificate_Pem, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_PrivateKey, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Subject, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Issuer, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_Provider, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_SerialNumber, Type: dbx.Text},
 		{
-			Name: consolepb.CaCertificate_FingerprintSha256,
+			Name: platformpb.CaCertificate_FingerprintSha256,
 			Type: dbx.Text,
 		},
-		{Name: consolepb.CaCertificate_NotBefore, Type: dbx.Timestamp},
-		{Name: consolepb.CaCertificate_NotAfter, Type: dbx.Timestamp},
-		{Name: consolepb.CaCertificate_SelfSigned, Type: dbx.Bool},
+		{Name: platformpb.CaCertificate_NotBefore, Type: dbx.Timestamp},
+		{Name: platformpb.CaCertificate_NotAfter, Type: dbx.Timestamp},
+		{Name: platformpb.CaCertificate_SelfSigned, Type: dbx.Bool},
 		{
-			Name: consolepb.CaCertificate_OwnerResourceId,
+			Name: platformpb.CaCertificate_OwnerResourceId,
 			Type: dbx.Text,
 		},
-		{Name: consolepb.CaCertificate_OwnerTenantId, Type: dbx.Text},
+		{Name: platformpb.CaCertificate_OwnerTenantId, Type: dbx.Text},
 	}
 }
 
-// ConsoleEdgeClusters the schema of the table.ConsoleEdgeClusters table.
-func ConsoleEdgeClusters() dbx.Schema {
+// PlatformEdgeClusters the schema of the table.PlatformEdgeClusters table.
+func PlatformEdgeClusters() dbx.Schema {
 	return dbx.Schema{
-		Table:     table.ConsoleEdgeClusters,
-		CreatedAt: consolepb.EdgeCluster_MetadataCreatedAt,
-		UpdatedAt: consolepb.EdgeCluster_MetadataUpdatedAt,
+		Table:     table.PlatformEdgeClusters,
+		CreatedAt: platformpb.EdgeCluster_MetadataCreatedAt,
+		UpdatedAt: platformpb.EdgeCluster_MetadataUpdatedAt,
 		Columns: []dbx.Column{
-			{Name: consolepb.EdgeCluster_Id, Type: dbx.Text},
-			{Name: consolepb.EdgeCluster_Name, Type: dbx.Text},
-			{Name: consolepb.EdgeCluster_Region, Type: dbx.Int4},
-			{Name: consolepb.EdgeCluster_City, Type: dbx.Text},
-			{Name: consolepb.EdgeCluster_Country, Type: dbx.Text},
-			{Name: consolepb.EdgeCluster_Status, Type: dbx.Int4},
-			{Name: consolepb.EdgeCluster_Nodes, Type: dbx.Int4},
-			{Name: consolepb.EdgeCluster_Anycast, Type: dbx.TextArr},
+			{Name: platformpb.EdgeCluster_Id, Type: dbx.Text},
+			{Name: platformpb.EdgeCluster_Name, Type: dbx.Text},
+			{Name: platformpb.EdgeCluster_Region, Type: dbx.Int4},
+			{Name: platformpb.EdgeCluster_City, Type: dbx.Text},
+			{Name: platformpb.EdgeCluster_Country, Type: dbx.Text},
+			{Name: platformpb.EdgeCluster_Status, Type: dbx.Int4},
+			{Name: platformpb.EdgeCluster_Nodes, Type: dbx.Int4},
+			{Name: platformpb.EdgeCluster_Anycast, Type: dbx.TextArr},
 		},
 	}
 }
 
-// ConsoleDomainRoutes the schema of the table.ConsoleDomainRoutes table:
+// PlatformDomainRoutes the schema of the table.PlatformDomainRoutes table:
 // a row per resource, its id derived from the resource id.
-func ConsoleDomainRoutes() dbx.Schema {
+func PlatformDomainRoutes() dbx.Schema {
 	return dbx.Schema{
-		Table:     table.ConsoleDomainRoutes,
-		CreatedAt: consolepb.DomainRoute_OwnerCreatedAt,
-		UpdatedAt: consolepb.DomainRoute_OwnerUpdatedAt,
+		Table:     table.PlatformDomainRoutes,
+		CreatedAt: platformpb.DomainRoute_OwnerCreatedAt,
+		UpdatedAt: platformpb.DomainRoute_OwnerUpdatedAt,
 		Columns: []dbx.Column{
-			{Name: consolepb.DomainRoute_Id, Type: dbx.Text},
-			{Name: consolepb.DomainRoute_Policy, Type: dbx.Int4},
-			{Name: consolepb.DomainRoute_Targets, Type: dbx.JSONB},
-			{Name: consolepb.DomainRoute_OwnerResourceId, Type: dbx.Text},
-			{Name: consolepb.DomainRoute_OwnerTenantId, Type: dbx.Text},
+			{Name: platformpb.DomainRoute_Id, Type: dbx.Text},
+			{Name: platformpb.DomainRoute_Policy, Type: dbx.Int4},
+			{Name: platformpb.DomainRoute_Targets, Type: dbx.JSONB},
+			{Name: platformpb.DomainRoute_OwnerResourceId, Type: dbx.Text},
+			{Name: platformpb.DomainRoute_OwnerTenantId, Type: dbx.Text},
 		},
 		// ListDomainRoute looks the routes up by resource.
 		Indexes: []dbx.Index{{
-			Column: consolepb.DomainRoute_OwnerResourceId,
+			Column: platformpb.DomainRoute_OwnerResourceId,
 			Method: dbx.BTree,
 		}},
 	}
@@ -164,12 +164,12 @@ func ConsoleDomainRoutes() dbx.Schema {
 // namespace, which the unique one keeps.
 func resourceIndexes() []dbx.Index {
 	return []dbx.Index{
-		{Column: consolepb.Resource_Namespace, Method: dbx.BTree},
+		{Column: platformpb.Resource_Namespace, Method: dbx.BTree},
 		{
-			Column: consolepb.Resource_Namespace,
+			Column: platformpb.Resource_Namespace,
 			Method: dbx.BTree,
 			Unique: true,
-			Where:  consolepb.Resource_Namespace + " <> ''",
+			Where:  platformpb.Resource_Namespace + " <> ''",
 		},
 	}
 }

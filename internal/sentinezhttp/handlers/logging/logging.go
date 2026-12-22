@@ -93,6 +93,7 @@ func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 		event.TenantId = ctx.TenantId()
 		event.Status = int32(ctx.StatusCode())
 		setMeasures(ctx, event)
+		setResponseType(ctx, event)
 		l.log.Info("http: request", event, event)
 	}
 
@@ -141,6 +142,19 @@ func setMeasures(ctx szhttp.Context, event *ingress.IngressEvent) {
 	event.DurationMicros = time.Since(ctx.RequestTime()).Microseconds()
 }
 
+// setResponseType sets the media type of the response of ctx, without its
+// parameters (charset, boundary): the charts count by it.
+func setResponseType(ctx szhttp.Context, event *ingress.IngressEvent) {
+	ctx.VisitResponseHeaders(func(k, v []byte) {
+		if !bytes.EqualFold(k, szbytestr.HeaderContentType) {
+			return
+		}
+
+		media, _, _ := bytes.Cut(v, _paramSep)
+		event.ResponseContentType = szhttp.Keep(ctx, bytes.TrimSpace(media))
+	})
+}
+
 // setHeaders sets the headers of event to the request headers of ctx,
 // as "Name: value" lines without the credential ones, appended to the
 // buffer of the pooled event rather than to one of their own.
@@ -154,6 +168,9 @@ func setHeaders(ctx szhttp.Context, event *ingress.IngressEvent) {
 
 	event.SetHeaders(b)
 }
+
+// _paramSep what comes before the parameters of a media type.
+var _paramSep = []byte{';'}
 
 // _headerLineExtra the bytes of a header line besides its name and
 // value: ": " and the newline.

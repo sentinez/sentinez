@@ -21,8 +21,8 @@ package identity
 const (
 	// Analytic is the analytic service.
 	Analytic = "sentinez.apps.analytic"
-	// Communication is the communication service.
-	Communication = "sentinez.apps.communication"
+	// Comms is the comms service.
+	Comms = "sentinez.apps.comms"
 	// Greeter is the greeter service.
 	Greeter = "sentinez.apps.greeter"
 	// IAM is the identity access management service.
@@ -31,9 +31,9 @@ const (
 	Security = "sentinez.apps.security"
 	// Delivery is the delivery service: the traffic rules of the resources.
 	Delivery = "sentinez.apps.delivery"
-	// Console is the console service: the tenants, their resources, members
+	// Platform is the platform service: the tenants, their resources, members
 	// and CA certificates.
-	Console = "sentinez.apps.console"
+	Platform = "sentinez.apps.platform"
 	// CentralData is centraldata, the server the edges follow.
 	CentralData = "sentinez.apps.centraldata"
 	// Edge is an edge; the edges of a cluster share it.

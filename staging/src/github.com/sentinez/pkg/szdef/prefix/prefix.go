@@ -46,7 +46,7 @@ const (
 	User    Prefix = "user" // user
 	Account Prefix = "acct" // login account of a user
 
-	// ── Console (tenants, console.members, .resources, .cacertificates,
+	// ── Platform (tenants, platform.members, .resources, .cacertificates,
 	// .edgeclusters, .domainroutes) ──
 	Tenant         Prefix = "tnt"   // tenant / organization
 	Member         Prefix = "mem"   // membership (user ↔ tenant)
@@ -55,7 +55,8 @@ const (
 	EdgeCluster    Prefix = "ecl"   // cluster of edge nodes
 	DomainRoute    Prefix = "edrt"  // DNS steering of a resource
 
-	// ── Security (security.secrules, .secratelimits, .secrulesets) ──
+	// ── Security (security.secrules, .secratelimits, .secrulesets,
+	// .bots) ──
 	SecRule         Prefix = "srule" // WAF SecRule
 	Condition       Prefix = "cond"  // SecRule expression condition
 	SecRateLimit    Prefix = "srlim" // rate limit
@@ -63,6 +64,7 @@ const (
 	CDNRule         Prefix = "cdnr"  // CDN rule (Delivery)
 	WaitingRoomRule Prefix = "wroom" // waiting room rule (Delivery)
 	SecRuleset      Prefix = "srs"   // ruleset
+	Bot             Prefix = "bot"   // known bot
 
 	// ── Analytic (analytic.activities, .dashboards, .secrules,
 	// .secrulesets, .trafficrules) ──

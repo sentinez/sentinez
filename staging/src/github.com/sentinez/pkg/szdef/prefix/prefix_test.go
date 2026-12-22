@@ -30,7 +30,7 @@ var _all = []prefix.Prefix{
 	prefix.CaCertificate, prefix.EdgeCluster, prefix.DomainRoute,
 	prefix.SecRule, prefix.Condition, prefix.SecRateLimit,
 	prefix.SecRuleset, prefix.TrafficRule, prefix.CDNRule,
-	prefix.WaitingRoomRule,
+	prefix.WaitingRoomRule, prefix.Bot,
 	prefix.Activity, prefix.Dashboard,
 	prefix.SecRuleEvent, prefix.SecRulesetEvent, prefix.TrafficRuleEvent,
 	prefix.CDNRuleEvent, prefix.WaitingRoomEvent,

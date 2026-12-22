@@ -37,6 +37,7 @@ func New(
 	secRuleRepo securityrepos.ISecRule,
 	secRateLimitRepo securityrepos.ISecRateLimit,
 	secRulesetRepo securityrepos.ISecRuleset,
+	botRepo securityrepos.IBot,
 	az *authz.Authorizer,
 ) *SecurityService {
 	return &SecurityService{
@@ -44,6 +45,7 @@ func New(
 		secRuleRepo:      secRuleRepo,
 		secRateLimitRepo: secRateLimitRepo,
 		secRulesetRepo:   secRulesetRepo,
+		botRepo:          botRepo,
 		authz:            az,
 	}
 }
@@ -54,6 +56,7 @@ type SecurityService struct {
 	secRuleRepo      securityrepos.ISecRule
 	secRateLimitRepo securityrepos.ISecRateLimit
 	secRulesetRepo   securityrepos.ISecRuleset
+	botRepo          securityrepos.IBot
 	authz            *authz.Authorizer
 }
 

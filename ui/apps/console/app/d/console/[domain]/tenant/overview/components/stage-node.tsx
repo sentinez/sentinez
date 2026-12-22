@@ -66,13 +66,9 @@ const STATE_COLORS: Record<BadgeState, string> = {
   warning: 'var(--color-amber-500)',
   unknown: 'var(--color-red-500)',
   inactive: OTHER_COLOR,
-  yamlOnly: OTHER_COLOR,
   unsupported: OTHER_COLOR,
   bypassed: OTHER_COLOR,
 };
-
-// The states a stage cannot be configured in from the console: drawn faint
-const FAINT: ReadonlySet<StageState> = new Set(['yamlOnly', 'unsupported']);
 
 // The upstream servers a node lists before "+N"
 const MAX_SERVERS = 2;
@@ -86,7 +82,8 @@ export function StageNode({ data }: NodeProps<StageNodeType>) {
   const { stage } = data;
   const Icon = STAGE_ICONS[stage.id];
   const servers = stage.servers ?? [];
-  const faint = FAINT.has(stage.state);
+  // not configured from the console
+  const faint = stage.state === 'unsupported';
 
   return (
     <StageMenu stages={[stage]}>

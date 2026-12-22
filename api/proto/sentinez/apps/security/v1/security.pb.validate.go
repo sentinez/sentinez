@@ -2860,6 +2860,757 @@ var _ interface {
 	ErrorName() string
 } = ListCRSRuleTagsResponseValidationError{}
 
+// Validate checks the field values on ListBotsRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *ListBotsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ListBotsRequestValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Query
+
+	return nil
+}
+
+// ListBotsRequestValidationError is the validation error returned by
+// ListBotsRequest.Validate if the designated constraints aren't met.
+type ListBotsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListBotsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListBotsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListBotsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListBotsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListBotsRequestValidationError) ErrorName() string { return "ListBotsRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ListBotsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListBotsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListBotsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListBotsRequestValidationError{}
+
+// Validate checks the field values on ListBotsResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *ListBotsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetBots() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListBotsResponseValidationError{
+					field:  fmt.Sprintf("Bots[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Total
+
+	return nil
+}
+
+// ListBotsResponseValidationError is the validation error returned by
+// ListBotsResponse.Validate if the designated constraints aren't met.
+type ListBotsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListBotsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListBotsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListBotsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListBotsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListBotsResponseValidationError) ErrorName() string { return "ListBotsResponseValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ListBotsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListBotsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListBotsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListBotsResponseValidationError{}
+
+// Validate checks the field values on GetBotRequest with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *GetBotRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// GetBotRequestValidationError is the validation error returned by
+// GetBotRequest.Validate if the designated constraints aren't met.
+type GetBotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetBotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetBotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetBotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetBotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetBotRequestValidationError) ErrorName() string { return "GetBotRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GetBotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetBotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetBotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetBotRequestValidationError{}
+
+// Validate checks the field values on GetBotResponse with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *GetBotResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetBot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetBotResponseValidationError{
+				field:  "Bot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// GetBotResponseValidationError is the validation error returned by
+// GetBotResponse.Validate if the designated constraints aren't met.
+type GetBotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetBotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetBotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetBotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetBotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetBotResponseValidationError) ErrorName() string { return "GetBotResponseValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GetBotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetBotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetBotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetBotResponseValidationError{}
+
+// Validate checks the field values on CreateBotRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *CreateBotRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetBot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateBotRequestValidationError{
+				field:  "Bot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// CreateBotRequestValidationError is the validation error returned by
+// CreateBotRequest.Validate if the designated constraints aren't met.
+type CreateBotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateBotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateBotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateBotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateBotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateBotRequestValidationError) ErrorName() string { return "CreateBotRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e CreateBotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateBotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateBotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateBotRequestValidationError{}
+
+// Validate checks the field values on CreateBotResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *CreateBotResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetBot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateBotResponseValidationError{
+				field:  "Bot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// CreateBotResponseValidationError is the validation error returned by
+// CreateBotResponse.Validate if the designated constraints aren't met.
+type CreateBotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CreateBotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CreateBotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CreateBotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CreateBotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CreateBotResponseValidationError) ErrorName() string {
+	return "CreateBotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CreateBotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCreateBotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CreateBotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CreateBotResponseValidationError{}
+
+// Validate checks the field values on UpdateBotRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *UpdateBotRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	if v, ok := interface{}(m.GetBot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateBotRequestValidationError{
+				field:  "Bot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetUpdateMask()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateBotRequestValidationError{
+				field:  "UpdateMask",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateBotRequestValidationError is the validation error returned by
+// UpdateBotRequest.Validate if the designated constraints aren't met.
+type UpdateBotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateBotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateBotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateBotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateBotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateBotRequestValidationError) ErrorName() string { return "UpdateBotRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e UpdateBotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateBotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateBotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateBotRequestValidationError{}
+
+// Validate checks the field values on UpdateBotResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *UpdateBotResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetBot()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateBotResponseValidationError{
+				field:  "Bot",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// UpdateBotResponseValidationError is the validation error returned by
+// UpdateBotResponse.Validate if the designated constraints aren't met.
+type UpdateBotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UpdateBotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UpdateBotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UpdateBotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UpdateBotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UpdateBotResponseValidationError) ErrorName() string {
+	return "UpdateBotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UpdateBotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUpdateBotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UpdateBotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UpdateBotResponseValidationError{}
+
+// Validate checks the field values on DeleteBotRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *DeleteBotRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Id
+
+	return nil
+}
+
+// DeleteBotRequestValidationError is the validation error returned by
+// DeleteBotRequest.Validate if the designated constraints aren't met.
+type DeleteBotRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteBotRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteBotRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteBotRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteBotRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteBotRequestValidationError) ErrorName() string { return "DeleteBotRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e DeleteBotRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteBotRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteBotRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteBotRequestValidationError{}
+
+// Validate checks the field values on DeleteBotResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *DeleteBotResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// DeleteBotResponseValidationError is the validation error returned by
+// DeleteBotResponse.Validate if the designated constraints aren't met.
+type DeleteBotResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteBotResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteBotResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteBotResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteBotResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteBotResponseValidationError) ErrorName() string {
+	return "DeleteBotResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteBotResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteBotResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteBotResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteBotResponseValidationError{}
+
 // Validate checks the field values on StatusRequest with the rules defined in
 // the proto definition for this message. If any rules are violated, an error
 // is returned.

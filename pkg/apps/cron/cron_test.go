@@ -32,7 +32,7 @@ func noop(context.Context, *controlplane.Clients) error { return nil }
 func handlers(t *testing.T) *controlplane.Handlers {
 	t.Helper()
 
-	return &controlplane.Handlers{Communication: communication(t)}
+	return &controlplane.Handlers{Comms: comms(t)}
 }
 
 func TestNewRejectsInvalidJobs(t *testing.T) {

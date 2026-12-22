@@ -21,7 +21,6 @@ import (
 	"github.com/sentinez/controlplane/pkg/authz"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"golang.org/x/sync/semaphore"
 )
 
 var _ pb.AnalyticServiceServer = (*AnalyticService)(nil)
@@ -33,7 +32,10 @@ type AnalyticService struct {
 	events     *analyticrepos.Events
 	authz      *authz.Authorizer
 	// charts the turns of the charts computed at once.
-	charts *semaphore.Weighted
+	charts *turns
+	// tops those of the top values, apart: they scan the events, and would
+	// hold back the charts.
+	tops *turns
 }
 
 // New returns the service. The caller reaches the dashboards of the
@@ -51,7 +53,8 @@ func New(config *settingpb.Config,
 		dashboards: dashboards,
 		events:     events,
 		authz:      az,
-		charts:     semaphore.NewWeighted(_maxCharts),
+		charts:     newTurns(_maxCharts, _chartTimeout),
+		tops:       newTurns(_maxTops, _topTimeout),
 	}
 }
 

@@ -17,7 +17,7 @@ package normalize
 import (
 	"strings"
 
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
@@ -57,6 +57,6 @@ func ResourceNamespace(res *edgepb.Resource) string {
 }
 
 // TenantNamespace is the Namespace of the tenant resource res.
-func TenantNamespace(res *consolepb.Resource) string {
+func TenantNamespace(res *platformpb.Resource) string {
 	return Namespace(res.GetNamespace(), res.GetDomain())
 }

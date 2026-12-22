@@ -5,13 +5,13 @@
 | Path | Role |
 |---|---|
 | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Builds `controlplane.NewHandlers` once, then runs two apps on them: the apiserver (`grpcgateway.NewServer`, `apiserver.New`) and the cron jobs (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-periodic-jobs)) |
-| [pkg/apps/controlplane/](../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the console and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
+| [pkg/apps/controlplane/](../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the platform and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
 | [pkg/apps/gateway/apiserver/apiserver.go](../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/gateway/apiserver/initialize.go](../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, service registration |
-| [pkg/registrar/v1/](../pkg/registrar/v1/) | Registrars for Analytic, Communication, Console, Greeter, IAM, Security, Traffic |
+| [pkg/registrar/v1/](../pkg/registrar/v1/) | Registrars for Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
 | [internal/sentinezhttp/apiserver/](../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
 | [internal/sentinezhttp/apiserver/swagger.go](../internal/sentinezhttp/apiserver/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../internal/sentinezhttp/apiserver/sse.go) | Relays `CommunicationService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
+| [internal/sentinezhttp/apiserver/sse.go](../internal/sentinezhttp/apiserver/sse.go) | Relays `CommsService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
 | [core/szgrpc/grpcgateway/](../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Initialization
@@ -21,21 +21,21 @@ srv.server.Use(apiserver.Logging)
 srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
 srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
 srv.server.Use(apiserver.Scope(
-    apiserver.Injection, "/analytic", "/communication", "/console",
-    "/greeter", "/iam",
+    apiserver.Injection, "/analytic", "/comms",
+    "/greeter", "/iam", "/platform",
 ))
 apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
-srv.useNotifications() // SSE, on h.Communication
+srv.useNotifications() // SSE, on h.Comms
 // h: the controlplane.Handlers of main, shared with cron; a repo init
 // error of NewHandlers aborts startup.
 srv.Visit(ctx,
     registrar.NewAnalytic(h.Analytic, audit),
-    registrar.NewCommunication(h.Communication, audit),
+    registrar.NewComms(h.Comms, audit),
     registrar.NewGreeter(h.Greeter, audit),
     registrar.NewIAM(h.IAM, audit),
     registrar.NewSecurity(h.Security, audit),
     registrar.NewTraffic(h.Traffic, audit),
-    registrar.NewConsole(h.Console, audit),
+    registrar.NewPlatform(h.Platform, audit),
 )
 ```
 
@@ -61,7 +61,7 @@ A `ServiceRegistrar` can attach a service to `runtime.ServeMux` in two ways:
 | `AcceptFromEndpoint(ctx, server, conf)` | `grpcgateway.RegisterServiceFromEndpoint`: calls `RegisterXxxHandlerFromEndpoint` once with the target `consul:///<service key>`, resolved by `discovery.Builder`, balanced round robin, mTLS with `SZ_TLS_*` (nodes verified as their `identity`) | No (`VisitToEndpoint` is never called) |
 
 So the apiserver is currently a **monolith**: IAM/Tenant/Security/Analytic/
-Communication/Greeter run inside the apiserver process and share one
+Comms/Greeter run inside the apiserver process and share one
 PostgreSQL pool. Moving a registrar from `Visit` to `VisitToEndpoint` serves
 its service from the nodes in Consul instead; the others stay in process.
 
@@ -83,7 +83,7 @@ httpMux:
   /api/      → OpenAPI JSON (api/docs/v1, embedded)
   /swagger   → 301 /swagger/
   /swagger/  → Swagger UI (api/docs/swagger, embedded); *.json → 307 /api/...
-  GET /communication/notifications/stream → notification SSE (sse.go)
+  GET /comms/notifications/stream → notification SSE (sse.go)
   /          → grpc-gateway runtime.ServeMux
 ```
 
@@ -103,12 +103,12 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
 
 ### Notification stream (SSE)
 
-`GET /communication/notifications/stream[?tenantIds=…]`
+`GET /comms/notifications/stream[?tenantIds=…]`
 (`defaults.SSEPath`, registered by `handlers.RegisterServerSentEvents` in
 `useNotifications` of `initialize.go`):
 
 - The handler forwards the `Authorization` header as metadata and opens
-  `ServerStreamNotification` through `client.NewLocalCommunication`: a
+  `ServerStreamNotification` through `client.NewLocalComms`: a
   `grpcgateway.LocalConn` with `interceptor.LocalOptions()`, so the stream
   is authorized by `AuthorizeStream` as a networked call would be. It has
   no audit interceptor yet
@@ -122,7 +122,7 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
   in its gzip buffer) and `X-Accel-Buffering: no`. Each notification is an
   event `id: <id>` / `event: notification` / `data: <protojson>`; an idle
   stream gets a `: ping` comment every 15s.
-- `/communication` is under the `Injection` scope, which only inspects the
+- `/comms` is under the `Injection` scope, which only inspects the
   request, so the stream still flushes.
 
 ## 6.2 Realtime (`szrealtime`)
@@ -159,7 +159,7 @@ live in the control plane module:
 | Package | Role |
 |---|---|
 | `identity` | Names of the internal mTLS: the CN of each service certificate (`sentinez.apps.<domain>`, without the version of the service key) |
-| [clients](../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewCommunication` (via Consul), `NewLocalGreeter`, `NewLocalCommunication` (over a `grpcgateway.LocalConn`; `NewLocalCommunication` takes its options, e.g. `interceptor.LocalOptions()`, and returns the conn to close) |
+| [clients](../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (via Consul), `NewLocalGreeter`, `NewLocalComms` (over a `grpcgateway.LocalConn`; `NewLocalComms` takes its options, e.g. `interceptor.LocalOptions()`, and returns the conn to close) |
 
 On the server side, `szgrpc.Server.Serve` calls `Register` (TTL 15s,
 retries through a circuit breaker, heartbeat every 10s) **only if** the

@@ -29,7 +29,7 @@ import (
 	"github.com/sentinez/pkg/szsecurity/seal"
 	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -238,16 +238,16 @@ func TestUnloadDropsCertificate(t *testing.T) {
 func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 	m := newSyncStore()
 	sink := m.CentralSink()
-	cert := func(id string, usage consolepb.CaCertificateUsage,
+	cert := func(id string, usage platformpb.CaCertificateUsage,
 	) *centraldatapb.Change {
 		return caCertRow(t, id, usage)
 	}
 
 	const (
-		server   = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER
-		client   = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_CLIENT
-		upstream = consolepb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM
-		mtls     = consolepb.
+		server   = platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_SERVER
+		client   = platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_CLIENT
+		upstream = platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM
+		mtls     = platformpb.
 				CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM_CLIENT
 	)
 
@@ -273,12 +273,12 @@ func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 }
 
 // caCertRow the change upserting the certificate id of rsrc_1, of usage.
-func caCertRow(t *testing.T, id string, usage consolepb.CaCertificateUsage,
+func caCertRow(t *testing.T, id string, usage platformpb.CaCertificateUsage,
 ) *centraldatapb.Change {
 	t.Helper()
 
-	return upsertOf(t, table.ConsoleCaCertificates, id,
-		&consolepb.CaCertificate{
+	return upsertOf(t, table.PlatformCaCertificates, id,
+		&platformpb.CaCertificate{
 			Id: id, Owner: &typepb.Owner{ResourceId: "rsrc_1"},
 			Usage: usage, Pem: "v1:pem-" + id, PrivateKey: "v1:key",
 		})

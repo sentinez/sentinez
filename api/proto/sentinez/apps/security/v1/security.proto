@@ -21,6 +21,7 @@ import "google/api/annotations.proto";
 import "google/protobuf/field_mask.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "sentinez/apps/security/v1/model.proto";
+import "sentinez/types/observe/v1/bot.proto";
 import "sentinez/types/security/v1/rule.proto";
 import "sentinez/types/security/v1/ruleset_setting.proto";
 import "sentinez/types/v1/known.proto";
@@ -216,6 +217,64 @@ service SecurityService {
   // filter by
   rpc ListCRSRuleTags(ListCRSRuleTagsRequest) returns (ListCRSRuleTagsResponse) {
     option (google.api.http) = {get: "/security/crs/tags"};
+  }
+
+  // ── Bot (directory of the known bots) ─────────────────────────────────────
+
+  // ListBots lists the known bots, shared by every tenant
+  rpc ListBots(ListBotsRequest) returns (ListBotsResponse) {
+    option (google.api.http) = {get: "/security/bots"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // GetBot retrieves a bot by ID
+  rpc GetBot(GetBotRequest) returns (GetBotResponse) {
+    option (google.api.http) = {get: "/security/bot/{id}"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // CreateBot adds a bot to the directory; super admin only
+  rpc CreateBot(CreateBotRequest) returns (CreateBotResponse) {
+    option (google.api.http) = {
+      post: "/security/bot"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // UpdateBot updates a bot; super admin only
+  rpc UpdateBot(UpdateBotRequest) returns (UpdateBotResponse) {
+    option (google.api.http) = {
+      put: "/security/bot/{id}"
+      body: "*"
+    };
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
+  }
+
+  // DeleteBot removes a bot by ID; super admin only
+  rpc DeleteBot(DeleteBotRequest) returns (DeleteBotResponse) {
+    option (google.api.http) = {delete: "/security/bot/{id}"};
+
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      audit_no_owner: true
+    };
   }
 
   // ── Condition schema ──────────────────────────────────────────────────────
@@ -502,6 +561,66 @@ message ListCRSRuleTagsResponse {
   // Number of tags matching the filters, whatever the page.
   int64 total = 2;
 }
+
+// ── Bot Messages ─────────────────────────────────────────────────────────
+
+message ListBotsRequest {
+  sentinez.types.v1.Pages page = 1;
+
+  // Case-insensitive part of the name or of the provider.
+  string query = 2 [(buf.validate.field).string.max_len = 128];
+}
+
+message ListBotsResponse {
+  repeated sentinez.types.observe.v1.Bot bots = 1;
+  int64 total = 2;
+}
+
+message GetBotRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "bot_"}
+  }];
+}
+
+message GetBotResponse {
+  sentinez.types.observe.v1.Bot bot = 1;
+}
+
+message CreateBotRequest {
+  // The bot to create; its id is set by the service.
+  sentinez.types.observe.v1.Bot bot = 1 [(buf.validate.field).required = true];
+}
+
+message CreateBotResponse {
+  sentinez.types.observe.v1.Bot bot = 1;
+}
+
+message UpdateBotRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "bot_"}
+  }];
+  // The fields to write, those update_mask names; its id is ignored.
+  sentinez.types.observe.v1.Bot bot = 2 [(buf.validate.field).required = true];
+  // Fields of bot to update, among name, description, tags, url, provider,
+  // user_agents and ips ("*" for all of them); without one, those set in
+  // bot.
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateBotResponse {
+  sentinez.types.observe.v1.Bot bot = 1;
+}
+
+message DeleteBotRequest {
+  string id = 1 [(buf.validate.field) = {
+    required: true
+    string: {prefix: "bot_"}
+  }];
+}
+
+message DeleteBotResponse {}
 
 // ── Status Messages ─────────────────────────────────────────────────────────
 

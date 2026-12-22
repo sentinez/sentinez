@@ -23,7 +23,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szhttp/httpconst"
-	communicationpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/communication/v1"
+	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -37,22 +37,22 @@ import (
 const _heartbeat = 15 * time.Second
 
 type (
-	notificationResponse = communicationpb.ServerStreamNotificationResponse
+	notificationResponse = commspb.ServerStreamNotificationResponse
 	notificationStream   = grpc.ServerStreamingClient[notificationResponse]
 )
 
 // RegisterServerSentEvents serves at defaults.SSEPath the notification
 // stream of cli as server-sent events: one "notification" event per
-// notification, its data the JSON of communicationpb.Notification. The
+// notification, its data the JSON of commspb.Notification. The
 // caller authenticates with its Authorization header, as on the API: an
 // EventSource cannot send it, the console reads the stream with fetch.
 func RegisterServerSentEvents(mux *http.ServeMux,
-	cli communicationpb.CommunicationServiceClient) {
+	cli commspb.CommsServiceClient) {
 	mux.Handle("GET "+defaults.SSEPath, &sse{cli: cli})
 }
 
 type sse struct {
-	cli communicationpb.CommunicationServiceClient
+	cli commspb.CommsServiceClient
 }
 
 func (s *sse) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -91,7 +91,7 @@ func (s *sse) open(ctx context.Context, token string,
 	}
 
 	stream, err := s.cli.ServerStreamNotification(ctx,
-		&communicationpb.ServerStreamNotificationRequest{
+		&commspb.ServerStreamNotificationRequest{
 			TenantIds: tenantIds,
 		})
 	if err != nil {
@@ -119,7 +119,7 @@ func relay(ctx context.Context, cancel context.CancelFunc,
 		return
 	}
 
-	notifications := make(chan *communicationpb.Notification)
+	notifications := make(chan *commspb.Notification)
 	done := make(chan struct{})
 
 	go func() {
@@ -139,7 +139,7 @@ func relay(ctx context.Context, cancel context.CancelFunc,
 // comes, until notifications is closed (the stream ended or was cancelled)
 // or a write fails.
 func write(w http.ResponseWriter, rc *http.ResponseController,
-	notifications <-chan *communicationpb.Notification) {
+	notifications <-chan *commspb.Notification) {
 	ticker := time.NewTicker(_heartbeat)
 	defer ticker.Stop()
 
@@ -165,7 +165,7 @@ func write(w http.ResponseWriter, rc *http.ResponseController,
 // receive sends the notifications of stream to out, closed when the stream
 // ends or ctx is done.
 func receive(ctx context.Context, stream notificationStream,
-	out chan<- *communicationpb.Notification) {
+	out chan<- *commspb.Notification) {
 	defer close(out)
 
 	for {
@@ -184,7 +184,7 @@ func receive(ctx context.Context, stream notificationStream,
 
 // writeEvent writes n as an event; protojson writes it on one line, as the
 // data field of an event must be.
-func writeEvent(w http.ResponseWriter, n *communicationpb.Notification) error {
+func writeEvent(w http.ResponseWriter, n *commspb.Notification) error {
 	data, err := protojson.Marshal(n)
 	if err != nil {
 		return err

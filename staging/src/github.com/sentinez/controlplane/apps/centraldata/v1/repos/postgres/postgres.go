@@ -27,8 +27,8 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	sztable "github.com/sentinez/pkg/szstorage/table"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -45,8 +45,8 @@ func Defaults() []dbx.Table {
 		sztable.DeliveryTrafficRules,
 		sztable.DeliveryCDNRules,
 		sztable.DeliveryWaitingRoomRules,
-		sztable.ConsoleResources,
-		sztable.ConsoleCaCertificates,
+		sztable.PlatformResources,
+		sztable.PlatformCaCertificates,
 	}
 }
 
@@ -117,12 +117,12 @@ var _openers = map[dbx.Table]opener{
 	sztable.DeliveryWaitingRoomRules: openerOf(
 		schema.DeliveryWaitingRoomRules, deliverypb.WaitingRoomRuleColumns,
 		deliverypb.ScanWaitingRoomRule, deliverypb.ScanOneWaitingRoomRule),
-	sztable.ConsoleResources: openerOf(schema.ConsoleResources,
-		consolepb.ResourceColumns, consolepb.ScanResource,
-		consolepb.ScanOneResource),
-	sztable.ConsoleCaCertificates: openerOf(schema.ConsoleCaCertificates,
-		consolepb.CaCertificateColumns, consolepb.ScanCaCertificate,
-		consolepb.ScanOneCaCertificate),
+	sztable.PlatformResources: openerOf(schema.PlatformResources,
+		platformpb.ResourceColumns, platformpb.ScanResource,
+		platformpb.ScanOneResource),
+	sztable.PlatformCaCertificates: openerOf(schema.PlatformCaCertificates,
+		platformpb.CaCertificateColumns, platformpb.ScanCaCertificate,
+		platformpb.ScanOneCaCertificate),
 }
 
 // openerOf the opener of the table of sch, whose model is T.

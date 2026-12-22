@@ -26,6 +26,8 @@ import {
   Route,
   Hourglass,
   Gauge,
+  Bot,
+  BookUser,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -90,6 +92,31 @@ export const dashboard: {
           url: '/d/console/activity',
           icon: ShieldAlert,
           items: [],
+        },
+      ],
+    },
+    {
+      titleKey: 'analytic',
+      url: '/d/analytic/bot/directory',
+      icon: Activity,
+      isActive: false,
+      items: [
+        {
+          titleKey: 'bot',
+          url: '/d/analytic/bot',
+          icon: Bot,
+          items: [
+            {
+              titleKey: 'botDirectory',
+              url: '/d/analytic/bot/directory',
+              icon: BookUser,
+            },
+            {
+              titleKey: 'botTraffic',
+              url: '/d/analytic/bot/traffic',
+              icon: ChartColumn,
+            },
+          ],
         },
       ],
     },

@@ -20,6 +20,188 @@
     "application/json"
   ],
   "paths": {
+    "/security/bot": {
+      "post": {
+        "summary": "CreateBot adds a bot to the directory; super admin only",
+        "operationId": "SecurityService_CreateBot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateBotResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateBotRequest"
+            }
+          }
+        ],
+        "tags": [
+          "SecurityService"
+        ]
+      }
+    },
+    "/security/bot/{id}": {
+      "get": {
+        "summary": "GetBot retrieves a bot by ID",
+        "operationId": "SecurityService_GetBot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetBotResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SecurityService"
+        ]
+      },
+      "delete": {
+        "summary": "DeleteBot removes a bot by ID; super admin only",
+        "operationId": "SecurityService_DeleteBot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteBotResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SecurityService"
+        ]
+      },
+      "put": {
+        "summary": "UpdateBot updates a bot; super admin only",
+        "operationId": "SecurityService_UpdateBot",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateBotResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SecurityServiceUpdateBotBody"
+            }
+          }
+        ],
+        "tags": [
+          "SecurityService"
+        ]
+      }
+    },
+    "/security/bots": {
+      "get": {
+        "summary": "ListBots lists the known bots, shared by every tenant",
+        "operationId": "SecurityService_ListBots",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBotsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "query",
+            "description": "Case-insensitive part of the name or of the provider.",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SecurityService"
+        ]
+      }
+    },
     "/security/condition-schema": {
       "get": {
         "summary": "GetConditionSchema returns the conditions a rule expression accepts:\nthe operators and values of each source, the console builds its\nexpression editor from it",
@@ -1077,6 +1259,19 @@
     }
   },
   "definitions": {
+    "SecurityServiceUpdateBotBody": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "$ref": "#/definitions/v1Bot",
+          "description": "The fields to write, those update_mask names; its id is ignored."
+        },
+        "updateMask": {
+          "type": "string",
+          "description": "Fields of bot to update, among name, description, tags, url, provider,\nuser_agents and ips (\"*\" for all of them); without one, those set in\nbot."
+        }
+      }
+    },
     "SecurityServiceUpdateSecRateLimitBody": {
       "type": "object",
       "properties": {
@@ -1230,6 +1425,53 @@
       },
       "description": "AnomalyThreshold tx.*_anomaly_score_threshold, 0 = CRS default."
     },
+    "v1Bot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Set by the service on create."
+        },
+        "name": {
+          "type": "string",
+          "description": "Required."
+        },
+        "description": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string",
+          "description": "The page of the provider about the bot, http or https."
+        },
+        "provider": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/definitions/v1Metadata"
+        },
+        "userAgents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The parts of a User-Agent header that name the bot, e.g. Googlebot."
+        },
+        "ips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The addresses the bot comes from: IPs or CIDR ranges, IPv4 or IPv6."
+        }
+      },
+      "description": "Bot is a known bot: who runs it, and how its requests are recognised.\nThe bots belong to no tenant: every signed-in caller reads them, only a\nsuper admin writes them."
+    },
     "v1CRSVersion": {
       "type": "string",
       "enum": [
@@ -1307,6 +1549,23 @@
             "type": "object",
             "$ref": "#/definitions/v1SourceSpec"
           }
+        }
+      }
+    },
+    "v1CreateBotRequest": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "$ref": "#/definitions/v1Bot",
+          "description": "The bot to create; its id is set by the service."
+        }
+      }
+    },
+    "v1CreateBotResponse": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "$ref": "#/definitions/v1Bot"
         }
       }
     },
@@ -1413,6 +1672,9 @@
       },
       "description": "Crs OWASP Core Rule Set configuration."
     },
+    "v1DeleteBotResponse": {
+      "type": "object"
+    },
     "v1DeleteSecRateLimitResponse": {
       "type": "object"
     },
@@ -1502,6 +1764,14 @@
       "default": "FIELD_SOURCE_UNSPECIFIED",
       "title": "The possible sources from which a field can be extracted in a request"
     },
+    "v1GetBotResponse": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "$ref": "#/definitions/v1Bot"
+        }
+      }
+    },
     "v1GetCRSRuleInfoResponse": {
       "type": "object",
       "properties": {
@@ -1551,6 +1821,22 @@
       ],
       "default": "KEY_MODE_UNSPECIFIED",
       "description": "How a variant of a source uses the key of the condition.\n\n - KEY_MODE_NONE: The key must be empty: the source has a single value (path, IP...).\n - KEY_MODE_REQUIRED: The key names the field to read, e.g. the header \"User-Agent\"."
+    },
+    "v1ListBotsResponse": {
+      "type": "object",
+      "properties": {
+        "bots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Bot"
+          }
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
     },
     "v1ListCRSRuleInfosResponse": {
       "type": "object",
@@ -1644,6 +1930,19 @@
         }
       },
       "description": "Managed a ruleset maintained by a provider other than OWASP."
+    },
+    "v1Metadata": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
     },
     "v1Operator": {
       "type": "string",
@@ -2028,6 +2327,14 @@
       "properties": {
         "msg": {
           "type": "string"
+        }
+      }
+    },
+    "v1UpdateBotResponse": {
+      "type": "object",
+      "properties": {
+        "bot": {
+          "$ref": "#/definitions/v1Bot"
         }
       }
     },

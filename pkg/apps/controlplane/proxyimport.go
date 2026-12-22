@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznet/consul"
-	consolepb "github.com/sentinez/sentinez/api/proto/sentinez/apps/console/v1"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -38,9 +38,9 @@ var errNoResource = errors.New("proxy.yaml has no ingress.resource")
 // start.
 const _proxyImportTimeout = 10 * time.Second
 
-// consoleImporter stores the tenant and resource of a proxy.yaml.
-type consoleImporter interface {
-	ImportResource(ctx context.Context, tenant *consolepb.Tenant,
+// platformImporter stores the tenant and resource of a proxy.yaml.
+type platformImporter interface {
+	ImportResource(ctx context.Context, tenant *platformpb.Tenant,
 		srv *edgepb.Resource) error
 }
 
@@ -59,13 +59,13 @@ type deliveryImporter interface {
 
 // importers the services a proxy.yaml is stored into.
 type importers struct {
-	console  consoleImporter
+	platform platformImporter
 	security securityImporter
 	delivery deliveryImporter
 }
 
 // importProxy reads proxy.yaml from the Consul key of the proxy_config
-// flag and stores it into the console, security and delivery services.
+// flag and stores it into the platform, security and delivery services.
 // Without SZ_CONSUL_URI or the key there is nothing to import.
 func importProxy(ctx context.Context, conf *settingpb.Config,
 	imp importers) error {
@@ -98,7 +98,7 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 	return storeProxy(ctx, data, imp)
 }
 
-// storeProxy stores the proxy.yaml data into the console, security and
+// storeProxy stores the proxy.yaml data into the platform, security and
 // delivery services: the traffic, CDN and waiting room rules go to the
 // delivery service.
 func storeProxy(ctx context.Context, data []byte, imp importers) error {
@@ -119,7 +119,7 @@ func storeProxy(ctx context.Context, data []byte, imp importers) error {
 	meta := setting.GetMetadata()
 	tenantId := cmp.Or(meta.GetTenantId(), defaults.TenantId)
 
-	err = imp.console.ImportResource(ctx, &consolepb.Tenant{
+	err = imp.platform.ImportResource(ctx, &platformpb.Tenant{
 		Id:   tenantId,
 		Name: cmp.Or(meta.GetTenantName(), tenantId),
 		Plan: meta.GetPlan(),

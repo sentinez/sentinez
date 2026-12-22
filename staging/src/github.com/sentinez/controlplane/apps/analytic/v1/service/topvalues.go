@@ -16,10 +16,13 @@ package analyticsvc
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // The values per field of a top, by default and at most.
@@ -31,6 +34,15 @@ const (
 // _topRange the range of a top without from: the hour before its end.
 const _topRange = time.Hour
 
+const (
+	// _topTimeout how long a top waits for its turn and is counted: its
+	// query is canceled then.
+	_topTimeout = 10 * time.Second
+	// _maxTops the tops counted at once by the process: each scans the
+	// events of its range, no view holds them.
+	_maxTops = 4
+)
+
 func (srv *AnalyticService) GetEventTopValues(ctx context.Context,
 	req *pb.GetEventTopValuesRequest,
 ) (*pb.GetEventTopValuesResponse, error) {
@@ -39,13 +51,27 @@ func (srv *AnalyticService) GetEventTopValues(ctx context.Context,
 		return nil, err
 	}
 
-	result, err := srv.events.TopValues(ctx, req.GetKind(), filter,
-		req.GetFields(), topLimit(req.GetLimit()))
+	result, err := inTurn(ctx, srv.tops,
+		func(ctx context.Context) (*collectorrepos.TopValues, error) {
+			return srv.events.TopValues(ctx, req.GetKind(), filter,
+				req.GetFields(), topLimit(req.GetLimit()))
+		})
 	if err != nil {
-		return nil, filterError(err)
+		return nil, topError(err)
 	}
 
 	return topValuesResponse(result), nil
+}
+
+// topError err, a deadline exceeded when the top took too long, else its
+// filterError.
+func topError(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return status.Error(codes.DeadlineExceeded, "the top values took "+
+			"too long: narrow their time range or their filters")
+	}
+
+	return filterError(err)
 }
 
 // topLimit limit bounded to _maxTopLimit, _topLimit when unset.

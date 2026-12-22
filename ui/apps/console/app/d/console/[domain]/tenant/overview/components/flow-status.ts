@@ -3,8 +3,12 @@ import type {
   SecRule,
   SecRuleset,
 } from '@sentinez/proto/sentinez/apps/security/v1/model';
-import type { Resource } from '@sentinez/proto/sentinez/apps/console/v1/model';
-import type { TrafficRule, WaitingRoomRule } from '@sentinez/proto/sentinez/apps/delivery/v1/model';
+import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
+import type {
+  CDNRule,
+  TrafficRule,
+  WaitingRoomRule,
+} from '@sentinez/proto/sentinez/apps/delivery/v1/model';
 import { ProxyProtocol, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
 import { EngineMode } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
@@ -38,12 +42,10 @@ export type StageId =
  * - inactive: run, but nothing of the resource enables it;
  * - warning: configured, but the edge does not run it as is;
  * - always: runs for every request, nothing to configure;
- * - yamlOnly: configured in the proxy.yaml of the edge only, not from the console;
  * - unsupported: not wired yet;
  * - unknown: its configuration could not be loaded
  */
-export type StageState =
-  'active' | 'inactive' | 'warning' | 'always' | 'yamlOnly' | 'unsupported' | 'unknown';
+export type StageState = 'active' | 'inactive' | 'warning' | 'always' | 'unsupported' | 'unknown';
 
 /** A key of `TenantOverview.summary`, with its values */
 export type Summary = {
@@ -83,6 +85,7 @@ export type FlowData = {
   secrules?: SecRule[];
   rateLimits?: SecRateLimit[];
   rulesets?: SecRuleset[];
+  cdnRules?: CDNRule[];
   trafficRules?: TrafficRule[];
   waitingRooms?: WaitingRoomRule[];
   serverCertificates?: number;
@@ -111,6 +114,7 @@ const CHAIN: ReadonlySet<StageId> = new Set([
 const LOGS: Partial<Record<StageId, string>> = {
   client: 'ingress',
   ratelimit: 'sec-rate-limit',
+  caching: 'cdn-rule',
   secrule: 'sec-rule',
   ruleset: 'sec-ruleset',
   upstream: 'egress',
@@ -124,7 +128,7 @@ export function flowOf(data: FlowData): Flow {
     { id: 'client', state: 'always', links: [] },
     { id: 'xdp', state: 'unsupported', links: [] },
     tlsStage(data.serverCertificates),
-    { id: 'caching', state: 'yamlOnly', links: [], exits: 'HIT', hooks: true },
+    ruleStage('caching', 'delivery/cdn', 'HIT', data.cdnRules),
     ruleStage('ratelimit', 'security/sec-rate-limit', '429', data.rateLimits),
     ruleStage('waitingroom', 'delivery/waiting-room', '503', data.waitingRooms),
     ruleStage('secrule', 'security/sec-rule', '403 · challenge', data.secrules),

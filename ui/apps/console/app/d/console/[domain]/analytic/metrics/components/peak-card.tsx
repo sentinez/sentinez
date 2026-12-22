@@ -25,8 +25,8 @@ export function PeakCard({ title, query, resourceId, range, className, chartClas
   const t = useTranslations('Metrics');
   const td = useTranslations('Dashboard');
   const format = useFormatter();
-  const queries = useMemo(() => [query], [query]);
-  const { data, failure } = useChart(queries, true, resourceId, range, true);
+  const lines = useMemo(() => [[query]], [query]);
+  const { data, failure } = useChart(lines, true, resourceId, range, true);
 
   const points = data?.resp.series.flatMap((s) => s.points) ?? [];
   const peak = points.reduce<(typeof points)[number] | undefined>(

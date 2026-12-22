@@ -96,7 +96,64 @@
     "waitingRoom": "Phòng chờ",
     "trafficRuleLog": "Quy tắc lưu lượng",
     "cdnRuleLog": "Quy tắc CDN",
-    "waitingRoomLog": "Phòng chờ"
+    "waitingRoomLog": "Phòng chờ",
+    "bot": "Bot",
+    "botDirectory": "Danh mục",
+    "botTraffic": "Lưu lượng"
+  },
+  "BotDirectory": {
+    "title": "Danh mục bot",
+    "subtitle": "Các bot đã biết, dùng chung cho mọi tenant: ai vận hành và cách nhận diện request của chúng",
+    "search": "Tìm theo tên hoặc nhà cung cấp...",
+    "empty": "Danh mục chưa có bot nào",
+    "name": "Tên",
+    "provider": "Nhà cung cấp",
+    "description": "Mô tả",
+    "url": "URL tham khảo",
+    "tags": "Tag",
+    "tagsHint": "Mỗi dòng một tag",
+    "userAgents": "User agent",
+    "userAgentsHint": "Phần trong header User-Agent định danh bot, mỗi dòng một giá trị",
+    "ips": "Địa chỉ IP",
+    "ipsHint": "Địa chỉ hoặc dải CIDR mà bot dùng, mỗi dòng một giá trị. Dải phải bắt đầu từ địa chỉ mạng: 192.0.2.0/24, không phải 192.0.2.5/24",
+    "verifiable": "Đã biết địa chỉ IP: có thể xác minh request của bot",
+    "actions": "Thao tác",
+    "copyId": "Sao chép ID bot",
+    "loadFailed": "Không tải được danh sách bot",
+    "deleted": "Đã xoá bot",
+    "deleteFailed": "Không xoá được bot",
+    "deleteTitle": "Xoá bot",
+    "createTitle": "Tạo bot",
+    "createSubtitle": "Bot được thêm cho mọi tenant",
+    "created": "Đã tạo bot",
+    "createFailed": "Không tạo được bot",
+    "detailSubtitle": "Một bot đã biết, dùng chung cho mọi tenant",
+    "details": "Chi tiết",
+    "editTitle": "Sửa bot",
+    "responseStatus": "Trạng thái response",
+    "contentTypes": "Content type của response",
+    "topJa4": "Top JA4 fingerprint",
+    "updated": "Đã cập nhật bot",
+    "saveFailed": "Không lưu được bot",
+    "nameRequired": "Cần nhập tên",
+    "urlInvalid": "URL tham khảo phải bắt đầu bằng http:// hoặc https://",
+    "listTooMany": "{field}: tối đa {max} giá trị",
+    "listTooLong": "{field}: mỗi giá trị tối đa {max} ký tự",
+    "listDuplicate": "{field}: \"{value}\" bị trùng",
+    "ipInvalid": "Không phải địa chỉ IP hoặc dải CIDR: {value}"
+  },
+  "BotTraffic": {
+    "title": "Lưu lượng bot",
+    "subtitle": "Request HTTP của các bot đã biết tới các domain của tenant này",
+    "domain": "Domain",
+    "allDomains": "Tất cả domain",
+    "requests": "Request",
+    "share": "Tỷ lệ trong các bot này",
+    "unrecognised": "Không có trên biểu đồ vì thiếu cả user agent lẫn địa chỉ IP: {bots}",
+    "byIps": "Nhận diện theo địa chỉ IP vì không có user agent: {bots}",
+    "partial": "Chỉ tính theo 8 user agent hoặc địa chỉ đầu tiên: {bots}",
+    "noDomains": "Tenant này chưa có domain nào",
+    "domainsLimited": "Biểu đồ tính trên {shown}/{total} domain"
   },
   "Home": {
     "greetings": [
@@ -1066,6 +1123,7 @@
       "country": "Quốc gia",
       "asn": "ASN",
       "contentType": "Content type",
+      "responseContentType": "Content type của response",
       "userAgent": "User agent",
       "fingerprint": "Fingerprint",
       "upstream": "Upstream",
@@ -1321,7 +1379,7 @@
       },
       "caching": {
         "name": "CDN cache",
-        "description": "Trả response đã cache theo CDN rule, chỉ cấu hình trong proxy.yaml"
+        "description": "Trả response đã cache theo CDN rule: các request GET khớp biểu thức của rule"
       },
       "ratelimit": {
         "name": "Giới hạn tốc độ",
@@ -1381,7 +1439,6 @@
       "always": "Luôn chạy",
       "inactive": "Tắt",
       "warning": "Cần xem",
-      "yamlOnly": "proxy.yaml",
       "unsupported": "Chưa nối",
       "unknown": "Không rõ",
       "bypassed": "Bỏ qua"
@@ -1391,7 +1448,6 @@
       "always": "chạy cho mọi request",
       "inactive": "chưa bật gì",
       "warning": "đã cấu hình nhưng chưa chạy được",
-      "yamlOnly": "cấu hình trong proxy.yaml của edge",
       "unknown": "không tải được"
     },
     "zones": {
