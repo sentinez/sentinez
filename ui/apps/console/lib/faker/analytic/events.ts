@@ -72,7 +72,7 @@ const SAMPLE_AGENTS = [
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36',
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
   'curl/8.9.1',
-  // those of the sample bots (lib/faker/bots)
+  // those of the sample bots (./bots)
   'Mozilla/5.0 (compatible; SampleSearchBot/2.1; +https://example.com/searchbot)',
   'SampleAIBot/1.0 (+https://example.org/aibot)',
   'SampleUptime/1.0',

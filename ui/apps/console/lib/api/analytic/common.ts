@@ -4,7 +4,6 @@ import axios from 'axios';
 
 import { API_BASE_PATH } from '@/lib/api/base';
 import type { ApiOptions } from '@/lib/api/options';
-import { fallbackOf } from '@/lib/api/fallback';
 import { toQuery } from '@/lib/api/pages';
 
 export type { ApiOptions };
@@ -17,8 +16,6 @@ export const QUANTILES: Partial<Record<ChartMetric, number>> = {
   [ChartMetric.CHART_METRIC_P99]: 0.99,
 };
 
-export const withFallback = fallbackOf('analytic');
-
 // The codecs of a request and of its response, generated from the proto
 type Codecs<Req, Resp> = {
   req: { toJSON(message: Req): unknown };
@@ -26,7 +23,7 @@ type Codecs<Req, Resp> = {
 };
 
 // GET path with the query params of req; the repeated fields repeat their
-// key (collectionFormat: multi). The samples of the analytic reads are
+// key (collectionFormat: multi). The samples of the analytic calls are
 // answered by the /api proxy (lib/faker/analytic/server), not here.
 export async function getJSON<Req, Resp>(
   path: string,
