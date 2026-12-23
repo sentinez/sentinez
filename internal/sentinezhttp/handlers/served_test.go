@@ -19,6 +19,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -150,8 +151,9 @@ func TestCacheKeepsRequestsApart(t *testing.T) {
 	}
 }
 
-// TestCutResponseIsLogged checks the ingress and the egress of a response
-// cut short are logged, the reverse proxy panicking to abort it.
+// TestCutResponseIsLogged checks the ingress, the egress and the CDN rule
+// of a response cut short are logged, the reverse proxy panicking to abort
+// it.
 func TestCutResponseIsLogged(t *testing.T) {
 	const size = 32 << 20
 
@@ -168,8 +170,12 @@ func TestCutResponseIsLogged(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			base, logs := serveEdge(t,
 				func(w http.ResponseWriter, _ *http.Request) {
-					w.Header().Set("Content-Length", "33554432")
-					_, _ = w.Write(make([]byte, tt.giveSent))
+					w.Header().Set("Content-Length", strconv.Itoa(size))
+
+					chunk := make([]byte, 64<<10)
+					for range tt.giveSent / len(chunk) {
+						_, _ = w.Write(chunk)
+					}
 				})
 
 			resp, err := getEdge(t, base, "/big", "")
@@ -179,7 +185,8 @@ func TestCutResponseIsLogged(t *testing.T) {
 
 			assert.Eventually(t, func() bool {
 				return logs.has(typepb.LogType_LOG_TYPE_HTTP_INGRESS) &&
-					logs.has(typepb.LogType_LOG_TYPE_HTTP_EGRESS)
+					logs.has(typepb.LogType_LOG_TYPE_HTTP_EGRESS) &&
+					logs.has(typepb.LogType_LOG_TYPE_CDNRULE)
 			}, 5*time.Second, 10*time.Millisecond)
 		})
 	}

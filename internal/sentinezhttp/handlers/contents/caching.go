@@ -86,14 +86,18 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		c.buf.Put(keyBuf)
 	}()
 
-	status, err := c.caching(ctx, next, keyBuf.Bytes())
-	if err != nil {
-		return err
-	}
+	// deferred: a response cut short panics through the chain (see
+	// logging), and is logged as one the cache let through
+	status, err := deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, error(nil)
+	defer func() {
+		if err == nil {
+			c.logMatched(ctx, rule, status)
+		}
+	}()
 
-	c.logMatched(ctx, rule, status)
+	status, err = c.caching(ctx, next, keyBuf.Bytes())
 
-	return nil
+	return err
 }
 
 // matchFirst returns the first rule of chain that matches ctx, nil when
