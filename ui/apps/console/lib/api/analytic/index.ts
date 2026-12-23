@@ -30,6 +30,7 @@ export * from './audit';
 export * from './charts';
 export * from './dashboards';
 export * from './events';
+export * from './recaps';
 export type { Pages };
 
 // GET /analytic/activities

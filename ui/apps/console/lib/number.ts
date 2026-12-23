@@ -11,6 +11,12 @@ export function compactNumber(n: number): string {
   return _compact.format(n);
 }
 
+/** Bytes in their short form, in powers of 1000, e.g. 23.7e9 as "23.7GB" */
+export function compactBytes(n: number): string {
+  // The billions of a count are the G of the bytes
+  return `${compactNumber(n).replace('B', 'G')}B`;
+}
+
 // A share told by useFormatter().number, of its fraction: one decimal at most
 export const SHARE_FORMAT = { style: 'percent', maximumFractionDigits: 1 } as const;
 

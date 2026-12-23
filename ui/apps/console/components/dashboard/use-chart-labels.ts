@@ -19,7 +19,7 @@ import { outcomeLabel } from '@/components/event-explorer/kinds/waiting-room';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { durationOf } from '@/lib/latency';
-import { compactNumber } from '@/lib/number';
+import { compactBytes, compactNumber } from '@/lib/number';
 import { KINDS, METRICS } from './chart-model';
 
 // The column of the logs a field is labeled as, by its API name
@@ -110,7 +110,7 @@ export function useChartLabels() {
         case ChartUnit.CHART_UNIT_MICROSECONDS:
           return durationOf(format, n);
         case ChartUnit.CHART_UNIT_BYTES:
-          return `${compactNumber(n)}B`;
+          return compactBytes(n);
         default:
           return compactNumber(n);
       }

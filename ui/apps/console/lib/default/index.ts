@@ -28,6 +28,7 @@ import {
   Gauge,
   Bot,
   BookUser,
+  CalendarRange,
   type LucideIcon,
 } from 'lucide-react';
 import type messages from '@/messages/en.json';
@@ -117,6 +118,12 @@ export const dashboard: {
               icon: ChartColumn,
             },
           ],
+        },
+        {
+          titleKey: 'recap',
+          url: '/d/analytic/recap',
+          icon: CalendarRange,
+          items: [],
         },
       ],
     },
