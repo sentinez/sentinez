@@ -1,6 +1,12 @@
-import type { ListUsersRequest, LoginResponse } from '@sentinez/proto/sentinez/apps/iam/v1/iam';
-import { User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
+import type {
+  ListAccountsRequest,
+  ListUsersRequest,
+  LoginResponse,
+  UpdateUserRequest,
+} from '@sentinez/proto/sentinez/apps/iam/v1/iam';
+import { AccountResponse, Provider, User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
 import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { SENTINEZ_USER_KEY } from '@/lib/const';
 import { SampleStore, byIds } from '@/lib/faker/store';
 
 // Written as proto JSON (the wire format), parsed with User.fromJSON
@@ -71,6 +77,55 @@ export const filterSampleUsers = (req: Partial<ListUsersRequest>): User[] =>
   byIds(userStore.all(), req.ids).filter(
     (u) => !req.emails?.length || req.emails.includes(u.email),
   );
+
+// The signed-in user, who may be none of the sample ones: a new name, or a
+// user of the API before it failed
+function signedInUser(): User | undefined {
+  try {
+    const stored = JSON.parse(localStorage.getItem(SENTINEZ_USER_KEY) ?? 'null');
+    if (!stored?.id) return undefined;
+    const { createdAt, updatedAt, ...user } = stored;
+    return User.fromJSON({
+      ...user,
+      metadata: { createdAt: createdAt || undefined, updatedAt: updatedAt || undefined },
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function sampleUser(id: string): User | undefined {
+  const signedIn = signedInUser();
+  return userStore.find(id) ?? (signedIn?.id === id ? signedIn : undefined);
+}
+
+/** Renames a sample user, or the signed-in one; undefined for any other */
+export function renameSampleUser({ id, fullName }: UpdateUserRequest): User | undefined {
+  const user = sampleUser(id);
+  if (!user) return undefined;
+  const renamed = { ...user, fullName, metadata: { ...user.metadata, updatedAt: new Date() } };
+  userStore.replace(id, renamed);
+  return renamed;
+}
+
+/**
+ * The accounts of the users asked for: each signs in with a password. The
+ * admin has none, as it is set in the environment of the API: it has no email.
+ */
+export const sampleAccounts = (req: Partial<ListAccountsRequest>): AccountResponse[] =>
+  (req.userIds ?? [])
+    .map(sampleUser)
+    .filter((user) => !!user?.email)
+    .map((user) =>
+      AccountResponse.fromPartial({
+        id: `acc_${user?.id}`,
+        email: user?.email,
+        username: user?.email,
+        userId: user?.id,
+        provider: Provider.PROVIDER_LOCAL,
+        metadata: user?.metadata,
+      }),
+    );
 
 // Lifetime of a sample access token
 const SAMPLE_TOKEN_TTL_SECONDS = 24 * 60 * 60;

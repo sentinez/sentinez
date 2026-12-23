@@ -16,7 +16,7 @@ import { API_BASE_PATH } from '@/lib/api/base';
 import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { paginate, toQuery } from '@/lib/api/pages';
-import { filterSampleUsers, userStore } from '@/lib/faker/iam';
+import { filterSampleUsers, renameSampleUser, sampleAccounts, userStore } from '@/lib/faker/iam';
 
 export type { ApiOptions };
 
@@ -44,11 +44,15 @@ export async function UpdateUser(
   req: UpdateUserRequest,
   options?: ApiOptions,
 ): Promise<UpdateUserResponse> {
-  const endpoint = `${API_BASE_PATH}/iam/user`;
-  const resp = await axios.put(endpoint, UpdateUserRequest.toJSON(req), {
-    signal: options?.signal,
-  });
-  return UpdateUserResponse.fromJSON(resp.data ?? {});
+  return withFallback<UpdateUserResponse>('UpdateUser', () => ({ user: renameSampleUser(req) }))(
+    async () => {
+      const endpoint = `${API_BASE_PATH}/iam/user`;
+      const resp = await axios.put(endpoint, UpdateUserRequest.toJSON(req), {
+        signal: options?.signal,
+      });
+      return UpdateUserResponse.fromJSON(resp.data ?? {});
+    },
+  );
 }
 
 // GET /iam/users
@@ -91,12 +95,17 @@ export async function ListAccounts(
   params: Partial<ListAccountsRequest> = {},
   options?: ApiOptions,
 ): Promise<ListAccountsResponse> {
-  const endpoint = `${API_BASE_PATH}/iam/accounts`;
-  const resp = await axios.get(endpoint, {
-    params: toQuery(ListAccountsRequest.toJSON(ListAccountsRequest.fromPartial(params))),
-    // repeat the keys of repeated filters (collectionFormat: multi)
-    paramsSerializer: { indexes: null },
-    signal: options?.signal,
+  return withFallback<ListAccountsResponse>('ListAccounts', () => {
+    const accounts = sampleAccounts(params);
+    return { accounts, total: accounts.length };
+  })(async () => {
+    const endpoint = `${API_BASE_PATH}/iam/accounts`;
+    const resp = await axios.get(endpoint, {
+      params: toQuery(ListAccountsRequest.toJSON(ListAccountsRequest.fromPartial(params))),
+      // repeat the keys of repeated filters (collectionFormat: multi)
+      paramsSerializer: { indexes: null },
+      signal: options?.signal,
+    });
+    return ListAccountsResponse.fromJSON(resp.data ?? {});
   });
-  return ListAccountsResponse.fromJSON(resp.data ?? {});
 }
