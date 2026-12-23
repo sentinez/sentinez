@@ -111,6 +111,30 @@ func AnalyticDashboards() dbx.Schema {
 	}
 }
 
+// AnalyticRecaps the schema of the sztable.AnalyticRecaps table: one recap
+// per tenant and month.
+func AnalyticRecaps() dbx.Schema {
+	return dbx.Schema{
+		Table:     sztable.AnalyticRecaps,
+		CreatedAt: analyticpb.Recap_MetadataCreatedAt,
+		UpdatedAt: analyticpb.Recap_MetadataUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: analyticpb.Recap_Id, Type: dbx.Text},
+			{Name: analyticpb.Recap_TenantId, Type: dbx.Text},
+			{Name: analyticpb.Recap_PeriodStart, Type: dbx.Timestamp},
+			{Name: analyticpb.Recap_PeriodEnd, Type: dbx.Timestamp},
+			{Name: analyticpb.Recap_Summary, Type: dbx.JSONB},
+		},
+		Indexes: []dbx.Index{{
+			Columns: []string{
+				analyticpb.Recap_TenantId, analyticpb.Recap_PeriodStart,
+			},
+			Method: dbx.BTree,
+			Unique: true,
+		}},
+	}
+}
+
 // AnalyticSecRulesEvent the schema of the sztable.AnalyticSecRulesEvent
 // table: the secpb.SecRuleEvent records of the topic.EventHTTPSecRule
 // topic.

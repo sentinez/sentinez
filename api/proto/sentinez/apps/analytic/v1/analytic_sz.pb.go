@@ -183,3 +183,29 @@ func GetAnalyticServiceListDashboards() *v1.XMethod {
 		IgnoreControlPlane: true,
 	}
 }
+
+func GetAnalyticServiceListRecaps() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceGetRecap() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceGetYearRecap() *v1.XMethod {
+	return &v1.XMethod{
+		IgnoreControlPlane: true,
+	}
+}
+
+func GetAnalyticServiceGenerateRecaps() *v1.XMethod {
+	return &v1.XMethod{
+		ControlPlanes: []v1.ControlPlane{
+			v1.ControlPlane_CONTROL_PLANE_SERVICE,
+		},
+	}
+}

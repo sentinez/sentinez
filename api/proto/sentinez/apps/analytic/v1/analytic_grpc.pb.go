@@ -58,6 +58,10 @@ const (
 	AnalyticService_UpdateDashboard_FullMethodName           = "/sentinez.apps.analytic.v1.AnalyticService/UpdateDashboard"
 	AnalyticService_DeleteDashboard_FullMethodName           = "/sentinez.apps.analytic.v1.AnalyticService/DeleteDashboard"
 	AnalyticService_ListDashboards_FullMethodName            = "/sentinez.apps.analytic.v1.AnalyticService/ListDashboards"
+	AnalyticService_ListRecaps_FullMethodName                = "/sentinez.apps.analytic.v1.AnalyticService/ListRecaps"
+	AnalyticService_GetRecap_FullMethodName                  = "/sentinez.apps.analytic.v1.AnalyticService/GetRecap"
+	AnalyticService_GetYearRecap_FullMethodName              = "/sentinez.apps.analytic.v1.AnalyticService/GetYearRecap"
+	AnalyticService_GenerateRecaps_FullMethodName            = "/sentinez.apps.analytic.v1.AnalyticService/GenerateRecaps"
 )
 
 // AnalyticServiceClient is the client API for AnalyticService service.
@@ -117,6 +121,17 @@ type AnalyticServiceClient interface {
 	DeleteDashboard(ctx context.Context, in *DeleteDashboardRequest, opts ...grpc.CallOption) (*DeleteDashboardResponse, error)
 	// ListDashboards lists the dashboards of the resources of the caller.
 	ListDashboards(ctx context.Context, in *ListDashboardsRequest, opts ...grpc.CallOption) (*ListDashboardsResponse, error)
+	// ListRecaps lists the monthly recaps of the tenants of the caller, the
+	// latest first.
+	ListRecaps(ctx context.Context, in *ListRecapsRequest, opts ...grpc.CallOption) (*ListRecapsResponse, error)
+	// GetRecap gets a monthly recap by id, and the one of the month before.
+	GetRecap(ctx context.Context, in *GetRecapRequest, opts ...grpc.CallOption) (*GetRecapResponse, error)
+	// GetYearRecap sums up the monthly recaps of a tenant over a year that
+	// is over.
+	GetYearRecap(ctx context.Context, in *GetYearRecapRequest, opts ...grpc.CallOption) (*GetYearRecapResponse, error)
+	// GenerateRecaps stores the recaps of the last month missing among a page
+	// of tenants. gRPC only: the cron calls it, the users never do.
+	GenerateRecaps(ctx context.Context, in *GenerateRecapsRequest, opts ...grpc.CallOption) (*GenerateRecapsResponse, error)
 }
 
 type analyticServiceClient struct {
@@ -377,6 +392,46 @@ func (c *analyticServiceClient) ListDashboards(ctx context.Context, in *ListDash
 	return out, nil
 }
 
+func (c *analyticServiceClient) ListRecaps(ctx context.Context, in *ListRecapsRequest, opts ...grpc.CallOption) (*ListRecapsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRecapsResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_ListRecaps_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) GetRecap(ctx context.Context, in *GetRecapRequest, opts ...grpc.CallOption) (*GetRecapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetRecapResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_GetRecap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) GetYearRecap(ctx context.Context, in *GetYearRecapRequest, opts ...grpc.CallOption) (*GetYearRecapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetYearRecapResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_GetYearRecap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *analyticServiceClient) GenerateRecaps(ctx context.Context, in *GenerateRecapsRequest, opts ...grpc.CallOption) (*GenerateRecapsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateRecapsResponse)
+	err := c.cc.Invoke(ctx, AnalyticService_GenerateRecaps_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AnalyticServiceServer is the server API for AnalyticService service.
 // All implementations should embed UnimplementedAnalyticServiceServer
 // for forward compatibility.
@@ -434,6 +489,17 @@ type AnalyticServiceServer interface {
 	DeleteDashboard(context.Context, *DeleteDashboardRequest) (*DeleteDashboardResponse, error)
 	// ListDashboards lists the dashboards of the resources of the caller.
 	ListDashboards(context.Context, *ListDashboardsRequest) (*ListDashboardsResponse, error)
+	// ListRecaps lists the monthly recaps of the tenants of the caller, the
+	// latest first.
+	ListRecaps(context.Context, *ListRecapsRequest) (*ListRecapsResponse, error)
+	// GetRecap gets a monthly recap by id, and the one of the month before.
+	GetRecap(context.Context, *GetRecapRequest) (*GetRecapResponse, error)
+	// GetYearRecap sums up the monthly recaps of a tenant over a year that
+	// is over.
+	GetYearRecap(context.Context, *GetYearRecapRequest) (*GetYearRecapResponse, error)
+	// GenerateRecaps stores the recaps of the last month missing among a page
+	// of tenants. gRPC only: the cron calls it, the users never do.
+	GenerateRecaps(context.Context, *GenerateRecapsRequest) (*GenerateRecapsResponse, error)
 }
 
 // UnimplementedAnalyticServiceServer should be embedded to have
@@ -517,6 +583,18 @@ func (UnimplementedAnalyticServiceServer) DeleteDashboard(context.Context, *Dele
 }
 func (UnimplementedAnalyticServiceServer) ListDashboards(context.Context, *ListDashboardsRequest) (*ListDashboardsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDashboards not implemented")
+}
+func (UnimplementedAnalyticServiceServer) ListRecaps(context.Context, *ListRecapsRequest) (*ListRecapsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRecaps not implemented")
+}
+func (UnimplementedAnalyticServiceServer) GetRecap(context.Context, *GetRecapRequest) (*GetRecapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRecap not implemented")
+}
+func (UnimplementedAnalyticServiceServer) GetYearRecap(context.Context, *GetYearRecapRequest) (*GetYearRecapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetYearRecap not implemented")
+}
+func (UnimplementedAnalyticServiceServer) GenerateRecaps(context.Context, *GenerateRecapsRequest) (*GenerateRecapsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateRecaps not implemented")
 }
 func (UnimplementedAnalyticServiceServer) testEmbeddedByValue() {}
 
@@ -988,6 +1066,78 @@ func _AnalyticService_ListDashboards_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AnalyticService_ListRecaps_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRecapsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).ListRecaps(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_ListRecaps_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).ListRecaps(ctx, req.(*ListRecapsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_GetRecap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRecapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).GetRecap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_GetRecap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).GetRecap(ctx, req.(*GetRecapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_GetYearRecap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetYearRecapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).GetYearRecap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_GetYearRecap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).GetYearRecap(ctx, req.(*GetYearRecapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AnalyticService_GenerateRecaps_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateRecapsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AnalyticServiceServer).GenerateRecaps(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AnalyticService_GenerateRecaps_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AnalyticServiceServer).GenerateRecaps(ctx, req.(*GenerateRecapsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AnalyticService_ServiceDesc is the grpc.ServiceDesc for AnalyticService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1094,6 +1244,22 @@ var AnalyticService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListDashboards",
 			Handler:    _AnalyticService_ListDashboards_Handler,
+		},
+		{
+			MethodName: "ListRecaps",
+			Handler:    _AnalyticService_ListRecaps_Handler,
+		},
+		{
+			MethodName: "GetRecap",
+			Handler:    _AnalyticService_GetRecap_Handler,
+		},
+		{
+			MethodName: "GetYearRecap",
+			Handler:    _AnalyticService_GetYearRecap_Handler,
+		},
+		{
+			MethodName: "GenerateRecaps",
+			Handler:    _AnalyticService_GenerateRecaps_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

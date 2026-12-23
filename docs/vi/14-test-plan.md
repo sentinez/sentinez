@@ -173,6 +173,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | EVT-05 | Card latency upstream ở trang resource | Hiển thị latency upstream của EDG-01 |
 | EVT-06 | Edge chỉ có `SZ_OTLP_EXTERNAL_URI` | Traffic log tới được OTLP collector |
 | EVT-07 | Console `analytic/dashboards`: một dashboard có panel của từng loại, với khoảng thời gian từ 5 phút tới 30 ngày | Chart khớp với log cùng khoảng; không có metric P50, P95, P99 |
+| EVT-08 | Đầu tháng (sau 02:00 UTC ngày 1), đã có event của tháng trước: chạy `szapiserver`, rồi khởi động lại | `analytic.recaps` có một dòng cho mỗi tenant có resource, và vẫn một dòng sau khi khởi động lại. Mỗi tenant có request nhận đúng một thông báo |
+| EVT-09 | Console `analytic/recap`: mở trang, một tháng, rồi một năm đã kết thúc | 12 card tháng, rồi card năm. Số liệu tháng khớp với chart; tháng chưa có thì không mở được |
 
 ### CDT: centraldata
 

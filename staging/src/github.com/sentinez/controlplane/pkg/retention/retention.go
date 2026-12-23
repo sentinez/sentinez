@@ -19,8 +19,10 @@ package retention
 import "time"
 
 const (
-	// Events how long the events, and their histograms, are kept.
-	Events = 30 * 24 * time.Hour
+	// Events how long the events, and their histograms, are kept: the
+	// longest month, 31 days, whose recap is made once it is over, and a
+	// few days to make it again when that fails.
+	Events = 35 * 24 * time.Hour
 	// AuditLogs how long the audit logs, and their histograms, are kept.
 	AuditLogs = 90 * 24 * time.Hour
 )

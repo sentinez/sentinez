@@ -35,7 +35,8 @@ type AnalyticService struct {
 	charts *turns
 	// tops those of the top values, apart: they scan the events, and would
 	// hold back the charts.
-	tops *turns
+	tops   *turns
+	recaps *Recaps
 }
 
 // New returns the service. The caller reaches the dashboards of the
@@ -45,6 +46,7 @@ func New(config *settingpb.Config,
 	dashboards analyticrepos.IDashboard,
 	events *analyticrepos.Events,
 	az *authz.Authorizer,
+	recaps *Recaps,
 ) *AnalyticService {
 
 	return &AnalyticService{
@@ -55,6 +57,7 @@ func New(config *settingpb.Config,
 		authz:      az,
 		charts:     newTurns(_maxCharts, _chartTimeout),
 		tops:       newTurns(_maxTops, _topTimeout),
+		recaps:     recaps,
 	}
 }
 

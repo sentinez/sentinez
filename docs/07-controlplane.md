@@ -850,7 +850,7 @@ the edge answered itself (cache, static, blocked) has no egress row.
 All the event tables are time series
 (`schema.EventTable(schema, timeColumn)`, a `dbx.TimeSeries`), partitioned by
 their time column (`matched_time`, `timestamp`) in partitions of one day, and
-kept for `retention.Events`, 30 days. On TimescaleDB they are hypertables,
+kept for `retention.Events`, 35 days. On TimescaleDB they are hypertables,
 whose chunks are compressed by resource after 3 days (`_eventCompressAfter`).
 Their views are not compressed.
 
@@ -1158,6 +1158,38 @@ resource.
 - The `Injection` middleware scans these requests as any other: a filter on
   an attack payload is refused with a 403.
 
+#### Analytic: recaps
+
+Each tenant gets a recap of every calendar month (UTC): its traffic, its
+security and its delivery. It is stored, so it outlives the events, and is
+compared with the month before.
+
+| RPC | REST | Access |
+|---|---|---|
+| `ListRecaps` | `GET /analytic/recaps` | member; filtered by `tenant_ids` and `year` |
+| `GetRecap` | `GET /analytic/recap/{id}` | member; with the recap of the month before, `previous`, if any |
+| `GetYearRecap` | `GET /analytic/recap/year/{year}` | member of `tenant_id`; not found until the year is over |
+| `GenerateRecaps` | none, gRPC only | `CONTROL_PLANE_SERVICE` only: the `recap` job ([Cron](#cron-periodic-jobs)) |
+
+- `analytic.recaps` keeps the numbers as JSONB (`summary`). Its index on
+  (`tenant_id`, `period_start`) is unique: of several `szapiserver` making
+  the same recap, one stores it, and only that one notifies.
+- `GenerateRecaps` makes the recaps of the month that just ended, from 02:00
+  UTC on the 1st so that late events are in, for one page of tenants, and
+  returns those it created. It skips the tenants that have theirs, have no
+  resource or were created after the month. A tenant that fails is logged
+  and made again by the next run.
+- A month is read in one go, as distinct visitors cannot be added up day by
+  day. Hence the 35 days of `retention.Events`: the longest month and about
+  4 days to retry. A month whose start is older is skipped, never stored
+  incomplete.
+- The recap of a year is not stored: `GetYearRecap` adds up the stored
+  months. Requests, errors, bytes, events and cache are exact, and the mean
+  origin latency is weighted by the requests. The visitors are given as a
+  monthly mean, the p95 latency is that of the slowest month, and the tops,
+  merged from the 10 values each month keeps, are approximate. The months
+  without a recap are listed in `missing_months`.
+
 #### Event pools
 
 The sinks decode into recycled messages
@@ -1216,13 +1248,13 @@ platform, as a second app of `szapiserver` on the same
 | Part | Role |
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
-| `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Empty today |
+| `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Today `recap` ([recap.go](../pkg/apps/cron/recap.go)): every hour, it calls `GenerateRecaps` page by page and notifies the tenants of their new [recap](#analytic-recaps), unless the month had no request |
 | `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
 | `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`cron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
 only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
-`Comms.Notify`); the others answer `PermissionDenied`. Opening a
+`Comms.Notify` and `Analytic.GenerateRecaps`); the others answer `PermissionDenied`. Opening a
 method to the jobs means adding `CONTROL_PLANE_SERVICE` to its
 `control_planes`. Example, a job that notifies a tenant every hour:
 

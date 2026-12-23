@@ -832,7 +832,7 @@ tự trả lời (cache, static, bị chặn) không có dòng egress.
 Mọi bảng event đều là time series
 (`schema.EventTable(schema, timeColumn)`, một `dbx.TimeSeries`), chia theo cột
 thời gian (`matched_time`, `timestamp`) thành partition một ngày, và giữ trong
-`retention.Events`, 30 ngày. Trên TimescaleDB chúng là hypertable, các chunk
+`retention.Events`, 35 ngày. Trên TimescaleDB chúng là hypertable, các chunk
 được nén theo resource sau 3 ngày (`_eventCompressAfter`). Các view của chúng
 không được nén.
 
@@ -1125,6 +1125,36 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 - Middleware `Injection` quét các request này như mọi request khác: filter
   theo payload tấn công bị từ chối với 403.
 
+#### Analytic: recap
+
+Mỗi tenant có một recap cho từng tháng dương lịch (UTC): lưu lượng, bảo mật
+và phân phối. Recap được lưu lại nên còn sau khi event bị xoá, và được so với
+tháng liền trước.
+
+| RPC | REST | Quyền |
+|---|---|---|
+| `ListRecaps` | `GET /analytic/recaps` | member; lọc theo `tenant_ids` và `year` |
+| `GetRecap` | `GET /analytic/recap/{id}` | member; kèm recap tháng trước, `previous`, nếu có |
+| `GetYearRecap` | `GET /analytic/recap/year/{year}` | member của `tenant_id`; trả not found khi năm chưa kết thúc |
+| `GenerateRecaps` | không có, chỉ gRPC | chỉ `CONTROL_PLANE_SERVICE`: job `recap` ([Cron](#cron-job-định-kỳ)) |
+
+- `analytic.recaps` giữ số liệu ở cột JSONB `summary`. Index trên
+  (`tenant_id`, `period_start`) là unique: khi nhiều `szapiserver` cùng tạo
+  một recap, chỉ một bên lưu được và chỉ bên đó gửi thông báo.
+- `GenerateRecaps` tạo recap của tháng vừa kết thúc, từ 02:00 UTC ngày 1 để
+  kịp nhận event đến muộn, cho một trang tenant, và trả về các recap vừa tạo.
+  Nó bỏ qua tenant đã có recap, không có resource hoặc được tạo sau tháng đó.
+  Tenant bị lỗi được log và làm lại ở lần chạy sau.
+- Cả tháng được đọc một lần, vì số khách duy nhất không cộng dồn theo ngày
+  được. Do đó `retention.Events` là 35 ngày: tháng dài nhất cộng khoảng 4
+  ngày để thử lại. Tháng có ngày đầu cũ hơn mức này bị bỏ qua, không lưu
+  recap thiếu dữ liệu.
+- Recap năm không được lưu: `GetYearRecap` cộng các tháng đã lưu. Request,
+  lỗi, byte, event và cache là số chính xác; độ trễ origin trung bình tính
+  theo trọng số là số request. Khách duy nhất là trung bình mỗi tháng, độ trễ
+  p95 là của tháng chậm nhất, còn các mục top là gần đúng vì gộp từ 10 giá
+  trị mỗi tháng giữ lại. Các tháng không có recap nằm trong `missing_months`.
+
 #### Pool event
 
 Sink decode vào các message được tái sử dụng
@@ -1183,13 +1213,13 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 | Thành phần | Vai trò |
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
-| `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện đang rỗng |
+| `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện có `recap` ([recap.go](../../pkg/apps/cron/recap.go)): mỗi giờ gọi `GenerateRecaps` theo từng trang và báo cho tenant có [recap](#analytic-recap) mới, trừ khi tháng đó không có request |
 | `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
 | `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`cron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
 được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
-`Comms.Notify`); method khác trả `PermissionDenied`. Muốn mở một
+`Comms.Notify` và `Analytic.GenerateRecaps`); method khác trả `PermissionDenied`. Muốn mở một
 method cho job thì thêm `CONTROL_PLANE_SERVICE` vào `control_planes` của
 nó. Ví dụ, một job gửi thông báo cho một tenant mỗi giờ:
 

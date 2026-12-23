@@ -22,6 +22,7 @@ import "google/protobuf/field_mask.proto";
 import "sentinez/apps/analytic/v1/chart.proto";
 import "sentinez/apps/analytic/v1/event.proto";
 import "sentinez/apps/analytic/v1/model.proto";
+import "sentinez/apps/analytic/v1/recap.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
 
@@ -201,6 +202,34 @@ service AnalyticService {
   rpc ListDashboards(ListDashboardsRequest) returns (ListDashboardsResponse) {
     option (google.api.http) = {get: "/analytic/dashboards"};
     option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // ListRecaps lists the monthly recaps of the tenants of the caller, the
+  // latest first.
+  rpc ListRecaps(ListRecapsRequest) returns (ListRecapsResponse) {
+    option (google.api.http) = {get: "/analytic/recaps"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // GetRecap gets a monthly recap by id, and the one of the month before.
+  rpc GetRecap(GetRecapRequest) returns (GetRecapResponse) {
+    option (google.api.http) = {get: "/analytic/recap/{id}"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // GetYearRecap sums up the monthly recaps of a tenant over a year that
+  // is over.
+  rpc GetYearRecap(GetYearRecapRequest) returns (GetYearRecapResponse) {
+    option (google.api.http) = {get: "/analytic/recap/year/{year}"};
+    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+  }
+
+  // GenerateRecaps stores the recaps of the last month missing among a page
+  // of tenants. gRPC only: the cron calls it, the users never do.
+  rpc GenerateRecaps(GenerateRecapsRequest) returns (GenerateRecapsResponse) {
+    option (sentinez.types.v1.x_method) = {
+      control_planes: [CONTROL_PLANE_SERVICE]
+    };
   }
 }
 

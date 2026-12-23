@@ -1,0 +1,197 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.apps.analytic.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "sentinez/apps/analytic/v1/event.proto";
+import "sentinez/types/v1/model.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpb";
+
+// Recap sums up a calendar month (UTC) of the resources of a tenant. It is
+// stored: it outlives the events it was made of.
+message Recap {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  sentinez.types.v1.Metadata metadata = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  string id = 2 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {prefix: "rcp_"}
+  }];
+
+  string tenant_id = 3 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+
+  // The month, from inclusive, to exclusive.
+  google.protobuf.Timestamp period_start = 4;
+  google.protobuf.Timestamp period_end = 5;
+
+  RecapSummary summary = 6 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
+}
+
+// RecapSummary the numbers of a recap.
+message RecapSummary {
+  RecapTraffic traffic = 1;
+  RecapSecurity security = 2;
+  RecapDelivery delivery = 3;
+}
+
+// RecapTraffic the requests received by the edge.
+message RecapTraffic {
+  int64 requests = 1;
+  // The distinct client ips; 0 in the summary of a year, whose months can
+  // not be added (see YearRecap.avg_unique_visitors).
+  int64 unique_visitors = 2;
+  // The requests answered with a 4xx, and with a 5xx.
+  int64 client_errors = 3;
+  int64 server_errors = 4;
+  int64 response_bytes = 5;
+  // The most requested first, at most 10.
+  repeated FieldValue top_hosts = 6;
+  repeated FieldValue top_countries = 7;
+  // One per day of the month; none in the summary of a year.
+  repeated RecapDay days = 8;
+}
+
+// RecapDay the requests of a day.
+message RecapDay {
+  google.protobuf.Timestamp day = 1;
+  int64 requests = 2;
+}
+
+// RecapSecurity the events of the security rules.
+message RecapSecurity {
+  int64 secrule_events = 1;
+  int64 secratelimit_events = 2;
+  int64 secruleset_events = 3;
+  // The events that refused their request: the blocks of the sec rules, the
+  // denials of the rulesets and every rate limit event.
+  int64 blocked = 4;
+  // The most events first, at most 10; the ips are those of the sec rules,
+  // rate limits and rulesets together.
+  repeated FieldValue top_ips = 5;
+  // Ids of sec rules, and of the rules of the rulesets.
+  repeated FieldValue top_secrules = 6;
+  repeated FieldValue top_ruleset_rules = 7;
+}
+
+// RecapDelivery the cache, the origins and the waiting rooms.
+message RecapDelivery {
+  int64 cache_hits = 1;
+  int64 cache_misses = 2;
+  int64 cache_bypasses = 3;
+  // The requests proxied to the origins, and their latency; in the summary
+  // of a year, p95 is that of the slowest month.
+  int64 origin_requests = 4;
+  int64 origin_avg_micros = 5;
+  int64 origin_p95_micros = 6;
+  int64 waitingroom_admitted = 7;
+  int64 waitingroom_queued = 8;
+}
+
+// RecapMonth the main numbers of a month of a year.
+message RecapMonth {
+  // Id of the recap of the month.
+  string id = 1;
+  google.protobuf.Timestamp period_start = 2;
+  int64 requests = 3;
+  int64 unique_visitors = 4;
+  int64 blocked = 5;
+  int64 origin_p95_micros = 6;
+}
+
+// YearRecap sums up the stored recaps of the months of a year.
+message YearRecap {
+  int32 year = 1;
+  // The months added. The tops are merged from those of each month, hence
+  // approximate.
+  RecapSummary summary = 2;
+  // The mean of the distinct visitors of the months having a recap.
+  int64 avg_unique_visitors = 3;
+  // The months having a recap, the first one first.
+  repeated RecapMonth months = 4;
+  // The months without one, from 1 to 12.
+  repeated int32 missing_months = 5;
+}
+
+message ListRecapsRequest {
+  sentinez.types.v1.Pages page = 1;
+  // Tenants of the recaps, any of them; all those of the caller when empty.
+  repeated string tenant_ids = 2 [(sentinez.types.v1.x_field).audit.tenant_id = true];
+  // The year of the months, every one when 0.
+  int32 year = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 9999
+  }];
+}
+
+message ListRecapsResponse {
+  // The latest month first.
+  repeated Recap recaps = 1;
+  int64 total = 2;
+}
+
+message GetRecapRequest {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetRecapResponse {
+  Recap recap = 1;
+  // The recap of the month before, unset without one.
+  Recap previous = 2;
+}
+
+message GetYearRecapRequest {
+  string tenant_id = 1 [
+    (sentinez.types.v1.x_field).audit.tenant_id = true,
+    (buf.validate.field) = {
+      required: true
+      string: {prefix: "tnt_"}
+    }
+  ];
+  int32 year = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 9999
+  }];
+}
+
+message GetYearRecapResponse {
+  YearRecap recap = 1;
+}
+
+message GenerateRecapsRequest {
+  // The page of tenants, from 1.
+  int32 page = 1 [(buf.validate.field).int32.gte = 1];
+}
+
+message GenerateRecapsResponse {
+  // The recaps this call created; not those already stored.
+  repeated Recap recaps = 1;
+  // Whether there are tenants after this page.
+  bool more = 2;
+}

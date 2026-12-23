@@ -22,9 +22,13 @@ import (
 	activitiesrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/activities"
 	dashboardsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/dashboards"
 	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
+	recapsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/recaps"
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
+	resourcerepo "github.com/sentinez/controlplane/apps/platform/v1/repos/resources"
+	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -55,7 +59,34 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("events repo: %w", err)
 	}
 
-	return analyticsvc.New(appConf, activities, dashboards, events, az), nil
+	recaps, err := newRecaps(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	return analyticsvc.New(appConf, activities, dashboards, events, az,
+		recaps), nil
+}
+
+// newRecaps what the service makes the recaps of the tenants with.
+func newRecaps(ctx context.Context,
+	p dbx.Platform) (*analyticsvc.Recaps, error) {
+	recaps, err := recapsrepo.New(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("recaps repo: %w", err)
+	}
+
+	tenants, err := tenantrepo.New(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("tenant repo: %w", err)
+	}
+
+	resources, err := resourcerepo.New(ctx, p)
+	if err != nil {
+		return nil, fmt.Errorf("resource repo: %w", err)
+	}
+
+	return analyticsvc.NewRecaps(recaps, tenants, resources), nil
 }
 
 // NewDefaultHandler initializes the Analytic handler with its dependencies.

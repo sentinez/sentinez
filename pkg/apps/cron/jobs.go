@@ -16,5 +16,5 @@ package cron
 
 // Jobs the jobs szapiserver runs; add a job here.
 func Jobs() []Job {
-	return nil
+	return []Job{recapJob()}
 }
