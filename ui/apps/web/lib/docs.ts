@@ -1,10 +1,12 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import { SOURCE_URL } from './links';
+
 export const LANGS = ['en', 'vi'] as const;
 export type Lang = (typeof LANGS)[number];
 
-export const REPO_URL = 'https://github.com/sentinez/sentinez/blob/main';
+export const REPO_URL = `${SOURCE_URL}/blob/main`;
 
 // The docs live at the repo root: <repo>/docs (en) and <repo>/docs/vi.
 const DOCS_ROOT = path.resolve(process.cwd(), '../../../docs');

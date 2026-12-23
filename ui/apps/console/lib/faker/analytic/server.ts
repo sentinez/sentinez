@@ -1,6 +1,16 @@
 import {
+  CreateDashboardRequest,
+  CreateDashboardResponse,
+  DeleteDashboardRequest,
+  DeleteDashboardResponse,
+  GetDashboardRequest,
+  GetDashboardResponse,
   ListActivitiesRequest,
   ListActivitiesResponse,
+  ListDashboardsRequest,
+  ListDashboardsResponse,
+  UpdateDashboardRequest,
+  UpdateDashboardResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/analytic';
 import {
   ListChartSourcesRequest,
@@ -43,6 +53,18 @@ import {
   ListWaitingRoomEventsRequest,
   ListWaitingRoomEventsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
+import {
+  CreateBotRequest,
+  CreateBotResponse,
+  DeleteBotRequest,
+  DeleteBotResponse,
+  GetBotRequest,
+  GetBotResponse,
+  ListBotsRequest,
+  ListBotsResponse,
+  UpdateBotRequest,
+  UpdateBotResponse,
+} from '@sentinez/proto/sentinez/apps/security/v1/security';
 import type { IngressEvent } from '@sentinez/proto/sentinez/types/net/http/v1/event';
 import { intervalOf } from '@/lib/api/analytic/common';
 import { paginate } from '@/lib/api/pages';
@@ -53,7 +75,20 @@ import {
   sampleVisitors,
 } from '@/lib/faker/analytic/activity';
 import * as audit from '@/lib/faker/analytic/audit';
+import {
+  botStore,
+  createSampleBot,
+  filterBots,
+  sampleBotOf,
+  updateSampleBot,
+} from '@/lib/faker/analytic/bots';
 import { SAMPLE_CHART_SOURCES, sampleChart } from '@/lib/faker/analytic/charts';
+import {
+  createSampleDashboard,
+  dashboardStore,
+  sampleDashboards,
+  updateSampleDashboard,
+} from '@/lib/faker/analytic/dashboards';
 import {
   ofFilters,
   present,
@@ -71,9 +106,10 @@ import {
 } from '@/lib/faker/analytic/events';
 import { ofRequests } from '@/lib/faker/analytic/records';
 
-// ---- The sample responses of the analytic API, answered by the /api proxy
-// (app/api/[...path]) when the API fails: the browser gets the counted
-// points, not the sample events they are counted of ----
+// ---- The sample responses of the analytic API, and of the bots its pages
+// chart, answered by the /api proxy (app/api/[...path]) when the API fails:
+// the browser gets the counted points, not the sample events they are counted
+// of ----
 
 // The codec of a request message, generated from the proto
 type Codec<T> = { fromJSON(object: unknown): T };
@@ -222,11 +258,60 @@ const GETS: Record<string, Endpoint> = {
   '/analytic/chart/sources': endpoint(ListChartSourcesRequest, ListChartSourcesResponse, () => ({
     sources: SAMPLE_CHART_SOURCES,
   })),
+  '/analytic/dashboards': endpoint(ListDashboardsRequest, ListDashboardsResponse, (r) => {
+    const list = sampleDashboards(r);
+    return { dashboards: paginate(list, r.page), total: list.length };
+  }),
+  '/analytic/dashboard/{id}': endpoint(GetDashboardRequest, GetDashboardResponse, (r) => ({
+    dashboard: dashboardStore.find(r.id),
+  })),
+  '/security/bots': endpoint(ListBotsRequest, ListBotsResponse, (r) => {
+    const list = filterBots(r.query);
+    return { bots: paginate(list, r.page), total: list.length };
+  }),
+  '/security/bot/{id}': endpoint(GetBotRequest, GetBotResponse, (r) => ({
+    bot: sampleBotOf(r.id),
+  })),
 };
 
 // The POST endpoints, by path
 const POSTS: Record<string, Endpoint> = {
   '/analytic/chart/query': endpoint(QueryChartRequest, QueryChartResponse, sampleChart),
+  '/analytic/dashboard': endpoint(CreateDashboardRequest, CreateDashboardResponse, (r) => ({
+    id: createSampleDashboard(r),
+  })),
+  '/security/bot': endpoint(CreateBotRequest, CreateBotResponse, (r) => ({
+    bot: createSampleBot(r),
+  })),
+};
+
+// The PUT endpoints, by path
+const PUTS: Record<string, Endpoint> = {
+  '/analytic/dashboard/{id}': endpoint(UpdateDashboardRequest, UpdateDashboardResponse, (r) => ({
+    dashboard: updateSampleDashboard(r),
+  })),
+  '/security/bot/{id}': endpoint(UpdateBotRequest, UpdateBotResponse, (r) => ({
+    bot: updateSampleBot(r),
+  })),
+};
+
+// The DELETE endpoints, by path
+const DELETES: Record<string, Endpoint> = {
+  '/analytic/dashboard/{id}': endpoint(DeleteDashboardRequest, DeleteDashboardResponse, (r) => {
+    dashboardStore.remove(r.id);
+    return {};
+  }),
+  '/security/bot/{id}': endpoint(DeleteBotRequest, DeleteBotResponse, (r) => {
+    botStore.remove(r.id);
+    return {};
+  }),
+};
+
+const ENDPOINTS: Record<string, Record<string, Endpoint>> = {
+  GET: GETS,
+  POST: POSTS,
+  PUT: PUTS,
+  DELETE: DELETES,
 };
 
 /**
@@ -262,16 +347,22 @@ function isRepeated(codec: Codec<unknown>, key: string): boolean {
 }
 
 /**
- * The proto JSON of the sample response of an analytic request, undefined if
- * no sample answers it. body is the JSON of a POST.
+ * The proto JSON of the sample response of a request, undefined if no sample
+ * answers it. segments is the decoded path, its last one the {id} of a row;
+ * body is the JSON of a POST or a PUT.
  */
 export function sampleAnalytic(
   method: string,
-  path: string,
+  segments: string[],
   search: URLSearchParams,
   body: unknown,
 ): unknown {
-  if (method === 'POST') return POSTS[path]?.answer(body ?? {});
-  const get = method === 'GET' ? GETS[path] : undefined;
-  return get?.answer(fromQuery(search, get.req));
+  const endpoints = ENDPOINTS[method];
+  const pathOf = (parts: string[]) => `/${parts.join('/')}`;
+  const inputOf = (e: Endpoint) => (method === 'GET' ? fromQuery(search, e.req) : (body ?? {}));
+
+  const exact = endpoints?.[pathOf(segments)];
+  if (exact) return exact.answer(inputOf(exact));
+  const ofRow = endpoints?.[pathOf([...segments.slice(0, -1), '{id}'])];
+  return ofRow?.answer({ ...inputOf(ofRow), id: segments.at(-1) });
 }

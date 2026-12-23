@@ -42,6 +42,8 @@ type SiteFooterProps = {
   linkComponent?: FooterLinkComponent;
   /** Overrides of the footer's own classes, e.g. its background. */
   className?: string;
+  /** The same for its content, e.g. its side margins. */
+  contentClassName?: string;
 };
 
 /**
@@ -58,6 +60,7 @@ export function SiteFooter({
   gophersCredit = 'Gophers by Egon Elbre · CC0',
   linkComponent: Link = PlainLink,
   className,
+  contentClassName,
 }: SiteFooterProps) {
   const footerRef = useRef<HTMLElement>(null);
   const all = [...columns, { title: sourceTitle, links: SOURCE_LINKS }];
@@ -71,7 +74,7 @@ export function SiteFooter({
         className,
       )}
     >
-      <div className="w-full px-6 pt-12 pb-6 md:px-10">
+      <div className={cn('w-full px-6 pt-12 pb-6 md:px-10', contentClassName)}>
         <div className="flex flex-col justify-between gap-10 md:flex-row">
           <div className="flex flex-col gap-4">
             <p className="text-xl leading-snug font-medium tracking-tight">

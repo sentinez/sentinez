@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { FooterColumn, SiteFooter } from '@sentinez/ui/core/site-footer';
 
+import { CONSOLE_URL } from '@/lib/links';
+
 const COLUMNS: FooterColumn[] = [
   {
     title: 'Product',
     links: [
-      { href: 'https://console.s6z.io.vn', label: 'Console' },
+      { href: CONSOLE_URL, label: 'Console' },
       { href: '/engineering', label: 'Engineering' },
     ],
   },
@@ -15,8 +17,8 @@ const COLUMNS: FooterColumn[] = [
 
 /**
  * The shared footer, with the site's links: a client component for next/link;
- * className overrides its own, e.g. its background.
+ * contentClassName overrides the classes of its content, e.g. its margins.
  */
-export function Footer({ className }: { className?: string }) {
-  return <SiteFooter columns={COLUMNS} linkComponent={Link} className={className} />;
+export function Footer({ contentClassName }: { contentClassName?: string }) {
+  return <SiteFooter columns={COLUMNS} linkComponent={Link} contentClassName={contentClassName} />;
 }

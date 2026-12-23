@@ -1,8 +1,13 @@
+import type {
+  CreateBotRequest,
+  UpdateBotRequest,
+} from '@sentinez/proto/sentinez/apps/security/v1/security';
 import { Bot } from '@sentinez/proto/sentinez/types/observe/v1/bot';
 
+import { applyMask } from '@/lib/api/mask';
 import { SampleStore } from '@/lib/faker/store';
 
-// Made-up bots, their addresses those of the documentation ranges
+// Made-up bots, kept by the server (./server.ts) until it restarts: their addresses those of the documentation ranges
 const sampleBot = (bot: Partial<Bot>): Bot => Bot.fromPartial(bot);
 
 export const botStore = new SampleStore<Bot>([
@@ -42,4 +47,23 @@ export function filterBots(query = ''): Bot[] {
   return botStore
     .all()
     .filter((b) => b.name.toLowerCase().includes(q) || b.provider.toLowerCase().includes(q));
+}
+
+/** The bot of id, else the first one */
+export const sampleBotOf = (id: string): Bot | undefined => botStore.find(id) ?? botStore.all()[0];
+
+/** Adds the bot of req */
+export function createSampleBot(req: CreateBotRequest): Bot {
+  const bot = Bot.fromPartial({ ...req.bot, id: `bot_sample-${Date.now()}` });
+  botStore.add(bot);
+  return bot;
+}
+
+/** Updates the fields of a bot the mask of req names */
+export function updateSampleBot({ id, bot: patch, updateMask }: UpdateBotRequest): Bot {
+  const empty = Bot.fromPartial({});
+  const stored = botStore.find(id) ?? empty;
+  const bot = { ...applyMask(stored, patch, updateMask, empty), id };
+  botStore.replace(id, bot);
+  return bot;
 }

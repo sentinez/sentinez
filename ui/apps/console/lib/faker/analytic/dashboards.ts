@@ -5,14 +5,17 @@ import {
   type ChartQuery,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
+import type {
+  CreateDashboardRequest,
+  ListDashboardsRequest,
+  UpdateDashboardRequest,
+} from '@sentinez/proto/sentinez/apps/analytic/v1/analytic';
 import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
-import { SampleStore } from '@/lib/faker/store';
+import { applyMask } from '@/lib/api/mask';
+import { SampleStore, byIds, byResources } from '@/lib/faker/store';
 import { SAMPLE_RESOURCES, SAMPLE_TENANT_ID } from '@/lib/faker/platform';
 
-// The sample dashboards stay in the browser, as the rows of the other sample
-// services: the charts they draw are sampled by the server (./server.ts)
-
-// ---- Sample dashboards ----
+// ---- Sample dashboards, kept by the server (./server.ts) until it restarts ----
 
 const panel = (
   id: string,
@@ -74,3 +77,27 @@ export const dashboardStore = new SampleStore<Dashboard>([
     },
   }),
 ]);
+
+/** The sample dashboards a request selects, all of them (not paged) */
+export function sampleDashboards(req: ListDashboardsRequest): Dashboard[] {
+  return byResources(byIds(dashboardStore.all(), req.ids), req.resourceIds);
+}
+
+/** Adds the dashboard of req, and returns its id */
+export function createSampleDashboard(req: CreateDashboardRequest): string {
+  const id = `dash_sample-${Date.now()}`;
+  const { resourceId, name, description, layout } = req;
+  const owner = { resourceId, tenantId: SAMPLE_TENANT_ID };
+  dashboardStore.add(Dashboard.fromPartial({ id, owner, name, description, layout }));
+  return id;
+}
+
+/** Updates the fields of a dashboard the mask of req names */
+export function updateSampleDashboard(req: UpdateDashboardRequest): Dashboard {
+  const { id, name, description, layout, updateMask } = req;
+  const stored = Dashboard.fromPartial(dashboardStore.find(id) ?? { id });
+  const patch = { name, description, layout };
+  const dashboard = applyMask(stored, patch, updateMask, Dashboard.fromPartial({}));
+  dashboardStore.replace(id, dashboard);
+  return dashboard;
+}

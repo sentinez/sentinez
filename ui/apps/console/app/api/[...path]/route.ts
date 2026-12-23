@@ -5,10 +5,14 @@ const API_BASE_PATH = (
   process.env.API_BASE_PATH || 'http://sentinez.gateway.apiserver:8080'
 ).replace(/\/+$/, '');
 
-// With sample responses (lib/api/fallback), the proxy answers the analytic
-// reads the API fails with the samples of lib/faker/analytic/server: they are
-// counted here, so the browser gets the points of a chart, not the events
+// With sample responses (lib/api/fallback), the proxy answers the calls of the
+// analytic pages the API fails with the samples of lib/faker/analytic/server:
+// they are made and counted here, so the browser gets the points of a chart,
+// not the events
 const USE_SAMPLE = process.env.NEXT_PUBLIC_USE_SAMPLE === 'true';
+
+// The paths of the analytic pages: the analytic API, and the bots of security
+const SAMPLED_PATH = /^(analytic\/|security\/bots?(\/|$))/;
 
 export const dynamic = 'force-dynamic';
 
@@ -79,23 +83,18 @@ async function proxy(req: NextRequest, { params }: RouteContext) {
   });
 }
 
-// The sample response of an analytic request, null if none answers it or
+// The sample response of a request of the analytic pages, null if none answers it or
 // samples are off; the samples are loaded only then
 async function sampleOf(
   req: NextRequest,
   path: string[],
   body: ArrayBuffer | undefined,
 ): Promise<Response | null> {
-  if (!USE_SAMPLE || path[0] !== 'analytic') return null;
+  if (!USE_SAMPLE || !SAMPLED_PATH.test(path.join('/'))) return null;
   const { sampleAnalytic } = await import('@/lib/faker/analytic/server');
   try {
     const json = body?.byteLength ? JSON.parse(new TextDecoder().decode(body)) : undefined;
-    const sampled = sampleAnalytic(
-      req.method,
-      `/${path.join('/')}`,
-      req.nextUrl.searchParams,
-      json,
-    );
+    const sampled = sampleAnalytic(req.method, path, req.nextUrl.searchParams, json);
     return sampled === undefined ? null : Response.json(sampled);
   } catch (err) {
     console.error(`[api proxy] sample ${req.method} /${path.join('/')}:`, err);
