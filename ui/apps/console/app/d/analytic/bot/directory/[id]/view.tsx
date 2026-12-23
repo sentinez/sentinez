@@ -17,6 +17,7 @@ import { ChartPanel } from '@/components/dashboard/chart-panel';
 import { byStatusClass } from '@/components/dashboard/chart-series';
 import type { ChartRange } from '@/components/dashboard/use-chart';
 import { useChartRange } from '@/components/dashboard/use-chart-range';
+import { EmptyBox } from '@/components/empty-box';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
 import {
   PageLayout,
@@ -32,7 +33,6 @@ import {
   BotNotes,
   DomainSelect,
   DomainsLimited,
-  EmptyBox,
   botSplitOf,
   botsChartOf,
   useDomainPicker,

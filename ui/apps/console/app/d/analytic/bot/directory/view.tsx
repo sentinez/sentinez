@@ -15,6 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@sentinez/ui/components/dialog';
+import { CardGrid } from '@/components/card-grid';
+import { EmptyBox } from '@/components/empty-box';
 import {
   PageLayout,
   PageLayoutContent,
@@ -26,8 +28,8 @@ import { RefreshButton } from '@/components/refresh-button';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { deleteBot } from '@/lib/api/security';
 import { toast } from '@/lib/toast';
-import { BotSearchInput, EmptyBox, useBotPages } from '../components';
-import { BotCard, BotCardSkeleton, BotGrid } from './components';
+import { BotSearchInput, useBotPages } from '../components';
+import { BotCard, BotCardSkeleton } from './components';
 
 // Fills the rows of the grid at one, two and three columns
 const PAGE_SIZE = 24;
@@ -64,7 +66,7 @@ export default function View() {
           {!bots.loading && bots.items.length === 0 ? (
             <EmptyBox>{bots.query ? tc('noResults') : t('empty')}</EmptyBox>
           ) : (
-            <BotGrid busy={bots.loading}>
+            <CardGrid busy={bots.loading}>
               {bots.loading
                 ? Array.from({ length: SKELETONS }, (_, i) => <BotCardSkeleton key={i} />)
                 : bots.items.map((bot) => (
@@ -74,7 +76,7 @@ export default function View() {
                       onDelete={superAdmin ? setDeleting : undefined}
                     />
                   ))}
-            </BotGrid>
+            </CardGrid>
           )}
           <Pager
             className="py-4"

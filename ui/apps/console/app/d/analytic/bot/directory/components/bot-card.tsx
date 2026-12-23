@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import {
   Activity,
   BadgeCheck,
@@ -26,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@sentinez/ui/components/dropdown-menu';
 import { Skeleton } from '@sentinez/ui/components/skeleton';
+import { CARD_ACTION_CLASS, CARD_LINK_CLASS, CardCell } from '@/components/card-grid';
 import { HoverLink } from '@/components/hover-link';
 
 // The tags are free text: the usual ones get an icon of their own
@@ -43,20 +43,6 @@ const TAG_ICONS = new Map<string, LucideIcon>([
 
 // The tags a card shows, the others counted
 const MAX_TAGS = 4;
-
-// Each cell draws its right and bottom lines, pulled over the ones of the grid
-const CELL = '-mr-px -mb-px flex min-h-52 min-w-0 flex-col gap-3 border-r border-b p-6';
-
-/** The cards of the bots side by side, sharing their borders */
-export function BotGrid({ children, busy }: { children: ReactNode; busy?: boolean }) {
-  return (
-    <div className="@container" aria-busy={busy}>
-      <div className="grid overflow-hidden rounded-md border @2xl:grid-cols-2 @5xl:grid-cols-3">
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function BotTags({ tags }: { tags: string[] }) {
   if (tags.length === 0) return null;
@@ -92,17 +78,12 @@ export function BotCard({ bot, onDelete }: Props) {
   const tc = useTranslations('Common');
 
   return (
-    <div
-      className={`${CELL} relative transition-colors hover:bg-muted/40 has-[a:focus-visible]:bg-muted/40`}
-    >
+    <CardCell interactive>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="truncate text-lg leading-snug font-medium" title={bot.name}>
-              <HoverLink
-                href={`./directory/${bot.id}`}
-                className="outline-none after:absolute after:inset-0 focus-visible:underline"
-              >
+              <HoverLink href={`./directory/${bot.id}`} className={CARD_LINK_CLASS}>
                 {bot.name}
               </HoverLink>
             </h2>
@@ -127,7 +108,7 @@ export function BotCard({ bot, onDelete }: Props) {
             <Button
               variant="ghost"
               size="icon"
-              className="relative -mt-1 -mr-2 size-8 shrink-0 text-muted-foreground"
+              className={CARD_ACTION_CLASS}
               aria-label={t('actions')}
             >
               <MoreHorizontal />
@@ -149,19 +130,19 @@ export function BotCard({ bot, onDelete }: Props) {
         {bot.description}
       </p>
       <BotTags tags={bot.tags} />
-    </div>
+    </CardCell>
   );
 }
 
 /** Placeholder with the layout of a BotCard, shown while the bots load */
 export function BotCardSkeleton() {
   return (
-    <div className={CELL} aria-hidden>
+    <CardCell aria-hidden>
       <Skeleton className="h-5 w-2/5" />
       <Skeleton className="h-3 w-1/4" />
       <Skeleton className="h-4 w-full" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="mt-auto h-5 w-20 rounded-full" />
-    </div>
+    </CardCell>
   );
 }

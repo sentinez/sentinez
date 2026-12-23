@@ -352,11 +352,11 @@
   "Domain": {
     "title": "Tên miền",
     "subtitle": "Quản lý các tên miền tài nguyên đang hoạt động",
-    "name": "Tên",
-    "status": "Trạng thái",
     "uniqueVisitor": "Khách truy cập duy nhất",
     "noVisitorData": "Chưa có dữ liệu",
     "plan": "Gói",
+    "empty": "Chưa có tên miền nào",
+    "actions": "Thao tác",
     "copyResourceId": "Sao chép ID tài nguyên",
     "loadFailed": "Không tải được danh sách tài nguyên",
     "createTitle": "Tạo tài nguyên",

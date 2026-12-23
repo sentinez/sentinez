@@ -352,11 +352,11 @@
   "Domain": {
     "title": "Domains",
     "subtitle": "Manage active resource domains",
-    "name": "Name",
-    "status": "Status",
     "uniqueVisitor": "Unique Visitor",
     "noVisitorData": "No data",
     "plan": "Plan",
+    "empty": "No domain yet",
+    "actions": "Actions",
     "copyResourceId": "Copy resource ID",
     "loadFailed": "Failed to load resources",
     "createTitle": "Create Resource",

@@ -13,3 +13,10 @@ export function compactNumber(n: number): string {
 
 // A share told by useFormatter().number, of its fraction: one decimal at most
 export const SHARE_FORMAT = { style: 'percent', maximumFractionDigits: 1 } as const;
+
+/** The item of the greatest value, the first of them; null when none is above 0 */
+export const peakOf = <T>(items: readonly T[], valueOf: (item: T) => number): T | null =>
+  items.reduce<T | null>(
+    (peak, item) => (valueOf(item) > (peak ? valueOf(peak) : 0) ? item : peak),
+    null,
+  );
