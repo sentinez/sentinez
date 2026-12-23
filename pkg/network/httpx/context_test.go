@@ -236,6 +236,58 @@ func TestContextStatusCodeImplicit(t *testing.T) {
 	assert.Equal(t, http.StatusOK, ctx.StatusCode())
 }
 
+// TestContextSetPathEndOfCurrent a path that ends the current one, as a
+// route trimming its location gives, is set as any other.
+func TestContextSetPathEndOfCurrent(t *testing.T) {
+	tests := []struct {
+		name        string
+		giveURL     string
+		givePath    string
+		wantPath    string
+		wantEscaped string
+	}{
+		{"same", "/api/a", "/api/a", "/api/a", "/api/a"},
+		{"trimmed", "/api/a", "/a", "/a", "/a"},
+		{"same encoded", "/a%2Fb", "/a%2Fb", "/a/b", "/a%2Fb"},
+		{"trimmed encoded", "/api/a%2Fb", "/a%2Fb", "/a/b", "/a%2Fb"},
+		{"encoding trimmed", "/a%2Fb/c", "/c", "/c", "/c"},
+		{"longer", "/a", "/v1/a", "/v1/a", "/v1/a"},
+		{"empty", "/a", "", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "http://example.com"+tt.giveURL)
+
+			path := []byte(tt.givePath)
+			ctx.SetPath(path)
+			clear(path) // a buffer the caller reuses
+
+			assert.Equal(t, tt.wantPath, string(ctx.Path()))
+			assert.Equal(t, tt.wantEscaped, string(ctx.EscapedPath()))
+		})
+	}
+}
+
+// TestContextSetSharedHeader the values shared between requests are not
+// written by a request adding to the header or setting it.
+func TestContextSetSharedHeader(t *testing.T) {
+	const key = "X-Forwarded-Prefix"
+
+	shared := make([]string, 1, 4)
+	shared[0] = "/api"
+	ctx, _ := newTestContext(t, "http://example.com/x")
+
+	ctx.SetSharedHeader(key, shared)
+	assert.Equal(t, "/api", string(ctx.Header([]byte(key))))
+
+	ctx.req.Header.Add(key, "/other")
+	ctx.SetHeader([]byte(key), []byte("/new"))
+
+	assert.Equal(t, "/new", string(ctx.Header([]byte(key))))
+	assert.Equal(t, []string{"/api", "", "", ""}, shared[:4])
+}
+
 func TestContextSetPath(t *testing.T) {
 	tests := []struct {
 		name        string

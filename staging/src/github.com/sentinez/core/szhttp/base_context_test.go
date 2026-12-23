@@ -46,6 +46,39 @@ func TestBaseContextIds(t *testing.T) {
 	}
 }
 
+func TestBaseContextIdsSetOnce(t *testing.T) {
+	b := NewBaseContext("tnt_d", "rsrc_d")
+
+	for _, id := range []string{"first", "second"} {
+		b.SetRequestId(id)
+		b.SetTenantId(id)
+		b.SetResourceId(id)
+	}
+
+	assert.Equal(t, "first", b.RequestId())
+	assert.Equal(t, "first", b.TenantId())
+	assert.Equal(t, "first", b.ResourceId())
+
+	b.Reset()
+	assert.Empty(t, b.RequestId())
+
+	b.SetRequestId("second")
+	assert.Equal(t, "second", b.RequestId())
+}
+
+func TestBaseContextIdsDoNotAllocate(t *testing.T) {
+	b := NewBaseContext("tnt_d", "rsrc_d")
+
+	allocs := testing.AllocsPerRun(100, func() {
+		b.SetRequestId("req_1")
+		b.SetTenantId("tnt_1")
+		b.SetResourceId("rsrc_1")
+		b.Reset()
+	})
+
+	assert.Zero(t, allocs)
+}
+
 func TestBaseContextResetKeepsDefaults(t *testing.T) {
 	b := NewBaseContext("tnt_d", "rsrc_d")
 	b.SetTenantId("t1")

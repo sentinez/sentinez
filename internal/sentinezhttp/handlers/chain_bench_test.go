@@ -186,7 +186,7 @@ func BenchmarkChainParallel(b *testing.B) {
 
 // newBenchChain the edge chain serving the settings of benchSettings,
 // logging the records of level and above, their JSON lines dropped.
-func newBenchChain(b *testing.B, level szlog.Level) *chains.Chain {
+func newBenchChain(b testing.TB, level szlog.Level) *chains.Chain {
 	b.Helper()
 
 	mem := memory.NewLocal(origin{}.AcceptReverse, benchSettings()...)
@@ -244,10 +244,9 @@ func benchChainParallel(b *testing.B, chain *chains.Chain, host string,
 
 		req, w := benchRequest(host, ip), httpxtest.NewDiscard()
 		for pb.Next() {
-			w.Reset()
-			ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-			_ = chain.Handle(ctx)
-			_ = ctx.Close()
+			httpxtest.Serve(w, req, func(ctx szhttp.Context) {
+				_ = chain.Handle(ctx)
+			})
 		}
 	})
 }

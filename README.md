@@ -81,8 +81,8 @@ them all, so `1e9 / ns/op` is the requests per second of the process.
 **Per phase** are the stages alone: the chain plugins
 (`internal/sentinezhttp/handlers`) and the `net/http` context they run on
 (`pkg/network/httpx`). A stage answering the request
-(`SecLimiterExceeded`, `SecRuleBlock`, `SecRuleChallenge`, `SecRuleset*`,
-`Redirect`) runs on a context of its own each time, made and closed as
+(`SecLimiterExceeded`, `SecRuleBlock`, `SecRuleChallenge`,
+`SecRuleset*`) runs on a context of its own each time, made and closed as
 the server does, so its row counts `ContextLifecycle` too. Responses are
 written to a writer that drops them. Refresh the tables with:
 
@@ -92,78 +92,78 @@ make bench                # or BENCH_COUNT=10 make bench
 
 <!-- bench:start -->
 
-_go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2026-12-13._
+_go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2026-12-23._
 
 #### Full chain
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/sentinezhttp/handlers` | Chain/proxied | 1709 | 136 | 7 |
-| `internal/sentinezhttp/handlers` | Chain/logged | 6610 | 586 | 17 |
-| `internal/sentinezhttp/handlers` | Chain/secured | 1977 | 136 | 7 |
-| `internal/sentinezhttp/handlers` | Chain/blocked | 1828 | 209 | 8 |
-| `internal/sentinezhttp/handlers` | Chain/unknown_host | 791 | 96 | 5 |
-| `internal/sentinezhttp/handlers` | ChainParallel/proxied | 303 | 136 | 7 |
-| `internal/sentinezhttp/handlers` | ChainParallel/secured | 384 | 136 | 7 |
-| `internal/sentinezhttp/handlers` | ChainParallel/secured_same_ip | 392 | 136 | 7 |
-| `internal/sentinezhttp/handlers` | ChainParallel/blocked | 502 | 209 | 8 |
+| `internal/sentinezhttp/handlers` | Chain/proxied | 1340 | 32 | 1 |
+| `internal/sentinezhttp/handlers` | Chain/logged | 5900 | 513 | 12 |
+| `internal/sentinezhttp/handlers` | Chain/secured | 1704 | 32 | 1 |
+| `internal/sentinezhttp/handlers` | Chain/blocked | 1486 | 144 | 4 |
+| `internal/sentinezhttp/handlers` | Chain/unknown_host | 660 | 48 | 2 |
+| `internal/sentinezhttp/handlers` | ChainParallel/proxied | 245 | 32 | 1 |
+| `internal/sentinezhttp/handlers` | ChainParallel/secured | 318 | 32 | 1 |
+| `internal/sentinezhttp/handlers` | ChainParallel/secured_same_ip | 329 | 32 | 1 |
+| `internal/sentinezhttp/handlers` | ChainParallel/blocked | 421 | 144 | 4 |
 
 #### Per phase
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/sentinezhttp/handlers` | StageDenied | 565 | 0 | 0 |
-| `internal/sentinezhttp/handlers` | HooksOneStage | 1522 | 544 | 8 |
-| `internal/sentinezhttp/handlers/contents` | CacheHit | 1230 | 240 | 18 |
-| `internal/sentinezhttp/handlers/contents` | CacheMissUncacheable | 1260 | 368 | 28 |
-| `internal/sentinezhttp/handlers/contents` | StaticAsset | 434 | 499 | 5 |
-| `internal/sentinezhttp/handlers/logging` | NewEvent | 450 | 40 | 2 |
-| `internal/sentinezhttp/handlers/logging` | NewEgressEvent | 332 | 48 | 2 |
+| `internal/sentinezhttp/handlers` | StageDenied | 468 | 0 | 0 |
+| `internal/sentinezhttp/handlers` | HooksOneStage | 1419 | 544 | 8 |
+| `internal/sentinezhttp/handlers/contents` | CacheHit | 1523 | 320 | 20 |
+| `internal/sentinezhttp/handlers/contents` | CacheMissUncacheable | 1491 | 448 | 30 |
+| `internal/sentinezhttp/handlers/contents` | StaticAsset | 398 | 542 | 6 |
+| `internal/sentinezhttp/handlers/logging` | NewEvent | 416 | 40 | 2 |
+| `internal/sentinezhttp/handlers/logging` | NewEgressEvent | 312 | 48 | 2 |
 | `internal/sentinezhttp/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecLimiterExceeded | 1112 | 177 | 8 |
-| `internal/sentinezhttp/handlers/secure` | SecLimiterNoRules | 16.2 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleNoRules | 18.5 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleNoMatch | 59.2 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleBlock | 1003 | 177 | 8 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleActions | 435 | 80 | 3 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleChallenge | 3085 | 1096 | 18 |
-| `internal/sentinezhttp/handlers/secure` | DomainBased | 74.5 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | Misdirected | 21.1 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleset/clean | 425131 | 143964 | 3128 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleset/attack | 623282 | 153072 | 3178 |
-| `internal/sentinezhttp/handlers/secure` | SecRulesetNoWAF | 322 | 80 | 4 |
-| `internal/sentinezhttp/handlers/secure` | Evaluate | 37.9 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | ApplyActions | 207 | 24 | 2 |
-| `internal/sentinezhttp/handlers/secure` | Redirect | 635 | 163 | 9 |
-| `internal/sentinezhttp/handlers/secure` | NewSecRuleEvent | 301 | 96 | 3 |
-| `pkg/network/httpx` | ContextLifecycle | 352 | 80 | 4 |
-| `pkg/network/httpx` | ContextGetters | 136 | 48 | 1 |
-| `pkg/network/httpx` | ContextVisitRequestHeaders | 121 | 0 | 0 |
-| `pkg/network/httpx` | ContextSetResponseHeader | 74.6 | 16 | 1 |
-| `pkg/network/httpx` | ContextRequestIP/untrusted | 9.3 | 0 | 0 |
-| `pkg/network/httpx` | ContextRequestIP/trusted | 173 | 0 | 0 |
-| `pkg/network/httpx` | ContextRequestIP/trusted_spoofed_chain | 184 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/canonical | 8.9 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/lower_case | 63.4 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeader/missing | 27.9 | 0 | 0 |
-| `pkg/network/httpx` | ContextHeaders | 1543 | 1032 | 5 |
-| `pkg/network/httpx` | ContextQueries/all | 1920 | 1064 | 12 |
-| `pkg/network/httpx` | ContextQueries/one | 190 | 8 | 1 |
-| `pkg/network/httpx` | ContextBody/512B | 1441 | 1190 | 6 |
-| `pkg/network/httpx` | ContextBody/16KiB | 9591 | 18683 | 6 |
-| `pkg/network/httpx` | ContextBody/256KiB | 218688 | 517994 | 9 |
-| `pkg/network/httpx` | Response/pass/1KiB | 477 | 112 | 6 |
-| `pkg/network/httpx` | Response/pass/64KiB | 484 | 112 | 6 |
-| `pkg/network/httpx` | Response/capture/1KiB | 471 | 112 | 6 |
-| `pkg/network/httpx` | Response/capture/64KiB | 1910 | 112 | 6 |
-| `pkg/network/httpx` | Response/hold_head/1KiB | 1136 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_head/64KiB | 1180 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_body_release/1KiB | 1197 | 512 | 8 |
-| `pkg/network/httpx` | Response/hold_body_release/64KiB | 2722 | 515 | 8 |
-| `pkg/network/httpx` | Response/hold_drop/1KiB | 1215 | 536 | 10 |
-| `pkg/network/httpx` | Response/hold_drop/64KiB | 1196 | 536 | 10 |
-| `pkg/network/httpx` | ContextString | 466 | 96 | 5 |
-| `pkg/network/httpx` | ContextJSON | 461 | 96 | 5 |
+| `internal/sentinezhttp/handlers/secure` | SecLimiterExceeded | 899 | 112 | 4 |
+| `internal/sentinezhttp/handlers/secure` | SecLimiterNoRules | 14.2 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleNoRules | 16.3 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleNoMatch | 62.0 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleBlock | 819 | 112 | 4 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleActions | 380 | 64 | 2 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleChallenge | 2338 | 1031 | 14 |
+| `internal/sentinezhttp/handlers/secure` | DomainBased | 70.3 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | Misdirected | 20.1 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleset/clean | 370711 | 143418 | 3125 |
+| `internal/sentinezhttp/handlers/secure` | SecRuleset/attack | 553302 | 152493 | 3174 |
+| `internal/sentinezhttp/handlers/secure` | SecRulesetNoWAF | 216 | 32 | 1 |
+| `internal/sentinezhttp/handlers/secure` | Evaluate | 24.2 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | ApplyActions | 105 | 0 | 0 |
+| `internal/sentinezhttp/handlers/secure` | NewSecRuleEvent | 265 | 80 | 2 |
+| `pkg/network/httpx` | ContextLifecycle | 209 | 32 | 1 |
+| `pkg/network/httpx` | ContextGetters | 121 | 48 | 1 |
+| `pkg/network/httpx` | ContextVisitRequestHeaders | 119 | 0 | 0 |
+| `pkg/network/httpx` | ContextSetResponseHeader | 64.2 | 16 | 1 |
+| `pkg/network/httpx` | ContextRequestIP/untrusted | 8.4 | 0 | 0 |
+| `pkg/network/httpx` | ContextRequestIP/trusted | 182 | 0 | 0 |
+| `pkg/network/httpx` | ContextRequestIP/trusted_spoofed_chain | 186 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/canonical | 9.2 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/lower_case | 61.7 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeader/missing | 26.8 | 0 | 0 |
+| `pkg/network/httpx` | ContextHeaders | 1465 | 1032 | 5 |
+| `pkg/network/httpx` | ContextQueries/all | 1706 | 1064 | 12 |
+| `pkg/network/httpx` | ContextQueries/one | 170 | 8 | 1 |
+| `pkg/network/httpx` | ContextBody/512B | 1143 | 1141 | 3 |
+| `pkg/network/httpx` | ContextBody/16KiB | 8106 | 18630 | 3 |
+| `pkg/network/httpx` | ContextBody/256KiB | 204880 | 517792 | 5 |
+| `pkg/network/httpx` | Response/pass/1KiB | 344 | 64 | 3 |
+| `pkg/network/httpx` | Response/pass/64KiB | 339 | 64 | 3 |
+| `pkg/network/httpx` | Response/capture/1KiB | 351 | 64 | 3 |
+| `pkg/network/httpx` | Response/capture/64KiB | 1658 | 64 | 3 |
+| `pkg/network/httpx` | Response/hold_head/1KiB | 1021 | 464 | 5 |
+| `pkg/network/httpx` | Response/hold_head/64KiB | 1010 | 464 | 5 |
+| `pkg/network/httpx` | Response/hold_body_release/1KiB | 1010 | 464 | 5 |
+| `pkg/network/httpx` | Response/hold_body_release/64KiB | 2394 | 465 | 5 |
+| `pkg/network/httpx` | Response/hold_drop/1KiB | 1156 | 488 | 7 |
+| `pkg/network/httpx` | Response/hold_drop/64KiB | 1058 | 488 | 7 |
+| `pkg/network/httpx` | ContextString | 320 | 48 | 2 |
+| `pkg/network/httpx` | ContextJSON | 305 | 48 | 2 |
+| `pkg/network/httpx` | ReverseProxy | 3287 | 1749 | 16 |
 
 <!-- bench:end -->
 

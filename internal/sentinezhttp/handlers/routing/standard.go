@@ -72,7 +72,8 @@ func (r *StandardRouter) Handle(ctx szhttp.Context, _ chains.Handler) error {
 }
 
 // serve proxies ctx to the upstream target with rprx, recording the leg in
-// x, the edge data of ctx.
+// x, the edge data of ctx; its latency too when rprx panics, aborting a
+// response cut short.
 func serve(ctx szhttp.Context, x *edgepb.ContextExtra, target string,
 	rprx szhttp.ReverseProxy,
 ) {
@@ -80,7 +81,9 @@ func serve(ctx szhttp.Context, x *edgepb.ContextExtra, target string,
 	x.Upstream = target
 	x.UpstreamTimestamp = start.UnixMilli()
 
-	rprx.Serve(ctx)
+	defer func() {
+		x.UpstreamLatencyMicros = time.Since(start).Microseconds()
+	}()
 
-	x.UpstreamLatencyMicros = time.Since(start).Microseconds()
+	rprx.Serve(ctx)
 }

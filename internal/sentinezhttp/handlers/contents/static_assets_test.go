@@ -29,7 +29,10 @@ import (
 )
 
 // _immutable the Cache-Control StaticAssets sets.
-var _immutable = string(szbytestr.ValueCacheImmutable)
+var (
+	_immutable = string(szbytestr.ValueCacheImmutable)
+	_private   = string(szbytestr.ValueCachePrivate)
+)
 
 // origin a next writing a response of status with Cache-Control
 // cacheControl ("" for none) through the writer of the context, as the
@@ -86,6 +89,37 @@ func TestStaticAssetsCacheControl(t *testing.T) {
 			assert.Equal(t, tt.want,
 				rec.Result().Header.Get(httpconst.HeaderCacheControl), "client")
 			assert.Equal(t, tt.want, cacheControlOf(ctx), "caching stage")
+		})
+	}
+}
+
+// TestStaticAssetsCredentialed checks the asset of a request with
+// credentials is kept by its browser only, unless the origin says
+// otherwise.
+func TestStaticAssetsCredentialed(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveHeader string
+		giveOrigin string
+		want       string
+	}{
+		{"cookie", httpconst.HeaderCookie, "", _private},
+		{"authorization", httpconst.HeaderAuthorization, "", _private},
+		{"other header", "Accept", "", _immutable},
+		{"origin public", httpconst.HeaderCookie, "public", "public"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/account/x.css", nil)
+			req.Header.Set(tt.giveHeader, "value")
+			ctx := httpx.NewContext(req, rec, szhttp.TrustedProxies{})
+
+			require.NoError(t, (&StaticAssets{}).Handle(ctx,
+				origin(http.StatusOK, tt.giveOrigin)))
+
+			assert.Equal(t, tt.want, cacheControlOf(ctx))
 		})
 	}
 }

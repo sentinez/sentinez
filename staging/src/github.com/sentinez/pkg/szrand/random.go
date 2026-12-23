@@ -75,11 +75,19 @@ var _entropy = szsync.NewPoolCtr(newChaCha8)
 // millisecond: the id of requests and the events raised while handling
 // them.
 func NewULID(p prefix.Prefix) string {
+	// Not ulid.New nor String: each allocates, where the id returned is to
+	// be the only allocation. The time and the sizes are always valid.
+	var id ulid.ULID
+	_ = id.SetTime(ulid.Now())
+
 	r := _entropy.Get()
-	id, _ := ulid.New(ulid.Now(), r) // a ChaCha8 never fails a read
+	_, _ = r.Read(id[6:]) // past the time; a ChaCha8 never fails a read
 	_entropy.Put(r)
 
-	return zoned(p, id.String())
+	var text [ulid.EncodedSize]byte
+	_ = id.MarshalTextTo(text[:])
+
+	return zoned(p, string(text[:]))
 }
 
 func zoned(p prefix.Prefix, id string) string {

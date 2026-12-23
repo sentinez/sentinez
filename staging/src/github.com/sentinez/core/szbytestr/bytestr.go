@@ -69,6 +69,7 @@ var (
 	ValueNoStore   = []byte(httpconst.ValueNoStore)
 
 	ValueCacheImmutable = []byte(httpconst.ValueCacheImmutable)
+	ValueCachePrivate   = []byte(httpconst.ValueCachePrivate)
 
 	ValueAllowGetHead = []byte(httpconst.ValueAllowGetHead)
 

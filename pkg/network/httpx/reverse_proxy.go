@@ -35,6 +35,7 @@ func NewReverseProxy(
 	client := httputil.NewSingleHostReverseProxy(urlParsed)
 	client.Transport = trans
 	client.ModifyResponse = stripAltSvc
+	client.BufferPool = _copyBufs
 
 	return &ReverseProxy{
 		client: client,

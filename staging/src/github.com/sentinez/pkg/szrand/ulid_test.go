@@ -19,10 +19,12 @@ import (
 	"testing"
 
 	"buf.build/go/protovalidate"
+	"github.com/oklog/ulid/v2"
 	"github.com/sentinez/pkg/szdef/prefix"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -118,6 +120,18 @@ func TestULIDUniqueAcrossGoroutines(t *testing.T) {
 		}
 	}
 	assert.Len(t, seen, goroutines*perGoroutine)
+}
+
+// TestULIDCarriesTheTime an id parses back to the time it was made at.
+func TestULIDCarriesTheTime(t *testing.T) {
+	before := ulid.Now()
+	got := NewULID(prefix.None)
+	after := ulid.Now()
+
+	id, err := ulid.ParseStrict(got[len(_zone()):])
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, id.Time(), before)
+	assert.LessOrEqual(t, id.Time(), after)
 }
 
 // TestNewChaCha8SeedsEach two generators do not draw the same stream: each

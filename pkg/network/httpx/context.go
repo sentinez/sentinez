@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -71,7 +72,11 @@ var _upgrade = websocket.Upgrader{
 // headers of req name the client only when it comes from one of proxies.
 func NewContext(req *http.Request, resp http.ResponseWriter,
 	proxies szhttp.TrustedProxies) *Context {
-	szlog.Debug("http context: connection: new context")
+	// not Debug: boxing the message allocates, logged or not
+	szlog.DebugFn(func() string {
+		return "http context: connection: new context"
+	})
+
 	hctx := _ctxPool.Get()
 	hctx.SetRequestId(szrand.NewULID(prefix.Request))
 
@@ -328,7 +333,7 @@ func (c *Context) SetBody(b []byte) {
 // an escape such as %2F reaches the upstream as is. A path that is not a
 // valid encoding is taken as decoded.
 func (c *Context) SetPath(path []byte) {
-	raw := string(path)
+	raw := c.pathString(path)
 
 	decoded, err := url.PathUnescape(raw)
 	if err != nil {
@@ -344,6 +349,18 @@ func (c *Context) SetPath(path []byte) {
 	if decoded != raw {
 		c.req.URL.RawPath = raw
 	}
+}
+
+// pathString returns path as a string: the end of the current path when it
+// is the same, as after a route trimmed its location, else a copy.
+func (c *Context) pathString(path []byte) string {
+	for _, s := range [...]string{c.req.URL.RawPath, c.req.URL.Path} {
+		if strings.HasSuffix(s, bytesconv.B2s(path)) {
+			return s[len(s)-len(path):]
+		}
+	}
+
+	return string(path)
 }
 
 // SetHost implements szhttp.Context. host is copied: Host returns it, and
@@ -395,6 +412,13 @@ func (c *Context) SetURI(u []byte) {
 
 func (c *Context) SetHeader(k, v []byte) {
 	c.req.Header.Set(string(k), string(v))
+}
+
+// SetSharedHeader sets the request header key, canonical, to values, kept
+// as is: the caller shares them between requests, and never writes them.
+// Their capacity is cut, so adding to the header copies them.
+func (c *Context) SetSharedHeader(key string, values []string) {
+	c.req.Header[key] = values[:len(values):len(values)]
 }
 
 // StatusCode implements szhttp.Context.

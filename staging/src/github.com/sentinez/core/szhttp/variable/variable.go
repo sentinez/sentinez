@@ -24,9 +24,15 @@ import (
 	"github.com/sentinez/core/szhttp"
 )
 
+// HasVariable reports whether val holds a variable, evaluated on each
+// request, or is the same on them all.
+func HasVariable(val string) bool {
+	return strings.Contains(val, "$")
+}
+
 // ParseProxyVal evaluates standard Nginx-like string variables.
 func ParseProxyVal(ctx szhttp.Context, val string) (string, error) {
-	if !strings.Contains(val, "$") {
+	if !HasVariable(val) {
 		return val, nil
 	}
 

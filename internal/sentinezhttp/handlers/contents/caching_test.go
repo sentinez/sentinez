@@ -202,7 +202,7 @@ func TestCacheHitServesStoredResponse(t *testing.T) {
 }
 
 // TestMakeKeySeparatesParts checks pairs of requests whose parts, written
-// back to back, would be the same key.
+// back to back or decoded, would be the same key.
 func TestMakeKeySeparatesParts(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -213,6 +213,7 @@ func TestMakeKeySeparatesParts(t *testing.T) {
 	}{
 		{"path and query", "/a?b=1", "", "/ab=1", ""},
 		{"query and encoding", "/p?x=1", "gzip", "/p?x=1gzip", ""},
+		{"escaped slash", "/a%2Fb", "", "/a/b", ""},
 	}
 
 	for _, tt := range tests {

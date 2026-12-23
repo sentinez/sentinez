@@ -86,14 +86,18 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		c.buf.Put(keyBuf)
 	}()
 
-	status, err := c.caching(ctx, next, keyBuf.Bytes())
-	if err != nil {
-		return err
-	}
+	// deferred: a response cut short panics through the chain (see
+	// logging), and is logged as one the cache let through
+	status, err := deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, error(nil)
+	defer func() {
+		if err == nil {
+			c.logMatched(ctx, rule, status)
+		}
+	}()
 
-	c.logMatched(ctx, rule, status)
+	status, err = c.caching(ctx, next, keyBuf.Bytes())
 
-	return nil
+	return err
 }
 
 // matchFirst returns the first rule of chain that matches ctx, nil when
@@ -183,13 +187,14 @@ const _keySep = 0
 var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
 
 // makeKey the cache key of the request: its method, scheme, host, path,
-// query and _keyHeaders, each ended by _keySep.
+// query and _keyHeaders, each ended by _keySep. The path is the escaped
+// one, as the upstream gets it: /a%2Fb and /a/b are two resources.
 func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
 	key := c.buf.Get()
 	writePart(key, ctx.Method())
 	writePart(key, bytesconv.S2b(ctx.Scheme()))
 	writePart(key, ctx.Host())
-	writePart(key, ctx.Path())
+	writePart(key, ctx.EscapedPath())
 	writePart(key, ctx.QueryStr())
 
 	for _, h := range _keyHeaders {

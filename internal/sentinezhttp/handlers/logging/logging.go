@@ -73,6 +73,9 @@ func (l *Logging) Provision(env *envhandlers.Env) error {
 	return nil
 }
 
+// Handle logs the request once next returned, or panicked: the reverse
+// proxy aborts with http.ErrAbortHandler a response the client or the
+// origin cut short, whose records must not be lost.
 func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 	// szlog.Debug("[edge] >>> visit logging")
 	ip := ctx.RequestIP()
@@ -85,8 +88,14 @@ func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 		l.geo.Fill(bytesconv.B2s(ip), event)
 	}
 
-	err := next.Handle(ctx)
+	defer l.logServed(ctx, event)
 
+	return next.Handle(ctx)
+}
+
+// logServed logs event, the ingress of the request of ctx, nil when not
+// logged, and its egress if it was proxied, as the stages left them.
+func (l *Logging) logServed(ctx szhttp.Context, event *ingress.IngressEvent) {
 	if event != nil {
 		// set by the stages of next, e.g. once the route is known
 		event.ResourceId = ctx.ResourceId()
@@ -101,8 +110,6 @@ func (l *Logging) Handle(ctx szhttp.Context, next chains.Handler) error {
 		upstream := newEgressEvent(ctx, x)
 		l.egress.Info("http: upstream", upstream, upstream)
 	}
-
-	return err
 }
 
 func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {
