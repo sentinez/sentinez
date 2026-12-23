@@ -1099,6 +1099,26 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   24 giờ bằng bucket 5 phút để thấy rõ các đỉnh ngắn.
 - Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4 query đồng
   thời mỗi process, tính cả `GetUniqueVisitorHistogram` và `ListVisitors`.
+- Nên tắt worker song song của PostgreSQL cho API server: khi bật, một query
+  nặng chiếm tới 3 core, nên các chart của một dashboard tranh nhau rồi quá
+  hạn. Thêm `max_parallel_workers_per_gather=0` vào `SZ_POSTGRES_URI` của nó;
+  pgx đặt tham số này trên mọi kết nối, không phải sửa code hay cấu hình server:
+
+  ```sh
+  SZ_POSTGRES_URI="postgres://user:password@host:5432/db?sslmode=verify-full&max_parallel_workers_per_gather=0"
+  ```
+
+  Chỉ đặt cho apiserver (trong `.env`, hoặc key riêng của nó trên Consul),
+  không đặt ở env dùng chung. Phải restart, và tham số áp dụng cho mọi query
+  của service. Đo trên 4 core, 2 triệu event trong 7 ngày, gọi 8 chart cùng lúc:
+
+  | Chart | 2 worker (mặc định) | Không worker |
+  |---|---|---|
+  | 8 chart theo client IP | 7,2 s | 3,0 s |
+  | 8 chart quét event | 3/8 quá hạn | 5,8 s, không quá hạn |
+  | Một chart chạy riêng, theo client IP / quét event | 0,6 / 1,5 s | 1,2 / 2,1 s |
+
+  Giữ worker khi database còn nhiều core rảnh và ít người dùng.
 - `analytic.dashboards` giữ các panel ở cột JSONB `layout`, tối đa 24; mỗi
   panel được kiểm như một query khi lưu. Phạm vi resource áp lúc chạy query,
   không nằm trong định nghĩa đã lưu.

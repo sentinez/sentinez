@@ -140,7 +140,7 @@ Có hai dạng, theo loại biến:
 | `SZ_SECRET_KEY` | IAM | Khoá HMAC ký JWT, **phải là base64** |
 | `SZ_DATA_KEY` | apiserver | Khoá AES-256 (32 byte ngẫu nhiên, **base64**, `openssl rand -base64 32`) dùng để mã hoá PEM và private key của CA certificate trong database. Bắt buộc: apiserver không khởi động nếu thiếu. Mất hoặc đổi khoá thì các certificate đã lưu không đọc lại được |
 | `SZ_CLIENT_ORIGIN` | IAM, apiserver | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS cho phép. Nhiều giá trị: cách nhau bằng dấu phẩy |
-| `SZ_POSTGRES_URI` | controlplane | URI PostgreSQL (pgxpool), `postgres://user:password@host:5432/db?sslmode=...` |
+| `SZ_POSTGRES_URI` | controlplane | URI PostgreSQL (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; với apiserver, thêm [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Khai báo nhưng chưa dùng |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` hoặc `unix:///path`, cho service discovery; ở edge dùng để bầu leader theo zone ([3.8](03-edge.md#bầu-leader-theo-zone)), bắt buộc khi edge chạy cụm |
 | `SZ_MEMBERSHIP_ADDRESS` | edge | Peer memberlist `host:port` để join cluster; đi cùng `SZ_DISCOVERY_ADDRESS` thì edge được tính là chạy cụm |
