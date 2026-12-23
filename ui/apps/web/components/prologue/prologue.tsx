@@ -5,6 +5,8 @@ import type Hls from 'hls.js';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 
+import type { Lang } from '@/lib/lang';
+
 // The HLS files are static: a CDN can serve them from its own origin. A new
 // cut of the film goes to a new version folder, as these are cached for good.
 const BASE = `${process.env.NEXT_PUBLIC_CDN_URL ?? ''}/videos/prologue/v1`;
@@ -12,14 +14,32 @@ const BASE = `${process.env.NEXT_PUBLIC_CDN_URL ?? ''}/videos/prologue/v1`;
 const BUTTON =
   'flex size-10 cursor-pointer items-center justify-center rounded-lg bg-black/70 text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-white';
 
+const TEXT = {
+  en: {
+    film: 'How we got here: the story of Sentinéz',
+    soundOn: 'Turn sound on',
+    soundOff: 'Turn sound off',
+    play: 'Play video',
+    pause: 'Pause video',
+  },
+  vi: {
+    film: 'Vì sao có ngày hôm nay: câu chuyện của Sentinéz',
+    soundOn: 'Bật tiếng',
+    soundOff: 'Tắt tiếng',
+    play: 'Phát video',
+    pause: 'Tạm dừng video',
+  },
+} satisfies Record<Lang, object>;
+
 /**
- * The prologue film, in the language of the browser, muted until the viewer turns
+ * The prologue film, in the language of the page, muted until the viewer turns
  * the sound on, as browsers only autoplay a muted video: it plays while in
  * view, until the viewer pauses it or it ends, and widens on scroll from the
  * page's margins (`--page-margin`) to its edges. With reduced motion only the
  * button starts it. The player and the video load on the first play.
  */
-export function Prologue() {
+export function Prologue({ lang }: { lang: Lang }) {
+  const t = TEXT[lang];
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -57,7 +77,6 @@ export function Prologue() {
 
   const load = async (video: HTMLVideoElement) => {
     loadedRef.current = true;
-    const lang = navigator.language.startsWith('vi') ? 'vi' : 'en';
     const src = `${BASE}/${lang}/master.m3u8`;
     const { default: HlsPlayer } = await import('hls.js/light');
     // unmounted meanwhile
@@ -110,7 +129,8 @@ export function Prologue() {
       observer.disconnect();
       unload();
     };
-    // play and unload read refs only; reducedMotion is right from the first run
+    // play and unload read refs, and the language, which another page changes;
+    // reducedMotion is right from the first run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -129,7 +149,7 @@ export function Prologue() {
       >
         <video
           ref={videoRef}
-          aria-label="How we got here: the story of Sentinéz"
+          aria-label={t.film}
           className="size-full object-cover"
           poster={`${BASE}/poster.webp`}
           preload="none"
@@ -153,7 +173,7 @@ export function Prologue() {
       >
         <button
           type="button"
-          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+          aria-label={muted ? t.soundOn : t.soundOff}
           onClick={() => setMuted(!muted)}
           className={BUTTON}
         >
@@ -161,7 +181,7 @@ export function Prologue() {
         </button>
         <button
           type="button"
-          aria-label={playing ? 'Pause video' : 'Play video'}
+          aria-label={playing ? t.pause : t.play}
           onClick={toggle}
           className={BUTTON}
         >

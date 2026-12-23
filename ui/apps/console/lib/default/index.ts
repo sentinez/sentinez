@@ -123,6 +123,7 @@ export const dashboard: {
     {
       titleKey: 'operations',
       url: '/d/operations',
+      hidden: true,
       icon: ServerCog,
       isActive: false,
       items: [

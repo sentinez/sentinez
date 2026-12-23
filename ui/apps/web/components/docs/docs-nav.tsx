@@ -2,7 +2,8 @@ import Link from 'next/link';
 
 import { cn } from '@sentinez/ui/lib/utils';
 
-import { type DocEntry, type Lang, docHref } from '@/lib/docs';
+import type { DocEntry } from '@/lib/docs';
+import { type Lang, docHref } from '@/lib/lang';
 
 /** The pages of a language, the current one marked */
 export function DocsNav({
