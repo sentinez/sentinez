@@ -18,17 +18,8 @@ import { Footer } from '@/components/footer';
 import { DocsMobileNav } from '@/components/docs/docs-mobile-nav';
 import { DocsNav } from '@/components/docs/docs-nav';
 import { DocMarkdown } from '@/components/docs/markdown';
-import {
-  LANGS,
-  type DocEntry,
-  type Lang,
-  docHref,
-  docSourceUrl,
-  isLang,
-  listDocs,
-  readDoc,
-  titleOf,
-} from '@/lib/docs';
+import { type DocEntry, docSourceUrl, listDocs, readDoc, titleOf } from '@/lib/docs';
+import { LANGS, type Lang, docHref, isLang, otherLang } from '@/lib/lang';
 
 interface Params {
   lang: string;
@@ -89,7 +80,6 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   if (src === null) notFound();
 
   const t = UI[lang];
-  const other: Lang = lang === 'en' ? 'vi' : 'en';
   const current = docs.find((d) => d.slug === page);
   const { prev, next } = neighbours(docs, page);
   const nav = <DocsNav docs={docs} lang={lang} page={page} label={t.pages} />;
@@ -98,8 +88,9 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     <>
       <div className="flex min-h-svh flex-col bg-background text-foreground">
         <DocsHeader
+          lang={lang}
           title={t.title}
-          switchHref={docHref(other, page)}
+          switchHref={docHref(otherLang(lang), page)}
           switchLabel={t.switch}
           nav={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
         />
@@ -146,7 +137,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
         </div>
       </div>
       {/* under the fold, after the page */}
-      <Footer />
+      <Footer lang={lang} />
     </>
   );
 }

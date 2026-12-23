@@ -1,28 +1,17 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import { docHref, type Lang } from './lang';
 import { SOURCE_URL } from './links';
-
-export const LANGS = ['en', 'vi'] as const;
-export type Lang = (typeof LANGS)[number];
 
 export const REPO_URL = `${SOURCE_URL}/blob/main`;
 
 // The docs live at the repo root: <repo>/docs (en) and <repo>/docs/vi.
 const DOCS_ROOT = path.resolve(process.cwd(), '../../../docs');
 
-export function isLang(v: string): v is Lang {
-  return (LANGS as readonly string[]).includes(v);
-}
-
 export interface DocEntry {
   slug: string; // '' for the README (index)
   title: string;
-}
-
-/** The route of a page: /engineering/<lang>[/<slug>] */
-export function docHref(lang: Lang, slug: string): string {
-  return `/engineering/${lang}${slug ? `/${slug}` : ''}`;
 }
 
 /** The file of a page on GitHub */

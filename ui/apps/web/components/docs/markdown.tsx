@@ -12,7 +12,8 @@ import {
   TableRow,
 } from '@sentinez/ui/components/table';
 
-import { type Lang, resolveHref } from '@/lib/docs';
+import { resolveHref } from '@/lib/docs';
+import type { Lang } from '@/lib/lang';
 
 // below the sticky header (h-14) when a heading is the target of a link
 const HEADING = 'scroll-mt-20 font-medium tracking-tight text-foreground';
