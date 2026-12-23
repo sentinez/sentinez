@@ -66,9 +66,15 @@ func Bench(b *testing.B, req *http.Request, handle func(szhttp.Context)) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		w.Reset()
-		ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-		handle(ctx)
-		_ = ctx.Close()
+		Serve(w, req, handle)
 	}
+}
+
+// Serve runs handle on a new context of req answered into w, emptied
+// first, then closes it.
+func Serve(w *Discard, req *http.Request, handle func(szhttp.Context)) {
+	w.Reset()
+	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
+	handle(ctx)
+	_ = ctx.Close()
 }

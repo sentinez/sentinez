@@ -14,14 +14,21 @@
 
 package szhttp
 
-import "github.com/sentinez/pkg/szsync/atomic"
+import (
+	"cmp"
+
+	"github.com/sentinez/pkg/szlog"
+)
 
 var _ RequestContext = (*BaseContext)(nil)
 
+// BaseContext the ids and the body limit of a request. As the context
+// embedding it, it is not safe for concurrent use.
 type BaseContext struct {
-	requestId  atomic.WriteOnce[string]
-	resourceId atomic.WriteOnce[string]
-	tenantId   atomic.WriteOnce[string]
+	// The ids, "" until set, once until Reset.
+	requestId  string
+	resourceId string
+	tenantId   string
 
 	// bodyLimit caps the request body Body reads, 0 = the default of the
 	// implementation.
@@ -43,47 +50,49 @@ func NewBaseContext(tenantId, resourceId string) *BaseContext {
 
 // RequestId implements [RequestContext].
 func (b *BaseContext) RequestId() string {
-	id, _ := b.requestId.Get()
-	return id
+	return b.requestId
 }
 
 // ResourceId implements [RequestContext].
 func (b *BaseContext) ResourceId() string {
-	if id, ok := b.resourceId.Get(); ok {
-		return id
-	}
-
-	return b.defaultResourceId
+	return cmp.Or(b.resourceId, b.defaultResourceId)
 }
 
 // SetRequestId implements [RequestContext].
 func (b *BaseContext) SetRequestId(id string) {
-	_ = b.requestId.Set(id)
+	setOnce(&b.requestId, id)
 }
 
 // SetResourceId implements [RequestContext]; an empty id keeps the
 // default one.
 func (b *BaseContext) SetResourceId(id string) {
-	if id != "" {
-		_ = b.resourceId.Set(id)
-	}
+	setOnce(&b.resourceId, id)
 }
 
 // SetTenantId implements [RequestContext]; an empty id keeps the default
 // one.
 func (b *BaseContext) SetTenantId(id string) {
-	if id != "" {
-		_ = b.tenantId.Set(id)
+	setOnce(&b.tenantId, id)
+}
+
+// setOnce sets dst to id unless it is set already; an empty id sets
+// nothing.
+func setOnce(dst *string, id string) {
+	if id == "" {
+		return
 	}
+
+	if *dst != "" {
+		szlog.Warn("http context: id has already been set")
+		return
+	}
+
+	*dst = id
 }
 
 // TenantId implements [RequestContext].
 func (b *BaseContext) TenantId() string {
-	if id, ok := b.tenantId.Get(); ok {
-		return id
-	}
-
-	return b.defaultTenantId
+	return cmp.Or(b.tenantId, b.defaultTenantId)
 }
 
 // BodyLimit implements [RequestContext].
@@ -103,7 +112,7 @@ func (b *BaseContext) Reset() {
 
 	b.bodyLimit = 0
 
-	b.requestId.Reset()
-	b.tenantId.Reset()
-	b.resourceId.Reset()
+	b.requestId = ""
+	b.tenantId = ""
+	b.resourceId = ""
 }

@@ -20,8 +20,8 @@ import (
 	"sync/atomic"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
-	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/core/szhttp/variable"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
@@ -49,6 +49,11 @@ type Router struct {
 type route struct {
 	loc  *edgepb.Location
 	next atomic.Uint64
+	// headers the ones the same on every request: X-Forwarded-Prefix, its
+	// location, then those of its config without variables.
+	headers []econtext.SharedHeader
+	// variables the headers of its config to evaluate on each request.
+	variables map[string]string
 }
 
 // upstream returns the server of the next upstream of the route following
@@ -207,10 +212,11 @@ func forward(ctx szhttp.Context, r *route) (string, error) {
 	ctx.SetPath(remainingPath.Bytes())
 
 	// Set default proxy routing headers
-	econtext.SetUpstreamHeader(ctx,
-		bytesconv.B2s(szbytestr.HeaderXForwardedPrefix), route.GetLocation())
+	for _, h := range r.headers {
+		h.SetUpstream(ctx)
+	}
 
-	if err := setProxyHeaders(ctx, route); err != nil {
+	if err := setVariables(ctx, r.variables); err != nil {
 		return "", err
 	}
 
@@ -249,10 +255,10 @@ func escapedLen(escaped []byte, n int) int {
 	return min(i, len(escaped))
 }
 
-// setProxyHeaders sets the custom headers of loc, from its config, on the
+// setVariables sets headers, the values of which are variables, on the
 // request sent upstream.
-func setProxyHeaders(ctx szhttp.Context, loc *edgepb.Location) error {
-	for hk, hv := range loc.GetProxySetHeaders() {
+func setVariables(ctx szhttp.Context, headers map[string]string) error {
+	for hk, hv := range headers {
 		val, err := variable.ParseProxyVal(ctx, hv)
 		if err != nil {
 			return err
@@ -265,7 +271,23 @@ func setProxyHeaders(ctx szhttp.Context, loc *edgepb.Location) error {
 }
 
 func newRoute(loc *edgepb.Location) *route {
-	return &route{loc: loc}
+	r := &route{
+		loc: loc,
+		headers: []econtext.SharedHeader{econtext.NewSharedHeader(
+			httpconst.HeaderXForwardedPrefix, loc.GetLocation())},
+		variables: make(map[string]string),
+	}
+
+	for k, v := range loc.GetProxySetHeaders() {
+		if variable.HasVariable(v) {
+			r.variables[k] = v
+			continue
+		}
+
+		r.headers = append(r.headers, econtext.NewSharedHeader(k, v))
+	}
+
+	return r
 }
 
 func matchLocation(path, location []byte) bool {

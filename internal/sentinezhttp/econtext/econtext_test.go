@@ -82,6 +82,46 @@ func TestSetUpstreamHeader(t *testing.T) {
 	assert.Equal(t, want, x.GetSetHeaders())
 }
 
+// sharingContext a fakeContext keeping the values of a shared header.
+type sharingContext struct {
+	*fakeContext
+	shared map[string][]string
+}
+
+func (c *sharingContext) SetSharedHeader(k string, values []string) {
+	c.shared[k] = values
+}
+
+func TestSharedHeaderSetUpstream(t *testing.T) {
+	const key = "X-Forwarded-Prefix"
+
+	const name = "x-forwarded-prefix"
+
+	h := econtext.NewSharedHeader(name, "/api")
+	want := map[string]string{name: "/api"}
+
+	t.Run("copied", func(t *testing.T) {
+		x := &edgepb.ContextExtra{}
+		ctx := newFakeContext(x)
+
+		h.SetUpstream(ctx)
+
+		assert.Equal(t, want, ctx.headers)
+		assert.Equal(t, want, x.GetSetHeaders())
+	})
+
+	t.Run("shared", func(t *testing.T) {
+		x := &edgepb.ContextExtra{}
+		ctx := &sharingContext{newFakeContext(x), map[string][]string{}}
+
+		h.SetUpstream(ctx)
+
+		assert.Empty(t, ctx.headers)
+		assert.Equal(t, map[string][]string{key: {"/api"}}, ctx.shared)
+		assert.Equal(t, want, x.GetSetHeaders())
+	})
+}
+
 func TestSetUpstreamHeaderLastWins(t *testing.T) {
 	x := &edgepb.ContextExtra{}
 	ctx := newFakeContext(x)
