@@ -55,6 +55,7 @@ const (
 	ValueAllowGetHead        = "GET, HEAD"
 	ValueNoStore             = "no-store"
 	ValueCacheImmutable      = "public, max-age=3600, immutable"
+	ValueCachePrivate        = "private, max-age=3600, immutable"
 	ValueHitCache            = "HIT"
 
 	SchemeSecure   = "https"

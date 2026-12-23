@@ -1,0 +1,186 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package handlers
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/pkg/szlog"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory"
+	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
+	"github.com/sentinez/sentinez/pkg/option"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const _servedHost = "served.example.com"
+
+// logBuffer the JSON lines of the records, written by the server.
+type logBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (l *logBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.buf.Write(p)
+}
+
+// has reports whether a record of kind was logged.
+func (l *logBuffer) has(kind typepb.LogType) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return strings.Contains(l.buf.String(), kind.String())
+}
+
+// serveEdge serves the whole chain on the std engine before origin, a CDN
+// rule caching what it may, and returns its URL and its records.
+func serveEdge(t *testing.T, origin http.HandlerFunc) (string, *logBuffer) {
+	t.Helper()
+
+	up := httptest.NewServer(origin)
+	t.Cleanup(up.Close)
+
+	st := benchSetting(_servedHost, nil)
+	st.Ingress.Resource.Locations[0].ProxyPass[0].Server =
+		strings.TrimPrefix(up.URL, "http://")
+	st.Delivery = &edgepb.Delivery{Cdn: []*deliverypb.CDN{{
+		Rule: &deliverypb.CDNRule{
+			Id:     "cdn_all",
+			Status: typepb.Status_STATUS_ACTIVE,
+			Expr: &secpb.Expression{
+				OrCondition: []*secpb.AndCondition{{}}},
+		},
+	}}}
+
+	logs := &logBuffer{}
+	chain, err := New(memory.NewLocal(stdhttpx.AcceptReverse, st),
+		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelInfo),
+		option.WithLogWriter(logs))
+	require.NoError(t, err)
+
+	edge := httptest.NewServer(
+		stdhttpx.Convert(chain.Handle, szhttp.TrustedProxies{}))
+	t.Cleanup(func() {
+		edge.Close()
+		_ = chain.Close()
+	})
+
+	return edge.URL, logs
+}
+
+// getEdge a GET of target on the edge at base, with cookie if set.
+func getEdge(t *testing.T, base, target, cookie string) (
+	*http.Response, error) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
+		base+target, nil)
+	require.NoError(t, err)
+	req.Host = _servedHost
+	if cookie != "" {
+		req.Header.Set("Cookie", cookie)
+	}
+
+	return http.DefaultClient.Do(req)
+}
+
+// TestCacheKeepsRequestsApart checks the response to a first request is
+// not served from the cache to a second one it is not for.
+func TestCacheKeepsRequestsApart(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveFirst  string
+		giveCookie string
+		giveSecond string
+		want       string
+	}{
+		{"page of a user under an asset path", "/account/x.css",
+			"session=user", "/account/x.css", "/account/x.css "},
+		{"escaped slash", "/a%2Fb", "", "/a/b", "/a/b "},
+	}
+
+	base, _ := serveEdge(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w,
+			r.URL.EscapedPath()+" "+r.Header.Get("Cookie"))
+	})
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			first, err := getEdge(t, base, tt.giveFirst, tt.giveCookie)
+			require.NoError(t, err)
+			_, _ = io.Copy(io.Discard, first.Body)
+			require.NoError(t, first.Body.Close())
+
+			second, err := getEdge(t, base, tt.giveSecond, "")
+			require.NoError(t, err)
+			body, err := io.ReadAll(second.Body)
+			require.NoError(t, err)
+			require.NoError(t, second.Body.Close())
+
+			assert.Equal(t, tt.want, string(body))
+		})
+	}
+}
+
+// TestCutResponseIsLogged checks the ingress and the egress of a response
+// cut short are logged, the reverse proxy panicking to abort it.
+func TestCutResponseIsLogged(t *testing.T) {
+	const size = 32 << 20
+
+	tests := []struct {
+		name string
+		// giveSent the bytes the origin sends of the size it announces
+		giveSent int
+	}{
+		{"by the client", size},
+		{"by the origin", 1 << 20},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			base, logs := serveEdge(t,
+				func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Length", "33554432")
+					_, _ = w.Write(make([]byte, tt.giveSent))
+				})
+
+			resp, err := getEdge(t, base, "/big", "")
+			require.NoError(t, err)
+			_, _ = io.ReadFull(resp.Body, make([]byte, 64<<10))
+			require.NoError(t, resp.Body.Close())
+
+			assert.Eventually(t, func() bool {
+				return logs.has(typepb.LogType_LOG_TYPE_HTTP_INGRESS) &&
+					logs.has(typepb.LogType_LOG_TYPE_HTTP_EGRESS)
+			}, 5*time.Second, 10*time.Millisecond)
+		})
+	}
+}

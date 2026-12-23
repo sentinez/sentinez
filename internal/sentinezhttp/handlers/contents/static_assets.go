@@ -46,19 +46,31 @@ func (*StaticAssets) ID() string { return StaticAssetsId }
 // for an hour, when the origin said nothing of it: on a 2xx response
 // without Cache-Control. The header is set before the response is sent,
 // so the client and the caching stage see the same one.
+//
+// The extension does not tell an asset from a page of the user: an origin
+// ignoring the end of the path answers /account/x.css with the account. The
+// response to a request with credentials is marked private, so only the
+// browser of its user keeps it, never the caching stage nor another shared
+// cache.
 func (*StaticAssets) Handle(ctx szhttp.Context, next chains.Handler) error {
 	if !isStaticAsset(bytesconv.B2s(ctx.Path())) {
 		return next.Handle(ctx)
 	}
 
+	// read now: the next stages may change the request
+	value := szbytestr.ValueCacheImmutable
+	if credentialed(ctx) {
+		value = szbytestr.ValueCachePrivate
+	}
+
 	return chains.BeforeResponse(ctx, next, func(status int) {
-		markImmutable(ctx, status)
+		markCacheable(ctx, status, value)
 	})
 }
 
-// markImmutable sets the Cache-Control of a static asset on a response of
-// status, unless it failed or the origin set its own.
-func markImmutable(ctx szhttp.Context, status int) {
+// markCacheable sets the Cache-Control of a static asset to value on a
+// response of status, unless it failed or the origin set its own.
+func markCacheable(ctx szhttp.Context, status int, value []byte) {
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
 		return
 	}
@@ -67,8 +79,7 @@ func markImmutable(ctx szhttp.Context, status int) {
 		return
 	}
 
-	ctx.SetResponseHeader(szbytestr.HeaderCacheControl,
-		szbytestr.ValueCacheImmutable)
+	ctx.SetResponseHeader(szbytestr.HeaderCacheControl, value)
 }
 
 func isStaticAsset(pathStr string) bool {

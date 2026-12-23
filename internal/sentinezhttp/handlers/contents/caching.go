@@ -183,13 +183,14 @@ const _keySep = 0
 var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
 
 // makeKey the cache key of the request: its method, scheme, host, path,
-// query and _keyHeaders, each ended by _keySep.
+// query and _keyHeaders, each ended by _keySep. The path is the escaped
+// one, as the upstream gets it: /a%2Fb and /a/b are two resources.
 func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
 	key := c.buf.Get()
 	writePart(key, ctx.Method())
 	writePart(key, bytesconv.S2b(ctx.Scheme()))
 	writePart(key, ctx.Host())
-	writePart(key, ctx.Path())
+	writePart(key, ctx.EscapedPath())
 	writePart(key, ctx.QueryStr())
 
 	for _, h := range _keyHeaders {
