@@ -12,8 +12,6 @@ import {
   LabelList,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   XAxis,
   YAxis,
   type TickItem,
@@ -42,9 +40,9 @@ import {
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent, valueTooltip } from '@/components/chart-tooltip';
+import { PieParts } from '@/components/pie-parts';
 import { SHARE_FORMAT } from '@/lib/number';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
-import { useFirstAnimation } from '@/hooks/use-first-animation';
 import { useRangeDrag } from '@/components/range-drag';
 import { bucketMillisOf } from '@/lib/api/analytic';
 import {
@@ -58,7 +56,6 @@ import {
   LEGEND_CLASS,
   LINE,
   PERCENT_AXIS,
-  PIE,
   RANK_BAR,
   RANK_GRID,
   RANK_LABEL_CLASS,
@@ -214,31 +211,21 @@ function ValueTable({
 }
 
 function ValuePie({ series, number }: ValueProps) {
-  const animation = useFirstAnimation();
-  const config = useMemo(() => seriesConfig(series), [series]);
   // No key: recharts spreads its data in props
-  const data = series.map((s) => ({
+  const parts = series.map((s) => ({
     id: s.id,
     label: s.label,
     color: s.color,
     value: soleValue(s) ?? 0,
   }));
-  const total = data.reduce((sum, d) => sum + d.value, 0);
+  const total = parts.reduce((sum, p) => sum + p.value, 0);
   const shareOf = (value: number) => `${Math.round((value / (total || 1)) * 100)}%`;
   return (
-    <ChartContainer config={config} className={FILL_CLASS}>
-      <PieChart>
-        <ChartTooltip content={valueTooltip((value) => `${number(value)} (${shareOf(value)})`)} />
-        <Pie {...PIE} {...animation} data={data} dataKey="value" nameKey="id">
-          {data.map((d) => (
-            <Cell key={d.id} fill={d.color} />
-          ))}
-        </Pie>
-        {data.length > 1 && (
-          <ChartLegend content={<ChartLegendContent nameKey="id" className={LEGEND_CLASS} />} />
-        )}
-      </PieChart>
-    </ChartContainer>
+    <PieParts parts={parts} valueOf={(value) => `${number(value)} (${shareOf(value)})`}>
+      {parts.length > 1 && (
+        <ChartLegend content={<ChartLegendContent nameKey="id" className={LEGEND_CLASS} />} />
+      )}
+    </PieParts>
   );
 }
 

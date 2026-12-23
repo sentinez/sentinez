@@ -9,6 +9,10 @@ export const TAB_LOADING_MILLIS = 400;
 // at its end.
 export const RESIZE_SETTLE_MILLIS = 120;
 
+// How long a dialog takes to open (its fade and zoom, 100ms) and be painted:
+// heavy work it starts waits as long, not to make the opening stutter.
+export const DIALOG_OPEN_MILLIS = 150;
+
 /** Resolves after millis, or as soon as signal (when given) aborts */
 export function sleep(millis: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {

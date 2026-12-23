@@ -54,6 +54,14 @@ import {
   ListWaitingRoomEventsResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import {
+  GetRecapRequest,
+  GetRecapResponse,
+  GetYearRecapRequest,
+  GetYearRecapResponse,
+  ListRecapsRequest,
+  ListRecapsResponse,
+} from '@sentinez/proto/sentinez/apps/analytic/v1/recap';
+import {
   CreateBotRequest,
   CreateBotResponse,
   DeleteBotRequest,
@@ -104,6 +112,7 @@ import {
   sampleTrafficRuleOf,
   sampleWaitingRoomOf,
 } from '@/lib/faker/analytic/events';
+import { sampleRecap, sampleRecaps, sampleYearRecap } from '@/lib/faker/analytic/recaps';
 import { ofRequests } from '@/lib/faker/analytic/records';
 
 // ---- The sample responses of the analytic API, and of the bots its pages
@@ -264,6 +273,15 @@ const GETS: Record<string, Endpoint> = {
   }),
   '/analytic/dashboard/{id}': endpoint(GetDashboardRequest, GetDashboardResponse, (r) => ({
     dashboard: dashboardStore.find(r.id),
+  })),
+  '/analytic/recaps': endpoint(ListRecapsRequest, ListRecapsResponse, (r) => {
+    const list = sampleRecaps(r);
+    return { recaps: paginate(list, r.page), total: list.length };
+  }),
+  '/analytic/recap/{id}': endpoint(GetRecapRequest, GetRecapResponse, (r) => sampleRecap(r.id)),
+  // the year is in the query too
+  '/analytic/recap/year/{id}': endpoint(GetYearRecapRequest, GetYearRecapResponse, (r) => ({
+    recap: sampleYearRecap(r.year),
   })),
   '/security/bots': endpoint(ListBotsRequest, ListBotsResponse, (r) => {
     const list = filterBots(r.query);
