@@ -66,10 +66,11 @@ const (
 	SecRuleset      Prefix = "srs"   // ruleset
 	Bot             Prefix = "bot"   // known bot
 
-	// ── Analytic (analytic.activities, .dashboards, .secrules,
+	// ── Analytic (analytic.activities, .dashboards, .recaps, .secrules,
 	// .secrulesets, .trafficrules) ──
 	Activity     Prefix = "actv"  // tenant activity
 	Dashboard    Prefix = "dash"  // dashboard of a resource
+	Recap        Prefix = "rcp"   // monthly recap of a tenant
 	SecRuleEvent Prefix = "srevt" // SecRule match event
 	// SecRulesetEvent ruleset match event (5 letters max, so not "srsevt").
 	SecRulesetEvent Prefix = "rsevt"

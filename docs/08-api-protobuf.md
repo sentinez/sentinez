@@ -167,6 +167,9 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | PUT | `/analytic/dashboard/{id}` | `AnalyticService.UpdateDashboard` | ignore |
 | DELETE | `/analytic/dashboard/{id}` | `AnalyticService.DeleteDashboard` | ignore |
 | GET | `/analytic/dashboards` | `AnalyticService.ListDashboards` | ignore |
+| GET | `/analytic/recaps` | `AnalyticService.ListRecaps` | ignore |
+| GET | `/analytic/recap/{id}` | `AnalyticService.GetRecap` | ignore |
+| GET | `/analytic/recap/year/{year}` | `AnalyticService.GetYearRecap` | ignore |
 | GET | `/comms/say` | `CommsService.SayHello` | ignore |
 | GET | `/comms/status` | `CommsService.Status` | ignore |
 | GET | `/comms/notifications` | `CommsService.ListNotifications` | PORTAL, ADMIN |

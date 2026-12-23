@@ -61,7 +61,7 @@ func (srv *AnalyticService) QueryChart(ctx context.Context,
 		return nil, chartError(err)
 	}
 
-	rows, err := srv.chartRows(ctx, reader, request)
+	rows, err := chartRows(ctx, srv.charts, reader, request)
 	if err != nil {
 		return nil, chartError(err)
 	}
@@ -81,10 +81,10 @@ func (srv *AnalyticService) QueryChart(ctx context.Context,
 	}, nil
 }
 
-// chartRows the rows of req, read in its turn, within _chartTimeout.
-func (srv *AnalyticService) chartRows(ctx context.Context,
+// chartRows the rows of req, read in a turn of t.
+func chartRows(ctx context.Context, t *turns,
 	reader chart.Reader, req *chart.Request) (*chart.Rows, error) {
-	return inTurn(ctx, srv.charts,
+	return inTurn(ctx, t,
 		func(ctx context.Context) (*chart.Rows, error) {
 			return reader.ChartRows(ctx, req)
 		})

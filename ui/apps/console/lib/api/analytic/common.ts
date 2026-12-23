@@ -168,8 +168,9 @@ export const RESOLUTIONS = (Object.keys(RESOLUTION_SPECS).map(Number) as Histogr
 const LONGEST_RESOLUTION = RESOLUTIONS[RESOLUTIONS.length - 1]!;
 
 // How long the events, and their histograms, are kept: the API refuses a
-// range starting before (schema.EventRetention)
-export const EVENT_RETENTION_MILLIS = 30 * DAY_MILLIS;
+// range starting before (retention.Events), long enough for a whole month and
+// the days its recap is made in
+export const EVENT_RETENTION_MILLIS = 35 * DAY_MILLIS;
 
 // The buckets of seconds are kept a week (histogram _secondRetention)
 const SECOND_RETENTION_MILLIS = 7 * DAY_MILLIS;

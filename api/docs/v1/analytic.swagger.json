@@ -1699,6 +1699,139 @@
         ]
       }
     },
+    "/analytic/recap/year/{year}": {
+      "get": {
+        "summary": "GetYearRecap sums up the monthly recaps of a tenant over a year that\nis over.",
+        "operationId": "AnalyticService_GetYearRecap",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetYearRecapResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/recap/{id}": {
+      "get": {
+        "summary": "GetRecap gets a monthly recap by id, and the one of the month before.",
+        "operationId": "AnalyticService_GetRecap",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetRecapResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
+    "/analytic/recaps": {
+      "get": {
+        "summary": "ListRecaps lists the monthly recaps of the tenants of the caller, the\nlatest first.",
+        "operationId": "AnalyticService_ListRecaps",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListRecapsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page.index",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "page.total",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "tenantIds",
+            "description": "Tenants of the recaps, any of them; all those of the caller when empty.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "year",
+            "description": "The year of the months, every one when 0.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "AnalyticService"
+        ]
+      }
+    },
     "/analytic/visitors": {
       "get": {
         "summary": "ListVisitors counts the requests received by the edge per time\nbucket, resource and client ip.",
@@ -2502,6 +2635,23 @@
       },
       "description": "FieldValue the events holding a value of a field."
     },
+    "v1GenerateRecapsResponse": {
+      "type": "object",
+      "properties": {
+        "recaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Recap"
+          },
+          "description": "The recaps this call created; not those already stored."
+        },
+        "more": {
+          "type": "boolean",
+          "description": "Whether there are tenants after this page."
+        }
+      }
+    },
     "v1GetAuditLogHistogramResponse": {
       "type": "object",
       "properties": {
@@ -2625,6 +2775,18 @@
         }
       }
     },
+    "v1GetRecapResponse": {
+      "type": "object",
+      "properties": {
+        "recap": {
+          "$ref": "#/definitions/v1Recap"
+        },
+        "previous": {
+          "$ref": "#/definitions/v1Recap",
+          "description": "The recap of the month before, unset without one."
+        }
+      }
+    },
     "v1GetUniqueVisitorHistogramResponse": {
       "type": "object",
       "properties": {
@@ -2652,6 +2814,14 @@
         "truncated": {
           "type": "boolean",
           "description": "The range held more than 1000 buckets: from was moved later so the\nlatest 1000 are returned."
+        }
+      }
+    },
+    "v1GetYearRecapResponse": {
+      "type": "object",
+      "properties": {
+        "recap": {
+          "$ref": "#/definitions/v1YearRecap"
         }
       }
     },
@@ -2892,6 +3062,23 @@
         }
       }
     },
+    "v1ListRecapsResponse": {
+      "type": "object",
+      "properties": {
+        "recaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Recap"
+          },
+          "description": "The latest month first."
+        },
+        "total": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
     "v1ListSecRateLimitEventsResponse": {
       "type": "object",
       "properties": {
@@ -2984,6 +3171,19 @@
             "type": "object",
             "$ref": "#/definitions/v1WaitingRoomEvent"
           }
+        }
+      }
+    },
+    "v1Metadata": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
@@ -3087,6 +3287,228 @@
           "type": "boolean"
         }
       }
+    },
+    "v1Recap": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "#/definitions/v1Metadata"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "periodStart": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The month, from inclusive, to exclusive."
+        },
+        "periodEnd": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "summary": {
+          "$ref": "#/definitions/v1RecapSummary"
+        }
+      },
+      "description": "Recap sums up a calendar month (UTC) of the resources of a tenant. It is\nstored: it outlives the events it was made of."
+    },
+    "v1RecapDay": {
+      "type": "object",
+      "properties": {
+        "day": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requests": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "description": "RecapDay the requests of a day."
+    },
+    "v1RecapDelivery": {
+      "type": "object",
+      "properties": {
+        "cacheHits": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cacheMisses": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cacheBypasses": {
+          "type": "string",
+          "format": "int64"
+        },
+        "originRequests": {
+          "type": "string",
+          "format": "int64",
+          "description": "The requests proxied to the origins, and their latency; in the summary\nof a year, p95 is that of the slowest month."
+        },
+        "originAvgMicros": {
+          "type": "string",
+          "format": "int64"
+        },
+        "originP95Micros": {
+          "type": "string",
+          "format": "int64"
+        },
+        "waitingroomAdmitted": {
+          "type": "string",
+          "format": "int64"
+        },
+        "waitingroomQueued": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "description": "RecapDelivery the cache, the origins and the waiting rooms."
+    },
+    "v1RecapMonth": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the recap of the month."
+        },
+        "periodStart": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requests": {
+          "type": "string",
+          "format": "int64"
+        },
+        "uniqueVisitors": {
+          "type": "string",
+          "format": "int64"
+        },
+        "blocked": {
+          "type": "string",
+          "format": "int64"
+        },
+        "originP95Micros": {
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "description": "RecapMonth the main numbers of a month of a year."
+    },
+    "v1RecapSecurity": {
+      "type": "object",
+      "properties": {
+        "secruleEvents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "secratelimitEvents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "secrulesetEvents": {
+          "type": "string",
+          "format": "int64"
+        },
+        "blocked": {
+          "type": "string",
+          "format": "int64",
+          "description": "The events that refused their request: the blocks of the sec rules, the\ndenials of the rulesets and every rate limit event."
+        },
+        "topIps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldValue"
+          },
+          "description": "The most events first, at most 10; the ips are those of the sec rules,\nrate limits and rulesets together."
+        },
+        "topSecrules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldValue"
+          },
+          "description": "Ids of sec rules, and of the rules of the rulesets."
+        },
+        "topRulesetRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldValue"
+          }
+        }
+      },
+      "description": "RecapSecurity the events of the security rules."
+    },
+    "v1RecapSummary": {
+      "type": "object",
+      "properties": {
+        "traffic": {
+          "$ref": "#/definitions/v1RecapTraffic"
+        },
+        "security": {
+          "$ref": "#/definitions/v1RecapSecurity"
+        },
+        "delivery": {
+          "$ref": "#/definitions/v1RecapDelivery"
+        }
+      },
+      "description": "RecapSummary the numbers of a recap."
+    },
+    "v1RecapTraffic": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "string",
+          "format": "int64"
+        },
+        "uniqueVisitors": {
+          "type": "string",
+          "format": "int64",
+          "description": "The distinct client ips; 0 in the summary of a year, whose months can\nnot be added (see YearRecap.avg_unique_visitors)."
+        },
+        "clientErrors": {
+          "type": "string",
+          "format": "int64",
+          "description": "The requests answered with a 4xx, and with a 5xx."
+        },
+        "serverErrors": {
+          "type": "string",
+          "format": "int64"
+        },
+        "responseBytes": {
+          "type": "string",
+          "format": "int64"
+        },
+        "topHosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldValue"
+          },
+          "description": "The most requested first, at most 10."
+        },
+        "topCountries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FieldValue"
+          }
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RecapDay"
+          },
+          "description": "One per day of the month; none in the summary of a year."
+        }
+      },
+      "description": "RecapTraffic the requests received by the edge."
     },
     "v1RuleBehavior": {
       "type": "string",
@@ -3440,6 +3862,41 @@
       ],
       "default": "WAITING_ROOM_OUTCOME_UNSPECIFIED",
       "description": "WaitingRoomOutcome what a waiting room did with a visitor.\n\n - WAITING_ROOM_OUTCOME_ADMITTED: A new ticket went through at once.\n - WAITING_ROOM_OUTCOME_QUEUED: The visitor got the waiting page."
+    },
+    "v1YearRecap": {
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "summary": {
+          "$ref": "#/definitions/v1RecapSummary",
+          "description": "The months added. The tops are merged from those of each month, hence\napproximate."
+        },
+        "avgUniqueVisitors": {
+          "type": "string",
+          "format": "int64",
+          "description": "The mean of the distinct visitors of the months having a recap."
+        },
+        "months": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1RecapMonth"
+          },
+          "description": "The months having a recap, the first one first."
+        },
+        "missingMonths": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The months without one, from 1 to 12."
+        }
+      },
+      "description": "YearRecap sums up the stored recaps of the months of a year."
     }
   }
 }

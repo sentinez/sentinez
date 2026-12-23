@@ -31,7 +31,7 @@ var _all = []prefix.Prefix{
 	prefix.SecRule, prefix.Condition, prefix.SecRateLimit,
 	prefix.SecRuleset, prefix.TrafficRule, prefix.CDNRule,
 	prefix.WaitingRoomRule, prefix.Bot,
-	prefix.Activity, prefix.Dashboard,
+	prefix.Activity, prefix.Dashboard, prefix.Recap,
 	prefix.SecRuleEvent, prefix.SecRulesetEvent, prefix.TrafficRuleEvent,
 	prefix.CDNRuleEvent, prefix.WaitingRoomEvent,
 	prefix.Team, prefix.Role, prefix.Invitation, prefix.Session,

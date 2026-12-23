@@ -19,7 +19,7 @@ package schema
 import "github.com/sentinez/pkg/szstorage/dbx"
 
 // All the schemas of the controlplane tables centraldata mirrors; a table
-// of one service only, as IAMPasskeyCeremonies, stays out.
+// of one service only, as IAMPasskeyCeremonies or AnalyticRecaps, stays out.
 func All() []dbx.Schema {
 	return []dbx.Schema{
 		IAMUsers(),

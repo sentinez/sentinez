@@ -57,7 +57,7 @@ export function TimeRangePicker({ value, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => draftOf(value));
 
-  // The events are kept 30 days: the first day can be picked, its start
+  // The events are kept EVENT_RETENTION_MILLIS: the first day can be picked, its start
   // clamped to the oldest time kept
   const now = new Date();
   const oldest = new Date(now.getTime() - EVENT_RETENTION_MILLIS);

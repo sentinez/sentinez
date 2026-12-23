@@ -174,6 +174,8 @@ because later tests reuse the state that earlier ones create.
 | EVT-05 | Upstream latency card of the resource page | Shows the upstream latency of EDG-01 |
 | EVT-06 | Edge with only `SZ_OTLP_EXTERNAL_URI` | The traffic logs reach the OTLP collector |
 | EVT-07 | Console `analytic/dashboards`: a dashboard with a panel of each type, over ranges from 5 minutes to 30 days | The charts match the logs of the same range; no P50, P95 or P99 metric is offered |
+| EVT-08 | Early in a month (after 02:00 UTC on the 1st), with events of the month before: start `szapiserver`, then restart it | `analytic.recaps` has one row per tenant with a resource, still one after the restart. The tenants with requests got one notification each |
+| EVT-09 | Console `analytic/recap`: open the page, a month, then a year that is over | 12 month cards, then the card of the year. The numbers of a month match its charts; the months not ready cannot be opened |
 
 ### CDT: centraldata
 

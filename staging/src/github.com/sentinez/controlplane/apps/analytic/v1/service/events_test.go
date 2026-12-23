@@ -122,7 +122,7 @@ func TestHistogramFilter(t *testing.T) {
 
 func TestHistogramFilterNotKept(t *testing.T) {
 	now := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
-	old := timestamppb.New(now.Add(-31 * 24 * time.Hour))
+	old := timestamppb.New(now.Add(-retention.Events - time.Second))
 
 	tests := []struct {
 		name string

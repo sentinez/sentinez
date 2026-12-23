@@ -94,6 +94,7 @@ func tableColumnsTests() []scannedColumnsTest {
 		},
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
+		{"recaps", AnalyticRecaps(), analyticpb.RecapColumns()},
 		{
 			"notifications", CommsNotifications(),
 			commspb.NotificationColumns(),
