@@ -12,17 +12,18 @@ const MARGIN = 88;
 const INNER = POSTER_WIDTH - 2 * MARGIN;
 // The networks cover the top and the bottom of a story with their own bars
 const HEADER_BASELINE = 220;
-// The logo: the mark, then the name. The mark is as tall as the capitals of the
-// name, whose accent rises above both.
+// The logo: the mark, then the name on its baseline. The mark is taller than the
+// capitals of the name and centered on them; at 80 its bars are whole pixels.
 const LOGO_BASELINE = 1732;
-const LOGO_HEIGHT = 68;
-const LOGO_GAP = 30;
+const MARK_HEIGHT = 80;
+const NAME_HEIGHT = 66;
+const LOGO_GAP = 25;
 // The capitals, the accent above them and a margin
 const LOGO_BAND = 110;
 // The drawing in the file of each, without its empty border; top and bottom are
 // those of the capitals
 const MARK = { url: '/assets/sz.png', left: 120, right: 920, top: 120, bottom: 920 };
-const NAME = { url: '/assets/sentinez-medium.png', left: 2, right: 2999, top: 168, bottom: 751 };
+const NAME = { url: '/assets/sentinez-semibold.png', left: 1, right: 2977, top: 168, bottom: 753 };
 
 interface Palette {
   background: string;
@@ -248,20 +249,21 @@ function drawLogo(pen: Pen, { mark, name }: Logo) {
   const top = LOGO_BASELINE - LOGO_BAND + 10;
   const { canvas, ctx } = canvasOf(INNER, LOGO_BAND);
   ctx.imageSmoothingQuality = 'high';
-  // image at x, scaled and moved for its capitals to be LOGO_HEIGHT tall on the
-  // baseline; where it ends
-  const put = (image: HTMLImageElement, box: typeof MARK, x: number) => {
-    const scale = LOGO_HEIGHT / (box.bottom - box.top);
+  const middle = LOGO_BASELINE - top - NAME_HEIGHT / 2;
+  // image at x, scaled for its box to be height tall, centered on the middle of
+  // the capitals; where it ends
+  const put = (image: HTMLImageElement, box: typeof MARK, height: number, x: number) => {
+    const scale = height / (box.bottom - box.top);
     ctx.drawImage(
       image,
       x - box.left * scale,
-      LOGO_BASELINE - top - box.bottom * scale,
+      middle + height / 2 - box.bottom * scale,
       image.naturalWidth * scale,
       image.naturalHeight * scale,
     );
     return x + (box.right - box.left) * scale;
   };
-  put(name, NAME, put(mark, MARK, 0) + LOGO_GAP);
+  put(name, NAME, NAME_HEIGHT, put(mark, MARK, MARK_HEIGHT, 0) + LOGO_GAP);
   ctx.globalCompositeOperation = 'source-in';
   ctx.fillStyle = pen.colors.ink;
   ctx.fillRect(0, 0, INNER, LOGO_BAND);
