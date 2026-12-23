@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useChartRange } from '@/components/dashboard/use-chart-range';
+import { EmptyBox } from '@/components/empty-box';
 import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
 import {
   PageLayout,
@@ -16,7 +17,6 @@ import {
   BotSearchInput,
   DomainSelect,
   DomainsLimited,
-  EmptyBox,
   MAX_BOTS,
   useBotPages,
   useDomainPicker,

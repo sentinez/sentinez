@@ -15,9 +15,5 @@ declare module '@tanstack/react-table' {
   interface ColumnMeta<TData, TValue> {
     /** Human-readable column name for the "Columns" visibility menu */
     label?: string;
-    /** The skeleton of a cell while the page loads (h-5 w-full by default):
-     * a column of taller cells (a chart) gives its own, so the loading rows
-     * are as tall as the rows that come */
-    skeletonClassName?: string;
   }
 }

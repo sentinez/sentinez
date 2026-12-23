@@ -7,4 +7,3 @@ export * from './resource-setting-json';
 export * from './resource-unavailable';
 export * from './resource-view';
 export * from './resource-visitors';
-export * from './table';

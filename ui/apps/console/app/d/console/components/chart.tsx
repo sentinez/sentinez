@@ -1,15 +1,16 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useFormatter, useTranslations } from 'next-intl';
 import { memo, useMemo } from 'react';
-import { compactNumber } from '@/lib/number';
+import { compactNumber, peakOf } from '@/lib/number';
 import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
+import { Sparkline } from '@/components/sparkline';
 import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
@@ -82,11 +83,8 @@ function SparklineTooltip({
 // Drawn again only for other data: a list has many of them
 export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   data,
-  strokeWidth = 1.5,
 }: {
   data: VisitorBucket[];
-  /** The width of the line (px) */
-  strokeWidth?: number;
 }) {
   const t = useTranslations('Domain');
   const config = useVisitorConfig();
@@ -99,26 +97,7 @@ export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   }
 
   return (
-    <ChartReveal className="w-full">
-      <ChartContainer
-        config={config}
-        className={SPARKLINE.className}
-        initialDimension={SPARKLINE.initialDimension}
-      >
-        <LineChart data={data} margin={SPARKLINE.margin}>
-          <ChartTooltip {...SPARKLINE.tooltip} cursor={false} content={<SparklineTooltip />} />
-          <Line
-            dataKey={VISITOR_AREA.dataKey}
-            type={SPARKLINE.curve}
-            stroke={VISITOR_AREA.stroke}
-            strokeWidth={strokeWidth}
-            activeDot={SPARKLINE.activeDot}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ChartContainer>
-    </ChartReveal>
+    <Sparkline data={data} dataKey="visitors" config={config} tooltip={<SparklineTooltip />} />
   );
 });
 
@@ -131,10 +110,7 @@ export function ResourceVisitorChart({ data, total }: { data: VisitorBucket[]; t
   const config = useVisitorConfig();
   const bucketLabel = useBucketLabel();
   const hourOf = (time: number) => format.dateTime(new Date(time), HOUR_FORMAT);
-  const peak = data.reduce<VisitorBucket | null>(
-    (max, d) => (d.visitors > (max?.visitors ?? 0) ? d : max),
-    null,
-  );
+  const peak = peakOf(data, (d) => d.visitors);
 
   return (
     <div className="flex flex-col gap-4">

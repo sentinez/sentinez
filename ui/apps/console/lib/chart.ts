@@ -100,24 +100,22 @@ export const PLACEHOLDER = {
 // The margin of a chart with axes: room on the right for the last tick
 export const CHART_MARGIN = { top: 8, bottom: 0, left: 0, right: 8 } as const;
 
-// A sparkline (no axes) in a table row: a line only, 40px tall (h-10), in a
-// column of columnSize (its cells padded p-2: width px wide). Its first
-// render takes initialDimension before the container is measured: the
-// default (320x200) would stretch the row until then.
-const SPARKLINE_COLUMN = 200;
-const SPARKLINE_WIDTH = SPARKLINE_COLUMN - 16;
+// A sparkline (no axes) in a card: a line only, 40px tall (h-10), as wide as
+// the card. Its first render takes initialDimension before the container is
+// measured: the default (320x200) would stretch the card until then.
+const SPARKLINE_WIDTH = 184;
 export const SPARKLINE = {
-  columnSize: SPARKLINE_COLUMN,
   className: 'aspect-auto h-10 w-full',
-  // the box of the chart cell, and of its "no data" text: the chart height
+  // the box of the chart, and of its "no data" text: the chart height
   boxClassName: 'flex h-10 w-full items-center',
   // the frame of the chart: the same box
   frameClassName: 'h-10 w-full',
   initialDimension: { width: SPARKLINE_WIDTH, height: 40 },
   margin: { top: 4, bottom: 4, left: 2, right: 2 },
   curve: CURVE,
+  strokeWidth: 2.5,
   activeDot: { r: 3 },
-  // The tooltip floats above the chart, as wide as it (tooltipWidth) and on one line (the
+  // The tooltip floats above the chart, tooltipWidth wide and on one line (the
   // hour left, the count right, no series name: it would not fit), so the
   // hovered point stays in sight
   tooltip: {
