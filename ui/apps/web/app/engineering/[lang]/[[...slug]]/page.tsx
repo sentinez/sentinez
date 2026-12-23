@@ -13,11 +13,11 @@ import {
 } from '@sentinez/ui/components/breadcrumb';
 import { Button } from '@sentinez/ui/components/button';
 
-import { DocsHeader } from '@/components/docs/docs-header';
 import { Footer } from '@/components/footer';
 import { DocsMobileNav } from '@/components/docs/docs-mobile-nav';
 import { DocsNav } from '@/components/docs/docs-nav';
 import { DocMarkdown } from '@/components/docs/markdown';
+import { SiteHeader } from '@/components/site-header';
 import { type DocEntry, docSourceUrl, listDocs, readDoc, titleOf } from '@/lib/docs';
 import { LANGS, type Lang, docHref, isLang, otherLang } from '@/lib/lang';
 
@@ -49,7 +49,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 const UI = {
   en: {
     title: 'Engineering',
-    switch: 'Tiếng Việt',
     pages: 'Pages',
     previous: 'Previous',
     next: 'Next',
@@ -57,7 +56,6 @@ const UI = {
   },
   vi: {
     title: 'Kỹ thuật',
-    switch: 'English',
     pages: 'Các trang',
     previous: 'Trước',
     next: 'Tiếp',
@@ -86,17 +84,17 @@ export default async function Page({ params }: { params: Promise<Params> }) {
 
   return (
     <>
-      <div className="flex min-h-svh flex-col bg-background text-foreground">
-        <DocsHeader
+      {/* the margin of the bar: the sides of the centered page under it */}
+      <div className="flex min-h-svh flex-col bg-background text-foreground [--page-margin:1rem] md:[--page-margin:max(2rem,calc((100%-80rem)/2+2rem))]">
+        <SiteHeader
           lang={lang}
           title={t.title}
           switchHref={docHref(otherLang(lang), page)}
-          switchLabel={t.switch}
-          nav={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
+          menu={<DocsMobileNav title={t.pages}>{nav}</DocsMobileNav>}
         />
         <div className="mx-auto flex w-full max-w-7xl flex-1 gap-10 px-4 md:px-8">
           <aside className="hidden w-60 shrink-0 md:block">
-            <div className="sticky top-14 max-h-[calc(100svh-3.5rem)] overflow-y-auto py-8">
+            <div className="sticky top-20 max-h-[calc(100svh-5rem)] overflow-y-auto py-8">
               {nav}
             </div>
           </aside>

@@ -11,6 +11,9 @@ import type { Lang } from '@/lib/lang';
 // cut of the film goes to a new version folder, as these are cached for good.
 const BASE = `${process.env.NEXT_PUBLIC_CDN_URL ?? ''}/videos/prologue/v1`;
 
+// The height of the bar that stays above the film (SiteHeader, h-20)
+const HEADER_PX = 80;
+
 const BUTTON =
   'flex size-10 cursor-pointer items-center justify-center rounded-lg bg-black/70 text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-white';
 
@@ -50,11 +53,12 @@ export function Prologue({ lang }: { lang: Lang }) {
   const [muted, setMuted] = useState(true);
   const reducedMotion = useReducedMotion();
 
-  // from the top of the page until the film reaches the top of the window
+  // from the top of the page until the film reaches the bar of the page
   const { scrollY } = useScroll();
   const grow = useTransform(scrollY, (y) => {
     if (reducedMotion) return 1;
-    return Math.min(1, Math.max(0, y) / (frameRef.current?.offsetTop || 1));
+    const distance = (frameRef.current?.offsetTop ?? 0) - HEADER_PX;
+    return Math.min(1, Math.max(0, y) / Math.max(1, distance));
   });
   const clipPath = useTransform(
     grow,
