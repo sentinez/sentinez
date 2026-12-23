@@ -22,7 +22,7 @@ const LOGO_BAND = 110;
 // The drawing in the file of each, without its empty border; top and bottom are
 // those of the capitals
 const MARK = { url: '/assets/sz.png', left: 120, right: 920, top: 120, bottom: 920 };
-const NAME = { url: '/assets/sentinez-semibold.png', left: 1, right: 2977, top: 168, bottom: 753 };
+const NAME = { url: '/assets/sentinez-medium.png', left: 2, right: 2999, top: 168, bottom: 751 };
 
 interface Palette {
   background: string;

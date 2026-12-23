@@ -15,8 +15,8 @@ import {
 import { resolveHref } from '@/lib/docs';
 import type { Lang } from '@/lib/lang';
 
-// below the sticky header (h-14) when a heading is the target of a link
-const HEADING = 'scroll-mt-20 font-medium tracking-tight text-foreground';
+// below the sticky header (h-20) when a heading is the target of a link
+const HEADING = 'scroll-mt-24 font-medium tracking-tight text-foreground';
 // the brand blue: readable on both themes, unlike --primary on dark
 const LINK = 'font-medium text-(--brand) underline-offset-4 hover:underline';
 // a loose list (a paragraph per item): tighter than the paragraphs
