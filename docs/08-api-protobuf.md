@@ -102,8 +102,9 @@ paths `api/proto` and `api/third_party/{googleapis,grpc-gateway,protovalidate}`:
 
 The `pool` vtproto feature is on for the pooled events only, each named by
 a `--go-vtproto_opt=pool=<import path>.<Message>` in its `generate.sh`:
-`secrule.v1.SecRuleEvent`, `ruleset.v1.SecRulesetEvent`,
-`net.http.v1.IngressEvent` and `rule.v1.MatchedRules`. It generates `ResetVT`
+`security.v1.SecRuleEvent`, `SecRulesetEvent` and `MatchedRules`,
+`delivery.v1.CDNRuleEvent`, `TrafficRuleEvent` and `WaitingRoomEvent`,
+`net.http.v1.IngressEvent` and `EgressEvent`, `observe.v1.AuditLog`. It generates `ResetVT`
 (`Reset` that keeps the capacity of the repeated fields), and
 `<Msg>FromVTPool`/`ReturnToVTPool` on a pool of the message.
 
@@ -228,9 +229,13 @@ request state is fields of the context (see
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Edge `logging` node, apiserver `Logging` middleware |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Edge `logging` node, for a request proxied to its upstream origin; same `id` as its ingress event. Field `headers` records the request headers set on the upstream |
-| `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Edge `secrule` stage, for the rules a request matched |
-| `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
-| `traffic.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Edge `trafficrule` stage, for the traffic rules a request matched: `action` is the redirect, else the action of the matched rule of the higher priority |
+| `security.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Edge `secrule` stage, for the rules a request matched |
+| `security.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
+| `delivery.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Edge `trafficrule` stage, for the traffic rules a request matched: `action` is the redirect, else the action of the matched rule of the higher priority |
+| `delivery.v1.CDNRuleEvent` | `LOG_TYPE_CDNRULE` | Edge `caching` stage, for a GET a CDN rule matched, with its cache status `HIT`, `MISS` or `BYPASS` |
+| `delivery.v1.WaitingRoomEvent` | `LOG_TYPE_WAITINGROOM` | Edge `waitingroom` stage |
+| `security.v1.SecRuleEvent` | `LOG_TYPE_SECRATELIMIT` | Edge rate limit stage, for a limited request |
+| `observe.v1.AuditLog` | `LOG_TYPE_AUDIT` | apiserver audit middleware |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), kept in the `X()` slot of
 `szhttp.Context` and read with `econtext.Extra(ctx)`, records per-request

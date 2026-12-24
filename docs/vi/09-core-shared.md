@@ -18,7 +18,7 @@ binary.
 | `Context.OnStop(func(ctx, *T) error)` | Hook dừng; chạy theo thứ tự đăng ký ngược |
 
 Mỗi app có fx container riêng, nên các app trong cùng process có thể cùng
-provide một kiểu (ví dụ `config.Config`). Hook dừng có timeout 15 s. Ở mode
+provide một kiểu (ví dụ `config.Config`). Hook dừng của mọi app dùng chung một timeout 15 s. Ở mode
 khác `dev`, log của fx bị tắt (`fx.NopLogger`).
 
 OTLP: log hệ thống đẩy về `SZ_OTLP_INTERNAL_URI`, không đặt thì
@@ -60,7 +60,8 @@ giá trị khác thì service không khởi động.
 - `szgrpc.New(opts...)`: `WithXMeta`, `WithDiscorvery(bool)`,
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listen TCP
   `SZ_ADDRESS` (`WithAddress(addr)` ghi đè), in banner, tuỳ chọn đăng ký
-  địa chỉ listen với Consul. `Shutdown` = `GracefulStop`.
+  địa chỉ listen với Consul. `Shutdown` = `GracefulStop`, bỏ qua context:
+  một lời gọi bị treo sẽ chặn nó ([#601](https://github.com/sentinez/sentinez/issues/601)).
 - `core/szgrpc/grpcgateway`: xem [06-gateway.md](06-gateway.md).
 
 ## 9.4 Các gói `core` khác
@@ -190,7 +191,7 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | `pkg/apps/**/config` | `Config()` singleton: parse flag + nạp env + gắn `XMeta`; `appconfig.Spec` khai báo flag của service và giá trị mặc định của `--env_file` |
 | `pkg/apps/integration/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: vị trí client (quốc gia, thành phố, ASN) cho các log cần, từ các file MaxMind GeoLite2 `.mmdb` của `fsys` (bản enterprise biên dịch sẵn, `scale.GeoIP`); không có file thì tra cứu không làm gì |
-| `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` gắn `szcontext.Hello` của mỗi kết nối vào context của nó; `ConnHello(chi)` tìm `Hello` của một handshake), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)`, `QuicTransporter` (client HTTP/3, chưa dùng), `GetInterface` |
+| `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` gắn `szcontext.Hello` của mỗi kết nối vào context của nó; `ConnHello(chi)` tìm `Hello` của một handshake), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)` (TCP, rồi HTTP/3 khi upstream quảng bá), `GetInterface` |
 | `pkg/network/httpx` | Cài đặt `szhttp.Context` và `ReverseProxy` bằng `net/http`, dùng chung cho hai server bên dưới |
 | `pkg/network/httpx/std` | `szhttp.Server` trên `net/http` (TCP) |
 | `pkg/network/httpx/quic` | `szhttp.Server` phục vụ HTTP/3 (UDP) và HTTP/1.1/2 (TCP) trên cùng địa chỉ, kèm `Alt-Svc` |

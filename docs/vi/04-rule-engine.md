@@ -74,6 +74,13 @@ Ghi chú:
   nguồn dạng chuỗi (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, giá trị một
   `HEADER` hoặc `QUERY`). Vế nào không phải số thì không khớp.
 - Source không xác định → không khớp (`bypass = false`).
+- Giới hạn của bộ so khớp, cho tới khi được sửa: điều kiện `HEADER` hoặc
+  `QUERY` chỉ đọc giá trị đầu tiên ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` đã decode nhưng chưa bỏ
+  dot segment được mã hoá, và là path thô trên Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+  `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
+  header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); không so sánh được
+  query param tên `query` ([#594](https://github.com/sentinez/sentinez/issues/594)); giá trị IPv6 phải ở dạng chuẩn
+  ([#597](https://github.com/sentinez/sentinez/issues/597)).
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được
   `NormalizeEdgeSetting` đổi sang chuỗi); các toán tử list (`IN`/`NOT_IN`)
   nhận một list YAML, vd. `value: [GET, HEAD]`.
@@ -350,7 +357,7 @@ CRS gốc (`.conf`) nằm ở [deploy/ruleroot](../../deploy/ruleroot/). Công c
    ([defense/szmodsec/ruleparser](../../staging/src/github.com/sentinez/defense/szmodsec/ruleparser/)):
    mỗi statement là một rule; rule kết thúc bằng `chain"` được nối với
    statement sau; trích `ver`, `paranoia-level`, các action field.
-2. Đổ vào `ruleset.v1.Rulesets` rồi render template Go: mỗi rule thành
+2. Đổ vào `types.security.v1.Rulesets` rồi render template Go: mỗi rule thành
    một hàm trả về `*Rule` với `Configuration` mã hoá base64, cùng slice
    `XxxOrder` giữ thứ tự.
 3. Ghi ra `defense/szmodsec/gen[/v4-16-0|/v4-17-0]/*.sentinez_rules.gen.go`.
@@ -361,7 +368,7 @@ Chạy lại toàn bộ: `bash hack/ruleparser.sh`.
 
 `szcrs.GenerateRulesets(crs)`
 ([waf_loader.go](../../staging/src/github.com/sentinez/defense/szcrs/waf_loader.go))
-chuyển setting CRS (`ruleset.v1.Crs`) thành directive SecLang: engine tắt →
+chuyển setting CRS (`types.security.v1.Crs`) thành directive SecLang: engine tắt →
 `SecRuleEngine Off`; version lạ → `ErrUnsupportedVersion`; setting được
 validate, rồi `szruleset.Loader` nối theo thứ tự:
 
@@ -377,13 +384,10 @@ thái rule: `DETECTION_ONLY` chuyển điểm anomaly của rule sang counter
 `tx.detection_only_*` mà blocking evaluation không đọc; rule ép `ENABLED` trên
 mức paranoia chặn được tính điểm ở level 1 và đưa lên trước trong file của nó.
 
-`Flag` là bitmask (`waf_flag.go`) cho từng file CRS (905…944, 950…980). Hiện
-chỉ hai flag có rule sinh sẵn:
-
-| Flag | v4.16.0 | v4.17.0 |
-|---|---|---|
-| `ReqAppAttackRCE` (932) | có | có |
-| `ReqAppAttackSQLI` (942) | có | dùng lại bản v4.16.0 |
+`Flag` là bitmask (`waf_flag.go`) cho từng file CRS (905…944, 950…980). Mọi
+nhóm đều có rule sinh sẵn ở cả hai phiên bản (`_versionGroups`), trừ
+`RespDataLeakagesRuby` (956) không có trong CRS 4.16.0. 959 và 980 luôn được
+nạp. Hiện các nhóm response không thấy body ([#593](https://github.com/sentinez/sentinez/issues/593)).
 
 `szcrs.NewWAF(rootFs, crs)` sinh directive rồi giao cho `szruleset.NewWAF`,
 hàm này tạo `coraza.WAF` với `RootFS` là các file `*.data` nhúng trong
@@ -410,8 +414,9 @@ transaction ID, request ID, thời gian.
 
 ### Bật WAF cho namespace
 
-`MemStore.LoadRulesets` tạo một WAF cho mỗi namespace từ
+Mỗi lần nạp dựng một WAF cho mỗi namespace (`secrulesets.Build`) từ
 `security.ruleset` (version, mode, paranoia level, threshold, categories,
 exclusions, overrides — xem [03-edge.md](03-edge.md#35-cấu-hình-proxyyaml)).
-`version` chọn bộ CRS nhúng trong binary: `CRS_VERSION_V4_16_0`, còn lại là
-**v4.17.0**.
+`version` chọn bộ CRS nhúng trong binary: `CRS_VERSION_V4_16_0` hoặc
+`CRS_VERSION_V4_17_0`. Không đặt thì dựng lỗi và setting bị từ chối
+([#591](https://github.com/sentinez/sentinez/issues/591)).

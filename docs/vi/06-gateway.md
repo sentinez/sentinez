@@ -166,5 +166,5 @@ qua circuit breaker, heartbeat mỗi 10s) **nếu** tạo server với
 `szgrpc.WithDiscorvery(true)`, như collector, centraldata và `Start` của các
 module control plane.
 
-IAM dùng `client.NewLocalGreeter` để gọi Greeter trong tiến trình trong RPC
+IAM dùng `clients.NewLocalGreeter` để gọi Greeter trong tiến trình trong RPC
 `Status`.

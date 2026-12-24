@@ -18,7 +18,8 @@ binary.
 | `Context.OnStop(func(ctx, *T) error)` | Stop hook; runs in reverse registration order |
 
 Each app has its own fx container, so apps in the same process can provide
-the same types (for example `config.Config`). Stop hooks get a 15 s timeout.
+the same types (for example `config.Config`). The stop hooks of
+all apps share one 15 s timeout.
 In any mode other than `dev`, fx logging is disabled (`fx.NopLogger`).
 
 OTLP: system logs go to `SZ_OTLP_INTERNAL_URI` and are not exported
@@ -62,7 +63,8 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listens on TCP
   `SZ_ADDRESS` (`WithAddress(addr)` overrides it), prints the banner,
   optionally registers the listen address with Consul. `Shutdown` =
-  `GracefulStop`.
+  `GracefulStop`, which ignores the context: a stalled call blocks it
+  ([#601](https://github.com/sentinez/sentinez/issues/601)).
 - `core/szgrpc/grpcgateway`: see [06-gateway.md](06-gateway.md).
 
 ## 9.4 Other `core` packages
@@ -194,7 +196,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta`; its `appconfig.Spec` declares the flags of the service and the default of `--env_file` |
 | `pkg/apps/integration/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: the client location (country, city, ASN) of the logs that ask for it, from the MaxMind GeoLite2 `.mmdb` files of `fsys` (those the enterprise build compiles in, `scale.GeoIP`); without them the lookups are no-ops |
-| `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that puts the `szcontext.Hello` of each connection on its context; `ConnHello(chi)` finds the one of a handshake), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)`, `QuicTransporter` (HTTP/3 client, unused), `GetInterface` |
+| `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that puts the `szcontext.Hello` of each connection on its context; `ConnHello(chi)` finds the one of a handshake), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)` (TCP, then HTTP/3 once the upstream advertises it), `GetInterface` |
 | `pkg/network/httpx` | `szhttp.Context` and `ReverseProxy` implemented with `net/http`, shared by both servers below |
 | `pkg/network/httpx/std` | `szhttp.Server` on `net/http` (TCP) |
 | `pkg/network/httpx/quic` | `szhttp.Server` serving HTTP/3 (UDP) and HTTP/1.1/2 (TCP) on one address, with `Alt-Svc` |
