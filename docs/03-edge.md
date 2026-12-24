@@ -362,7 +362,7 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (default) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, one configuration per namespace
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; set it, see below
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; unset = latest
         paranoiaLevel: 1           # 1 (fewest false positives) .. 4 (strictest)
         detectionParanoiaLevel: 2  # log up to this level, block up to paranoiaLevel; 0 = same
         threshold:                 # anomaly score needed to block, 0 = setup value (10 / 5)
@@ -439,9 +439,8 @@ Notes:
   `managed` ruleset (`Managed`). The edge runs the CRS when
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
   yet. In `crs`, `version` picks the embedded rule files
-  (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). The
-  proto says an unset version is the latest one; the edge refuses the
-  setting instead ([#591](https://github.com/sentinez/sentinez/issues/591)). A `threshold` of 0 keeps the value of the
+  (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). An
+  unset version is the latest one. A `threshold` of 0 keeps the value of the
   setup rules, 10 inbound and 5 outbound, not the 5 and 4 of the CRS
   ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and

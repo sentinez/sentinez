@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	crslang "github.com/coreruleset/crslang/types"
+	"github.com/sentinez/defense/szmodsec/catalog"
 	"github.com/sentinez/defense/szmodsec/gen"
 	rulev4160 "github.com/sentinez/defense/szmodsec/gen/v4-16-0"
 	rulev4170 "github.com/sentinez/defense/szmodsec/gen/v4-17-0"
@@ -123,14 +124,15 @@ var _versionGroups = map[secpb.CRSVersion]versionGroups{
 }
 
 // GenerateRulesets maps the CRS setting to the rule content (SecLang
-// directives) loaded into coraza, from the rule files of its version.
+// directives) loaded into coraza, from the rule files of its version, the
+// latest one when unspecified.
 // The engine off maps to a rule engine without any ruleset.
 func GenerateRulesets(crs *secpb.Crs) (string, error) {
 	if !Enabled(crs) {
 		return "SecRuleEngine Off\n", nil
 	}
 
-	version := crs.GetVersion()
+	version := catalog.Resolve(crs.GetVersion())
 
 	groups, ok := _versionGroups[version]
 	if !ok {

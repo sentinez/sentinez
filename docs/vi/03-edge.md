@@ -349,7 +349,7 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (mặc định) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, mỗi namespace một cấu hình
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; nên đặt rõ, xem bên dưới
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; không đặt = mới nhất
         paranoiaLevel: 1           # 1 (ít false positive nhất) .. 4 (chặt nhất)
         detectionParanoiaLevel: 2  # log tới mức này, chặn tới paranoiaLevel; 0 = bằng nhau
         threshold:                 # điểm anomaly để chặn, 0 = giá trị của rule setup (10 / 5)
@@ -426,9 +426,8 @@ Ghi chú:
   `managed` (`Managed`). Edge chạy CRS khi `provider` là
   `PROVIDER_OWASP` hoặc không đặt; `PROVIDER_MANAGED` chưa được nạp. Trong
   `crs`, `version` chọn bộ rule nhúng trong binary (cả hai
-  có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Proto ghi
-  không đặt version nghĩa là bản mới nhất, nhưng edge lại từ chối setting
-  ([#591](https://github.com/sentinez/sentinez/issues/591)). `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
+  có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Không
+  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
   5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
   `overrides` phải nằm trong 900000–999999.
