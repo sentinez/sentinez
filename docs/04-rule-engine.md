@@ -85,8 +85,7 @@ Notes:
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
-- Limits of the matchers, until they are fixed: `PATH` is not
-  decoded on Hertz ([#572](https://github.com/sentinez/sentinez/issues/572));
+- Limits of the matchers, until they are fixed:
   `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
   presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
