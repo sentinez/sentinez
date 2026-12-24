@@ -82,14 +82,15 @@ func (e *Exchange) SetResponseHeader(k, v string) {
 }
 
 // Log writes a line of log.debug or log.info of a script, with the id of
-// the request.
+// the request. msg is quoted: what it repeats of the request, e.g. its path,
+// writes no line of its own.
 func (e *Exchange) Log(level scriptex.Level, script, msg string) {
 	rid := e.RequestId()
 	if level == scriptex.LevelDebug {
-		szlog.Debugf("script: request %s: %s: %s", rid, script, msg)
+		szlog.Debugf("script: request %s: %s: %q", rid, script, msg)
 
 		return
 	}
 
-	szlog.Infof("script: request %s: %s: %s", rid, script, msg)
+	szlog.Infof("script: request %s: %s: %q", rid, script, msg)
 }

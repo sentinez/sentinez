@@ -222,7 +222,7 @@ func forbidden(w http.ResponseWriter, r *http.Request, v violation) {
 		id = szrand.NewULID(prefix.Request)
 	}
 
-	szlog.Warnf("deny http request: %s in %s method=%s path=%s id=%s",
+	szlog.Warnf("deny http request: %s in %s method=%s path=%q id=%q",
 		v.attack, v.location, r.Method, r.URL.Path, id)
 
 	var page bytes.Buffer

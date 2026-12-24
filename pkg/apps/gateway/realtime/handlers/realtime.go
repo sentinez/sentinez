@@ -41,7 +41,7 @@ func Handler(ctx szhttp.Context) error {
 	}
 	defer func() { _ = conn.Close() }()
 
-	szlog.Debugf("wshandlers.Handler full path %s", ctx.Path())
+	szlog.Debugf("wshandlers.Handler full path %q", ctx.Path())
 
 	clientId := ctx.Query([]byte("id"))
 	if len(clientId) == 0 {
@@ -65,12 +65,12 @@ func readLoop(conn *websocket.Conn, clientId []byte) {
 	for {
 		_, msg, err := conn.ReadMessage()
 		if err != nil {
-			szlog.Errorf("wshandlers.Handler read error from %s: %v",
+			szlog.Errorf("wshandlers.Handler read error from %q: %v",
 				clientId, err)
 			break
 		}
 
-		szlog.Debugf("wshandlers.Handler received from %s: %s", clientId, msg)
+		szlog.Debugf("wshandlers.Handler received from %q: %q", clientId, msg)
 		realtimemnt.Manager().
 			Broadcast(fmt.Appendf(nil, "From %s: %s", clientId, msg))
 	}

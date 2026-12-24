@@ -70,7 +70,9 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 | `respond(status, body)` | answers the request (100 to 599) |
 
 The global table `log` writes lines to the logs of the request, with its id
-and the name of the script: the arguments, joined by tabs like `print`.
+and the name of the script: the arguments, joined by tabs like `print`. The
+edge quotes the line (a tab reads `\t`), so a value of the request cannot
+write one of its own.
 
 | `log` | |
 |---|---|
