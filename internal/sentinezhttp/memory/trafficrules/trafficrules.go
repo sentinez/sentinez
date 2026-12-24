@@ -18,8 +18,10 @@
 package trafficrules
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -41,6 +43,16 @@ var errNoAction = errors.New("no action")
 type Entry struct {
 	Eval szrule.EvalFunc
 	Rule *deliveryrulepb.TrafficRule
+	// Key tells what the action makes of a request apart from what the
+	// others do: a part of the key of the CDN cache.
+	Key []byte
+}
+
+// Redirects reports whether the rule answers the requests it matches,
+// ending the chain.
+func (e Entry) Redirects() bool {
+	return e.Rule.GetAction().GetType() ==
+		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
 }
 
 // TrafficRules the rule chain of each namespace.
@@ -72,17 +84,34 @@ func newEntry(r *deliveryrulepb.TrafficRule) (Entry, error) {
 
 	eval := szrule.NewUntaggedEval(r.GetId(), r.GetExpr())
 
-	return Entry{Eval: eval, Rule: r}, nil
+	return Entry{Eval: eval, Rule: r, Key: actionKey(r.GetAction())}, nil
+}
+
+// actionKey the type of action, then its params as they apply, sorted:
+// each is preceded by its length, so two actions share no key.
+func actionKey(action *secpb.TrafficAction) []byte {
+	key := binary.AppendUvarint(nil, uint64(action.GetType()))
+
+	params := action.GetParams()
+	for _, name := range slices.Sorted(maps.Keys(params.GetFields())) {
+		for _, s := range [...]string{
+			name, actionparam.String(params, name),
+		} {
+			key = binary.AppendUvarint(key, uint64(len(s)))
+			key = append(key, s...)
+		}
+	}
+
+	return key
 }
 
 func unusableRedirect(e Entry) bool {
-	action := e.Rule.GetAction()
-	if action.GetType() !=
-		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT {
+	if !e.Redirects() {
 		return false
 	}
 
-	location := actionparam.String(action.GetParams(), ParamLocation)
+	location := actionparam.String(
+		e.Rule.GetAction().GetParams(), ParamLocation)
 
 	return location == "" || strings.ContainsAny(location, "\r\n")
 }

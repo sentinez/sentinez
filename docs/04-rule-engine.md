@@ -275,6 +275,14 @@ dropped. Before the Olric node is ready, every lookup is a miss.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
   stored as encoded by the upstream, e.g. gzip or br).
+- The key also holds what the edge makes of the request before the upstream:
+  the actions of the traffic rules it matches (`MODIFY_HEADER`, `ROUTE_TO`,
+  `REDIRECT`, evaluated before the lookup) and the headers the
+  `http.request/caching` hooks set. Two requests the edge changes otherwise
+  never share an entry; one it does not change has the plain key. A response
+  to a request a script changed (`ctx:set_header`) or answered in a later
+  stage is not stored (`BYPASS`): set such a header in a
+  `http.request/caching` hook to keep it cached.
 - Only `GET` requests are cached; `HEAD` and the unsafe methods (`POST`,
   `PUT`, ...) always reach the upstream.
 - Only responses a shared cache may replay to other clients are stored

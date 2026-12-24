@@ -62,15 +62,20 @@ func (e *Exchange) Close() error {
 	return nil
 }
 
-// SetHeader sets a header of the request sent upstream.
+// SetHeader sets a header of the request sent upstream, whose response is
+// then the one of this request only (szhttp.Context.Varied).
 func (e *Exchange) SetHeader(k, v string) {
 	if variable.IsValidHeaderKey(k) {
+		e.SetVaried(true)
 		econtext.SetUpstreamHeader(e.Context, k, v)
 	}
 }
 
-// String answers the request with body as plain text, ending it.
+// String answers the request with body as plain text, ending it: the
+// answer of this request only, as SetHeader.
 func (e *Exchange) String(status int, body []byte) error {
+	e.SetVaried(true)
+
 	return szhttp.String(e.Context, status, body)
 }
 

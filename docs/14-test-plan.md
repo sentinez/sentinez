@@ -110,6 +110,7 @@ because later tests reuse the state that earlier ones create.
 | CDN-08 | Two edges with `SZ_CDN_CACHE_URI=olric://` (or the same `redis://`): GET a cached URL on the first, then on the second | The second edge answers `X-Cache: HIT`, the upstream sees one request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, stop Redis, GET a cached URL | The response comes from the upstream, no error; one warning per minute in the edge log |
 | CDN-10 | GET a cached URL twice, with the collector running; open Analytic → Logs → CDN rule of the domain | Two events: the first `Miss`, the second `Hit`, each with the first matched rule and its status; a `404` answer is a `Bypass`. The histogram splits by cache status |
+| CDN-11 | A traffic rule `header X-Beta == "1"` → `MODIFY_HEADER X-Variant: beta` on a cached URL: GET it with `X-Beta: 1`, then without | The second response is no `HIT` of the first: the plain variant. Each gets a `HIT` of its own variant when repeated |
 
 ### ROOM: waiting room
 

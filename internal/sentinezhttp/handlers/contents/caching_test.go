@@ -29,6 +29,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
@@ -219,8 +220,8 @@ func TestMakeKeySeparatesParts(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Caching{buf: szsync.NewPool[bytes.Buffer]()}
-			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc)).String()
-			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc)).String()
+			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc), nil).String()
+			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc), nil).String()
 
 			assert.NotEqual(t, a, b)
 		})
@@ -238,6 +239,37 @@ func keyContext(target, enc string) szhttp.Context {
 
 	return httpx.NewContext(req, httptest.NewRecorder(),
 		szhttp.TrustedProxies{})
+}
+
+// TestCacheSkipsReloadedTrafficRules checks a response is not stored when
+// the traffic rules were replaced after the lookup: the key tells the ones
+// of before, the request met the others.
+func TestCacheSkipsReloadedTrafficRules(t *testing.T) {
+	c, w := newBenchCache(), httpxtest.NewDiscard()
+	c.traffic = trafficrules.New()
+	ctx := newBenchContext(w)
+
+	calls := 0
+	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
+		calls++
+		if calls == 1 {
+			c.traffic.Swap(_benchNamespace, []trafficrules.Entry{{
+				Eval: func(szhttp.Request, *secpb.MatchedRules) bool {
+					return false
+				},
+			}})
+		}
+
+		return upstream(http.StatusOK).Handle(ctx)
+	})
+
+	for range 3 {
+		w.Reset()
+		ctx.ResetResponse()
+		require.NoError(t, c.Handle(ctx, next))
+	}
+
+	assert.Equal(t, 2, calls, "stored by the second, once reloaded")
 }
 
 // TestCacheSkipsUnsafeMethods checks a POST reaches the upstream every

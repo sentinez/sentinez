@@ -149,6 +149,13 @@ type RequestContext interface {
 	BodyLimit() int64
 	// SetBodyLimit sets BodyLimit, before the first Body of the request.
 	SetBodyLimit(n int64)
+
+	// Varied whether the edge changed the request, or answered it, by
+	// what the request received does not tell: a script did. Its response
+	// is not to be given to another request.
+	Varied() bool
+	// SetVaried sets Varied.
+	SetVaried(v bool)
 }
 
 type Context interface {

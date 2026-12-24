@@ -109,6 +109,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CDN-08 | Hai edge với `SZ_CDN_CACHE_URI=olric://` (hoặc cùng một `redis://`): GET một URL được cache ở edge thứ nhất, rồi ở edge thứ hai | Edge thứ hai trả `X-Cache: HIT`, upstream chỉ nhận một request |
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, tắt Redis, GET một URL được cache | Response lấy từ upstream, không lỗi; log edge có một cảnh báo mỗi phút |
 | CDN-10 | GET một URL được cache hai lần, collector đang chạy; mở Analytic → Logs → CDN rule của domain | Hai event: lần đầu `Miss`, lần sau `Hit`, mỗi event kèm rule khớp đầu tiên và status; câu trả lời `404` là `Bypass`. Histogram chia theo cache status |
+| CDN-11 | Traffic rule `header X-Beta == "1"` → `MODIFY_HEADER X-Variant: beta` trên một URL được cache: GET với `X-Beta: 1`, rồi không có | Response thứ hai không phải `HIT` của response đầu mà là bản thường. Lặp lại mỗi request thì nhận `HIT` đúng bản của nó |
 
 ### ROOM: waiting room
 

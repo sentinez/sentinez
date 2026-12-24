@@ -38,6 +38,8 @@ type BaseContext struct {
 	// implementation.
 	bodyLimit int64
 
+	varied bool
+
 	// The ids until set, kept by Reset.
 	defaultResourceId string
 	defaultTenantId   string
@@ -109,12 +111,23 @@ func (b *BaseContext) SetBodyLimit(n int64) {
 	b.bodyLimit = max(n, 0)
 }
 
+// Varied implements [RequestContext].
+func (b *BaseContext) Varied() bool {
+	return b.varied
+}
+
+// SetVaried implements [RequestContext].
+func (b *BaseContext) SetVaried(v bool) {
+	b.varied = v
+}
+
 func (b *BaseContext) Reset() {
 	if b == nil {
 		return
 	}
 
 	b.bodyLimit = 0
+	b.varied = false
 
 	b.requestId = ""
 	b.tenantId = ""
