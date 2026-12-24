@@ -57,6 +57,9 @@ const _centralWriteTimeout = 30 * time.Second
 // hold (the base ruleset) stays.
 type CentralSink struct {
 	m *Memory
+	// term ends when the edge stops leading the zone: nothing is written
+	// past it
+	term context.Context
 
 	mu   sync.Mutex
 	rows rows
@@ -64,18 +67,15 @@ type CentralSink struct {
 	// (protobuf.Unknown), checked once as they are decoded: the
 	// settings of their resources are not rebuilt
 	unknown map[rowKey][]string
+	// settled the setting the map held once the sink wrote it, by
+	// resource id: another one there was written by a deposed leader
+	settled map[string]*edgepb.Setting
 }
 
 // rowKey a row of the rows.
 type rowKey struct {
 	table dbx.Table
 	id    string
-}
-
-// CentralSink returns the sink of the tables of centraldata.
-func (m *Memory) CentralSink() *CentralSink {
-	return &CentralSink{m: m, rows: make(rows),
-		unknown: make(map[rowKey][]string)}
 }
 
 // Replace implements centralsync.Sink.
@@ -106,6 +106,7 @@ func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
 
 		return true
 	})
+	c.markOverwritten(dirty)
 
 	szlog.Debugf("edge: centraldata: loaded %d rows, %d resources to "+
 		"rebuild", len(changes), len(dirty))
@@ -207,10 +208,10 @@ func resourceOf(msg proto.Message) string {
 }
 
 // rebuild never fails: a write the cluster missed is applied here, and
-// the next reconcile of the map shares it.
+// the next reconcile of the map shares it. It stops with the term: what the
+// rest of the rows hold may be older than what the next leader wrote.
 func (c *CentralSink) rebuild(dirty map[string]struct{}) {
-	ctx, cancel := context.WithTimeout(context.Background(),
-		_centralWriteTimeout)
+	ctx, cancel := context.WithTimeout(c.term, _centralWriteTimeout)
 	defer cancel()
 
 	for id := range dirty {
@@ -218,6 +219,14 @@ func (c *CentralSink) rebuild(dirty map[string]struct{}) {
 			continue
 		}
 
+		if c.term.Err() != nil {
+			szlog.Infof("edge: centraldata: no longer the leader, the " +
+				"rebuild stops")
+
+			return
+		}
+
+		delete(c.settled, id)
 		if err := c.rebuildOne(ctx, id); err != nil {
 			szlog.Warnf("edge: centraldata: resource %s: %v", id, err)
 		}
@@ -239,7 +248,7 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
 			"cluster", id, res.GetNamespace())
 
-		return c.m.src.central.Store(ctx, id, c.setting(res))
+		return c.store(ctx, id, c.setting(res))
 	}
 
 	if _, held := c.m.src.central.Load(id); held {

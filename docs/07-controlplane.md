@@ -694,12 +694,15 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   starts with an empty sink: its first load removes from the map what the
   snapshot lacks, the resources deleted while the zone had no leader. A
   deposed leader may write until it notices the lost lock (the Consul
-  session TTL); it writes what centraldata held, and the next leader's load
-  corrects it. Without `SZ_SERVICE_TOKEN` the leader does not follow
+  session TTL), then stops, even in the middle of a rebuild. The map keeps
+  the last write, so an older setting it wrote after the load of the next
+  leader replaces the newer one, until the next resync of that leader
+  (within 5 minutes) finds a setting it did not write and rebuilds it.
+  Without `SZ_SERVICE_TOKEN` the leader does not follow
   centraldata, and if it cannot reach it, the edges serve with the file and
   the cluster, and it keeps trying. A resync rebuilds only the resources
-  whose rows changed, and those the map holds but the snapshot no longer
-  has; the writes of one rebuild share a 30s timeout, past which they apply
+  whose rows changed, those whose setting another node wrote since, and
+  those the map holds but the snapshot no longer has; the writes of one rebuild share a 30s timeout, past which they apply
   on the leader only and the reconcile of the map shares them.
 - **Latency.** A change reaches the leader through Olric pub/sub, then the
   other edges through the `SyncMap` (a DMap `Put`, then a publish): a few

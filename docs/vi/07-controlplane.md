@@ -680,11 +680,14 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   Leader mới bắt đầu với sink rỗng: lần nạp đầu xoá khỏi map những gì
   snapshot không có, tức các resource bị xoá trong lúc zone không có leader.
   Leader đã bị hạ vẫn có thể ghi cho tới khi nhận ra mất lock (TTL session
-  Consul); nó ghi đúng những gì centraldata giữ, và lần nạp của leader kế
-  tiếp sẽ sửa lại. Không có `SZ_SERVICE_TOKEN` thì leader không theo
+  Consul), rồi dừng ngay, kể cả khi đang dựng lại dở. Map giữ lần ghi sau
+  cùng, nên một setting cũ nó ghi sau lần nạp của leader kế tiếp sẽ đè lên
+  setting mới, cho tới lần resync kế của leader đó (trong vòng 5 phút): nó
+  thấy một setting không phải do mình ghi và dựng lại. Không có `SZ_SERVICE_TOKEN` thì leader không theo
   centraldata; nếu không tới được centraldata, các edge chạy bằng file và
   cluster, và leader thử lại nền. Lần resync chỉ dựng lại các resource có
-  row thay đổi, và những resource map còn giữ mà snapshot không còn; các lần
+  row thay đổi, những resource mà setting đã bị node khác ghi đè, và những
+  resource map còn giữ mà snapshot không còn; các lần
   ghi của một lượt dựng lại dùng chung timeout 30s, quá hạn thì chỉ áp trên
   leader và lần đối soát của map sẽ chia sẻ sau.
 - **Độ trễ.** Thay đổi tới leader qua Olric pub/sub, rồi tới các edge khác
