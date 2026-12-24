@@ -348,6 +348,10 @@ limiters:
     timeout: 5s
 ```
 
+A setting whose `timeWindow` is not over 0, or whose `timeout` is negative, is
+refused. A `timeout` of `0s` rejects what exceeds the limit without blocking the
+key.
+
 ## 4.6 WAF — OWASP CRS on Coraza
 
 ### Rule generation

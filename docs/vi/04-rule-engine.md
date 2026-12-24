@@ -345,6 +345,9 @@ limiters:
     timeout: 5s
 ```
 
+Setting có `timeWindow` không lớn hơn 0 hoặc `timeout` âm bị từ chối. `timeout`
+bằng `0s` chỉ từ chối phần vượt giới hạn, không chặn key.
+
 ## 4.6 WAF — OWASP CRS trên Coraza
 
 ### Sinh rule
