@@ -20,6 +20,17 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
+// _queryArgumentsRule refuses a request with more query arguments than
+// Coraza collects (SecArgumentsLimit, 1000): it drops the others, which no
+// rule then inspects, while the upstream gets them all. It holds with every
+// category and without body access. Only the query is read in phase 1: rule
+// 200005 refuses the bodies beyond the limit, with the same status. Its ID
+// is the one of the rule on this limit in coraza.conf-recommended.
+//
+//nolint:lll
+const _queryArgumentsRule = `SecRule ARGUMENTS_LIMIT_REACHED "@eq 1" "id:200004,phase:1,deny,status:400,t:none,log,msg:'Too many query arguments to inspect',severity:2"
+`
+
 // _requestBodyRules make the WAF read a body in its own format, or refuse
 // it: on a body it cannot parse Coraza only raises REQBODY_ERROR and goes
 // on, with nothing of the body to inspect, while the upstream may well read

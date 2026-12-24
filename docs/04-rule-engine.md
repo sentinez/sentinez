@@ -443,7 +443,9 @@ With body access on, `setupDirectives` adds the rules of
 a body that cannot be parsed
 ([waf_body.go](../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
 The rules inspecting the text of an XML body are loaded with its attributes as
-a target too, but the RFI ones.
+a target too, but the RFI ones. With or without body access, rule 200004
+refuses in phase 1 a query of more arguments than Coraza collects
+(`SecArgumentsLimit`, 1000): the others would reach the upstream uninspected.
 
 WAF event (`secpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
 the framework rules, such as the one interrupting on the anomaly score), `score` = data of the interrupting rule (anomaly

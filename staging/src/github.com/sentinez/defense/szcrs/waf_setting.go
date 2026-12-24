@@ -225,6 +225,7 @@ func setupDirectives(
 	}
 
 	fmt.Fprintf(&sb, "SecRuleEngine %s\n", engine)
+	sb.WriteString(_queryArgumentsRule)
 	writeRequestPolicy(&sb, s.GetRequest())
 	writeResponsePolicy(&sb, s.GetCategories())
 	fmt.Fprintf(&sb,
