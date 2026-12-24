@@ -156,3 +156,58 @@ func waitEvents(t *testing.T, rec *recorder, n int) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+// TestStopLeavesTimeToTheNextApp an app whose hook does not return does not
+// keep the others from stopping.
+func TestStopLeavesTimeToTheNextApp(t *testing.T) {
+	var rec recorder
+	release := make(chan struct{})
+	defer close(release)
+	hanging := NewApp(func(c *Context[fakeServer]) {
+		c.Inject(func() *fakeServer { return &fakeServer{} })
+		c.OnStop(func(context.Context, *fakeServer) error {
+			<-release
+			return nil
+		})
+	})
+
+	started, err := (&Runner{}).start(t.Context(),
+		[]*App{fakeApp("a", &rec, nil), hanging, hanging})
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+
+	err = stop(started, 300*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("stop err = %v, want %v", err, context.DeadlineExceeded)
+	}
+
+	want := []string{"start a", "stop a"}
+	if got := rec.get(); !slices.Equal(got, want) {
+		t.Errorf("events = %v, want %v", got, want)
+	}
+}
+
+func TestWaitFor(t *testing.T) {
+	errBoom := errors.New("boom")
+	release := make(chan struct{})
+	defer close(release)
+
+	tests := []struct {
+		name string
+		give func() error
+		want error
+	}{
+		{"returned", func() error { return errBoom }, errBoom},
+		{"stuck", func() error { <-release; return nil }, errServing},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := waitFor(tt.give, 50*time.Millisecond)
+			if !errors.Is(got, tt.want) {
+				t.Errorf("waitFor = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

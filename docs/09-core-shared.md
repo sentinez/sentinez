@@ -19,7 +19,9 @@ binary.
 
 Each app has its own fx container, so apps in the same process can provide
 the same types (for example `config.Config`). The stop hooks of
-all apps share one 15 s timeout.
+all apps share 15 s: each app gets an equal share of the time left, so one
+that hangs leaves some to the next. `Run` then waits 5 s at most for the
+`Serve` loops to return.
 In any mode other than `dev`, fx logging is disabled (`fx.NopLogger`).
 
 OTLP: system logs go to `SZ_OTLP_INTERNAL_URI` and are not exported
@@ -62,9 +64,9 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 - `szgrpc.New(opts...)`: `WithXMeta`, `WithDiscorvery(bool)`,
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listens on TCP
   `SZ_ADDRESS` (`WithAddress(addr)` overrides it), prints the banner,
-  optionally registers the listen address with Consul. `Shutdown` =
-  `GracefulStop`, which ignores the context: a stalled call blocks it
-  ([#601](https://github.com/sentinez/sentinez/issues/601)).
+  optionally registers the listen address with Consul. `Shutdown`
+  lets the calls in progress finish until its context ends, then cuts them
+  and returns an error.
 - `core/szgrpc/grpcgateway`: see [06-gateway.md](06-gateway.md).
 
 ## 9.4 Other `core` packages

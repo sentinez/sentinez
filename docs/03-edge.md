@@ -917,7 +917,8 @@ reads it, `info` by default), which shows the sync:
 ([internal/sentinezhttp/api.go](../internal/sentinezhttp/api.go), package `sentinezhttp`).
 It is packaged as `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`. The
+and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`,
+`127.0.0.1:8443`: it has no auth nor TLS, so only the host reaches it. The
 `EvalRuleset` RPC (replaying a request against a CRS setting) was removed
 together with `szcrs.Evaluate`.
 

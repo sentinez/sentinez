@@ -885,7 +885,8 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 ([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go), package `sentinezhttp`).
 Nó được đóng gói trong `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`. RPC
+và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`,
+`127.0.0.1:8443`: service này không có auth lẫn TLS nên chỉ máy đó gọi được. RPC
 `EvalRuleset` (chạy lại một request với một setting CRS) đã bị bỏ cùng
 `szcrs.Evaluate`.
 

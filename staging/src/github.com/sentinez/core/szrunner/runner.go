@@ -34,7 +34,15 @@ import (
 	"google.golang.org/grpc/grpclog"
 )
 
-const _stopTimeout = 15 * time.Second
+const (
+	// _stopTimeout bounds the stop hooks of all the apps.
+	_stopTimeout = 15 * time.Second
+	// _drainTimeout bounds the wait for the Serve loops once the apps are
+	// stopped.
+	_drainTimeout = 5 * time.Second
+)
+
+var errServing = errors.New("runner: a serve loop did not return")
 
 // Runner runs a set of Apps sharing the process-wide logging and OTLP
 // setup.
@@ -82,9 +90,11 @@ func (r *Runner) Run(ctx context.Context, apps ...*App) error {
 
 	started, err := r.start(ctx, apps)
 	if err == nil {
-		err = serve(ctx, apps, func() error { return stop(started) })
+		err = serve(ctx, apps, func() error {
+			return stop(started, _stopTimeout)
+		})
 	} else {
-		err = errors.Join(err, stop(started))
+		err = errors.Join(err, stop(started, _stopTimeout))
 	}
 
 	return errors.Join(err, r.close())
@@ -107,7 +117,8 @@ func (r *Runner) start(ctx context.Context, apps []*App) ([]*fx.App, error) {
 }
 
 // serve runs every Serve loop, calls stop once ctx is done or a loop
-// fails, then waits for the loops to return.
+// fails, then waits for the loops to return, _drainTimeout at most: the
+// process exits next.
 func serve(ctx context.Context, apps []*App, stop func() error) error {
 	g, gctx := errgroup.WithContext(ctx)
 
@@ -128,21 +139,46 @@ func serve(ctx context.Context, apps []*App, stop func() error) error {
 
 	stopErr := stop()
 
-	return errors.Join(g.Wait(), stopErr)
+	return errors.Join(waitFor(g.Wait, _drainTimeout), stopErr)
 }
 
-func stop(apps []*fx.App) error {
-	ctx, cancel := context.WithTimeout(context.Background(), _stopTimeout)
-	defer cancel()
+// waitFor returns the error of wait, or errServing after timeout.
+func waitFor(wait func() error, timeout time.Duration) error {
+	done := make(chan error, 1)
+	go func() { done <- wait() }()
+
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	select {
+	case err := <-done:
+		return err
+	case <-timer.C:
+		return errServing
+	}
+}
+
+// stop stops apps in reverse order, within timeout. Each one has an equal
+// share of the time left, so that one that hangs leaves some to the next.
+func stop(apps []*fx.App, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
 
 	var errs []error
 	for i, app := range slices.Backward(apps) {
-		if err := app.Stop(ctx); err != nil {
+		share := time.Until(deadline) / time.Duration(i+1)
+		if err := stopApp(app, share); err != nil {
 			errs = append(errs, fmt.Errorf("runner: stop app %d: %w", i, err))
 		}
 	}
 
 	return errors.Join(errs...)
+}
+
+func stopApp(app *fx.App, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	return app.Stop(ctx)
 }
 
 func (r *Runner) close() error {
