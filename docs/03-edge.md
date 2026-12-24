@@ -536,11 +536,12 @@ Examples:
 
 Each load builds the proxies of a namespace (`Memory.buildProxies`,
 [internal/sentinezhttp/memory/proxies.go](../internal/sentinezhttp/memory/proxies.go)), one per
-`upstream.server`, via `server.AcceptReverse(target, opts)`, swapped in
+`upstream.server` and protocol (a server behind an HTTP and an HTTPS
+location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`, swapped in
 place of the previous ones with the other stores. `opts.TLS` is the
 upstream TLS of the setting (below), nil without one; `opts.MaxConns`
 bounds the connections to the upstream, the idle ones kept included: the
-`max_conns` of the upstream (the first one of its server), else
+`max_conns` of the upstream (the first one of its server and protocol), else
 `SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
 every namespace dialing that target with that bound (`proxyPool`,
 [internal/sentinezhttp/memory/proxy_pool.go](../internal/sentinezhttp/memory/proxy_pool.go)), so its
@@ -678,7 +679,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Normalized Settings by namespace, rebuilt from the synced settings (3.8) |
 | `routes.Router` | `Map[string,[]*route]` | Sorted locations |
-| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server (3.6) |
+| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server and protocol (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | The Lua programs of the hooks |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | The limiters of the namespace |

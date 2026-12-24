@@ -517,11 +517,12 @@ Ví dụ:
 
 Mỗi lần nạp dựng các proxy của một namespace (`Memory.buildProxies`,
 [internal/sentinezhttp/memory/proxies.go](../../internal/sentinezhttp/memory/proxies.go)), mỗi
-`upstream.server` một proxy, qua `server.AcceptReverse(target, opts)`, thay
+`upstream.server` và giao thức một proxy (server nằm sau một location HTTP và
+một location HTTPS được dial theo giao thức của từng location), qua `server.AcceptReverse(target, opts)`, thay
 cho các proxy trước đó của namespace. `opts.TLS` là upstream TLS của setting
 (bên dưới), nil nếu không có; `opts.MaxConns` giới hạn số kết nối tới
 upstream, tính cả kết nối idle: `max_conns` của upstream (upstream đầu tiên
-của server đó), nếu không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
+của server và giao thức đó), nếu không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
 Proxy không có TLS được mọi namespace gọi cùng target với cùng giới hạn dùng
 chung (`proxyPool`), nên pool kết nối của nó được giữ qua các lần nạp; proxy
 có TLS thuộc riêng namespace của nó. Giới hạn tính theo proxy: các namespace
@@ -651,7 +652,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Setting đã normalize theo namespace, dựng lại từ setting được đồng bộ (3.8) |
 | `routes.Router` | `Map[string,[]*route]` | Location đã sắp xếp |
-| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | Các proxy của namespace, theo upstream server (3.6) |
+| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | Các proxy của namespace, theo upstream server và giao thức (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | `Entry{Eval, Rule}` đã compile, lọc active, sort theo priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | Các chương trình Lua của hook |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | Các limiter của namespace |

@@ -15,9 +15,14 @@
 package memory
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
+	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -76,7 +81,7 @@ func TestLoadReverseProxyPassthroughHasNone(t *testing.T) {
 		edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS))
 
 	require.NoError(t, err)
-	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamServer)
+	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
 	assert.False(t, ok, "the previous proxy is dropped")
 }
 
@@ -92,6 +97,61 @@ func TestLoadReverseProxySharesPlainProxies(t *testing.T) {
 	require.NoError(t, m.loadReverseProxy(other))
 
 	assert.Empty(t, srv.confs, "built once, then reused")
-	_, ok := m.proxy.rev.Load("other.example.com", _upstreamServer)
+	_, ok := m.proxy.rev.Load("other.example.com", _upstreamKey)
 	assert.True(t, ok)
+}
+
+// TestEachLocationDialsWithItsProtocol checks one server behind an HTTP
+// and an HTTPS location, in the modes following the protocol of each
+// upstream and in the ones giving them all the same.
+func TestEachLocationDialsWithItsProtocol(t *testing.T) {
+	const plain, secure = "http://" + _upstreamServer,
+		"https://" + _upstreamServer
+	tests := []struct {
+		name      string
+		giveMode  edgepb.TlsMode
+		wantRoot  string
+		wantLogin string
+	}{
+		{"unspecified", edgepb.TlsMode_TLS_MODE_UNSPECIFIED, plain, secure},
+		{"terminate", edgepb.TlsMode_TLS_MODE_TERMINATE, plain, plain},
+		{"re-encrypt", edgepb.TlsMode_TLS_MODE_REENCRYPT, secure, secure},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, srv := closeStore(t, _upstreamNs)
+			st := modeSetting(tt.giveMode, _protocolHTTPS)
+			login := st.Ingress.Resource.Locations[0]
+			login.Location = "/login"
+			st.Ingress.Resource.Locations = []*edgepb.Location{{
+				Location: "/",
+				ProxyPass: []*edgepb.Upstream{{
+					Server: _upstreamServer, Protocol: _protocolHTTP,
+				}},
+			}, login}
+
+			m.load("rsrc_1", st)
+
+			assert.Same(t, srv.proxies[tt.wantRoot], proxyOf(t, m, "/"))
+			assert.Same(t, srv.proxies[tt.wantLogin],
+				proxyOf(t, m, "/login"))
+		})
+	}
+}
+
+// proxyOf the proxy of the request of path in _upstreamNs.
+func proxyOf(t *testing.T, m *Memory, path string) szhttp.ReverseProxy {
+	t.Helper()
+
+	ctx := httpx.NewContext(
+		httptest.NewRequest(http.MethodGet, "http://a"+path, nil),
+		httptest.NewRecorder(), szhttp.TrustedProxies{})
+	econtext.Extra(ctx).Namespace = _upstreamNs
+	target, err := m.route.Match(ctx)
+	require.NoError(t, err)
+	proxy, ok := m.proxy.rev.Load(_upstreamNs, target)
+	require.True(t, ok)
+
+	return proxy
 }
