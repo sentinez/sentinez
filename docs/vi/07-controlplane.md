@@ -16,7 +16,7 @@ chứa các domain service. Mỗi domain theo cùng cấu trúc:
 
 Nghiệp vụ tách khỏi các bản cài đặt database: `service`, `handler`, `ingest`, các
 interface của `repos` và những package dùng chung của chúng (`pkg/authz`,
-`pkg/passkey`, ...) được dùng các helper của `dbx` (`dbx.Table`,
+`pkg/eventfilter`, ...) được dùng các helper của `dbx` (`dbx.Table`,
 `dbx.Transactor`, `dbx/query`, `dbx/histogram`), nhưng không import bản cài đặt
 nào (`dbx/sqlb`, `dbx/platform/*`, squirrel, pgx, `pkg/schema`),
 dù trực tiếp hay gián tiếp. Chỉ `factory` biết cả hai phía.
@@ -426,7 +426,8 @@ gì edge sẽ không nạp, thay vì lưu một resource không bao giờ đư�
 riêng mà resource khác đang giữ (`AlreadyExists`), và tên miền riêng nằm
 dưới domain nội bộ của edge, `SZ_EDGE_DOMAIN` của apiserver, nơi các tên
 thuộc về namespace (`InvalidArgument`; trừ resource không có namespace,
-được khoá theo domain của nó). Update chỉ kiểm tra khi đổi namespace hoặc
+được khoá theo domain của nó, nên hiện nó chiếm được domain nội bộ của
+tenant khác: [#573](https://github.com/sentinez/sentinez/issues/573)). Update chỉ kiểm tra khi đổi namespace hoặc
 domain.
 
 | RPC | REST | Ghi chú |
@@ -673,7 +674,7 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   ruleset), trên nền setting đã nạp cho domain đó, nên ruleset gốc của file
   được giữ. Nó ghi setting vào `SyncMap` `sentinez.dmz.edge.central` theo
   resource id (setting không đổi thì không ghi lại), và mọi edge, kể cả
-  leader, nạp những gì map giữ (`MemStore.applyCentral`); setting từ các
+  leader, nạp những gì map giữ (`Memory.applyCentral`); setting từ các
   bảng chiếm domain của setting từ file. Map nằm trong DMap của Olric, nên
   edge khởi động lúc chưa có leader vẫn nạp được setting ghi gần nhất.
   Leader mới bắt đầu với sink rỗng: lần nạp đầu xoá khỏi map những gì

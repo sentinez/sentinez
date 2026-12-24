@@ -74,6 +74,13 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
+- Limits of the matchers, until they are fixed: a `HEADER` or `QUERY`
+  condition reads the first value only ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` is decoded but not
+  cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+  `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
+  presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
+  parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)); IPv6 values must be
+  canonical ([#597](https://github.com/sentinez/sentinez/issues/597)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.
@@ -353,7 +360,7 @@ The `szruleparser` tool
    ([defense/szmodsec/ruleparser](../staging/src/github.com/sentinez/defense/szmodsec/ruleparser/)):
    each statement is a rule; a rule ending in `chain"` is joined with the
    next statement; `ver`, `paranoia-level` and action fields are extracted.
-2. Loads the result into `ruleset.v1.Rulesets` and renders a Go
+2. Loads the result into `types.security.v1.Rulesets` and renders a Go
    template: each rule becomes a function returning a `*Rule` whose
    `Configuration` is base64-encoded, plus an `XxxOrder` slice that keeps the
    order.
@@ -365,7 +372,7 @@ Regenerate everything with `bash hack/ruleparser.sh`.
 
 `szcrs.GenerateRulesets(crs)`
 ([waf_loader.go](../staging/src/github.com/sentinez/defense/szcrs/waf_loader.go))
-maps the CRS setting (`ruleset.v1.Crs`) to SecLang directives: engine off →
+maps the CRS setting (`types.security.v1.Crs`) to SecLang directives: engine off →
 `SecRuleEngine Off`; an unknown version → `ErrUnsupportedVersion`; the
 setting is validated, then a `szruleset.Loader` concatenates, in order:
 
@@ -383,12 +390,10 @@ forced `ENABLED` above the blocking paranoia level is scored at level 1 and
 hoisted in front of its file.
 
 `Flag` is a bitmask (`waf_flag.go`) with one bit per CRS file (905…944,
-950…980). Only two flags have generated rules so far:
-
-| Flag | v4.16.0 | v4.17.0 |
-|---|---|---|
-| `ReqAppAttackRCE` (932) | yes | yes |
-| `ReqAppAttackSQLI` (942) | yes | reuses the v4.16.0 rules |
+950…980). Every group has generated rules in both versions (`_versionGroups`),
+except `RespDataLeakagesRuby` (956), which CRS 4.16.0 does not have. 959 and
+980 are always loaded. The response groups never see a body for now
+([#593](https://github.com/sentinez/sentinez/issues/593)).
 
 `szcrs.NewWAF(rootFs, crs)` generates the directives and hands them to
 `szruleset.NewWAF`, which builds a `coraza.WAF` whose `RootFS` is the set of
@@ -416,8 +421,9 @@ score), IP, domain, transaction ID, request ID, time.
 
 ### Enabling the WAF for a namespace
 
-`MemStore.LoadRulesets` creates one WAF per namespace from
+Each load builds one WAF per namespace (`secrulesets.Build`) from
 `security.ruleset` (version, mode, paranoia levels, thresholds,
 categories, exclusions, overrides — see
 [03-edge.md](03-edge.md#35-proxyyaml-configuration)). `version` selects the
-embedded CRS files: `CRS_VERSION_V4_16_0`, otherwise **v4.17.0**.
+embedded CRS files: `CRS_VERSION_V4_16_0` or `CRS_VERSION_V4_17_0`. Without
+one the build fails and the setting is rejected ([#591](https://github.com/sentinez/sentinez/issues/591)).

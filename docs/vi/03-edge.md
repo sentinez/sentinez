@@ -34,7 +34,7 @@ main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC)
 
 edge.NewSentinezEdgeServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml
- ├─ memory.NewMemStore(conf)                // singleton; cluster.NewCluster + SyncMap setting
+ ├─ memory.New(conf)                        // singleton; cluster.NewCluster + SyncMap setting
  └─ switch conf.Flag.Engine                 // --engine
      hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
@@ -74,11 +74,13 @@ cấu hình certificate.
   — client luôn vào TCP trước, nên bắt buộc phải phục vụ cả hai listener.
 
 Hai server chạy trong một `errgroup`; khi một bên dừng thì bên kia bị đóng.
-`Shutdown` tắt cả hai. Request ở cả hai giao thức đi qua cùng `http.ServeMux`
-và cùng chain middleware, dùng `httpx.Context` chung. QUIC chỉ được terminate
-ở edge: `AcceptReverse` dùng `network.StandardTransporter(opts)`, nên upstream
-được gọi qua TCP (HTTP/1.1 hoặc HTTP/2). `network.QuicTransporter` (một
-`http3.Transport`) có sẵn nhưng chưa được dùng.
+`Shutdown` tắt cả hai, nhưng hiện còn cắt ngang các request TCP đang chạy
+([#600](https://github.com/sentinez/sentinez/issues/600)). Request ở cả hai giao thức đi qua cùng `http.ServeMux`
+và cùng chain middleware, dùng `httpx.Context` chung. `AcceptReverse` dùng
+`network.NewAltSvcTransport(opts)`
+([altsvc.go](../../pkg/network/altsvc.go)): upstream được gọi qua TCP
+(HTTP/1.1 hoặc HTTP/2) cho tới khi nó quảng bá HTTP/3 bằng `Alt-Svc`, sau đó
+qua HTTP/3. HTTP/3 lỗi thì upstream quay về TCP trong 5 phút.
 
 ### Engine Hertz
 
@@ -164,8 +166,8 @@ setting WAF của namespace (0 = mặc định, `szcrs.DefaultBodyLimitBytes`,
 12.5 MiB, cũng là `SecRequestBodyLimit` của setting không đặt giá trị). Các
 byte đã đọc được trả lại trước phần còn lại của stream, nên upstream nhận
 nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọc qua
-`Body()`. Đó là `httpx.Context`; `httphz.Context` (Hertz) trả về body mà
-fasthttp đã buffer toàn bộ, trong giới hạn body request của chính server.
+`Body()`. Đó là `httpx.Context`; `httphz.Context` (Hertz) đọc toàn bộ body và
+bỏ qua `BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
 
 **Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
 qua một writer của context (`httpx/response.go`), writer này ghi lại status
@@ -189,6 +191,21 @@ reset nó.
 Context trong pool bỏ buffer body lớn hơn 64 KiB. `SetPath` sao chép path vì caller
 có thể truyền buffer lấy từ pool.
 
+**Cấp phát trên đường đi của request.** Các getter `[]byte` của
+`httpx.Context` (`Host`, `Path`, `Method`, `QueryStr`, `URI`, `RemoteAddr`,
+header) là view không sao chép của các string mà `net/http` đang giữ
+(`contrib/pkg/bytesconv`, `S2b`): chỉ được đọc, và `httpx.Context` cài marker
+`szhttp.ImmutableRequest`. Những gì sống lâu hơn request (event log, được
+exporter gửi bất đồng bộ) lấy string qua `szhttp.Keep(ctx, b)`: không sao
+chép với context bất biến, `string(b)` với context dùng lại buffer (Hertz).
+Tên và giá trị header response do edge tự đặt được intern
+(`httpx/intern.go`), và log debug được chắn bằng `szlog.Enabled` để tham số
+không bị box khi level tắt.
+
+Benchmark của đường đi này (`make bench`, trung vị trong
+[README](../../README.md#benchmarks)): request bị chặn ở một stage, CDN hit,
+rate limiter và static asset tốn 0 tới 18 lần cấp phát.
+
 ## 3.4 Chain middleware
 
 Dựng trong [internal/sentinezhttp/handlers/handlers.go](../../internal/sentinezhttp/handlers/handlers.go) bằng
@@ -197,7 +214,7 @@ Dựng trong [internal/sentinezhttp/handlers/handlers.go](../../internal/sentine
 plugin cài `chains.Plugin` (`ID()`, `Handle(ctx, next)`) và, nếu cần
 dependency, `Provision(*envhandlers.Env)`:
 [Env](../../internal/sentinezhttp/envhandlers/envhandlers.go) resolve option một lần và cấp các
-sub-store của `MemStore`, secret key và logger sự kiện (`Env.Logger(kind)`),
+sub-store của `Memory`, secret key và logger sự kiện (`Env.Logger(kind)`),
 nên plugin không nhận tham số constructor. Mỗi plugin được bọc bởi
 `wrapStage` ([internal/sentinezhttp/handlers/stage.go](../../internal/sentinezhttp/handlers/stage.go)) để gắn `ID()` của plugin vào lỗi
 (`sztracer.StageError{Stage, Elapsed, Err}`) và log một lần duy nhất ở stage
@@ -332,10 +349,10 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (mặc định) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, mỗi namespace một cấu hình
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 (chỉ RCE, SQLi) | CRS_VERSION_V4_17_0 (mặc định)
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; nên đặt rõ, xem bên dưới
         paranoiaLevel: 1           # 1 (ít false positive nhất) .. 4 (chặt nhất)
         detectionParanoiaLevel: 2  # log tới mức này, chặn tới paranoiaLevel; 0 = bằng nhau
-        threshold:                 # điểm anomaly để chặn, 0 = giá trị setup.conf
+        threshold:                 # điểm anomaly để chặn, 0 = giá trị của rule setup (10 / 5)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -349,15 +366,27 @@ setting:
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # allowedContentTypes: [application/json]   # rỗng = giá trị setup.conf
         exclusions:                # tinh chỉnh false positive
-          - location: /api/search  # bỏ rule SQLi dưới prefix này
-            tags: [attack-sqli]
-          - targets:               # không có location = cả namespace
+          - tags: [attack-sqli]    # bỏ rule SQLi dưới /api/search
+            expr:                  # cùng cú pháp với secrules
+              orCondition:
+                - rules:
+                    - condition:
+                        source: FIELD_SOURCE_PATH
+                        operator: OPERATOR_PREFIX
+                        value: /api/search
+          - targets:               # không có expr = cả namespace
               - ruleId: 942100
                 variable: ARGS:password
         overrides:                 # trạng thái từng rule
           - id: 920420
             state: RULE_STATE_DISABLED        # chỉ gỡ dưới /webhook
-            location: /webhook
+            expr:
+              orCondition:
+                - rules:
+                    - condition:
+                        source: FIELD_SOURCE_PATH
+                        operator: OPERATOR_PREFIX
+                        value: /webhook
           - id: 942430
             state: RULE_STATE_DETECTION_ONLY  # chỉ log, không tính điểm
           - id: 942130
@@ -391,15 +420,21 @@ setting:
 
 Ghi chú:
 
-- `security.ruleset` là một `ruleset.v1.Setting`
+- `security.ruleset` là một `types.security.v1.Setting`
   ([setting.proto](../../api/proto/sentinez/types/security/v1/ruleset_setting.proto)):
-  `status`, `provider`, khối OWASP CRS `crs` (`ruleset.v1.Crs`) và ruleset
-  `managed` (`ruleset.v1.Managed`). Edge chạy CRS khi `provider` là
+  `status`, `provider`, khối OWASP CRS `crs` (`Crs`) và ruleset
+  `managed` (`Managed`). Edge chạy CRS khi `provider` là
   `PROVIDER_OWASP` hoặc không đặt; `PROVIDER_MANAGED` chưa được nạp. Trong
-  `crs`, `version` chọn bộ rule nhúng trong binary (`CRS_VERSION_V4_16_0`
-  chỉ có nhóm RCE và SQLi; không đặt = `CRS_VERSION_V4_17_0`). `paranoiaLevel` và
+  `crs`, `version` chọn bộ rule nhúng trong binary (cả hai
+  có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Proto ghi
+  không đặt version nghĩa là bản mới nhất, nhưng edge lại từ chối setting
+  ([#591](https://github.com/sentinez/sentinez/issues/591)). `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
+  5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
-  `overrides` phải nằm trong 900000–999999; `location` phải bắt đầu bằng `/`.
+  `overrides` phải nằm trong 900000–999999.
+- `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
+  khớp biểu thức; không có thì áp dụng cho cả namespace. Chúng được dịch sang
+  SecLang nên không nhận nguồn `BODY`, `JA4` và `TLS`.
 - Giá trị `categories` ánh xạ 1:1 với file CRS: nhóm request
   `COMMON_EXCEPTIONS` (905), `METHOD_ENFORCEMENT` (911), `SCANNER_DETECTION`
   (913), `PROTOCOL_ENFORCEMENT` (920), `PROTOCOL_ATTACK` (921),
@@ -408,7 +443,8 @@ Ghi chú:
   (943), `JAVA` (944); nhóm response `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). Tất cả đều có tiền tố `CATEGORY_`.
+  (956). Tất cả đều có tiền tố `CATEGORY_`. Hiện các nhóm response chỉ thấy
+  status và header: chưa có gì bật `SecResponseBodyAccess` ([#593](https://github.com/sentinez/sentinez/issues/593)).
 - `overrides[].state`: `RULE_STATE_DISABLED` có thể giới hạn theo `location`;
   `RULE_STATE_DETECTION_ONLY` và `RULE_STATE_ENABLED` luôn áp dụng cho cả
   namespace.
@@ -454,7 +490,8 @@ Ví dụ:
 | `/api` | `/v1/` | `/api/users` | `/v1/users` |
 | `/api` | — | `/apix` | không khớp `/api` |
 
-`MemStore.LoadReverseProxy` dựng các proxy của một namespace, mỗi
+Mỗi lần nạp dựng các proxy của một namespace (`Memory.buildProxies`,
+[internal/sentinezhttp/memory/proxies.go](../../internal/sentinezhttp/memory/proxies.go)), mỗi
 `upstream.server` một proxy, qua `server.AcceptReverse(target, opts)`, thay
 cho các proxy trước đó của namespace. `opts.TLS` là upstream TLS của setting
 (bên dưới), nil nếu không có; `opts.MaxConns` giới hạn số kết nối tới
@@ -510,8 +547,8 @@ hello của từng kết nối trong goroutine riêng (`peekServerName`: một
 `tls.Server` trên bản tee của conn, dừng ở `GetConfigForClient` khi đã có
 SNI; timeout 10s).
 
-- `fn` (`MemStore.Passthrough`) tra SNI ra các địa chỉ upstream mà lần nạp
-  namespace đã lưu (`MemStore.passthrough`, mỗi server một lần, theo thứ tự
+- `fn` (`Memory.Passthrough`) tra SNI ra các địa chỉ upstream mà lần nạp
+  namespace đã lưu (`proxies.passthrough`, mỗi server một lần, theo thứ tự
   location). Kết nối đó được dial lần lượt (cái đầu tiên trả lời, mỗi cái
   10s) rồi nối hai chiều, có half-close.
 - Kết nối khác (tên được terminate, không SNI, không phải TLS) được trả cho
@@ -527,7 +564,7 @@ nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 
 ### Upstream TLS (CA riêng, mTLS)
 
-`MemStore.upstreamTLS` ([internal/sentinezhttp/memory/tls.go](../../internal/sentinezhttp/memory/tls.go))
+`Memory.upstreamTLS` ([internal/sentinezhttp/memory/upstream_tls.go](../../internal/sentinezhttp/memory/upstream_tls.go))
 dựng `tls.Config` mà namespace dùng để gọi các upstream HTTPS, từ
 `ingress.tls`:
 
@@ -538,12 +575,13 @@ dựng `tls.Config` mà namespace dùng để gọi các upstream HTTPS, từ
 
 Cả hai được mở bằng `SZ_DATA_KEY`. Tối thiểu TLS 1.2. Không có cả hai thì
 config là nil (CA hệ thống, không có chứng chỉ client). Lỗi thì đóng: thiếu
-khoá hoặc một chứng chỉ không mở được thì namespace không có proxy nào, nên
-upstream không bao giờ bị gọi khi thiếu CA hay chứng chỉ client mà nó yêu cầu.
+khoá hoặc một chứng chỉ không mở được thì setting bị từ chối (3.7): namespace
+giữ setting đang chạy, hoặc không được phục vụ, nên upstream không bao giờ bị
+gọi khi thiếu CA hay chứng chỉ client mà nó yêu cầu.
 
 ## 3.7 Memory store
 
-`memory.MemStore` (singleton) gom các kho theo **namespace**
+`memory.Memory` (singleton) gom các kho theo **namespace**
 (`ingress.resource.namespace`, một DNS label; setting không có, lưu trước
 khi có field này, thì theo `ingress.resource.domain`, chữ thường, bỏ dấu
 chấm cuối).
@@ -564,12 +602,17 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | Kho | Kiểu | Nội dung |
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Setting đã normalize theo namespace, dựng lại từ setting được đồng bộ (3.8) |
-| `routes.Router` | `Map[string,[]*Location]` | Location đã sắp xếp |
+| `routes.Router` | `Map[string,[]*route]` | Location đã sắp xếp |
 | `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | Các proxy của namespace, theo upstream server (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | `Entry{Eval, Rule}` đã compile, lọc active, sort theo priority |
-| `ratelimiter.Limiter` | `Map[string,*RateLimiter]` | Một limiter / namespace |
-| `rulesets.Rulesets` | `Map[string,coraza.WAF]` | WAF instance / namespace |
-| `cdnrules.Rule` | `Map[string,EvalFunc]` + `Map[string,*cdn.CDN]` | Một CDN rule / namespace |
+| `scripts.Scripts` | `Map[string,[]*szscript.Program]` | Các chương trình Lua của hook |
+| `secratelimits.Limiter` | `Map[string,[]Entry]` | Các limiter của namespace |
+| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` | Client bị limiter chặn và dải IP của các rule chặn theo IP, bị từ chối ngay ở handshake TLS |
+| `secrulesets.Rulesets` | `Map[string,coraza.WAF]` | Một WAF cho mỗi namespace |
+| `cdnrules.Rule` | `Map[string,[]Entry]` | Các CDN rule của namespace |
+| `trafficrules.TrafficRules` | `rulechain` của `Entry` | Các traffic rule, sắp theo priority |
+| `rooms.Rooms` | `Map[string,[]*Room]` | Các phòng chờ |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng |
 
 Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
 
@@ -662,7 +705,7 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
 `edgepb.Setting` thô, và mỗi node tự compile store của mình từ đó
 ([internal/sentinezhttp/memory/sync.go](../../internal/sentinezhttp/memory/sync.go)):
 
-- `MemStore` giữ một `SyncMap` `sentinez.dmz.edge.settings` key theo
+- `Memory` giữ một `SyncMap` `sentinez.dmz.edge.settings` key theo
   `metadata.tenant_id`, id của `proxy.yaml`. Setting không có id chỉ được
   nạp trên edge của nó, kèm cảnh báo; setting dùng `tnt_default` mặc định
   cũng vậy: id này chỉ dành cho dùng cục bộ (edge dev, edge đơn lẻ), không
@@ -673,13 +716,13 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   `tnt_default` / `rsrc_default` (`szhttp.NewBaseContext`); `DomainBased`
   thay bằng id của setting, nên chỉ request bị chặn trước đó mới được log
   với id mặc định.
-- `MemStore.Sync(ctx, server, local...)` khởi động map (đợi Olric, nạp
+- `Memory.Sync(ctx, server, local...)` khởi động map (đợi Olric, nạp
   setting của cluster), rồi chia sẻ `local`. `SyncMap.Store` bỏ qua giá trị
   bằng giá trị đang giữ (cùng mã hoá tất định), nên restart không làm mọi
   edge dựng lại nó.
 - Mỗi lần thay đổi (`OnChange`), node normalize một bản sao
   (`normalize.NormalizeEdgeSetting`) rồi dựng lại store của namespace
-  (`ingress.resource.domain`) mà request vẫn dùng để định tuyến. Namespace đổi tên hoặc
+  (`ingress.resource.namespace`, không có thì `domain`) mà request vẫn dùng để định tuyến. Namespace đổi tên hoặc
   resource bị xoá thì được gỡ trước.
 - Mọi store có thể lỗi (proxy, secrule, script, limiter, WAF, certificate)
   đều được dựng xong trước khi thay vào, setting được thay sau cùng. Khi một

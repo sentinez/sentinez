@@ -74,12 +74,13 @@ QUIC has no plaintext mode, so the QUIC engine fails with
   request — clients always reach TCP first, so both listeners are required.
 
 Both servers run in an `errgroup`; when either exits, the other is closed.
-`Shutdown` shuts both down. Requests on both protocols go through the same
+`Shutdown` shuts both down, but for now it also cuts the TCP requests in
+flight ([#600](https://github.com/sentinez/sentinez/issues/600)). Requests on both protocols go through the same
 `http.ServeMux` and the same middleware chain, using the shared
-`httpx.Context`. QUIC is only terminated at the edge: `AcceptReverse` uses
-`network.StandardTransporter(opts)`, so upstreams are reached over TCP
-(HTTP/1.1 or HTTP/2). `network.QuicTransporter` (an `http3.Transport`)
-exists but is not used.
+`httpx.Context`. `AcceptReverse` uses `network.NewAltSvcTransport(opts)`
+([altsvc.go](../pkg/network/altsvc.go)): an upstream is reached over TCP
+(HTTP/1.1 or HTTP/2) until it advertises HTTP/3 with `Alt-Svc`, then over
+HTTP/3. A failure of HTTP/3 puts it back on TCP for 5 minutes.
 
 ### Hertz engine
 
@@ -172,8 +173,8 @@ first `BodyLimit()` bytes, set by the `domain` stage to the
 setting without one). The bytes read are given again before the rest of the
 stream, so the upstream gets the body whole. `ctx:body()`, the `BODY` source
 of the rules and the WAF all read it through `Body()`. That is
-`httpx.Context`; `httphz.Context` (Hertz) returns the body fasthttp already
-buffered whole, up to the server's own request body limit.
+`httpx.Context`; `httphz.Context` (Hertz) reads the whole body and ignores
+`BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
 
 **Response writer.** Every response, proxied or written by the edge, goes
 through one writer of the context (`httpx/response.go`), which records the
@@ -361,10 +362,10 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (default) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, one configuration per namespace
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 (RCE, SQLi only) | CRS_VERSION_V4_17_0 (default)
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; set it, see below
         paranoiaLevel: 1           # 1 (fewest false positives) .. 4 (strictest)
         detectionParanoiaLevel: 2  # log up to this level, block up to paranoiaLevel; 0 = same
-        threshold:                 # anomaly score needed to block, 0 = setup.conf value
+        threshold:                 # anomaly score needed to block, 0 = setup value (10 / 5)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -378,15 +379,27 @@ setting:
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # allowedContentTypes: [application/json]   # empty = setup.conf value
         exclusions:                # false-positive tuning
-          - location: /api/search  # skip SQLi rules under this prefix
-            tags: [attack-sqli]
-          - targets:               # no location = whole namespace
+          - tags: [attack-sqli]    # skip the SQLi rules under /api/search
+            expr:                  # same syntax as secrules
+              orCondition:
+                - rules:
+                    - condition:
+                        source: FIELD_SOURCE_PATH
+                        operator: OPERATOR_PREFIX
+                        value: /api/search
+          - targets:               # no expr = whole namespace
               - ruleId: 942100
                 variable: ARGS:password
         overrides:                 # per-rule state
           - id: 920420
             state: RULE_STATE_DISABLED        # removed under /webhook only
-            location: /webhook
+            expr:
+              orCondition:
+                - rules:
+                    - condition:
+                        source: FIELD_SOURCE_PATH
+                        operator: OPERATOR_PREFIX
+                        value: /webhook
           - id: 942430
             state: RULE_STATE_DETECTION_ONLY  # logged, never counted
           - id: 942130
@@ -420,15 +433,23 @@ setting:
 
 Notes:
 
-- `security.ruleset` is a `ruleset.v1.Setting`
+- `security.ruleset` is a `types.security.v1.Setting`
   ([setting.proto](../api/proto/sentinez/types/security/v1/ruleset_setting.proto)):
-  `status`, `provider`, the OWASP CRS block `crs` (`ruleset.v1.Crs`) and the
-  `managed` ruleset (`ruleset.v1.Managed`). The edge runs the CRS when
+  `status`, `provider`, the OWASP CRS block `crs` (`Crs`) and the
+  `managed` ruleset (`Managed`). The edge runs the CRS when
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
   yet. In `crs`, `version` picks the embedded rule files
-  (`CRS_VERSION_V4_16_0` only ships the RCE and SQLi groups; unset = `CRS_VERSION_V4_17_0`). `paranoiaLevel` and
+  (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). The
+  proto says an unset version is the latest one; the edge refuses the
+  setting instead ([#591](https://github.com/sentinez/sentinez/issues/591)). A `threshold` of 0 keeps the value of the
+  setup rules, 10 inbound and 5 outbound, not the 5 and 4 of the CRS
+  ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and
-  `overrides` must be in 900000–999999; `location` must start with `/`.
+  `overrides` must be in 900000–999999.
+- `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
+  matching the expression; without one it applies to the whole namespace.
+  They are translated to SecLang, so the `BODY`, `JA4` and `TLS` sources are
+  refused.
 - `categories` values map 1:1 to the CRS files: request groups
   `COMMON_EXCEPTIONS` (905), `METHOD_ENFORCEMENT` (911), `SCANNER_DETECTION`
   (913), `PROTOCOL_ENFORCEMENT` (920), `PROTOCOL_ATTACK` (921),
@@ -437,8 +458,10 @@ Notes:
   (943), `JAVA` (944); response groups `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). All are prefixed with `CATEGORY_`.
-- `overrides[].state`: `RULE_STATE_DISABLED` can be scoped to a `location`;
+  (956). All are prefixed with `CATEGORY_`. The response groups only see the
+  status and the headers for now: nothing turns `SecResponseBodyAccess` on
+  ([#593](https://github.com/sentinez/sentinez/issues/593)).
+- `overrides[].state`: `RULE_STATE_DISABLED` can be scoped with an `expr`;
   `RULE_STATE_DETECTION_ONLY` and `RULE_STATE_ENABLED` always apply to the
   whole namespace.
 - Rules are written directly in their runtime types (`SecRule`, `cdn.Rule`,
@@ -604,12 +627,17 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 | Store | Type | Contents |
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Normalized Settings by namespace, rebuilt from the synced settings (3.8) |
-| `routes.Router` | `Map[string,[]*Location]` | Sorted locations |
+| `routes.Router` | `Map[string,[]*route]` | Sorted locations |
 | `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
-| `ratelimiter.Limiter` | `Map[string,*RateLimiter]` | One limiter per namespace |
-| `rulesets.Rulesets` | `Map[string,coraza.WAF]` | One WAF instance per namespace |
-| `cdnrules.Rule` | `Map[string,EvalFunc]` + `Map[string,*cdn.CDN]` | One CDN rule per namespace |
+| `scripts.Scripts` | `Map[string,[]*szscript.Program]` | The Lua programs of the hooks |
+| `secratelimits.Limiter` | `Map[string,[]Entry]` | The limiters of the namespace |
+| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` | The clients the limiters block, and the ranges of the IP block rules, refused in the TLS handshake |
+| `secrulesets.Rulesets` | `Map[string,coraza.WAF]` | One WAF instance per namespace |
+| `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
+| `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |
+| `rooms.Rooms` | `Map[string,[]*Room]` | The waiting rooms |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain |
 
 All maps use `pkg/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
 

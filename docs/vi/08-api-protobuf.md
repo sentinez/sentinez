@@ -102,8 +102,9 @@ Mỗi thư mục domain có `generate.sh` gọi `protoc` với include
 
 Feature `pool` của vtproto chỉ bật cho các event được pool, mỗi message ghi
 bằng một `--go-vtproto_opt=pool=<import path>.<Message>` trong
-`generate.sh` của nó: `secrule.v1.SecRuleEvent`, `ruleset.v1.SecRulesetEvent`,
-`net.http.v1.IngressEvent` và `rule.v1.MatchedRules`. Feature này sinh `ResetVT`
+`generate.sh` của nó: `security.v1.SecRuleEvent`, `SecRulesetEvent` và `MatchedRules`,
+`delivery.v1.CDNRuleEvent`, `TrafficRuleEvent` và `WaitingRoomEvent`,
+`net.http.v1.IngressEvent` và `EgressEvent`, `observe.v1.AuditLog`. Feature này sinh `ResetVT`
 (`Reset` nhưng giữ dung lượng các trường repeated), cùng
 `<Msg>FromVTPool`/`ReturnToVTPool` trên một pool của message.
 
@@ -225,9 +226,13 @@ field của context (xem [03-edge.md](03-edge.md#33-szhttpcontext)).
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Node `logging` ở edge, middleware `Logging` ở apiserver |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Node `logging` ở edge, với request được proxy tới upstream origin; cùng `id` với event ingress của nó. Trường `headers` ghi nhận các header được gửi tới upstream |
-| `secrule.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Stage `secrule` ở edge, cho các rule mà request khớp |
-| `ruleset.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
-| `traffic.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Stage `trafficrule` ở edge, cho các traffic rule mà request khớp: `action` là redirect, nếu không thì action của rule khớp có priority cao nhất |
+| `security.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Stage `secrule` ở edge, cho các rule mà request khớp |
+| `security.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
+| `delivery.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Stage `trafficrule` ở edge, cho các traffic rule mà request khớp: `action` là redirect, nếu không thì action của rule khớp có priority cao nhất |
+| `delivery.v1.CDNRuleEvent` | `LOG_TYPE_CDNRULE` | Stage `caching` ở edge, cho request GET khớp một CDN rule, kèm trạng thái cache `HIT`, `MISS` hoặc `BYPASS` |
+| `delivery.v1.WaitingRoomEvent` | `LOG_TYPE_WAITINGROOM` | Stage `waitingroom` ở edge |
+| `security.v1.SecRuleEvent` | `LOG_TYPE_SECRATELIMIT` | Stage rate limit ở edge, cho request bị giới hạn |
+| `observe.v1.AuditLog` | `LOG_TYPE_AUDIT` | Middleware audit của apiserver |
 
 `ContextExtra` (`dmz/edge/v1/context.proto`), nằm trong slot `X()` của
 `szhttp.Context` và được đọc bằng `econtext.Extra(ctx)`, lưu metadata theo

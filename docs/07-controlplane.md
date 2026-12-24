@@ -435,7 +435,8 @@ the edge would not load, rather than store a resource it never serves
 domain another resource holds (`AlreadyExists`), and a custom domain
 under the internal domain of the edges, `SZ_EDGE_DOMAIN` of the apiserver,
 whose names are the namespaces (`InvalidArgument`; not for a resource
-without a namespace, keyed by its domain). An update checks them only
+without a namespace, keyed by its domain, which lets one take the internal
+domain of another tenant: [#573](https://github.com/sentinez/sentinez/issues/573)). An update checks them only
 when it changes the namespace or the domain.
 
 | RPC | REST | Notes |
@@ -687,7 +688,7 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   domain, whose base ruleset stays. It writes the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
-  holds (`MemStore.applyCentral`); the setting of the tables takes the domain
+  holds (`Memory.applyCentral`); the setting of the tables takes the domain
   from the one of the file. The map lives in the Olric DMap, so an edge that
   boots while no edge leads loads the last settings written. A new leader
   starts with an empty sink: its first load removes from the map what the
