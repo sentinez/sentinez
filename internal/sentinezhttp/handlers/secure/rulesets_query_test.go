@@ -30,6 +30,8 @@ import (
 
 // TestSecRulesetRawHashInQuery the arguments after a raw "#", which
 // net/http keeps in the query and the edge forwards, are inspected.
+//
+//nolint:funlen
 func TestSecRulesetRawHashInQuery(t *testing.T) {
 	const sqli = "id=1%27%20union%20select%20password%20from%20users--%20-"
 
@@ -69,7 +71,8 @@ func TestSecRulesetRawHashInQuery(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			for _, query := range []string{sqli, "q=1&" + sqli, "q=1#&" + sqli} {
+			for _, prefix := range []string{"", "q=1&", "q=1#&"} {
+				query := prefix + sqli
 				rec := httptest.NewRecorder()
 				req := newTestRequest(http.MethodGet, "/s?"+query, "")
 				req.RequestURI = "/s?" + query
