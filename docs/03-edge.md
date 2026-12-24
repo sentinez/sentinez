@@ -80,7 +80,12 @@ flight ([#600](https://github.com/sentinez/sentinez/issues/600)). Requests on bo
 `httpx.Context`. `AcceptReverse` uses `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../pkg/network/altsvc.go)): an upstream is reached over TCP
 (HTTP/1.1 or HTTP/2) until it advertises HTTP/3 with `Alt-Svc`, then over
-HTTP/3. A failure of HTTP/3 puts it back on TCP for 5 minutes.
+HTTP/3. A failure of HTTP/3 puts it back on TCP for 5 minutes, and the
+request is sent again over TCP when that is safe: its headers never left or
+the upstream rejected it unprocessed, its method is `GET`, `HEAD`,
+`OPTIONS` or `TRACE`, or it has an `Idempotency-Key`; and its body can be
+sent again. Otherwise the client gets the error. A request the client
+aborts does neither.
 
 ### Hertz engine
 
