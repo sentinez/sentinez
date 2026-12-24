@@ -462,6 +462,11 @@ Notes:
   request. `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and
   `overrides` must be in 900000–999999.
+- With `request.bodyAccess`, a body is read in the format of its
+  `Content-Type` (form, multipart, JSON, XML) and one the WAF cannot parse is
+  refused with a `400`, as is a form or a JSON document of more than 1000
+  arguments, which Coraza would not inspect whole (rules 200002, 200003 and
+  200005, only logged in `ENGINE_MODE_DETECTION_ONLY`).
 - `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
   matching the expression; without one it applies to the whole namespace.
   They are translated to SecLang, so the `BODY`, `JA4` and `TLS` sources are

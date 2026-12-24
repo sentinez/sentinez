@@ -254,6 +254,10 @@ func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 	}
 
 	fmt.Fprintf(sb, "SecRequestBodyLimit %d\n", limit)
+
+	if r.GetBodyAccess() {
+		sb.WriteString(_requestBodyRules)
+	}
 }
 
 // _responseBody has the WAF hold and inspect the textual response bodies,

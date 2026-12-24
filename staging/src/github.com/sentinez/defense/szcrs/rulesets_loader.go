@@ -37,14 +37,20 @@ func newLoader(crs *secpb.Crs) *szruleset.Loader {
 	return szruleset.NewLoader(ruleOverrides(crs))
 }
 
-// ruleOverrides rewrites the rules of a state override. Rules forced on
-// above the blocking paranoia level are hoisted in front of the others,
-// out of reach of the paranoia level skip rules of their file.
+// ruleOverrides rewrites the rules of a state override, and the targets of
+// the others when the request bodies are inspected (xmlAttributes). Rules
+// forced on above the blocking paranoia level are hoisted in front of the
+// others, out of reach of the paranoia level skip rules of their file.
 func ruleOverrides(crs *secpb.Crs) szruleset.Rewrite {
 	states := ruleStates(crs)
 	level := blockingLevel(crs)
+	body := crs.GetRequest().GetBodyAccess()
 
 	return func(rule *secpb.RulesetRule, conf []byte) ([]byte, bool) {
+		if body {
+			conf = xmlAttributes(rule, conf)
+		}
+
 		switch states[szruleset.RuleId(rule)] {
 		case secpb.RuleState_RULE_STATE_DETECTION_ONLY:
 			return detectionOnly(conf), false

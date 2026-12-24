@@ -428,8 +428,14 @@ phỏng theo middleware HTTP của Coraza. `szcrs` giữ phần riêng của OWA
 | Egress | `ExecEgress` | Phase 3 nếu chưa chạy, rồi phase 4 trên body đang giữ (`ResponseBody()`, `ProcessResponseBody`). Không interrupt: `ReleaseResponse`. Có interrupt: `DropResponse` và một `InterruptedError`, `secure.SecRuleset` trả trang lỗi theo status của nó; body vượt 4 MiB đã được stream nên interrupt của nó chỉ được log |
 | Kết thúc | `Final(cb)` | `ProcessLogging`, callback ghi event, `tx.Close()` |
 
+Khi bật đọc body, `setupDirectives` thêm các rule của `coraza.conf-recommended`
+để chọn body processor JSON và XML, và từ chối body không parse được
+([waf_body.go](../../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
+Các rule kiểm tra text của body XML được nạp thêm target là attribute, trừ nhóm
+RFI.
+
 Event WAF (`secpb.SecRulesetEvent`): danh sách rule ID/severity/message (trừ rule
-gây interrupt), `score` = data của rule interrupt (anomaly score), IP, domain,
+framework, như rule interrupt theo anomaly score), `score` = data của rule interrupt (anomaly score), IP, domain,
 transaction ID, request ID, thời gian.
 
 ### Bật WAF cho namespace
