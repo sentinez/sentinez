@@ -175,6 +175,15 @@ nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọ
 thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
 kế tiếp.
 
+<a id="canonical-path"></a>
+**Path chuẩn.** Stage `domain` đặt path của request về dạng chuẩn
+(`szhttp.CanonicalPath`): bỏ dot segment, `%2e` cũng là dấu chấm, và gộp các
+`/` lặp. Các escape khác giữ nguyên, nên upstream vẫn nhận `%2F` trong tên
+object. Path mà mỗi server hiểu một kiểu được trả `400`: escape sai, hoặc dot
+segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`). `Path()`, thứ rule và
+route so khớp, là path đó đã decode và gộp `/` lần nữa (`/%2Fadmin` khớp
+`/admin`); `EscapedPath()` là path gửi lên upstream và nằm trong cache key.
+
 **Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
 qua một writer của context (`httpx/response.go`), writer này ghi lại status
 và:
