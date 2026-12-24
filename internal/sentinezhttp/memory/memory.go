@@ -135,6 +135,7 @@ func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 		rulesets:  secrulesets.New(),
 		rooms:     rooms.New(),
 		traffic:   trafficrules.New(),
+		waiting:   newWaiting(),
 		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
@@ -145,6 +146,11 @@ type Memory struct {
 	cert  certStore
 	// owners the resource id holding each namespace
 	owners *claims
+	// waiting the settings refused on a namespace or domain still held
+	waiting *waiting
+	// applyMu orders the changes of the two synced maps: a waiting
+	// setting is not loaded over a newer one
+	applyMu sync.Mutex
 	// hosts the namespaces of the hosts the edge serves
 	hosts *hosts
 	// cdnCache keeps the responses of the CDN rules

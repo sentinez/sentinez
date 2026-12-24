@@ -86,9 +86,8 @@ func (h *hosts) claim(domain, ns string) (string, bool) {
 	return h.byDomain.claim(domain, ns)
 }
 
-// release frees the custom domain if namespace ns holds it.
-func (h *hosts) release(domain, ns string) {
-	if domain != "" {
-		h.byDomain.release(domain, ns)
-	}
+// release frees the custom domain if namespace ns holds it, and reports
+// whether it did.
+func (h *hosts) release(domain, ns string) bool {
+	return domain != "" && h.byDomain.release(domain, ns)
 }
