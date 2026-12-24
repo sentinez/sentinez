@@ -412,7 +412,9 @@ Khi bật đọc body, `setupDirectives` thêm các rule của `coraza.conf-reco
 để chọn body processor JSON và XML, và từ chối body không parse được
 ([waf_body.go](../../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
 Các rule kiểm tra text của body XML được nạp thêm target là attribute, trừ nhóm
-RFI.
+RFI. Dù có bật đọc body hay không, rule 200004 từ chối ở phase 1 query có nhiều
+tham số hơn số Coraza thu thập (`SecArgumentsLimit`, 1000): phần còn lại sẽ tới
+upstream mà không được kiểm tra.
 
 Event WAF (`secpb.SecRulesetEvent`): danh sách rule ID/severity/message (trừ rule
 framework, như rule interrupt theo anomaly score), `score` = data của rule interrupt (anomaly score), IP, domain,

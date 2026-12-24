@@ -451,6 +451,9 @@ Notes:
   refused with a `400`, as is a form or a JSON document of more than 1000
   arguments, which Coraza would not inspect whole (rules 200002, 200003 and
   200005, only logged in `ENGINE_MODE_DETECTION_ONLY`).
+- A query of more than 1000 arguments is refused with a `400` the same way
+  (rule 200004), whatever the `categories` and with or without
+  `request.bodyAccess`.
 - `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
   matching the expression; without one it applies to the whole namespace.
   They are translated to SecLang, so the `BODY`, `JA4` and `TLS` sources are

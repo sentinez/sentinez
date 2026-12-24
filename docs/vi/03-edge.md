@@ -437,6 +437,8 @@ Ghi chú:
   chối với `400`, cũng như form hoặc JSON có hơn 1000 tham số mà Coraza không
   kiểm tra hết (rule 200002, 200003 và 200005, chỉ ghi log khi
   `ENGINE_MODE_DETECTION_ONLY`).
+- Query có hơn 1000 tham số cũng bị từ chối với `400` (rule 200004), với mọi
+  `categories` và dù có bật `request.bodyAccess` hay không.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
   khớp biểu thức; không có thì áp dụng cho cả namespace. Chúng được dịch sang
   SecLang nên không nhận nguồn `BODY`, `JA4` và `TLS`.

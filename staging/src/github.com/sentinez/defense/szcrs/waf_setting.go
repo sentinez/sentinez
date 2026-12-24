@@ -216,6 +216,7 @@ func setupDirectives(
 	}
 
 	fmt.Fprintf(&sb, "SecRuleEngine %s\n", engine)
+	sb.WriteString(_queryArgumentsRule)
 	writeRequestPolicy(&sb, s.GetRequest())
 	fmt.Fprintf(&sb,
 		"SecAction \"id:%d,phase:1,pass,t:none,nolog,%s\"\n",
