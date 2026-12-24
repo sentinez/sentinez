@@ -425,10 +425,10 @@ gì edge sẽ không nạp, thay vì lưu một resource không bao giờ đư�
 (edge vẫn giữ kiểm tra của nó, `Memory.claim`): namespace hoặc tên miền
 riêng mà resource khác đang giữ (`AlreadyExists`), và tên miền riêng nằm
 dưới domain nội bộ của edge, `SZ_EDGE_DOMAIN` của apiserver, nơi các tên
-thuộc về namespace (`InvalidArgument`; trừ resource không có namespace,
-được khoá theo domain của nó, nên hiện nó chiếm được domain nội bộ của
-tenant khác: [#573](https://github.com/sentinez/sentinez/issues/573)). Update chỉ kiểm tra khi đổi namespace hoặc
-domain.
+thuộc về namespace (`InvalidArgument`, dù resource có namespace hay
+không). Update chỉ kiểm tra khi đổi namespace hoặc domain: resource lưu từ
+trước, không có namespace và nằm dưới domain nội bộ, chuyển sang mô hình
+hiện tại bằng cách đặt `namespace` và xoá `domain` trong cùng một update.
 
 | RPC | REST | Ghi chú |
 |---|---|---|

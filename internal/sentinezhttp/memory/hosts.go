@@ -21,20 +21,22 @@ import (
 )
 
 // hosts resolves the host of a request to its namespace: the internal
-// domain <namespace>.<SZ_EDGE_DOMAIN>, else the custom domain of a loaded
-// setting.
+// domain <namespace>.<SZ_EDGE_DOMAIN> of a held namespace, else the custom
+// domain of a loaded setting.
 type hosts struct {
 	// suffix "." + SZ_EDGE_DOMAIN, normalized; "" without one
 	suffix string
 
+	// owners the holder of each namespace
+	owners *claims
 	// byDomain the namespace of each custom domain
 	byDomain *claims
 }
 
-// newHosts the hosts of the internal domain base (SZ_EDGE_DOMAIN); ""
-// serves the custom domains only.
-func newHosts(base string) *hosts {
-	h := &hosts{byDomain: newClaims()}
+// newHosts the hosts of the internal domain base (SZ_EDGE_DOMAIN) and the
+// namespaces of owners; "" serves the custom domains only.
+func newHosts(base string, owners *claims) *hosts {
+	h := &hosts{owners: owners, byDomain: newClaims()}
 	if base = normalize.ResourceDomain(base); base != "" {
 		h.suffix = "." + base
 	}
@@ -44,14 +46,22 @@ func newHosts(base string) *hosts {
 
 // namespace of host, a domain the edge serves. A custom domain is never
 // under SZ_EDGE_DOMAIN but the one of a setting stored before namespace,
-// which keeps its name: the custom domains are looked up first.
+// which keeps its name only while no resource holds the namespace it
+// names: an internal domain is the one of its namespace.
 func (h *hosts) namespace(host string) (string, bool) {
 	host = normalize.ResourceDomain(host)
+	label, internal := h.label(host)
+	if internal {
+		if _, held := h.owners.holder(label); held {
+			return label, true
+		}
+	}
+
 	if ns, ok := h.byDomain.holder(host); ok {
 		return ns, true
 	}
 
-	return h.label(host)
+	return label, internal
 }
 
 // label the namespace of the internal domain host: its first label, when

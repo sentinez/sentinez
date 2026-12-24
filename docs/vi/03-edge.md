@@ -591,13 +591,17 @@ chấm cuối).
 
 Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 
-- tên miền riêng của một setting đã nạp (`ingress.resource.domain`) →
-  namespace của nó. Mỗi domain thuộc một namespace: setting thứ hai nhận
-  cùng domain không được nạp (có log); setting đổi domain thì nhả domain
-  cũ;
-- không thì `<namespace>.<SZ_EDGE_DOMAIN>` (một label trước domain của
-  edge) → `<namespace>`. Các tên này thuộc về namespace: tên miền riêng nằm
-  dưới `SZ_EDGE_DOMAIN` không được nạp. Chúng được phục vụ bằng certificate
+- `<namespace>.<SZ_EDGE_DOMAIN>` (một label trước domain của edge) →
+  `<namespace>`, khi có resource giữ namespace đó;
+- không thì tên miền riêng của một setting đã nạp
+  (`ingress.resource.domain`) → namespace của nó. Mỗi domain thuộc một
+  namespace: setting thứ hai nhận cùng domain không được nạp (có log);
+  setting đổi domain thì nhả domain cũ.
+
+  Các tên dưới `SZ_EDGE_DOMAIN` thuộc về namespace: tên miền riêng nằm dưới
+  nó không được nạp, trừ của setting không có namespace, chỉ được phục vụ
+  khi chưa resource nào giữ namespace mà nó nêu. Domain nội bộ được phục vụ
+  bằng certificate
   của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`); certificate của
   resource được lưu theo tên miền riêng (`certificates.Certificates`).
 

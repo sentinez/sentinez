@@ -107,6 +107,8 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 // edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
 func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
+	owners := newClaims()
+
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
@@ -116,8 +118,8 @@ func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 			syncedRefusals:  newRefusals("synced"),
 			centralRefusals: newRefusals("centraldata"),
 		},
-		owners:   newClaims(),
-		hosts:    newHosts(edgeDomain),
+		owners:   owners,
+		hosts:    newHosts(edgeDomain, owners),
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),

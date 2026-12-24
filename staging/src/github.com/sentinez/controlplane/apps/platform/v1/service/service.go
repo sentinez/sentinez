@@ -242,10 +242,9 @@ func (svc *Service) claimDomain(ctx context.Context,
 		return nil
 	}
 
-	// a resource without a namespace is keyed by its domain, which may be
-	// anything (normalize.Namespace)
-	if rsc.GetNamespace() != "" &&
-		normalize.UnderEdgeDomain(domain, svc.edgeDomain) {
+	// a resource without a namespace too: it would take the internal domain
+	// of the namespace its domain names
+	if normalize.UnderEdgeDomain(domain, svc.edgeDomain) {
 		return szerror.StatusInvalidArgumentF("resource.domain %q is under "+
 			"the edge domain %q, of the namespaces", domain, svc.edgeDomain)
 	}
