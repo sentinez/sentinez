@@ -432,6 +432,11 @@ Ghi chú:
   5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
   `overrides` phải nằm trong 900000–999999.
+- Khi bật `request.bodyAccess`, body được đọc theo định dạng của
+  `Content-Type` (form, multipart, JSON, XML); body WAF không parse được bị từ
+  chối với `400`, cũng như form hoặc JSON có hơn 1000 tham số mà Coraza không
+  kiểm tra hết (rule 200002, 200003 và 200005, chỉ ghi log khi
+  `ENGINE_MODE_DETECTION_ONLY`).
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
   khớp biểu thức; không có thì áp dụng cho cả namespace. Chúng được dịch sang
   SecLang nên không nhận nguồn `BODY`, `JA4` và `TLS`.

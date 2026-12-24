@@ -1,0 +1,63 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//	http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+package szcrs
+
+import (
+	"bytes"
+
+	"github.com/sentinez/defense/szruleset"
+	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+)
+
+// _requestBodyRules make the WAF read a body in its own format, or refuse
+// it: on a body it cannot parse Coraza only raises REQBODY_ERROR and goes
+// on, with nothing of the body to inspect, while the upstream may well read
+// it. They are the rules coraza.conf-recommended adds to the CRS, with
+// their IDs, and in the same place: before the CRS, whose rule 901350 has
+// the bodies without a processor read as a form.
+//
+// Coraza also stops collecting arguments at SecArgumentsLimit (1000): 200005
+// refuses the forms and JSON documents beyond it. A body of another type is
+// no list of arguments, only read as one: it may hold any number of "&".
+//
+//nolint:lll
+const _requestBodyRules = `SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*(?:application/(?:soap\+)?|text/)xml" "id:200000,phase:1,pass,t:none,t:lowercase,nolog,ctl:requestBodyProcessor=XML"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*application/(?:json(?:[\s;,]|$)|[^\s;,]*\+json)" "id:200001,phase:1,pass,t:none,t:lowercase,nolog,ctl:requestBodyProcessor=JSON"
+SecRule REQBODY_ERROR "!@eq 0" "id:200002,phase:2,deny,status:400,t:none,log,msg:'Failed to parse request body',logdata:'%{reqbody_error_msg}',severity:2"
+SecRule MULTIPART_STRICT_ERROR "!@eq 0" "id:200003,phase:2,deny,status:400,t:none,log,msg:'Multipart request body failed strict validation',severity:2"
+SecRule ARGUMENTS_LIMIT_REACHED "@eq 1" "id:200005,phase:2,deny,status:400,t:none,log,msg:'Too many arguments to inspect',severity:2,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*(?:application/(?:x-www-form-urlencoded|json(?:[\s;,]|$)|[^\s;,]*\+json)|multipart/form-data)" "t:none,t:lowercase"
+`
+
+var (
+	_xmlText = []byte("XML:/*")
+	_xmlAttr = []byte("XML://@*")
+	_xmlBoth = []byte("XML:/*|XML://@*")
+)
+
+// _rfiRules the thousands of the IDs of the RFI rules.
+const _rfiRules = 931
+
+// xmlAttributes has the rules inspecting the text of an XML body inspect
+// its attributes too, which most rules of the CRS leave out: read as a form
+// (without rule 200000) the body was inspected whole. The RFI rules keep
+// their targets: they would match the URL of any xmlns.
+func xmlAttributes(rule *secpb.RulesetRule, conf []byte) []byte {
+	if szruleset.RuleId(rule)/1000 == _rfiRules ||
+		bytes.Contains(conf, _xmlAttr) {
+		return conf
+	}
+
+	return bytes.ReplaceAll(conf, _xmlText, _xmlBoth)
+}

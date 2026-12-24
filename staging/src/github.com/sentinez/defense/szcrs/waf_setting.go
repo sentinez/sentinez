@@ -244,6 +244,10 @@ func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 	}
 
 	fmt.Fprintf(sb, "SecRequestBodyLimit %d\n", limit)
+
+	if r.GetBodyAccess() {
+		sb.WriteString(_requestBodyRules)
+	}
 }
 
 // setupVars setvar actions overriding the CRS setup variables.

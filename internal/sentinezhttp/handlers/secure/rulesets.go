@@ -114,7 +114,7 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 	}
 
 	event := secrulesetpool.Acquire()
-	fillDetections(event, matched, it.RuleID)
+	fillDetections(event, matched)
 
 	event.Behavior = secpb.RuleBehavior_RULE_BEHAVIOR_LOG
 	if blocked {
@@ -136,16 +136,16 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 }
 
 // fillDetections sets the detecting rules of event: the matched rules with
-// a message, but the framework rules and the interrupting rule.
+// a message, but the framework rules. The rule interrupting on the anomaly
+// score is one of them; one that denies by itself, as those refusing a body
+// that cannot be parsed, is the detection.
 func fillDetections(
 	event *secrulesetpool.SecRulesetEvent,
 	matched []types.MatchedRule,
-	interruptId int,
 ) {
 	for _, rule := range matched {
 		id := rule.Rule().ID()
-		if id == interruptId || szcrs.IsFrameworkRule(id) ||
-			rule.Message() == "" {
+		if szcrs.IsFrameworkRule(id) || rule.Message() == "" {
 			continue
 		}
 

@@ -415,8 +415,15 @@ on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 | Egress | `ExecEgress` | Phase 3 if not run yet, then phase 4 on the held body (`ResponseBody()`, `ProcessResponseBody`). No interruption: `ReleaseResponse`. An interruption: `DropResponse` and an `InterruptedError`, which `secure.SecRuleset` answers the error page of its status; a body that outgrew 4 MiB was streamed already, so its interruption is only logged |
 | Finish | `Final(cb)` | `ProcessLogging`, the event-logging callback, `tx.Close()` |
 
+With body access on, `setupDirectives` adds the rules of
+`coraza.conf-recommended` that pick the JSON and XML body processors and refuse
+a body that cannot be parsed
+([waf_body.go](../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
+The rules inspecting the text of an XML body are loaded with its attributes as
+a target too, but the RFI ones.
+
 WAF event (`secpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
-the interrupting rule), `score` = data of the interrupting rule (anomaly
+the framework rules, such as the one interrupting on the anomaly score), `score` = data of the interrupting rule (anomaly
 score), IP, domain, transaction ID, request ID, time.
 
 ### Enabling the WAF for a namespace
