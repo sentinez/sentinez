@@ -51,13 +51,6 @@ var _ops = map[secpb.Operator]szscript.Op{
 	secpb.Operator_OPERATOR_MATCHES:  szscript.OpMatches,
 }
 
-// _presenceKeys the key, besides the empty one, of the header and query
-// conditions checking which fields are present (szrule), not a value.
-var _presenceKeys = map[szscript.Source]string{
-	szscript.SourceHeader: "header",
-	szscript.SourceQuery:  "query",
-}
-
 // nodeOf the condition of expr: the edge matches a request when one of
 // its or conditions does, an empty expr matching every request.
 func nodeOf(expr *secpb.Expression) (szscript.Node, error) {
@@ -160,7 +153,7 @@ func fieldOf(c *secpb.Condition) (szscript.Cond, error) {
 // isPresence whether the condition of src keyed by key checks which
 // fields the request has.
 func isPresence(src szscript.Source, key string) bool {
-	return src.Keyed() && (key == "" || key == _presenceKeys[src])
+	return src.Keyed() && key == ""
 }
 
 func single(field szscript.Cond, c *secpb.Condition,

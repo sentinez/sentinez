@@ -123,7 +123,7 @@ func matchSourceHeader(ctx chttp.Request, cond *secpb.Condition) bool {
 	op := cond.GetOperator()
 
 	// no key: the presence of the keys listed
-	if key == "" || key == _headerPresenceKey {
+	if key == "" {
 		return matchPresence(op, val, ctx.HasHeader)
 	}
 
@@ -143,7 +143,7 @@ func matchSourceQuery(ctx chttp.Request, cond *secpb.Condition) bool {
 	op := cond.GetOperator()
 
 	// no key: the presence of the keys listed
-	if key == "" || key == _queryPresenceKey {
+	if key == "" {
 		return matchPresence(op, val, ctx.HasQuery)
 	}
 
