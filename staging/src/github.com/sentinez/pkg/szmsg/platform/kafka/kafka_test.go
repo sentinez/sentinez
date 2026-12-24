@@ -18,11 +18,13 @@ import (
 	"context"
 	"crypto/tls"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/sentinez/pkg/szlog"
 	sztopic "github.com/sentinez/pkg/szmsg/topic"
+	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -113,6 +115,35 @@ func TestProducerDropsUnmappedKind(t *testing.T) {
 		&secpb.SecRuleEvent{})
 
 	assert.Equal(t, uint64(1), p.Dropped())
+}
+
+// TestProducerBufferBounded while Kafka is down the events held are bounded
+// in bytes, and the ones that do not fit are dropped and counted.
+func TestProducerBufferBounded(t *testing.T) {
+	cluster, err := kfake.NewCluster()
+	require.NoError(t, err)
+	p, err := NewProducer(Config{Brokers: cluster.ListenAddrs()})
+	require.NoError(t, err)
+	cluster.Close()
+
+	const events, size = 100, 900_000
+	event := &httppb.IngressEvent{Headers: strings.Repeat("a", size)}
+	for range events {
+		p.Export(typepb.LogType_LOG_TYPE_HTTP_INGRESS, szlog.LevelInfo,
+			"x", event)
+	}
+
+	assert.LessOrEqual(t, p.client.BufferedProduceBytes(),
+		int64(_maxBufferedBytes))
+	fit := int64(_maxBufferedBytes / size)
+	assert.InDelta(t, fit, p.client.BufferedProduceRecords(), 1)
+	assert.Eventually(t, func() bool {
+		return p.Dropped() >= uint64(events-fit)
+	}, 5*time.Second, 10*time.Millisecond)
+
+	ctx, cancel := context.WithTimeout(t.Context(), time.Millisecond)
+	defer cancel()
+	assert.Error(t, p.Shutdown(ctx))
 }
 
 func TestNewProducerNoBrokers(t *testing.T) {
