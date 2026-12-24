@@ -87,6 +87,16 @@ func newDrainServer(t *testing.T) *drainServer {
 	return s
 }
 
+// waitHandling waits until a request reaches the handler.
+func (s *drainServer) waitHandling(t *testing.T) {
+	t.Helper()
+	select {
+	case <-s.handling:
+	case <-time.After(10 * time.Second):
+		require.Fail(t, "no request reached the handler")
+	}
+}
+
 // get the body of a request sent through rt, "" with an error.
 func (s *drainServer) get(rt http.RoundTripper) (string, error) {
 	resp, err := (&http.Client{Transport: rt}).Get(s.url)
@@ -103,14 +113,15 @@ func (s *drainServer) get(rt http.RoundTripper) (string, error) {
 // transports one client transport per protocol of the server.
 func transports(t *testing.T) map[string]http.RoundTripper {
 	t.Helper()
+	// one each: the HTTP/2 transport adds h2 to the protocols of its own
 	conf := &tls.Config{InsecureSkipVerify: true}
-	h3 := &http3.Transport{TLSClientConfig: conf}
+	h3 := &http3.Transport{TLSClientConfig: conf.Clone()}
 	t.Cleanup(func() { _ = h3.Close() })
 
 	return map[string]http.RoundTripper{
-		"http1": &http.Transport{TLSClientConfig: conf},
+		"http1": &http.Transport{TLSClientConfig: conf.Clone()},
 		"http2": &http.Transport{
-			TLSClientConfig: conf, ForceAttemptHTTP2: true,
+			TLSClientConfig: conf.Clone(), ForceAttemptHTTP2: true,
 		},
 		"http3": h3,
 	}
@@ -130,7 +141,7 @@ func TestShutdown_RequestInFlight(t *testing.T) {
 				body, err = s.get(rt)
 				errs <- err
 			}()
-			<-s.handling
+			s.waitHandling(t)
 
 			ctx, cancel := context.WithTimeout(t.Context(),
 				10*time.Second)
@@ -155,7 +166,7 @@ func TestShutdown_Timeout(t *testing.T) {
 				_, err := s.get(rt)
 				errs <- err
 			}()
-			<-s.handling
+			s.waitHandling(t)
 
 			ctx, cancel := context.WithTimeout(t.Context(), _handling/6)
 			defer cancel()
