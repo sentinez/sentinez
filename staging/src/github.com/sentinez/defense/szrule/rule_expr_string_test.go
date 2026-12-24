@@ -140,7 +140,7 @@ func TestExprText(t *testing.T) {
 					_header, "header", _eq, structpb.NewNumberValue(1.5),
 				)),
 			}},
-			want: `header eq 1.5`,
+			want: `header["header"] eq 1.5`,
 		},
 	}
 

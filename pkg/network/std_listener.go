@@ -38,7 +38,8 @@ func StdListen(addr string, opts ...NetworkOption) (*StdListener, error) {
 
 	listener.Listener = lis
 	if listener.opt.passthrough != nil {
-		listener.sni = newSNIRouter(lis, listener.opt.passthrough)
+		listener.sni = newSNIRouter(lis, listener.opt.passthrough,
+			listener.opt.guard)
 	}
 
 	return listener, nil

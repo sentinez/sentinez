@@ -504,8 +504,9 @@ func (c *Context) Method() []byte {
 	return bytesconv.S2b(c.req.Method)
 }
 
+// Path implements szhttp.Context.
 func (c *Context) Path() []byte {
-	return bytesconv.S2b(c.req.URL.Path)
+	return szhttp.CollapseSlashes(bytesconv.S2b(c.req.URL.Path))
 }
 
 // EscapedPath implements szhttp.Context.

@@ -56,11 +56,11 @@ Matchers live in
 
 | Source | Read from | Supported operators |
 |---|---|---|
-| `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
+| `PATH` | `ctx.Path()`: the canonical path, decoded, see [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
 | `HOST` | `ctx.Host()` | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
-| `HEADER` | empty `key` or `"header"`: header **existence** (`ctx.HasHeader`, the name in any case, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
+| `HEADER` | empty `key`: header **existence** (`ctx.HasHeader`, the name in any case, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs), however they are written: parsed with `szhttp.ParsePrefix`, an IPv4-mapped one as IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
@@ -74,15 +74,19 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
+- The key `header` of a `HEADER` condition, or `query` of a `QUERY` one,
+  used to mean no key. A stored condition with it and EQ, NE, IN or NOT_IN
+  is migrated to the empty key when the edge loads the setting
+  (`presence.IsLegacy`), and the API rejects a new one as ambiguous.
+  To compare a parameter named `query`, use `MATCHES` (`^value$`) or any
+  other operator, or the script `ctx:query("query") == "value"`.
 - A `HEADER` or `QUERY` condition reads every value of the key (header lines
   sent several times, `?a=1&a=2`), as the upstream may read any of them: an
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
-- Limits of the matchers, until they are fixed: `PATH` is decoded but not
-  cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
-  `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a query
-  parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)).
+- Limits of the matchers, until they are fixed: `HOST` keeps the case, the
+  port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.

@@ -205,6 +205,47 @@ func TestLoadCertificateDropsInvalid(t *testing.T) {
 	}
 }
 
+// TestLoadChecksTheCertificateAgainstTheDomain checks that the certificate
+// of a setting is the one of its custom domain, not of its namespace, and
+// that a setting serving none is loaded whatever its certificates.
+func TestLoadChecksTheCertificateAgainstTheDomain(t *testing.T) {
+	const domain = "cshop.example.com"
+	sealer := newTestSealer(t)
+	_, _, leaf := chain(t, domain, time.Now().Add(time.Hour))
+	_, _, other := chain(t, "other.example.com", time.Now().Add(time.Hour))
+
+	tests := []struct {
+		name       string
+		giveDomain string
+		giveMode   edgepb.TlsMode
+		giveCert   *issued
+		wantServed bool
+	}{
+		{"custom domain", domain, edgepb.TlsMode_TLS_MODE_TERMINATE,
+			leaf, true},
+		{"no custom domain", "", edgepb.TlsMode_TLS_MODE_TERMINATE,
+			leaf, false},
+		{"passthrough", domain, _passthrough, other, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := hostStore(t)
+			m.cert.sealer = sealer
+			t.Cleanup(func() { m.unload("rsrc_cert", "cshop") })
+			st := nsSetting("rsrc_cert", "cshop", tt.giveDomain, tt.giveMode)
+			st.Ingress.Tls = &edgepb.Tls{Certificates: []*edgepb.Certificate{
+				sealed(t, sealer, "cacrt_a", tt.giveCert, true),
+			}}
+
+			m.load("rsrc_cert", st)
+			assert.True(t, loadedNs(m, "cshop"))
+			_, ok := m.cert.byDomain.Load(domain)
+			assert.Equal(t, tt.wantServed, ok)
+		})
+	}
+}
+
 func TestLoadCertificateNeedsDataKey(t *testing.T) {
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))

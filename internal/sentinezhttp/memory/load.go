@@ -213,7 +213,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 // included, off the edge.
 func (m *Memory) certificateOf(ns string, st *edgepb.Setting,
 ) (*tls.Certificate, error) {
-	cert, err := m.buildCertificate(ns, st)
+	cert, err := m.buildCertificate(st)
 	if errors.Is(err, certs.ErrNoValidCertificate) {
 		szlog.Errorf("edge: %q is loaded without the certificate of its "+
 			"custom domain: %v", ns, err)

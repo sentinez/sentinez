@@ -19,15 +19,32 @@ package netstd
 import (
 	"crypto/tls"
 	"net"
+	"syscall"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/network"
 )
 
-type dialer struct{}
+// ControlFunc is a net.Dialer.Control: it runs on each resolved address
+// before it is connected to, and an error refuses it.
+type ControlFunc func(network, address string, c syscall.RawConn) error
+
+type dialer struct {
+	control ControlFunc
+}
+
+func (d *dialer) dial(n, address string,
+	timeout time.Duration) (net.Conn, error) {
+	nd := &net.Dialer{Timeout: timeout, Control: d.control}
+
+	return nd.Dial(n, address)
+}
 
 func (d *dialer) DialConnection(n, address string, timeout time.Duration, tlsConfig *tls.Config) (conn network.Conn, err error) {
-	c, err := net.DialTimeout(n, address, timeout)
+	c, err := d.dial(n, address, timeout)
+	if err != nil {
+		return nil, err
+	}
 	if tlsConfig != nil {
 		cTLS := tls.Client(c, tlsConfig)
 		conn = newTLSConn(cTLS, 0)
@@ -38,7 +55,7 @@ func (d *dialer) DialConnection(n, address string, timeout time.Duration, tlsCon
 }
 
 func (d *dialer) DialTimeout(network, address string, timeout time.Duration, tlsConfig *tls.Config) (conn net.Conn, err error) {
-	conn, err = net.DialTimeout(network, address, timeout)
+	conn, err = d.dial(network, address, timeout)
 	return
 }
 
@@ -54,4 +71,9 @@ func (d *dialer) AddTLS(conn network.Conn, tlsConfig *tls.Config) (network.Conn,
 
 func NewDialer() network.Dialer {
 	return &dialer{}
+}
+
+// NewControlDialer is NewDialer with control run before each connection.
+func NewControlDialer(control ControlFunc) network.Dialer {
+	return &dialer{control: control}
 }

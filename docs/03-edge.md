@@ -183,6 +183,16 @@ of the rules and the WAF all read it through `Body()`. On Hertz, a request
 answered before the end of a body `Body()` read in part closes its HTTP/1.1
 connection, so the rest is never taken for the next request.
 
+<a id="canonical-path"></a>
+**Canonical path.** The `domain` stage sets the path of the request to its
+canonical form (`szhttp.CanonicalPath`): dot segments resolved, `%2e` being a
+dot, and repeated slashes collapsed. The other escapes stay, so the upstream
+gets the `%2F` of an object name. A path servers read differently is answered
+`400`: an invalid escape, or a dot segment next to an escaped slash
+(`/x/..%2Fadmin`). `Path()`, what the rules and the routes match, is that path
+decoded, the slashes collapsed again (`/%2Fadmin` matches `/admin`);
+`EscapedPath()` is what goes upstream and into the cache key.
+
 **Response writer.** Every response, proxied or written by the edge, goes
 through one writer of the context (`httpx/response.go`), which records the
 status and:
@@ -372,7 +382,7 @@ setting:
         version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; unset = latest
         paranoiaLevel: 1           # 1 (fewest false positives) .. 4 (strictest)
         detectionParanoiaLevel: 2  # log up to this level, block up to paranoiaLevel; 0 = same
-        threshold:                 # anomaly score needed to block, 0 = setup value (10 / 5)
+        threshold:                 # anomaly score needed to block, 0 = CRS default (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -447,9 +457,9 @@ Notes:
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
   yet. In `crs`, `version` picks the embedded rule files
   (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). An
-  unset version is the latest one. A `threshold` of 0 keeps the value of the
-  setup rules, 10 inbound and 5 outbound, not the 5 and 4 of the CRS
-  ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` and
+  unset version is the latest one. A `threshold` of 0, or none, is the
+  default of the CRS, 5 inbound and 4 outbound: one critical match blocks a
+  request. `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and
   `overrides` must be in 900000–999999.
 - `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
@@ -565,6 +575,14 @@ Both remove the hop-by-hop headers and the ones the client names in
 (`X().SetHeaders`): `szhttp.ConnectionWithout` takes it out of `Connection`
 first.
 
+An upstream is never dialed at an address none has: link-local (the cloud
+metadata service), unspecified, multicast (`szhttp.UpstreamGuard`,
+`ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
+loopback and the private networks, which an edge shared by tenants should
+set. The address is checked as resolved, on TCP, HTTP/3, websocket and
+passthrough, so a name changing its address (DNS rebinding) is refused too;
+the request gets `502`.
+
 ### TLS modes
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, tenant column `tls_mode`)
@@ -591,6 +609,10 @@ reads the client hello of each connection in its own goroutine
   the namespace's load stored (`proxies.passthrough`, each server once, in
   location order). Those connections are dialed in order (first that
   answers, 10s each) and piped both ways, with half-close.
+- An upstream that leads back to the edge (its own domain or address, also
+  through NAT or a load balancer) would loop: the client hello comes back
+  with the same random, so a hello already being passed through is closed
+  (logged) instead of dialed again.
 - Any other connection (a terminated name, no SNI, not TLS) is handed to
   `Accept` with the bytes read replayed (`StdConn.pending`), so the TLS
   server, JA4 and the connection id see it as before.
@@ -660,7 +682,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
 | `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | The waiting rooms |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain, checked against that domain; none in passthrough mode |
 
 All maps use `pkg/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
 
