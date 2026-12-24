@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Info } from 'lucide-react';
 
@@ -15,6 +14,7 @@ import { USE_SAMPLE } from '@/lib/api/fallback';
 import type { ApiOptions } from '@/lib/api/options';
 import { getTenant, listResources } from '@/lib/api/platform';
 import { listDomainRoutes, listEdgeClusters } from '@/lib/api/edges';
+import { Link } from '@/lib/navigation';
 import { CreateClusterDialog } from './components/create-cluster-dialog';
 import { EdgesCanvas, type EdgesTopology } from './components/edges-canvas';
 

@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { BadgeCheck, Building2, LogOut } from 'lucide-react';
-import Link from 'next/link';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@sentinez/ui/components/avatar';
 import {
@@ -21,6 +20,7 @@ import {
   useSidebar,
 } from '@sentinez/ui/components/sidebar';
 import { useLogout } from '@/components/user-menu';
+import { Link } from '@/lib/navigation';
 
 export function NavUser({
   user,

@@ -28,13 +28,13 @@ import { cn } from '@sentinez/ui/lib/utils';
 import type { Tenant as TenantModel } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { Plan } from '@sentinez/proto/sentinez/types/v1/known';
 import { MoveRight, Plus } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { selectTenant } from '@/hooks/use-tenant-id';
 import { createTenant } from '@/lib/api/platform';
 import { handleStatusError } from '@/lib/error-handler';
+import { Link } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { CONSOLE_HOME_PATH } from '@/lib/session';
 

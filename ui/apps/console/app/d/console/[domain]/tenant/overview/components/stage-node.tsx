@@ -19,12 +19,8 @@ import {
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@sentinez/ui/components/tooltip';
 import { cn } from '@sentinez/ui/lib/utils';
-import {
-  FlowCard,
-  HiddenHandles,
-  type FlowHandle,
-} from '@/app/d/console/components/flow/flow-card';
-import { StatusDot } from '@/app/d/console/components/flow/status-dot';
+import { FlowCard, HiddenHandles, type FlowHandle } from '@/components/flow/flow-card';
+import { StatusDot } from '@/components/flow/status-dot';
 import { OTHER_COLOR } from '@/lib/chart';
 import type { StageNode as StageNodeType } from './flow-graph';
 import type { StageId, StageState } from './flow-status';

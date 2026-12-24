@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@sentinez/ui/components/button';
 import IsLoading from '@sentinez/ui/components/common/loading';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { getCDNRule, updateCDNRule } from '@/lib/api/delivery';
 import type { UpdateMask } from '@/lib/api/mask';

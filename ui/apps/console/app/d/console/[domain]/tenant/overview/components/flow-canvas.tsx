@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ReactFlowProvider, useReactFlow, type EdgeTypes, type NodeTypes } from '@xyflow/react';
 
-import { FlowShell } from '@/app/d/console/components/flow/flow-shell';
+import { FlowShell } from '@/components/flow/flow-shell';
 import { graphOf } from './flow-graph';
 import type { Flow, LegendState } from './flow-status';
 import { DetourEdge } from './detour-edge';

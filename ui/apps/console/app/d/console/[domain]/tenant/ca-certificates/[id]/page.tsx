@@ -1,7 +1,6 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Copy, Download, FileKey2, KeyRound, ShieldCheck } from 'lucide-react';
 import { CaCertificate } from '@sentinez/proto/sentinez/apps/platform/v1/model';
@@ -26,6 +25,7 @@ import {
 } from '@sentinez/ui/components/dialog';
 import { Progress } from '@sentinez/ui/components/progress';
 import { cn } from '@sentinez/ui/lib/utils';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { downloadText } from '@/lib/download';
 import { handleStatusError } from '@/lib/error-handler';

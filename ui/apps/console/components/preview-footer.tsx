@@ -1,10 +1,10 @@
 'use client';
 
 import { memo } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { SiteFooter } from '@sentinez/ui/core/site-footer';
 import { ROOT_NAV } from '@/lib/nav';
+import { Link } from '@/lib/navigation';
 
 /**
  * The shared footer, with the console's tabs (those of the sidebar, without

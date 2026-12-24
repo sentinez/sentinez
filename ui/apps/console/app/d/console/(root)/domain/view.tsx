@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { PlusIcon } from 'lucide-react';
 
@@ -22,6 +21,7 @@ import { useTenantId } from '@/hooks/use-tenant-id';
 import type { Pages } from '@/lib/api/pages';
 import { listResources } from '@/lib/api/platform';
 import { resourceKey } from '@/lib/nav';
+import { Link } from '@/lib/navigation';
 import { DomainCard, DomainCardSkeleton, usePageVisitors } from './components';
 
 // Fills the rows of the grid at one, two and three columns

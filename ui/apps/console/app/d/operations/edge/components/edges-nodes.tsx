@@ -6,12 +6,8 @@ import { Earth, MapPin, Server } from 'lucide-react';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import { cn } from '@sentinez/ui/lib/utils';
-import {
-  FlowCard,
-  HiddenHandles,
-  type FlowHandle,
-} from '@/app/d/console/components/flow/flow-card';
-import { StatusDot } from '@/app/d/console/components/flow/status-dot';
+import { FlowCard, HiddenHandles, type FlowHandle } from '@/components/flow/flow-card';
+import { StatusDot } from '@/components/flow/status-dot';
 import type { ClusterStatus, SteeringPolicy } from '@/lib/type/edges';
 import type { ClusterNode as ClusterNodeType, RegionNode as RegionNodeType } from './edges-graph';
 

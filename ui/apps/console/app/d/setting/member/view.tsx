@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { NameLink } from '@/components/hover-link';
 import {
   flexRender,
@@ -38,6 +37,7 @@ import {
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
 import { Input } from '@sentinez/ui/components/input';
+import { Link } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { ChevronDown, MoreHorizontal, PlusIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';

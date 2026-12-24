@@ -1,14 +1,14 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@sentinez/ui/components/button';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { createTrafficRule } from '@/lib/api/delivery';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useResourceId } from '@/hooks/use-resource-id';
-import { useResource } from '../../../resource-context';
+import { useResource } from '@/components/resource-context';
 import {
   TrafficRuleFields,
   createEmptyTrafficRuleForm,

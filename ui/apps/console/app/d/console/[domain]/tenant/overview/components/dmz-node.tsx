@@ -4,11 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Position, type NodeProps } from '@xyflow/react';
 import { ChevronsLeftRight } from 'lucide-react';
 
-import {
-  FlowCard,
-  HiddenHandles,
-  type FlowHandle,
-} from '@/app/d/console/components/flow/flow-card';
+import { FlowCard, HiddenHandles, type FlowHandle } from '@/components/flow/flow-card';
 import type { DmzNode as DmzNodeType } from './flow-graph';
 import { StageMenu } from './stage-menu';
 import { STAGE_ICONS, StateBadge } from './stage-node';

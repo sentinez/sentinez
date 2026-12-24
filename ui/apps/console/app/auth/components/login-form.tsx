@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import { Login } from '@/lib/api/iam/auth';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { handleStatusError } from '@/lib/error-handler';
 import { SENTINEZ_ACCESS_TOKEN_KEY } from '@/lib/const';

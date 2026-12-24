@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useRecentPages } from '@/hooks/use-recent-pages';
 import { useNavLabel } from '@/hooks/use-nav-label';
 import { joinTrail, navPageOf } from '@/lib/nav';
+import { Link } from '@/lib/navigation';
 
 /**
  * The console pages the tenant opened last, as links: the title, and under

@@ -34,7 +34,7 @@ import {
   validateEdgeResourceForm,
   type EdgeResourceFormValue,
 } from '../../../components/edge-resource-fields';
-import { useResource } from '../../resource-context';
+import { useResource } from '@/components/resource-context';
 
 /** The edge setting of the domain: its overview, then its routing, shown or edited in place */
 export function SettingView() {

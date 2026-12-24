@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Fingerprint } from 'lucide-react';
 import { PasskeyRegister, isPasskeyCancelled } from '@/lib/api/iam/passkey';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { handleStatusError } from '@/lib/error-handler';
 import { AuthFooter, AuthForm, AuthHeader, AuthSubmit, EmailField } from './auth-form';

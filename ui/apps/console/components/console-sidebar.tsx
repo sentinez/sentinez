@@ -28,9 +28,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { NavItem } from '@/lib/default';
 import { DOMAIN_NAV, ROOT_NAV, withDomain } from '@/lib/nav';
-import { usePathname } from 'next/navigation';
 import { TeamSwitcher } from './team-switcher';
-import Link from 'next/link';
 import PreviewHeader from './preview-header';
 import PreviewFooter from './preview-footer';
 import { NavSearch } from './nav-search';
@@ -49,6 +47,7 @@ import { useLocalUser } from '@/components/user-menu';
 import { useCollapsedTabs } from '@/hooks/use-collapsed-tabs';
 import { useDomain } from '@/hooks/use-domain';
 import { useRecordRecentPage } from '@/hooks/use-recent-pages';
+import { Link, usePathname } from '@/lib/navigation';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
 import { BAR_HEIGHT, PAGE_HEADER_HEIGHT } from '@/lib/layout-bars';

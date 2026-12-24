@@ -1,13 +1,13 @@
 'use client';
 
 import { ComponentProps, ComponentType, ReactNode } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Loader2, Mail } from 'lucide-react';
 import { cn } from '@sentinez/ui/lib/utils';
 import { Button } from '@sentinez/ui/components/button';
 import { Field, FieldLabel, FieldSeparator } from '@sentinez/ui/components/field';
 import { Input } from '@sentinez/ui/components/input';
+import { Link } from '@/lib/navigation';
 
 // Building blocks shared by the auth forms (login, sign up, passkey), so the
 // pages look the same.

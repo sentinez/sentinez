@@ -28,8 +28,6 @@ import { Label } from '@sentinez/ui/components/label';
 import { Skeleton } from '@sentinez/ui/components/skeleton';
 import { Textarea } from '@sentinez/ui/components/textarea';
 import { GlobeIcon, UsersIcon } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { CopyButton } from '@/components/copy-button';
@@ -40,6 +38,7 @@ import { selectTenant } from '@/hooks/use-tenant-id';
 import { deleteTenant, listMembers, listResources, updateTenant } from '@/lib/api/platform';
 import type { Pages } from '@/lib/api/pages';
 import { handleStatusError } from '@/lib/error-handler';
+import { Link, useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
 // The limits of apps.platform.v1.Tenant (buf.validate)

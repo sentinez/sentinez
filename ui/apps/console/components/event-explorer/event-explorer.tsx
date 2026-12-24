@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { PaginationState } from '@tanstack/react-table';
 
@@ -19,6 +18,7 @@ import { EventQuery } from './event-query';
 import { REQUEST_FIELD, withCondition } from './query';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
+import { useSearchParams } from '@/lib/navigation';
 import {
   DEFAULT_QUICK_RANGE,
   resolutionOf,

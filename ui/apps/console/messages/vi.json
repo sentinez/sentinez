@@ -475,7 +475,7 @@
     "statusDisableDescription": "Tài nguyên được giữ lại nhưng edge không phục vụ.",
     "tlsMode": "Chế độ TLS",
     "nameHint": "Chữ, số và \"-\"; gợi ý từ namespace.",
-    "namespaceHint": "Chữ thường, số và \"-\": resource được phục vụ tại <namespace>.<domain của edge>. Không đổi được sau khi tạo.",
+    "namespaceHint": "Chữ thường, số và \"-\": resource được phục vụ tại '<namespace>.<domain của edge>'. Không đổi được sau khi tạo.",
     "domainHint": "Tùy chọn: tên miền riêng được phục vụ cùng tên miền nội bộ; cần certificate riêng.",
     "generalTitle": "Tên miền",
     "generalHint": "Namespace mà edge phục vụ resource, tên miền riêng (tùy chọn), và tên hiển thị trong danh sách.",

@@ -3,10 +3,10 @@
 import { Button } from '@sentinez/ui/components/button';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { ReactNode } from 'react';
 import { cn } from '@sentinez/ui/lib/utils';
 import { PAGE_LAYOUT_HEADER_HEIGHT } from '@/lib/layout-bars';
+import { useRouter } from '@/lib/navigation';
 
 export function PageLayout({ children }: Readonly<{ children: ReactNode }>) {
   return <>{children}</>;

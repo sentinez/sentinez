@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { createBot } from '@/lib/api/security';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import {
   BotFields,
