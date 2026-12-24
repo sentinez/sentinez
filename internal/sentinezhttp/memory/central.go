@@ -270,11 +270,21 @@ func (c *CentralSink) unknownOf(id string) []string {
 	return paths
 }
 
-// liveResource the resource id of r, when it has a namespace to serve.
+// liveResource the resource id of r, when it has a namespace to serve and
+// its status lets the edge serve it.
 func liveResource(r rows, id string) (*platformpb.Resource, bool) {
 	res, ok := r[sztable.PlatformResources][id].(*platformpb.Resource)
 
-	return res, ok && normalize.TenantNamespace(res) != ""
+	return res, ok && normalize.TenantNamespace(res) != "" &&
+		served(res.GetStatus())
+}
+
+// served reports whether the edge serves a resource in status: an active
+// one, or one stored without a status. A pending one is served as a
+// disabled one (typepb.Status), so not at its internal domain either.
+func served(status typepb.Status) bool {
+	return status == typepb.Status_STATUS_ACTIVE ||
+		status == typepb.Status_STATUS_UNSPECIFIED
 }
 
 // setting the setting of res: the one loaded for its namespace, if any,

@@ -685,7 +685,11 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   `memory.CentralSink` keeps the rows and rebuilds the `edgepb.Setting` of
   each resource whose rows change (the server of the resource, its rules,
   limiters and ruleset), on top of the setting already loaded for its
-  domain, whose base ruleset stays. It writes the setting to the
+  domain, whose base ruleset stays. Only an active resource, or one stored
+  without a status, has a setting: a disabled or pending one is removed from
+  the edges as a deleted one is, its internal domain included, and its
+  namespace goes back to the file of the edge, if that holds it. It writes
+  the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
   holds (`Memory.applyCentral`); the setting of the tables takes the domain

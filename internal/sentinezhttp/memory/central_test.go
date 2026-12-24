@@ -109,6 +109,52 @@ func TestReplaceLoadsTheResource(t *testing.T) {
 	assert.Equal(t, "rsrc_1", heldBy(m.owners, "central-load.example"))
 }
 
+// statusRow the resource rsrc_1 of namespace ns, in status.
+func statusRow(t *testing.T, ns string,
+	status typepb.Status) *centraldatapb.Change {
+	t.Helper()
+
+	return upsertOf(t, sztable.PlatformResources, "rsrc_1",
+		&platformpb.Resource{
+			Id: "rsrc_1", TenantId: "tnt_1", Namespace: ns, Status: status,
+		})
+}
+
+// TestServesTheResourcesOfTheirStatus checks which resources are served,
+// in a snapshot and once their status changes.
+func TestServesTheResourcesOfTheirStatus(t *testing.T) {
+	const ns = "central-status"
+	tests := []struct {
+		name string
+		give typepb.Status
+		want bool
+	}{
+		{"active", typepb.Status_STATUS_ACTIVE, true},
+		{"stored without one", typepb.Status_STATUS_UNSPECIFIED, true},
+		{"disabled", typepb.Status_STATUS_DISABLE, false},
+		{"pending", typepb.Status_STATUS_PENDING, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newSyncStore()
+			sink := m.CentralSink()
+			t.Cleanup(func() { m.unload("rsrc_1", ns) })
+
+			require.NoError(t, sink.Replace([]*centraldatapb.Change{
+				statusRow(t, ns, tt.give)}))
+			assert.Equal(t, tt.want, loadedNs(m, ns), "snapshot")
+
+			active := statusRow(t, ns, typepb.Status_STATUS_ACTIVE)
+			require.NoError(t, sink.Apply(active))
+			assert.True(t, loadedNs(m, ns), "made active")
+
+			require.NoError(t, sink.Apply(statusRow(t, ns, tt.give)))
+			assert.Equal(t, tt.want, loadedNs(m, ns), "change")
+		})
+	}
+}
+
 func TestReplaceKeepsTheActionParams(t *testing.T) {
 	m := newSyncStore()
 	params, err := structpb.NewStruct(map[string]any{
