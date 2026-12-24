@@ -2,7 +2,7 @@
 
 import { ConsoleSidebarInset, DomainSidebar } from '@/components/console-sidebar';
 import { useDomain } from '@/hooks/use-domain';
-import { ResourceProvider } from './resource-context';
+import { ResourceProvider } from '@/components/resource-context';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const domain = useDomain();

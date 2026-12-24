@@ -5,7 +5,6 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
 import { LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@sentinez/ui/components/avatar';
 import {
   DropdownMenu,
@@ -18,6 +17,7 @@ import {
 
 import { avatarOf } from '@/lib/avatar';
 import { SENTINEZ_USER_KEY } from '@/lib/const';
+import { useRouter } from '@/lib/navigation';
 import { subscribeUser } from '@/lib/session';
 import { toast } from '@/lib/toast';
 import { UserDataLocal } from '@/lib/type/common';

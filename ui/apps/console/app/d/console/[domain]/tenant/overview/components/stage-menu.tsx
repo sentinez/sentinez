@@ -1,7 +1,6 @@
 'use client';
 
 import { Fragment } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -13,6 +12,7 @@ import {
   ContextMenuTrigger,
 } from '@sentinez/ui/components/context-menu';
 import { useDomain } from '@/hooks/use-domain';
+import { Link } from '@/lib/navigation';
 import type { Stage } from './flow-status';
 
 /** An action of a menu besides the links of the stages: its label and handler */

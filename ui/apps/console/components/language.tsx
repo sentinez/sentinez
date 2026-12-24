@@ -2,7 +2,6 @@
 
 import { ChevronDown, Languages, LoaderCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { useOptimistic, useTransition } from 'react';
 
 import {
@@ -17,6 +16,7 @@ import {
 import { Button } from '@sentinez/ui/components/button';
 import { LOCALE_LABEL, isLocale, locales } from '@/i18n/config';
 import { setUserLocale } from '@/i18n/locale';
+import { useRouter } from '@/lib/navigation';
 
 // Language shows the name of the language when its @container (the bar it
 // sits in) has room, else its code

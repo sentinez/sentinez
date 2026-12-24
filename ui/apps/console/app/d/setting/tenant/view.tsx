@@ -3,13 +3,13 @@
 import { Button } from '@sentinez/ui/components/button';
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { ArrowLeftRight } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useApi } from '@/hooks/use-api';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { getTenant } from '@/lib/api/platform';
+import { Link } from '@/lib/navigation';
 
 import { DangerCard, OverviewCard, ProfileCard } from './cards';
 

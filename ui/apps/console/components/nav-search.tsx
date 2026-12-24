@@ -2,7 +2,6 @@
 
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import {
   createContext,
   Fragment,
@@ -31,6 +30,7 @@ import { useDomain } from '@/hooks/use-domain';
 import { NavItem, NavTitleKey } from '@/lib/default';
 import { useNavLabel } from '@/hooks/use-nav-label';
 import { DOMAIN_NAV, ROOT_PAGES, joinTrail, navPages, withDomain } from '@/lib/nav';
+import { useRouter } from '@/lib/navigation';
 
 /** A page of the search, its titles translated: those of its trail first */
 type SearchPage = { url: string; icon: NavItem['icon']; title: string; trail: string[] };

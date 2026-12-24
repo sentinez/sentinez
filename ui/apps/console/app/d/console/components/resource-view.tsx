@@ -5,7 +5,7 @@ import IsLoading from '@sentinez/ui/components/common/loading';
 import BadgeStatus from '@/components/badge-status';
 import { statusLabel } from '@/lib/type/security';
 import { resourceKey } from '@/lib/nav';
-import { useResource } from '../[domain]/resource-context';
+import { useResource } from '@/components/resource-context';
 import { ResourceLatency } from './resource-latency';
 import { ResourceUnavailable } from './resource-unavailable';
 import { ResourceVisitors } from './resource-visitors';

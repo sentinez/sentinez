@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useNow, useTranslations } from 'next-intl';
 
 import type { Recap } from '@sentinez/proto/sentinez/apps/analytic/v1/recap';
@@ -23,6 +22,7 @@ import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { listRecaps } from '@/lib/api/analytic';
+import { useRouter } from '@/lib/navigation';
 import { FIRST_RECAP_YEAR, monthStart, recapYearOf } from '@/lib/recap';
 import {
   LockedRecapCard,

@@ -10,7 +10,7 @@ import { listCaCertificates } from '@/lib/api/platform';
 import { listCDNRules, listTrafficRules, listWaitingRoomRules } from '@/lib/api/delivery';
 import { toast } from '@/lib/toast';
 import { ResourceUnavailable } from '../../../components/resource-unavailable';
-import { useResource } from '../../resource-context';
+import { useResource } from '@/components/resource-context';
 import { FlowCanvas } from './components/flow-canvas';
 import { flowOf, type FlowData } from './components/flow-status';
 

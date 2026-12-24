@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { PlusIcon } from 'lucide-react';
 
@@ -27,6 +26,7 @@ import { Pager } from '@/components/pager';
 import { RefreshButton } from '@/components/refresh-button';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { deleteBot } from '@/lib/api/security';
+import { Link } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { BotSearchInput, useBotPages } from '../components';
 import { BotCard, BotCardSkeleton } from './components';

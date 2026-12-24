@@ -1,7 +1,6 @@
 'use client';
 
 import { Check, ChevronsUpDown, Plus, Users } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -24,6 +23,7 @@ import { useApi } from '@/hooks/use-api';
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { listTenants } from '@/lib/api/platform';
+import { Link } from '@/lib/navigation';
 
 export function TeamSwitcher() {
   const t = useTranslations('Sidebar');

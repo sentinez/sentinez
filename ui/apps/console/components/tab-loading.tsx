@@ -1,10 +1,10 @@
 'use client';
 
 import { type ReactNode, createContext, useContext, useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { cn } from '@sentinez/ui/lib/utils';
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { TAB_LOADING_MILLIS } from '@/lib/delays';
+import { usePathname } from '@/lib/navigation';
 import { isUnder } from '@/lib/session';
 
 // A move into a page's own sub page (new/, [id]/) or back out of it is not a

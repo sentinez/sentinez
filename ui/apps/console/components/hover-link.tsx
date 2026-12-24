@@ -1,8 +1,8 @@
 'use client';
 
 import { type ComponentProps, useState } from 'react';
-import Link from 'next/link';
 import { cn } from '@sentinez/ui/lib/utils';
+import { Link } from '@/lib/navigation';
 
 // The colors of a link in a table, readable on both themes
 export const LINK_CLASS = 'text-blue-700 underline dark:text-blue-400';

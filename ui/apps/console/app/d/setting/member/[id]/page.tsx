@@ -1,9 +1,9 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@sentinez/ui/components/button';
 import IsLoading from '@sentinez/ui/components/common/loading';
+import { useParams, useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import {
   MemberAvatar,

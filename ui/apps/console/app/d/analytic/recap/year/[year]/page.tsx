@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound } from '@/lib/navigation-server';
 import View from './view';
 
 export default async function Page({ params }: { params: Promise<{ year: string }> }) {

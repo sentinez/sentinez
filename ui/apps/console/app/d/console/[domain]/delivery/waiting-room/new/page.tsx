@@ -1,9 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@sentinez/ui/components/button';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 import { createWaitingRoomRule } from '@/lib/api/delivery';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';

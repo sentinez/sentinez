@@ -4,8 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { NodeChange, NodeMouseHandler, NodeTypes, OnNodeDrag } from '@xyflow/react';
 
-import { FlowShell } from '@/app/d/console/components/flow/flow-shell';
-import { StatusDot } from '@/app/d/console/components/flow/status-dot';
+import { FlowShell } from '@/components/flow/flow-shell';
+import { StatusDot } from '@/components/flow/status-dot';
 import { CLUSTER_STATUSES, STEERING_POLICIES, type RouteTarget } from '@/lib/type/edges';
 import {
   EDGE_STYLES,

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@sentinez/ui/components/button';
@@ -11,6 +10,7 @@ import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/pa
 import { useDomain } from '@/hooks/use-domain';
 import { useResourceId } from '@/hooks/use-resource-id';
 import { createDashboard } from '@/lib/api/analytic';
+import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
 
 export default function CreateDashboardPage() {

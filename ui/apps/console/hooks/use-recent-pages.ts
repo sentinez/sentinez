@@ -1,11 +1,11 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { useTenantId } from '@/hooks/use-tenant-id';
 import { SENTINEZ_RECENT_PAGES_KEY } from '@/lib/const';
 import { navPageOf } from '@/lib/nav';
+import { usePathname } from '@/lib/navigation';
 import { storageSubscriber } from '@/lib/storage-events';
 
 const RECENT_MAX = 6;

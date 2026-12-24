@@ -1,16 +1,16 @@
 'use client';
 
 import { createContext, useContext, useEffect } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react';
 import { Building2, ChevronDown, Search, Waypoints } from 'lucide-react';
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@sentinez/ui/components/input-group';
 import { cn } from '@sentinez/ui/lib/utils';
-import { FlowCard, HIDDEN_HANDLE } from '@/app/d/console/components/flow/flow-card';
+import { FlowCard, HIDDEN_HANDLE } from '@/components/flow/flow-card';
 import { Pager } from '@/components/pager';
 import { domainHref, resourceKey } from '@/lib/nav';
+import { Link } from '@/lib/navigation';
 import { DOMAINS, TENANT_HANDLE, type DomainsNode as DomainsNodeType } from './edges-graph';
 import { PolicyBadge } from './edges-nodes';
 

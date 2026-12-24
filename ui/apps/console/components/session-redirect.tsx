@@ -2,9 +2,9 @@
 
 import { ReactNode, useEffect, useState } from 'react';
 
-import { usePathname, useRouter } from 'next/navigation';
 import IsLoading from '@sentinez/ui/components/common/loading';
 
+import { usePathname, useRouter } from '@/lib/navigation';
 import { redirectFor } from '@/lib/session';
 
 /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { useResource } from '@/app/d/console/[domain]/resource-context';
+import { useResource } from '@/components/resource-context';
 
 /**
  * The id of the resource behind the `[domain]` route segment and of its
