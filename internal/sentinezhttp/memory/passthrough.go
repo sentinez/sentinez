@@ -16,6 +16,7 @@ package memory
 
 import (
 	"net"
+	"slices"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/pkg/network"
@@ -48,11 +49,14 @@ func (m *Memory) Passthrough(serverName string) ([]string, bool) {
 // passthroughAddrs the upstreams of res on port 443, each once, in the
 // order of its locations.
 func passthroughAddrs(res *edgepb.Resource) []string {
-	upstreams := upstreamServers(res)
+	upstreams := upstreamsOf(res)
 	addrs := make([]string, 0, len(upstreams))
-	for _, upstream := range upstreams {
-		addrs = append(addrs,
-			net.JoinHostPort(upstream.GetServer(), _passthroughPort))
+	for _, u := range upstreams {
+		addr := net.JoinHostPort(u.GetServer(), _passthroughPort)
+		// a server used over both protocols
+		if !slices.Contains(addrs, addr) {
+			addrs = append(addrs, addr)
+		}
 	}
 
 	return addrs

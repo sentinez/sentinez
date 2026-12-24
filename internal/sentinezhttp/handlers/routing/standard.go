@@ -62,11 +62,11 @@ func (r *StandardRouter) Handle(ctx szhttp.Context, _ chains.Handler) error {
 
 	rprx, ok := r.proxy.Load(x.GetNamespace(), target)
 	if !ok {
-		szlog.Errorf("[edge] no reverse proxy to %s", target)
+		szlog.Errorf("[edge] no reverse proxy to %s", target.Server)
 		return szhttp.BadGateway(ctx)
 	}
 
-	serve(ctx, x, target, rprx)
+	serve(ctx, x, target.Server, rprx)
 
 	return nil
 }

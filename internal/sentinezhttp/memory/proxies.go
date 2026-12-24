@@ -69,10 +69,10 @@ type proxies struct {
 	maxConns int
 }
 
-// proxySet the proxies of the upstreams of a namespace, by server, or
-// the upstream addresses of a namespace in passthrough mode.
+// proxySet the proxies of the upstreams of a namespace, or the upstream
+// addresses of a namespace in passthrough mode.
 type proxySet struct {
-	proxies map[string]szhttp.ReverseProxy
+	proxies map[upstream.Key]szhttp.ReverseProxy
 	// held the proxies of the pool among proxies: proxies.swap hands
 	// them to the namespace
 	held        heldProxies
@@ -137,32 +137,38 @@ func (p *proxies) swap(ns string, set proxySet) {
 	p.rev.Store(ns, set.proxies)
 }
 
-// build the proxies of the upstreams of res, by server, dialing with
-// conf; the error joins the one of every upstream that fails.
+// build the proxies of the upstreams of res, dialing with conf; the
+// upstreams of one target, as when the TLS mode gives them all the same
+// protocol, share one. The error joins the one of every upstream that
+// fails.
 func (p *proxies) build(res *edgepb.Resource,
 	conf *tls.Config) (proxySet, error) {
-	servers := upstreamServers(res)
-	set := proxySet{
-		proxies: make(map[string]szhttp.ReverseProxy, len(servers)),
-	}
+	upstreams := upstreamsOf(res)
+	set := proxySet{proxies: make(map[upstream.Key]szhttp.ReverseProxy,
+		len(upstreams))}
+	byTarget := make(map[string]szhttp.ReverseProxy, len(upstreams))
 
 	var errs []error
-	for _, upstream := range servers {
-		target, err := targetOf(res.GetTlsMode(), upstream)
+	for _, u := range upstreams {
+		target, err := targetOf(res.GetTlsMode(), u)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reverse proxy: target: %w", err))
 			continue
 		}
 
-		rproxy, err := p.newProxy(&set.held, target, szhttp.ReverseOptions{
-			TLS: conf, MaxConns: p.maxConnsOf(upstream),
-		})
+		rproxy, ok := byTarget[target]
+		if !ok {
+			rproxy, err = p.newProxy(&set.held, target, szhttp.ReverseOptions{
+				TLS: conf, MaxConns: p.maxConnsOf(u),
+			})
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reverse proxy: create: %w", err))
 			continue
 		}
 
-		set.proxies[upstream.GetServer()] = rproxy
+		byTarget[target] = rproxy
+		set.proxies[upstream.KeyOf(u)] = rproxy
 	}
 
 	return set, errors.Join(errs...)
@@ -238,23 +244,23 @@ func targetOf(mode edgepb.TlsMode, upstream *edgepb.Upstream,
 	}
 }
 
-// upstreamServers the upstreams of res with a server, each server once, in
-// the order of its locations: the first one of a server gives its bound.
-func upstreamServers(res *edgepb.Resource) []*edgepb.Upstream {
+// upstreamsOf the upstreams of res with a server, each server once per
+// protocol, in the order of its locations: the first one gives the bound.
+func upstreamsOf(res *edgepb.Resource) []*edgepb.Upstream {
 	var (
 		upstreams []*edgepb.Upstream
-		seen      = make(map[string]struct{})
+		seen      = make(map[upstream.Key]struct{})
 	)
 
 	for _, loc := range res.GetLocations() {
-		for _, upstream := range loc.GetProxyPass() {
-			server := upstream.GetServer()
-			if _, ok := seen[server]; ok || server == "" {
+		for _, u := range loc.GetProxyPass() {
+			key := upstream.KeyOf(u)
+			if _, ok := seen[key]; ok || key.Server == "" {
 				continue
 			}
 
-			seen[server] = struct{}{}
-			upstreams = append(upstreams, upstream)
+			seen[key] = struct{}{}
+			upstreams = append(upstreams, u)
 		}
 	}
 

@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/upstream"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,6 +32,12 @@ const (
 	_upstreamNs     = "mtls.example.com"
 	_upstreamServer = "origin.example.com"
 )
+
+// _upstreamKey the upstream of upstreamSetting.
+var _upstreamKey = upstream.Key{
+	Server:   _upstreamServer,
+	Protocol: edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS,
+}
 
 // _testMaxConns the edge-wide bound on the connections to an upstream of
 // the stores of the tests.
@@ -109,7 +116,7 @@ func TestLoadReverseProxyWithoutUpstreamTLS(t *testing.T) {
 	conf, ok := srv.confs["https://"+_upstreamServer]
 	require.True(t, ok)
 	assert.Nil(t, conf, "the defaults of the transport")
-	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamServer)
+	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamKey)
 	assert.True(t, ok)
 }
 
@@ -186,7 +193,7 @@ func TestLoadReverseProxyFailsClosed(t *testing.T) {
 			err := m.loadReverseProxy(upstreamSetting(tt.giveTls))
 
 			require.Error(t, err)
-			_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamServer)
+			_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
 			assert.False(t, ok, "the previous proxy is dropped")
 		})
 	}
@@ -196,11 +203,11 @@ func TestUnloadDropsReverseProxy(t *testing.T) {
 	m, _ := upstreamStore(t, nil)
 
 	m.load("rsrc_1", upstreamSetting(nil))
-	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamServer)
+	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
 	require.True(t, ok)
 
 	m.unload("rsrc_1", _upstreamNs)
 
-	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamServer)
+	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamKey)
 	assert.False(t, ok)
 }
