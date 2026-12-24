@@ -21,6 +21,7 @@ import (
 	"net/netip"
 
 	"github.com/corazawaf/coraza/v3"
+	"github.com/sentinez/defense/szcrypto/certs"
 	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
@@ -190,7 +191,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
-	b.cert, errCert = m.buildCertificate(ns, st)
+	b.cert, errCert = m.certificateOf(ns, st)
 	b.rooms, errRoom = buildRooms(st)
 	b.traffic, errTraffic = trafficrules.Build(
 		st.GetDelivery().GetTrafficRules())
@@ -204,6 +205,23 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	}
 
 	return &b, nil
+}
+
+// certificateOf the certificate st, the setting of namespace ns, is loaded
+// with: none, logged, when no server certificate of st is valid now. That
+// takes time alone, and must not keep the changes of ns, its block rules
+// included, off the edge.
+func (m *Memory) certificateOf(ns string, st *edgepb.Setting,
+) (*tls.Certificate, error) {
+	cert, err := m.buildCertificate(ns, st)
+	if errors.Is(err, certs.ErrNoValidCertificate) {
+		szlog.Errorf("edge: %q is loaded without the certificate of its "+
+			"custom domain: %v", ns, err)
+
+		return nil, nil
+	}
+
+	return cert, err
 }
 
 // swap puts st and the stores b built from it in place of the ones of

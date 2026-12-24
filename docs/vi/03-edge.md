@@ -735,7 +735,10 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   đều được dựng xong trước khi thay vào, setting được thay sau cùng. Khi một
   store lỗi (log đủ mọi lỗi), namespace giữ setting đang chạy, hoặc không
   được phục vụ (`403` ở `DomainBased`) nếu chưa có: namespace không bao giờ
-  chạy thiếu store bảo mật hay trộn hai phiên bản.
+  chạy thiếu store bảo mật hay trộn hai phiên bản. Certificate server hiện
+  không hợp lệ (hết hạn, hoặc của tên miền khác) là ngoại lệ: có log và phần
+  còn lại vẫn được nạp, nên việc hết hạn không giữ lại thay đổi nào của
+  resource, và tên miền riêng nhận certificate của `--cert_file`, nếu có.
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
   sẽ không được nạp (có log), và không gỡ được namespace đó. Setting bị từ
   chối vì namespace hoặc tên miền riêng đang có người giữ sẽ chờ

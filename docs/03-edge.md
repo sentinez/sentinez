@@ -763,7 +763,11 @@ stores from it ([internal/sentinezhttp/memory/sync.go](../internal/sentinezhttp/
   certificate) is built before any is swapped in, the setting last. When
   one fails (logged with every error), the namespace keeps the setting it
   runs, or is not served (`403` at `DomainBased`) if it runs none: it never
-  runs with a security store missing or a mix of two versions.
+  runs with a security store missing or a mix of two versions. A server
+  certificate that is not valid now (expired, or of another domain) is the
+  exception: it is logged and the rest is loaded without it, so its expiry
+  holds back no change of the resource, and the custom domain gets the
+  certificate of `--cert_file`, if any.
 - A namespace belongs to one resource: a second resource claiming it is
   not loaded (logged), and cannot unload it. A setting refused because its
   namespace or its custom domain is held waits for it
