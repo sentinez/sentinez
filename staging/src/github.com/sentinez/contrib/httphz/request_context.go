@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/cloudwego/hertz/pkg/network"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
@@ -301,14 +302,27 @@ func (c *Context) TLS() bool {
 }
 
 // ServerName implements szhttp.Request: the SNI of the TLS conn of the
-// request, "" on a plain one.
+// request, "" on a plain one. The conn is the one the server accepted
+// (withTLSConn): the one of an HTTP/2 request is of its stream.
 func (c *Context) ServerName() string {
-	conn, ok := c.req.GetConn().(*netstd.TLSConn)
+	conn, ok := c.ctx.Value(tlsConnKey{}).(*netstd.TLSConn)
 	if !ok {
 		return ""
 	}
 
 	return conn.ConnectionState().ServerName
+}
+
+// tlsConnKey the key of the TLS conn in the context of its requests.
+type tlsConnKey struct{}
+
+// withTLSConn ctx with conn, if it is a TLS one, for ServerName.
+func withTLSConn(ctx context.Context, conn network.Conn) context.Context {
+	if _, ok := conn.(*netstd.TLSConn); !ok {
+		return ctx
+	}
+
+	return context.WithValue(ctx, tlsConnKey{}, conn)
 }
 
 func (c *Context) RequestTime() time.Time {

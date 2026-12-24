@@ -154,7 +154,7 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 		server.WithListener(opt.StdListener),
 		server.WithOnConnect(
 			func(ctx context.Context, conn network.Conn) context.Context {
-				return opt.OnStdConnect(ctx, conn)
+				return opt.OnStdConnect(withTLSConn(ctx, conn), conn)
 			},
 		),
 		server.WithTransport(func(options *config.Options) network.Transporter {
