@@ -86,7 +86,7 @@ func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", namespace(s))
 		m.src.locals.Store(namespace(s), s)
-		m.load("", s)
+		m.loadLocal(s)
 
 		return
 	}
@@ -96,9 +96,23 @@ func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	}
 }
 
+// loadLocal loads s, a setting of this edge's file that is not synced.
+func (m *Memory) loadLocal(s *edgepb.Setting) {
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+
+	m.load("", s)
+}
+
 // applySetting rebuilds the stores of the setting of resource id when
-// it changes: a removed or renamed namespace is unloaded first.
+// it changes: a removed or renamed namespace is unloaded first, and what
+// the change releases goes to the settings waiting for it.
 func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	defer m.loadWaiting()
+
+	m.waiting.drop(id)
 	m.unloadMoved(id, prev, next)
 
 	if next != nil {
@@ -115,6 +129,11 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 		m.debugCentral(id, prev, next)
 	}
 
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	defer m.loadWaiting()
+
+	m.waiting.drop(id)
 	if ns := m.unloadMoved(id, prev, next); ns != "" {
 		m.restore(ns)
 	}

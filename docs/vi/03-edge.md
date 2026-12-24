@@ -730,7 +730,10 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   được phục vụ (`403` ở `DomainBased`) nếu chưa có: namespace không bao giờ
   chạy thiếu store bảo mật hay trộn hai phiên bản.
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
-  sẽ không được nạp (có log), và không gỡ được namespace đó.
+  sẽ không được nạp (có log), và không gỡ được namespace đó. Setting bị từ
+  chối vì namespace hoặc tên miền riêng đang có người giữ sẽ chờ
+  (`memory/waiting.go`): nó được nạp ngay khi bên giữ nhả ra, nên thứ tự hai
+  resource đổi domain cho nhau không ảnh hưởng.
 - Request vẫn chỉ đọc các `szsync.Map` local (~20 ns); Olric không bao giờ
   nằm trên đường đi của request.
 

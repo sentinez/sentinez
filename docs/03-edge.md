@@ -757,7 +757,10 @@ stores from it ([internal/sentinezhttp/memory/sync.go](../internal/sentinezhttp/
   runs, or is not served (`403` at `DomainBased`) if it runs none: it never
   runs with a security store missing or a mix of two versions.
 - A namespace belongs to one resource: a second resource claiming it is
-  not loaded (logged), and cannot unload it.
+  not loaded (logged), and cannot unload it. A setting refused because its
+  namespace or its custom domain is held waits for it
+  (`memory/waiting.go`): it is loaded once the holder releases it, so the
+  order two resources exchange a domain in does not matter.
 - Requests keep reading the local `szsync.Map`s (~20 ns); Olric is never on
   the request path.
 
