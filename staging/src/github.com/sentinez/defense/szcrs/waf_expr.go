@@ -392,7 +392,10 @@ func stringLink(
 			)
 		}
 
-		op.Name = crslang.Rx
+		// The rx operator prepends (?sm): "^" would also match after a
+		// newline of the path. Undone, the pattern means what it does in
+		// the expression of a secrule.
+		op.Name, op.Value = crslang.Rx, "(?-sm:"+value+")"
 	default:
 		return nil, operatorError(c)
 	}
