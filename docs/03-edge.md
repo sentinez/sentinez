@@ -546,6 +546,11 @@ them, rather than left to the idle timeout of their connections.
   status, captures or holds the body for the stages asking for it;
   `Unwrap` keeps `Flush`/`Hijack` reachable for streaming and upgrades.
 
+Both remove the hop-by-hop headers and the ones the client names in
+`Connection`, but never a header the edge set on the request
+(`X().SetHeaders`): `szhttp.ConnectionWithout` takes it out of `Connection`
+first.
+
 ### TLS modes
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, tenant column `tls_mode`)

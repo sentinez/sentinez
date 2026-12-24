@@ -525,6 +525,10 @@ thay vì chờ idle timeout của các kết nối.
   lại status, giữ lại hoặc giữ chờ body cho stage cần; `Unwrap` giữ `Flush`/`Hijack`
   cho streaming và upgrade.
 
+Cả hai xoá header hop-by-hop và các header client nêu tên trong `Connection`,
+nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHeaders`):
+`szhttp.ConnectionWithout` bỏ tên đó khỏi `Connection` trước.
+
 ### TLS mode
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, cột `tls_mode` của tenant)

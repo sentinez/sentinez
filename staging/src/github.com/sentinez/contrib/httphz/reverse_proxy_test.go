@@ -194,3 +194,39 @@ func TestReverseProxyKeepsEscapes(t *testing.T) {
 		})
 	}
 }
+
+// TestReverseProxyKeepsEdgeHeaders the upstream gets the headers the edge
+// set, though the client names them in Connection, and not the ones of the
+// client it names.
+func TestReverseProxyKeepsEdgeHeaders(t *testing.T) {
+	var got http.Header
+	origin := httptest.NewServer(http.HandlerFunc(
+		func(_ http.ResponseWriter, r *http.Request) { got = r.Header }))
+	t.Cleanup(origin.Close)
+
+	proxy, err := AcceptReverse(origin.URL, szhttp.ReverseOptions{})
+	require.NoError(t, err)
+
+	rc := app.NewContext(0)
+	rc.Request.SetRequestURI("/")
+	rc.Request.Header.SetMethod(http.MethodGet)
+	rc.Request.Header.Set("Connection", "X-Edge-Secret, X-Mine, x-real-ip")
+	rc.Request.Header.Set("X-Mine", "1")
+
+	ctx := NewContext(context.Background(), rc, szhttp.TrustedProxies{})
+	defer func() { _ = ctx.Close() }()
+
+	// as the router sets them
+	ctx.x.SetHeaders = map[string]string{
+		"X-Edge-Secret": "s3cret", "X-Real-IP": "192.0.2.1",
+	}
+	for k, v := range ctx.x.SetHeaders {
+		ctx.SetHeader([]byte(k), []byte(v))
+	}
+	proxy.Serve(ctx)
+
+	assert.Equal(t, "s3cret", got.Get("X-Edge-Secret"))
+	assert.Equal(t, "192.0.2.1", got.Get("X-Real-Ip"))
+	assert.NotContains(t, got, "X-Mine")
+	assert.NotContains(t, got, "Connection")
+}
