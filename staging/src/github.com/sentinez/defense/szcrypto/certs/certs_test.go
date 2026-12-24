@@ -130,6 +130,37 @@ func TestPickSkipsUnfitPairs(t *testing.T) {
 	assert.Equal(t, valid.leaf.cert, got.Leaf)
 }
 
+// TestPickTakesTheLatestExpiry checks that a renewed certificate is picked
+// over the one it renews, still valid, whatever their order.
+func TestPickTakesTheLatestExpiry(t *testing.T) {
+	p := newPki(t, time.Now().Add(time.Hour))
+	old := pairOf(p.leaf)
+	renewed := pairOf(issue(t, leafTmpl(4, time.Now().Add(48*time.Hour)),
+		p.inter))
+	expired := pairOf(issue(t, leafTmpl(5, time.Now().Add(-time.Hour)),
+		p.inter))
+
+	tests := []struct {
+		name      string
+		givePairs []tls.Certificate
+	}{
+		{"old first", []tls.Certificate{old, renewed, expired}},
+		{"renewed first", []tls.Certificate{expired, renewed, old}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, err := Pick(_host, tt.givePairs, p.pool())
+			require.NoError(t, err)
+			client, err := PickClient(tt.givePairs, p.pool())
+			require.NoError(t, err)
+
+			assert.Equal(t, renewed.Leaf, server.Leaf)
+			assert.Equal(t, renewed.Leaf, client.Leaf)
+		})
+	}
+}
+
 func TestPickFailsWithoutValidPair(t *testing.T) {
 	p := newPki(t, time.Now().Add(time.Hour))
 	tests := []struct {
