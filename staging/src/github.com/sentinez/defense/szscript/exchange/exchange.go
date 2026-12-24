@@ -25,6 +25,12 @@ type Exchange interface {
 	RequestIP() []byte
 	Header(k []byte) []byte
 	Query(k []byte) []byte
+	// HeaderValues every value of the header k, one by line of the
+	// request: Header gives the first. Valid until the next call.
+	HeaderValues(k []byte) [][]byte
+	// QueryValues every value of the query parameter k: Query gives the
+	// first. Valid until the next call.
+	QueryValues(k []byte) [][]byte
 	// HasHeader reports whether the request has the header k, its name
 	// as received.
 	HasHeader(k []byte) bool

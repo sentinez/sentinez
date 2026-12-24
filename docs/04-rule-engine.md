@@ -74,8 +74,12 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
-- Limits of the matchers, until they are fixed: a `HEADER` or `QUERY`
-  condition reads the first value only ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` is decoded but not
+- A `HEADER` or `QUERY` condition reads every value of the key (header lines
+  sent several times, `?a=1&a=2`), as the upstream may read any of them: an
+  operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
+  query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
+  not skipped.
+- Limits of the matchers, until they are fixed: `PATH` is decoded but not
   cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
   `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
   presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
