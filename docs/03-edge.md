@@ -73,9 +73,9 @@ QUIC has no plaintext mode, so the QUIC engine fails with
   (`http3.Server.SetQUICHeaders`), so clients switch to HTTP/3 on their next
   request — clients always reach TCP first, so both listeners are required.
 
-Both servers run in an `errgroup`; when either exits, the other is closed.
-`Shutdown` shuts both down, but for now it also cuts the TCP requests in
-flight ([#600](https://github.com/sentinez/sentinez/issues/600)). Requests on both protocols go through the same
+When either server fails, the other is closed. `Shutdown` stops both at once
+and lets the requests in flight finish until its context ends, then cuts the
+ones left; `ListenAndServe` returns after it. Requests on both protocols go through the same
 `http.ServeMux` and the same middleware chain, using the shared
 `httpx.Context`. `AcceptReverse` uses `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../pkg/network/altsvc.go)): an upstream is reached over TCP
@@ -861,8 +861,10 @@ and serves `SentinezEdgeServer.Lead` beside `SentinezEdgeServer.Start`: the task
 the stores of the edge, which another app's fx container cannot reach.
 `Lead` runs `leader.All(e.PublishStatus(), followCentralData)`: only the
 leader follows centraldata ([07-controlplane.md](07-controlplane.md)), and
-its follower stops with the term. `Shutdown` waits for `Lead` before it
-closes the cluster.
+its follower stops with the term. `Shutdown` waits for `Lead`, then stops in
+order: the HTTP server (two thirds of the time left at most), the chain, the
+log exporter, so that the events of the last requests are exported, and the
+cluster.
 
 **Deploy.** [deploy/docker/cluster/docker-compose.yaml](../deploy/docker/cluster/docker-compose.yaml)
 runs three edges in zone `HAN` (host ports 7444–7446) and two Consul

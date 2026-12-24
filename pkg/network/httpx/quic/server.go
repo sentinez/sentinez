@@ -21,6 +21,7 @@ import (
 	"net"
 	"net/http"
 	"slices"
+	"sync"
 
 	"github.com/quic-go/quic-go/http3"
 	"github.com/sentinez/core/szhttp"
@@ -28,7 +29,6 @@ import (
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
-	"golang.org/x/sync/errgroup"
 )
 
 var (
@@ -45,7 +45,8 @@ func NewServer(appConf *settingpb.Config) szhttp.Server {
 			IdleTimeout:       httpx.IdleTimeout,
 			ReadHeaderTimeout: httpx.ReadHeaderTimeout,
 		},
-		mux: http.NewServeMux(),
+		mux:     http.NewServeMux(),
+		drained: make(chan struct{}),
 	})
 }
 
@@ -59,6 +60,10 @@ type Server struct {
 	tcp *http.Server
 	mux *http.ServeMux
 	opt szhttp.Option
+
+	// drained is closed once Shutdown is over.
+	drained   chan struct{}
+	drainOnce sync.Once
 }
 
 // AcceptReverse is a [szhttp.ReverseMaker].
@@ -105,8 +110,22 @@ func (s *Server) ListenAndServe(
 	return s.listenAndServe(addr, tlsConf)
 }
 
+// Shutdown stops both servers at once, letting the requests in flight
+// finish until ctx is done; the ones left are then cut.
 func (s *Server) Shutdown(ctx context.Context) error {
-	return errors.Join(s.h3.Shutdown(ctx), s.tcp.Shutdown(ctx))
+	defer s.drainOnce.Do(func() { close(s.drained) })
+
+	var h3Err error
+	var wg sync.WaitGroup
+	wg.Go(func() { h3Err = s.h3.Shutdown(ctx) })
+
+	err := s.tcp.Shutdown(ctx)
+	if err != nil {
+		err = errors.Join(err, s.tcp.Close())
+	}
+	wg.Wait()
+
+	return errors.Join(h3Err, err)
 }
 
 func (s *Server) listenAndServe(addr string, tlsConf *tls.Config) error {
@@ -133,18 +152,24 @@ func (s *Server) listenAndServe(addr string, tlsConf *tls.Config) error {
 	return s.serve(s.opt.QuicListener, s.opt.StdListener)
 }
 
-// serve runs both servers and stops the other one as soon as either exits.
+// serve runs both servers. When either fails, the other is closed. Both
+// return as soon as Shutdown starts: it then waits for the end of Shutdown,
+// since the caller closes the listeners, and with the QUIC one the
+// connections still serving a request.
 func (s *Server) serve(qln http3.QUICListener, sln net.Listener) error {
-	g, ctx := errgroup.WithContext(context.Background())
+	errs := make(chan error, 2)
+	go func() { errs <- s.h3.ServeListener(qln) }()
+	go func() { errs <- s.tcp.ServeTLS(sln, "", "") }()
 
-	g.Go(func() error { return s.h3.ServeListener(qln) })
-	g.Go(func() error { return s.tcp.ServeTLS(sln, "", "") })
-	g.Go(func() error {
-		<-ctx.Done()
-		return errors.Join(s.h3.Close(), s.tcp.Close())
-	})
+	err := <-errs
+	if errors.Is(err, http.ErrServerClosed) {
+		<-s.drained
+	} else {
+		err = errors.Join(err, s.h3.Close(), s.tcp.Close())
+	}
+	<-errs
 
-	return g.Wait()
+	return err
 }
 
 // serveTCP advertises HTTP/3 so clients upgrade on their next request.

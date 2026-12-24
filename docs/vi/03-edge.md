@@ -73,9 +73,9 @@ cấu hình certificate.
   (`http3.Server.SetQUICHeaders`) để client chuyển sang HTTP/3 ở request sau
   — client luôn vào TCP trước, nên bắt buộc phải phục vụ cả hai listener.
 
-Hai server chạy trong một `errgroup`; khi một bên dừng thì bên kia bị đóng.
-`Shutdown` tắt cả hai, nhưng hiện còn cắt ngang các request TCP đang chạy
-([#600](https://github.com/sentinez/sentinez/issues/600)). Request ở cả hai giao thức đi qua cùng `http.ServeMux`
+Khi một server lỗi thì server kia bị đóng. `Shutdown` tắt cả hai cùng lúc,
+để các request đang chạy hoàn tất cho tới khi context hết hạn, rồi mới cắt
+các request còn lại; `ListenAndServe` trả về sau đó. Request ở cả hai giao thức đi qua cùng `http.ServeMux`
 và cùng chain middleware, dùng `httpx.Context` chung. `AcceptReverse` dùng
 `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../../pkg/network/altsvc.go)): upstream được gọi qua TCP
@@ -831,7 +831,9 @@ serve `SentinezEdgeServer.Lead` song song `SentinezEdgeServer.Start`: các task 
 của edge, thứ mà container fx của app khác không với tới. `Lead` chạy
 `leader.All(e.PublishStatus(), followCentralData)`: chỉ leader theo
 centraldata ([07-controlplane.md](07-controlplane.md)), và follower của nó
-dừng khi hết term. `Shutdown` chờ `Lead` xong rồi mới đóng cluster.
+dừng khi hết term. `Shutdown` chờ `Lead` xong, rồi dừng theo
+thứ tự: HTTP server (tối đa hai phần ba thời gian còn lại), chain, log
+exporter, để event của các request cuối vẫn được export, và cluster.
 
 **Deploy.** [deploy/docker/cluster/docker-compose.yaml](../../deploy/docker/cluster/docker-compose.yaml)
 chạy ba edge trong zone `HAN` (cổng host 7444–7446) và hai server Consul
