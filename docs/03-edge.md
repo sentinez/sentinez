@@ -148,9 +148,9 @@ plain fields of the context; no protobuf mirrors the request.
 query parameter without building `Headers()` / `Queries()` (the std context
 looks the header up in its map and the key up in the raw query).
 `HeaderValues(k)` / `QueryValues(k)` give every value of one, `Header(k)` /
-`Query(k)` the first: a rule reads them all. The
-presence conditions of the rules and the Lua `ctx:has_header` /
-`ctx:has_query` use them.
+`Query(k)` the first: a rule reads them all. The case of the name of a
+header does not matter. The presence conditions of the rules and the Lua
+`ctx:has_header` / `ctx:has_query` use them.
 
 There are three implementations:
 

@@ -123,11 +123,11 @@ func (c *Context) QueryValues(k []byte) [][]byte {
 	return c.req.QueryArgs().PeekAll(bytesToString(k))
 }
 
-// HasHeader implements szhttp.Request: k as VisitAllHeaders gives it.
+// HasHeader implements szhttp.Request.
 func (c *Context) HasHeader(k []byte) bool {
 	found := false
 	c.req.VisitAllHeaders(func(key, _ []byte) {
-		found = found || bytes.Equal(key, k)
+		found = found || bytes.EqualFold(key, k)
 	})
 
 	return found

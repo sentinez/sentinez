@@ -103,7 +103,7 @@ function Context:header_values(key) end
 ---@return string[]
 function Context:query_values(key) end
 
----Whether the request has the header, even empty: its name as received.
+---Whether the request has the header, even empty. The case of its name does not matter.
 ---@param key string
 ---@return boolean
 function Context:has_header(key) end

@@ -206,14 +206,13 @@ func TestContextHasHeader(t *testing.T) {
 	}{
 		{name: "present", giveKey: "Accept", want: true},
 		{name: "no value", giveKey: "X-Empty", want: true},
-		{name: "not canonical", giveKey: "accept"},
+		{name: "lower case", giveKey: "accept", want: true},
+		{name: "upper case", giveKey: "ACCEPT", want: true},
 		{name: "missing", giveKey: "Cookie"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, want := ctx.Headers()[tt.giveKey]
-			assert.Equal(t, want, tt.want)
 			assert.Equal(t, tt.want, ctx.HasHeader([]byte(tt.giveKey)))
 		})
 	}

@@ -60,7 +60,7 @@ Bộ so khớp ở
 | `BODY` | `ctx.Body()`: `bodyLimitBytes` byte đầu của setting WAF (mặc định 12.5 MiB), xem [03-edge.md](03-edge.md#33-szhttpcontext) | như trên |
 | `HOST` | `ctx.Host()` | như trên |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + nhóm chuỗi |
-| `HEADER` | `key` rỗng/`"header"`: kiểm tra **tồn tại** header (`ctx.HasHeader`, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
+| `HEADER` | `key` rỗng/`"header"`: kiểm tra **tồn tại** header (`ctx.HasHeader`, tên không phân biệt hoa thường, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
 | `QUERY` | tương tự HEADER với query param (`ctx.HasQuery`) | như HEADER |
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP hoặc CIDR), IN, NOT_IN (list IP/CIDR), viết dạng nào cũng được: parse bằng `szhttp.ParsePrefix`, địa chỉ IPv4-mapped đọc như IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
@@ -81,8 +81,7 @@ Ghi chú:
   không bị bỏ qua.
 - Giới hạn của bộ so khớp, cho tới khi được sửa: `PATH` đã decode nhưng chưa bỏ
   dot segment được mã hoá, và là path thô trên Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
-  `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
-  header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); không so sánh được
+  `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); không so sánh được
   query param tên `query` ([#594](https://github.com/sentinez/sentinez/issues/594)).
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được
   `NormalizeEdgeSetting` đổi sang chuỗi); các toán tử list (`IN`/`NOT_IN`)

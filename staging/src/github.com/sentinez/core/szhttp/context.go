@@ -38,7 +38,7 @@ type Request interface {
 	// as HeaderValues.
 	QueryValues(k []byte) [][]byte
 	// HasHeader reports whether the request has the header k, its name
-	// as Headers gives it, without building Headers.
+	// in any case, without building Headers.
 	HasHeader(k []byte) bool
 	// HasQuery reports whether the request has the query parameter k, as
 	// Queries gives it, without building Queries.
