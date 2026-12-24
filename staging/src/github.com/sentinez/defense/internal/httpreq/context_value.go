@@ -90,7 +90,8 @@ func firstOf(values [][]byte) []byte {
 // HasHeader implements szhttp.Request.
 func (c *RequestContext) HasHeader(k []byte) bool {
 	for _, header := range c.req.GetHeaders() {
-		if len(header.GetValues()) > 0 && bytes.Equal(header.GetKey(), k) {
+		if len(header.GetValues()) > 0 &&
+			bytes.EqualFold(header.GetKey(), k) {
 			return true
 		}
 	}

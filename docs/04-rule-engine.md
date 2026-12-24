@@ -60,7 +60,7 @@ Matchers live in
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
 | `HOST` | `ctx.Host()` as the edge resolves it: lower case, without port nor trailing dot (`szhttp.NormalizeHost`). The value is normalized the same way (`szrule.HostValue`): a regex with an upper case letter ignores the case, a port in a value is dropped by EQ, NE and SUFFIX and never matches elsewhere | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
-| `HEADER` | empty `key`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
+| `HEADER` | empty `key`: header **existence** (`ctx.HasHeader`, the name in any case, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs), however they are written: parsed with `szhttp.ParsePrefix`, an IPv4-mapped one as IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
@@ -85,8 +85,6 @@ Notes:
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
-- Limits of the matchers, until they are fixed: a header presence needs the
-  canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.

@@ -32,7 +32,7 @@ type Exchange interface {
 	// first. Valid until the next call.
 	QueryValues(k []byte) [][]byte
 	// HasHeader reports whether the request has the header k, its name
-	// as received.
+	// in any case.
 	HasHeader(k []byte) bool
 	// HasQuery reports whether the request has the query parameter k.
 	HasQuery(k []byte) bool

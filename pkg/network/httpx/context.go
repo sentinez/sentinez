@@ -188,10 +188,14 @@ func (c *Context) Headers() map[string][][]byte {
 	return byteValues(c.req.Header)
 }
 
-// HasHeader implements szhttp.Context: k as Headers gives it, its
-// canonical name for the headers net/http read.
+// HasHeader implements szhttp.Context.
 func (c *Context) HasHeader(k []byte) bool {
-	_, ok := c.req.Header[string(k)]
+	if _, ok := c.req.Header[string(k)]; ok {
+		return true
+	}
+
+	// net/http keeps the canonical names
+	_, ok := c.req.Header[http.CanonicalHeaderKey(string(k))]
 
 	return ok
 }

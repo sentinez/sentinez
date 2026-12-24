@@ -142,7 +142,8 @@ field thường của context; không có protobuf nào sao chép request.
 `HasHeader(k)` / `HasQuery(k)` cho biết request có một header hay query param
 mà không dựng `Headers()` / `Queries()` (context std tra header trong map và
 tra key trong raw query). `HeaderValues(k)` / `QueryValues(k)` trả mọi giá trị,
-`Header(k)` / `Query(k)` giá trị đầu tiên: rule đọc tất cả. Các điều kiện tồn tại của rule và `ctx:has_header` /
+`Header(k)` / `Query(k)` giá trị đầu tiên: rule đọc tất cả. Tên header không phân
+biệt hoa thường. Các điều kiện tồn tại của rule và `ctx:has_header` /
 `ctx:has_query` của Lua dùng chúng.
 
 Có ba cài đặt:
