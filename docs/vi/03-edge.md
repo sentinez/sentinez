@@ -358,7 +358,7 @@ setting:
         version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; không đặt = mới nhất
         paranoiaLevel: 1           # 1 (ít false positive nhất) .. 4 (chặt nhất)
         detectionParanoiaLevel: 2  # log tới mức này, chặn tới paranoiaLevel; 0 = bằng nhau
-        threshold:                 # điểm anomaly để chặn, 0 = giá trị của rule setup (10 / 5)
+        threshold:                 # điểm anomaly để chặn, 0 = mặc định của CRS (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -433,8 +433,9 @@ Ghi chú:
   `PROVIDER_OWASP` hoặc không đặt; `PROVIDER_MANAGED` chưa được nạp. Trong
   `crs`, `version` chọn bộ rule nhúng trong binary (cả hai
   có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Không
-  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
-  5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
+  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 hoặc không
+  đặt là mặc định của CRS, 5 cho inbound và 4 cho outbound: một match
+  critical là đủ để chặn request. `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
   `overrides` phải nằm trong 900000–999999.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
