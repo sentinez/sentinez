@@ -178,7 +178,7 @@ luôn được đọc.
 
 | Service | Đọc |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
@@ -244,6 +244,7 @@ Các key của `shared.env`:
 | `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Tài khoản admin tĩnh |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | URI PostgreSQL |
 | `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine lưu event analytic: `timescale` (mặc định), trên `SZ_POSTGRES_URI` |
+| `SZ_ANALYTIC_CACHE_SIZE` | apiserver | Số MiB RAM tối đa để giữ kết quả query analytic (mặc định 128, `0`: tắt cache), xem [07-controlplane.md](07-controlplane.md#analytic-cache-kết-quả-đọc) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | không ai | Có khai báo nhưng chưa dùng |
 | `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà event traffic của edge và audit log được đẩy vào, và collector đọc từ đó, `kafka://` hoặc `kafkas://` |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | OTLP/gRPC collector của log hệ thống, `http://` hoặc `https://` |

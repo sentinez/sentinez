@@ -16,15 +16,27 @@ package chart
 
 import (
 	"context"
+	"time"
 
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+// The buckets narrower than NarrowBucket are kept for NarrowKept only, the
+// others as long as the events: they are the most rows, and only the latest
+// charts read them.
+const (
+	NarrowBucket = 5 * time.Minute
+	NarrowKept   = 7 * 24 * time.Hour
 )
 
 // Reader computes the charts of a kind of events.
 type Reader interface {
 	// ChartCatalog what a chart of the events can name.
 	ChartCatalog() Catalog
+	// ChartKeys the series of a chart, those of the greatest values, the
+	// greatest first; "" the one of no group, none without event.
+	ChartKeys(ctx context.Context, req *Request) ([]string, error)
 	// ChartRows the rows of a chart, whose Plan is one of ChartCatalog.
 	ChartRows(ctx context.Context, req *Request) (*Rows, error)
 }
@@ -44,6 +56,15 @@ type Row struct {
 	Key *string
 	// Value none when nil.
 	Value *float64
+}
+
+// Kept how long the buckets of r are kept, as long as the events when 0.
+func (r *Request) Kept() time.Duration {
+	if r.Window.Bucket() < NarrowBucket {
+		return NarrowKept
+	}
+
+	return 0
 }
 
 // cells the values of a series by the start of their bucket.

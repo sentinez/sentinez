@@ -23,6 +23,7 @@ import (
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
+	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
@@ -41,21 +42,17 @@ type Rollup struct {
 	Fields []string
 }
 
-// _minutesRetention how long the buckets of minutes, the most rows, are kept:
-// only the latest charts read them.
-const _minutesRetention = 7 * 24 * time.Hour
-
 // _levels the views of every Rollup, the narrowest buckets first: each bucket
 // of a chart, of a minute or more, is made of whole ones.
 var _levels = []histogram.Interval{
 	{
 		Interval:  typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_MINUTE,
 		Bucket:    time.Minute,
-		Retention: _minutesRetention,
+		Retention: chart.NarrowKept,
 	},
 	{
 		Interval: typepb.HistogramInterval_HISTOGRAM_INTERVAL_5_MINUTES,
-		Bucket:   5 * time.Minute,
+		Bucket:   chart.NarrowBucket,
 	},
 	{
 		Interval: typepb.HistogramInterval_HISTOGRAM_INTERVAL_1_HOUR,

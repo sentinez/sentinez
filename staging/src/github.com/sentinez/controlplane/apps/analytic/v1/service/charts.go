@@ -24,8 +24,6 @@ import (
 	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -61,7 +59,7 @@ func (srv *AnalyticService) QueryChart(ctx context.Context,
 		return nil, chartError(err)
 	}
 
-	rows, err := chartRows(ctx, srv.charts, reader, request)
+	rows, err := srv.keptChart(ctx, req.GetQuery(), reader, request)
 	if err != nil {
 		return nil, chartError(err)
 	}
@@ -135,13 +133,9 @@ func chartRequest(catalog chart.Catalog, req *pb.QueryChartRequest,
 // chartError err, an invalid argument when the query is not one a chart
 // can be made of, a deadline exceeded when it took too long.
 func chartError(err error) error {
-	switch {
-	case errors.Is(err, chart.ErrInvalid):
+	if errors.Is(err, chart.ErrInvalid) {
 		return szerror.StatusInvalidArgumentF("%s", err)
-	case errors.Is(err, context.DeadlineExceeded):
-		return status.Error(codes.DeadlineExceeded,
-			"the chart took too long: narrow its time range or its filters")
-	default:
-		return filterError(err)
 	}
+
+	return readError(err, "chart")
 }

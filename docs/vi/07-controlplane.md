@@ -1016,6 +1016,8 @@ Khi dựng, nó sync bảng và view như collector.
   gian.
 - `GetEgressLatency` nhận `EventSelection` (mặc định 24h gần nhất), gom nhóm
   theo `upstream`, trả về `total`, `avg_micros` và `max_micros`.
+- `GetEventHistogram` và `GetEgressLatency` tối đa 10 giây (quá thì
+  `DeadlineExceeded`), và tối đa 4 query như vậy chạy cùng lúc mỗi process.
 - `EventSelection` là message chuẩn đại diện cho các tiêu chí lọc resource, request,
   filter và khoảng thời gian, dùng chung giữa các RPC analytic.
 - Mọi RPC cần token. Việc đọc bị giới hạn theo resource của các tenant mà
@@ -1097,7 +1099,8 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   chia nhỏ các bucket đó (`histogram.Window.Refined`: độ rộng bucket của
   resolution phải là bội của nó, tối đa 1000 bucket), ví dụ trang metrics vẽ
   24 giờ bằng bucket 5 phút để thấy rõ các đỉnh ngắn.
-- Một query tối đa 10 giây (quá thì `DeadlineExceeded`), tối đa 4 query đồng
+- Một query tối đa 10 giây (quá thì `DeadlineExceeded`; chart theo thời gian có
+  `group_by` dùng hai query: tìm series, rồi đọc dòng), tối đa 4 query đồng
   thời mỗi process, tính cả `GetUniqueVisitorHistogram` và `ListVisitors`.
 - Nên tắt worker song song của PostgreSQL cho API server: khi bật, một query
   nặng chiếm tới 3 core, nên các chart của một dashboard tranh nhau rồi quá
@@ -1124,6 +1127,43 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   không nằm trong định nghĩa đã lưu.
 - Middleware `Injection` quét các request này như mọi request khác: filter
   theo payload tấn công bị từ chối với 403.
+
+#### Analytic: cache kết quả đọc
+
+Apiserver giữ trong RAM những gì đã đọc từ các event
+([partcache](../../staging/src/github.com/sentinez/controlplane/pkg/partcache/),
+dùng bởi
+[service/cache.go](../../staging/src/github.com/sentinez/controlplane/apps/analytic/v1/service/cache.go)):
+`SZ_ANALYTIC_CACHE_SIZE` MiB, 128 khi để trống, `0` là tắt; vượt mức thì bỏ kết
+quả lâu chưa dùng nhất.
+
+| Query | Cách giữ |
+|---|---|
+| `GetEventHistogram`, `GetUniqueVisitorHistogram`, `QueryChart` theo thời gian | Theo partition |
+| Danh sách series của `QueryChart` có `group_by`, theo thời gian | Nguyên kết quả; các dòng theo partition |
+| `QueryChart` không theo thời gian, `ListVisitors`, `GetEventTopValues`, `GetEgressLatency` | Nguyên kết quả |
+| Danh sách event, audit log, recap | Không giữ |
+
+- Một partition là 12 bucket, căn theo mốc cố định dù dải nào: 12 phút với
+  bucket 1 phút, 36 giờ với bucket 3 giờ. Dải trượt đi chỉ đọc lại partition mới
+  nhất. Các partition thiếu được đọc bằng một query, từ cái đầu tới cái cuối;
+  hai query khi chúng có hơn 1000 bucket.
+- Số đếm distinct hay xếp hạng trên cả dải (visitor, top value) không ghép được
+  từ các partition, nên giữ nguyên kết quả. Series của chart có `group_by`
+  được tìm trên cả dải trước (`chart.Reader.ChartKeys`), rồi chỉ định cho từng
+  partition (`chart.Request.Keys`): nếu mỗi partition tự tìm, chúng sẽ lệch
+  nhau.
+- Kết quả có dải chưa kết thúc được giữ một phần mười bucket, từ 5 giây tới 1
+  phút; không có bucket thì 1/360 dải, cùng giới hạn. Khi đã kết thúc: một phần
+  mười tuổi của nó, tối đa 1 giờ, nên event đến muộn sẽ hiện ra sau chừng đó.
+  Nút refresh của console cũng đọc cache.
+- Các caller hỏi cùng một kết quả cùng lúc dùng chung một query; query chạy tiếp
+  khi một caller rời đi. Lỗi không được giữ.
+- Cache được đọc sau khi request đã giới hạn theo quyền: key chứa các resource
+  của caller. Cache được đọc trước khi chờ lượt query: kết quả có sẵn không
+  phải chờ.
+- Mỗi apiserver có cache riêng: hai apiserver có thể lệch nhau trong thời gian
+  giữ kết quả, và restart làm cache trống.
 
 #### Analytic: recap
 
