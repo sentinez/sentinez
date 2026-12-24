@@ -175,6 +175,15 @@ nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọ
 thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
 kế tiếp.
 
+<a id="canonical-path"></a>
+**Path chuẩn.** Stage `domain` đặt path của request về dạng chuẩn
+(`szhttp.CanonicalPath`): bỏ dot segment, `%2e` cũng là dấu chấm, và gộp các
+`/` lặp. Các escape khác giữ nguyên, nên upstream vẫn nhận `%2F` trong tên
+object. Path mà mỗi server hiểu một kiểu được trả `400`: escape sai, hoặc dot
+segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`). `Path()`, thứ rule và
+route so khớp, là path đó đã decode và gộp `/` lần nữa (`/%2Fadmin` khớp
+`/admin`); `EscapedPath()` là path gửi lên upstream và nằm trong cache key.
+
 **Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
 qua một writer của context (`httpx/response.go`), writer này ghi lại status
 và:
@@ -358,7 +367,7 @@ setting:
         version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; không đặt = mới nhất
         paranoiaLevel: 1           # 1 (ít false positive nhất) .. 4 (chặt nhất)
         detectionParanoiaLevel: 2  # log tới mức này, chặn tới paranoiaLevel; 0 = bằng nhau
-        threshold:                 # điểm anomaly để chặn, 0 = giá trị của rule setup (10 / 5)
+        threshold:                 # điểm anomaly để chặn, 0 = mặc định của CRS (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -433,8 +442,9 @@ Ghi chú:
   `PROVIDER_OWASP` hoặc không đặt; `PROVIDER_MANAGED` chưa được nạp. Trong
   `crs`, `version` chọn bộ rule nhúng trong binary (cả hai
   có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Không
-  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
-  5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
+  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 hoặc không
+  đặt là mặc định của CRS, 5 cho inbound và 4 cho outbound: một match
+  critical là đủ để chặn request. `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
   `overrides` phải nằm trong 900000–999999.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
@@ -542,6 +552,14 @@ Cả hai xoá header hop-by-hop và các header client nêu tên trong `Connecti
 nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHeaders`):
 `szhttp.ConnectionWithout` bỏ tên đó khỏi `Connection` trước.
 
+Upstream không bao giờ được dial tới địa chỉ mà không upstream nào có:
+link-local (metadata service của cloud), unspecified, multicast
+(`szhttp.UpstreamGuard`, `ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` thêm các
+CIDR, hoặc `private` cho loopback và mạng riêng, nên đặt với edge dùng chung
+cho nhiều tenant. Địa chỉ được kiểm tra sau khi phân giải, trên TCP, HTTP/3,
+websocket và passthrough, nên tên miền đổi địa chỉ (DNS rebinding) cũng bị từ
+chối; request nhận `502`.
+
 ### TLS mode
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, cột `tls_mode` của tenant)
@@ -568,6 +586,10 @@ SNI; timeout 10s).
   namespace đã lưu (`proxies.passthrough`, mỗi server một lần, theo thứ tự
   location). Kết nối đó được dial lần lượt (cái đầu tiên trả lời, mỗi cái
   10s) rồi nối hai chiều, có half-close.
+- Upstream dẫn ngược về edge (domain hay địa chỉ của chính nó, kể cả qua NAT
+  hoặc load balancer) sẽ tạo vòng lặp: client hello quay lại với cùng
+  random, nên một hello đang được chuyển tiếp sẽ bị đóng (có log) thay vì
+  được dial lần nữa.
 - Kết nối khác (tên được terminate, không SNI, không phải TLS) được trả cho
   `Accept`, các byte đã đọc được phát lại (`StdConn.pending`), nên server
   TLS, JA4 và conn id thấy nó như trước.
@@ -633,7 +655,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | Các CDN rule của namespace |
 | `trafficrules.TrafficRules` | `rulechain` của `Entry` | Các traffic rule, sắp theo priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | Các phòng chờ |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng, được so với chính tên miền đó; không có ở mode passthrough |
 
 Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
 

@@ -187,27 +187,41 @@ func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
 	return old
 }
 
-// restore loads the setting of the file that holds namespace ns, this
-// edge's own or a synced one, if any.
+// restore loads the setting of the file that holds namespace ns, if any.
 func (m *Memory) restore(ns string) {
-	if s, ok := m.src.locals.Load(ns); ok {
-		m.load("", s)
-		szlog.Infof("edge: %s loaded back from the local setting", ns)
-
+	id, s := m.fileSetting(ns)
+	if s == nil {
 		return
 	}
 
+	m.load(id, s)
+	szlog.Infof("edge: %s loaded back from the setting of the file %q",
+		ns, id)
+}
+
+// fileSetting the setting of the file that holds namespace ns and its id:
+// this edge's own, whose id is "", or a synced one; nil for none.
+func (m *Memory) fileSetting(ns string) (string, *edgepb.Setting) {
+	if s, ok := m.src.locals.Load(ns); ok {
+		return "", s
+	}
+
+	var (
+		holder string
+		held   *edgepb.Setting
+	)
 	m.src.synced.Range(func(id string, s *edgepb.Setting) bool {
 		s = m.src.syncedRefusals.current(id, s)
-		if namespace(s) != ns {
+		if s == nil || namespace(s) != ns {
 			return true
 		}
 
-		m.load(id, s)
-		szlog.Infof("edge: %s loaded back from the setting of %s", ns, id)
+		holder, held = id, s
 
 		return false
 	})
+
+	return holder, held
 }
 
 // namespace of the raw (not normalized) s, as

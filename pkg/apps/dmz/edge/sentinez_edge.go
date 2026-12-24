@@ -177,7 +177,9 @@ func (s *SentinezEdgeServer) Start() error {
 		return err
 	}
 
-	ln, err := listen(addr, tlsConf, s.memstore.Passthrough)
+	ln, err := listen(addr, tlsConf,
+		network.WithPassthrough(s.memstore.Passthrough),
+		network.WithUpstreamGuard(s.memstore.UpstreamGuard()))
 	if err != nil {
 		return err
 	}
@@ -233,12 +235,12 @@ type listeners struct {
 	quic *network.QuicListener
 }
 
-// listen on addr: TCP, which passes the TLS of the domains passthrough
-// resolves through untouched, and QUIC, which terminates it.
+// listen on addr: TCP with tcpOpts, which pass the TLS of the passthrough
+// domains through untouched, and QUIC, which terminates it.
 func listen(addr string, tlsConf *tls.Config,
-	passthrough network.PassthroughFunc) (*listeners, error) {
-	std, err := network.StdListen(addr, network.WithTCP(),
-		network.WithPassthrough(passthrough))
+	tcpOpts ...network.NetworkOption) (*listeners, error) {
+	std, err := network.StdListen(addr,
+		append(tcpOpts, network.WithTCP())...)
 	if err != nil {
 		return nil, err
 	}

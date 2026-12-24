@@ -167,6 +167,9 @@ type ReverseOptions struct {
 	// MaxConns bounds the connections to the upstream, the idle ones kept
 	// included: past it a request waits for a free one. 0: unbounded.
 	MaxConns int
+	// Guard refuses the addresses the upstream may not resolve to; the
+	// zero one those no upstream has.
+	Guard UpstreamGuard
 }
 
 type ReverseProxy interface {
