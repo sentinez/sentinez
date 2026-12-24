@@ -28,6 +28,10 @@ import (
 // Operands end up inside quoted directives, see the setting regexps.
 var _fieldKeyRe = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 
+// _maxOperand the bytes of a list one rule compares to: its line, with the
+// variable and the actions, stays well under _maxLine.
+const _maxOperand = _maxLine / 2
+
 // exprTarget what a condition is matched against: a variable, or the
 // key of a collection.
 type exprTarget struct {
@@ -111,7 +115,7 @@ func (t *exprTranslator) links(
 	var links []*crslang.SecRule
 
 	for _, r := range and.GetRules() {
-		own, err := conditionLinks(r.GetCondition())
+		own, err := t.conditionLinks(r.GetCondition())
 		if err != nil {
 			return nil, err
 		}
@@ -155,6 +159,14 @@ func (t *exprTranslator) group(
 		return nil, err
 	}
 
+	return t.flagged(chains), nil
+}
+
+// flagged the link matching when any of the chains does: each raises the
+// flag it reads.
+func (t *exprTranslator) flagged(
+	chains [][]*crslang.SecRule,
+) []*crslang.SecRule {
 	// Numbered after the groups nested in this one.
 	flag := fmt.Sprintf("%s_%d", t.prefix, t.groups)
 	t.groups++
@@ -166,11 +178,63 @@ func (t *exprTranslator) group(
 	target := exprTarget{collection: crslang.TX, key: flag}
 	op := crslang.Operator{Name: crslang.Eq, Value: "1"}
 
-	return []*crslang.SecRule{newLink(target, op)}, nil
+	return []*crslang.SecRule{newLink(target, op)}
+}
+
+// listLinks the links comparing target to the members of a list, joined by
+// sep in the operands operand makes. A list too long for one rule is split
+// over several: target is in the list when any of them matches, and not in
+// it (op negated) when they all do.
+func (t *exprTranslator) listLinks(
+	target exprTarget, op crslang.Operator, values []string, sep string,
+	operand func(joined string) string,
+) []*crslang.SecRule {
+	var links []*crslang.SecRule
+	for _, joined := range joinSplit(values, sep, _maxOperand) {
+		op.Value = operand(joined)
+		links = append(links, newLink(target, op))
+	}
+
+	if op.Negate || len(links) == 1 {
+		return links
+	}
+
+	chains := make([][]*crslang.SecRule, 0, len(links))
+	for _, link := range links {
+		chains = append(chains, []*crslang.SecRule{link})
+	}
+
+	return t.flagged(chains)
+}
+
+// joinSplit joins the values with sep into strings of size bytes at most,
+// but for a value longer than that, alone in its own.
+func joinSplit(values []string, sep string, size int) []string {
+	var (
+		out []string
+		sb  strings.Builder
+	)
+
+	for _, v := range values {
+		if sb.Len() > 0 && sb.Len()+len(sep)+len(v) > size {
+			out = append(out, sb.String())
+			sb.Reset()
+		}
+
+		if sb.Len() > 0 {
+			sb.WriteString(sep)
+		}
+
+		sb.WriteString(v)
+	}
+
+	return append(out, sb.String())
 }
 
 // conditionLinks the rules that all match when the condition does.
-func conditionLinks(c *secpb.Condition) ([]*crslang.SecRule, error) {
+func (t *exprTranslator) conditionLinks(
+	c *secpb.Condition,
+) ([]*crslang.SecRule, error) {
 	switch c.GetSource() {
 	case secpb.FieldSource_FIELD_SOURCE_PATH:
 		return stringLink(
@@ -179,13 +243,13 @@ func conditionLinks(c *secpb.Condition) ([]*crslang.SecRule, error) {
 	case secpb.FieldSource_FIELD_SOURCE_HOST:
 		return stringLink(exprTarget{variable: crslang.SERVER_NAME}, c)
 	case secpb.FieldSource_FIELD_SOURCE_METHOD:
-		return valueLink(exprTarget{variable: crslang.REQUEST_METHOD}, c)
+		return t.valueLink(exprTarget{variable: crslang.REQUEST_METHOD}, c)
 	case secpb.FieldSource_FIELD_SOURCE_IP:
-		return ipLink(c)
+		return t.ipLink(c)
 	case secpb.FieldSource_FIELD_SOURCE_HEADER:
-		return fieldLinks(crslang.REQUEST_HEADERS, "header", c)
+		return t.fieldLinks(crslang.REQUEST_HEADERS, "header", c)
 	case secpb.FieldSource_FIELD_SOURCE_QUERY:
-		return fieldLinks(crslang.ARGS_GET, "query", c)
+		return t.fieldLinks(crslang.ARGS_GET, "query", c)
 	}
 
 	// The body, the JA4 fingerprint and the TLS state are not variables
@@ -199,7 +263,7 @@ func conditionLinks(c *secpb.Condition) ([]*crslang.SecRule, error) {
 // is on the presence of the fields named by the value. A rule has
 // nothing to match on a missing field, so a negated comparison of its
 // value (ne, not in) only matches when the field is present.
-func fieldLinks(
+func (t *exprTranslator) fieldLinks(
 	collection crslang.CollectionName, name string, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	if key := c.GetKey(); key != "" && key != name {
@@ -209,7 +273,9 @@ func fieldLinks(
 			)
 		}
 
-		return valueLink(exprTarget{collection: collection, key: key}, c)
+		target := exprTarget{collection: collection, key: key}
+
+		return t.valueLink(target, c)
 	}
 
 	return presenceLinks(collection, c)
@@ -266,7 +332,7 @@ func presenceKeys(c *secpb.Condition) ([]string, error) {
 }
 
 // valueLink a value compared to a string, or to the members of a list.
-func valueLink(
+func (t *exprTranslator) valueLink(
 	target exprTarget, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
 	list := c.GetValue().GetListValue()
@@ -288,14 +354,14 @@ func valueLink(
 		quoted = append(quoted, regexp.QuoteMeta(v))
 	}
 
-	// \A and \z: the rx operator of the rule engine is multi-line.
 	op := crslang.Operator{
-		Name:   crslang.Rx,
-		Value:  `\A(?:` + strings.Join(quoted, "|") + `)\z`,
-		Negate: negated(c.GetOperator()),
+		Name: crslang.Rx, Negate: negated(c.GetOperator()),
 	}
 
-	return []*crslang.SecRule{newLink(target, op)}, nil
+	return t.listLinks(target, op, quoted, "|", func(s string) string {
+		// \A and \z: the rx operator of the rule engine is multi-line.
+		return `\A(?:` + s + `)\z`
+	}), nil
 }
 
 func stringLink(
@@ -335,7 +401,9 @@ func stringLink(
 }
 
 // ipLink the client address against addresses and CIDR blocks.
-func ipLink(c *secpb.Condition) ([]*crslang.SecRule, error) {
+func (t *exprTranslator) ipLink(
+	c *secpb.Condition,
+) ([]*crslang.SecRule, error) {
 	values := []string{c.GetValue().GetStringValue()}
 	if membership(c.GetOperator()) {
 		values = stringValues(c.GetValue().GetListValue())
@@ -361,13 +429,12 @@ func ipLink(c *secpb.Condition) ([]*crslang.SecRule, error) {
 	}
 
 	op := crslang.Operator{
-		Name:   crslang.IpMatch,
-		Value:  strings.Join(values, ","),
-		Negate: negated(c.GetOperator()),
+		Name: crslang.IpMatch, Negate: negated(c.GetOperator()),
 	}
 	target := exprTarget{variable: crslang.REMOTE_ADDR}
 
-	return []*crslang.SecRule{newLink(target, op)}, nil
+	return t.listLinks(target, op, values, ",",
+		func(s string) string { return s }), nil
 }
 
 func newLink(target exprTarget, op crslang.Operator) *crslang.SecRule {
