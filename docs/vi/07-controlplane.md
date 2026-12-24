@@ -672,7 +672,10 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   `memory.CentralSink` của nó giữ các row và dựng lại `edgepb.Setting` của
   mỗi resource có row thay đổi (server của resource, rule, limiter và core
   ruleset), trên nền setting đã nạp cho domain đó, nên ruleset gốc của file
-  được giữ. Nó ghi setting vào `SyncMap` `sentinez.dmz.edge.central` theo
+  được giữ. Chỉ resource active, hoặc lưu không có status, mới có setting:
+  resource disabled hoặc pending bị gỡ khỏi các edge như khi bị xoá, kể cả
+  domain nội bộ, và namespace trở về file của edge nếu file giữ nó. Nó ghi
+  setting vào `SyncMap` `sentinez.dmz.edge.central` theo
   resource id (setting không đổi thì không ghi lại), và mọi edge, kể cả
   leader, nạp những gì map giữ (`Memory.applyCentral`); setting từ các
   bảng chiếm domain của setting từ file. Map nằm trong DMap của Olric, nên
