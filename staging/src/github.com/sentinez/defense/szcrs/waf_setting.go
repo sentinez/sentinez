@@ -248,8 +248,8 @@ func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 }
 
 // _responseBody has the WAF hold and inspect the textual response bodies,
-// the first 512 KiB of them (the limit Coraza recommends, within the 4 MiB
-// the edge holds): the rest of a longer one is sent uninspected.
+// the first 512 KiB of them, the limit Coraza recommends. The edge holds
+// 4 MiB at most: a longer body is streamed, uninspected.
 const _responseBody = `SecResponseBodyAccess On
 SecResponseBodyMimeType text/plain text/html text/xml
 SecResponseBodyLimit 524288
