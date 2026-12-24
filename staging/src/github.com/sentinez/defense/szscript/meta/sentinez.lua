@@ -80,15 +80,28 @@ function Context:host() end
 ---@return string
 function Context:ip() end
 
----A request header, "" when absent.
+---A request header, "" when absent, its first value when the request
+---repeats it: see header_values.
 ---@param key string
 ---@return string
 function Context:header(key) end
 
----A query parameter, "" when absent.
+---A query parameter, "" when absent, its first value when the request
+---repeats it: see query_values.
 ---@param key string
 ---@return string
 function Context:query(key) end
+
+---Every value of a request header, one by line, empty when absent. A hook
+---that blocks on a header reads them all: the upstream may read any.
+---@param key string
+---@return string[]
+function Context:header_values(key) end
+
+---Every value of a query parameter, as header_values.
+---@param key string
+---@return string[]
+function Context:query_values(key) end
 
 ---Whether the request has the header, even empty: its name as received.
 ---@param key string

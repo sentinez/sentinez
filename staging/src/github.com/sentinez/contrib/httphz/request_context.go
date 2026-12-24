@@ -109,6 +109,17 @@ func (c *Context) Query(k []byte) []byte {
 	return []byte(c.req.Query(bytesToString(k)))
 }
 
+// HeaderValues implements szhttp.Request.
+func (c *Context) HeaderValues(k []byte) [][]byte {
+	return c.req.Request.Header.PeekAll(bytesToString(k))
+}
+
+// QueryValues implements szhttp.Request: hertz keeps a pair that is not a
+// valid encoding as is.
+func (c *Context) QueryValues(k []byte) [][]byte {
+	return c.req.QueryArgs().PeekAll(bytesToString(k))
+}
+
 // HasHeader implements szhttp.Request: k as VisitAllHeaders gives it.
 func (c *Context) HasHeader(k []byte) bool {
 	found := false

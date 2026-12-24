@@ -155,6 +155,8 @@ var _ctxMethods = map[string]lua.LGFunction{
 	"ip":                  reader(ip),
 	"header":              keyed(header),
 	"query":               keyed(query),
+	"header_values":       listed(headerValues),
+	"query_values":        listed(queryValues),
 	"has_header":          has(hasHeader),
 	"has_query":           has(hasQuery),
 	"body":                reader(body),
@@ -189,6 +191,14 @@ func ip(c *call) []byte     { return c.ex.RequestIP() }
 func header(c *call, k string) []byte { return c.ex.Header([]byte(k)) }
 func query(c *call, k string) []byte  { return c.ex.Query([]byte(k)) }
 func body(c *call) []byte             { return c.ex.Body() }
+
+func headerValues(c *call, k string) [][]byte {
+	return c.ex.HeaderValues([]byte(k))
+}
+
+func queryValues(c *call, k string) [][]byte {
+	return c.ex.QueryValues([]byte(k))
+}
 
 func hasHeader(c *call, k string) bool { return c.ex.HasHeader([]byte(k)) }
 func hasQuery(c *call, k string) bool  { return c.ex.HasQuery([]byte(k)) }
@@ -296,6 +306,23 @@ func keyed(get func(c *call, k string) []byte) lua.LGFunction {
 	return func(L *lua.LState) int {
 		c := callOf(L)
 		L.Push(lua.LString(get(c, L.CheckString(2))))
+
+		return 1
+	}
+}
+
+// listed a method returning the values of a key in an array, empty when
+// the request has none.
+func listed(get func(c *call, k string) [][]byte) lua.LGFunction {
+	return func(L *lua.LState) int {
+		values := get(callOf(L), L.CheckString(2))
+
+		tbl := L.CreateTable(len(values), 0)
+		for _, v := range values {
+			tbl.Append(lua.LString(v))
+		}
+
+		L.Push(tbl)
 
 		return 1
 	}

@@ -57,6 +57,18 @@ func (f *fakeExchange) Header(k []byte) []byte {
 	return []byte(f.headers[string(k)])
 }
 
+func (f *fakeExchange) HeaderValues(k []byte) [][]byte {
+	if !f.HasHeader(k) {
+		return nil
+	}
+
+	return [][]byte{f.Header(k), []byte("last")}
+}
+
+func (f *fakeExchange) QueryValues(k []byte) [][]byte {
+	return [][]byte{f.Query(k), []byte("last")}
+}
+
 func (f *fakeExchange) HasHeader(k []byte) bool {
 	_, ok := f.headers[string(k)]
 

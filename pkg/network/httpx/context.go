@@ -61,6 +61,9 @@ var (
 	_keyXRealIP = textproto.CanonicalMIMEHeaderKey(httpconst.HeaderXRealIP)
 )
 
+// _maxKeptValues the most values a Context of the pool keeps room for.
+const _maxKeptValues = 16
+
 var _upgrade = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
 		_ = r       // Ignore the request for origin check
@@ -116,6 +119,8 @@ type Context struct {
 	proxies szhttp.TrustedProxies
 	// ip the client, set by the first RequestIP of the request.
 	ip []byte
+	// values what HeaderValues and QueryValues return, reused by the next.
+	values [][]byte
 }
 
 // X implements [szhttp.Context].
@@ -161,6 +166,21 @@ func (c *Context) Header(k []byte) []byte {
 	}
 
 	return bytesconv.S2b(values[0])
+}
+
+// HeaderValues implements szhttp.Context: k as Header takes it.
+func (c *Context) HeaderValues(k []byte) [][]byte {
+	lines, ok := c.req.Header[string(k)]
+	if !ok {
+		lines = c.req.Header.Values(string(k))
+	}
+
+	c.values = c.values[:0]
+	for _, v := range lines {
+		c.values = append(c.values, bytesconv.S2b(v))
+	}
+
+	return c.values
 }
 
 // Headers implements szhttp.Context.
@@ -256,7 +276,7 @@ func (c *Context) Protocol() string {
 
 // Queries implements szhttp.Context.
 func (c *Context) Queries() map[string][][]byte {
-	return byteValues(c.req.URL.Query())
+	return byteValues(queryValues(c.req.URL.RawQuery))
 }
 
 // Query implements szhttp.Context: the first value of k, found without
@@ -265,6 +285,15 @@ func (c *Context) Query(k []byte) []byte {
 	v, _ := queryValue(c.req.URL.RawQuery, bytesconv.B2s(k))
 
 	return bytesconv.S2b(v)
+}
+
+// QueryValues implements szhttp.Context: found without parsing the whole
+// query into a map.
+func (c *Context) QueryValues(k []byte) [][]byte {
+	c.values = appendQueryValues(
+		c.values[:0], c.req.URL.RawQuery, bytesconv.B2s(k))
+
+	return c.values
 }
 
 // HasQuery implements szhttp.Context: k as Queries gives it, found
@@ -521,6 +550,19 @@ func (c *Context) Response() http.ResponseWriter {
 	return &c.resp
 }
 
+// releaseValues empties the buffer of HeaderValues and QueryValues for the
+// next request, dropped when a request made it large.
+func (c *Context) releaseValues() {
+	if cap(c.values) > _maxKeptValues {
+		c.values = nil
+
+		return
+	}
+
+	clear(c.values[:cap(c.values)])
+	c.values = c.values[:0]
+}
+
 func (c *Context) Close() error {
 	c.Reset()
 
@@ -530,6 +572,7 @@ func (c *Context) Close() error {
 
 	c.ja4, c.start = "", time.Time{}
 	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
+	c.releaseValues()
 
 	// The map of the headers set is kept, emptied, for the next request:
 	// Reset would drop it and every request would allocate it again.

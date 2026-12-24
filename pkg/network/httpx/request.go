@@ -130,26 +130,85 @@ func byteValues[M ~map[string][]string](m M) map[string][][]byte {
 	return out
 }
 
-// queryValue the first value of key in the query raw, as url.ParseQuery
-// reads it, reporting whether there is one. Parsing stops at key.
+// The query is read as an upstream may: every pair, a semicolon being text
+// and an escape that is none kept as is. url.ParseQuery skips such a pair,
+// which the upstream still gets: a rule would not see it.
+
+// queryValue the first value of key in the query raw, reporting whether
+// there is one. Parsing stops at key.
 func queryValue(raw, key string) (string, bool) {
 	for raw != "" {
 		var pair string
 		pair, raw, _ = strings.Cut(raw, "&")
-		// url.ParseQuery rejects a pair carrying a semicolon
-		if pair == "" || strings.Contains(pair, ";") {
-			continue
-		}
 
 		k, v, _ := strings.Cut(pair, "=")
-		if k, err := url.QueryUnescape(k); err != nil || k != key {
-			continue
-		}
-
-		if v, err := url.QueryUnescape(v); err == nil {
-			return v, true
+		if pair != "" && unescapeQuery(k) == key {
+			return unescapeQuery(v), true
 		}
 	}
 
 	return "", false
+}
+
+// appendQueryValues appends every value of key in the query raw to dst, in
+// order.
+func appendQueryValues(dst [][]byte, raw, key string) [][]byte {
+	for raw != "" {
+		var pair string
+		pair, raw, _ = strings.Cut(raw, "&")
+
+		k, v, _ := strings.Cut(pair, "=")
+		if pair != "" && unescapeQuery(k) == key {
+			dst = append(dst, bytesconv.S2b(unescapeQuery(v)))
+		}
+	}
+
+	return dst
+}
+
+// queryValues the values of each parameter of the query raw.
+func queryValues(raw string) url.Values {
+	values := make(url.Values)
+	for raw != "" {
+		var pair string
+		pair, raw, _ = strings.Cut(raw, "&")
+		if pair == "" {
+			continue
+		}
+
+		k, v, _ := strings.Cut(pair, "=")
+		k = unescapeQuery(k)
+		values[k] = append(values[k], unescapeQuery(v))
+	}
+
+	return values
+}
+
+// unescapeQuery url.QueryUnescape of s, keeping a % that starts no escape.
+func unescapeQuery(s string) string {
+	if v, err := url.QueryUnescape(s); err == nil {
+		return v
+	}
+
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		// an escape alone is decoded, or none
+		if s[i] == '%' && i+2 < len(s) {
+			if v, err := url.QueryUnescape(s[i : i+3]); err == nil {
+				b.WriteString(v)
+				i += 2
+
+				continue
+			}
+		}
+
+		if s[i] == '+' {
+			b.WriteByte(' ')
+		} else {
+			b.WriteByte(s[i])
+		}
+	}
+
+	return b.String()
 }

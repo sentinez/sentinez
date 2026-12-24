@@ -141,7 +141,9 @@ plain fields of the context; no protobuf mirrors the request.
 
 `HasHeader(k)` / `HasQuery(k)` tell whether the request has a header or a
 query parameter without building `Headers()` / `Queries()` (the std context
-looks the header up in its map and the key up in the raw query). The
+looks the header up in its map and the key up in the raw query).
+`HeaderValues(k)` / `QueryValues(k)` give every value of one, `Header(k)` /
+`Query(k)` the first: a rule reads them all. The
 presence conditions of the rules and the Lua `ctx:has_header` /
 `ctx:has_query` use them.
 

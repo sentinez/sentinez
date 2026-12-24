@@ -60,7 +60,8 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 | `ctx` | |
 |---|---|
 | `method()`, `path()`, `host()`, `ip()` | the request |
-| `header(k)`, `query(k)` | a header or query parameter, "" if absent |
+| `header(k)`, `query(k)` | a header or query parameter, "" if absent, the first value if repeated |
+| `header_values(k)`, `query_values(k)` | every value of it, an array: a hook that blocks on one checks them all, the upstream may read any |
 | `has_header(k)`, `has_query(k)` | whether the request has it, even empty |
 | `body()`, `ja4()` | the request body (its first `bodyLimitBytes` of the ruleset, 12.5 MiB by default, read once per request), the JA4 fingerprint ("" without TLS) |
 | `tls()` | whether the request came over TLS |
@@ -176,6 +177,10 @@ combines with `and`, `or`, `not` and parentheses the comparisons below,
 | `ctx:ip_in("10.0.0.0/8")`, `not ctx:ip_in(...)` | `OpWithin`, `OpNotWithin` |
 | `ctx:has_header("k")`, `ctx:has_query("k")`, with `not` | `OpExists`, `OpAbsent` |
 | `ctx:tls()`, `not ctx:tls()` | `SourceTLS`, `OpEq`/`OpNe` `"true"` |
+
+As an expression, a condition on `ctx:header("k")` or `ctx:query("k")` reads
+every value of a repeated one: it holds when one of them matches, `~=` when
+none is equal.
 
 `not` applies to the equalities, `ip_in`, `has_*` and `tls` only. A script
 out of that form returns `ErrNotDeclarative`. The edge converts its protobuf expressions with them

@@ -74,8 +74,12 @@ Ghi chú:
   nguồn dạng chuỗi (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, giá trị một
   `HEADER` hoặc `QUERY`). Vế nào không phải số thì không khớp.
 - Source không xác định → không khớp (`bypass = false`).
-- Giới hạn của bộ so khớp, cho tới khi được sửa: điều kiện `HEADER` hoặc
-  `QUERY` chỉ đọc giá trị đầu tiên ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` đã decode nhưng chưa bỏ
+- Điều kiện `HEADER` hoặc `QUERY` đọc mọi giá trị của key (header gửi nhiều
+  dòng, `?a=1&a=2`), vì upstream có thể đọc bất kỳ giá trị nào: toán tử khớp
+  khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
+  query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
+  không bị bỏ qua.
+- Giới hạn của bộ so khớp, cho tới khi được sửa: `PATH` đã decode nhưng chưa bỏ
   dot segment được mã hoá, và là path thô trên Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
   `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
   header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); không so sánh được

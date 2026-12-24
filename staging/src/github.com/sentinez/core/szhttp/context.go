@@ -29,6 +29,14 @@ type Request interface {
 	Query(k []byte) []byte
 	QueryStr() []byte
 	Header(k []byte) []byte
+	// HeaderValues every value of the header k, one by line of the
+	// request, where Header gives the first. Valid until the next call of
+	// HeaderValues or QueryValues.
+	HeaderValues(k []byte) [][]byte
+	// QueryValues every value of the query parameter k, where Query gives
+	// the first; a pair that is not a valid encoding is kept as is. Valid
+	// as HeaderValues.
+	QueryValues(k []byte) [][]byte
 	// HasHeader reports whether the request has the header k, its name
 	// as Headers gives it, without building Headers.
 	HasHeader(k []byte) bool
