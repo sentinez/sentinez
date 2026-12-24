@@ -52,6 +52,19 @@ func upstreamMaxConns(conf *settingpb.Config) (int, error) {
 	return n, nil
 }
 
+// upstreamGuard the addresses SZ_UPSTREAM_DENY refuses for the upstreams,
+// beside those no upstream has.
+func upstreamGuard(conf *settingpb.Config) (szhttp.UpstreamGuard, error) {
+	key := settingpb.Sz_SZ_UPSTREAM_DENY
+
+	guard, err := szhttp.ParseUpstreamGuard(conf.Get(key))
+	if err != nil {
+		return guard, fmt.Errorf("%s: %w", key, err)
+	}
+
+	return guard, nil
+}
+
 // proxies the reverse proxies of the namespaces, or their upstream
 // addresses in passthrough mode.
 type proxies struct {
@@ -67,6 +80,9 @@ type proxies struct {
 	// maxConns bounds the connections to an upstream that sets no bound
 	// of its own (SZ_UPSTREAM_MAX_CONNS)
 	maxConns int
+	// guard refuses the addresses an upstream may not resolve to
+	// (SZ_UPSTREAM_DENY)
+	guard szhttp.UpstreamGuard
 }
 
 // proxySet the proxies of the upstreams of a namespace, by server, or
@@ -184,10 +200,11 @@ func (p *proxies) maxConnsOf(upstream *edgepb.Upstream) int {
 // loads; with opts.TLS it is the namespace's own.
 func (p *proxies) newProxy(h *heldProxies, target string,
 	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
+	opts.Guard = p.guard
 	if opts.TLS == nil {
 		key := sharedKey{target: target, maxConns: opts.MaxConns}
 
-		rproxy, err := p.pool.acquire(p.maker, key)
+		rproxy, err := p.pool.acquire(p.maker, key, p.guard)
 		if err != nil {
 			return nil, err
 		}

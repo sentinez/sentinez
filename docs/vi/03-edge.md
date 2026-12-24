@@ -542,6 +542,14 @@ Cả hai xoá header hop-by-hop và các header client nêu tên trong `Connecti
 nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHeaders`):
 `szhttp.ConnectionWithout` bỏ tên đó khỏi `Connection` trước.
 
+Upstream không bao giờ được dial tới địa chỉ mà không upstream nào có:
+link-local (metadata service của cloud), unspecified, multicast
+(`szhttp.UpstreamGuard`, `ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` thêm các
+CIDR, hoặc `private` cho loopback và mạng riêng, nên đặt với edge dùng chung
+cho nhiều tenant. Địa chỉ được kiểm tra sau khi phân giải, trên TCP, HTTP/3,
+websocket và passthrough, nên tên miền đổi địa chỉ (DNS rebinding) cũng bị từ
+chối; request nhận `502`.
+
 ### TLS mode
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, cột `tls_mode` của tenant)

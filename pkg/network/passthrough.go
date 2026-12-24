@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 )
 
@@ -50,6 +51,7 @@ var errHelloRead = errors.New("client hello read")
 type sniRouter struct {
 	lis     net.Listener
 	resolve PassthroughFunc
+	guard   szhttp.UpstreamGuard
 	conns   chan *StdConn
 
 	ctx     context.Context
@@ -61,11 +63,13 @@ type sniRouter struct {
 	active map[net.Conn]struct{}
 }
 
-func newSNIRouter(lis net.Listener, resolve PassthroughFunc) *sniRouter {
+func newSNIRouter(lis net.Listener, resolve PassthroughFunc,
+	guard szhttp.UpstreamGuard) *sniRouter {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &sniRouter{
 		lis:     lis,
 		resolve: resolve,
+		guard:   guard,
 		conns:   make(chan *StdConn),
 		ctx:     ctx,
 		cancel:  cancel,
@@ -185,7 +189,9 @@ func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
 
 // dial the first of addrs that answers.
 func (r *sniRouter) dial(addrs []string) (net.Conn, error) {
-	d := &net.Dialer{Timeout: _passthroughDialTimeout}
+	d := &net.Dialer{
+		Timeout: _passthroughDialTimeout, Control: r.guard.Control,
+	}
 
 	errs := make([]error, 0, len(addrs))
 	for _, addr := range addrs {

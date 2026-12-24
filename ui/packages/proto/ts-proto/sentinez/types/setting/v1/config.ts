@@ -161,6 +161,14 @@ export enum Sz {
    * evicted past it; 0: no cache, unset: 128
    */
   SZ_ANALYTIC_CACHE_SIZE = 37,
+  /**
+   * SZ_UPSTREAM_DENY - addresses the edge refuses to dial an upstream at, checked once its
+   * name is resolved: comma-separated CIDRs, IPs and private (loopback and
+   * private networks), eg private,198.51.100.0/24. Set it to private on an
+   * edge shared by tenants. Link-local (the cloud metadata), unspecified
+   * and multicast addresses are always refused; unset: only them
+   */
+  SZ_UPSTREAM_DENY = 38,
   UNRECOGNIZED = -1,
 }
 
@@ -280,6 +288,9 @@ export function szFromJSON(object: any): Sz {
     case 37:
     case "SZ_ANALYTIC_CACHE_SIZE":
       return Sz.SZ_ANALYTIC_CACHE_SIZE;
+    case 38:
+    case "SZ_UPSTREAM_DENY":
+      return Sz.SZ_UPSTREAM_DENY;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -365,6 +376,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_DATABASE_ENGINE";
     case Sz.SZ_ANALYTIC_CACHE_SIZE:
       return "SZ_ANALYTIC_CACHE_SIZE";
+    case Sz.SZ_UPSTREAM_DENY:
+      return "SZ_UPSTREAM_DENY";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

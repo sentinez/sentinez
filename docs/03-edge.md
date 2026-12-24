@@ -565,6 +565,14 @@ Both remove the hop-by-hop headers and the ones the client names in
 (`X().SetHeaders`): `szhttp.ConnectionWithout` takes it out of `Connection`
 first.
 
+An upstream is never dialed at an address none has: link-local (the cloud
+metadata service), unspecified, multicast (`szhttp.UpstreamGuard`,
+`ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
+loopback and the private networks, which an edge shared by tenants should
+set. The address is checked as resolved, on TCP, HTTP/3, websocket and
+passthrough, so a name changing its address (DNS rebinding) is refused too;
+the request gets `502`.
+
 ### TLS modes
 
 `ingress.resource.tls_mode` (`edgepb.TlsMode`, tenant column `tls_mode`)
