@@ -271,7 +271,9 @@ function before or after a stage with `---@stage http.request/<stage>` or
 `http.response/<stage>`, by the names `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset`, `trafficrule` and `router`. A before hook may answer
 the request, which skips the stage; an after hook runs once the stage and
-the ones after it returned. A failing script is logged and skipped. See
+the ones after it returned. A script that fails or passes its 50 ms, even
+within a Lua pattern, is logged and skipped; with `---@on_error block` in it,
+the request is answered `503` instead of going on. See
 the [szscript README](../staging/src/github.com/sentinez/defense/szscript/README.md).
 
 Error responses (`400/403/404/429/500`) are rendered with `templ` templates

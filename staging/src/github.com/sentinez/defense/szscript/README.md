@@ -37,6 +37,11 @@ end
   unknown phase or stage. A function without one is not a hook, whatever
   its name.
 - The hooks of a stage run in source order, until one responds.
+- `---@on_error block`, once anywhere in the script: a request a
+  `http.request` hook of it fails on (an error, the time limit) is answered
+  `503`. Without it, or with `---@on_error skip`, the hook is skipped and the
+  request goes on. Set it on a script that blocks: a client may make it fail,
+  e.g. with a body too long to check in time.
 
 The stages, in the order of the edge chain
 (`internal/sentinezhttp/handlers/handlers.go`):
@@ -193,7 +198,11 @@ a rule script out of that form.
 
 The sandbox opens `base`, `table`, `string` and `math` only: there is no
 `os`, `io`, `load` or `require`. Each call is limited to 50ms (`WithTimeout`),
-and a script that fails or times out is skipped by the edge.
+and a script that fails or times out is skipped by the edge, unless it says
+`---@on_error block`. The limit also stops `string.find`, `match`, `gmatch` and
+`gsub` within a match: a pattern may take a time that grows with a power of the
+subject. On a client input prefer `re.match`, which is linear, or a plain
+`find(s, 1, true)`.
 
 ## Usage
 
@@ -231,12 +240,12 @@ The host implements `exchange.Exchange` (the request, `SetHeader`,
 
 | Package | |
 |---|---|
-| `szscript` | `Compile`, `Program` (`Has`, `Call`, `Invoke`, `HasFunc`, `Hooked`, `Name`, `Source`), `Value`, `WithTimeout` and `Stages`; the rule forms `Rule`, `ParseMatch`, `MatchSource`, `ParseKey`, `KeySource` |
+| `szscript` | `Compile`, `Program` (`Has`, `Call`, `BlockOnError`, `Invoke`, `HasFunc`, `Hooked`, `Name`, `Source`), `Value`, `WithTimeout` and `Stages`; the rule forms `Rule`, `ParseMatch`, `MatchSource`, `ParseKey`, `KeySource` |
 | `szscript/exchange` | `Exchange`, the request the host hands a hook, and the log `Level` |
 | `szscript/phase` | `Phase`: `Request` (`http.request`), `Response` (`http.response`) |
 | `internal/hooks` | parses the `---@stage` lines into the hooks of a script; the stage table |
 | `internal/api` | the `ctx` and `log` APIs and the `SZ_` action constants; `Run` calls the hooks of a stage in a Lua state, `Invoke` the function of a rule |
-| `internal/sandbox` | the Lua state: the libraries a script may use, no more |
+| `internal/sandbox` | the Lua state: the libraries a script may use, no more, and the pattern functions, which recurse no deeper than the pattern and stop at the time limit |
 
 ## Editor support
 

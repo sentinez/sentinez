@@ -54,6 +54,8 @@ func NewState() *lua.LState {
 		L.Call(1, 0)
 	}
 
+	openPatterns(L)
+
 	for _, name := range _removed {
 		L.SetGlobal(name, lua.LNil)
 	}

@@ -118,6 +118,56 @@ func invalidAnnotationTests() []invalidAnnotationTest {
 	}
 }
 
+func TestCompileOnError(t *testing.T) {
+	const hook = "\n---@stage http.request/secrule\nfunction f(ctx) end"
+
+	tests := []struct {
+		name    string
+		give    string
+		want    bool
+		wantErr string
+	}{
+		{"none", hook, false, ""},
+		{"block", "---@on_error block" + hook, true, ""},
+		{"skip", "--- @on_error skip" + hook, false, ""},
+		{"between the stage and the function",
+			"---@stage http.request/router\n---@on_error block\n" +
+				"function f(ctx) end", true, ""},
+		{"unknown", "---@on_error deny" + hook, false,
+			`line 1: @on_error takes block or skip, got "deny"`},
+		{"twice", "---@on_error block\n---@on_error skip" + hook, false,
+			"line 2: @on_error is set already"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p, err := Compile("t.lua", tt.give)
+			if tt.wantErr != "" {
+				assert.ErrorContains(t, err, tt.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, p.BlockOnError())
+		})
+	}
+}
+
+// TestCallRespondedThenFailed a hook that answered, then failed, did
+// answer.
+func TestCallRespondedThenFailed(t *testing.T) {
+	p, err := Compile("t.lua", `
+---@stage http.request/secrule
+function deny(ctx) ctx:respond(403, "no") error("boom") end
+`)
+	require.NoError(t, err)
+
+	responded, err := p.Call(t.Context(), phase.Request, "secrule", newFake())
+	require.ErrorContains(t, err, "boom")
+	assert.True(t, responded)
+}
+
 func TestStagesCopy(t *testing.T) {
 	c := Stages()
 	c[0] = "x"

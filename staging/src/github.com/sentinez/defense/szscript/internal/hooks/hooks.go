@@ -55,7 +55,13 @@ type hook struct {
 // Set the global functions each hook runs, in source order.
 type Set struct {
 	funcs map[hook][]string
+	// block ---@on_error block.
+	block bool
 }
+
+// BlockOnError reports whether the script asks to block the request a hook
+// of it fails on, rather than to skip the hook.
+func (s Set) BlockOnError() bool { return s.block }
 
 // Funcs returns the functions hooking the stage id at the phase at, in
 // source order.
@@ -74,6 +80,51 @@ func (s Set) Has(at phase.Phase, id string) bool {
 // _annotation ---@stage <phase>/<stage>
 var _annotation = regexp.MustCompile(`^\s*---\s*@stage\b(.*)$`)
 
+// _onError ---@on_error block|skip
+var _onError = regexp.MustCompile(`^\s*---\s*@on_error\b(.*)$`)
+
+// parseOnError whether the comment s asks to block on an error, ok false
+// when it is no @on_error.
+func parseOnError(s string) (block, ok bool, err error) {
+	m := _onError.FindStringSubmatch(s)
+	if m == nil {
+		return false, false, nil
+	}
+
+	switch v := strings.TrimSpace(m[1]); v {
+	case "block":
+		return true, true, nil
+	case "skip":
+		return false, true, nil
+	default:
+		return false, false, fmt.Errorf(
+			"@on_error takes block or skip, got %q", v)
+	}
+}
+
+// onErrorOf whether the script source asks to block on an error, by its
+// one ---@on_error comment, skip without.
+func onErrorOf(source string) (bool, error) {
+	block, found := false, false
+	for i, line := range strings.Split(source, "\n") {
+		b, ok, err := parseOnError(line)
+		if err != nil {
+			return false, fmt.Errorf("line %d: %w", i+1, err)
+		}
+
+		if ok && found {
+			return false, fmt.Errorf(
+				"line %d: @on_error is set already, once by script", i+1)
+		}
+
+		if ok {
+			block, found = b, true
+		}
+	}
+
+	return block, nil
+}
+
 // Parse the global functions each hook of source runs, in source
 // order. A ---@stage phase/stage comment hooks the global function it
 // precedes, other comments aside; a function may have several:
@@ -81,7 +132,22 @@ var _annotation = regexp.MustCompile(`^\s*---\s*@stage\b(.*)$`)
 //	---@stage http.request/secrule
 //	---@stage http.response/router
 //	function check(ctx) end
+//
+// A ---@on_error block comment, anywhere, is of the whole script.
 func Parse(source string, chunk []ast.Stmt) (Set, error) {
+	block, err := onErrorOf(source)
+	if err != nil {
+		return Set{}, err
+	}
+
+	hooks, err := parseHooks(source, chunk)
+
+	return Set{funcs: hooks, block: block}, err
+}
+
+func parseHooks(
+	source string, chunk []ast.Stmt,
+) (map[hook][]string, error) {
 	funcs := globalFuncs(chunk)
 	hooks := make(map[hook][]string)
 
@@ -90,7 +156,7 @@ func Parse(source string, chunk []ast.Stmt) (Set, error) {
 		s := strings.TrimSpace(line)
 		if s != "" && !strings.HasPrefix(s, "--") {
 			if err := p.bind(hooks, funcs[i+1]); err != nil {
-				return Set{}, err
+				return nil, err
 			}
 
 			continue
@@ -98,7 +164,7 @@ func Parse(source string, chunk []ast.Stmt) (Set, error) {
 
 		h, ok, err := parseStage(s)
 		if err != nil {
-			return Set{}, fmt.Errorf("line %d: %w", i+1, err)
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
 
 		if ok {
@@ -106,7 +172,7 @@ func Parse(source string, chunk []ast.Stmt) (Set, error) {
 		}
 	}
 
-	return Set{funcs: hooks}, p.bind(hooks, "")
+	return hooks, p.bind(hooks, "")
 }
 
 // pending the hooks of the comments above a line of code.

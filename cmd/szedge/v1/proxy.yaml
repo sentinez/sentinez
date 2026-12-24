@@ -450,7 +450,9 @@ setting:
   # The CDN cache keeps no response to a request a script changed
   # (set_header) after the caching stage: hook http.request/caching, its
   # headers are then in the cache key.
-  # A script that fails is skipped; each call has a 50ms limit.
+  # A script that fails is skipped; each call has a 50ms limit. With a
+  # line ---@on_error block it answers 503 instead: for a script that
+  # blocks, which a client could otherwise make fail.
   # Editor types: staging/src/github.com/sentinez/defense/szscript/meta
   # (LuaLS), annotate the hooks with ---@param ctx sz.Context.
   # ----------------------------------------------------------

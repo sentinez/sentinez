@@ -131,7 +131,7 @@ because later tests reuse the state that earlier ones create.
 | LUA-01 | The shipped `script_example`; request `/local/` | The upstream receives `X-Edge: sentinez`. With debug logs on, the `tag` line is in the log of the request |
 | LUA-02 | Hook `http.request/secrule` with a function that calls `ctx:respond(418, "teapot")`, then request `/block` | `418 teapot`. The SecRule stage is skipped, so there is no `403` |
 | LUA-03 | Hook `http.response/router` with a function that calls `ctx:set_response_header("X-Seen", "1")` | The response has `X-Seen: 1` |
-| LUA-04 | A function that loops forever | Each request is served after at most about 50 ms of script time. The script error is logged and the chain goes on |
+| LUA-04 | A function that loops forever | Each request is served after at most about 50 ms of script time. The script error is logged and the chain goes on. With `---@on_error block` in the script, the request gets a `503` instead |
 | LUA-05 | `---@stage http.request/sec_rate_limit` (the old name) | The edge logs `edge: load '<domain>': … @stage: unknown stage "sec_rate_limit", one of caching, secratelimit, …` and loads none of the namespace's scripts, keeping the ones it held before. The rest of the namespace still loads |
 | LUA-06 | `os.execute`, `io.open` or `require` in a script | Not available (sandbox) |
 | LUA-07 | A secrule `script` of `if ctx:method() == "GET" and (ctx:path():sub(1, 2) == "/a" or ctx:path():sub(1, 2) == "/b") then return SZ_BLOCK end`; request `GET /a`, `GET /c`, `POST /a` | Only `GET /a` is blocked. The `secrule: matched` event names the rule by its Lua condition, parentheses kept |
