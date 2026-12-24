@@ -384,7 +384,7 @@ func newRecaps(t *testing.T, repo *recaps, tenants tenantPages,
 		NewRecaps(repo, tenants, tenantResources{
 			_ownTenant: _ownResource, _otherTenant: _foreignRsrc,
 			"tnt_broken": _brokenRsrc, "tnt_new": "rsrc_new",
-		}))
+		}), nil)
 	srv.recaps.now = func() time.Time { return now }
 
 	return srv

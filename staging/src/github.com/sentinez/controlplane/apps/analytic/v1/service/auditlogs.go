@@ -102,7 +102,7 @@ func (srv *AnalyticService) GetAuditLogTopValues(ctx context.Context,
 				req.GetFields(), topLimit(req.GetLimit()))
 		})
 	if err != nil {
-		return nil, topError(err)
+		return nil, readError(err, "top values")
 	}
 
 	top := topValuesResponse(result)

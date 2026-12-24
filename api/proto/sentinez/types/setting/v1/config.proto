@@ -119,6 +119,10 @@ enum Sz {
   // database the control plane stores its data in, one per process:
   // postgres (SZ_POSTGRES_URI); unset: postgres
   SZ_DATABASE_ENGINE = 36;
+  // most MiB of memory the apiserver keeps the results of the analytic
+  // queries (histograms, charts, top values) in, the least recently used
+  // evicted past it; 0: no cache, unset: 128
+  SZ_ANALYTIC_CACHE_SIZE = 37;
 }
 
 message Config {

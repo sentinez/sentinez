@@ -123,6 +123,13 @@ func (l liveEvents) delivery(ctx context.Context) {
 func refreshViews(t *testing.T, m month) {
 	t.Helper()
 
+	refreshMatching(t, m, "user_view_name !~ '_(10s|30s|1m)$'")
+}
+
+// refreshMatching is refreshViews of the views the SQL where selects.
+func refreshMatching(t *testing.T, m month, where string) {
+	t.Helper()
+
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, os.Getenv("SZ_TEST_PG_URI"))
 	require.NoError(t, err)
@@ -130,7 +137,7 @@ func refreshViews(t *testing.T, m month) {
 
 	rows, err := conn.Query(ctx, "SELECT format('%I.%I', user_view_schema,"+
 		" user_view_name) FROM _timescaledb_catalog.continuous_agg"+
-		" WHERE user_view_name !~ '_(10s|30s|1m)$'"+
+		" WHERE "+where+
 		" ORDER BY mat_hypertable_id") // a view before those made of it
 	require.NoError(t, err)
 	views, err := pgx.CollectRows(rows, pgx.RowTo[string])
@@ -163,7 +170,7 @@ func TestLiveRecapSummary(t *testing.T) {
 	live.delivery(ctx)
 	refreshViews(t, live.m)
 
-	srv := New(nil, nil, nil, events, nil, NewRecaps(nil, nil, nil))
+	srv := New(nil, nil, nil, events, nil, NewRecaps(nil, nil, nil), nil)
 	got, err := srv.recapSummary(ctx, []string{live.resourceId}, live.m)
 	require.NoError(t, err)
 

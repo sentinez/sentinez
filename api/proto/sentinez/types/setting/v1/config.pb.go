@@ -136,6 +136,10 @@ const (
 	// database the control plane stores its data in, one per process:
 	// postgres (SZ_POSTGRES_URI); unset: postgres
 	Sz_SZ_DATABASE_ENGINE Sz = 36
+	// most MiB of memory the apiserver keeps the results of the analytic
+	// queries (histograms, charts, top values) in, the least recently used
+	// evicted past it; 0: no cache, unset: 128
+	Sz_SZ_ANALYTIC_CACHE_SIZE Sz = 37
 )
 
 // Enum value maps for Sz.
@@ -178,45 +182,47 @@ var (
 		34: "SZ_EDGE_DOMAIN",
 		35: "SZ_ANALYTIC_ENGINE",
 		36: "SZ_DATABASE_ENGINE",
+		37: "SZ_ANALYTIC_CACHE_SIZE",
 	}
 	Sz_value = map[string]int32{
-		"SZ_UNSPECIFIED":        0,
-		"SZ_HOSTNAME":           1,
-		"SZ_ADDRESS":            2,
-		"SZ_SECRET_KEY":         3,
-		"SZ_CLIENT_ORIGIN":      4,
-		"SZ_TIMESCALE_URI":      5,
-		"SZ_POSTGRES_URI":       6,
-		"SZ_CLICKHOUSE_URI":     7,
-		"SZ_CONSUL_URI":         8,
-		"SZ_MEMBERSHIP_ADDRESS": 9,
-		"SZ_DISCOVERY_ADDRESS":  10,
-		"SZ_ADMIN_USERNAME":     11,
-		"SZ_ADMIN_PASSWORD":     12,
-		"SZ_OTLP_INTERNAL_URI":  13,
-		"SZ_OTLP_EXTERNAL_URI":  14,
-		"SZ_KAFKA_URI":          15,
-		"SZ_ZONE":               16,
-		"SZ_DATA_KEY":           17,
-		"SZ_SERVICE_KEY":        18,
-		"SZ_SERVICE_TOKEN":      19,
-		"SZ_TLS_CA":             20,
-		"SZ_TLS_CERT":           21,
-		"SZ_TLS_KEY":            22,
-		"SZ_OLRIC_URI":          23,
-		"SZ_SYNC_TABLES":        24,
-		"SZ_SYNC_KEY":           25,
-		"SZ_OLRIC_ADDRESS":      26,
-		"SZ_OLRIC_PASSWORD":     27,
-		"SZ_GOSSIP_KEY":         28,
-		"SZ_TRUSTED_PROXIES":    29,
-		"SZ_UPSTREAM_MAX_CONNS": 30,
-		"SZ_PPROF_ADDRESS":      31,
-		"SZ_CDN_CACHE_URI":      32,
-		"SZ_CDN_CACHE_SIZE":     33,
-		"SZ_EDGE_DOMAIN":        34,
-		"SZ_ANALYTIC_ENGINE":    35,
-		"SZ_DATABASE_ENGINE":    36,
+		"SZ_UNSPECIFIED":         0,
+		"SZ_HOSTNAME":            1,
+		"SZ_ADDRESS":             2,
+		"SZ_SECRET_KEY":          3,
+		"SZ_CLIENT_ORIGIN":       4,
+		"SZ_TIMESCALE_URI":       5,
+		"SZ_POSTGRES_URI":        6,
+		"SZ_CLICKHOUSE_URI":      7,
+		"SZ_CONSUL_URI":          8,
+		"SZ_MEMBERSHIP_ADDRESS":  9,
+		"SZ_DISCOVERY_ADDRESS":   10,
+		"SZ_ADMIN_USERNAME":      11,
+		"SZ_ADMIN_PASSWORD":      12,
+		"SZ_OTLP_INTERNAL_URI":   13,
+		"SZ_OTLP_EXTERNAL_URI":   14,
+		"SZ_KAFKA_URI":           15,
+		"SZ_ZONE":                16,
+		"SZ_DATA_KEY":            17,
+		"SZ_SERVICE_KEY":         18,
+		"SZ_SERVICE_TOKEN":       19,
+		"SZ_TLS_CA":              20,
+		"SZ_TLS_CERT":            21,
+		"SZ_TLS_KEY":             22,
+		"SZ_OLRIC_URI":           23,
+		"SZ_SYNC_TABLES":         24,
+		"SZ_SYNC_KEY":            25,
+		"SZ_OLRIC_ADDRESS":       26,
+		"SZ_OLRIC_PASSWORD":      27,
+		"SZ_GOSSIP_KEY":          28,
+		"SZ_TRUSTED_PROXIES":     29,
+		"SZ_UPSTREAM_MAX_CONNS":  30,
+		"SZ_PPROF_ADDRESS":       31,
+		"SZ_CDN_CACHE_URI":       32,
+		"SZ_CDN_CACHE_SIZE":      33,
+		"SZ_EDGE_DOMAIN":         34,
+		"SZ_ANALYTIC_ENGINE":     35,
+		"SZ_DATABASE_ENGINE":     36,
+		"SZ_ANALYTIC_CACHE_SIZE": 37,
 	}
 )
 
@@ -318,7 +324,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x89\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xa5\x06\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -359,7 +365,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x11SZ_CDN_CACHE_SIZE\x10!\x12\x12\n" +
 	"\x0eSZ_EDGE_DOMAIN\x10\"\x12\x16\n" +
 	"\x12SZ_ANALYTIC_ENGINE\x10#\x12\x16\n" +
-	"\x12SZ_DATABASE_ENGINE\x10$BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x12SZ_DATABASE_ENGINE\x10$\x12\x1a\n" +
+	"\x16SZ_ANALYTIC_CACHE_SIZE\x10%BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

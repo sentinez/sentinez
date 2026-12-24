@@ -324,6 +324,12 @@ func (w Window) Bucket() time.Duration {
 	return _intervals[w.Interval].bucket
 }
 
+// Retention how long the buckets are kept, as long as the events they count
+// when 0.
+func (w Window) Retention() time.Duration {
+	return _intervals[w.Interval].retention
+}
+
 // Count the number of buckets, 0 for the zero Window.
 func (w Window) Count() int {
 	bucket := w.Bucket()
@@ -373,6 +379,14 @@ func (w Window) Fill(points []*Point, resourceIds []string) []*Point {
 	}
 
 	return filled
+}
+
+// Counted the points of events: all but the zero ones, which Fill adds back.
+// It reuses points.
+func Counted(points []*Point) []*Point {
+	return slices.DeleteFunc(points, func(p *Point) bool {
+		return p.Total == 0
+	})
 }
 
 // seriesOf the series of points, then those of resourceIds without any

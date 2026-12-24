@@ -234,6 +234,12 @@ func (r *Reader[T]) ChartCatalog() chart.Catalog {
 	return r.charts.ChartCatalog()
 }
 
+// ChartKeys implements chart.Reader.
+func (r *Reader[T]) ChartKeys(ctx context.Context,
+	req *chart.Request) ([]string, error) {
+	return r.charts.ChartKeys(ctx, req)
+}
+
 // ChartRows implements chart.Reader.
 func (r *Reader[T]) ChartRows(ctx context.Context,
 	req *chart.Request) (*chart.Rows, error) {

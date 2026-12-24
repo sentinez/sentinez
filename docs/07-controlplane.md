@@ -1042,6 +1042,8 @@ Building it syncs the tables and views, as the collector does.
 - `GetEgressLatency` takes `EventSelection` (defaulting to the last 24h),
   groups by `upstream`, and returns `total`, `avg_micros` and
   `max_micros`.
+- `GetEventHistogram` and `GetEgressLatency` last at most 10 seconds
+  (`DeadlineExceeded` after), and at most 4 of them run at once per process.
 - `EventSelection` is the canonical message representing resource, request,
   filter and time range criteria, shared across analytic RPCs.
 - Every RPC requires a token. The reads are limited to the resources of the
@@ -1129,7 +1131,8 @@ resource.
   narrower ones (`histogram.Window.Refined`: the width of the resolution must
   be a multiple of it, at most 1000 buckets), e.g. the metrics page charts
   24 hours in buckets of 5 minutes so a short peak stands out.
-- A query lasts at most 10 seconds (`DeadlineExceeded` after), at most 4 run
+- A query lasts at most 10 seconds (`DeadlineExceeded` after; a chart over
+  time with `group_by` makes two, its series then their rows), at most 4 run
   at once per process, those of `GetUniqueVisitorHistogram` and `ListVisitors`
   included.
 - Turn off the parallel workers of PostgreSQL for the API server: a heavy query
@@ -1157,6 +1160,43 @@ resource.
   when it runs, never by what is stored.
 - The `Injection` middleware scans these requests as any other: a filter on
   an attack payload is refused with a 403.
+
+#### Analytic: cache of the reads
+
+The apiserver keeps in memory what it reads of the events
+([partcache](../staging/src/github.com/sentinez/controlplane/pkg/partcache/),
+used by
+[service/cache.go](../staging/src/github.com/sentinez/controlplane/apps/analytic/v1/service/cache.go)):
+`SZ_ANALYTIC_CACHE_SIZE` MiB, 128 when unset, none with `0`; the least recently
+used results are dropped past it.
+
+| Read | Kept |
+|---|---|
+| `GetEventHistogram`, `GetUniqueVisitorHistogram`, `QueryChart` over time | By partition |
+| The series of a `QueryChart` with `group_by`, over time | Whole; their rows by partition |
+| `QueryChart` not over time, `ListVisitors`, `GetEventTopValues`, `GetEgressLatency` | Whole |
+| The lists of events, the audit logs, the recaps | Not kept |
+
+- A partition is 12 buckets, aligned whatever the range: 12 minutes of buckets
+  of a minute, 36 hours of buckets of 3 hours. A range that moved on reads its
+  latest partition again, not the others. Those missing are read by one query,
+  from the first to the last; two when they hold more than 1000 buckets.
+- What is distinct or ranked over a whole range (visitors, top values) cannot
+  be made of partitions, hence the whole results. The series of a grouped
+  chart are found over the range first (`chart.Reader.ChartKeys`), then named
+  to each partition (`chart.Request.Keys`): found per partition, they would
+  differ from one to the next.
+- A result whose range is not over is kept a tenth of a bucket, from 5 seconds
+  to a minute; without buckets, 1/360 of its range, within the same bounds.
+  Once over, a tenth of its age, at most an hour: an event that comes late is
+  seen by then. The refresh button of the console reads the cache too.
+- Callers asking at once for the same result share one query, which goes on
+  when one of them leaves. An error is not kept.
+- The cache is read after the request is scoped: its keys hold the resources
+  of the caller. It is read before the turns of the queries: a result in
+  memory does not wait for them.
+- Each apiserver has its own: two of them may differ for as long as a result
+  is kept, and a restart empties it.
 
 #### Analytic: recaps
 

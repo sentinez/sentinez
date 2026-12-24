@@ -74,6 +74,9 @@ type Request struct {
 	Window histogram.Window
 	// OverTime whether the series have a point per bucket, else one.
 	OverTime bool
+	// Keys the series, those Reader.ChartKeys found over a range this one
+	// is a part of; the ones of the greatest values of Events when nil.
+	Keys []string
 }
 
 // NewRequest the chart of plan of the events of resourceIds in the buckets of

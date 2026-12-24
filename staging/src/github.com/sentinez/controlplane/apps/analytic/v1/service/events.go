@@ -19,7 +19,6 @@ import (
 	"errors"
 	"time"
 
-	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szerror"
@@ -137,9 +136,9 @@ func (srv *AnalyticService) GetEventHistogram(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := srv.events.Histogram(ctx, req.GetKind(), filter, events)
+	points, err := srv.histogram(ctx, req, filter, window, events)
 	if err != nil {
-		return nil, filterError(err)
+		return nil, readError(err, "histogram")
 	}
 
 	return &pb.GetEventHistogramResponse{
@@ -179,10 +178,7 @@ func (srv *AnalyticService) GetUniqueVisitorHistogram(ctx context.Context,
 		return nil, err
 	}
 
-	points, err := inTurn(ctx, srv.charts,
-		func(ctx context.Context) ([]*histogram.Point, error) {
-			return srv.events.HttpIngress.UniqueVisitors(ctx, filter)
-		})
+	points, err := srv.uniqueVisitors(ctx, filter, window)
 	if err != nil {
 		return nil, chartError(err)
 	}
@@ -210,11 +206,8 @@ func (srv *AnalyticService) ListVisitors(ctx context.Context,
 		return nil, err
 	}
 
-	visitors, err := inTurn(ctx, srv.charts,
-		func(ctx context.Context) (*collectorrepos.Visitors, error) {
-			return srv.events.HttpIngress.Visitors(ctx, filter,
-				limitOf(req.GetLimit(), _visitorLimit, _maxVisitorLimit))
-		})
+	visitors, err := srv.visitors(ctx, filter, window,
+		limitOf(req.GetLimit(), _visitorLimit, _maxVisitorLimit))
 	if err != nil {
 		return nil, chartError(err)
 	}

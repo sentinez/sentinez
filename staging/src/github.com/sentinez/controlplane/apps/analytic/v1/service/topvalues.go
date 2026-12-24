@@ -16,13 +16,11 @@ package analyticsvc
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
+	"github.com/sentinez/controlplane/pkg/partcache"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // The values per field of a top, by default and at most.
@@ -46,32 +44,39 @@ const (
 func (srv *AnalyticService) GetEventTopValues(ctx context.Context,
 	req *pb.GetEventTopValuesRequest,
 ) (*pb.GetEventTopValuesResponse, error) {
-	filter, err := rangedFilter(req, time.Now(), _topRange)
+	now := time.Now()
+	filter, err := rangedFilter(req, now, _topRange)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := inTurn(ctx, srv.tops,
+	result, err := partcache.Answer(ctx, srv.cache, eventsQuery(
+		"top values", req, filter, now, topBytes,
 		func(ctx context.Context) (*collectorrepos.TopValues, error) {
-			return srv.events.TopValues(ctx, req.GetKind(), filter,
-				req.GetFields(), topLimit(req.GetLimit()))
-		})
+			return inTurn(ctx, srv.tops, func(ctx context.Context,
+			) (*collectorrepos.TopValues, error) {
+				return srv.events.TopValues(ctx, req.GetKind(), filter,
+					req.GetFields(), topLimit(req.GetLimit()))
+			})
+		}))
 	if err != nil {
-		return nil, topError(err)
+		return nil, readError(err, "top values")
 	}
 
 	return topValuesResponse(result), nil
 }
 
-// topError err, a deadline exceeded when the top took too long, else its
-// filterError.
-func topError(err error) error {
-	if errors.Is(err, context.DeadlineExceeded) {
-		return status.Error(codes.DeadlineExceeded, "the top values took "+
-			"too long: narrow their time range or their filters")
+// topBytes the bytes of top, roughly.
+func topBytes(top *collectorrepos.TopValues) int64 {
+	var size int64
+	for _, field := range top.Fields {
+		size += int64(_pointBytes + len(field.Field))
+		size += sizeOf(field.Values, func(v *collectorrepos.Value) int64 {
+			return int64(_pointBytes + len(v.Value))
+		})
 	}
 
-	return filterError(err)
+	return size
 }
 
 // topLimit limit bounded to _maxTopLimit, _topLimit when unset.

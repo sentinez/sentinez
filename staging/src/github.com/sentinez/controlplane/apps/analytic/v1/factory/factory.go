@@ -17,6 +17,7 @@ package analyticfac
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	analytichdl "github.com/sentinez/controlplane/apps/analytic/v1/handler"
 	activitiesrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/activities"
@@ -28,6 +29,7 @@ import (
 	resourcerepo "github.com/sentinez/controlplane/apps/platform/v1/repos/resources"
 	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/partcache"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
@@ -64,8 +66,36 @@ func NewDefaultService(ctx context.Context,
 		return nil, err
 	}
 
+	cache, err := newCache(appConf)
+	if err != nil {
+		return nil, err
+	}
+
 	return analyticsvc.New(appConf, activities, dashboards, events, az,
-		recaps), nil
+		recaps, cache), nil
+}
+
+const (
+	_mib = 1 << 20
+	// _cacheMiB the size of the cache without SZ_ANALYTIC_CACHE_SIZE.
+	_cacheMiB = "128"
+	// _maxCacheMiB bounds SZ_ANALYTIC_CACHE_SIZE: 1 TiB.
+	_maxCacheMiB = 1 << 20
+)
+
+// newCache the cache of what is read of the events, of the size of
+// SZ_ANALYTIC_CACHE_SIZE in MiB: nil, no cache, when 0.
+func newCache(conf *settingpb.Config) (*partcache.Cache, error) {
+	key := settingpb.Sz_SZ_ANALYTIC_CACHE_SIZE
+	size := conf.GetDefault(key, _cacheMiB)
+
+	mib, err := strconv.ParseInt(size, 10, 64)
+	if err != nil || mib < 0 || mib > _maxCacheMiB {
+		return nil, fmt.Errorf("%s: %q is not a number of MiB from 0 to %d",
+			key, size, _maxCacheMiB)
+	}
+
+	return partcache.New(mib * _mib), nil
 }
 
 // newRecaps what the service makes the recaps of the tenants with.

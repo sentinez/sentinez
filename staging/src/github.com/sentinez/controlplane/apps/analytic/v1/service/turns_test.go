@@ -69,7 +69,7 @@ func TestInTurnWaitsForItsTurn(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestTopError(t *testing.T) {
+func TestReadError(t *testing.T) {
 	tests := []struct {
 		name string
 		give error
@@ -81,7 +81,7 @@ func TestTopError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, status.Code(topError(tt.give)))
+			assert.Equal(t, tt.want, status.Code(readError(tt.give, "chart")))
 		})
 	}
 }

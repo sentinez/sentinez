@@ -155,6 +155,12 @@ export enum Sz {
    * postgres (SZ_POSTGRES_URI); unset: postgres
    */
   SZ_DATABASE_ENGINE = 36,
+  /**
+   * SZ_ANALYTIC_CACHE_SIZE - most MiB of memory the apiserver keeps the results of the analytic
+   * queries (histograms, charts, top values) in, the least recently used
+   * evicted past it; 0: no cache, unset: 128
+   */
+  SZ_ANALYTIC_CACHE_SIZE = 37,
   UNRECOGNIZED = -1,
 }
 
@@ -271,6 +277,9 @@ export function szFromJSON(object: any): Sz {
     case 36:
     case "SZ_DATABASE_ENGINE":
       return Sz.SZ_DATABASE_ENGINE;
+    case 37:
+    case "SZ_ANALYTIC_CACHE_SIZE":
+      return Sz.SZ_ANALYTIC_CACHE_SIZE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -354,6 +363,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_ANALYTIC_ENGINE";
     case Sz.SZ_DATABASE_ENGINE:
       return "SZ_DATABASE_ENGINE";
+    case Sz.SZ_ANALYTIC_CACHE_SIZE:
+      return "SZ_ANALYTIC_CACHE_SIZE";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

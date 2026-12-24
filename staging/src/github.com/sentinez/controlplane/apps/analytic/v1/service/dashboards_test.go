@@ -143,7 +143,7 @@ func newDashboards(t *testing.T,
 	az := authz.New(members, dashResources(t))
 
 	return New(nil, nil, repo,
-		&analyticrepos.Events{HttpEgress: charted{}}, az, nil), repo
+		&analyticrepos.Events{HttpEgress: charted{}}, az, nil, nil), repo
 }
 
 func dashboardOf(id, resourceId string) *pb.Dashboard {

@@ -19,6 +19,7 @@ import (
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/partcache"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -35,18 +36,24 @@ type AnalyticService struct {
 	charts *turns
 	// tops those of the top values, apart: they scan the events, and would
 	// hold back the charts.
-	tops   *turns
+	tops *turns
+	// reads those of the histograms and the latencies.
+	reads *turns
+	// cache what was read of the events, but for the recaps: none when nil.
+	cache  *partcache.Cache
 	recaps *Recaps
 }
 
 // New returns the service. The caller reaches the dashboards of the
-// resources az gives it; the events are scoped by the handler.
+// resources az gives it; the events are scoped by the handler, and what is
+// read of them kept in cache, which may be nil.
 func New(config *settingpb.Config,
 	activities analyticrepos.IActivity,
 	dashboards analyticrepos.IDashboard,
 	events *analyticrepos.Events,
 	az *authz.Authorizer,
 	recaps *Recaps,
+	cache *partcache.Cache,
 ) *AnalyticService {
 
 	return &AnalyticService{
@@ -57,6 +64,8 @@ func New(config *settingpb.Config,
 		authz:      az,
 		charts:     newTurns(_maxCharts, _chartTimeout),
 		tops:       newTurns(_maxTops, _topTimeout),
+		reads:      newTurns(_maxReads, _readTimeout),
+		cache:      cache,
 		recaps:     recaps,
 	}
 }

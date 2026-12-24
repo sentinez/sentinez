@@ -179,7 +179,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 
 | Service | Reads |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
@@ -246,6 +246,7 @@ The keys of `shared.env`:
 | `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Static admin account |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | PostgreSQL URI |
 | `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine the analytic events are stored in: `timescale` (default), on `SZ_POSTGRES_URI` |
+| `SZ_ANALYTIC_CACHE_SIZE` | apiserver | Most MiB of memory the results of the analytic queries are kept in (default 128, `0`: no cache), see [07-controlplane.md](07-controlplane.md#analytic-cache-of-the-reads) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | none | Declared, unused |
 | `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka the edge traffic events and the audit log go to, and the collector reads from, `kafka://` or `kafkas://` |
 | `SZ_OTLP_INTERNAL_URI` | all | OTLP/gRPC collector of the system logs, `http://` or `https://` |

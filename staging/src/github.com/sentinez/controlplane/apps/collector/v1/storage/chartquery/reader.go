@@ -65,21 +65,30 @@ func (r *Reader) ChartCatalog() chart.Catalog {
 	return r.catalog
 }
 
+// ChartKeys implements chart.Reader.
+func (r *Reader) ChartKeys(ctx context.Context,
+	req *chart.Request) ([]string, error) {
+	st, src, err := r.read(req)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.keys(ctx, src, st)
+}
+
 // ChartRows implements chart.Reader: the values of the group of the greatest
-// values first, then their rows.
+// values first, unless req names them, then their rows.
 func (r *Reader) ChartRows(ctx context.Context,
 	req *chart.Request) (*chart.Rows, error) {
-	st, err := r.spec.statement(req.Plan)
+	st, src, err := r.read(req)
 	if err != nil {
 		return nil, err
 	}
 
-	src, err := r.source(req, st, time.Now())
-	if err != nil {
-		return nil, err
+	keys := req.Keys
+	if keys == nil {
+		keys, err = r.keys(ctx, src, st)
 	}
-
-	keys, err := r.keys(ctx, src, st)
 	if err != nil || len(keys) == 0 {
 		return &chart.Rows{}, err
 	}
@@ -91,6 +100,18 @@ func (r *Reader) ChartRows(ctx context.Context,
 	}
 
 	return &chart.Rows{Keys: keys, Rows: rows}, nil
+}
+
+// read the statement of req, and the rows it is computed of.
+func (r *Reader) read(req *chart.Request) (*statement, *source, error) {
+	st, err := r.spec.statement(req.Plan)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	src, err := r.source(req, st, time.Now())
+
+	return st, src, err
 }
 
 // source the rows of req: those of the first view holding what st needs, the

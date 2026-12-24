@@ -19,8 +19,10 @@ import (
 	"time"
 
 	"github.com/sentinez/controlplane/pkg/eventfilter"
+	"github.com/sentinez/controlplane/pkg/partcache"
 	"github.com/sentinez/controlplane/pkg/retention"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -30,17 +32,32 @@ const _keptRange = 24 * time.Hour
 // GetEgressLatency implements pb.AnalyticServiceServer.
 func (srv *AnalyticService) GetEgressLatency(ctx context.Context,
 	req *pb.GetEgressLatencyRequest) (*pb.GetEgressLatencyResponse, error) {
-	filter, err := keptFilter(req.GetSelection(), time.Now())
+	now := time.Now()
+	filter, err := keptFilter(req.GetSelection(), now)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := srv.events.HttpEgress.Latency(ctx, filter)
+	resp, err := partcache.Answer(ctx, srv.cache, eventsQuery(
+		"latency", req.GetSelection(), filter, now, latencyBytes,
+		func(ctx context.Context) (*pb.GetEgressLatencyResponse, error) {
+			rows, err := inTurn(ctx, srv.reads, func(ctx context.Context,
+			) ([]*pb.UpstreamLatency, error) {
+				return srv.events.HttpEgress.Latency(ctx, filter)
+			})
+
+			return latencyResponse(filter, rows), err
+		}))
 	if err != nil {
-		return nil, filterError(err)
+		return nil, readError(err, "latency")
 	}
 
-	return latencyResponse(filter, rows), nil
+	// the one in memory is shared
+	return proto.CloneOf(resp), nil
+}
+
+func latencyBytes(resp *pb.GetEgressLatencyResponse) int64 {
+	return int64(_pointBytes + proto.Size(resp))
 }
 
 // keptFilter the events sel selects at now: up to to, else now, from
