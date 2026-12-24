@@ -125,7 +125,6 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 			req.Header.SetHostBytes(req.URI().Host())
 		})
 		r.SetClient(p.tlsClient)
-
 	} else {
 		r.SetDirector(func(req *protocol.Request) {
 			req.SetIsTLS(false)
