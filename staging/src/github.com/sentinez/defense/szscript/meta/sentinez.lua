@@ -72,7 +72,7 @@ function Context:method() end
 ---@return string
 function Context:path() end
 
----The request host.
+---The request host, in lower case, without its port nor a trailing dot.
 ---@return string
 function Context:host() end
 

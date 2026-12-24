@@ -14,7 +14,10 @@
 
 package szhttp
 
-import "bytes"
+import (
+	"bytes"
+	"unicode/utf8"
+)
 
 // StripPort returns the host of addr without its port: "1.2.3.4:80" and
 // "[::1]:80" give "1.2.3.4" and "::1", while a bare IPv4 or IPv6 address
@@ -36,4 +39,18 @@ func StripPort(addr []byte) []byte {
 	}
 
 	return addr[:i]
+}
+
+// NormalizeHost returns host, the one of a request, as the edge resolves
+// its setting by: without its port, in lower case, without the trailing
+// dot. It slices host, and allocates only to lower a letter.
+func NormalizeHost(host []byte) []byte {
+	host = bytes.TrimSuffix(StripPort(host), []byte("."))
+	for _, c := range host {
+		if 'A' <= c && c <= 'Z' || c >= utf8.RuneSelf {
+			return bytes.ToLower(host)
+		}
+	}
+
+	return host
 }

@@ -150,9 +150,9 @@ func TestRouteUpstreamRoundRobin(t *testing.T) {
 
 	got := make([]string, 0, len(want))
 	for range want {
-		server, err := r.upstream()
+		target, err := r.upstream()
 		require.NoError(t, err)
-		got = append(got, server)
+		got = append(got, target.Server)
 	}
 
 	assert.Equal(t, want, got)

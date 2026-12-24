@@ -58,7 +58,7 @@ Matchers live in
 |---|---|---|
 | `PATH` | `ctx.Path()`: the canonical path, decoded, see [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
-| `HOST` | `ctx.Host()` | same as above |
+| `HOST` | `ctx.Host()` as the edge resolves it: lower case, without port nor trailing dot (`szhttp.NormalizeHost`). The value is normalized the same way (`szrule.HostValue`): a regex with an upper case letter ignores the case, a port in a value is dropped by EQ, NE and SUFFIX and never matches elsewhere | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
 | `HEADER` | empty `key`: header **existence** (`ctx.HasHeader`, the name in any case, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
@@ -85,8 +85,6 @@ Notes:
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
-- Limits of the matchers, until they are fixed: `HOST` keeps the case, the
-  port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.
@@ -362,6 +360,10 @@ limiters:
     timeout: 5s
 ```
 
+A setting whose `timeWindow` is not over 0, or whose `timeout` is negative, is
+refused. A `timeout` of `0s` rejects what exceeds the limit without blocking the
+key.
+
 ## 4.6 WAF — OWASP CRS on Coraza
 
 ### Rule generation
@@ -434,8 +436,15 @@ on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 | Egress | `ExecEgress` | Phase 3 if not run yet, then phase 4 on the held body (`ResponseBody()`, `ProcessResponseBody`). No interruption: `ReleaseResponse`. An interruption: `DropResponse` and an `InterruptedError`, which `secure.SecRuleset` answers the error page of its status; a body that outgrew 4 MiB was streamed already, so its interruption is only logged |
 | Finish | `Final(cb)` | `ProcessLogging`, the event-logging callback, `tx.Close()` |
 
+With body access on, `setupDirectives` adds the rules of
+`coraza.conf-recommended` that pick the JSON and XML body processors and refuse
+a body that cannot be parsed
+([waf_body.go](../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
+The rules inspecting the text of an XML body are loaded with its attributes as
+a target too, but the RFI ones.
+
 WAF event (`secpb.SecRulesetEvent`): matched rule IDs/severities/messages (except
-the interrupting rule), `score` = data of the interrupting rule (anomaly
+the framework rules, such as the one interrupting on the anomaly score), `score` = data of the interrupting rule (anomaly
 score), IP, domain, transaction ID, request ID, time.
 
 ### Enabling the WAF for a namespace
