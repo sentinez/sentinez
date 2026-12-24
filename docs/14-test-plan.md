@@ -93,7 +93,7 @@ because later tests reuse the state that earlier ones create.
 | SEC-09 | Exclude the rule that SEC-07 hit for `/local`, in `proxy.yaml`; restart the edge | SEC-07 reaches the upstream |
 | SEC-10 | Run SEC-07 with `version: CRS_VERSION_V4_16_0` | Same result as SEC-07 |
 | SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, then a clean POST of 1 MiB | The first gets the `403` page. The upstream receives the second body whole |
-| SEC-12 | With `SecResponseBodyAccess On` in the rules the WAF loads, an upstream answering a `text/html` body a response rule matches (e.g. a SQL error message, CRS 951xxx) | The client gets the error page of the interruption, never the upstream body |
+| SEC-12 | With `CATEGORY_DATA_LEAKAGES_SQL` in `categories` and `outbound: 4`, an upstream answering a `text/html` body a response rule matches (e.g. a SQL error message, CRS 951xxx) | The client gets the error page of the interruption, never the upstream body |
 | SEC-13 | `curl http://127.0.0.1:6060/debug/pprof/` on the edge host, without `SZ_PPROF_ADDRESS` | Connection refused: pprof is off. With `SZ_PPROF_ADDRESS=127.0.0.1:6060`, the pprof index, and from another host still refused |
 
 ### CDN: cache

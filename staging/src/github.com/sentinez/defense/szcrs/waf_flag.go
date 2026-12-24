@@ -50,3 +50,8 @@ const (
 	RespBlockingEvalResponse // RESPONSE-959-BLOCKING-EVALUATION.conf
 	RespCorrelation          // RESPONSE-980-CORRELATION.conf
 )
+
+// _responseBodyFlags the groups whose rules read the body of the response.
+const _responseBodyFlags = RespDataLeakages | RespDataLeakagesSQL |
+	RespDataLeakagesJava | RespDataLeakagesPHP | RespDataLeakagesIIS |
+	RespWebShells | RespDataLeakagesRuby
