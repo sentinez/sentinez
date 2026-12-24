@@ -3,9 +3,9 @@
 Sentinéz has two independent request-filtering mechanisms:
 
 1. **SecRule / CDN rules** — user-defined expressions evaluated by
-   `core/modules/szrule` (fast, no external dependency).
+   `defense/szrule` (fast, no external dependency).
 2. **Rulesets (WAF)** — the OWASP Core Rule Set running on Coraza, loaded
-   from pre-generated Go code in `core/modules/szmodsec/gen`.
+   from pre-generated Go code in `defense/szmodsec/gen`.
 
 ## 4.1 Expression model
 
@@ -21,7 +21,7 @@ Expression
       └─ and_condition: []AndCondition   // AND(each), every one with its own groups
 ```
 
-Semantics ([core/modules/szrule/rule_expr.go](../staging/src/github.com/sentinez/core/modules/szrule/rule_expr.go)):
+Semantics ([defense/szrule/rule_expr.go](../staging/src/github.com/sentinez/defense/szrule/rule_expr.go)):
 
 - `execOrCond(nil) == true` — an empty expression **always matches**.
 - An `AndCondition` matches when all its `rules` match **and** its child
@@ -52,7 +52,7 @@ ok := eval(ctx szhttp.RequestContext, matched *secpb.MatchedRules)
 ## 4.2 Field sources and operators
 
 Matchers live in
-[core/modules/szrule/rule_match.go](../staging/src/github.com/sentinez/core/modules/szrule/rule_match.go).
+[defense/szrule/rule_match.go](../staging/src/github.com/sentinez/defense/szrule/rule_match.go).
 
 | Source | Read from | Supported operators |
 |---|---|---|
@@ -170,7 +170,7 @@ secrules:
   `params` of the table above.
 
 The edge runs no Lua for a rule. When the setting loads,
-[szrule/rulescript](../staging/src/github.com/sentinez/core/modules/szrule/rulescript/rulescript.go)
+[szrule/rulescript](../staging/src/github.com/sentinez/defense/szrule/rulescript/rulescript.go)
 converts the script to the `expr` + `action` it declares
 ([scripts.Rule](../internal/sentinezhttp/memory/scripts/scripts.go)), and `szrule`
 evaluates it like any `expr` rule (priority, terminal ranking, the
@@ -301,7 +301,7 @@ delivery:
 
 ## 4.5 Rate limiter
 
-[core/modules/szlimiter](../staging/src/github.com/sentinez/core/modules/szlimiter/) implements
+[defense/szlimiter](../staging/src/github.com/sentinez/defense/szlimiter/) implements
 the **sliding window counter** algorithm:
 
 ```
@@ -350,21 +350,21 @@ The `szruleparser` tool
 ([tools/cmd/szruleparser](../staging/src/github.com/sentinez/tools/cmd/szruleparser/main.go)):
 
 1. Parses SecLang with an ANTLR parser
-   ([core/modules/szmodsec/ruleparser](../staging/src/github.com/sentinez/core/modules/szmodsec/ruleparser/)):
+   ([defense/szmodsec/ruleparser](../staging/src/github.com/sentinez/defense/szmodsec/ruleparser/)):
    each statement is a rule; a rule ending in `chain"` is joined with the
    next statement; `ver`, `paranoia-level` and action fields are extracted.
 2. Loads the result into `ruleset.v1.Rulesets` and renders a Go
    template: each rule becomes a function returning a `*Rule` whose
    `Configuration` is base64-encoded, plus an `XxxOrder` slice that keeps the
    order.
-3. Writes `core/modules/szmodsec/gen[/v4-16-0|/v4-17-0]/*.sentinez_rules.gen.go`.
+3. Writes `defense/szmodsec/gen[/v4-16-0|/v4-17-0]/*.sentinez_rules.gen.go`.
 
 Regenerate everything with `bash hack/ruleparser.sh`.
 
 ### Assembling directives
 
 `szcrs.GenerateRulesets(crs)`
-([waf_loader.go](../staging/src/github.com/sentinez/core/modules/szcrs/waf_loader.go))
+([waf_loader.go](../staging/src/github.com/sentinez/defense/szcrs/waf_loader.go))
 maps the CRS setting (`ruleset.v1.Crs`) to SecLang directives: engine off →
 `SecRuleEngine Off`; an unknown version → `ErrUnsupportedVersion`; the
 setting is validated, then a `szruleset.Loader` concatenates, in order:
@@ -397,7 +397,7 @@ hoisted in front of its file.
 
 ### Per-request processing
 
-[core/modules/szruleset](../staging/src/github.com/sentinez/core/modules/szruleset/) — the
+[defense/szruleset](../staging/src/github.com/sentinez/defense/szruleset/) — the
 provider-agnostic Coraza runtime (`Loader`, `NewWAF`, `Rulesets`), modeled
 on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 (flags, paranoia levels, setting, `AnomalyScore`, `IsFrameworkRule`):

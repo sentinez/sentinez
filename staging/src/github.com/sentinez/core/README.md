@@ -14,9 +14,9 @@ The framework knows no edge nor domain proto. From
 `github.com/sentinez/sentinez/api` it uses only the shared `types/*`: the
 config (`types/setting/v1`) and the service meta (`types/v1`). The
 security engines that run on it (WAF, CRS rulesets, rate limiter, Lua
-runtime) live in the nested module
-[`github.com/sentinez/core/modules`](modules/README.md), which requires
-`core`; `core` never imports it.
+runtime) live in
+[`github.com/sentinez/defense`](https://github.com/sentinez/defense),
+which requires `core`; `core` never imports it.
 
 ```sh
 go get github.com/sentinez/core
@@ -87,11 +87,11 @@ and `api` through `replace` directives with relative paths.
 
 ```sh
 cd staging/src/github.com/sentinez/core
-go test ./...            # core only: core/modules is a module of its own
-golangci-lint run        # or `make lint.core` from the root, both modules
+go test ./...
+golangci-lint run        # or `make lint.core` from the root
 ```
 
 ## Releases
 
-Tagged `vX.Y.Z` in `github.com/sentinez/core`, after `pkg`; the nested
-`core/modules` follows under `modules/vX.Y.Z`.
+Tagged `vX.Y.Z` in `github.com/sentinez/core`, after `pkg` and before
+`defense`.

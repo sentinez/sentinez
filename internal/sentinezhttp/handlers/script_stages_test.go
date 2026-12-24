@@ -18,7 +18,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sentinez/core/modules/szscript"
+	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/secure"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

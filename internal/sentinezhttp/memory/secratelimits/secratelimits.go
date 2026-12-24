@@ -17,9 +17,9 @@ package secratelimits
 import (
 	"sort"
 
-	"github.com/sentinez/core/modules/szlimiter"
-	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/defense/szlimiter"
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"

@@ -19,9 +19,9 @@ package exchange
 import (
 	"io"
 
-	scriptex "github.com/sentinez/core/modules/szscript/exchange"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
+	scriptex "github.com/sentinez/defense/szscript/exchange"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"

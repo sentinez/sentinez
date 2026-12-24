@@ -20,10 +20,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/sentinez/core/modules/szrule"
-	"github.com/sentinez/core/modules/szrule/rulescript"
-	"github.com/sentinez/core/modules/szscript"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/defense/szrule"
+	"github.com/sentinez/defense/szrule/rulescript"
+	"github.com/sentinez/defense/szscript"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"

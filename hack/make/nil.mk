@@ -5,7 +5,7 @@
 #
 #   make nil                 # root module + every staged module
 #   make nil.staging         # staged modules only
-#   make nil.<module>        # one: root core core.modules pkg controlplane contrib.pkg
+#   make nil.<module>        # one: root core defense pkg controlplane contrib.pkg
 #                            #      contrib.httphz tools
 #                            #      integration
 #   make nil NILAWAY_FLAGS=-exclude-test-files=true
@@ -21,7 +21,7 @@ SZ_NIL_STAGING := $(SZ_ROOT)/staging/src/github.com/sentinez
 
 # nil.<name> -> module directory and the packages nilaway reports on.
 _nil_dir.core := $(SZ_NIL_STAGING)/core
-_nil_dir.core.modules := $(SZ_NIL_STAGING)/core/modules
+_nil_dir.defense := $(SZ_NIL_STAGING)/defense
 _nil_dir.pkg := $(SZ_NIL_STAGING)/pkg
 _nil_dir.controlplane := $(SZ_NIL_STAGING)/controlplane
 _nil_dir.contrib.pkg := $(SZ_NIL_STAGING)/contrib/pkg
@@ -30,7 +30,7 @@ _nil_dir.tools := $(SZ_NIL_STAGING)/tools
 _nil_dir.integration := $(SZ_NIL_STAGING)/integration
 
 _nil_pkgs.core := github.com/sentinez/core
-_nil_pkgs.core.modules := github.com/sentinez/core/modules
+_nil_pkgs.defense := github.com/sentinez/defense
 _nil_pkgs.pkg := github.com/sentinez/pkg
 _nil_pkgs.controlplane := github.com/sentinez/controlplane
 _nil_pkgs.contrib.pkg := github.com/sentinez/contrib/pkg
@@ -38,7 +38,7 @@ _nil_pkgs.contrib.httphz := github.com/sentinez/contrib/httphz
 _nil_pkgs.tools := github.com/sentinez/tools
 _nil_pkgs.integration := github.com/sentinez/integration
 
-SZ_NIL_STAGED := core core.modules pkg controlplane contrib.pkg contrib.httphz \
+SZ_NIL_STAGED := core defense pkg controlplane contrib.pkg contrib.httphz \
 	tools integration
 
 .PHONY: nil nil.staging nil.root $(addprefix nil.,$(SZ_NIL_STAGED))

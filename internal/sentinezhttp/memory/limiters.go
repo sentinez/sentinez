@@ -20,8 +20,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/sentinez/core/modules/szlimiter"
-	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/defense/szlimiter"
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"

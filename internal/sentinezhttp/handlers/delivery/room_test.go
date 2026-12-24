@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/modules/szrule"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szruntime/queue"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"

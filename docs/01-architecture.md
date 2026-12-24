@@ -98,11 +98,12 @@ The repo is **multi-module**, wired with `replace` directives in the root
 | `github.com/sentinez/sentinez` (root) | `/` | all modules below |
 | `github.com/sentinez/sentinez/api` | `api/` | — (protos + clients) |
 | `github.com/sentinez/core` | `staging/.../core` | `api`, `pkg` |
+| `github.com/sentinez/defense` | `staging/.../defense` | `api`, `core`, `pkg` |
 | `github.com/sentinez/pkg` | `staging/.../pkg` | `api`, `core` (some packages) |
-| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `pkg` |
+| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `defense`, `pkg` |
 | `github.com/sentinez/contrib/httphz` | `staging/.../contrib/httphz` | `core`, `pkg`, Hertz |
 | `github.com/sentinez/bpf` | `staging/.../bpf` | cilium/ebpf |
-| `github.com/sentinez/tools` | `staging/.../tools` | `core`, `api` |
+| `github.com/sentinez/tools` | `staging/.../tools` | `core`, `defense`, `api` |
 
 Modules under `staging/` are pushed to their own repos
 `github.com/sentinez/<name>` with `git subtree split` (see

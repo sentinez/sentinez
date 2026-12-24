@@ -20,7 +20,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sentinez/core/modules/szcrypto/certs"
+	"github.com/sentinez/defense/szcrypto/certs"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

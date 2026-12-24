@@ -5,7 +5,7 @@ go 1.27.1
 replace (
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
-	github.com/sentinez/core/modules => ../core/modules
+	github.com/sentinez/defense => ../defense
 	github.com/sentinez/pkg => ../pkg
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
@@ -18,7 +18,7 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
-	github.com/sentinez/core/modules v0.0.0-00010101000000-000000000000
+	github.com/sentinez/defense v0.0.0-00010101000000-000000000000
 	github.com/sentinez/pkg v0.0.0-20260320080007-e18dc9bbf0a7
 	github.com/sentinez/sentinez/api v0.0.0
 	github.com/stretchr/testify v1.12.1

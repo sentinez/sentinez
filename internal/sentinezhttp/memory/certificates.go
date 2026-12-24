@@ -19,7 +19,7 @@ import (
 	"crypto/x509"
 	"fmt"
 
-	"github.com/sentinez/core/modules/szcrypto/certs"
+	"github.com/sentinez/defense/szcrypto/certs"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsecurity/seal"

@@ -35,7 +35,7 @@ the chart components are in [docs/10-ui.md](../../../../docs/10-ui.md). Read
    `handlers/logging/logging.go` is the model). A value the edge cannot see
    on every engine goes through `szhttp.Context`, implemented in
    `pkg/network/httpx` (Standard, QUIC), `contrib/httphz` (Hertz) and
-   `core/modules/internal/httpreq` (`ResponseSize` is the model). Done when
+   `defense/internal/httpreq` (`ResponseSize` is the model). Done when
    a unit test of the handler sets and checks the field.
 2. **Proto.** Add the field with a comment naming its unit, then run the
    `generate.sh` of the dir and `cd api && buf generate` (node on PATH).

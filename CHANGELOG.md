@@ -38,7 +38,7 @@ web console at one version.
   action constant (`return SZ_BLOCK`) or `{type = SZ_REDIRECT, params = ...}`;
   a limiter script defines `key(ctx)`, true for the requests to count. The
   edge converts the script to its expression when it loads
-  (`core/szrule/rulescript`) and runs no Lua for a rule: a script outside of
+  (`defense/szrule/rulescript`) and runs no Lua for a rule: a script outside of
   the declarative form is refused. Every condition of an expression has its
   Lua form: `re.match` for a regex, `ctx:ip_in` for a CIDR, `ctx:body()`,
   `ctx:ja4()`, `ctx:tls()`, and `ctx:has_header`/`ctx:has_query` for a
@@ -134,8 +134,8 @@ web console at one version.
 
 ### Go modules
 
-These modules are published from `staging/` at 0.0.1: `core`, `pkg`,
-`controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `scripting`, `bpf`
+These modules are published from `staging/` at 0.0.1: `core`, `defense`,
+`pkg`, `controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `scripting`, `bpf`
 and `integration`.
 
 ### Known issues

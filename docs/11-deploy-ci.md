@@ -57,7 +57,7 @@ Modules in `staging/src/github.com/sentinez/<name>` are synced to
 
 - Targets are listed in
   [staging/publishing/rules.yaml](../staging/publishing/rules.yaml)
-  (`core`, `pkg`, `tools`, `contrib`, `controlplane`, `bpf`,
+  (`core`, `defense`, `pkg`, `tools`, `contrib`, `controlplane`, `bpf`,
   `integration`, `go-import`), together
   with the branches (`staging`, `main`).
 - The workflow [ci_sync_repo.yaml](../.github/workflows/ci_sync_repo.yaml)
