@@ -88,7 +88,7 @@ func (s *SentinezEdgeServer) followCentralData(ctx context.Context,
 		return nil
 	}
 
-	follower, err := s.newFollower()
+	follower, err := s.newFollower(ctx)
 	if err != nil {
 		szlog.Errorf("edge: centraldata: %v", err)
 
@@ -108,7 +108,9 @@ func (s *SentinezEdgeServer) followCentralData(ctx context.Context,
 	return nil
 }
 
-func (s *SentinezEdgeServer) newFollower() (*centralsync.Follower, error) {
+// newFollower the follower of the term of ctx.
+func (s *SentinezEdgeServer) newFollower(ctx context.Context,
+) (*centralsync.Follower, error) {
 	key, err := sign.ParseKey(s.conf.Get(settingpb.Sz_SZ_SYNC_KEY))
 	if err != nil {
 		return nil, errors.Join(errCentralConfig, err)
@@ -121,7 +123,9 @@ func (s *SentinezEdgeServer) newFollower() (*centralsync.Follower, error) {
 
 	source := centralsync.NewSource(cluster, s.dialCentralData)
 
-	return centralsync.New(source, s.memstore.CentralSink(), key, 0), nil
+	sink := s.memstore.CentralSinkOf(ctx)
+
+	return centralsync.New(source, sink, key, 0), nil
 }
 
 // dialCentralData finds centraldata in consul and connects to it with the
