@@ -443,8 +443,13 @@ Ghi chú:
   (943), `JAVA` (944); nhóm response `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). Tất cả đều có tiền tố `CATEGORY_`. Hiện các nhóm response chỉ thấy
-  status và header: chưa có gì bật `SecResponseBodyAccess` ([#593](https://github.com/sentinez/sentinez/issues/593)).
+  (956). Tất cả đều có tiền tố `CATEGORY_`. Nhóm response chỉ thấy
+  body khi `categories` ghi tên ít nhất một nhóm; danh sách rỗng thì chúng chỉ
+  chạy trên status và header. Khi đó edge giữ mọi response `text/plain`,
+  `text/html` và `text/xml` tới khi hết, tối đa 4 MiB (dài hơn thì được stream
+  mà không kiểm tra), và kiểm tra 512 KiB đầu: byte đầu tiên tới muộn hơn, trang
+  mà upstream stream sẽ tới cùng một lúc. Các loại khác, kể cả
+  `text/event-stream`, và body nén không được kiểm tra.
 - `overrides[].state`: `RULE_STATE_DISABLED` có thể giới hạn theo `location`;
   `RULE_STATE_DETECTION_ONLY` và `RULE_STATE_ENABLED` luôn áp dụng cho cả
   namespace.

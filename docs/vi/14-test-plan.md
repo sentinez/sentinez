@@ -92,7 +92,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | SEC-09 | Trong `proxy.yaml`, loại trừ rule mà SEC-07 dính cho `/local`; khởi động lại edge | Request của SEC-07 tới được upstream |
 | SEC-10 | Chạy SEC-07 với `version: CRS_VERSION_V4_16_0` | Kết quả giống SEC-07 |
 | SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, rồi một POST sạch 1 MiB | Request đầu nhận trang `403`. Upstream nhận nguyên vẹn body của request thứ hai |
-| SEC-12 | Với `SecResponseBodyAccess On` trong rule WAF nạp, upstream trả về body `text/html` khớp một rule response (ví dụ thông báo lỗi SQL, CRS 951xxx) | Client nhận trang lỗi của interruption, không bao giờ nhận body của upstream |
+| SEC-12 | Với `CATEGORY_DATA_LEAKAGES_SQL` trong `categories` và `outbound: 4`, upstream trả về body `text/html` khớp một rule response (ví dụ thông báo lỗi SQL, CRS 951xxx) | Client nhận trang lỗi của interruption, không bao giờ nhận body của upstream |
 | SEC-13 | `curl http://127.0.0.1:6060/debug/pprof/` trên máy chạy edge, không đặt `SZ_PPROF_ADDRESS` | Kết nối bị từ chối: pprof tắt. Với `SZ_PPROF_ADDRESS=127.0.0.1:6060`: trang index của pprof, còn từ máy khác vẫn bị từ chối |
 
 ### CDN: cache

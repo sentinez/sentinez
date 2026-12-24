@@ -387,7 +387,8 @@ mức paranoia chặn được tính điểm ở level 1 và đưa lên trước
 `Flag` là bitmask (`waf_flag.go`) cho từng file CRS (905…944, 950…980). Mọi
 nhóm đều có rule sinh sẵn ở cả hai phiên bản (`_versionGroups`), trừ
 `RespDataLeakagesRuby` (956) không có trong CRS 4.16.0. 959 và 980 luôn được
-nạp. Hiện các nhóm response không thấy body ([#593](https://github.com/sentinez/sentinez/issues/593)).
+nạp. Setting chỉ bật `SecResponseBodyAccess` khi categories ghi tên một nhóm
+response (`writeResponsePolicy`).
 
 `szcrs.NewWAF(rootFs, crs)` sinh directive rồi giao cho `szruleset.NewWAF`,
 hàm này tạo `coraza.WAF` với `RootFS` là các file `*.data` nhúng trong

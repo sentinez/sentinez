@@ -392,8 +392,8 @@ hoisted in front of its file.
 `Flag` is a bitmask (`waf_flag.go`) with one bit per CRS file (905…944,
 950…980). Every group has generated rules in both versions (`_versionGroups`),
 except `RespDataLeakagesRuby` (956), which CRS 4.16.0 does not have. 959 and
-980 are always loaded. The response groups never see a body for now
-([#593](https://github.com/sentinez/sentinez/issues/593)).
+980 are always loaded. The setting turns `SecResponseBodyAccess` on
+only when its categories name a response group (`writeResponsePolicy`).
 
 `szcrs.NewWAF(rootFs, crs)` generates the directives and hands them to
 `szruleset.NewWAF`, which builds a `coraza.WAF` whose `RootFS` is the set of

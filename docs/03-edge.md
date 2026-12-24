@@ -458,9 +458,13 @@ Notes:
   (943), `JAVA` (944); response groups `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). All are prefixed with `CATEGORY_`. The response groups only see the
-  status and the headers for now: nothing turns `SecResponseBodyAccess` on
-  ([#593](https://github.com/sentinez/sentinez/issues/593)).
+  (956). All are prefixed with `CATEGORY_`. The response groups see the
+  bodies only when `categories` names one of them; an empty list runs them on
+  the status and the headers. The edge then holds every `text/plain`,
+  `text/html` and `text/xml` response until its end, 4 MiB at most (a longer
+  one is streamed uninspected), and inspects its first 512 KiB: the first byte
+  is later, and a page the upstream streams arrives at once. Other types,
+  `text/event-stream` included, and compressed bodies are not inspected.
 - `overrides[].state`: `RULE_STATE_DISABLED` can be scoped with an `expr`;
   `RULE_STATE_DETECTION_ONLY` and `RULE_STATE_ENABLED` always apply to the
   whole namespace.
