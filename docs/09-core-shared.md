@@ -77,7 +77,7 @@ a module of their own (`github.com/sentinez/defense`) that requires
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
-| `defense/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `defense/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (the key pair valid now that expires last, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `defense/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |

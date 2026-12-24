@@ -29,8 +29,9 @@ import (
 // ErrNoValidCertificate no key pair is valid now (for the host).
 var ErrNoValidCertificate = errors.New("no valid certificate")
 
-// Pick the first key pair of pairs valid now for host, with the
-// chain of its issuers out of pool.
+// Pick the key pair of pairs valid now for host that expires last, with
+// the chain of its issuers out of pool: of a certificate and its renewal,
+// the renewal.
 func Pick(host string, pairs []tls.Certificate,
 	pool []*x509.Certificate) (*tls.Certificate, error) {
 
@@ -44,7 +45,7 @@ func Pick(host string, pairs []tls.Certificate,
 	return cert, nil
 }
 
-// PickClient the first key pair of pairs valid now, with the
+// PickClient the key pair of pairs valid now that expires last, with the
 // chain of its issuers out of pool: the client certificate of a TLS
 // connection.
 func PickClient(pairs []tls.Certificate,
@@ -97,11 +98,13 @@ func IsSelfSigned(cert *x509.Certificate) bool {
 		cert.CheckSignatureFrom(cert) == nil
 }
 
-// pick the first key pair of pairs valid now whose leaf is ok, with the
-// chain of its issuers out of pool; nil if none.
+// pick the key pair of pairs valid now whose leaf is ok that expires last,
+// the first one of those expiring together, with the chain of its issuers
+// out of pool; nil if none.
 func pick(pairs []tls.Certificate, pool []*x509.Certificate,
 	ok func(leaf *x509.Certificate) bool) *tls.Certificate {
 
+	var last *tls.Certificate
 	now := time.Now()
 	for i := range pairs {
 		leaf := pairs[i].Leaf
@@ -110,14 +113,20 @@ func pick(pairs []tls.Certificate, pool []*x509.Certificate,
 			continue
 		}
 
-		cert := pairs[i]
-		cert.Certificate = append(cert.Certificate[:1:1],
-			ChainOf(leaf, pool)...)
-
-		return &cert
+		if last == nil || leaf.NotAfter.After(last.Leaf.NotAfter) {
+			last = &pairs[i]
+		}
 	}
 
-	return nil
+	if last == nil {
+		return nil
+	}
+
+	cert := *last
+	cert.Certificate = append(cert.Certificate[:1:1],
+		ChainOf(cert.Leaf, pool)...)
+
+	return &cert
 }
 
 func issuerOf(cert *x509.Certificate, pool []*x509.Certificate,
