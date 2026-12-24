@@ -26,6 +26,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -253,7 +254,7 @@ func (o operatorSpec) checkType(source secpb.FieldSource, s string) error {
 			return fmt.Errorf("%q is not a regular expression", s)
 		}
 	case _typeIp:
-		if !ValidIP(s) {
+		if _, err := szhttp.ParsePrefix(s); err != nil {
 			return fmt.Errorf("%q is not an IP address or prefix", s)
 		}
 	case _typeEnum:
@@ -296,8 +297,9 @@ func isQueryChar(r rune) bool {
 	return r >= 0x20 && r != 0x7f
 }
 
-// ValidIP reports whether s is an IP address, compared as is, or a CIDR
-// prefix containing the client address, as matchIP reads it.
+// ValidIP reports whether s is an IP address or a CIDR prefix, as the
+// ipMatch operator of the WAF reads them. A condition also rejects the
+// IPv4-mapped prefixes szhttp.ParsePrefix does.
 func ValidIP(s string) bool {
 	if _, err := netip.ParseAddr(s); err == nil {
 		return true

@@ -144,6 +144,8 @@ func invalidValueTests() []invalidConditionTest {
 			`"(" is not a regular expression`},
 		{"bad ip", cond(_ip, "", _opIn, strs("10.0.0.1", "nope")),
 			`value 1: "nope" is not an IP address or prefix`},
+		{"short mapped prefix", cond(_ip, "", _eq, str("::ffff:0:0/80")),
+			`"::ffff:0:0/80" is not an IP address or prefix`},
 		{"bad method", cond(_srcMethod, "", _eq, str("get")),
 			`"get" is not one of GET, HEAD`},
 		{"bad tls", cond(_srcTls, "", _eq, str("yes")),

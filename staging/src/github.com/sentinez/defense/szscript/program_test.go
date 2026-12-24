@@ -15,6 +15,7 @@
 package szscript
 
 import (
+	"cmp"
 	"context"
 	"sync"
 	"testing"
@@ -35,6 +36,7 @@ type fakeExchange struct {
 	body     string
 	answered bool
 	logs     []string
+	ip       string // "" is 10.0.0.1
 }
 
 func newFake() *fakeExchange {
@@ -45,10 +47,13 @@ func newFake() *fakeExchange {
 	}
 }
 
-func (f *fakeExchange) Method() []byte    { return []byte("GET") }
-func (f *fakeExchange) Path() []byte      { return []byte("/api") }
-func (f *fakeExchange) Host() []byte      { return []byte("example.com") }
-func (f *fakeExchange) RequestIP() []byte { return []byte("10.0.0.1") }
+func (f *fakeExchange) Method() []byte { return []byte("GET") }
+func (f *fakeExchange) Path() []byte   { return []byte("/api") }
+func (f *fakeExchange) Host() []byte   { return []byte("example.com") }
+func (f *fakeExchange) RequestIP() []byte {
+	return []byte(cmp.Or(f.ip, "10.0.0.1"))
+}
+
 func (f *fakeExchange) Query(k []byte) []byte {
 	return []byte("q-" + string(k))
 }
@@ -134,6 +139,42 @@ end
 	assert.Equal(t, "GETq-a", ex.setHdr["X-Edge"])
 	assert.Equal(t, "example.com10.0.0.1", ex.respHdr["X-Seen"])
 	assert.False(t, ex.answered)
+}
+
+// TestCallIPIn ctx:ip_in reads an IPv4-mapped address or prefix as IPv4.
+func TestCallIPIn(t *testing.T) {
+	tests := []struct {
+		name   string
+		give   string
+		giveIP string
+		want   string
+	}{
+		{"prefix", "10.0.0.0/8", "10.0.0.1", "true"},
+		{"mapped prefix", "::ffff:10.0.0.0/104", "10.0.0.1", "true"},
+		{"mapped client", "10.0.0.0/8", "::ffff:10.0.0.1", "true"},
+		{"out", "::ffff:10.0.0.0/104", "192.0.2.1", "false"},
+		{"ipv6", "2001:DB8::/32", "2001:db8::1", "true"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p, err := Compile("t.lua", `
+---@stage http.request/router
+function tag(ctx)
+  ctx:set_header("X-In", tostring(ctx:ip_in("`+tt.give+`")))
+end
+`)
+			require.NoError(t, err)
+
+			ex := newFake()
+			ex.ip = tt.giveIP
+			_, err = p.Call(context.Background(), phase.Request,
+				"router", ex)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, ex.setHdr["X-In"])
+		})
+	}
 }
 
 func TestCallRespondStopsTheNextFunctions(t *testing.T) {

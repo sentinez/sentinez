@@ -62,7 +62,7 @@ Matchers live in
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
 | `HEADER` | empty `key` or `"header"`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
-| `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs) |
+| `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs), however they are written: parsed with `szhttp.ParsePrefix`, an IPv4-mapped one as IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | TLS fingerprint | string group; no JA4 → no match |
 
@@ -79,8 +79,7 @@ Notes:
   cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
   `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
   presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
-  parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)); IPv6 values must be
-  canonical ([#597](https://github.com/sentinez/sentinez/issues/597)).
+  parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.
