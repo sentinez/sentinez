@@ -513,7 +513,10 @@ thay vì chờ idle timeout của các kết nối.
   (`WithMaxConnWait`), rồi lỗi `502`; director viết lại
   URI bằng `JoinURLPath` và set `Host` = host upstream. Request có
   `Upgrade: websocket` chuyển sang `WSReverseProxy`, target
-  (`upstream + URI`) được dựng riêng cho từng request.
+  (`upstream + URI`) được dựng riêng cho từng request. Nó kiểm tra handshake
+  của client trước khi dial, gửi upstream các header của request (cả header
+  edge đặt, địa chỉ peer nối vào `X-Forwarded-For`), và đóng kết nối upstream
+  khi request kết thúc. Upstream không trả lời thì `502`.
 - `net/http` (`httpx.ReverseProxy`, dùng cho engine `Quic` và `Standard`):
   `httputil.NewSingleHostReverseProxy` với `http.RoundTripper` truyền vào
   (`network.StandardTransporter(opts)`, dial timeout 30s, `MaxConnsPerHost`

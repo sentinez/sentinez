@@ -32,6 +32,7 @@ import (
 // path as the router rewrites it.
 func serveWS(proxy szhttp.ReverseProxy, uri, path string) {
 	rc := app.NewContext(0)
+	defer rc.Reset() // the end of the request, as the server does
 	rc.Request.SetRequestURI(uri)
 	rc.Request.Header.SetMethod(http.MethodGet)
 	rc.Request.SetHost("edge.example.com")
