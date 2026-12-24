@@ -157,14 +157,13 @@ func writeNested(
 	b.WriteByte(')')
 }
 
-// writeCondition writes `source[key] operator value`. Without a key, or
-// with the key named after the source, the condition is on the source
-// itself, matching the evaluator.
+// writeCondition writes `source[key] operator value`. Only a header and a
+// query parameter have a key, as in the evaluator.
 func writeCondition(b *strings.Builder, c *secpb.Condition) {
 	source := enumName(c.GetSource().String(), _sourcePrefix)
 	b.WriteString(source)
 
-	if key := c.GetKey(); key != "" && key != source {
+	if key := c.GetKey(); key != "" && keyed(c.GetSource()) {
 		b.WriteByte('[')
 		b.WriteString(strconv.Quote(key))
 		b.WriteByte(']')
@@ -236,4 +235,9 @@ func writeStruct(b *strings.Builder, fields map[string]*structpb.Value) {
 func enumName(name, prefix string) string {
 	name = strings.TrimPrefix(name, prefix)
 	return strings.ReplaceAll(strings.ToLower(name), "_", " ")
+}
+
+func keyed(source secpb.FieldSource) bool {
+	return source == secpb.FieldSource_FIELD_SOURCE_HEADER ||
+		source == secpb.FieldSource_FIELD_SOURCE_QUERY
 }

@@ -247,9 +247,9 @@ func (t *exprTranslator) conditionLinks(
 	case secpb.FieldSource_FIELD_SOURCE_IP:
 		return t.ipLink(c)
 	case secpb.FieldSource_FIELD_SOURCE_HEADER:
-		return t.fieldLinks(crslang.REQUEST_HEADERS, "header", c)
+		return t.fieldLinks(crslang.REQUEST_HEADERS, c)
 	case secpb.FieldSource_FIELD_SOURCE_QUERY:
-		return t.fieldLinks(crslang.ARGS_GET, "query", c)
+		return t.fieldLinks(crslang.ARGS_GET, c)
 	}
 
 	// The body, the JA4 fingerprint and the TLS state are not variables
@@ -264,9 +264,9 @@ func (t *exprTranslator) conditionLinks(
 // nothing to match on a missing field, so a negated comparison of its
 // value (ne, not in) only matches when the field is present.
 func (t *exprTranslator) fieldLinks(
-	collection crslang.CollectionName, name string, c *secpb.Condition,
+	collection crslang.CollectionName, c *secpb.Condition,
 ) ([]*crslang.SecRule, error) {
-	if key := c.GetKey(); key != "" && key != name {
+	if key := c.GetKey(); key != "" {
 		if !_fieldKeyRe.MatchString(key) {
 			return nil, fmt.Errorf(
 				"%w: expression key %q", ErrInvalidSetting, key,
