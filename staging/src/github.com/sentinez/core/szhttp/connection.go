@@ -24,9 +24,9 @@ import (
 // _hopTokens the headers a proxy never forwards, whatever Connection
 // names.
 var _hopTokens = []string{
-	httpconst.HeaderConnection, "Proxy-Connection", "Keep-Alive", "Proxy-Authenticate",
-	"Proxy-Authorization", "TE", "Trailer", "Transfer-Encoding",
-	httpconst.HeaderUpgrade, "close",
+	httpconst.HeaderConnection, "Proxy-Connection", "Keep-Alive",
+	"Proxy-Authenticate", "Proxy-Authorization", "TE", "Trailer",
+	"Transfer-Encoding", httpconst.HeaderUpgrade, "close",
 }
 
 // ConnectionWithout returns lines, the values of the Connection header of a
