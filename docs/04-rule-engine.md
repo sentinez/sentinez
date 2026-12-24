@@ -438,4 +438,4 @@ Each load builds one WAF per namespace (`secrulesets.Build`) from
 categories, exclusions, overrides — see
 [03-edge.md](03-edge.md#35-proxyyaml-configuration)). `version` selects the
 embedded CRS files: `CRS_VERSION_V4_16_0` or `CRS_VERSION_V4_17_0`. Without
-one the build fails and the setting is rejected ([#591](https://github.com/sentinez/sentinez/issues/591)).
+one it is the latest (`catalog.Resolve`).

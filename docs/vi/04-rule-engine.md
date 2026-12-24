@@ -430,5 +430,5 @@ Mỗi lần nạp dựng một WAF cho mỗi namespace (`secrulesets.Build`) t�
 `security.ruleset` (version, mode, paranoia level, threshold, categories,
 exclusions, overrides — xem [03-edge.md](03-edge.md#35-cấu-hình-proxyyaml)).
 `version` chọn bộ CRS nhúng trong binary: `CRS_VERSION_V4_16_0` hoặc
-`CRS_VERSION_V4_17_0`. Không đặt thì dựng lỗi và setting bị từ chối
-([#591](https://github.com/sentinez/sentinez/issues/591)).
+`CRS_VERSION_V4_17_0`. Không đặt thì là bản mới nhất
+(`catalog.Resolve`).

@@ -113,9 +113,20 @@ func newVersion(files ...[]*secpb.RuleInfo) *version {
 	return v
 }
 
-// versionOf unspecified = latest supported, as the rule engine does.
+// Resolve returns the CRS version v stands for: unspecified = the latest
+// supported. The rule engine and the catalog read a version through it.
+func Resolve(v secpb.CRSVersion) secpb.CRSVersion {
+	if v == secpb.CRSVersion_CRS_VERSION_UNSPECIFIED {
+		return _latest
+	}
+
+	return v
+}
+
+// versionOf the rules of v, resolved; those of the latest version when
+// none are generated for v.
 func versionOf(v secpb.CRSVersion) *version {
-	if found := _versions[v]; found != nil {
+	if found := _versions[Resolve(v)]; found != nil {
 		return found
 	}
 
