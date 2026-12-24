@@ -15,6 +15,7 @@
 package handlers
 
 import (
+	"net/http"
 	"slices"
 
 	"github.com/sentinez/core/szhttp"
@@ -91,9 +92,10 @@ func (h *hooked) hooks(programs []*szscript.Program) bool {
 	return false
 }
 
-// run calls the hooks of each script at phase, and reports whether one
-// answered the request. A script that fails is skipped: the request goes
-// on.
+// run calls the hooks of each script at phase, and reports whether the
+// request was answered: by one of them, or for a script that failed and
+// asks to block then (---@on_error block). Another one that fails is
+// skipped: the request goes on.
 func (h *hooked) run(ctx szhttp.Context, programs []*szscript.Program,
 	at phase.Phase, ex *exchange.Exchange) bool {
 
@@ -101,14 +103,27 @@ func (h *hooked) run(ctx szhttp.Context, programs []*szscript.Program,
 		responded, err := p.Call(ctx.Context(), at, h.stage, ex)
 		if err != nil {
 			szlog.Warnf("script: request %s: %q", ctx.RequestId(), err)
-
-			continue
 		}
 
 		if responded {
 			return true
 		}
+
+		if err != nil && at == phase.Request && p.BlockOnError() {
+			unavailable(ctx)
+
+			return true
+		}
 	}
 
 	return false
+}
+
+// unavailable answers the request 503, the status of a check that could not
+// be run.
+func unavailable(ctx szhttp.Context) {
+	err := szhttp.ErrorPage(ctx, http.StatusServiceUnavailable)
+	if err != nil {
+		szlog.Warnf("script: request %s: answer: %v", ctx.RequestId(), err)
+	}
 }

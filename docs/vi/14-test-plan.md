@@ -130,7 +130,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | LUA-01 | Dùng `script_example` có sẵn; gửi request tới `/local/` | Upstream nhận header `X-Edge: sentinez`. Khi bật debug log, dòng `tag` có trong log của request |
 | LUA-02 | Hook `http.request/secrule` bằng một hàm gọi `ctx:respond(418, "teapot")`, rồi gửi request tới `/block` | Nhận `418 teapot`. Stage SecRule bị bỏ qua nên không có `403` |
 | LUA-03 | Hook `http.response/router` bằng một hàm gọi `ctx:set_response_header("X-Seen", "1")` | Response có `X-Seen: 1` |
-| LUA-04 | Một hàm lặp vô hạn | Mỗi request vẫn được phục vụ, script chạy tối đa khoảng 50 ms. Lỗi của script được ghi log và chain chạy tiếp |
+| LUA-04 | Một hàm lặp vô hạn | Mỗi request vẫn được phục vụ, script chạy tối đa khoảng 50 ms. Lỗi của script được ghi log và chain chạy tiếp. Có `---@on_error block` trong script thì request nhận `503` |
 | LUA-05 | `---@stage http.request/sec_rate_limit` (tên cũ) | Edge ghi log `edge: load '<domain>': … @stage: unknown stage "sec_rate_limit", one of caching, secratelimit, …` và không nạp script nào của namespace, các script đã nạp từ trước được giữ lại. Phần còn lại của namespace vẫn được nạp |
 | LUA-06 | Gọi `os.execute`, `io.open` hoặc `require` trong script | Không dùng được (bị sandbox chặn) |
 | LUA-07 | `script` của secrule: `if ctx:method() == "GET" and (ctx:path():sub(1, 2) == "/a" or ctx:path():sub(1, 2) == "/b") then return SZ_BLOCK end`; gửi `GET /a`, `GET /c`, `POST /a` | Chỉ `GET /a` bị chặn. Event `secrule: matched` đặt tên rule bằng điều kiện Lua, giữ nguyên ngoặc |

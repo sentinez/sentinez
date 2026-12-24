@@ -125,7 +125,7 @@ func (p *Program) Has(at phase.Phase, stage string) bool {
 // Call runs the functions hooking the stage at phase, in source order,
 // until one answers the request, and reports whether one did. They share
 // the time limit. An error, a timeout included, stops there and discards
-// the Lua state.
+// the Lua state; a function may have answered before it failed.
 func (p *Program) Call(ctx context.Context, at phase.Phase, stage string,
 	ex exchange.Exchange) (bool, error) {
 
@@ -146,7 +146,7 @@ func (p *Program) Call(ctx context.Context, at phase.Phase, stage string,
 	if err != nil {
 		L.Close()
 
-		return false, fmt.Errorf("script %s: %s/%s: %w",
+		return responded, fmt.Errorf("script %s: %s/%s: %w",
 			p.name, at, stage, err)
 	}
 
@@ -154,6 +154,10 @@ func (p *Program) Call(ctx context.Context, at phase.Phase, stage string,
 
 	return responded, nil
 }
+
+// BlockOnError reports whether the script asks, by ---@on_error block, that
+// a request a hook of it fails on be blocked. Without, the hook is skipped.
+func (p *Program) BlockOnError() bool { return p.hooks.BlockOnError() }
 
 // Hooked reports whether a function of the script hooks a stage.
 func (p *Program) Hooked() bool { return p.hooks.Any() }

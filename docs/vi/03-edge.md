@@ -251,7 +251,9 @@ global vào trước hoặc sau một stage bằng `---@stage http.request/<stag
 `http.response/<stage>`, với các tên `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset`, `trafficrule` và `router`. Hook `before` có thể trả
 lời request, khi đó stage bị bỏ qua; hook `after` chạy khi stage và các
-stage sau nó đã trả về. Script lỗi được log rồi bỏ qua. Xem
+stage sau nó đã trả về. Script lỗi hoặc quá 50 ms, kể cả bên trong một Lua
+pattern, được log rồi bỏ qua; nếu có `---@on_error block` thì request nhận
+`503` thay vì đi tiếp. Xem
 [README của szscript](../../staging/src/github.com/sentinez/defense/szscript/README.md).
 
 Response lỗi (`400/403/404/429/500`) được render bằng template `templ`

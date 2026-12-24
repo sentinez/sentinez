@@ -15,8 +15,10 @@
 package handlers
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
@@ -143,6 +145,55 @@ function boom(ctx) error("boom") end
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
+}
+
+// TestFailingScriptOnError the request a script fails on goes on, or is
+// answered 503 when the script asks to block: a client that makes it fail,
+// by a body too long to match in time, does not turn it off.
+//
+//nolint:funlen
+func TestFailingScriptOnError(t *testing.T) {
+	const slow = `ctx:body():find("%s*<script")`
+
+	tests := []struct {
+		name       string
+		give       string
+		wantCalled bool
+		wantStatus int
+	}{
+		{"error, skip", `---@on_error skip
+---@stage http.request/secrule
+function f(ctx) error("boom") end`, true, http.StatusOK},
+		{"error, block", `---@on_error block
+---@stage http.request/secrule
+function f(ctx) error("boom") end`, false, http.StatusServiceUnavailable},
+		{"timeout, skip", `---@stage http.request/secrule
+function f(ctx) return ` + slow + ` end`, true, http.StatusOK},
+		{"timeout, block", `---@on_error block
+---@stage http.request/secrule
+function f(ctx) return ` + slow + ` end`, false,
+			http.StatusServiceUnavailable},
+		{"answered, then failed", `---@stage http.request/secrule
+function f(ctx) ctx:respond(403) error("boom") end`, false,
+			http.StatusForbidden},
+		{"response phase, block", `---@on_error block
+---@stage http.response/secrule
+function f(ctx) error("boom") end`, true, http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t, _ns)
+			f.ctx.Request().Body = io.NopCloser(
+				strings.NewReader(strings.Repeat(" ", 1<<20)))
+
+			h := newScriptHooks(storeOf(t, tt.give)).wrap("secrule", f.next)
+			require.NoError(t, h.Handle(f.ctx))
+
+			assert.Equal(t, tt.wantCalled, f.called)
+			assert.Equal(t, tt.wantStatus, f.rec.Code)
+		})
+	}
 }
 
 func TestAfterRunsAfterStageAndCannotRespond(t *testing.T) {

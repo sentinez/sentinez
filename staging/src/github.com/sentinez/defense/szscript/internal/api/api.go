@@ -51,7 +51,8 @@ type call struct {
 
 // Run calls the global functions funcs of L, the hooks of script at
 // phase at, with a ctx on ex, until one answers the request, and reports
-// whether one did. ctx bounds the time of the calls.
+// whether one did, even if it failed afterwards. ctx bounds the time of
+// the calls.
 func Run(ctx context.Context, L *lua.LState, funcs []string,
 	ex exchange.Exchange, script string, at phase.Phase) (bool, error) {
 
@@ -68,7 +69,7 @@ func Run(ctx context.Context, L *lua.LState, funcs []string,
 
 		err := L.CallByParam(lua.P{Fn: f, Protect: true}, ud)
 		if err != nil {
-			return false, fmt.Errorf("%s: %w", fn, err)
+			return c.responded, fmt.Errorf("%s: %w", fn, err)
 		}
 
 		if c.responded {

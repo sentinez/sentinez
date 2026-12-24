@@ -13,6 +13,10 @@
 --   ---@param ctx sz.Context
 --   function deny_debug(ctx) end
 --
+-- ---@on_error block, once anywhere in the script, answers 503 to a request a
+-- http.request hook of it fails on (an error, the 50 ms limit); without it the
+-- hook is skipped and the request goes on.
+--
 -- The stages are sz.Stage. http.request: the hook may answer the request with
 -- ctx:respond, which skips the stage. http.response: it runs once the response is
 -- written, it only observes. The hooks of a stage run in source order.
