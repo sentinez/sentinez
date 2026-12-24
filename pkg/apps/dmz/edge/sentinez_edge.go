@@ -80,6 +80,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 	}
 
 	return &SentinezEdgeServer{
+		engine:      newEngine(conf),
 		setting:     localSetting,
 		memstore:    mem,
 		conf:        conf,
@@ -98,7 +99,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 // all ingress traffic is processed and dispatched here.
 type SentinezEdgeServer struct {
 	// engine the HTTP server of the flags and the maker of its reverse
-	// proxies, set by Start
+	// proxies; never changed, Shutdown may run without Start or beside it
 	engine      sentinezhttp.Engine
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
@@ -148,7 +149,6 @@ func (s *SentinezEdgeServer) Shutdown(ctx context.Context) error {
 // Start serves the HTTP traffic of the edge, TCP and QUIC on SZ_ADDRESS,
 // until the server stops. It is called by the runner lifecycle.
 func (s *SentinezEdgeServer) Start() error {
-	s.engine = newEngine(s.conf)
 	if err := s.initialize(); err != nil {
 		return err
 	}
