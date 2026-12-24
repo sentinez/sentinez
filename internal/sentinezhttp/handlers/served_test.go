@@ -62,8 +62,10 @@ func (l *logBuffer) has(kind typepb.LogType) bool {
 }
 
 // serveEdge serves the whole chain on the std engine before origin, a CDN
-// rule caching what it may, and returns its URL and its records.
-func serveEdge(t *testing.T, origin http.HandlerFunc) (string, *logBuffer) {
+// rule caching what it may, with the setting change makes of it, and
+// returns its URL and its records.
+func serveEdge(t *testing.T, origin http.HandlerFunc,
+	change ...func(*edgepb.Setting)) (string, *logBuffer) {
 	t.Helper()
 
 	up := httptest.NewServer(origin)
@@ -81,6 +83,9 @@ func serveEdge(t *testing.T, origin http.HandlerFunc) (string, *logBuffer) {
 		},
 	}}}
 
+	for _, f := range change {
+		f(st)
+	}
 	logs := &logBuffer{}
 	chain, err := New(memory.NewLocal(stdhttpx.AcceptReverse, st),
 		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelInfo),

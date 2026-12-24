@@ -111,3 +111,33 @@ func TestBuildSkipsUnusableRedirect(t *testing.T) {
 		})
 	}
 }
+
+// TestActionKey two actions have the same key when they make the same of a
+// request.
+func TestActionKey(t *testing.T) {
+	const (
+		header = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_MODIFY_HEADER
+		route  = secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_ROUTE_TO
+	)
+
+	key := func(typ secpb.TrafficActionType, params map[string]any) string {
+		p, err := structpb.NewStruct(params)
+		require.NoError(t, err)
+
+		return string(actionKey(
+			&secpb.TrafficAction{Type: typ, Params: p}))
+	}
+	base := key(header, map[string]any{"X-A": "1", "X-B": "2"})
+
+	assert.Equal(t, base, key(header, map[string]any{"X-B": 2, "X-A": 1}))
+
+	for name, other := range map[string]string{
+		"value":  key(header, map[string]any{"X-A": "1", "X-B": "3"}),
+		"name":   key(header, map[string]any{"X-A": "1", "X-C": "2"}),
+		"joined": key(header, map[string]any{"X-A": "1X-B2"}),
+		"type":   key(route, map[string]any{"X-A": "1", "X-B": "2"}),
+		"none":   key(header, nil),
+	} {
+		assert.NotEqual(t, base, other, name)
+	}
+}

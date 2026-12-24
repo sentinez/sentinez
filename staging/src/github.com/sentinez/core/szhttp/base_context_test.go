@@ -88,3 +88,14 @@ func TestBaseContextResetKeepsDefaults(t *testing.T) {
 	assert.Equal(t, "tnt_d", b.TenantId())
 	assert.Equal(t, "rsrc_d", b.ResourceId())
 }
+
+func TestBaseContextVaried(t *testing.T) {
+	b := NewBaseContext("tnt_d", "rsrc_d")
+	assert.False(t, b.Varied())
+
+	b.SetVaried(true)
+	assert.True(t, b.Varied())
+
+	b.Reset()
+	assert.False(t, b.Varied(), "a context of the pool starts anew")
+}

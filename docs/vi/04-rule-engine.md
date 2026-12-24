@@ -274,6 +274,13 @@ sẵn sàng, mọi lookup đều là miss.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
   kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
+- Key còn chứa những gì edge thay đổi ở request trước upstream: action của các
+  traffic rule mà nó khớp (`MODIFY_HEADER`, `ROUTE_TO`, `REDIRECT`, được đánh
+  giá trước khi lookup) và các header mà hook `http.request/caching` đặt. Hai
+  request bị edge thay đổi khác nhau không bao giờ dùng chung entry; request
+  không bị thay đổi giữ key thường. Response của request bị script thay đổi
+  (`ctx:set_header`) hoặc trả lời ở stage sau đó không được lưu (`BYPASS`):
+  hãy đặt header đó trong hook `http.request/caching` để vẫn được cache.
 - Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
   `PUT`, ...) luôn đi tới upstream.
 - Chỉ lưu response mà một shared cache được phép trả lại cho client khác

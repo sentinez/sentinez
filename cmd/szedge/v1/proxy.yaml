@@ -447,6 +447,9 @@ setting:
   # and answers it (respond(status, body), before only).
   # log.info(...) and log.debug(...) (or log:info, log:debug) write to
   # the logs of the request.
+  # The CDN cache keeps no response to a request a script changed
+  # (set_header) after the caching stage: hook http.request/caching, its
+  # headers are then in the cache key.
   # A script that fails is skipped; each call has a 50ms limit.
   # Editor types: staging/src/github.com/sentinez/defense/szscript/meta
   # (LuaLS), annotate the hooks with ---@param ctx sz.Context.
@@ -456,7 +459,7 @@ setting:
       - id: "script_example"
         name: "tag requests"
         source: |
-          ---@stage http.request/router
+          ---@stage http.request/caching
           ---@param ctx sz.Context
           function tag_edge(ctx)
             log.debug("tag", ctx:host(), ctx:path())
