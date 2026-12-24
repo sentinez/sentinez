@@ -29,7 +29,7 @@ import (
 // server name resolved to: the requests of the connection read them
 // (szcontext.GetHello, put in their context by the connect hooks).
 func RememberHello(chi *tls.ClientHelloInfo, ns string) {
-	szlog.Debugf("SNI: %s", chi.ServerName)
+	szlog.Debugf("SNI: %q", chi.ServerName)
 
 	h := network.ConnHello(chi)
 	if h == nil {

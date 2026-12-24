@@ -80,5 +80,5 @@ func preflight(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Max-Age", _maxAge)
 	w.WriteHeader(http.StatusNoContent)
 
-	szlog.Debugf("preflight request for %s", r.URL.Path)
+	szlog.Debugf("preflight request for %q", r.URL.Path)
 }

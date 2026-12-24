@@ -147,12 +147,12 @@ func (r *Router) Match(ctx szhttp.Context) (string, error) {
 
 	routes, ok := r.routes.Load(x.GetNamespace())
 	if !ok {
-		return "", szerror.F("not found: %s", path)
+		return "", szerror.F("not found: %q", path)
 	}
 
 	route := pick(routes, x.GetRouteLocation(), path)
 	if route == nil {
-		return "", szerror.F("not found: %s", path)
+		return "", szerror.F("not found: %q", path)
 	}
 
 	// checked first: boxing the arguments allocates, logged or not

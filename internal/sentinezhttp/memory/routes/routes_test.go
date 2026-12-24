@@ -108,6 +108,34 @@ func TestPickNone(t *testing.T) {
 	assert.Nil(t, pick(routes, "", []byte("/web")))
 }
 
+// TestMatchNoneEscapesThePath the path of an unmatched route is logged with
+// its error: it writes no line of its own.
+func TestMatchNoneEscapesThePath(t *testing.T) {
+	const ns = "test-escaped-path"
+	router := New()
+	router.Store(&edgepb.Resource{
+		Namespace: ns,
+		Locations: []*edgepb.Location{{
+			Location:  "/api",
+			ProxyPass: []*edgepb.Upstream{{Server: "http://a"}},
+		}},
+	})
+	t.Cleanup(func() { router.Delete(ns) })
+
+	for _, namespace := range []string{ns, "test-unknown"} {
+		t.Run(namespace, func(t *testing.T) {
+			ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+				"/x%0aforged%1b[2J", nil), httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
+			econtext.Extra(ctx).Namespace = namespace
+
+			_, err := router.Match(ctx)
+
+			assert.ErrorContains(t, err, `not found: "/x\nforged\x1b[2J"`)
+		})
+	}
+}
+
 func TestRouteUpstreamRoundRobin(t *testing.T) {
 	r := newRoute(&edgepb.Location{
 		Location: "/",
