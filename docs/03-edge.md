@@ -372,7 +372,7 @@ setting:
         version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; unset = latest
         paranoiaLevel: 1           # 1 (fewest false positives) .. 4 (strictest)
         detectionParanoiaLevel: 2  # log up to this level, block up to paranoiaLevel; 0 = same
-        threshold:                 # anomaly score needed to block, 0 = setup value (10 / 5)
+        threshold:                 # anomaly score needed to block, 0 = CRS default (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -447,9 +447,9 @@ Notes:
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
   yet. In `crs`, `version` picks the embedded rule files
   (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). An
-  unset version is the latest one. A `threshold` of 0 keeps the value of the
-  setup rules, 10 inbound and 5 outbound, not the 5 and 4 of the CRS
-  ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` and
+  unset version is the latest one. A `threshold` of 0, or none, is the
+  default of the CRS, 5 inbound and 4 outbound: one critical match blocks a
+  request. `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and
   `overrides` must be in 900000–999999.
 - `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
