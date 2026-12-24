@@ -22,7 +22,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -156,4 +159,50 @@ func TestPassthroughAcceptFailsOnceClosed(t *testing.T) {
 	_, err := lis.Accept()
 
 	assert.ErrorIs(t, err, net.ErrClosed)
+}
+
+// TestPassthroughCutsALoop checks an upstream that is the edge itself: the
+// connection comes back once, and is closed.
+func TestPassthroughCutsALoop(t *testing.T) {
+	const maxHops = 50 // ends the loop when nothing cuts it
+	var (
+		hops atomic.Int64
+		self atomic.Value
+	)
+	self.Store("")
+	lis := listenSNI(t, func(string) ([]string, bool) {
+		addr, _ := self.Load().(string)
+
+		return []string{addr}, hops.Add(1) <= maxHops
+	})
+	self.Store(lis.Addr().String())
+
+	conn, err := net.Dial("tcp", lis.Addr().String())
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	require.NoError(t, conn.SetDeadline(time.Now().Add(5*time.Second)))
+	err = tls.Client(conn, &tls.Config{ServerName: _backendName}).Handshake()
+
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, os.ErrDeadlineExceeded, "closed at once")
+	assert.Equal(t, int64(2), hops.Load())
+}
+
+// TestPassthroughForwardsClientsTogether checks that the connections of
+// several clients to one name are not taken for a loop.
+func TestPassthroughForwardsClientsTogether(t *testing.T) {
+	backend, roots := tlsBackend(t)
+	lis := listenSNI(t, func(string) ([]string, bool) {
+		return []string{backend.Listener.Addr().String()}, true
+	})
+	addr := lis.Addr().String()
+	open, err := tls.Dial("tcp", addr,
+		&tls.Config{ServerName: _backendName, RootCAs: roots})
+	require.NoError(t, err)
+	defer func() { _ = open.Close() }()
+
+	code, err := getOver(t, addr, _backendName, roots)
+
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusNoContent, code)
 }

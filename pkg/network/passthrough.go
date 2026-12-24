@@ -34,7 +34,15 @@ const (
 	_passthroughDialTimeout = 10 * time.Second
 	// _acceptBackoffMax caps the wait after a failed accept.
 	_acceptBackoffMax = time.Second
+	// _helloKeySize the bytes of a client hello up to the end of its
+	// random: the headers of the record (5) and of the handshake message
+	// (4), the version (2) and the random (32).
+	_helloKeySize = 43
 )
+
+// helloKey the first bytes of a client hello, its random included: no two
+// connections share one, unless one carries the hello of the other.
+type helloKey [_helloKeySize]byte
 
 // PassthroughFunc resolves the server name (SNI) of a client hello to the
 // addresses ("host:port") the edge forwards the connection to untouched,
@@ -59,6 +67,9 @@ type sniRouter struct {
 	wg     sync.WaitGroup
 	mu     sync.Mutex
 	active map[net.Conn]struct{}
+	// hellos the client hellos being passed through: one that comes back
+	// is in a loop, its upstream being the edge itself
+	hellos map[helloKey]struct{}
 }
 
 func newSNIRouter(lis net.Listener, resolve PassthroughFunc) *sniRouter {
@@ -71,6 +82,7 @@ func newSNIRouter(lis net.Listener, resolve PassthroughFunc) *sniRouter {
 		cancel:  cancel,
 		stopped: make(chan struct{}),
 		active:  make(map[net.Conn]struct{}),
+		hellos:  make(map[helloKey]struct{}),
 	}
 
 	r.wg.Add(1)
@@ -163,7 +175,22 @@ func (r *sniRouter) passthroughOf(conn *StdConn) (string, []string, bool) {
 	return name, addrs, ok
 }
 
+// passthrough pipes conn to the first of addrs that answers. An upstream
+// that leads back to the edge, whatever the address it is reached at (NAT,
+// load balancer, another edge), returns the hello of conn: it is closed
+// there, and the hops before it with it.
 func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
+	var key helloKey
+	copy(key[:], conn.pending)
+	if !r.enter(key) {
+		szlog.Errorf("network: passthrough %s: loop, its upstream leads "+
+			"back to the edge", name)
+		_ = conn.Close()
+
+		return
+	}
+	defer r.leave(key)
+
 	up, err := r.dial(addrs)
 	if err != nil {
 		szlog.Errorf("network: passthrough %s: %v", name, err)
@@ -198,6 +225,27 @@ func (r *sniRouter) dial(addrs []string) (net.Conn, error) {
 	}
 
 	return nil, errors.Join(errs...)
+}
+
+// enter records the client hello key as passed through, unless it already
+// is.
+func (r *sniRouter) enter(key helloKey) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, ok := r.hellos[key]; ok {
+		return false
+	}
+
+	r.hellos[key] = struct{}{}
+
+	return true
+}
+
+func (r *sniRouter) leave(key helloKey) {
+	r.mu.Lock()
+	delete(r.hellos, key)
+	r.mu.Unlock()
 }
 
 func (r *sniRouter) hold(conn net.Conn) {
