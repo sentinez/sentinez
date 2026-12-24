@@ -64,6 +64,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
+	guard, err := upstreamGuard(conf)
+	if err != nil {
+		return nil, err
+	}
+
 	shared, cache, err := newShared(conf)
 	if err != nil {
 		return nil, err
@@ -71,11 +76,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	// assigned, not declared: Shutdown stops the global cluster
 	_shared = shared
-
 	_shared.Start()
 
 	_store = newMemory(shared, sealer, maxConns, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
+	_store.proxy.guard = guard
 
 	return _store, nil
 }

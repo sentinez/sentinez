@@ -17,6 +17,7 @@ package memory
 import (
 	"net"
 
+	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/pkg/network"
 )
@@ -43,6 +44,12 @@ func (m *Memory) Passthrough(serverName string) ([]string, bool) {
 	addrs, ok := m.proxy.passthrough.Load(ns)
 
 	return addrs, ok && len(addrs) != 0
+}
+
+// UpstreamGuard the addresses the edge dials no upstream at, for the
+// connections it passes through; the reverse proxies have it already.
+func (m *Memory) UpstreamGuard() szhttp.UpstreamGuard {
+	return m.proxy.guard
 }
 
 // passthroughAddrs the upstreams of res on port 443, each once, in the

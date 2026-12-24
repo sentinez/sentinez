@@ -22,9 +22,9 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/client"
-	"github.com/cloudwego/hertz/pkg/network/standard"
 	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/hertz-contrib/reverseproxy"
+	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
@@ -53,8 +53,9 @@ func NewReverseProxy(target string,
 		opt.apply(option)
 	}
 
+	dialer := netstd.NewControlDialer(option.guard.Control)
 	tlsClient, err := client.NewClient(
-		client.WithDialer(standard.NewDialer()),
+		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithTLSConfig(option.tlsConfig),
@@ -69,7 +70,7 @@ func NewReverseProxy(target string,
 	}
 
 	plainClient, err := client.NewClient(
-		client.WithDialer(standard.NewDialer()),
+		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithDialTimeout(option.timeout),
@@ -84,7 +85,7 @@ func NewReverseProxy(target string,
 		tlsClient:   tlsClient,
 		plainClient: plainClient,
 		rPrxPool:    szsync.NewPool[reverseproxy.ReverseProxy](),
-		ws:          NewWSReverseProxy(target, option.tlsConfig),
+		ws:          NewWSReverseProxy(target, option.tlsConfig, option.guard),
 		target:      target,
 	}
 

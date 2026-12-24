@@ -60,6 +60,7 @@ func AcceptReverse(target string,
 	return proxyhz.NewReverseProxy(target,
 		proxyhz.WithTLSConfig(opts.TLS),
 		proxyhz.WithMaxConns(opts.MaxConns),
+		proxyhz.WithUpstreamGuard(opts.Guard),
 	)
 }
 
