@@ -241,7 +241,7 @@ func (t *exprTranslator) conditionLinks(
 			exprTarget{variable: crslang.REQUEST_FILENAME}, c,
 		)
 	case secpb.FieldSource_FIELD_SOURCE_HOST:
-		return stringLink(exprTarget{variable: crslang.SERVER_NAME}, c)
+		return hostLink(c)
 	case secpb.FieldSource_FIELD_SOURCE_METHOD:
 		return t.valueLink(exprTarget{variable: crslang.REQUEST_METHOD}, c)
 	case secpb.FieldSource_FIELD_SOURCE_IP:
@@ -362,6 +362,23 @@ func (t *exprTranslator) valueLink(
 		// \A and \z: the rx operator of the rule engine is multi-line.
 		return `\A(?:` + s + `)\z`
 	}), nil
+}
+
+// hostLink the host as processRequestHeader (szruleset) gives it to the
+// rule engine: normalized, so is the value.
+func hostLink(c *secpb.Condition) ([]*crslang.SecRule, error) {
+	value := szrule.HostValue(
+		c.GetOperator(), c.GetValue().GetStringValue(),
+	)
+
+	return stringLink(
+		exprTarget{variable: crslang.SERVER_NAME},
+		&secpb.Condition{
+			Source:   c.GetSource(),
+			Operator: c.GetOperator(),
+			Value:    structpb.NewStringValue(value),
+		},
+	)
 }
 
 func stringLink(

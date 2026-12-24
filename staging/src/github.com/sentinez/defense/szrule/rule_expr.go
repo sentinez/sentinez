@@ -25,6 +25,7 @@ import (
 func buildEval(id string, expr *secpb.Expression, tagged bool) EvalFunc {
 	// expr is fixed once built: render it once, not on every match
 	name := ExprString(expr)
+	expr = normalizeHosts(expr)
 
 	return func(ctx chttp.Request, mr *secpb.MatchedRules) bool {
 		var tags *[]string

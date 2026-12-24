@@ -58,7 +58,7 @@ Bộ so khớp ở
 |---|---|---|
 | `PATH` | `ctx.Path()`: path chuẩn đã decode, xem [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: `bodyLimitBytes` byte đầu của setting WAF (mặc định 12.5 MiB), xem [03-edge.md](03-edge.md#33-szhttpcontext) | như trên |
-| `HOST` | `ctx.Host()` | như trên |
+| `HOST` | `ctx.Host()` đúng như edge phân giải: chữ thường, không cổng, không dấu chấm cuối (`szhttp.NormalizeHost`). Giá trị được chuẩn hoá cùng cách (`szrule.HostValue`): regex có chữ hoa thì bỏ qua hoa thường, cổng trong giá trị bị bỏ với EQ, NE, SUFFIX và không bao giờ khớp với toán tử khác | như trên |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + nhóm chuỗi |
 | `HEADER` | `key` rỗng: kiểm tra **tồn tại** header (`ctx.HasHeader`, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
 | `QUERY` | tương tự HEADER với query param (`ctx.HasQuery`) | như HEADER |
@@ -85,9 +85,8 @@ Ghi chú:
   khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
   query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
   không bị bỏ qua.
-- Giới hạn của bộ so khớp, cho tới khi được sửa:
-  `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
-  header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
+- Giới hạn của bộ so khớp, cho tới khi được sửa: kiểm tra header tồn tại cần
+  tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được
   `NormalizeEdgeSetting` đổi sang chuỗi); các toán tử list (`IN`/`NOT_IN`)
   nhận một list YAML, vd. `value: [GET, HEAD]`.

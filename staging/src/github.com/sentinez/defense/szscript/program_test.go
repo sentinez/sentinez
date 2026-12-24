@@ -36,6 +36,7 @@ type fakeExchange struct {
 	body     string
 	answered bool
 	logs     []string
+	host     string // "" is example.com
 	ip       string // "" is 10.0.0.1
 }
 
@@ -49,7 +50,10 @@ func newFake() *fakeExchange {
 
 func (f *fakeExchange) Method() []byte { return []byte("GET") }
 func (f *fakeExchange) Path() []byte   { return []byte("/api") }
-func (f *fakeExchange) Host() []byte   { return []byte("example.com") }
+func (f *fakeExchange) Host() []byte {
+	return []byte(cmp.Or(f.host, "example.com"))
+}
+
 func (f *fakeExchange) RequestIP() []byte {
 	return []byte(cmp.Or(f.ip, "10.0.0.1"))
 }
@@ -151,6 +155,31 @@ end
 	assert.Equal(t, "GETq-a", ex.setHdr["X-Edge"])
 	assert.Equal(t, "example.com10.0.0.1", ex.respHdr["X-Seen"])
 	assert.False(t, ex.answered)
+}
+
+// TestCallHost ctx:host() is the host the edge serves, however the client
+// writes it.
+func TestCallHost(t *testing.T) {
+	p, err := Compile("t.lua", `
+---@stage http.request/router
+function tag(ctx) ctx:set_header("X-Host", ctx:host()) end
+`)
+	require.NoError(t, err)
+
+	for _, give := range []string{
+		"admin.x.com", "ADMIN.x.com", "admin.x.com:443", "admin.x.com.",
+	} {
+		t.Run(give, func(t *testing.T) {
+			ex := newFake()
+			ex.host = give
+
+			_, err := p.Call(context.Background(), phase.Request,
+				"router", ex)
+
+			require.NoError(t, err)
+			assert.Equal(t, "admin.x.com", ex.setHdr["X-Host"])
+		})
+	}
 }
 
 // TestCallIPIn ctx:ip_in reads an IPv4-mapped address or prefix as IPv4.

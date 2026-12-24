@@ -187,6 +187,19 @@ func TestExclusionExpr(t *testing.T) {
 			name: "host eq, other", give: exprOf(host, "", eq, "example.com"),
 			wantBlocked: true,
 		},
+		{
+			name: "host eq, not normalized",
+			give: exprOf(host, "", eq, "API.Example.com.:443"),
+		},
+		{
+			name:        "host ne, not normalized",
+			give:        exprOf(host, "", ne, "API.example.com"),
+			wantBlocked: true,
+		},
+		{
+			name: "host matches, upper case",
+			give: exprOf(host, "", matches, `^API\.`),
+		},
 		{name: "method eq", give: exprOf(method, "", eq, "POST")},
 		{
 			name: "method in",
