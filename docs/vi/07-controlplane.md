@@ -666,6 +666,12 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   subscribe trước khi gọi `Sync`, bỏ những gì không ký bằng key hoặc không
   nằm sau snapshot, và nạp lại khi version bị hụt, epoch đổi, hoặc mỗi 5
   phút.
+- **Row mà edge không giải mã được không chặn phần còn lại.** centraldata gửi
+  mọi bảng của nó: row của bảng edge không biết thì bị bỏ qua. Row của bảng
+  edge biết nhưng khác kiểu hoặc hỏng thì giữ nguyên setting của resource đó
+  cho tới khi có row hiểu được thay thế; các resource khác vẫn cập nhật. Khi
+  không có gì cho biết resource của nó (chưa từng giữ, không đọc được owner),
+  row bị bỏ qua và ghi một lỗi vào log.
 - **Chỉ leader theo centraldata.** Follower chạy trong một `leader.Task`
   của leader zone ([03-edge.md](03-edge.md), `Server.Lead`) và dừng khi hết
   term, nên centraldata chỉ phục vụ một `Sync` mỗi zone thay vì mỗi edge.

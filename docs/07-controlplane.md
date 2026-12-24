@@ -680,6 +680,12 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   before it calls `Sync`, drops what is not signed with the key or is not
   after the snapshot, and loads again on a gap in the versions, a new epoch,
   or every 5 minutes.
+- **A row the edge cannot decode stops nothing else.** centraldata sends all
+  its tables: the rows of a table the edge does not know are skipped. A row
+  of a table it knows, but of another type or invalid, leaves the setting
+  of its resource as it is until a row it understands replaces it; the
+  other resources keep changing. When nothing tells its resource (never
+  held, and no owner to read), the row is skipped with an error in the log.
 - **Only the leader follows.** The follower runs in a `leader.Task` of the
   zone leader ([03-edge.md](03-edge.md), `Server.Lead`) and stops with the
   term, so centraldata serves one `Sync` per zone, not one per edge. Its
