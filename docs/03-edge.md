@@ -172,9 +172,9 @@ first `BodyLimit()` bytes, set by the `domain` stage to the
 `szcrs.DefaultBodyLimitBytes`, 12.5 MiB, also the `SecRequestBodyLimit` of a
 setting without one). The bytes read are given again before the rest of the
 stream, so the upstream gets the body whole. `ctx:body()`, the `BODY` source
-of the rules and the WAF all read it through `Body()`. That is
-`httpx.Context`; `httphz.Context` (Hertz) reads the whole body and ignores
-`BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
+of the rules and the WAF all read it through `Body()`. On Hertz, a request
+answered before the end of a body `Body()` read in part closes its HTTP/1.1
+connection, so the rest is never taken for the next request.
 
 **Response writer.** Every response, proxied or written by the edge, goes
 through one writer of the context (`httpx/response.go`), which records the
