@@ -551,6 +551,10 @@ SNI; timeout 10s).
   namespace đã lưu (`proxies.passthrough`, mỗi server một lần, theo thứ tự
   location). Kết nối đó được dial lần lượt (cái đầu tiên trả lời, mỗi cái
   10s) rồi nối hai chiều, có half-close.
+- Upstream dẫn ngược về edge (domain hay địa chỉ của chính nó, kể cả qua NAT
+  hoặc load balancer) sẽ tạo vòng lặp: client hello quay lại với cùng
+  random, nên một hello đang được chuyển tiếp sẽ bị đóng (có log) thay vì
+  được dial lần nữa.
 - Kết nối khác (tên được terminate, không SNI, không phải TLS) được trả cho
   `Accept`, các byte đã đọc được phát lại (`StdConn.pending`), nên server
   TLS, JA4 và conn id thấy nó như trước.

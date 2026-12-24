@@ -572,6 +572,10 @@ reads the client hello of each connection in its own goroutine
   the namespace's load stored (`proxies.passthrough`, each server once, in
   location order). Those connections are dialed in order (first that
   answers, 10s each) and piped both ways, with half-close.
+- An upstream that leads back to the edge (its own domain or address, also
+  through NAT or a load balancer) would loop: the client hello comes back
+  with the same random, so a hello already being passed through is closed
+  (logged) instead of dialed again.
 - Any other connection (a terminated name, no SNI, not TLS) is handed to
   `Accept` with the bytes read replayed (`StdConn.pending`), so the TLS
   server, JA4 and the connection id see it as before.
