@@ -53,6 +53,7 @@ export const DomainCard = memo(function DomainCard({ resource, visitors }: Props
             {resource.name || '-'}
           </p>
         </div>
+        <BadgeStatus status={status} value={status} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -71,15 +72,12 @@ export const DomainCard = memo(function DomainCard({ resource, visitors }: Props
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <BadgeStatus status={status} value={status} />
-        <span
-          className="truncate text-sm text-muted-foreground"
-          title={`${t('tlsMode')}: ${tlsMode}`}
-        >
+      <dl className="flex items-center justify-between gap-3">
+        <dt className="shrink-0 text-xs text-muted-foreground">{t('tlsMode')}</dt>
+        <dd className="truncate text-sm" title={tlsMode}>
           {tlsMode}
-        </span>
-      </div>
+        </dd>
+      </dl>
       <div className="mt-auto flex flex-col gap-1 pt-3">
         <p className="text-xs text-muted-foreground">{t('uniqueVisitor')}</p>
         <ChartFrame className={SPARKLINE.frameClassName}>
@@ -94,9 +92,12 @@ export const DomainCard = memo(function DomainCard({ resource, visitors }: Props
 export function DomainCardSkeleton() {
   return (
     <CardCell aria-hidden>
-      <Skeleton className="h-5 w-3/5" />
+      <div className="flex items-start justify-between gap-2">
+        <Skeleton className="h-5 w-3/5" />
+        <Skeleton className="h-5 w-16 rounded-full" />
+      </div>
       <Skeleton className="h-3 w-1/4" />
-      <Skeleton className="h-5 w-2/5 rounded-full" />
+      <Skeleton className="h-4 w-full" />
       <Skeleton className="mt-auto h-10 w-full" />
     </CardCell>
   );
