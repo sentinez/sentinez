@@ -20,7 +20,6 @@ import (
 	"fmt"
 
 	"github.com/sentinez/defense/szcrypto/certs"
-	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsecurity/seal"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -42,23 +41,25 @@ func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
 // a setting without one, or whose certificates fail, drops the previous
 // one.
 func (m *Memory) loadCertificate(s *edgepb.Setting) error {
-	res := s.GetIngress().GetResource()
-	cert, err := m.buildCertificate(normalize.ResourceNamespace(res), s)
-	m.swapCertificate(res.GetDomain(), cert)
+	cert, err := m.buildCertificate(s)
+	m.swapCertificate(s.GetIngress().GetResource().GetDomain(), cert)
 
 	return err
 }
 
-// buildCertificate the certificate s, the setting of namespace ns,
-// serves, stored nowhere; nil when s has none or its certificates fail.
-func (m *Memory) buildCertificate(ns string, s *edgepb.Setting,
+// buildCertificate the certificate s serves for its custom domain, stored
+// nowhere; nil when s has none or its certificates fail, and without a
+// custom domain or in passthrough mode, which serve none.
+func (m *Memory) buildCertificate(s *edgepb.Setting,
 ) (*tls.Certificate, error) {
+	res := s.GetIngress().GetResource()
 	sealed := s.GetIngress().GetTls().GetCertificates()
-	if len(sealed) == 0 {
+	if len(sealed) == 0 || res.GetDomain() == "" ||
+		res.GetTlsMode() == _passthrough {
 		return nil, nil
 	}
 
-	return m.openCertificate(ns, sealed)
+	return m.openCertificate(res.GetDomain(), sealed)
 }
 
 // swapCertificate replaces the certificate of the custom domain with
@@ -78,7 +79,8 @@ func (m *Memory) swapCertificate(domain string, cert *tls.Certificate) {
 	szlog.Debugf("edge: certificate of %s loaded", domain)
 }
 
-func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,
+// openCertificate the certificate out of sealed valid now for domain.
+func (m *Memory) openCertificate(domain string, sealed []*edgepb.Certificate,
 ) (*tls.Certificate, error) {
 	if m.cert.sealer == nil {
 		return nil, seal.ErrNoDataKey
@@ -89,7 +91,7 @@ func (m *Memory) openCertificate(ns string, sealed []*edgepb.Certificate,
 		return nil, err
 	}
 
-	return certs.Pick(ns, pairs, pool)
+	return certs.Pick(domain, pairs, pool)
 }
 
 // openAll opens sealed: the key pairs, and the certificates without a key.

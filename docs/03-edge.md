@@ -682,7 +682,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
 | `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | The waiting rooms |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain, checked against that domain; none in passthrough mode |
 
 All maps use `pkg/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
 
