@@ -167,3 +167,33 @@ func TestUnloadReleasesCustomDomain(t *testing.T) {
 	_, ok := m.Namespace("un.example.com")
 	assert.False(t, ok)
 }
+
+// TestInternalDomainIsOfItsNamespace checks that a setting stored without
+// a namespace, whose domain is the internal domain of another one, never
+// receives its traffic, whichever loads first.
+func TestInternalDomainIsOfItsNamespace(t *testing.T) {
+	const domain = "victim." + _edgeDomain
+	victim := nsSetting("rsrc_victim", "victim", "",
+		edgepb.TlsMode_TLS_MODE_TERMINATE)
+	other := nsSetting("rsrc_other", "", domain,
+		edgepb.TlsMode_TLS_MODE_TERMINATE)
+
+	tests := []struct {
+		name    string
+		giveSet []*edgepb.Setting
+		wantNs  string
+	}{
+		{"namespace first", []*edgepb.Setting{victim, other}, "victim"},
+		{"domain first", []*edgepb.Setting{other, victim}, "victim"},
+		{"namespace held by none", []*edgepb.Setting{other}, domain},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ns, ok := hostStore(t, tt.giveSet...).Terminates(domain)
+
+			require.True(t, ok)
+			assert.Equal(t, tt.wantNs, ns)
+		})
+	}
+}

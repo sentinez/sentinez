@@ -90,6 +90,8 @@ func (m *Memory) claim(id, ns, domain string) bool {
 		return false
 	}
 
+	// a setting without a namespace is keyed by its domain: under the
+	// internal domain, it only serves a name no namespace holds
 	if domain != ns && m.hosts.internal(domain) {
 		szlog.Errorf("edge: domain %q of %s is under the internal domain, "+
 			"not loaded", domain, id)

@@ -64,22 +64,28 @@ func TestCreateResourceRefusesTakenDomain(t *testing.T) {
 
 func TestCreateResourceRefusesDomainUnderEdgeDomain(t *testing.T) {
 	tests := []struct {
-		name       string
-		giveDomain string
+		name          string
+		giveNamespace string
+		giveDomain    string
 	}{
-		{"under it", "other." + _edgeDomain},
-		{"nested", "a.other." + _edgeDomain},
-		{"itself", _edgeDomain},
+		{"under it", "shop", "other." + _edgeDomain},
+		{"nested", "shop", "a.other." + _edgeDomain},
+		{"itself", "shop", _edgeDomain},
+		{"under it, no namespace", "", "other." + _edgeDomain},
+		{"nested, no namespace", "", "a.other." + _edgeDomain},
+		{"itself, no namespace", "", _edgeDomain},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := resourcemock.NewMockIResource(t)
-			holding(repo, "shop")
+			if tt.giveNamespace != "" {
+				holding(repo, tt.giveNamespace)
+			}
 
 			_, err := New(nil, repo, nil, nil, nil,
 				WithEdgeDomain(_edgeDomain)).CreateResource(asAdmin(t),
-				createAt("shop", tt.giveDomain))
+				createAt(tt.giveNamespace, tt.giveDomain))
 
 			assert.Equal(t, codes.InvalidArgument, status.Code(err))
 		})
@@ -98,4 +104,46 @@ func TestUpdateResourceRefusesTakenDomain(t *testing.T) {
 		})
 
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
+}
+
+// TestUpdateResourceRefusesDomainUnderEdgeDomain checks a resource stored
+// without a namespace.
+func TestUpdateResourceRefusesDomainUnderEdgeDomain(t *testing.T) {
+	repo := resourcesWith(t, nil, nil)
+
+	_, err := New(nil, repo, nil, nil, nil, WithEdgeDomain(_edgeDomain)).
+		UpdateResource(asAdmin(t), &platformpb.UpdateResourceRequest{
+			Id:         _resourceId,
+			Resource:   &platformpb.Resource{Domain: "other." + _edgeDomain},
+			UpdateMask: maskOf(platformpb.Resource_Domain),
+		})
+
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+// TestUpdateResourceMovesOffTheEdgeDomain checks the way out of a resource
+// stored without a namespace, under the internal domain.
+func TestUpdateResourceMovesOffTheEdgeDomain(t *testing.T) {
+	stored := storedResource()
+	stored.Domain = "shop." + _edgeDomain
+	want := storedResource()
+	want.Namespace, want.Domain = "shop", ""
+	paths := []string{
+		platformpb.Resource_Domain, platformpb.Resource_Namespace,
+	}
+
+	repo := resourcemock.NewMockIResource(t)
+	repo.EXPECT().Get(mock.Anything, _resourceId).Return(stored, nil)
+	repo.EXPECT().Update(mock.Anything, want, paths).Return(nil)
+	holding(repo, "shop")
+
+	_, err := New(nil, repo, nil, nil, certsOf(t),
+		WithEdgeDomain(_edgeDomain)).UpdateResource(asAdmin(t),
+		&platformpb.UpdateResourceRequest{
+			Id:         _resourceId,
+			Resource:   &platformpb.Resource{Namespace: "shop"},
+			UpdateMask: maskOf(paths...),
+		})
+
+	assert.NoError(t, err)
 }

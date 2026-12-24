@@ -613,13 +613,17 @@ trailing dot).
 
 A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 
-- the custom domain of a loaded setting (`ingress.resource.domain`) →
-  its namespace. A domain belongs to one namespace: a second setting
+- `<namespace>.<SZ_EDGE_DOMAIN>` (one label before the edge domain) →
+  `<namespace>`, when a resource holds it;
+- else the custom domain of a loaded setting (`ingress.resource.domain`)
+  → its namespace. A domain belongs to one namespace: a second setting
   claiming it is not loaded (logged); a setting that changes its domain
-  releases the old one;
-- else `<namespace>.<SZ_EDGE_DOMAIN>` (one label before the edge domain)
-  → `<namespace>`. Those names are the namespaces': a custom domain under
-  `SZ_EDGE_DOMAIN` is not loaded. They are served with the certificate of
+  releases the old one.
+
+  The names under `SZ_EDGE_DOMAIN` are the namespaces': a custom domain
+  under it is not loaded, but the one of a setting without a namespace,
+  served only while no resource holds the namespace it names. The internal
+  domains are served with the certificate of
   `--cert_file` (a wildcard `*.<SZ_EDGE_DOMAIN>`); the certificates of a
   resource are stored by its custom domain (`certificates.Certificates`).
 

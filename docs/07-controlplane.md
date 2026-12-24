@@ -434,10 +434,11 @@ the edge would not load, rather than store a resource it never serves
 (the edge keeps its own checks, `Memory.claim`): a namespace or a custom
 domain another resource holds (`AlreadyExists`), and a custom domain
 under the internal domain of the edges, `SZ_EDGE_DOMAIN` of the apiserver,
-whose names are the namespaces (`InvalidArgument`; not for a resource
-without a namespace, keyed by its domain, which lets one take the internal
-domain of another tenant: [#573](https://github.com/sentinez/sentinez/issues/573)). An update checks them only
-when it changes the namespace or the domain.
+whose names are the namespaces (`InvalidArgument`, with or without a
+namespace). An update checks them only when it changes the namespace or the
+domain: a resource stored before, without a namespace and under the internal
+domain, moves to the current model by setting its `namespace` and clearing
+its `domain` in one update.
 
 | RPC | REST | Notes |
 |---|---|---|
