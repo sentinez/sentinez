@@ -17,14 +17,12 @@ package memory
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 
-	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	sztable "github.com/sentinez/pkg/szstorage/table"
@@ -80,21 +78,10 @@ func (m *Memory) CentralSink() *CentralSink {
 
 // Replace implements centralsync.Sink.
 func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
-	next, unknown := make(rows), make(map[rowKey][]string)
-	for _, change := range changes {
-		msg, err := change.GetRow().UnmarshalNew()
-		if err != nil {
-			return fmt.Errorf("%s %s: %w", change.GetTable(),
-				change.GetId(), err)
-		}
-
-		key := rowKey{dbx.Table(change.GetTable()), change.GetId()}
-		put(next, key.table, key.id, msg)
-		setUnknown(unknown, key, msg)
-	}
-
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	next, unknown := c.decode(changes)
 
 	dirty := diff(c.rows, next)
 	// the map may hold resources this sink never saw: those a former
@@ -127,21 +114,17 @@ func (c *CentralSink) Apply(change *centraldatapb.Change) error {
 	defer c.mu.Unlock()
 
 	dirty := make(map[string]struct{})
-	if old, ok := c.rows[table][id]; ok {
+	old, held := c.rows[table][id]
+	if held {
 		dirty[resourceOf(old)] = struct{}{}
 	}
 
 	if change.GetOp() == centraldatapb.Change_OP_DELETE {
 		delete(c.rows[table], id)
 		delete(c.unknown, rowKey{table, id})
-	} else {
-		msg, err := change.GetRow().UnmarshalNew()
-		if err != nil {
-			return fmt.Errorf("%s %s: %w", table, id, err)
-		}
-
+	} else if msg, paths := decodeRow(change, old); msg != nil {
 		put(c.rows, table, id, msg)
-		setUnknown(c.unknown, rowKey{table, id}, msg)
+		setUnknown(c.unknown, rowKey{table, id}, paths)
 		dirty[resourceOf(msg)] = struct{}{}
 	}
 
@@ -150,10 +133,10 @@ func (c *CentralSink) Apply(change *centraldatapb.Change) error {
 	return nil
 }
 
-// setUnknown records in unknown what msg, the row of key, holds that
-// this edge does not understand, if anything.
-func setUnknown(unknown map[rowKey][]string, key rowKey, msg proto.Message) {
-	if paths := protobuf.Unknown(msg); len(paths) > 0 {
+// setUnknown records in unknown paths, what the row of key holds that this
+// edge does not understand, if anything.
+func setUnknown(unknown map[rowKey][]string, key rowKey, paths []string) {
+	if len(paths) > 0 {
 		unknown[key] = paths
 
 		return
@@ -228,13 +211,19 @@ func (c *CentralSink) rebuild(dirty map[string]struct{}) {
 // it when the resource is gone. The map skips a setting it holds
 // unchanged, so the edges rebuild only what changed.
 func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
-	if res, live := liveResource(c.rows, id); live {
+	res, live := liveResource(c.rows, id)
+
+	// a resource whose own row is not understood may look like it has no
+	// namespace: it is not removed either
+	if _, held := c.rows[sztable.PlatformResources][id]; held {
 		if unknown := c.unknownOf(id); len(unknown) > 0 {
 			logRefused("centraldata", "rows of resource "+id, unknown)
 
 			return nil
 		}
+	}
 
+	if live {
 		// the map skips it when unchanged: no edge logs it then
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
 			"cluster", id, res.GetNamespace())
