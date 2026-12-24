@@ -633,7 +633,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | Các CDN rule của namespace |
 | `trafficrules.TrafficRules` | `rulechain` của `Entry` | Các traffic rule, sắp theo priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | Các phòng chờ |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng, được so với chính tên miền đó; không có ở mode passthrough |
 
 Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
 
