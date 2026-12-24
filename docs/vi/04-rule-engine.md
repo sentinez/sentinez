@@ -56,7 +56,7 @@ Bộ so khớp ở
 
 | Source | Lấy từ | Toán tử hỗ trợ |
 |---|---|---|
-| `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
+| `PATH` | `ctx.Path()`: path chuẩn đã decode, xem [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: `bodyLimitBytes` byte đầu của setting WAF (mặc định 12.5 MiB), xem [03-edge.md](03-edge.md#33-szhttpcontext) | như trên |
 | `HOST` | `ctx.Host()` | như trên |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + nhóm chuỗi |
@@ -85,8 +85,8 @@ Ghi chú:
   khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
   query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
   không bị bỏ qua.
-- Giới hạn của bộ so khớp, cho tới khi được sửa: `PATH` đã decode nhưng chưa bỏ
-  dot segment được mã hoá, và là path thô trên Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+- Giới hạn của bộ so khớp, cho tới khi được sửa: `PATH` chưa được
+  decode trên Hertz ([#572](https://github.com/sentinez/sentinez/issues/572));
   `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
   header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được

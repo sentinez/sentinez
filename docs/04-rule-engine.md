@@ -56,7 +56,7 @@ Matchers live in
 
 | Source | Read from | Supported operators |
 |---|---|---|
-| `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
+| `PATH` | `ctx.Path()`: the canonical path, decoded, see [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
 | `HOST` | `ctx.Host()` | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
@@ -85,8 +85,8 @@ Notes:
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
-- Limits of the matchers, until they are fixed: `PATH` is decoded but not
-  cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+- Limits of the matchers, until they are fixed: `PATH` is not
+  decoded on Hertz ([#572](https://github.com/sentinez/sentinez/issues/572));
   `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
   presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are

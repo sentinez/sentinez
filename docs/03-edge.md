@@ -183,6 +183,16 @@ of the rules and the WAF all read it through `Body()`. On Hertz, a request
 answered before the end of a body `Body()` read in part closes its HTTP/1.1
 connection, so the rest is never taken for the next request.
 
+<a id="canonical-path"></a>
+**Canonical path.** The `domain` stage sets the path of the request to its
+canonical form (`szhttp.CanonicalPath`): dot segments resolved, `%2e` being a
+dot, and repeated slashes collapsed. The other escapes stay, so the upstream
+gets the `%2F` of an object name. A path servers read differently is answered
+`400`: an invalid escape, or a dot segment next to an escaped slash
+(`/x/..%2Fadmin`). `Path()`, what the rules and the routes match, is that path
+decoded, the slashes collapsed again (`/%2Fadmin` matches `/admin`);
+`EscapedPath()` is what goes upstream and into the cache key.
+
 **Response writer.** Every response, proxied or written by the edge, goes
 through one writer of the context (`httpx/response.go`), which records the
 status and:

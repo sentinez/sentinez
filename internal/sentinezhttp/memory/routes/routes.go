@@ -240,11 +240,19 @@ func trimLocation(ctx szhttp.Context, location []byte) []byte {
 	return escaped[escapedLen(escaped, len(location)):]
 }
 
-// escapedLen returns the length of the prefix of escaped that decodes to
-// n bytes, each %XX decoding to one.
+// escapedLen returns the length of the prefix of escaped that gives the
+// first n bytes of its Path, each %XX decoding to one, repeated slashes
+// too.
 func escapedLen(escaped []byte, n int) int {
-	i := 0
-	for ; n > 0 && i < len(escaped); n-- {
+	i, slash := 0, false
+	for n > 0 && i < len(escaped) {
+		repeated := slash
+
+		slash = escaped[i] == '/' || isEscapedSlash(escaped[i:])
+		if !slash || !repeated {
+			n--
+		}
+
 		if escaped[i] == '%' {
 			i += 2
 		}
@@ -253,6 +261,12 @@ func escapedLen(escaped []byte, n int) int {
 	}
 
 	return min(i, len(escaped))
+}
+
+// isEscapedSlash reports whether b starts with %2F.
+func isEscapedSlash(b []byte) bool {
+	return len(b) >= 3 && b[0] == '%' && b[1] == '2' &&
+		(b[2] == 'F' || b[2] == 'f')
 }
 
 // setVariables sets headers, the values of which are variables, on the
