@@ -86,12 +86,15 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		c.buf.Put(keyBuf)
 	}()
 
+	// taken before next: the router rewrites the host and the path
+	req := econtext.RuleRequestOf(ctx)
+
 	// deferred: a response cut short panics through the chain (see
 	// logging), and is logged as one the cache let through
 	status, err := deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, error(nil)
 	defer func() {
 		if err == nil {
-			c.logMatched(ctx, rule, status)
+			c.logMatched(ctx, req, rule, status)
 		}
 	}()
 
@@ -114,10 +117,11 @@ func matchFirst(
 	return nil
 }
 
-// logMatched emits a CDN rule event for the request of ctx, which rule
-// matched and the cache answered as status.
+// logMatched emits a CDN rule event for req, the request of ctx as the
+// client sent it, which rule matched and the cache answered as status.
 func (c *Caching) logMatched(
 	ctx szhttp.Context,
+	req econtext.RuleRequest,
 	rule *deliveryrulepb.CDNRule,
 	status deliveryrulepb.CacheStatus,
 ) {
@@ -128,7 +132,6 @@ func (c *Caching) logMatched(
 	event.CacheStatus = status
 	event.ResponseStatus = int32(ctx.StatusCode())
 
-	req := econtext.RuleRequestOf(ctx)
 	event.MatchedTime = req.MatchedTime
 	event.RequestId, event.RequestIp = req.Id, req.Ip
 	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
