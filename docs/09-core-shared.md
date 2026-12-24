@@ -142,8 +142,10 @@ when `level >= verbosity`.
 
 - A `szlog.EventExporter` producing each event (vtproto bytes) to the
   topic of its `LogType` (`DefaultTopics()`), with the metadata in the
-  `sz-kind`/`sz-level`/`sz-msg`/`sz-service` headers. It never blocks and
-  counts the drops (`Dropped`).
+  `sz-kind`/`sz-level`/`sz-msg`/`sz-service` headers. It never blocks: at
+  most 64 MiB of events (or 50,000) wait for Kafka, 2 minutes each, and what
+  does not fit or is refused is dropped, counted (`Dropped`) and logged as a
+  warning, at most once a minute and at `Shutdown`.
 - On creation it creates the missing topics it produces to (kadm, 10 s
   timeout), with `Partitions` partitions (zero takes
   `DefaultTopicPartitions` = 6, also the most collector replicas sharing a

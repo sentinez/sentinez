@@ -138,8 +138,10 @@ khi `level >= verbosity`.
 
 - Là một `szlog.EventExporter`, đẩy mỗi event (bytes vtproto) vào topic
   theo `LogType` (`DefaultTopics()`), metadata ở các header
-  `sz-kind`/`sz-level`/`sz-msg`/`sz-service`. Không bao giờ block, đếm số
-  event bị drop (`Dropped`).
+  `sz-kind`/`sz-level`/`sz-msg`/`sz-service`. Không bao giờ block: tối đa
+  64 MiB event (hoặc 50.000) chờ Kafka, mỗi event 2 phút; event không vừa
+  hoặc bị từ chối thì bị drop, được đếm (`Dropped`) và ghi log cảnh báo,
+  tối đa mỗi phút một lần và khi `Shutdown`.
 - Khi khởi tạo, nó tạo các topic còn thiếu mà nó ghi vào (qua kadm, timeout
   10 s), với `Partitions` partition (0 thì lấy `DefaultTopicPartitions` = 6,
   cũng là số replica collector tối đa chia nhau một topic) và

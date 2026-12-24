@@ -153,6 +153,8 @@ func fillDetections(
 		event.Severities = append(
 			event.Severities, rule.Rule().Severity().String(),
 		)
-		event.Messages = append(event.Messages, rule.Message())
+		// the message of a rule may quote the request
+		event.Messages = append(
+			event.Messages, econtext.CutValue(rule.Message()))
 	}
 }
