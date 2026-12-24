@@ -59,7 +59,7 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 
 | `ctx` | |
 |---|---|
-| `method()`, `path()`, `host()`, `ip()` | the request |
+| `method()`, `path()`, `host()`, `ip()` | the request; the host in lower case, without its port nor a trailing dot |
 | `header(k)`, `query(k)` | a header or query parameter, "" if absent, the first value if repeated |
 | `header_values(k)`, `query_values(k)` | every value of it, an array: a hook that blocks on one checks them all, the upstream may read any |
 | `has_header(k)`, `has_query(k)` | whether the request has it, even empty |

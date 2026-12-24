@@ -58,7 +58,7 @@ Matchers live in
 |---|---|---|
 | `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
-| `HOST` | `ctx.Host()` | same as above |
+| `HOST` | `ctx.Host()` as the edge resolves it: lower case, without port nor trailing dot (`szhttp.NormalizeHost`). The value is normalized the same way (`szrule.HostValue`): a regex with an upper case letter ignores the case, a port in a value is dropped by EQ, NE and SUFFIX and never matches elsewhere | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
 | `HEADER` | empty `key` or `"header"`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
@@ -81,8 +81,7 @@ Notes:
   not skipped.
 - Limits of the matchers, until they are fixed: `PATH` is decoded but not
   cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
-  `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
-  presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
+  a header presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
   parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)

@@ -185,7 +185,7 @@ func registerCtx(L *lua.LState) {
 
 func method(c *call) []byte { return c.ex.Method() }
 func path(c *call) []byte   { return c.ex.Path() }
-func host(c *call) []byte   { return c.ex.Host() }
+func host(c *call) []byte   { return szhttp.NormalizeHost(c.ex.Host()) }
 func ip(c *call) []byte     { return c.ex.RequestIP() }
 
 func header(c *call, k string) []byte { return c.ex.Header([]byte(k)) }

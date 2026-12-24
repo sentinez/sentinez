@@ -77,7 +77,10 @@ func processRequestHeader(ctx szhttp.Context,
 	host := bytesconv.B2s(ctx.Host())
 	if host != "" {
 		tx.AddRequestHeader("Host", host)
-		tx.SetServerName(host)
+		// the rules limited to a host (szcrs) read this one
+		tx.SetServerName(
+			bytesconv.B2s(szhttp.NormalizeHost(ctx.Host())),
+		)
 	}
 
 	transferEncoding := ctx.Header(szbytestr.HeaderTransferEncoding)

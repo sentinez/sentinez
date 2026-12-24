@@ -51,3 +51,37 @@ func TestStripPortAllocs(t *testing.T) {
 
 	assert.Zero(t, allocs)
 }
+
+func TestNormalizeHost(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want string
+	}{
+		{name: "normalized", give: "a.x.com", want: "a.x.com"},
+		{name: "case", give: "A.x.COM", want: "a.x.com"},
+		{name: "port", give: "a.x.com:443", want: "a.x.com"},
+		{name: "trailing dot", give: "a.x.com.", want: "a.x.com"},
+		{name: "all", give: "A.x.com.:443", want: "a.x.com"},
+		{name: "ipv6", give: "[2001:DB8::1]:443", want: "2001:db8::1"},
+		{name: "kelvin sign", give: "\u212a.com", want: "k.com"},
+		{name: "empty", give: "", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			give := []byte(tt.give)
+
+			assert.Equal(t, tt.want, string(NormalizeHost(give)))
+			assert.Equal(t, tt.give, string(give))
+		})
+	}
+}
+
+func TestNormalizeHostAllocs(t *testing.T) {
+	host := []byte("a.x.com.:443")
+
+	allocs := testing.AllocsPerRun(100, func() { _ = NormalizeHost(host) })
+
+	assert.Zero(t, allocs)
+}

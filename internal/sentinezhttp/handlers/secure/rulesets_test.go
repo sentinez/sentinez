@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/pkg/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -139,6 +140,31 @@ func TestSecRulesetRequestDenied(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+// TestSecRulesetServerName SERVER_NAME is the host the edge serves: a rule
+// limited to it applies however the client writes the host.
+func TestSecRulesetServerName(t *testing.T) {
+	waf, err := coraza.NewWAF(coraza.NewWAFConfig().WithDirectives(
+		"SecRuleEngine On\n" +
+			`SecRule SERVER_NAME "@streq a.example.com" "id:1,phase:1,deny"`,
+	))
+	require.NoError(t, err)
+
+	for _, give := range []string{
+		"a.example.com", "A.example.com", "a.example.com:443",
+		"a.example.com.",
+	} {
+		t.Run(give, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := newTestRequest(http.MethodGet, "/", "")
+			req.Host = give
+			ctx := httpx.NewContext(req, rec, szhttp.TrustedProxies{})
+
+			require.NoError(t, newTestRuleset().serve(ctx, waf, failNext(t)))
+			assert.Equal(t, http.StatusForbidden, rec.Code)
+		})
+	}
 }
 
 // TestSecRulesetEventKeepsTheRequest the event of a response the rules deny

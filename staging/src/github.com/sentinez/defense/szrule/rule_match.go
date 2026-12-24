@@ -130,8 +130,10 @@ func matchSourceHeader(ctx chttp.Request, cond *secpb.Condition) bool {
 	return matchValues(op, ctx.HeaderValues(bytesconv.S2b(key)), val)
 }
 
+// matchSourceHost compares the host the edge serves, however the client
+// writes it; buildEval normalized the value of cond (HostValue).
 func matchSourceHost(ctx chttp.Request, cond *secpb.Condition) bool {
-	src := ctx.Host()
+	src := chttp.NormalizeHost(ctx.Host())
 	des := cond.GetValue().GetStringValue()
 
 	return matchBytes(cond.GetOperator(), src, des)
