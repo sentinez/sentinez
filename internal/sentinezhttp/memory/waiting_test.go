@@ -23,6 +23,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// the custom domains the resources of waitingTests exchange.
+const (
+	_domainX = "x.example.com"
+	_domainY = "y.example.com"
+)
+
 // domainOf the setting of resource id at namespace ns and custom domain.
 func domainOf(id, ns, domain string) *edgepb.Setting {
 	return nsSetting(id, ns, domain, edgepb.TlsMode_TLS_MODE_TERMINATE)
@@ -39,41 +45,39 @@ type waitingTest struct {
 }
 
 func waitingTests() []waitingTest {
-	const x, y = "x.example.com", "y.example.com"
-
 	return []waitingTest{
 		{
 			name: "domain moved, new holder first",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", x),
-				domainOf("rsrc_2", "wt-b", x), domainOf("rsrc_1", "wt-a", y)},
-			want: map[string]string{x: "wt-b", y: "wt-a"},
+			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
+				domainOf("rsrc_2", "wt-b", _domainX), domainOf("rsrc_1", "wt-a", _domainY)},
+			want: map[string]string{_domainX: "wt-b", _domainY: "wt-a"},
 		},
 		{
 			name: "domains exchanged",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", x),
-				domainOf("rsrc_2", "wt-b", y), domainOf("rsrc_1", "wt-a", y),
-				domainOf("rsrc_2", "wt-b", x)},
-			want: map[string]string{x: "wt-b", y: "wt-a"},
+			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
+				domainOf("rsrc_2", "wt-b", _domainY), domainOf("rsrc_1", "wt-a", _domainY),
+				domainOf("rsrc_2", "wt-b", _domainX)},
+			want: map[string]string{_domainX: "wt-b", _domainY: "wt-a"},
 		},
 		{
 			name: "holder deleted",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", x),
-				domainOf("rsrc_2", "wt-b", x)},
+			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
+				domainOf("rsrc_2", "wt-b", _domainX)},
 			giveDelete: "rsrc_1",
-			want:       map[string]string{x: "wt-b"},
+			want:       map[string]string{_domainX: "wt-b"},
 		},
 		{
 			name: "no longer wanted",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", x),
-				domainOf("rsrc_2", "wt-b", x), domainOf("rsrc_2", "wt-b", y)},
+			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
+				domainOf("rsrc_2", "wt-b", _domainX), domainOf("rsrc_2", "wt-b", _domainY)},
 			giveDelete: "rsrc_1",
-			want:       map[string]string{x: "", y: "wt-b"},
+			want:       map[string]string{_domainX: "", _domainY: "wt-b"},
 		},
 		{
 			name: "still held",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", x),
-				domainOf("rsrc_2", "wt-b", x)},
-			want: map[string]string{x: "wt-a"},
+			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
+				domainOf("rsrc_2", "wt-b", _domainX)},
+			want: map[string]string{_domainX: "wt-a"},
 		},
 	}
 }
