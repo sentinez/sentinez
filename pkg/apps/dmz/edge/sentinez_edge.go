@@ -25,6 +25,7 @@ import (
 	"net/netip"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
@@ -117,32 +118,42 @@ type SentinezEdgeServer struct {
 	leading    sync.WaitGroup
 }
 
-// Shutdown gracefully stops the Edge Server.
-//
-// It ensures all active connections are closed and releases
-// underlying resources before the application exits.
+// Shutdown gracefully stops the Edge Server: it lets the requests in
+// flight finish, exports their logs, then leaves the cluster.
 //
 // This method is automatically invoked by the `runner` package
 // during the service shutdown phase.
 func (s *SentinezEdgeServer) Shutdown(ctx context.Context) error {
 	szlog.Debugf("application is shutting down")
 	s.endLead()
+
+	// one statement each, in this order: the last requests use the chain,
+	// the exporter and the stores until the server stopped
+	err := s.stopServing(ctx)
 	s.refused.close()
 
-	err := s.memstore.Shutdown(ctx)
-
-	// stop serving first, so the logs of the last requests are flushed
-	err = errors.Join(err,
-		s.logExporter.Shutdown(ctx),
-		s.engine.Server.Shutdown(ctx),
-	)
-
-	// the chain is unused once the server stopped; nil if never started
+	// nil if never started
 	if s.chain != nil {
 		err = errors.Join(err, s.chain.Close())
 	}
 
-	return err
+	err = errors.Join(err, s.logExporter.Shutdown(ctx))
+
+	return errors.Join(err, s.memstore.Shutdown(ctx))
+}
+
+// stopServing stops the HTTP server within two thirds of the time ctx
+// leaves: a request that does not end must not cost the logs of the others,
+// flushed next.
+func (s *SentinezEdgeServer) stopServing(ctx context.Context) error {
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx,
+			time.Until(deadline)*2/3)
+		defer cancel()
+	}
+
+	return s.engine.Server.Shutdown(ctx)
 }
 
 // Start serves the HTTP traffic of the edge, TCP and QUIC on SZ_ADDRESS,
