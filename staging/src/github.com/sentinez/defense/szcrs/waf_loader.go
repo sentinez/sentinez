@@ -15,8 +15,10 @@
 package szcrs
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
+	"strings"
 
 	crslang "github.com/coreruleset/crslang/types"
 	"github.com/sentinez/defense/szmodsec/gen"
@@ -149,7 +151,32 @@ func GenerateRulesets(crs *secpb.Crs) (string, error) {
 	rulesets := newLoader(crs)
 	loadRulesets(rulesets, groups, crs, scoped)
 
-	return rulesets.Export(), nil
+	directives := rulesets.Export()
+	if err := checkLines(directives); err != nil {
+		return "", err
+	}
+
+	return directives, nil
+}
+
+// _maxLine the bytes of a line the SecLang parser of Coraza v3.8.1 does
+// not read: it stops there without an error, and no rule after the line is
+// loaded.
+const _maxLine = bufio.MaxScanTokenSize
+
+// checkLines refuses directives with a line of _maxLine bytes or more: a
+// setting that cannot be loaded whole must not run as an empty one.
+func checkLines(directives string) error {
+	for line := range strings.Lines(directives) {
+		if len(line) >= _maxLine {
+			return fmt.Errorf(
+				"%w: a directive of %d bytes, the limit is %d: %.80q",
+				ErrInvalidSetting, len(line), _maxLine, line,
+			)
+		}
+	}
+
+	return nil
 }
 
 // loadRulesets the load order matters: the setting overrides the setup

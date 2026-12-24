@@ -389,6 +389,11 @@ rule states: `DETECTION_ONLY` moves the anomaly score of a rule to
 forced `ENABLED` above the blocking paranoia level is scored at level 1 and
 hoisted in front of its file.
 
+A list of an expression too long for one SecLang line (64 KiB) is split over
+several rules. Any other line that long, e.g. thousands of
+`allowedContentTypes`, is an `ErrInvalidSetting`: Coraza v3.8.1 stops parsing
+there without an error and loads none of the rules after it.
+
 `Flag` is a bitmask (`waf_flag.go`) with one bit per CRS file (905…944,
 950…980). Every group has generated rules in both versions (`_versionGroups`),
 except `RespDataLeakagesRuby` (956), which CRS 4.16.0 does not have. 959 and

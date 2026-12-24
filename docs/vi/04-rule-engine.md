@@ -384,6 +384,11 @@ thái rule: `DETECTION_ONLY` chuyển điểm anomaly của rule sang counter
 `tx.detection_only_*` mà blocking evaluation không đọc; rule ép `ENABLED` trên
 mức paranoia chặn được tính điểm ở level 1 và đưa lên trước trong file của nó.
 
+Danh sách trong biểu thức quá dài cho một dòng SecLang (64 KiB) được tách
+thành nhiều rule. Dòng khác dài như vậy, ví dụ hàng nghìn
+`allowedContentTypes`, là `ErrInvalidSetting`: Coraza v3.8.1 dừng parse tại đó
+mà không báo lỗi và không nạp rule nào phía sau.
+
 `Flag` là bitmask (`waf_flag.go`) cho từng file CRS (905…944, 950…980). Mọi
 nhóm đều có rule sinh sẵn ở cả hai phiên bản (`_versionGroups`), trừ
 `RespDataLeakagesRuby` (956) không có trong CRS 4.16.0. 959 và 980 luôn được
