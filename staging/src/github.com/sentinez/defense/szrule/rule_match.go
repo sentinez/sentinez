@@ -238,21 +238,27 @@ func matchOperator(op secpb.Operator, ok bool) bool {
 	}
 }
 
-func matchIP(src []byte, des string) bool {
-	prefix, err := netip.ParsePrefix(des)
+// clientIP the address src names, an IPv4-mapped one as IPv4 and without
+// zone. The zero one, which no prefix contains, when it names none.
+func clientIP(src []byte) netip.Addr {
+	p, err := chttp.ParsePrefix(bytesconv.B2s(src))
 	if err != nil {
-		return bytesconv.B2s(src) == des
+		return netip.Addr{}
 	}
 
-	addr, err := netip.ParseAddr(bytesconv.B2s(src))
-	if err != nil {
-		return false
-	}
-	return prefix.Contains(addr)
+	return p.Addr()
+}
+
+// matchIP reports whether des, an address or a CIDR however it is written,
+// is or contains client (clientIP). It agrees with IPPrefixes.
+func matchIP(client netip.Addr, des string) bool {
+	prefix, err := chttp.ParsePrefix(des)
+
+	return err == nil && prefix.Contains(client)
 }
 
 func matchSourceIP(ctx chttp.Request, cond *secpb.Condition) bool {
-	src := ctx.RequestIP()
+	src := clientIP(ctx.RequestIP())
 
 	switch cond.GetOperator() {
 	case secpb.Operator_OPERATOR_EQ:
