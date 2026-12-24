@@ -533,7 +533,11 @@ them, rather than left to the idle timeout of their connections.
   (`WithMaxConnWait`), then fails with `502`; the director
   rewrites the URI with `JoinURLPath` and sets `Host` to the upstream host.
   Requests with `Upgrade: websocket` go to `WSReverseProxy`, which builds
-  the target (`upstream + URI`) per request.
+  the target (`upstream + URI`) per request. It checks the handshake of the
+  client before dialing, sends the upstream the headers of the request (the
+  ones the edge set included, the peer appended to `X-Forwarded-For`), and
+  closes the upstream connection with the request. An upstream that does not
+  answer gives `502`.
 - `net/http` (`httpx.ReverseProxy`, used by the `Quic` and `Standard`
   engines): `httputil.NewSingleHostReverseProxy` with the given
   `http.RoundTripper` (`network.StandardTransporter(opts)`, 30s dial
