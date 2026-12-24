@@ -100,7 +100,7 @@ func (h *hooked) run(ctx szhttp.Context, programs []*szscript.Program,
 	for _, p := range programs {
 		responded, err := p.Call(ctx.Context(), at, h.stage, ex)
 		if err != nil {
-			szlog.Warnf("script: request %s: %v", ctx.RequestId(), err)
+			szlog.Warnf("script: request %s: %q", ctx.RequestId(), err)
 
 			continue
 		}

@@ -62,15 +62,20 @@ func (e *Exchange) Close() error {
 	return nil
 }
 
-// SetHeader sets a header of the request sent upstream.
+// SetHeader sets a header of the request sent upstream, whose response is
+// then the one of this request only (szhttp.Context.Varied).
 func (e *Exchange) SetHeader(k, v string) {
 	if variable.IsValidHeaderKey(k) {
+		e.SetVaried(true)
 		econtext.SetUpstreamHeader(e.Context, k, v)
 	}
 }
 
-// String answers the request with body as plain text, ending it.
+// String answers the request with body as plain text, ending it: the
+// answer of this request only, as SetHeader.
 func (e *Exchange) String(status int, body []byte) error {
+	e.SetVaried(true)
+
 	return szhttp.String(e.Context, status, body)
 }
 
@@ -82,14 +87,15 @@ func (e *Exchange) SetResponseHeader(k, v string) {
 }
 
 // Log writes a line of log.debug or log.info of a script, with the id of
-// the request.
+// the request. msg is quoted: what it repeats of the request, e.g. its path,
+// writes no line of its own.
 func (e *Exchange) Log(level scriptex.Level, script, msg string) {
 	rid := e.RequestId()
 	if level == scriptex.LevelDebug {
-		szlog.Debugf("script: request %s: %s: %s", rid, script, msg)
+		szlog.Debugf("script: request %s: %s: %q", rid, script, msg)
 
 		return
 	}
 
-	szlog.Infof("script: request %s: %s: %s", rid, script, msg)
+	szlog.Infof("script: request %s: %s: %q", rid, script, msg)
 }

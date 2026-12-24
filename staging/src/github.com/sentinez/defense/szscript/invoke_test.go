@@ -118,6 +118,11 @@ func TestInvokeReads(t *testing.T) {
 		want bool
 	}{
 		{"has_header", `ctx:has_header("X-Debug")`, true},
+		{"header_values", `#ctx:header_values("X-Debug") == 2
+			and ctx:header_values("X-Debug")[2] == "last"`, true},
+		{"header_values absent", `#ctx:header_values("X-None") == 0`, true},
+		{"query_values", `ctx:query_values("a")[1] == "q-a"
+			and ctx:query_values("a")[2] == "last"`, true},
 		{"has_header absent", `ctx:has_header("X-None")`, false},
 		{"has_query", `ctx:has_query("q")`, true},
 		{"body", `ctx:body() == '{"a":1}'`, true},

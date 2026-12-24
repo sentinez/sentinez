@@ -87,7 +87,7 @@ func TestToScriptUnsupported(t *testing.T) {
 		"tls value": cond(_tls, "", _eq, str("yes")),
 		"presence op": cond(_header, "", secpb.Operator_OPERATOR_PREFIX,
 			str("X-A")),
-		"presence empty": cond(_query, "query", _in, list(t, "")),
+		"presence empty": cond(_query, "", _in, list(t, "")),
 		"bad regex": cond(_path, "", secpb.Operator_OPERATOR_MATCHES,
 			str("(")),
 		"number":  cond(_path, "", _eq, structpb.NewNumberValue(1)),
@@ -222,10 +222,12 @@ func TestToConditionLists(t *testing.T) {
 			`ctx:ip_in("10.0.0.0/8") or ctx:ip() == "1.1.1.1"`},
 		{"ip not in", cond(_ip, "", _notIn, list(t, "::1/128", "1.1.1.1")),
 			`not ctx:ip_in("::1/128") and ctx:ip() ~= "1.1.1.1"`},
-		{"headers in", cond(_header, "header", _in, list(t, "A", "B")),
+		{"headers in", cond(_header, "", _in, list(t, "A", "B")),
 			`ctx:has_header("A") and ctx:has_header("B")`},
 		{"queries not in", cond(_query, "", _notIn, list(t, "a", "b")),
 			`not ctx:has_query("a") and not ctx:has_query("b")`},
+		{"parameter query", cond(_query, "query", _eq, str("a")),
+			`ctx:query("query") == "a"`},
 		{"tls", cond(_tls, "", _eq, str("false")), `not ctx:tls()`},
 	}
 

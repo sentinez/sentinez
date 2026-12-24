@@ -108,6 +108,34 @@ func TestPickNone(t *testing.T) {
 	assert.Nil(t, pick(routes, "", []byte("/web")))
 }
 
+// TestMatchNoneEscapesThePath the path of an unmatched route is logged with
+// its error: it writes no line of its own.
+func TestMatchNoneEscapesThePath(t *testing.T) {
+	const ns = "test-escaped-path"
+	router := New()
+	router.Store(&edgepb.Resource{
+		Namespace: ns,
+		Locations: []*edgepb.Location{{
+			Location:  "/api",
+			ProxyPass: []*edgepb.Upstream{{Server: "http://a"}},
+		}},
+	})
+	t.Cleanup(func() { router.Delete(ns) })
+
+	for _, namespace := range []string{ns, "test-unknown"} {
+		t.Run(namespace, func(t *testing.T) {
+			ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+				"/x%0aforged%1b[2J", nil), httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
+			econtext.Extra(ctx).Namespace = namespace
+
+			_, err := router.Match(ctx)
+
+			assert.ErrorContains(t, err, `not found: "/x\nforged\x1b[2J"`)
+		})
+	}
+}
+
 func TestRouteUpstreamRoundRobin(t *testing.T) {
 	r := newRoute(&edgepb.Location{
 		Location: "/",
@@ -122,9 +150,9 @@ func TestRouteUpstreamRoundRobin(t *testing.T) {
 
 	got := make([]string, 0, len(want))
 	for range want {
-		server, err := r.upstream()
+		target, err := r.upstream()
 		require.NoError(t, err)
-		got = append(got, server)
+		got = append(got, target.Server)
 	}
 
 	assert.Equal(t, want, got)
@@ -209,6 +237,8 @@ func TestEscapedLen(t *testing.T) {
 		{"escape inside", "/%61pi/x", 4, 6},
 		{"whole", "/%61pi", 4, 6},
 		{"past end", "/a", 4, 2},
+		{"repeated escaped slashes", "/%2F%2fapi/x", 4, 10},
+		{"repeated slashes after", "/api%2F%2Fx", 5, 7},
 	}
 
 	for _, tt := range tests {
@@ -232,26 +262,35 @@ func TestForwardKeepsEscapes(t *testing.T) {
 		{"prefix rewrite", "/v1", "/api/a%2Fb", "/v1/a%2Fb"},
 		{"escaped location", "/", "/%61pi/a%2Fb", "/a%2Fb"},
 		{"plain", "/v1", "/api/a/b", "/v1/a/b"},
+		{"repeated slashes", "/", "/api/a%2F%2Fb", "/a%2F%2Fb"},
+		{"repeated slashes before", "/", "/%2Fapi/a", "/a"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRoute(&edgepb.Location{
-				Location:     "/api",
-				ProxyRewrite: tt.giveRewrite,
-				ProxyPass: []*edgepb.Upstream{
-					{Server: "origin.example.com"},
-				},
-			})
-			req := httptest.NewRequest(http.MethodGet,
-				"http://example.com"+tt.givePath, nil)
-			ctx := httpx.NewContext(req, httptest.NewRecorder(),
-				szhttp.TrustedProxies{})
-
-			_, err := forward(ctx, r)
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, req.URL.RequestURI())
+			assert.Equal(t, tt.want,
+				forwardPath(t, tt.giveRewrite, tt.givePath))
 		})
 	}
+}
+
+// forwardPath the request URI the upstream gets for path, of the location
+// /api rewritten to rewrite.
+func forwardPath(t *testing.T, rewrite, path string) string {
+	t.Helper()
+
+	r := newRoute(&edgepb.Location{
+		Location:     "/api",
+		ProxyRewrite: rewrite,
+		ProxyPass:    []*edgepb.Upstream{{Server: "origin.example.com"}},
+	})
+	req := httptest.NewRequest(http.MethodGet, "http://example.com"+path,
+		nil)
+	ctx := httpx.NewContext(req, httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
+
+	_, err := forward(ctx, r)
+	require.NoError(t, err)
+
+	return req.URL.RequestURI()
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szcrs"
+	"github.com/sentinez/defense/szmodsec/catalog"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez"
@@ -150,8 +151,9 @@ func newWAF(crs *secpb.Crs) (coraza.WAF, error) {
 	return szcrs.NewWAF(rootFs, crs)
 }
 
+// crsMap the files the rules of version read, embedded in the binary.
 func crsMap(version secpb.CRSVersion) (fs.FS, error) {
-	switch version {
+	switch catalog.Resolve(version) {
 	case secpb.CRSVersion_CRS_VERSION_V4_16_0:
 		return sentinez.WAF4160(), nil
 	case secpb.CRSVersion_CRS_VERSION_V4_17_0:

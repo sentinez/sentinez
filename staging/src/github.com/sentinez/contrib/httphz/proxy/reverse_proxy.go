@@ -22,12 +22,14 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/client"
-	"github.com/cloudwego/hertz/pkg/network/standard"
 	"github.com/cloudwego/hertz/pkg/protocol"
 	"github.com/hertz-contrib/reverseproxy"
+	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szsync"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
 var _ szhttp.ReverseProxy = (*ReverseProxy)(nil)
@@ -51,8 +53,9 @@ func NewReverseProxy(target string,
 		opt.apply(option)
 	}
 
+	dialer := netstd.NewControlDialer(option.guard.Control)
 	tlsClient, err := client.NewClient(
-		client.WithDialer(standard.NewDialer()),
+		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithTLSConfig(option.tlsConfig),
@@ -67,7 +70,7 @@ func NewReverseProxy(target string,
 	}
 
 	plainClient, err := client.NewClient(
-		client.WithDialer(standard.NewDialer()),
+		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithDialTimeout(option.timeout),
@@ -82,7 +85,7 @@ func NewReverseProxy(target string,
 		tlsClient:   tlsClient,
 		plainClient: plainClient,
 		rPrxPool:    szsync.NewPool[reverseproxy.ReverseProxy](),
-		ws:          NewWSReverseProxy(target, option.tlsConfig),
+		ws:          NewWSReverseProxy(target, option.tlsConfig, option.guard),
 		target:      target,
 	}
 
@@ -123,7 +126,6 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 			req.Header.SetHostBytes(req.URI().Host())
 		})
 		r.SetClient(p.tlsClient)
-
 	} else {
 		r.SetDirector(func(req *protocol.Request) {
 			req.SetIsTLS(false)
@@ -139,5 +141,32 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 		return
 	}
 
+	keepEdgeHeaders(ctx, rc)
 	r.ServeHTTP(ctx.Context(), rc)
+}
+
+// keepEdgeHeaders takes the headers the edge set out of the Connection
+// header of the request: the proxy removes the ones it names, which only
+// the client may lose.
+func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
+	x, ok := ctx.X().(*edgepb.ContextExtra)
+	if !ok {
+		return
+	}
+
+	header := &rc.Request.Header
+	var lines []string
+	for _, line := range header.PeekAll(httpconst.HeaderConnection) {
+		lines = append(lines, string(line))
+	}
+
+	value, ok := szhttp.ConnectionWithout(lines, x.GetSetHeaders())
+	if !ok {
+		return
+	}
+
+	header.Del(httpconst.HeaderConnection)
+	if value != "" {
+		header.Set(httpconst.HeaderConnection, value)
+	}
 }

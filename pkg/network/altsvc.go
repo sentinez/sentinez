@@ -17,13 +17,11 @@ package network
 import (
 	"context"
 	"crypto/tls"
-	"io"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -53,6 +51,8 @@ var _ http.RoundTripper = (*AltSvcTransport)(nil)
 type AltSvcTransport struct {
 	tcp http.RoundTripper
 	h3  http.RoundTripper
+	// guard refuses the addresses HTTP/3 may not dial; tcp has its own
+	guard szhttp.UpstreamGuard
 
 	mu          sync.Mutex
 	altAddr     string
@@ -65,7 +65,7 @@ type AltSvcTransport struct {
 // not nil, is the TLS config of both TCP and HTTP/3 (which needs TLS 1.3
 // at least). HTTP/3 multiplexes the requests on one QUIC connection.
 func NewAltSvcTransport(opts szhttp.ReverseOptions) *AltSvcTransport {
-	t := &AltSvcTransport{tcp: StandardTransporter(opts)}
+	t := &AltSvcTransport{tcp: StandardTransporter(opts), guard: opts.Guard}
 	t.h3 = &http3.Transport{
 		TLSClientConfig: h3TLSConfig(opts.TLS),
 		QUICConfig: &quic.Config{
@@ -93,18 +93,24 @@ func h3TLSConfig(conf *tls.Config) *tls.Config {
 
 // RoundTrip implements [http.RoundTripper]. An upgrade (a websocket)
 // stays on TCP: HTTP/3 has no Upgrade, its transport drops the header.
+// A request that fails over HTTP/3 is sent again over TCP, unless the
+// upstream may already have handled it (see h3Attempt.replay).
 func (t *AltSvcTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if t.overH3(req) {
-		h3req, body := trackBody(req)
-		resp, err := t.h3.RoundTrip(h3req)
+		try := newH3Attempt(req)
+		resp, err := t.h3.RoundTrip(try.req)
 		if err == nil {
 			return t.learn(resp), nil
 		}
 
+		// the client gave up: that says nothing of the upstream
+		if try.aborted() {
+			return nil, err
+		}
+
 		t.markBroken()
 
-		// The body may be partly consumed; only replay what can be rewound.
-		if req, err = rewind(req, body, err); err != nil {
+		if req, err = try.replay(req, err); err != nil {
 			return nil, err
 		}
 	}
@@ -171,6 +177,10 @@ func (t *AltSvcTransport) learn(resp *http.Response) *http.Response {
 
 // dialH3 dials the advertised alternative while keeping the origin as SNI,
 // as RFC 7838 requires the alternative to present the origin's certificate.
+// The upstream chooses the alternative: its address is checked as resolved
+// here, and dialed as is.
+// Every request of the origin waits for this dial: it does not end with the
+// request that started it, but with _h3HandshakeTimeout.
 func (t *AltSvcTransport) dialH3(
 	ctx context.Context,
 	addr string,
@@ -181,7 +191,17 @@ func (t *AltSvcTransport) dialH3(
 	alt := t.altAddr
 	t.mu.Unlock()
 
-	return quic.DialAddrEarly(ctx, altDialAddr(addr, alt), tlsConf, conf)
+	resolved, err := net.ResolveUDPAddr("udp", altDialAddr(addr, alt))
+	if err != nil {
+		return nil, err
+	}
+
+	if err = t.guard.CheckAddr(resolved); err != nil {
+		return nil, err
+	}
+
+	return quic.DialAddrEarly(context.WithoutCancel(ctx),
+		resolved.String(), tlsConf, conf)
 }
 
 // altDialAddr resolves an alt-authority such as ":8443" against the origin.
@@ -243,63 +263,4 @@ func parseAltSvcEntry(entry string) (string, time.Duration, bool) {
 	}
 
 	return authority, maxAge, maxAge > 0
-}
-
-// trackedBody records whether a body was read, and leaves closing it to
-// the caller of RoundTrip, so an unread body can still be sent over TCP.
-type trackedBody struct {
-	io.Reader
-
-	read atomic.Bool
-}
-
-func (b *trackedBody) Read(p []byte) (int, error) {
-	n, err := b.Reader.Read(p)
-	if n > 0 {
-		b.read.Store(true)
-	}
-
-	return n, err
-}
-
-func (*trackedBody) Close() error { return nil }
-
-// trackBody returns req with its body tracked, or req and nil when it has
-// no body.
-func trackBody(req *http.Request) (*http.Request, *trackedBody) {
-	if req.Body == nil || req.Body == http.NoBody {
-		return req, nil
-	}
-
-	body := &trackedBody{Reader: req.Body}
-	tracked := req.WithContext(req.Context())
-	tracked.Body = body
-
-	return tracked, body
-}
-
-// rewind returns a request whose body can be sent again, or cause when the
-// body cannot be replayed. A body HTTP/3 never read is sent as is: an
-// HTTP/3 server gives a GET an open body of unknown length (-1), which
-// httputil.ReverseProxy forwards.
-func rewind(
-	req *http.Request, body *trackedBody, cause error,
-) (*http.Request, error) {
-	if body == nil || !body.read.Load() {
-		return req, nil
-	}
-
-	if req.GetBody == nil {
-		return nil, cause
-	}
-
-	replay, err := req.GetBody()
-	if err != nil {
-		return nil, cause
-	}
-
-	req = req.Clone(req.Context())
-	req.Body = replay
-
-	return req, nil
 }

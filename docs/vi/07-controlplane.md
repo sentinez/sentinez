@@ -425,10 +425,10 @@ gì edge sẽ không nạp, thay vì lưu một resource không bao giờ đư�
 (edge vẫn giữ kiểm tra của nó, `Memory.claim`): namespace hoặc tên miền
 riêng mà resource khác đang giữ (`AlreadyExists`), và tên miền riêng nằm
 dưới domain nội bộ của edge, `SZ_EDGE_DOMAIN` của apiserver, nơi các tên
-thuộc về namespace (`InvalidArgument`; trừ resource không có namespace,
-được khoá theo domain của nó, nên hiện nó chiếm được domain nội bộ của
-tenant khác: [#573](https://github.com/sentinez/sentinez/issues/573)). Update chỉ kiểm tra khi đổi namespace hoặc
-domain.
+thuộc về namespace (`InvalidArgument`, dù resource có namespace hay
+không). Update chỉ kiểm tra khi đổi namespace hoặc domain: resource lưu từ
+trước, không có namespace và nằm dưới domain nội bộ, chuyển sang mô hình
+hiện tại bằng cách đặt `namespace` và xoá `domain` trong cùng một update.
 
 | RPC | REST | Ghi chú |
 |---|---|---|
@@ -666,13 +666,22 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   subscribe trước khi gọi `Sync`, bỏ những gì không ký bằng key hoặc không
   nằm sau snapshot, và nạp lại khi version bị hụt, epoch đổi, hoặc mỗi 5
   phút.
+- **Row mà edge không giải mã được không chặn phần còn lại.** centraldata gửi
+  mọi bảng của nó: row của bảng edge không biết thì bị bỏ qua. Row của bảng
+  edge biết nhưng khác kiểu hoặc hỏng thì giữ nguyên setting của resource đó
+  cho tới khi có row hiểu được thay thế; các resource khác vẫn cập nhật. Khi
+  không có gì cho biết resource của nó (chưa từng giữ, không đọc được owner),
+  row bị bỏ qua và ghi một lỗi vào log.
 - **Chỉ leader theo centraldata.** Follower chạy trong một `leader.Task`
   của leader zone ([03-edge.md](03-edge.md), `Server.Lead`) và dừng khi hết
   term, nên centraldata chỉ phục vụ một `Sync` mỗi zone thay vì mỗi edge.
   `memory.CentralSink` của nó giữ các row và dựng lại `edgepb.Setting` của
   mỗi resource có row thay đổi (server của resource, rule, limiter và core
-  ruleset), trên nền setting đã nạp cho domain đó, nên ruleset gốc của file
-  được giữ. Nó ghi setting vào `SyncMap` `sentinez.dmz.edge.central` theo
+  ruleset), trên nền setting của file cho namespace đó, nếu có: ruleset của
+  file được dùng khi các bảng không có ruleset nào. Chỉ resource
+  active, hoặc lưu không có status, mới có setting: resource disabled hoặc pending bị gỡ khỏi các edge như khi bị xoá, kể cả
+  domain nội bộ, và namespace trở về file của edge nếu file giữ nó. Nó ghi
+  setting vào `SyncMap` `sentinez.dmz.edge.central` theo
   resource id (setting không đổi thì không ghi lại), và mọi edge, kể cả
   leader, nạp những gì map giữ (`Memory.applyCentral`); setting từ các
   bảng chiếm domain của setting từ file. Map nằm trong DMap của Olric, nên
@@ -680,11 +689,14 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   Leader mới bắt đầu với sink rỗng: lần nạp đầu xoá khỏi map những gì
   snapshot không có, tức các resource bị xoá trong lúc zone không có leader.
   Leader đã bị hạ vẫn có thể ghi cho tới khi nhận ra mất lock (TTL session
-  Consul); nó ghi đúng những gì centraldata giữ, và lần nạp của leader kế
-  tiếp sẽ sửa lại. Không có `SZ_SERVICE_TOKEN` thì leader không theo
+  Consul), rồi dừng ngay, kể cả khi đang dựng lại dở. Map giữ lần ghi sau
+  cùng, nên một setting cũ nó ghi sau lần nạp của leader kế tiếp sẽ đè lên
+  setting mới, cho tới lần resync kế của leader đó (trong vòng 5 phút): nó
+  thấy một setting không phải do mình ghi và dựng lại. Không có `SZ_SERVICE_TOKEN` thì leader không theo
   centraldata; nếu không tới được centraldata, các edge chạy bằng file và
   cluster, và leader thử lại nền. Lần resync chỉ dựng lại các resource có
-  row thay đổi, và những resource map còn giữ mà snapshot không còn; các lần
+  row thay đổi, những resource mà setting đã bị node khác ghi đè, và những
+  resource map còn giữ mà snapshot không còn; các lần
   ghi của một lượt dựng lại dùng chung timeout 30s, quá hạn thì chỉ áp trên
   leader và lần đối soát của map sẽ chia sẻ sau.
 - **Độ trễ.** Thay đổi tới leader qua Olric pub/sub, rồi tới các edge khác

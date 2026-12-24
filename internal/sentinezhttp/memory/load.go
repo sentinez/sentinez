@@ -21,6 +21,7 @@ import (
 	"net/netip"
 
 	"github.com/corazawaf/coraza/v3"
+	"github.com/sentinez/defense/szcrypto/certs"
 	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
@@ -59,12 +60,14 @@ type stores struct {
 // store is built before any is swapped in: when one fails the namespace
 // keeps the setting it runs, or is not served if it runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
+	m.waiting.drop(id)
+
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	normalize.NormalizeEdgeSetting(st)
 
 	// the stores key st by it too
 	ns := st.GetIngress().GetResource().GetNamespace()
-	if !m.claim(id, ns, st.GetIngress().GetResource().GetDomain()) {
+	if !m.claim(id, ns, st) {
 		return
 	}
 
@@ -81,8 +84,9 @@ func (m *Memory) load(id string, s *edgepb.Setting) {
 
 // claim namespace ns and its custom domain for resource id, logging why
 // it cannot: neither is set, the domain is under SZ_EDGE_DOMAIN, or
-// another resource holds one of them.
-func (m *Memory) claim(id, ns, domain string) bool {
+// another resource holds one of them; st then waits for it (loadWaiting).
+func (m *Memory) claim(id, ns string, st *edgepb.Setting) bool {
+	domain := st.GetIngress().GetResource().GetDomain()
 	if ns == "" {
 		szlog.Errorf("edge: setting of %s has no ingress.resource."+
 			"namespace or domain, not loaded", id)
@@ -90,6 +94,8 @@ func (m *Memory) claim(id, ns, domain string) bool {
 		return false
 	}
 
+	// a setting without a namespace is keyed by its domain: under the
+	// internal domain, it only serves a name no namespace holds
 	if domain != ns && m.hosts.internal(domain) {
 		szlog.Errorf("edge: domain %q of %s is under the internal domain, "+
 			"not loaded", domain, id)
@@ -100,13 +106,15 @@ func (m *Memory) claim(id, ns, domain string) bool {
 	if owner, ok := m.owners.claim(ns, id); !ok {
 		szlog.Errorf("edge: namespace %q of %s is held by %s",
 			ns, id, owner)
+		m.waiting.add(id, st)
 
 		return false
 	}
 
-	if holder, ok := m.hosts.claim(domain, ns); !ok {
+	if holder, ok := m.claimDomain(domain, ns); !ok {
 		szlog.Errorf("edge: domain %q of %s is held by namespace %q",
 			domain, id, holder)
+		m.waiting.add(id, st)
 
 		return false
 	}
@@ -125,11 +133,12 @@ func (m *Memory) keepDomain(ns string, st *edgepb.Setting) {
 	m.hosts.release(domain, ns)
 }
 
-// dropDomain releases the custom domain of namespace ns and its
-// certificate.
+// dropDomain releases the custom domain and its certificate, if namespace
+// ns holds it.
 func (m *Memory) dropDomain(domain, ns string) {
-	m.hosts.release(domain, ns)
-	m.swapCertificate(domain, nil)
+	if m.hosts.release(domain, ns) {
+		m.swapCertificate(domain, nil)
+	}
 }
 
 // runningDomain the custom domain of the setting namespace ns runs.
@@ -182,7 +191,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
-	b.cert, errCert = m.buildCertificate(ns, st)
+	b.cert, errCert = m.certificateOf(ns, st)
 	b.rooms, errRoom = buildRooms(st)
 	b.traffic, errTraffic = trafficrules.Build(
 		st.GetDelivery().GetTrafficRules())
@@ -196,6 +205,23 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	}
 
 	return &b, nil
+}
+
+// certificateOf the certificate st, the setting of namespace ns, is loaded
+// with: none, logged, when no server certificate of st is valid now. That
+// takes time alone, and must not keep the changes of ns, its block rules
+// included, off the edge.
+func (m *Memory) certificateOf(ns string, st *edgepb.Setting,
+) (*tls.Certificate, error) {
+	cert, err := m.buildCertificate(st)
+	if errors.Is(err, certs.ErrNoValidCertificate) {
+		szlog.Errorf("edge: %q is loaded without the certificate of its "+
+			"custom domain: %v", ns, err)
+
+		return nil, nil
+	}
+
+	return cert, err
 }
 
 // swap puts st and the stores b built from it in place of the ones of

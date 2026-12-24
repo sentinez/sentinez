@@ -19,6 +19,7 @@ import (
 	"net"
 
 	"github.com/quic-go/quic-go"
+	"github.com/sentinez/core/szhttp"
 )
 
 type Network string
@@ -27,6 +28,7 @@ type Option struct {
 	network     string
 	onStdAccept func(conn net.Conn) error
 	passthrough PassthroughFunc
+	guard       szhttp.UpstreamGuard
 
 	tlsConf  *tls.Config
 	quicConf *quic.Config
@@ -52,6 +54,14 @@ func WithOnAccept(fn func(conn net.Conn) error) NetworkOption {
 func WithPassthrough(fn PassthroughFunc) NetworkOption {
 	return func(o *Option) {
 		o.passthrough = fn
+	}
+}
+
+// WithUpstreamGuard sets the addresses WithPassthrough refuses to forward
+// a connection to; the ones no upstream has by default.
+func WithUpstreamGuard(guard szhttp.UpstreamGuard) NetworkOption {
+	return func(o *Option) {
+		o.guard = guard
 	}
 }
 

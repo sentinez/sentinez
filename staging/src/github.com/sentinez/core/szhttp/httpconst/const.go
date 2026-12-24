@@ -20,6 +20,7 @@ const (
 	HeaderXForwardedPrefix = "X-Forwarded-Prefix"
 	HeaderContentType      = "Content-Type"
 	HeaderUpgrade          = "Upgrade"
+	HeaderConnection       = "Connection"
 	HeaderUserAgent        = "User-Agent"
 	HeaderXForwardedFor    = "X-Forwarded-For"
 	HeaderXRealIP          = "X-Real-IP"

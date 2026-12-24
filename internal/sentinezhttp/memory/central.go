@@ -17,14 +17,12 @@ package memory
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/sentinez/pkg/szstorage/dbx"
 
-	"github.com/sentinez/pkg/szcodec/protobuf"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	sztable "github.com/sentinez/pkg/szstorage/table"
@@ -51,12 +49,15 @@ const _centralWriteTimeout = 30 * time.Second
 // CentralSink applies the tables centraldata syncs to the edges: it holds
 // the rows, and rebuilds the setting of every resource whose rows change
 // into the synced map of centraldata, which every edge loads
-// (MemStore.applyCentral). Only the leader of the zone runs one. The
-// setting of a resource that is already loaded, by the proxy.yaml for
-// instance, is the base the rows are applied to, so what the tables do not
-// hold (the base ruleset) stays.
+// (Memory.applyCentral). Only the leader of the zone runs one. The setting
+// of the proxy.yaml for the namespace of a resource, if any, is the base
+// the rows are applied to, so what the tables do not hold (its ruleset)
+// stays.
 type CentralSink struct {
 	m *Memory
+	// term ends when the edge stops leading the zone: nothing is written
+	// past it
+	term context.Context
 
 	mu   sync.Mutex
 	rows rows
@@ -64,6 +65,9 @@ type CentralSink struct {
 	// (protobuf.Unknown), checked once as they are decoded: the
 	// settings of their resources are not rebuilt
 	unknown map[rowKey][]string
+	// settled the setting the map held once the sink wrote it, by
+	// resource id: another one there was written by a deposed leader
+	settled map[string]*edgepb.Setting
 }
 
 // rowKey a row of the rows.
@@ -72,29 +76,12 @@ type rowKey struct {
 	id    string
 }
 
-// CentralSink returns the sink of the tables of centraldata.
-func (m *Memory) CentralSink() *CentralSink {
-	return &CentralSink{m: m, rows: make(rows),
-		unknown: make(map[rowKey][]string)}
-}
-
 // Replace implements centralsync.Sink.
 func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
-	next, unknown := make(rows), make(map[rowKey][]string)
-	for _, change := range changes {
-		msg, err := change.GetRow().UnmarshalNew()
-		if err != nil {
-			return fmt.Errorf("%s %s: %w", change.GetTable(),
-				change.GetId(), err)
-		}
-
-		key := rowKey{dbx.Table(change.GetTable()), change.GetId()}
-		put(next, key.table, key.id, msg)
-		setUnknown(unknown, key, msg)
-	}
-
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	next, unknown := c.decode(changes)
 
 	dirty := diff(c.rows, next)
 	// the map may hold resources this sink never saw: those a former
@@ -106,6 +93,7 @@ func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
 
 		return true
 	})
+	c.markOverwritten(dirty)
 
 	szlog.Debugf("edge: centraldata: loaded %d rows, %d resources to "+
 		"rebuild", len(changes), len(dirty))
@@ -127,21 +115,17 @@ func (c *CentralSink) Apply(change *centraldatapb.Change) error {
 	defer c.mu.Unlock()
 
 	dirty := make(map[string]struct{})
-	if old, ok := c.rows[table][id]; ok {
+	old, held := c.rows[table][id]
+	if held {
 		dirty[resourceOf(old)] = struct{}{}
 	}
 
 	if change.GetOp() == centraldatapb.Change_OP_DELETE {
 		delete(c.rows[table], id)
 		delete(c.unknown, rowKey{table, id})
-	} else {
-		msg, err := change.GetRow().UnmarshalNew()
-		if err != nil {
-			return fmt.Errorf("%s %s: %w", table, id, err)
-		}
-
+	} else if msg, paths := decodeRow(change, old); msg != nil {
 		put(c.rows, table, id, msg)
-		setUnknown(c.unknown, rowKey{table, id}, msg)
+		setUnknown(c.unknown, rowKey{table, id}, paths)
 		dirty[resourceOf(msg)] = struct{}{}
 	}
 
@@ -150,10 +134,10 @@ func (c *CentralSink) Apply(change *centraldatapb.Change) error {
 	return nil
 }
 
-// setUnknown records in unknown what msg, the row of key, holds that
-// this edge does not understand, if anything.
-func setUnknown(unknown map[rowKey][]string, key rowKey, msg proto.Message) {
-	if paths := protobuf.Unknown(msg); len(paths) > 0 {
+// setUnknown records in unknown paths, what the row of key holds that this
+// edge does not understand, if anything.
+func setUnknown(unknown map[rowKey][]string, key rowKey, paths []string) {
+	if len(paths) > 0 {
 		unknown[key] = paths
 
 		return
@@ -207,10 +191,10 @@ func resourceOf(msg proto.Message) string {
 }
 
 // rebuild never fails: a write the cluster missed is applied here, and
-// the next reconcile of the map shares it.
+// the next reconcile of the map shares it. It stops with the term: what the
+// rest of the rows hold may be older than what the next leader wrote.
 func (c *CentralSink) rebuild(dirty map[string]struct{}) {
-	ctx, cancel := context.WithTimeout(context.Background(),
-		_centralWriteTimeout)
+	ctx, cancel := context.WithTimeout(c.term, _centralWriteTimeout)
 	defer cancel()
 
 	for id := range dirty {
@@ -218,6 +202,14 @@ func (c *CentralSink) rebuild(dirty map[string]struct{}) {
 			continue
 		}
 
+		if c.term.Err() != nil {
+			szlog.Infof("edge: centraldata: no longer the leader, the " +
+				"rebuild stops")
+
+			return
+		}
+
+		delete(c.settled, id)
 		if err := c.rebuildOne(ctx, id); err != nil {
 			szlog.Warnf("edge: centraldata: resource %s: %v", id, err)
 		}
@@ -228,18 +220,24 @@ func (c *CentralSink) rebuild(dirty map[string]struct{}) {
 // it when the resource is gone. The map skips a setting it holds
 // unchanged, so the edges rebuild only what changed.
 func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
-	if res, live := liveResource(c.rows, id); live {
+	res, live := liveResource(c.rows, id)
+
+	// a resource whose own row is not understood may look like it has no
+	// namespace: it is not removed either
+	if _, held := c.rows[sztable.PlatformResources][id]; held {
 		if unknown := c.unknownOf(id); len(unknown) > 0 {
 			logRefused("centraldata", "rows of resource "+id, unknown)
 
 			return nil
 		}
+	}
 
+	if live {
 		// the map skips it when unchanged: no edge logs it then
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
 			"cluster", id, res.GetNamespace())
 
-		return c.m.src.central.Store(ctx, id, c.setting(res))
+		return c.store(ctx, id, c.setting(res))
 	}
 
 	if _, held := c.m.src.central.Load(id); held {
@@ -270,21 +268,33 @@ func (c *CentralSink) unknownOf(id string) []string {
 	return paths
 }
 
-// liveResource the resource id of r, when it has a namespace to serve.
+// liveResource the resource id of r, when it has a namespace to serve and
+// its status lets the edge serve it.
 func liveResource(r rows, id string) (*platformpb.Resource, bool) {
 	res, ok := r[sztable.PlatformResources][id].(*platformpb.Resource)
 
-	return res, ok && normalize.TenantNamespace(res) != ""
+	return res, ok && normalize.TenantNamespace(res) != "" &&
+		served(res.GetStatus())
 }
 
-// setting the setting of res: the one loaded for its namespace, if any,
-// with the resource, the certificates, the security and the traffic
-// rules of the rows.
-func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
-	// none loaded: the setting is res alone
-	cur, _ := c.m.setting.Load(normalize.TenantNamespace(res))
+// served reports whether the edge serves a resource in status: an active
+// one, or one stored without a status. A pending one is served as a
+// disabled one (typepb.Status), so not at its internal domain either.
+func served(status typepb.Status) bool {
+	return status == typepb.Status_STATUS_ACTIVE ||
+		status == typepb.Status_STATUS_UNSPECIFIED
+}
 
-	st := normalize.EdgeSetting(res, cur)
+// setting the setting of res: the one of the file for its namespace, if
+// any, with the resource, the certificates, the security and the traffic
+// rules of the rows. The setting loaded is no base: it is the last result
+// of this sink, or the one of the former holder of the namespace, and
+// would bring back the ruleset of a deleted row.
+func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
+	// none in the file: the setting is res alone
+	_, base := c.m.fileSetting(normalize.TenantNamespace(res))
+
+	st := normalize.EdgeSetting(res, base)
 	st.Ingress.Tls = c.tls(res.GetId())
 	st.Security = c.security(res.GetId(), st.GetSecurity())
 	st.Delivery = c.delivery(res.GetId())

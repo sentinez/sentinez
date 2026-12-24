@@ -60,6 +60,7 @@ func AcceptReverse(target string,
 	return proxyhz.NewReverseProxy(target,
 		proxyhz.WithTLSConfig(opts.TLS),
 		proxyhz.WithMaxConns(opts.MaxConns),
+		proxyhz.WithUpstreamGuard(opts.Guard),
 	)
 }
 
@@ -148,13 +149,15 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 		server.WithHostPorts(addr),
 		server.WithTLS(tlsConf),
 		server.WithStreamBody(true),
+		// else a multipart body is read whole, to files, before the chain
+		server.WithDisablePreParseMultipartForm(true),
 		server.WithTraceLevel(stats.LevelDisabled),
 		server.WithALPN(true),
 		server.WithH2C(true),
 		server.WithListener(opt.StdListener),
 		server.WithOnConnect(
 			func(ctx context.Context, conn network.Conn) context.Context {
-				return opt.OnStdConnect(ctx, conn)
+				return opt.OnStdConnect(withTLSConn(ctx, conn), conn)
 			},
 		),
 		server.WithTransport(func(options *config.Options) network.Transporter {

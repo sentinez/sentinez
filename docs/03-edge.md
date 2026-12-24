@@ -73,14 +73,19 @@ QUIC has no plaintext mode, so the QUIC engine fails with
   (`http3.Server.SetQUICHeaders`), so clients switch to HTTP/3 on their next
   request — clients always reach TCP first, so both listeners are required.
 
-Both servers run in an `errgroup`; when either exits, the other is closed.
-`Shutdown` shuts both down, but for now it also cuts the TCP requests in
-flight ([#600](https://github.com/sentinez/sentinez/issues/600)). Requests on both protocols go through the same
+When either server fails, the other is closed. `Shutdown` stops both at once
+and lets the requests in flight finish until its context ends, then cuts the
+ones left; `ListenAndServe` returns after it. Requests on both protocols go through the same
 `http.ServeMux` and the same middleware chain, using the shared
 `httpx.Context`. `AcceptReverse` uses `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../pkg/network/altsvc.go)): an upstream is reached over TCP
 (HTTP/1.1 or HTTP/2) until it advertises HTTP/3 with `Alt-Svc`, then over
-HTTP/3. A failure of HTTP/3 puts it back on TCP for 5 minutes.
+HTTP/3. A failure of HTTP/3 puts it back on TCP for 5 minutes, and the
+request is sent again over TCP when that is safe: its headers never left or
+the upstream rejected it unprocessed, its method is `GET`, `HEAD`,
+`OPTIONS` or `TRACE`, or it has an `Idempotency-Key`; and its body can be
+sent again. Otherwise the client gets the error. A request the client
+aborts does neither.
 
 ### Hertz engine
 
@@ -141,7 +146,9 @@ plain fields of the context; no protobuf mirrors the request.
 
 `HasHeader(k)` / `HasQuery(k)` tell whether the request has a header or a
 query parameter without building `Headers()` / `Queries()` (the std context
-looks the header up in its map and the key up in the raw query). The
+looks the header up in its map and the key up in the raw query).
+`HeaderValues(k)` / `QueryValues(k)` give every value of one, `Header(k)` /
+`Query(k)` the first: a rule reads them all. The
 presence conditions of the rules and the Lua `ctx:has_header` /
 `ctx:has_query` use them.
 
@@ -172,9 +179,19 @@ first `BodyLimit()` bytes, set by the `domain` stage to the
 `szcrs.DefaultBodyLimitBytes`, 12.5 MiB, also the `SecRequestBodyLimit` of a
 setting without one). The bytes read are given again before the rest of the
 stream, so the upstream gets the body whole. `ctx:body()`, the `BODY` source
-of the rules and the WAF all read it through `Body()`. That is
-`httpx.Context`; `httphz.Context` (Hertz) reads the whole body and ignores
-`BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
+of the rules and the WAF all read it through `Body()`. On Hertz, a request
+answered before the end of a body `Body()` read in part closes its HTTP/1.1
+connection, so the rest is never taken for the next request.
+
+<a id="canonical-path"></a>
+**Canonical path.** The `domain` stage sets the path of the request to its
+canonical form (`szhttp.CanonicalPath`): dot segments resolved, `%2e` being a
+dot, and repeated slashes collapsed. The other escapes stay, so the upstream
+gets the `%2F` of an object name. A path servers read differently is answered
+`400`: an invalid escape, or a dot segment next to an escaped slash
+(`/x/..%2Fadmin`). `Path()`, what the rules and the routes match, is that path
+decoded, the slashes collapsed again (`/%2Fadmin` matches `/admin`);
+`EscapedPath()` is what goes upstream and into the cache key.
 
 **Response writer.** Every response, proxied or written by the edge, goes
 through one writer of the context (`httpx/response.go`), which records the
@@ -233,9 +250,9 @@ stage that produced them; the stage names are exported constants (e.g.
 | Order | Stage (plugin id) | Plugin | Behavior |
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
-| 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted) |
+| 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted). An event keeps 8 KiB of a value (path, query, user agent, one header), then `[truncated]`, and 32 KiB of headers, whose last line is then `[truncated]: <n> bytes`; the rule events cut theirs the same way |
 | 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
-| 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+escaped path+query+Accept-Encoding`; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
+| 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+escaped path+query+Accept-Encoding`, plus what the traffic rules and the scripts make of the request; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, store `memory/rooms`, queue `pkg/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
 | 6 | `staticassets` | `contents.StaticAssets` | If the path has a static extension (`.css .js .png ...`), sets `Cache-Control: public, max-age=3600, immutable` on a 2xx response the origin sent no `Cache-Control` with, `private` instead of `public` when the request has a `Cookie` or `Authorization`, so that `caching` never stores a page of a user served under such a path; set before the response is sent (`OnResponseHeader`; on Hertz after the rest of the chain), so the client and `caching` see the same one |
@@ -362,10 +379,10 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (default) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, one configuration per namespace
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; set it, see below
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; unset = latest
         paranoiaLevel: 1           # 1 (fewest false positives) .. 4 (strictest)
         detectionParanoiaLevel: 2  # log up to this level, block up to paranoiaLevel; 0 = same
-        threshold:                 # anomaly score needed to block, 0 = setup value (10 / 5)
+        threshold:                 # anomaly score needed to block, 0 = CRS default (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -439,11 +456,10 @@ Notes:
   `managed` ruleset (`Managed`). The edge runs the CRS when
   `provider` is `PROVIDER_OWASP` or unset; `PROVIDER_MANAGED` is not loaded
   yet. In `crs`, `version` picks the embedded rule files
-  (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). The
-  proto says an unset version is the latest one; the edge refuses the
-  setting instead ([#591](https://github.com/sentinez/sentinez/issues/591)). A `threshold` of 0 keeps the value of the
-  setup rules, 10 inbound and 5 outbound, not the 5 and 4 of the CRS
-  ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` and
+  (both ship every group, but v4.16.0 has no `DATA_LEAKAGES_RUBY`). An
+  unset version is the latest one. A `threshold` of 0, or none, is the
+  default of the CRS, 5 inbound and 4 outbound: one critical match blocks a
+  request. `paranoiaLevel` and
   `detectionParanoiaLevel` are limited to 0–4; rule IDs in `exclusions` and
   `overrides` must be in 900000–999999.
 - With `request.bodyAccess`, a body is read in the format of its
@@ -466,9 +482,13 @@ Notes:
   (943), `JAVA` (944); response groups `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). All are prefixed with `CATEGORY_`. The response groups only see the
-  status and the headers for now: nothing turns `SecResponseBodyAccess` on
-  ([#593](https://github.com/sentinez/sentinez/issues/593)).
+  (956). All are prefixed with `CATEGORY_`. The response groups see the
+  bodies only when `categories` names one of them; an empty list runs them on
+  the status and the headers. The edge then holds every `text/plain`,
+  `text/html` and `text/xml` response until its end, 4 MiB at most (a longer
+  one is streamed uninspected), and inspects its first 512 KiB: the first byte
+  is later, and a page the upstream streams arrives at once. Other types,
+  `text/event-stream` included, and compressed bodies are not inspected.
 - `overrides[].state`: `RULE_STATE_DISABLED` can be scoped with an `expr`;
   `RULE_STATE_DETECTION_ONLY` and `RULE_STATE_ENABLED` always apply to the
   whole namespace.
@@ -519,11 +539,12 @@ Examples:
 
 Each load builds the proxies of a namespace (`Memory.buildProxies`,
 [internal/sentinezhttp/memory/proxies.go](../internal/sentinezhttp/memory/proxies.go)), one per
-`upstream.server`, via `server.AcceptReverse(target, opts)`, swapped in
+`upstream.server` and protocol (a server behind an HTTP and an HTTPS
+location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`, swapped in
 place of the previous ones with the other stores. `opts.TLS` is the
 upstream TLS of the setting (below), nil without one; `opts.MaxConns`
 bounds the connections to the upstream, the idle ones kept included: the
-`max_conns` of the upstream (the first one of its server), else
+`max_conns` of the upstream (the first one of its server and protocol), else
 `SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
 every namespace dialing that target with that bound (`proxyPool`,
 [internal/sentinezhttp/memory/proxy_pool.go](../internal/sentinezhttp/memory/proxy_pool.go)), so its
@@ -541,7 +562,11 @@ them, rather than left to the idle timeout of their connections.
   (`WithMaxConnWait`), then fails with `502`; the director
   rewrites the URI with `JoinURLPath` and sets `Host` to the upstream host.
   Requests with `Upgrade: websocket` go to `WSReverseProxy`, which builds
-  the target (`upstream + URI`) per request.
+  the target (`upstream + URI`) per request. It checks the handshake of the
+  client before dialing, sends the upstream the headers of the request (the
+  ones the edge set included, the peer appended to `X-Forwarded-For`), and
+  closes the upstream connection with the request. An upstream that does not
+  answer gives `502`.
 - `net/http` (`httpx.ReverseProxy`, used by the `Quic` and `Standard`
   engines): `httputil.NewSingleHostReverseProxy` with the given
   `http.RoundTripper` (`network.StandardTransporter(opts)`, 30s dial
@@ -553,6 +578,19 @@ them, rather than left to the idle timeout of their connections.
   It writes to the response writer of the context (3.3), which records the
   status, captures or holds the body for the stages asking for it;
   `Unwrap` keeps `Flush`/`Hijack` reachable for streaming and upgrades.
+
+Both remove the hop-by-hop headers and the ones the client names in
+`Connection`, but never a header the edge set on the request
+(`X().SetHeaders`): `szhttp.ConnectionWithout` takes it out of `Connection`
+first.
+
+An upstream is never dialed at an address none has: link-local (the cloud
+metadata service), unspecified, multicast (`szhttp.UpstreamGuard`,
+`ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
+loopback and the private networks, which an edge shared by tenants should
+set. The address is checked as resolved, on TCP, HTTP/3, websocket and
+passthrough, so a name changing its address (DNS rebinding) is refused too;
+the request gets `502`.
 
 ### TLS modes
 
@@ -580,6 +618,10 @@ reads the client hello of each connection in its own goroutine
   the namespace's load stored (`proxies.passthrough`, each server once, in
   location order). Those connections are dialed in order (first that
   answers, 10s each) and piped both ways, with half-close.
+- An upstream that leads back to the edge (its own domain or address, also
+  through NAT or a load balancer) would loop: the client hello comes back
+  with the same random, so a hello already being passed through is closed
+  (logged) instead of dialed again.
 - Any other connection (a terminated name, no SNI, not TLS) is handed to
   `Accept` with the bytes read replayed (`StdConn.pending`), so the TLS
   server, JA4 and the connection id see it as before.
@@ -621,13 +663,17 @@ trailing dot).
 
 A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 
-- the custom domain of a loaded setting (`ingress.resource.domain`) →
-  its namespace. A domain belongs to one namespace: a second setting
+- `<namespace>.<SZ_EDGE_DOMAIN>` (one label before the edge domain) →
+  `<namespace>`, when a resource holds it;
+- else the custom domain of a loaded setting (`ingress.resource.domain`)
+  → its namespace. A domain belongs to one namespace: a second setting
   claiming it is not loaded (logged); a setting that changes its domain
-  releases the old one;
-- else `<namespace>.<SZ_EDGE_DOMAIN>` (one label before the edge domain)
-  → `<namespace>`. Those names are the namespaces': a custom domain under
-  `SZ_EDGE_DOMAIN` is not loaded. They are served with the certificate of
+  releases the old one.
+
+  The names under `SZ_EDGE_DOMAIN` are the namespaces': a custom domain
+  under it is not loaded, but the one of a setting without a namespace,
+  served only while no resource holds the namespace it names. The internal
+  domains are served with the certificate of
   `--cert_file` (a wildcard `*.<SZ_EDGE_DOMAIN>`); the certificates of a
   resource are stored by its custom domain (`certificates.Certificates`).
 
@@ -636,7 +682,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Normalized Settings by namespace, rebuilt from the synced settings (3.8) |
 | `routes.Router` | `Map[string,[]*route]` | Sorted locations |
-| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server (3.6) |
+| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server and protocol (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | The Lua programs of the hooks |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | The limiters of the namespace |
@@ -645,7 +691,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
 | `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | The waiting rooms |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain, checked against that domain; none in passthrough mode |
 
 All maps use `pkg/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
 
@@ -763,9 +809,16 @@ stores from it ([internal/sentinezhttp/memory/sync.go](../internal/sentinezhttp/
   certificate) is built before any is swapped in, the setting last. When
   one fails (logged with every error), the namespace keeps the setting it
   runs, or is not served (`403` at `DomainBased`) if it runs none: it never
-  runs with a security store missing or a mix of two versions.
+  runs with a security store missing or a mix of two versions. A server
+  certificate that is not valid now (expired, or of another domain) is the
+  exception: it is logged and the rest is loaded without it, so its expiry
+  holds back no change of the resource, and the custom domain gets the
+  certificate of `--cert_file`, if any.
 - A namespace belongs to one resource: a second resource claiming it is
-  not loaded (logged), and cannot unload it.
+  not loaded (logged), and cannot unload it. A setting refused because its
+  namespace or its custom domain is held waits for it
+  (`memory/waiting.go`): it is loaded once the holder releases it, so the
+  order two resources exchange a domain in does not matter.
 - Requests keep reading the local `szsync.Map`s (~20 ns); Olric is never on
   the request path.
 
@@ -869,8 +922,10 @@ and serves `SentinezEdgeServer.Lead` beside `SentinezEdgeServer.Start`: the task
 the stores of the edge, which another app's fx container cannot reach.
 `Lead` runs `leader.All(e.PublishStatus(), followCentralData)`: only the
 leader follows centraldata ([07-controlplane.md](07-controlplane.md)), and
-its follower stops with the term. `Shutdown` waits for `Lead` before it
-closes the cluster.
+its follower stops with the term. `Shutdown` waits for `Lead`, then stops in
+order: the HTTP server (two thirds of the time left at most), the chain, the
+log exporter, so that the events of the last requests are exported, and the
+cluster.
 
 **Deploy.** [deploy/docker/cluster/docker-compose.yaml](../deploy/docker/cluster/docker-compose.yaml)
 runs three edges in zone `HAN` (host ports 7444–7446) and two Consul
@@ -904,7 +959,8 @@ reads it, `info` by default), which shows the sync:
 ([internal/sentinezhttp/api.go](../internal/sentinezhttp/api.go), package `sentinezhttp`).
 It is packaged as `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`. The
+and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`,
+`127.0.0.1:8443`: it has no auth nor TLS, so only the host reaches it. The
 `EvalRuleset` RPC (replaying a request against a CRS setting) was removed
 together with `szcrs.Evaluate`.
 

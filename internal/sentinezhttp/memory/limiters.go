@@ -34,6 +34,12 @@ import (
 // errLimiterNoExpr a limiter that says nothing it counts.
 var errLimiterNoExpr = errors.New("missing ingress expr or script")
 
+// The durations a limiter cannot run with.
+var (
+	errNotPositive = errors.New("must be greater than 0")
+	errNegative    = errors.New("must not be negative")
+)
+
 // loadLimiters replaces the limiters of the namespace of s; a limiter
 // that fails leaves the previous ones in place.
 func (m *Memory) loadLimiters(s *edgepb.Setting) error {
@@ -116,14 +122,9 @@ func checkLimiter(l *secpb.RateLimit) error {
 // clients in the TLS handshake too.
 func (m *Memory) newLimiterEntry(ns string, l *secpb.RateLimit,
 	prev []secratelimits.Entry) (secratelimits.Entry, error) {
-	size, err := time.ParseDuration(l.GetTimeWindow())
+	size, timeout, err := limiterDurations(l)
 	if err != nil {
-		return secratelimits.Entry{}, fmt.Errorf("time window: %w", err)
-	}
-
-	timeout, err := time.ParseDuration(l.GetTimeout())
-	if err != nil {
-		return secratelimits.Entry{}, fmt.Errorf("timeout: %w", err)
+		return secratelimits.Entry{}, err
 	}
 
 	rule, err := scripts.KeyRule(limitRule(l))
@@ -144,6 +145,32 @@ func (m *Memory) newLimiterEntry(ns string, l *secpb.RateLimit,
 	}
 
 	return want, nil
+}
+
+// limiterDurations the time window and the timeout of l. A window has to
+// last: the limiter divides by it. A timeout of 0 is no block, the requests
+// over the limit are still rejected.
+func limiterDurations(l *secpb.RateLimit,
+) (size, timeout time.Duration, err error) {
+	size, err = time.ParseDuration(l.GetTimeWindow())
+	if err != nil {
+		return 0, 0, fmt.Errorf("time window: %w", err)
+	}
+
+	if size <= 0 {
+		return 0, 0, fmt.Errorf("time window %s: %w", size, errNotPositive)
+	}
+
+	timeout, err = time.ParseDuration(l.GetTimeout())
+	if err != nil {
+		return 0, 0, fmt.Errorf("timeout: %w", err)
+	}
+
+	if timeout < 0 {
+		return 0, 0, fmt.Errorf("timeout %s: %w", timeout, errNegative)
+	}
+
+	return size, timeout, nil
 }
 
 // limitRule the rule of limiter l: what it matches, or counts under.

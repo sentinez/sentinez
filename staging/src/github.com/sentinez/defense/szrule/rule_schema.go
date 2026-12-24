@@ -32,10 +32,6 @@ const (
 	// Without a key: whether the request has the named headers or query
 	// parameters.
 	_variantPresence = "presence"
-
-	// The keys the header and query matchers read as no key.
-	_headerPresenceKey = "header"
-	_queryPresenceKey  = "query"
 )
 
 type operatorSpec struct {
@@ -54,8 +50,6 @@ type variant struct {
 type sourceSpec struct {
 	source   secpb.FieldSource
 	variants []variant
-	// The key read as no key, as well as the empty one.
-	presenceKey string
 }
 
 const (
@@ -98,14 +92,12 @@ var (
 	// The sources, in the order the console lists them.
 	_sources = []sourceSpec{
 		{
-			source:      secpb.FieldSource_FIELD_SOURCE_HEADER,
-			variants:    keyedVariants(),
-			presenceKey: _headerPresenceKey,
+			source:   secpb.FieldSource_FIELD_SOURCE_HEADER,
+			variants: keyedVariants(),
 		},
 		{
-			source:      secpb.FieldSource_FIELD_SOURCE_QUERY,
-			variants:    keyedVariants(),
-			presenceKey: _queryPresenceKey,
+			source:   secpb.FieldSource_FIELD_SOURCE_QUERY,
+			variants: keyedVariants(),
 		},
 		plain(secpb.FieldSource_FIELD_SOURCE_PATH, _textOps...),
 		plain(secpb.FieldSource_FIELD_SOURCE_BODY, _textOps...),

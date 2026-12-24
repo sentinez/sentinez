@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
@@ -101,12 +102,15 @@ func TestQueryValue(t *testing.T) {
 		{name: "escaped key", giveRaw: "a%20b=1", giveKey: "a b",
 			want: "1", wantOK: true},
 		{name: "no value", giveRaw: "a&b=2", giveKey: "a", wantOK: true},
-		{name: "semicolon pair skipped", giveRaw: "b=1;c&b=2",
-			giveKey: "b", want: "2", wantOK: true},
-		{name: "bad escape skipped", giveRaw: "a=%zz&a=2", giveKey: "a",
-			want: "2", wantOK: true},
-		{name: "bad key skipped", giveRaw: "%zz=1&a=3", giveKey: "a",
-			want: "3", wantOK: true},
+		{name: "semicolon kept", giveRaw: "b=1;c&b=2",
+			giveKey: "b", want: "1;c", wantOK: true},
+		{name: "bad escape kept", giveRaw: "a=%zz&a=2", giveKey: "a",
+			want: "%zz", wantOK: true},
+		{name: "escapes around a bad one", giveRaw: "a=%41+%zz%42%4",
+			giveKey: "a", want: "A %zzB%4", wantOK: true},
+		{name: "bad key kept", giveRaw: "%zz=1&a=3", giveKey: "%zz",
+			want: "1", wantOK: true},
+		{name: "empty pair", giveRaw: "&&a=1", giveKey: ""},
 		{name: "missing", giveRaw: "a=1", giveKey: "b"},
 		{name: "empty", giveKey: "a"},
 	}
@@ -118,10 +122,15 @@ func TestQueryValue(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.wantOK, ok)
 
-			// as url.ParseQuery reads it
-			values, _ := url.ParseQuery(tt.giveRaw)
-			assert.Equal(t, values.Get(tt.giveKey), got)
-			assert.Equal(t, values.Has(tt.giveKey), ok)
+			// url.ParseQuery agrees on a query it accepts
+			if values, err := url.ParseQuery(tt.giveRaw); err == nil {
+				assert.Equal(t, values.Get(tt.giveKey), got)
+				assert.Equal(t, values.Has(tt.giveKey), ok)
+			}
+
+			all := queryValues(tt.giveRaw)
+			assert.Equal(t, all.Get(tt.giveKey), got)
+			assert.Equal(t, all.Has(tt.giveKey), ok)
 		})
 	}
 }
@@ -135,6 +144,55 @@ func TestContextQuery(t *testing.T) {
 		"a": {[]byte("1"), []byte("2")},
 		"q": {[]byte("x y")},
 	}, ctx.Queries())
+}
+
+func TestContextValues(t *testing.T) {
+	ctx, _ := newTestContext(t,
+		"https://a.example.com/?a=1&q=x+y&a=%zz&a=2;b")
+	ctx.req.Header = http.Header{"X-Cmd": {"ok", "evil"}, "Accept": {"a"}}
+
+	tests := []struct {
+		name string
+		give func(k []byte) [][]byte
+		key  string
+		want []string
+	}{
+		{"header", ctx.HeaderValues, "X-Cmd", []string{"ok", "evil"}},
+		{"header, any case", ctx.HeaderValues, "x-cmd",
+			[]string{"ok", "evil"}},
+		{"header, one", ctx.HeaderValues, "Accept", []string{"a"}},
+		{"header, missing", ctx.HeaderValues, "X-None", nil},
+		{"query", ctx.QueryValues, "a", []string{"1", "%zz", "2;b"}},
+		{"query, one", ctx.QueryValues, "q", []string{"x y"}},
+		{"query, missing", ctx.QueryValues, "b", nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			for _, v := range tt.give([]byte(tt.key)) {
+				got = append(got, string(v))
+			}
+
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestContextReleaseValues a context of the pool keeps no value of the
+// request it served, nor the room of a request of many.
+func TestContextReleaseValues(t *testing.T) {
+	ctx, _ := newTestContext(t, "https://a.example.com/?a=1&a=2")
+
+	kept := ctx.QueryValues([]byte("a"))
+	ctx.releaseValues()
+	assert.Equal(t, [][]byte{nil, nil}, kept)
+	assert.Empty(t, ctx.values)
+
+	ctx.req.URL.RawQuery = strings.Repeat("a&", _maxKeptValues+1)
+	assert.Len(t, ctx.QueryValues([]byte("a")), _maxKeptValues+1)
+	ctx.releaseValues()
+	assert.Nil(t, ctx.values)
 }
 
 func TestContextHasHeader(t *testing.T) {
@@ -173,7 +231,7 @@ func TestContextHasQuery(t *testing.T) {
 		{name: "present", giveKey: "a", want: true},
 		{name: "no value", giveKey: "b", want: true},
 		{name: "escaped key", giveKey: "c d", want: true},
-		{name: "bad value", giveKey: "e"},
+		{name: "bad value", giveKey: "e", want: true},
 		{name: "missing", giveKey: "f"},
 	}
 

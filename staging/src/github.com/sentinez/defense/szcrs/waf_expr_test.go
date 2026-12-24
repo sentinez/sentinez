@@ -255,6 +255,10 @@ func TestExclusionExpr(t *testing.T) {
 			name: "query value, other", give: exprOf(query, "lang", eq, "en"),
 			wantBlocked: true,
 		},
+		{
+			name: "query parameter named query",
+			give: exprOf(query, "query", ne, "x"), wantBlocked: true,
+		},
 		{name: "query present", give: exprOf(query, "", eq, "lang")},
 		{
 			name: "and",

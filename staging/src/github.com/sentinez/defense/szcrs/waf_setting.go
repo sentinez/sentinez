@@ -15,12 +15,14 @@
 package szcrs
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
 	"strings"
 
 	crslang "github.com/coreruleset/crslang/types"
+	"github.com/sentinez/core/szhttp"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
@@ -36,7 +38,14 @@ const (
 // DefaultBodyLimitBytes the SecRequestBodyLimit of a setting without one
 // (12.5 MiB, the one of the ModSecurity recommended setup), and how much of
 // a request body the edge reads for the scripts and the rules.
-const DefaultBodyLimitBytes = 13107200
+const DefaultBodyLimitBytes = szhttp.DefaultBodyLimitBytes
+
+// The anomaly score thresholds of the CRS (its rules 901100 and 901110):
+// one critical match blocks a request, one error match a response.
+const (
+	_defaultInbound  = 5
+	_defaultOutbound = 4
+)
 
 // _flagPrefix of the TX variables of the or groups of the expressions.
 const _flagPrefix = "sz_or"
@@ -218,6 +227,7 @@ func setupDirectives(
 	fmt.Fprintf(&sb, "SecRuleEngine %s\n", engine)
 	sb.WriteString(_queryArgumentsRule)
 	writeRequestPolicy(&sb, s.GetRequest())
+	writeResponsePolicy(&sb, s.GetCategories())
 	fmt.Fprintf(&sb,
 		"SecAction \"id:%d,phase:1,pass,t:none,nolog,%s\"\n",
 		_settingRuleId, strings.Join(setupVars(s), ","),
@@ -251,6 +261,28 @@ func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 	}
 }
 
+// _responseBody has the WAF hold and inspect the textual response bodies,
+// the first 512 KiB of them, the limit Coraza recommends. The edge holds
+// 4 MiB at most: a longer body is streamed, uninspected.
+const _responseBody = `SecResponseBodyAccess On
+SecResponseBodyMimeType text/plain text/html text/xml
+SecResponseBodyLimit 524288
+SecResponseBodyLimitAction ProcessPartial
+`
+
+// writeResponsePolicy lets the response groups see the bodies when one is
+// named in categories. An empty list, every group, does not: holding a
+// response delays its first byte until its last one and stops the ones an
+// upstream streams, a cost to be asked for.
+func writeResponsePolicy(sb *strings.Builder, categories []secpb.Category) {
+	for _, c := range categories {
+		if _categoryFlags[c]&_responseBodyFlags != 0 {
+			sb.WriteString(_responseBody)
+			return
+		}
+	}
+}
+
 // setupVars setvar actions overriding the CRS setup variables.
 func setupVars(s *secpb.Crs) []string {
 	level := blockingLevel(s)
@@ -262,9 +294,7 @@ func setupVars(s *secpb.Crs) []string {
 		),
 	}
 
-	if t := s.GetThreshold(); t != nil {
-		vars = append(vars, thresholdVars(t)...)
-	}
+	vars = append(vars, thresholdVars(s.GetThreshold())...)
 
 	if m := s.GetRequest().GetAllowedMethods(); len(m) > 0 {
 		vars = append(vars, fmt.Sprintf(
@@ -282,28 +312,31 @@ func setupVars(s *secpb.Crs) []string {
 	return vars
 }
 
-// thresholdVars 0 keeps the threshold of setup.conf.
+// thresholdVars a threshold of 0, or none, is the default of the CRS, not
+// the higher one of setup.conf. Without t the early blocking of setup.conf
+// stays.
 func thresholdVars(t *secpb.AnomalyThreshold) []string {
+	vars := []string{
+		fmt.Sprintf(
+			"setvar:tx.inbound_anomaly_score_threshold=%d",
+			cmp.Or(t.GetInbound(), _defaultInbound),
+		),
+		fmt.Sprintf(
+			"setvar:tx.outbound_anomaly_score_threshold=%d",
+			cmp.Or(t.GetOutbound(), _defaultOutbound),
+		),
+	}
+
+	if t == nil {
+		return vars
+	}
+
 	early := 0
 	if t.GetEarlyBlocking() {
 		early = 1
 	}
 
-	vars := []string{fmt.Sprintf("setvar:tx.early_blocking=%d", early)}
-
-	if in := t.GetInbound(); in > 0 {
-		vars = append(vars, fmt.Sprintf(
-			"setvar:tx.inbound_anomaly_score_threshold=%d", in,
-		))
-	}
-
-	if out := t.GetOutbound(); out > 0 {
-		vars = append(vars, fmt.Sprintf(
-			"setvar:tx.outbound_anomaly_score_threshold=%d", out,
-		))
-	}
-
-	return vars
+	return append(vars, fmt.Sprintf("setvar:tx.early_blocking=%d", early))
 }
 
 // scopedDirectives the rules applying the exclusions and overrides of s

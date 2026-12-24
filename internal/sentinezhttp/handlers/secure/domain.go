@@ -15,6 +15,8 @@
 package secure
 
 import (
+	"bytes"
+
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 
@@ -37,7 +39,8 @@ var (
 // DomainBased resolves the namespace of the request from its host: the
 // first label of the internal domain <namespace>.<SZ_EDGE_DOMAIN>, else
 // the namespace whose setting has it as custom domain
-// (ingress.resource.domain).
+// (ingress.resource.domain). The first stage a request may be refused at,
+// it sets its path to the canonical one too, for the stages after it.
 type DomainBased struct {
 	settings *settings.Setting
 	// namespace of a host (memory.Memory.Namespace)
@@ -57,7 +60,7 @@ func (d *DomainBased) Handle(
 	ctx szhttp.Context, next chains.Handler) error {
 
 	xctx := econtext.Extra(ctx)
-	if xctx == nil {
+	if xctx == nil || !canonicalizePath(ctx) {
 		return szhttp.BadRequest(ctx)
 	}
 
@@ -90,6 +93,20 @@ func (d *DomainBased) Handle(
 		GetRequest().GetBodyLimitBytes())
 
 	return next.Handle(ctx)
+}
+
+// canonicalizePath sets the path of the request to its canonical form
+// (szhttp.CanonicalPath): the rules and the routes then match the path the
+// upstream gets. It reports false when the path has none.
+func canonicalizePath(ctx szhttp.Context) bool {
+	path := ctx.EscapedPath()
+
+	canonical, ok := szhttp.CanonicalPath(path)
+	if ok && !bytes.Equal(canonical, path) {
+		ctx.SetPath(canonical)
+	}
+
+	return ok
 }
 
 // namespaceOf the namespace of the request of host, "" when the edge

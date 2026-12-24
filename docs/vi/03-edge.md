@@ -73,14 +73,18 @@ cấu hình certificate.
   (`http3.Server.SetQUICHeaders`) để client chuyển sang HTTP/3 ở request sau
   — client luôn vào TCP trước, nên bắt buộc phải phục vụ cả hai listener.
 
-Hai server chạy trong một `errgroup`; khi một bên dừng thì bên kia bị đóng.
-`Shutdown` tắt cả hai, nhưng hiện còn cắt ngang các request TCP đang chạy
-([#600](https://github.com/sentinez/sentinez/issues/600)). Request ở cả hai giao thức đi qua cùng `http.ServeMux`
+Khi một server lỗi thì server kia bị đóng. `Shutdown` tắt cả hai cùng lúc,
+để các request đang chạy hoàn tất cho tới khi context hết hạn, rồi mới cắt
+các request còn lại; `ListenAndServe` trả về sau đó. Request ở cả hai giao thức đi qua cùng `http.ServeMux`
 và cùng chain middleware, dùng `httpx.Context` chung. `AcceptReverse` dùng
 `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../../pkg/network/altsvc.go)): upstream được gọi qua TCP
 (HTTP/1.1 hoặc HTTP/2) cho tới khi nó quảng bá HTTP/3 bằng `Alt-Svc`, sau đó
-qua HTTP/3. HTTP/3 lỗi thì upstream quay về TCP trong 5 phút.
+qua HTTP/3. HTTP/3 lỗi thì upstream quay về TCP trong 5 phút, và request
+được gửi lại qua TCP khi việc đó an toàn: header của nó chưa hề gửi đi hoặc
+upstream từ chối mà chưa xử lý, method là `GET`, `HEAD`, `OPTIONS` hoặc
+`TRACE`, hoặc có `Idempotency-Key`; và body còn gửi lại được. Ngược lại
+client nhận lỗi. Request bị client huỷ thì không gây ra cả hai điều trên.
 
 ### Engine Hertz
 
@@ -137,7 +141,8 @@ field thường của context; không có protobuf nào sao chép request.
 
 `HasHeader(k)` / `HasQuery(k)` cho biết request có một header hay query param
 mà không dựng `Headers()` / `Queries()` (context std tra header trong map và
-tra key trong raw query). Các điều kiện tồn tại của rule và `ctx:has_header` /
+tra key trong raw query). `HeaderValues(k)` / `QueryValues(k)` trả mọi giá trị,
+`Header(k)` / `Query(k)` giá trị đầu tiên: rule đọc tất cả. Các điều kiện tồn tại của rule và `ctx:has_header` /
 `ctx:has_query` của Lua dùng chúng.
 
 Có ba cài đặt:
@@ -166,8 +171,18 @@ setting WAF của namespace (0 = mặc định, `szcrs.DefaultBodyLimitBytes`,
 12.5 MiB, cũng là `SecRequestBodyLimit` của setting không đặt giá trị). Các
 byte đã đọc được trả lại trước phần còn lại của stream, nên upstream nhận
 nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọc qua
-`Body()`. Đó là `httpx.Context`; `httphz.Context` (Hertz) đọc toàn bộ body và
-bỏ qua `BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
+`Body()`. Trên Hertz, request được trả lời khi `Body()` mới đọc một phần body
+thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
+kế tiếp.
+
+<a id="canonical-path"></a>
+**Path chuẩn.** Stage `domain` đặt path của request về dạng chuẩn
+(`szhttp.CanonicalPath`): bỏ dot segment, `%2e` cũng là dấu chấm, và gộp các
+`/` lặp. Các escape khác giữ nguyên, nên upstream vẫn nhận `%2F` trong tên
+object. Path mà mỗi server hiểu một kiểu được trả `400`: escape sai, hoặc dot
+segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`). `Path()`, thứ rule và
+route so khớp, là path đó đã decode và gộp `/` lần nữa (`/%2Fadmin` khớp
+`/admin`); `EscapedPath()` là path gửi lên upstream và nằm trong cache key.
 
 **Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
 qua một writer của context (`httpx/response.go`), writer này ghi lại status
@@ -224,9 +239,9 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | Thứ tự | Stage (plugin id) | Plugin | Hành vi |
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
-| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó (kể cả khi client hoặc origin ngắt response giữa chừng) log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `econtext.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm) |
+| 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó (kể cả khi client hoặc origin ngắt response giữa chừng) log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `econtext.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm). Một event giữ 8 KiB cho mỗi giá trị (path, query, user agent, một header), sau đó là `[truncated]`, và 32 KiB header, khi đó dòng cuối là `[truncated]: <n> bytes`; các event của rule cũng cắt như vậy |
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/dmz/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
-| 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path đã escape+query+Accept-Encoding`; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)). Một `GET` khớp rule log một `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): rule khớp đầu tiên, status của response và cache status, `HIT`, `MISS` (đã lưu) hoặc `BYPASS` (không lưu được) |
+| 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path đã escape+query+Accept-Encoding`, cộng những gì traffic rule và script thay đổi ở request; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)). Một `GET` khớp rule log một `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): rule khớp đầu tiên, status của response và cache status, `HIT`, `MISS` (đã lưu) hoặc `BYPASS` (không lưu được) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | Nếu một phòng chờ active của namespace (`delivery.waitingRooms`, store `memory/rooms`, hàng đợi `pkg/szruntime/queue`) khớp request, phòng đầu tiên theo priority giảm dần (phòng không có `expr` khớp mọi request): tối đa `maxConcurrent` khách active của phòng đó trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room-<id phòng>` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console quản lý các phòng ở các trang Phân phối → Phòng chờ của domain, là các row của delivery service (`delivery.waitingroomrules`) mà central sink đặt thay cho các phòng của `proxy.yaml`. Khách được cho vào bằng vé mới (`ADMITTED`) và mỗi trang chờ đã trả (`QUEUED`, kèm vị trí) log một `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); các request của một vé đã được vào không log |
 | 6 | `staticassets` | `contents.StaticAssets` | Nếu path có đuôi tĩnh (`.css .js .png ...`), set `Cache-Control: public, max-age=3600, immutable` cho response 2xx mà origin không gửi `Cache-Control`, dùng `private` thay `public` khi request có `Cookie` hoặc `Authorization`, để `caching` không bao giờ lưu trang riêng của người dùng dưới path như vậy; set trước khi response được gửi (`OnResponseHeader`; trên Hertz thì sau phần còn lại của chain), nên client và `caching` thấy cùng một giá trị |
@@ -349,10 +364,10 @@ setting:
       provider: PROVIDER_OWASP   # PROVIDER_OWASP (mặc định) | PROVIDER_MANAGED
       crs:                       # OWASP CRS, mỗi namespace một cấu hình
         mode: ENGINE_MODE_ON       # ENGINE_MODE_OFF | ENGINE_MODE_DETECTION_ONLY | ENGINE_MODE_ON
-        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; nên đặt rõ, xem bên dưới
+        version: CRS_VERSION_V4_17_0   # CRS_VERSION_V4_16_0 | CRS_VERSION_V4_17_0; không đặt = mới nhất
         paranoiaLevel: 1           # 1 (ít false positive nhất) .. 4 (chặt nhất)
         detectionParanoiaLevel: 2  # log tới mức này, chặn tới paranoiaLevel; 0 = bằng nhau
-        threshold:                 # điểm anomaly để chặn, 0 = giá trị của rule setup (10 / 5)
+        threshold:                 # điểm anomaly để chặn, 0 = mặc định của CRS (5 / 4)
           inbound: 5
           outbound: 4
           earlyBlocking: true
@@ -426,10 +441,10 @@ Ghi chú:
   `managed` (`Managed`). Edge chạy CRS khi `provider` là
   `PROVIDER_OWASP` hoặc không đặt; `PROVIDER_MANAGED` chưa được nạp. Trong
   `crs`, `version` chọn bộ rule nhúng trong binary (cả hai
-  có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Proto ghi
-  không đặt version nghĩa là bản mới nhất, nhưng edge lại từ chối setting
-  ([#591](https://github.com/sentinez/sentinez/issues/591)). `threshold` bằng 0 giữ giá trị của rule setup, 10 cho inbound và
-  5 cho outbound, không phải 5 và 4 của CRS ([#592](https://github.com/sentinez/sentinez/issues/592)). `paranoiaLevel` và
+  có đủ các nhóm, trừ `DATA_LEAKAGES_RUBY` không có trong v4.16.0). Không
+  đặt version nghĩa là bản mới nhất. `threshold` bằng 0 hoặc không
+  đặt là mặc định của CRS, 5 cho inbound và 4 cho outbound: một match
+  critical là đủ để chặn request. `paranoiaLevel` và
   `detectionParanoiaLevel` giới hạn 0–4; rule ID trong `exclusions` và
   `overrides` phải nằm trong 900000–999999.
 - Khi bật `request.bodyAccess`, body được đọc theo định dạng của
@@ -450,8 +465,13 @@ Ghi chú:
   (943), `JAVA` (944); nhóm response `DATA_LEAKAGES` (950),
   `DATA_LEAKAGES_SQL` (951), `DATA_LEAKAGES_JAVA` (952), `DATA_LEAKAGES_PHP`
   (953), `DATA_LEAKAGES_IIS` (954), `WEB_SHELLS` (955), `DATA_LEAKAGES_RUBY`
-  (956). Tất cả đều có tiền tố `CATEGORY_`. Hiện các nhóm response chỉ thấy
-  status và header: chưa có gì bật `SecResponseBodyAccess` ([#593](https://github.com/sentinez/sentinez/issues/593)).
+  (956). Tất cả đều có tiền tố `CATEGORY_`. Nhóm response chỉ thấy
+  body khi `categories` ghi tên ít nhất một nhóm; danh sách rỗng thì chúng chỉ
+  chạy trên status và header. Khi đó edge giữ mọi response `text/plain`,
+  `text/html` và `text/xml` tới khi hết, tối đa 4 MiB (dài hơn thì được stream
+  mà không kiểm tra), và kiểm tra 512 KiB đầu: byte đầu tiên tới muộn hơn, trang
+  mà upstream stream sẽ tới cùng một lúc. Các loại khác, kể cả
+  `text/event-stream`, và body nén không được kiểm tra.
 - `overrides[].state`: `RULE_STATE_DISABLED` có thể giới hạn theo `location`;
   `RULE_STATE_DETECTION_ONLY` và `RULE_STATE_ENABLED` luôn áp dụng cho cả
   namespace.
@@ -499,11 +519,12 @@ Ví dụ:
 
 Mỗi lần nạp dựng các proxy của một namespace (`Memory.buildProxies`,
 [internal/sentinezhttp/memory/proxies.go](../../internal/sentinezhttp/memory/proxies.go)), mỗi
-`upstream.server` một proxy, qua `server.AcceptReverse(target, opts)`, thay
+`upstream.server` và giao thức một proxy (server nằm sau một location HTTP và
+một location HTTPS được dial theo giao thức của từng location), qua `server.AcceptReverse(target, opts)`, thay
 cho các proxy trước đó của namespace. `opts.TLS` là upstream TLS của setting
 (bên dưới), nil nếu không có; `opts.MaxConns` giới hạn số kết nối tới
 upstream, tính cả kết nối idle: `max_conns` của upstream (upstream đầu tiên
-của server đó), nếu không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
+của server và giao thức đó), nếu không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
 Proxy không có TLS được mọi namespace gọi cùng target với cùng giới hạn dùng
 chung (`proxyPool`), nên pool kết nối của nó được giữ qua các lần nạp; proxy
 có TLS thuộc riêng namespace của nó. Giới hạn tính theo proxy: các namespace
@@ -520,7 +541,10 @@ thay vì chờ idle timeout của các kết nối.
   (`WithMaxConnWait`), rồi lỗi `502`; director viết lại
   URI bằng `JoinURLPath` và set `Host` = host upstream. Request có
   `Upgrade: websocket` chuyển sang `WSReverseProxy`, target
-  (`upstream + URI`) được dựng riêng cho từng request.
+  (`upstream + URI`) được dựng riêng cho từng request. Nó kiểm tra handshake
+  của client trước khi dial, gửi upstream các header của request (cả header
+  edge đặt, địa chỉ peer nối vào `X-Forwarded-For`), và đóng kết nối upstream
+  khi request kết thúc. Upstream không trả lời thì `502`.
 - `net/http` (`httpx.ReverseProxy`, dùng cho engine `Quic` và `Standard`):
   `httputil.NewSingleHostReverseProxy` với `http.RoundTripper` truyền vào
   (`network.StandardTransporter(opts)`, dial timeout 30s, `MaxConnsPerHost`
@@ -531,6 +555,18 @@ thay vì chờ idle timeout của các kết nối.
   một kết nối). Nó ghi vào response writer của context (3.3), writer này ghi
   lại status, giữ lại hoặc giữ chờ body cho stage cần; `Unwrap` giữ `Flush`/`Hijack`
   cho streaming và upgrade.
+
+Cả hai xoá header hop-by-hop và các header client nêu tên trong `Connection`,
+nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHeaders`):
+`szhttp.ConnectionWithout` bỏ tên đó khỏi `Connection` trước.
+
+Upstream không bao giờ được dial tới địa chỉ mà không upstream nào có:
+link-local (metadata service của cloud), unspecified, multicast
+(`szhttp.UpstreamGuard`, `ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` thêm các
+CIDR, hoặc `private` cho loopback và mạng riêng, nên đặt với edge dùng chung
+cho nhiều tenant. Địa chỉ được kiểm tra sau khi phân giải, trên TCP, HTTP/3,
+websocket và passthrough, nên tên miền đổi địa chỉ (DNS rebinding) cũng bị từ
+chối; request nhận `502`.
 
 ### TLS mode
 
@@ -558,6 +594,10 @@ SNI; timeout 10s).
   namespace đã lưu (`proxies.passthrough`, mỗi server một lần, theo thứ tự
   location). Kết nối đó được dial lần lượt (cái đầu tiên trả lời, mỗi cái
   10s) rồi nối hai chiều, có half-close.
+- Upstream dẫn ngược về edge (domain hay địa chỉ của chính nó, kể cả qua NAT
+  hoặc load balancer) sẽ tạo vòng lặp: client hello quay lại với cùng
+  random, nên một hello đang được chuyển tiếp sẽ bị đóng (có log) thay vì
+  được dial lần nữa.
 - Kết nối khác (tên được terminate, không SNI, không phải TLS) được trả cho
   `Accept`, các byte đã đọc được phát lại (`StdConn.pending`), nên server
   TLS, JA4 và conn id thấy nó như trước.
@@ -595,13 +635,17 @@ chấm cuối).
 
 Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 
-- tên miền riêng của một setting đã nạp (`ingress.resource.domain`) →
-  namespace của nó. Mỗi domain thuộc một namespace: setting thứ hai nhận
-  cùng domain không được nạp (có log); setting đổi domain thì nhả domain
-  cũ;
-- không thì `<namespace>.<SZ_EDGE_DOMAIN>` (một label trước domain của
-  edge) → `<namespace>`. Các tên này thuộc về namespace: tên miền riêng nằm
-  dưới `SZ_EDGE_DOMAIN` không được nạp. Chúng được phục vụ bằng certificate
+- `<namespace>.<SZ_EDGE_DOMAIN>` (một label trước domain của edge) →
+  `<namespace>`, khi có resource giữ namespace đó;
+- không thì tên miền riêng của một setting đã nạp
+  (`ingress.resource.domain`) → namespace của nó. Mỗi domain thuộc một
+  namespace: setting thứ hai nhận cùng domain không được nạp (có log);
+  setting đổi domain thì nhả domain cũ.
+
+  Các tên dưới `SZ_EDGE_DOMAIN` thuộc về namespace: tên miền riêng nằm dưới
+  nó không được nạp, trừ của setting không có namespace, chỉ được phục vụ
+  khi chưa resource nào giữ namespace mà nó nêu. Domain nội bộ được phục vụ
+  bằng certificate
   của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`); certificate của
   resource được lưu theo tên miền riêng (`certificates.Certificates`).
 
@@ -610,7 +654,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 |---|---|---|
 | `settings.Setting` | `Map[string,*edgepb.Setting]` | Setting đã normalize theo namespace, dựng lại từ setting được đồng bộ (3.8) |
 | `routes.Router` | `Map[string,[]*route]` | Location đã sắp xếp |
-| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | Các proxy của namespace, theo upstream server (3.6) |
+| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | Các proxy của namespace, theo upstream server và giao thức (3.6) |
 | `secrules.SecRule` | `Map[string,[]Entry]` | `Entry{Eval, Rule}` đã compile, lọc active, sort theo priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | Các chương trình Lua của hook |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | Các limiter của namespace |
@@ -619,7 +663,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `cdnrules.Rule` | `Map[string,[]Entry]` | Các CDN rule của namespace |
 | `trafficrules.TrafficRules` | `rulechain` của `Entry` | Các traffic rule, sắp theo priority |
 | `rooms.Rooms` | `Map[string,[]*Room]` | Các phòng chờ |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng |
+| `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng, được so với chính tên miền đó; không có ở mode passthrough |
 
 Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
 
@@ -735,9 +779,15 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   đều được dựng xong trước khi thay vào, setting được thay sau cùng. Khi một
   store lỗi (log đủ mọi lỗi), namespace giữ setting đang chạy, hoặc không
   được phục vụ (`403` ở `DomainBased`) nếu chưa có: namespace không bao giờ
-  chạy thiếu store bảo mật hay trộn hai phiên bản.
+  chạy thiếu store bảo mật hay trộn hai phiên bản. Certificate server hiện
+  không hợp lệ (hết hạn, hoặc của tên miền khác) là ngoại lệ: có log và phần
+  còn lại vẫn được nạp, nên việc hết hạn không giữ lại thay đổi nào của
+  resource, và tên miền riêng nhận certificate của `--cert_file`, nếu có.
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
-  sẽ không được nạp (có log), và không gỡ được namespace đó.
+  sẽ không được nạp (có log), và không gỡ được namespace đó. Setting bị từ
+  chối vì namespace hoặc tên miền riêng đang có người giữ sẽ chờ
+  (`memory/waiting.go`): nó được nạp ngay khi bên giữ nhả ra, nên thứ tự hai
+  resource đổi domain cho nhau không ảnh hưởng.
 - Request vẫn chỉ đọc các `szsync.Map` local (~20 ns); Olric không bao giờ
   nằm trên đường đi của request.
 
@@ -838,7 +888,9 @@ serve `SentinezEdgeServer.Lead` song song `SentinezEdgeServer.Start`: các task 
 của edge, thứ mà container fx của app khác không với tới. `Lead` chạy
 `leader.All(e.PublishStatus(), followCentralData)`: chỉ leader theo
 centraldata ([07-controlplane.md](07-controlplane.md)), và follower của nó
-dừng khi hết term. `Shutdown` chờ `Lead` xong rồi mới đóng cluster.
+dừng khi hết term. `Shutdown` chờ `Lead` xong, rồi dừng theo
+thứ tự: HTTP server (tối đa hai phần ba thời gian còn lại), chain, log
+exporter, để event của các request cuối vẫn được export, và cluster.
 
 **Deploy.** [deploy/docker/cluster/docker-compose.yaml](../../deploy/docker/cluster/docker-compose.yaml)
 chạy ba edge trong zone `HAN` (cổng host 7444–7446) và hai server Consul
@@ -872,7 +924,8 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 ([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go), package `sentinezhttp`).
 Nó được đóng gói trong `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`. RPC
+và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`,
+`127.0.0.1:8443`: service này không có auth lẫn TLS nên chỉ máy đó gọi được. RPC
 `EvalRuleset` (chạy lại một request với một setting CRS) đã bị bỏ cùng
 `szcrs.Evaluate`.
 

@@ -68,9 +68,11 @@ func (rs *SecRuleset) Handle(ctx szhttp.Context, next chains.Handler) error {
 func (rs *SecRuleset) serve(
 	ctx szhttp.Context, waf coraza.WAF, next chains.Handler,
 ) error {
+	// taken before next: the router rewrites the host and the path
+	req := econtext.RuleRequestOf(ctx)
 	ruleset := szruleset.NewRulesets(ctx, waf)
 	defer func() {
-		ruleset.Final(func() { rs.capture(ctx, ruleset) })
+		ruleset.Final(func() { rs.capture(req, ruleset) })
 		ruleset.Release()
 	}()
 
@@ -104,10 +106,12 @@ func interruption(err error) (int, bool) {
 	return interrupted.Status, true
 }
 
-// capture logs the rules of an interrupted request: DENY when the engine
+// capture logs the rules that interrupted req: DENY when the engine
 // blocked it, LOG when the engine is DetectionOnly and would have blocked
 // it. Only DetectionOnly reports an interruption it did not perform.
-func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
+func (rs *SecRuleset) capture(
+	req econtext.RuleRequest, ruleset *szruleset.Rulesets,
+) {
 	matched, it, blocked := ruleset.Matched()
 	if it == nil {
 		return
@@ -125,7 +129,6 @@ func (rs *SecRuleset) capture(ctx szhttp.Context, ruleset *szruleset.Rulesets) {
 	event.TotalScore = int32(inbound + outbound)
 	event.RuleType = secpb.RuleType_RULE_TYPE_SECRULESET
 
-	req := econtext.RuleRequestOf(ctx)
 	event.MatchedTime = req.MatchedTime
 	event.RequestId, event.RequestIp = req.Id, req.Ip
 	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
@@ -153,6 +156,8 @@ func fillDetections(
 		event.Severities = append(
 			event.Severities, rule.Rule().Severity().String(),
 		)
-		event.Messages = append(event.Messages, rule.Message())
+		// the message of a rule may quote the request
+		event.Messages = append(
+			event.Messages, econtext.CutValue(rule.Message()))
 	}
 }

@@ -29,14 +29,22 @@ type Request interface {
 	Query(k []byte) []byte
 	QueryStr() []byte
 	Header(k []byte) []byte
+	// HeaderValues every value of the header k, one by line of the
+	// request, where Header gives the first. Valid until the next call of
+	// HeaderValues or QueryValues.
+	HeaderValues(k []byte) [][]byte
+	// QueryValues every value of the query parameter k, where Query gives
+	// the first; a pair that is not a valid encoding is kept as is. Valid
+	// as HeaderValues.
+	QueryValues(k []byte) [][]byte
 	// HasHeader reports whether the request has the header k, its name
 	// as Headers gives it, without building Headers.
 	HasHeader(k []byte) bool
 	// HasQuery reports whether the request has the query parameter k, as
 	// Queries gives it, without building Queries.
 	HasQuery(k []byte) bool
-	// Path the path of the request, decoded on net/http: what the rules
-	// and the routes match.
+	// Path the path of the request, decoded, its repeated slashes
+	// collapsed: what the rules and the routes match.
 	Path() []byte
 	// EscapedPath the path of the request percent-encoded, as it is sent
 	// upstream: the form SetPath takes.
@@ -149,6 +157,13 @@ type RequestContext interface {
 	BodyLimit() int64
 	// SetBodyLimit sets BodyLimit, before the first Body of the request.
 	SetBodyLimit(n int64)
+
+	// Varied whether the edge changed the request, or answered it, by
+	// what the request received does not tell: a script did. Its response
+	// is not to be given to another request.
+	Varied() bool
+	// SetVaried sets Varied.
+	SetVaried(v bool)
 }
 
 type Context interface {

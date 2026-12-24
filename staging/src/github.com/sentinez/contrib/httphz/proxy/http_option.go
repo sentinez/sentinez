@@ -18,6 +18,8 @@ import (
 	"crypto/tls"
 	"fmt"
 	"time"
+
+	"github.com/sentinez/core/szhttp"
 )
 
 // Option to define all options to reverse http proxy.
@@ -59,6 +61,9 @@ type buildOption struct {
 	// maxConnWait a request waits for a free connection past maxConns,
 	// before it fails
 	maxConnWait time.Duration
+
+	// guard refuses the addresses the upstream may not resolve to
+	guard szhttp.UpstreamGuard
 }
 
 func defaultBuildOption() *buildOption {
@@ -144,6 +149,14 @@ func WithMaxConnDuration(d time.Duration) Option {
 func WithMaxConns(n int) Option {
 	return newFuncBuildOption(func(o *buildOption) {
 		o.maxConns = n
+	})
+}
+
+// WithUpstreamGuard sets the addresses the upstream is not dialed at; the
+// ones no upstream has by default.
+func WithUpstreamGuard(guard szhttp.UpstreamGuard) Option {
+	return newFuncBuildOption(func(o *buildOption) {
+		o.guard = guard
 	})
 }
 

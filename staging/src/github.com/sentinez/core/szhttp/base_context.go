@@ -22,6 +22,10 @@ import (
 
 var _ RequestContext = (*BaseContext)(nil)
 
+// DefaultBodyLimitBytes how much of the request body Body reads when
+// BodyLimit is 0: the default of the WAF (12.5 MiB).
+const DefaultBodyLimitBytes = 13107200
+
 // BaseContext the ids and the body limit of a request. As the context
 // embedding it, it is not safe for concurrent use.
 type BaseContext struct {
@@ -33,6 +37,8 @@ type BaseContext struct {
 	// bodyLimit caps the request body Body reads, 0 = the default of the
 	// implementation.
 	bodyLimit int64
+
+	varied bool
 
 	// The ids until set, kept by Reset.
 	defaultResourceId string
@@ -105,12 +111,23 @@ func (b *BaseContext) SetBodyLimit(n int64) {
 	b.bodyLimit = max(n, 0)
 }
 
+// Varied implements [RequestContext].
+func (b *BaseContext) Varied() bool {
+	return b.varied
+}
+
+// SetVaried implements [RequestContext].
+func (b *BaseContext) SetVaried(v bool) {
+	b.varied = v
+}
+
 func (b *BaseContext) Reset() {
 	if b == nil {
 		return
 	}
 
 	b.bodyLimit = 0
+	b.varied = false
 
 	b.requestId = ""
 	b.tenantId = ""

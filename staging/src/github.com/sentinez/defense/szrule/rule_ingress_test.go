@@ -94,7 +94,6 @@ func TestRuleQuery(t *testing.T) {
 					structpb.NewStringValue("lang2"),
 				},
 			}),
-			Key: "query",
 		},
 	}
 

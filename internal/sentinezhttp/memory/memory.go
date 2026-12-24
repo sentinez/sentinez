@@ -64,6 +64,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
+	guard, err := upstreamGuard(conf)
+	if err != nil {
+		return nil, err
+	}
+
 	shared, cache, err := newShared(conf)
 	if err != nil {
 		return nil, err
@@ -71,11 +76,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	// assigned, not declared: Shutdown stops the global cluster
 	_shared = shared
-
 	_shared.Start()
 
 	_store = newMemory(shared, sealer, maxConns, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
+	_store.proxy.guard = guard
 
 	return _store, nil
 }
@@ -107,6 +112,8 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 // edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
 func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
+	owners := newClaims()
+
 	return &Memory{
 		src: sources{
 			synced:  newSettingSync(shared, _settingsMap),
@@ -116,8 +123,8 @@ func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 			syncedRefusals:  newRefusals("synced"),
 			centralRefusals: newRefusals("centraldata"),
 		},
-		owners:   newClaims(),
-		hosts:    newHosts(edgeDomain),
+		owners:   owners,
+		hosts:    newHosts(edgeDomain, owners),
 		setting:  settings.New(),
 		route:    routes.New(),
 		cdnRules: cdnrules.New(),
@@ -135,6 +142,7 @@ func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 		rulesets:  secrulesets.New(),
 		rooms:     rooms.New(),
 		traffic:   trafficrules.New(),
+		waiting:   newWaiting(),
 		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
 	}
 }
@@ -145,6 +153,11 @@ type Memory struct {
 	cert  certStore
 	// owners the resource id holding each namespace
 	owners *claims
+	// waiting the settings refused on a namespace or domain still held
+	waiting *waiting
+	// applyMu orders the changes of the two synced maps: a waiting
+	// setting is not loaded over a newer one
+	applyMu sync.Mutex
 	// hosts the namespaces of the hosts the edge serves
 	hosts *hosts
 	// cdnCache keeps the responses of the CDN rules

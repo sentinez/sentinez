@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
 	"github.com/sentinez/sentinez/pkg/pools/egress"
 )
 
@@ -49,10 +50,11 @@ func newEgressEvent(ctx szhttp.Context,
 
 	event.Id = ctx.RequestId()
 	event.Upstream = x.GetUpstream()
-	// exported after the request: Keep copies what does not outlive it
-	event.Method = szhttp.Keep(ctx, ctx.Method())
-	event.Path = szhttp.Keep(ctx, ctx.Path())
-	event.Queries = szhttp.Keep(ctx, ctx.QueryStr())
+	// exported after the request: KeepValue copies what does not outlive
+	// it, and cuts what is too long
+	event.Method = econtext.KeepValue(ctx, ctx.Method())
+	event.Path = econtext.KeepValue(ctx, ctx.Path())
+	event.Queries = econtext.KeepValue(ctx, ctx.QueryStr())
 	event.Protocol = ctx.Protocol()
 	event.Scheme = schemeOf(x.GetUpstream())
 	event.Status = int32(ctx.StatusCode())
@@ -87,14 +89,12 @@ func setHeadersOf(x *edgepb.ContextExtra) string {
 		size += len(name) + len(value) + _headerLineExtra
 	}
 
-	b := make([]byte, 0, size)
+	lines := headerLines{buf: make([]byte, 0, min(size, _maxHeadersBytes))}
 	for _, name := range names {
-		if k := bytesconv.S2b(name); !isCredential(k) {
-			b = appendHeaderLine(b, k, bytesconv.S2b(set[name]))
-		}
+		lines.add(bytesconv.S2b(name), bytesconv.S2b(set[name]))
 	}
 
-	return bytesconv.B2s(b)
+	return bytesconv.B2s(lines.bytes())
 }
 
 // setContentHeader sets the content type or length of event from the
@@ -104,7 +104,7 @@ func setContentHeader(ctx szhttp.Context, event *egress.EgressEvent,
 
 	switch {
 	case bytes.EqualFold(k, szbytestr.HeaderContentType):
-		event.ContentType = szhttp.Keep(ctx, v)
+		event.ContentType = econtext.KeepValue(ctx, v)
 	case bytes.EqualFold(k, szbytestr.HeaderContentLength):
 		event.ContentLength = contentLength(v)
 	}

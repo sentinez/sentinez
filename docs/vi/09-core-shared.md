@@ -18,7 +18,9 @@ binary.
 | `Context.OnStop(func(ctx, *T) error)` | Hook dừng; chạy theo thứ tự đăng ký ngược |
 
 Mỗi app có fx container riêng, nên các app trong cùng process có thể cùng
-provide một kiểu (ví dụ `config.Config`). Hook dừng của mọi app dùng chung một timeout 15 s. Ở mode
+provide một kiểu (ví dụ `config.Config`). Hook dừng của mọi app dùng chung
+15 s: mỗi app được chia đều phần thời gian còn lại, nên một app bị treo vẫn
+chừa thời gian cho app sau. Sau đó `Run` chờ các vòng `Serve` trả về tối đa 5 s. Ở mode
 khác `dev`, log của fx bị tắt (`fx.NopLogger`).
 
 OTLP: log hệ thống đẩy về `SZ_OTLP_INTERNAL_URI`, không đặt thì
@@ -60,8 +62,8 @@ giá trị khác thì service không khởi động.
 - `szgrpc.New(opts...)`: `WithXMeta`, `WithDiscorvery(bool)`,
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listen TCP
   `SZ_ADDRESS` (`WithAddress(addr)` ghi đè), in banner, tuỳ chọn đăng ký
-  địa chỉ listen với Consul. `Shutdown` = `GracefulStop`, bỏ qua context:
-  một lời gọi bị treo sẽ chặn nó ([#601](https://github.com/sentinez/sentinez/issues/601)).
+  địa chỉ listen với Consul. `Shutdown` để các lời gọi
+  đang chạy hoàn tất cho tới khi context hết hạn, rồi cắt chúng và trả về lỗi.
 - `core/szgrpc/grpcgateway`: xem [06-gateway.md](06-gateway.md).
 
 ## 9.4 Các gói `core` khác
@@ -74,7 +76,7 @@ riêng (`github.com/sentinez/defense`) phụ thuộc vào `core`; bản thân
 |---|---|
 | `core` | Hằng `Name` (`sentinez/1.0`, dùng làm header `Server`), `Code` (`SZ`), `Version`, prefix request ID, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` cho `Hello` (JA4, namespace) mà TLS handshake giữ trên kết nối |
-| `defense/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá đầu tiên còn hạn, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `defense/szcrypto/certs` | `Parse` (chứng chỉ PEM đầu tiên), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (cặp khoá còn hạn có ngày hết hạn xa nhất, cho host hoặc làm chứng chỉ client, kèm chain các issuer; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `defense/szcrypto/pow` | Thử thách proof-of-work |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: flag chung `--mode`, `--log_level`, `--env_file` và các `Flag` service thêm vào (`ProxyConfig`, `TLS`, `Engine`), validate bằng protovalidate; usage in banner |
 | `core/szmcp` | Model Context Protocol trên `mark3labs/mcp-go`: một tool implement `Handler[In, Out]` (`Spec`: tên, tiêu đề, mô tả, gợi ý `Effect`; `Handle` trên struct tham số / kết quả có kiểu, tag `json` / `jsonschema` của chúng cho ra schema), `NewTool` chuyển đổi nó, `New(name, version, tools...)` phục vụ các tool, `Server.Handler()` qua streamable HTTP. Business logic không bao giờ import mcp-go; xem [15-mcp.md](15-mcp.md) |
@@ -138,8 +140,10 @@ khi `level >= verbosity`.
 
 - Là một `szlog.EventExporter`, đẩy mỗi event (bytes vtproto) vào topic
   theo `LogType` (`DefaultTopics()`), metadata ở các header
-  `sz-kind`/`sz-level`/`sz-msg`/`sz-service`. Không bao giờ block, đếm số
-  event bị drop (`Dropped`).
+  `sz-kind`/`sz-level`/`sz-msg`/`sz-service`. Không bao giờ block: tối đa
+  64 MiB event (hoặc 50.000) chờ Kafka, mỗi event 2 phút; event không vừa
+  hoặc bị từ chối thì bị drop, được đếm (`Dropped`) và ghi log cảnh báo,
+  tối đa mỗi phút một lần và khi `Shutdown`.
 - Khi khởi tạo, nó tạo các topic còn thiếu mà nó ghi vào (qua kadm, timeout
   10 s), với `Partitions` partition (0 thì lấy `DefaultTopicPartitions` = 6,
   cũng là số replica collector tối đa chia nhau một topic) và

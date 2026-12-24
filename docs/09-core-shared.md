@@ -19,7 +19,9 @@ binary.
 
 Each app has its own fx container, so apps in the same process can provide
 the same types (for example `config.Config`). The stop hooks of
-all apps share one 15 s timeout.
+all apps share 15 s: each app gets an equal share of the time left, so one
+that hangs leaves some to the next. `Run` then waits 5 s at most for the
+`Serve` loops to return.
 In any mode other than `dev`, fx logging is disabled (`fx.NopLogger`).
 
 OTLP: system logs go to `SZ_OTLP_INTERNAL_URI` and are not exported
@@ -62,9 +64,9 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 - `szgrpc.New(opts...)`: `WithXMeta`, `WithDiscorvery(bool)`,
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listens on TCP
   `SZ_ADDRESS` (`WithAddress(addr)` overrides it), prints the banner,
-  optionally registers the listen address with Consul. `Shutdown` =
-  `GracefulStop`, which ignores the context: a stalled call blocks it
-  ([#601](https://github.com/sentinez/sentinez/issues/601)).
+  optionally registers the listen address with Consul. `Shutdown`
+  lets the calls in progress finish until its context ends, then cuts them
+  and returns an error.
 - `core/szgrpc/grpcgateway`: see [06-gateway.md](06-gateway.md).
 
 ## 9.4 Other `core` packages
@@ -77,7 +79,7 @@ a module of their own (`github.com/sentinez/defense`) that requires
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
-| `defense/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `defense/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (the key pair valid now that expires last, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
 | `defense/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
@@ -142,8 +144,10 @@ when `level >= verbosity`.
 
 - A `szlog.EventExporter` producing each event (vtproto bytes) to the
   topic of its `LogType` (`DefaultTopics()`), with the metadata in the
-  `sz-kind`/`sz-level`/`sz-msg`/`sz-service` headers. It never blocks and
-  counts the drops (`Dropped`).
+  `sz-kind`/`sz-level`/`sz-msg`/`sz-service` headers. It never blocks: at
+  most 64 MiB of events (or 50,000) wait for Kafka, 2 minutes each, and what
+  does not fit or is refused is dropped, counted (`Dropped`) and logged as a
+  warning, at most once a minute and at `Shutdown`.
 - On creation it creates the missing topics it produces to (kadm, 10 s
   timeout), with `Partitions` partitions (zero takes
   `DefaultTopicPartitions` = 6, also the most collector replicas sharing a

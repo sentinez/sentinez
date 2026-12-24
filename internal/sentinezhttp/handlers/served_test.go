@@ -16,6 +16,7 @@ package handlers
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -61,9 +62,38 @@ func (l *logBuffer) has(kind typepb.LogType) bool {
 	return strings.Contains(l.buf.String(), kind.String())
 }
 
+// cdnRequests the cache status, domain and path of the CDN rule events.
+func (l *logBuffer) cdnRequests(t *testing.T) []string {
+	t.Helper()
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	var got []string
+	for line := range strings.Lines(l.buf.String()) {
+		if !strings.Contains(line, typepb.LogType_LOG_TYPE_CDNRULE.String()) {
+			continue
+		}
+
+		var rec struct {
+			Event struct {
+				Status deliverypb.CacheStatus `json:"cache_status"`
+				Domain string                 `json:"request_domain"`
+				Path   string                 `json:"request_path"`
+			} `json:"event"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(line), &rec))
+		got = append(got, strings.Join([]string{rec.Event.Status.String(),
+			rec.Event.Domain, rec.Event.Path}, " "))
+	}
+
+	return got
+}
+
 // serveEdge serves the whole chain on the std engine before origin, a CDN
-// rule caching what it may, and returns its URL and its records.
-func serveEdge(t *testing.T, origin http.HandlerFunc) (string, *logBuffer) {
+// rule caching what it may, with the setting change makes of it, and
+// returns its URL and its records.
+func serveEdge(t *testing.T, origin http.HandlerFunc,
+	change ...func(*edgepb.Setting)) (string, *logBuffer) {
 	t.Helper()
 
 	up := httptest.NewServer(origin)
@@ -81,6 +111,9 @@ func serveEdge(t *testing.T, origin http.HandlerFunc) (string, *logBuffer) {
 		},
 	}}}
 
+	for _, f := range change {
+		f(st)
+	}
 	logs := &logBuffer{}
 	chain, err := New(memory.NewLocal(stdhttpx.AcceptReverse, st),
 		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelInfo),
@@ -149,6 +182,36 @@ func TestCacheKeepsRequestsApart(t *testing.T) {
 			assert.Equal(t, tt.want, string(body))
 		})
 	}
+}
+
+// TestCDNEventsKeepTheRequest the event of a CDN rule has the domain and the
+// path of the client, however the cache answered: the router rewrites the
+// request before the event is logged.
+func TestCDNEventsKeepTheRequest(t *testing.T) {
+	base, logs := serveEdge(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/private" {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		_, _ = io.WriteString(w, "ok")
+	})
+
+	for _, target := range []string{"/c2?a=1", "/c2?a=1", "/private"} {
+		resp, err := getEdge(t, base, target, "")
+		require.NoError(t, err)
+		_, _ = io.Copy(io.Discard, resp.Body)
+		require.NoError(t, resp.Body.Close())
+	}
+
+	var got []string
+	require.Eventually(t, func() bool {
+		got = logs.cdnRequests(t)
+		return len(got) == 3
+	}, 5*time.Second, 10*time.Millisecond)
+	assert.Equal(t, []string{
+		"CACHE_STATUS_MISS served.example.com /c2?a=1",
+		"CACHE_STATUS_HIT served.example.com /c2?a=1",
+		"CACHE_STATUS_BYPASS served.example.com /private",
+	}, got)
 }
 
 // TestCutResponseIsLogged checks the ingress, the egress and the CDN rule

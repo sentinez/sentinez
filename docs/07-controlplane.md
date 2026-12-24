@@ -434,10 +434,11 @@ the edge would not load, rather than store a resource it never serves
 (the edge keeps its own checks, `Memory.claim`): a namespace or a custom
 domain another resource holds (`AlreadyExists`), and a custom domain
 under the internal domain of the edges, `SZ_EDGE_DOMAIN` of the apiserver,
-whose names are the namespaces (`InvalidArgument`; not for a resource
-without a namespace, keyed by its domain, which lets one take the internal
-domain of another tenant: [#573](https://github.com/sentinez/sentinez/issues/573)). An update checks them only
-when it changes the namespace or the domain.
+whose names are the namespaces (`InvalidArgument`, with or without a
+namespace). An update checks them only when it changes the namespace or the
+domain: a resource stored before, without a namespace and under the internal
+domain, moves to the current model by setting its `namespace` and clearing
+its `domain` in one update.
 
 | RPC | REST | Notes |
 |---|---|---|
@@ -679,13 +680,24 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   before it calls `Sync`, drops what is not signed with the key or is not
   after the snapshot, and loads again on a gap in the versions, a new epoch,
   or every 5 minutes.
+- **A row the edge cannot decode stops nothing else.** centraldata sends all
+  its tables: the rows of a table the edge does not know are skipped. A row
+  of a table it knows, but of another type or invalid, leaves the setting
+  of its resource as it is until a row it understands replaces it; the
+  other resources keep changing. When nothing tells its resource (never
+  held, and no owner to read), the row is skipped with an error in the log.
 - **Only the leader follows.** The follower runs in a `leader.Task` of the
   zone leader ([03-edge.md](03-edge.md), `Server.Lead`) and stops with the
   term, so centraldata serves one `Sync` per zone, not one per edge. Its
   `memory.CentralSink` keeps the rows and rebuilds the `edgepb.Setting` of
   each resource whose rows change (the server of the resource, its rules,
-  limiters and ruleset), on top of the setting already loaded for its
-  domain, whose base ruleset stays. It writes the setting to the
+  limiters and ruleset), on top of the setting of the file for its
+  namespace, if any, whose ruleset is served while the tables hold none. Only
+  an active resource, or one stored without a status, has a setting: a
+  disabled or pending one is removed from the edges as a deleted one is, its
+  internal domain included, and its namespace goes back to the file of the
+  edge, if that holds it. It writes
+  the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
   holds (`Memory.applyCentral`); the setting of the tables takes the domain
@@ -694,12 +706,15 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   starts with an empty sink: its first load removes from the map what the
   snapshot lacks, the resources deleted while the zone had no leader. A
   deposed leader may write until it notices the lost lock (the Consul
-  session TTL); it writes what centraldata held, and the next leader's load
-  corrects it. Without `SZ_SERVICE_TOKEN` the leader does not follow
+  session TTL), then stops, even in the middle of a rebuild. The map keeps
+  the last write, so an older setting it wrote after the load of the next
+  leader replaces the newer one, until the next resync of that leader
+  (within 5 minutes) finds a setting it did not write and rebuilds it.
+  Without `SZ_SERVICE_TOKEN` the leader does not follow
   centraldata, and if it cannot reach it, the edges serve with the file and
   the cluster, and it keeps trying. A resync rebuilds only the resources
-  whose rows changed, and those the map holds but the snapshot no longer
-  has; the writes of one rebuild share a 30s timeout, past which they apply
+  whose rows changed, those whose setting another node wrote since, and
+  those the map holds but the snapshot no longer has; the writes of one rebuild share a 30s timeout, past which they apply
   on the leader only and the reconcile of the map shares them.
 - **Latency.** A change reaches the leader through Olric pub/sub, then the
   other edges through the `SyncMap` (a DMap `Put`, then a publish): a few

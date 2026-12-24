@@ -140,6 +140,12 @@ const (
 	// queries (histograms, charts, top values) in, the least recently used
 	// evicted past it; 0: no cache, unset: 128
 	Sz_SZ_ANALYTIC_CACHE_SIZE Sz = 37
+	// addresses the edge refuses to dial an upstream at, checked once its
+	// name is resolved: comma-separated CIDRs, IPs and private (loopback and
+	// private networks), eg private,198.51.100.0/24. Set it to private on an
+	// edge shared by tenants. Link-local (the cloud metadata), unspecified
+	// and multicast addresses are always refused; unset: only them
+	Sz_SZ_UPSTREAM_DENY Sz = 38
 )
 
 // Enum value maps for Sz.
@@ -183,6 +189,7 @@ var (
 		35: "SZ_ANALYTIC_ENGINE",
 		36: "SZ_DATABASE_ENGINE",
 		37: "SZ_ANALYTIC_CACHE_SIZE",
+		38: "SZ_UPSTREAM_DENY",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":         0,
@@ -223,6 +230,7 @@ var (
 		"SZ_ANALYTIC_ENGINE":     35,
 		"SZ_DATABASE_ENGINE":     36,
 		"SZ_ANALYTIC_CACHE_SIZE": 37,
+		"SZ_UPSTREAM_DENY":       38,
 	}
 )
 
@@ -324,7 +332,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xa5\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xbb\x06\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -366,7 +374,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x0eSZ_EDGE_DOMAIN\x10\"\x12\x16\n" +
 	"\x12SZ_ANALYTIC_ENGINE\x10#\x12\x16\n" +
 	"\x12SZ_DATABASE_ENGINE\x10$\x12\x1a\n" +
-	"\x16SZ_ANALYTIC_CACHE_SIZE\x10%BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x16SZ_ANALYTIC_CACHE_SIZE\x10%\x12\x14\n" +
+	"\x10SZ_UPSTREAM_DENY\x10&BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

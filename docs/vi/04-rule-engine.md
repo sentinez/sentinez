@@ -56,13 +56,13 @@ Bộ so khớp ở
 
 | Source | Lấy từ | Toán tử hỗ trợ |
 |---|---|---|
-| `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
+| `PATH` | `ctx.Path()`: path chuẩn đã decode, xem [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: `bodyLimitBytes` byte đầu của setting WAF (mặc định 12.5 MiB), xem [03-edge.md](03-edge.md#33-szhttpcontext) | như trên |
 | `HOST` | `ctx.Host()` | như trên |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + nhóm chuỗi |
-| `HEADER` | `key` rỗng/`"header"`: kiểm tra **tồn tại** header (`ctx.HasHeader`, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
+| `HEADER` | `key` rỗng: kiểm tra **tồn tại** header (`ctx.HasHeader`, không dựng map header); có `key`: so giá trị header | Tồn tại: IN/NOT_IN (list) hoặc EQ/NE (một tên); list với IN/EQ cần mọi tên đều có, với NOT_IN/NE thì không tên nào có, nên request không có header nào vẫn khớp NOT_IN (giống script `not ctx:has_header(...)` của điều kiện). Giá trị: list → membership (IN/EQ = có, NOT_IN/NE = không); string → nhóm chuỗi |
 | `QUERY` | tương tự HEADER với query param (`ctx.HasQuery`) | như HEADER |
-| `IP` | `ctx.RequestIP()` | EQ, NE (IP hoặc CIDR), IN, NOT_IN (list IP/CIDR) |
+| `IP` | `ctx.RequestIP()` | EQ, NE (IP hoặc CIDR), IN, NOT_IN (list IP/CIDR), viết dạng nào cũng được: parse bằng `szhttp.ParsePrefix`, địa chỉ IPv4-mapped đọc như IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | fingerprint TLS | nhóm chuỗi; không có JA4 → không khớp |
 
@@ -74,13 +74,20 @@ Ghi chú:
   nguồn dạng chuỗi (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, giá trị một
   `HEADER` hoặc `QUERY`). Vế nào không phải số thì không khớp.
 - Source không xác định → không khớp (`bypass = false`).
-- Giới hạn của bộ so khớp, cho tới khi được sửa: điều kiện `HEADER` hoặc
-  `QUERY` chỉ đọc giá trị đầu tiên ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` đã decode nhưng chưa bỏ
-  dot segment được mã hoá, và là path thô trên Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+- Key `header` của điều kiện `HEADER`, hay `query` của `QUERY`, từng có
+  nghĩa là không có key. Điều kiện đã lưu dùng nó với EQ, NE, IN hoặc NOT_IN
+  được chuyển sang key rỗng khi edge nạp setting
+  (`presence.IsLegacy`), còn API từ chối điều kiện mới vì không rõ
+  nghĩa. Muốn so sánh param tên `query`, dùng `MATCHES` (`^value$`) hay toán
+  tử khác, hoặc script `ctx:query("query") == "value"`.
+- Điều kiện `HEADER` hoặc `QUERY` đọc mọi giá trị của key (header gửi nhiều
+  dòng, `?a=1&a=2`), vì upstream có thể đọc bất kỳ giá trị nào: toán tử khớp
+  khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
+  query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
+  không bị bỏ qua.
+- Giới hạn của bộ so khớp, cho tới khi được sửa:
   `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
-  header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); không so sánh được
-  query param tên `query` ([#594](https://github.com/sentinez/sentinez/issues/594)); giá trị IPv6 phải ở dạng chuẩn
-  ([#597](https://github.com/sentinez/sentinez/issues/597)).
+  header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được
   `NormalizeEdgeSetting` đổi sang chuỗi); các toán tử list (`IN`/`NOT_IN`)
   nhận một list YAML, vd. `value: [GET, HEAD]`.
@@ -274,6 +281,13 @@ sẵn sàng, mọi lookup đều là miss.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
   kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
+- Key còn chứa những gì edge thay đổi ở request trước upstream: action của các
+  traffic rule mà nó khớp (`MODIFY_HEADER`, `ROUTE_TO`, `REDIRECT`, được đánh
+  giá trước khi lookup) và các header mà hook `http.request/caching` đặt. Hai
+  request bị edge thay đổi khác nhau không bao giờ dùng chung entry; request
+  không bị thay đổi giữ key thường. Response của request bị script thay đổi
+  (`ctx:set_header`) hoặc trả lời ở stage sau đó không được lưu (`BYPASS`):
+  hãy đặt header đó trong hook `http.request/caching` để vẫn được cache.
 - Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
   `PUT`, ...) luôn đi tới upstream.
 - Chỉ lưu response mà một shared cache được phép trả lại cho client khác
@@ -345,6 +359,9 @@ limiters:
     timeout: 5s
 ```
 
+Setting có `timeWindow` không lớn hơn 0 hoặc `timeout` âm bị từ chối. `timeout`
+bằng `0s` chỉ từ chối phần vượt giới hạn, không chặn key.
+
 ## 4.6 WAF — OWASP CRS trên Coraza
 
 ### Sinh rule
@@ -384,10 +401,16 @@ thái rule: `DETECTION_ONLY` chuyển điểm anomaly của rule sang counter
 `tx.detection_only_*` mà blocking evaluation không đọc; rule ép `ENABLED` trên
 mức paranoia chặn được tính điểm ở level 1 và đưa lên trước trong file của nó.
 
+Danh sách trong biểu thức quá dài cho một dòng SecLang (64 KiB) được tách
+thành nhiều rule. Dòng khác dài như vậy, ví dụ hàng nghìn
+`allowedContentTypes`, là `ErrInvalidSetting`: Coraza v3.8.1 dừng parse tại đó
+mà không báo lỗi và không nạp rule nào phía sau.
+
 `Flag` là bitmask (`waf_flag.go`) cho từng file CRS (905…944, 950…980). Mọi
 nhóm đều có rule sinh sẵn ở cả hai phiên bản (`_versionGroups`), trừ
 `RespDataLeakagesRuby` (956) không có trong CRS 4.16.0. 959 và 980 luôn được
-nạp. Hiện các nhóm response không thấy body ([#593](https://github.com/sentinez/sentinez/issues/593)).
+nạp. Setting chỉ bật `SecResponseBodyAccess` khi categories ghi tên một nhóm
+response (`writeResponsePolicy`).
 
 `szcrs.NewWAF(rootFs, crs)` sinh directive rồi giao cho `szruleset.NewWAF`,
 hàm này tạo `coraza.WAF` với `RootFS` là các file `*.data` nhúng trong
@@ -426,5 +449,5 @@ Mỗi lần nạp dựng một WAF cho mỗi namespace (`secrulesets.Build`) t�
 `security.ruleset` (version, mode, paranoia level, threshold, categories,
 exclusions, overrides — xem [03-edge.md](03-edge.md#35-cấu-hình-proxyyaml)).
 `version` chọn bộ CRS nhúng trong binary: `CRS_VERSION_V4_16_0` hoặc
-`CRS_VERSION_V4_17_0`. Không đặt thì dựng lỗi và setting bị từ chối
-([#591](https://github.com/sentinez/sentinez/issues/591)).
+`CRS_VERSION_V4_17_0`. Không đặt thì là bản mới nhất
+(`catalog.Resolve`).

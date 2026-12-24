@@ -56,13 +56,13 @@ Matchers live in
 
 | Source | Read from | Supported operators |
 |---|---|---|
-| `PATH` | `ctx.Path()` | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
+| `PATH` | `ctx.Path()`: the canonical path, decoded, see [03-edge.md](03-edge.md#canonical-path) | EQ, NE, CONTAINS, PREFIX, SUFFIX, MATCHES |
 | `BODY` | `ctx.Body()`: the first `bodyLimitBytes` of the WAF setting (12.5 MiB by default), see [03-edge.md](03-edge.md#33-szhttpcontext) | same as above |
 | `HOST` | `ctx.Host()` | same as above |
 | `METHOD` | `ctx.Method()` | IN, NOT_IN (list) + the string group |
-| `HEADER` | empty `key` or `"header"`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
+| `HEADER` | empty `key`: header **existence** (`ctx.HasHeader`, no header map built); with `key`: compares the header value | Existence: IN/NOT_IN (list) or EQ/NE (single name); a list with IN/EQ needs every name present, with NOT_IN/NE none of them, so a request without any header matches NOT_IN (as the `not ctx:has_header(...)` script of the condition does). Value: list → membership (IN/EQ = present, NOT_IN/NE = absent); string → string group |
 | `QUERY` | same as HEADER, for query params (`ctx.HasQuery`) | same as HEADER |
-| `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs) |
+| `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs), however they are written: parsed with `szhttp.ParsePrefix`, an IPv4-mapped one as IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | TLS fingerprint | string group; no JA4 → no match |
 
@@ -74,13 +74,20 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
-- Limits of the matchers, until they are fixed: a `HEADER` or `QUERY`
-  condition reads the first value only ([#576](https://github.com/sentinez/sentinez/issues/576)); `PATH` is decoded but not
-  cleaned of encoded dot segments, and raw on Hertz ([#574](https://github.com/sentinez/sentinez/issues/574), [#572](https://github.com/sentinez/sentinez/issues/572));
+- The key `header` of a `HEADER` condition, or `query` of a `QUERY` one,
+  used to mean no key. A stored condition with it and EQ, NE, IN or NOT_IN
+  is migrated to the empty key when the edge loads the setting
+  (`presence.IsLegacy`), and the API rejects a new one as ambiguous.
+  To compare a parameter named `query`, use `MATCHES` (`^value$`) or any
+  other operator, or the script `ctx:query("query") == "value"`.
+- A `HEADER` or `QUERY` condition reads every value of the key (header lines
+  sent several times, `?a=1&a=2`), as the upstream may read any of them: an
+  operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
+  query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
+  not skipped.
+- Limits of the matchers, until they are fixed:
   `HOST` keeps the case, the port and the trailing dot ([#596](https://github.com/sentinez/sentinez/issues/596)); a header
-  presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); a query
-  parameter named `query` cannot be compared ([#594](https://github.com/sentinez/sentinez/issues/594)); IPv6 values must be
-  canonical ([#597](https://github.com/sentinez/sentinez/issues/597)).
+  presence needs the canonical name, e.g. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)).
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.
@@ -276,6 +283,14 @@ dropped. Before the Olric node is ready, every lookup is a miss.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
   stored as encoded by the upstream, e.g. gzip or br).
+- The key also holds what the edge makes of the request before the upstream:
+  the actions of the traffic rules it matches (`MODIFY_HEADER`, `ROUTE_TO`,
+  `REDIRECT`, evaluated before the lookup) and the headers the
+  `http.request/caching` hooks set. Two requests the edge changes otherwise
+  never share an entry; one it does not change has the plain key. A response
+  to a request a script changed (`ctx:set_header`) or answered in a later
+  stage is not stored (`BYPASS`): set such a header in a
+  `http.request/caching` hook to keep it cached.
 - Only `GET` requests are cached; `HEAD` and the unsafe methods (`POST`,
   `PUT`, ...) always reach the upstream.
 - Only responses a shared cache may replay to other clients are stored
@@ -348,6 +363,10 @@ limiters:
     timeout: 5s
 ```
 
+A setting whose `timeWindow` is not over 0, or whose `timeout` is negative, is
+refused. A `timeout` of `0s` rejects what exceeds the limit without blocking the
+key.
+
 ## 4.6 WAF — OWASP CRS on Coraza
 
 ### Rule generation
@@ -389,11 +408,16 @@ rule states: `DETECTION_ONLY` moves the anomaly score of a rule to
 forced `ENABLED` above the blocking paranoia level is scored at level 1 and
 hoisted in front of its file.
 
+A list of an expression too long for one SecLang line (64 KiB) is split over
+several rules. Any other line that long, e.g. thousands of
+`allowedContentTypes`, is an `ErrInvalidSetting`: Coraza v3.8.1 stops parsing
+there without an error and loads none of the rules after it.
+
 `Flag` is a bitmask (`waf_flag.go`) with one bit per CRS file (905…944,
 950…980). Every group has generated rules in both versions (`_versionGroups`),
 except `RespDataLeakagesRuby` (956), which CRS 4.16.0 does not have. 959 and
-980 are always loaded. The response groups never see a body for now
-([#593](https://github.com/sentinez/sentinez/issues/593)).
+980 are always loaded. The setting turns `SecResponseBodyAccess` on
+only when its categories name a response group (`writeResponsePolicy`).
 
 `szcrs.NewWAF(rootFs, crs)` generates the directives and hands them to
 `szruleset.NewWAF`, which builds a `coraza.WAF` whose `RootFS` is the set of
@@ -435,4 +459,4 @@ Each load builds one WAF per namespace (`secrulesets.Build`) from
 categories, exclusions, overrides — see
 [03-edge.md](03-edge.md#35-proxyyaml-configuration)). `version` selects the
 embedded CRS files: `CRS_VERSION_V4_16_0` or `CRS_VERSION_V4_17_0`. Without
-one the build fails and the setting is rejected ([#591](https://github.com/sentinez/sentinez/issues/591)).
+one it is the latest (`catalog.Resolve`).

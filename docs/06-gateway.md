@@ -138,6 +138,12 @@ Flow: a client connects to `GET /ws?id=<clientId>` → upgrade
 every received message is broadcast to all clients as `From <id>: <msg>` →
 on read error, `RemoveClient`. A missing `id` → `InvalidData` error.
 
+A client is its connection: `id` is only the name shown in its messages, not
+checked, and several clients may share one. Each client has one writer
+goroutine and a queue of 64 messages; one whose queue is full, or that takes
+over 10s to receive a message, is disconnected and delays no other. A
+message over 64 KiB closes the connection of its sender (close code 1009).
+
 `wsz.WebSocket.ListenAndServe` registers handlers on `http.DefaultServeMux`,
 and `Shutdown` is currently a no-op.
 

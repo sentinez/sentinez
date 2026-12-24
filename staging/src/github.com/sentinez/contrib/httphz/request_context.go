@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/cloudwego/hertz/pkg/network"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
@@ -82,6 +83,8 @@ type Context struct {
 	proxies szhttp.TrustedProxies
 	// ip the client, set by the first RequestIP of the request.
 	ip []byte
+	// body the request body, read by the first Body of the request.
+	body requestBody
 }
 
 // X implements [szhttp.Context].
@@ -107,6 +110,17 @@ func (c *Context) Header(k []byte) []byte {
 
 func (c *Context) Query(k []byte) []byte {
 	return []byte(c.req.Query(bytesToString(k)))
+}
+
+// HeaderValues implements szhttp.Request.
+func (c *Context) HeaderValues(k []byte) [][]byte {
+	return c.req.Request.Header.PeekAll(bytesToString(k))
+}
+
+// QueryValues implements szhttp.Request: hertz keeps a pair that is not a
+// valid encoding as is.
+func (c *Context) QueryValues(k []byte) [][]byte {
+	return c.req.QueryArgs().PeekAll(bytesToString(k))
 }
 
 // HasHeader implements szhttp.Request: k as VisitAllHeaders gives it.
@@ -242,10 +256,6 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 	})
 }
 
-func (c *Context) Body() []byte {
-	return c.req.Request.Body()
-}
-
 func (c *Context) GetContext() context.Context {
 	return c.Context()
 }
@@ -301,14 +311,27 @@ func (c *Context) TLS() bool {
 }
 
 // ServerName implements szhttp.Request: the SNI of the TLS conn of the
-// request, "" on a plain one.
+// request, "" on a plain one. The conn is the one the server accepted
+// (withTLSConn): the one of an HTTP/2 request is of its stream.
 func (c *Context) ServerName() string {
-	conn, ok := c.req.GetConn().(*netstd.TLSConn)
+	conn, ok := c.ctx.Value(tlsConnKey{}).(*netstd.TLSConn)
 	if !ok {
 		return ""
 	}
 
 	return conn.ConnectionState().ServerName
+}
+
+// tlsConnKey the key of the TLS conn in the context of its requests.
+type tlsConnKey struct{}
+
+// withTLSConn ctx with conn, if it is a TLS one, for ServerName.
+func withTLSConn(ctx context.Context, conn network.Conn) context.Context {
+	if _, ok := conn.(*netstd.TLSConn); !ok {
+		return ctx
+	}
+
+	return context.WithValue(ctx, tlsConnKey{}, conn)
 }
 
 func (c *Context) RequestTime() time.Time {
@@ -335,12 +358,14 @@ func (c *Context) File(path string) error {
 	return nil
 }
 
+// Path implements szhttp.Context: not the Path of the URI, which resolves
+// the dot segments the upstream gets.
 func (c *Context) Path() []byte {
-	return c.req.Request.URI().PathOriginal()
+	return szhttp.DecodePath(c.EscapedPath())
 }
 
-// EscapedPath implements szhttp.Context: the path as the client sent it,
-// as Path.
+// EscapedPath implements szhttp.Context: the path as the client sent it, or
+// as SetPath set it.
 func (c *Context) EscapedPath() []byte {
 	return c.req.Request.URI().PathOriginal()
 }
@@ -350,12 +375,14 @@ func (c *Context) Unwrap() any {
 }
 
 func (c *Context) Close() error {
+	c.closeCutBody()
 	c.Reset()
 
 	c.req = nil
 	c.ctx = nil
 	c.ja4, c.start = "", time.Time{}
 	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
+	c.body = requestBody{}
 	c.x.Reset()
 
 	_ctxPool.Put(c)

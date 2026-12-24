@@ -27,14 +27,14 @@ type RuleRequest struct {
 }
 
 // RuleRequestOf the RuleRequest of ctx. Its strings outlive the request,
-// as the events are exported after it.
+// as the events are exported after it, and are cut (see KeepValue).
 func RuleRequestOf(ctx szhttp.Context) RuleRequest {
 	return RuleRequest{
 		Id:          ctx.RequestId(),
-		Domain:      szhttp.Keep(ctx, ctx.Host()),
+		Domain:      KeepValue(ctx, ctx.Host()),
 		Scheme:      ctx.Scheme(),
-		Path:        szhttp.Keep(ctx, ctx.URI()),
-		Query:       szhttp.Keep(ctx, ctx.QueryStr()),
+		Path:        KeepValue(ctx, ctx.URI()),
+		Query:       KeepValue(ctx, ctx.QueryStr()),
 		Ip:          szhttp.Keep(ctx, ctx.RequestIP()),
 		ResourceId:  ctx.ResourceId(),
 		TenantId:    ctx.TenantId(),

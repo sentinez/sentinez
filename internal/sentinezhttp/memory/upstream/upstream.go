@@ -20,10 +20,23 @@ package upstream
 import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/pkg/szsync"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
 var _reverseProxyInst = &ReverseProxy{
-	space: szsync.NewMap[string, map[string]szhttp.ReverseProxy](),
+	space: szsync.NewMap[string, map[Key]szhttp.ReverseProxy](),
+}
+
+// Key an upstream of a namespace: a server is dialed with the protocol of
+// each location, so one used over HTTP and HTTPS has a proxy for each.
+type Key struct {
+	Server   string
+	Protocol edgepb.ProxyProtocol
+}
+
+// KeyOf the key of u.
+func KeyOf(u *edgepb.Upstream) Key {
+	return Key{Server: u.GetServer(), Protocol: u.GetProtocol()}
 }
 
 // New returns the process-wide reverse proxy store.
@@ -32,21 +45,22 @@ func New() *ReverseProxy {
 }
 
 // ReverseProxy is a concurrent map of namespace to the proxies of its
-// upstreams, by upstream server. The map of a namespace is never changed
+// upstreams, by upstream Key. The map of a namespace is never changed
 // once stored, only replaced.
 type ReverseProxy struct {
-	space *szsync.Map[string, map[string]szhttp.ReverseProxy]
+	space *szsync.Map[string, map[Key]szhttp.ReverseProxy]
 }
 
-// Store sets the proxies of namespace ns, by upstream server, in place of
-// the previous ones.
+// Store sets the proxies of namespace ns, by upstream, in place of the
+// previous ones.
 func (rp *ReverseProxy) Store(ns string,
-	proxies map[string]szhttp.ReverseProxy) {
+	proxies map[Key]szhttp.ReverseProxy) {
 	rp.space.Store(ns, proxies)
 }
 
-// Load returns the proxy of namespace ns to its upstream server target.
-func (rp *ReverseProxy) Load(ns, target string) (szhttp.ReverseProxy, bool) {
+// Load returns the proxy of namespace ns to its upstream target.
+func (rp *ReverseProxy) Load(ns string, target Key,
+) (szhttp.ReverseProxy, bool) {
 	proxies, ok := rp.space.Load(ns)
 	if !ok {
 		return nil, false

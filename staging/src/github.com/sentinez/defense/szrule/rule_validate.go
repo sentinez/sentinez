@@ -26,7 +26,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
+	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript"
+	"github.com/sentinez/pkg/szdef/presence"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -95,6 +97,14 @@ func ValidateCondition(c *secpb.Condition) error {
 		return err
 	}
 
+	// the edge migrates it when it loads the rule
+	if presence.IsLegacy(c) {
+		return conditionErrorf("the key %q with %q is ambiguous: leave the "+
+			"key empty to check the presence of fields, or compare the "+
+			"value with %q", c.GetKey(), operatorName(c.GetOperator()),
+			operatorName(secpb.Operator_OPERATOR_MATCHES))
+	}
+
 	op, ok := v.operator(c.GetOperator())
 	if !ok {
 		return conditionErrorf("operator %q does not apply to %s",
@@ -143,11 +153,10 @@ func validateAnd(and *secpb.AndCondition, path string, depth int) error {
 }
 
 // variantFor the variant of the key: the one of its key mode, checked
-// when the variant names a field. The empty key and the presence key of
-// the source (header, query) read no field.
+// when the variant names a field.
 func (s sourceSpec) variantFor(key string) (variant, error) {
 	mode := _keyRequired
-	if key == "" || key == s.presenceKey {
+	if key == "" {
 		mode = _keyNone
 	}
 
@@ -253,7 +262,7 @@ func (o operatorSpec) checkType(source secpb.FieldSource, s string) error {
 			return fmt.Errorf("%q is not a regular expression", s)
 		}
 	case _typeIp:
-		if !ValidIP(s) {
+		if _, err := szhttp.ParsePrefix(s); err != nil {
 			return fmt.Errorf("%q is not an IP address or prefix", s)
 		}
 	case _typeEnum:
@@ -296,8 +305,9 @@ func isQueryChar(r rune) bool {
 	return r >= 0x20 && r != 0x7f
 }
 
-// ValidIP reports whether s is an IP address, compared as is, or a CIDR
-// prefix containing the client address, as matchIP reads it.
+// ValidIP reports whether s is an IP address or a CIDR prefix, as the
+// ipMatch operator of the WAF reads them. A condition also rejects the
+// IPv4-mapped prefixes szhttp.ParsePrefix does.
 func ValidIP(s string) bool {
 	if _, err := netip.ParseAddr(s); err == nil {
 		return true

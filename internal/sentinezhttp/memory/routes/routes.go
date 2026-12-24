@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/upstream"
 )
 
 var (
@@ -56,19 +57,20 @@ type route struct {
 	variables map[string]string
 }
 
-// upstream returns the server of the next upstream of the route following
-// its balance strategy; round robin is the default (and only) one.
-func (r *route) upstream() (string, error) {
+// upstream returns the next upstream of the route following its balance
+// strategy; round robin is the default (and only) one.
+func (r *route) upstream() (upstream.Key, error) {
 	upstreams := r.loc.GetProxyPass()
 	if len(upstreams) == 0 {
-		return "", szerror.F("no upstream: %s", r.loc.GetLocation())
+		return upstream.Key{},
+			szerror.F("no upstream: %s", r.loc.GetLocation())
 	}
 	if len(upstreams) == 1 {
-		return upstreams[0].GetServer(), nil
+		return upstream.KeyOf(upstreams[0]), nil
 	}
 
 	i := (r.next.Add(1) - 1) % uint64(len(upstreams))
-	return upstreams[i].GetServer(), nil
+	return upstream.KeyOf(upstreams[i]), nil
 }
 
 // nolint:funlen
@@ -141,18 +143,18 @@ func (r *Router) Store(server *edgepb.Resource) {
 // Match picks the route of the request and rewrites it for the upstream:
 // the location a SecRule ROUTE_TO action chose (ContextExtra.route_location)
 // when the namespace has it, else the longest location prefixing the path.
-func (r *Router) Match(ctx szhttp.Context) (string, error) {
+func (r *Router) Match(ctx szhttp.Context) (upstream.Key, error) {
 	x := econtext.Extra(ctx)
 	path := ctx.Path()
 
 	routes, ok := r.routes.Load(x.GetNamespace())
 	if !ok {
-		return "", szerror.F("not found: %s", path)
+		return upstream.Key{}, szerror.F("not found: %q", path)
 	}
 
 	route := pick(routes, x.GetRouteLocation(), path)
 	if route == nil {
-		return "", szerror.F("not found: %s", path)
+		return upstream.Key{}, szerror.F("not found: %q", path)
 	}
 
 	// checked first: boxing the arguments allocates, logged or not
@@ -188,11 +190,11 @@ func pick(routes []*route, location string, path []byte) *route {
 }
 
 // forward rewrites the request path and headers for route and returns its
-// upstream server.
-func forward(ctx szhttp.Context, r *route) (string, error) {
-	upstream, err := r.upstream()
+// upstream.
+func forward(ctx szhttp.Context, r *route) (upstream.Key, error) {
+	target, err := r.upstream()
 	if err != nil {
-		return "", err
+		return upstream.Key{}, err
 	}
 
 	route := r.loc
@@ -217,10 +219,10 @@ func forward(ctx szhttp.Context, r *route) (string, error) {
 	}
 
 	if err := setVariables(ctx, r.variables); err != nil {
-		return "", err
+		return upstream.Key{}, err
 	}
 
-	return upstream, nil
+	return target, nil
 }
 
 // trimLocation returns the escaped path of the request (EscapedPath)
@@ -240,11 +242,19 @@ func trimLocation(ctx szhttp.Context, location []byte) []byte {
 	return escaped[escapedLen(escaped, len(location)):]
 }
 
-// escapedLen returns the length of the prefix of escaped that decodes to
-// n bytes, each %XX decoding to one.
+// escapedLen returns the length of the prefix of escaped that gives the
+// first n bytes of its Path, each %XX decoding to one, repeated slashes
+// too.
 func escapedLen(escaped []byte, n int) int {
-	i := 0
-	for ; n > 0 && i < len(escaped); n-- {
+	i, slash := 0, false
+	for n > 0 && i < len(escaped) {
+		repeated := slash
+
+		slash = escaped[i] == '/' || isEscapedSlash(escaped[i:])
+		if !slash || !repeated {
+			n--
+		}
+
 		if escaped[i] == '%' {
 			i += 2
 		}
@@ -253,6 +263,12 @@ func escapedLen(escaped []byte, n int) int {
 	}
 
 	return min(i, len(escaped))
+}
+
+// isEscapedSlash reports whether b starts with %2F.
+func isEscapedSlash(b []byte) bool {
+	return len(b) >= 3 && b[0] == '%' && b[1] == '2' &&
+		(b[2] == 'F' || b[2] == 'f')
 }
 
 // setVariables sets headers, the values of which are variables, on the

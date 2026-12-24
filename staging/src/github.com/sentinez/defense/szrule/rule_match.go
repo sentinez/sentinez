@@ -123,29 +123,11 @@ func matchSourceHeader(ctx chttp.Request, cond *secpb.Condition) bool {
 	op := cond.GetOperator()
 
 	// no key: the presence of the keys listed
-	if key == "" || key == _headerPresenceKey {
+	if key == "" {
 		return matchPresence(op, val, ctx.HasHeader)
 	}
 
-	// If a key is provided, we check its value
-	srcVal := ctx.Header(bytesconv.S2b(key))
-	list := val.GetListValue()
-
-	if list != nil {
-		// Membership check
-		found := false
-		for _, v := range list.GetValues() {
-			if bytes.Equal(srcVal, bytesconv.S2b(v.GetStringValue())) {
-				found = true
-				break
-			}
-		}
-		return matchOperator(op, found)
-	}
-
-	// Single value check
-	desString := val.GetStringValue()
-	return matchBytes(op, srcVal, desString)
+	return matchValues(op, ctx.HeaderValues(bytesconv.S2b(key)), val)
 }
 
 func matchSourceHost(ctx chttp.Request, cond *secpb.Condition) bool {
@@ -161,29 +143,58 @@ func matchSourceQuery(ctx chttp.Request, cond *secpb.Condition) bool {
 	op := cond.GetOperator()
 
 	// no key: the presence of the keys listed
-	if key == "" || key == _queryPresenceKey {
+	if key == "" {
 		return matchPresence(op, val, ctx.HasQuery)
 	}
 
-	// If a key is provided, we check its value
-	srcVal := ctx.Query(bytesconv.S2b(key))
-	list := val.GetListValue()
+	return matchValues(op, ctx.QueryValues(bytesconv.S2b(key)), val)
+}
 
-	if list != nil {
-		// Membership check
-		found := false
-		for _, v := range list.GetValues() {
-			if bytes.Equal(srcVal, bytesconv.S2b(v.GetStringValue())) {
-				found = true
-				break
-			}
-		}
-		return matchOperator(op, found)
+// _noValue the values of an absent header or query parameter: it compares
+// as an empty one.
+var _noValue = [][]byte{nil}
+
+// matchValues matches the values a request has for one header or query
+// parameter: the upstream may read any of them. An operator matches when
+// one of the values does; NE and NOT_IN, the negations of EQ and IN, when
+// none of them is equal.
+func matchValues(op secpb.Operator, srcs [][]byte,
+	val *structpb.Value) bool {
+	if len(srcs) == 0 {
+		srcs = _noValue
 	}
 
-	// Single value check
-	desString := val.GetStringValue()
-	return matchBytes(op, srcVal, desString)
+	if list := val.GetListValue(); list != nil {
+		return matchOperator(op, anyListed(srcs, list.GetValues()))
+	}
+
+	des := val.GetStringValue()
+	if op == secpb.Operator_OPERATOR_NE {
+		return !anyMatches(secpb.Operator_OPERATOR_EQ, srcs, des)
+	}
+
+	return anyMatches(op, srcs, des)
+}
+
+func anyMatches(op secpb.Operator, srcs [][]byte, des string) bool {
+	for _, src := range srcs {
+		if matchBytes(op, src, des) {
+			return _matched
+		}
+	}
+
+	return _unmatched
+}
+
+// anyListed whether one of srcs equals one of list.
+func anyListed(srcs [][]byte, list []*structpb.Value) bool {
+	for _, v := range list {
+		if anyMatches(secpb.Operator_OPERATOR_EQ, srcs, v.GetStringValue()) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // matchPresence matches the presence of the key val names, or of the keys
@@ -238,21 +249,27 @@ func matchOperator(op secpb.Operator, ok bool) bool {
 	}
 }
 
-func matchIP(src []byte, des string) bool {
-	prefix, err := netip.ParsePrefix(des)
+// clientIP the address src names, an IPv4-mapped one as IPv4 and without
+// zone. The zero one, which no prefix contains, when it names none.
+func clientIP(src []byte) netip.Addr {
+	p, err := chttp.ParsePrefix(bytesconv.B2s(src))
 	if err != nil {
-		return bytesconv.B2s(src) == des
+		return netip.Addr{}
 	}
 
-	addr, err := netip.ParseAddr(bytesconv.B2s(src))
-	if err != nil {
-		return false
-	}
-	return prefix.Contains(addr)
+	return p.Addr()
+}
+
+// matchIP reports whether des, an address or a CIDR however it is written,
+// is or contains client (clientIP). It agrees with IPPrefixes.
+func matchIP(client netip.Addr, des string) bool {
+	prefix, err := chttp.ParsePrefix(des)
+
+	return err == nil && prefix.Contains(client)
 }
 
 func matchSourceIP(ctx chttp.Request, cond *secpb.Condition) bool {
-	src := ctx.RequestIP()
+	src := clientIP(ctx.RequestIP())
 
 	switch cond.GetOperator() {
 	case secpb.Operator_OPERATOR_EQ:

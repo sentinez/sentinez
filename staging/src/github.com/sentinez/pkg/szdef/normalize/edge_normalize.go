@@ -40,9 +40,10 @@ const (
 // NormalizeEdgeSetting fills the defaults of edge in place: the ids its
 // rules and conditions lack (proxy.yaml sets none), the durations of its
 // limiters and of its waiting rooms, the scalar values of its conditions
-// as strings, its resource domain as ResourceDomain gives it, its
-// namespace as ResourceNamespace does and, when it declares none, its id
-// as ResourceId derives it.
+// as strings, the presence conditions without a key (package presence), its
+// resource domain as ResourceDomain gives it, its namespace as
+// ResourceNamespace does and, when it declares none, its id as ResourceId
+// derives it.
 func NormalizeEdgeSetting(edge *edgepb.Setting) {
 	if srv := edge.GetIngress().GetResource(); srv != nil {
 		srv.Domain = ResourceDomain(srv.GetDomain())
@@ -100,6 +101,8 @@ func normalizeEdgeSecurity(edgeSec *edgepb.Security) {
 	for _, lim := range edgeSec.GetLimiters() {
 		normalizeLimiter(lim)
 	}
+
+	migrateCrsKeys(edgeSec.GetRuleset().GetCrs())
 }
 
 func normalizeLimiter(lim *secpb.RateLimit) {
@@ -202,6 +205,7 @@ func normalizeCondition(cond *secpb.Condition) {
 	}
 
 	cond.Value = stringValue(cond.GetValue())
+	migrateKey(cond)
 }
 
 // stringValue is val with its number and bool scalars, and those of its

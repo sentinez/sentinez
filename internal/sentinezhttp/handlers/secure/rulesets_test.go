@@ -15,6 +15,7 @@
 package secure
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,6 +23,7 @@ import (
 	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/pkg/szlog"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -137,4 +139,30 @@ func TestSecRulesetRequestDenied(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+// TestSecRulesetEventKeepsTheRequest the event of a response the rules deny
+// has the domain and the path of the client: the router rewrites them
+// before the response is inspected.
+func TestSecRulesetEventKeepsTheRequest(t *testing.T) {
+	var logs bytes.Buffer
+	rs := &SecRuleset{log: szlog.NewLogCloser("test",
+		typepb.LogType_LOG_TYPE_SECRULESET, szlog.LevelInfo,
+		szlog.WithWriter(&logs))}
+	ctx := newTestContext(http.MethodGet, "/client", "",
+		httptest.NewRecorder())
+	ctx.SetHost([]byte("client.example.com"))
+
+	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
+		ctx.SetHost([]byte("10.0.0.1:8080"))
+		ctx.SetPath([]byte("/upstream"))
+
+		return upstreamNext("", "the secret is 42").Handle(ctx)
+	})
+	require.NoError(t, rs.serve(ctx, newResponseWAF(t, "On"), next))
+
+	assert.Contains(t, logs.String(), `"request_domain":"client.example.com"`)
+	// httptest.NewRequest gives an absolute target
+	assert.Contains(t, logs.String(),
+		`"request_path":"https://client.example.com/client"`)
 }

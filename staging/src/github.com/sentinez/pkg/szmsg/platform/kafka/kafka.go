@@ -56,12 +56,21 @@ const (
 	_linger = 5 * time.Millisecond
 	// _createTimeout bounds the creation of the missing topics.
 	_createTimeout = 10 * time.Second
+	// _maxBufferedBytes bounds the events waiting for Kafka, which kgo
+	// otherwise bounds by count only (50,000).
+	_maxBufferedBytes = 64 << 20
+	// _deliveryTimeout how long an event waits for Kafka before it is
+	// dropped, the default delivery.timeout.ms of the Java client.
+	_deliveryTimeout = 2 * time.Minute
+	// _reportEvery the least time between two warnings of dropped events.
+	_reportEvery = time.Minute
 )
 
 var (
 	_ szlog.EventExporter = (*Producer)(nil)
 
 	errNoBrokers = errors.New("kafka: no brokers")
+	errNoTopic   = errors.New("no topic for the log type")
 
 	_levelHeaders = [...][]byte{
 		szlog.LevelDebug:   []byte(szlog.LevelDebug.String()),
@@ -164,13 +173,16 @@ func DefaultTopics() map[typepb.LogType]sztopic.Topic {
 }
 
 // Producer is a szlog.EventExporter producing each event to the topic of
-// its log type. Exporting never blocks: when the buffer is full the event
-// is dropped and counted (see Dropped).
+// its log type. Exporting never blocks: when the buffer is full, or Kafka
+// does not take an event in time, the event is dropped and counted (see
+// Dropped), and the drops are logged.
 type Producer struct {
 	client  *kgo.Client
 	routes  map[typepb.LogType]route
 	service []byte
 	dropped atomic.Uint64
+	// reported when the drops were last logged, in Unix nanoseconds.
+	reported atomic.Int64
 }
 
 // route is where the events of one log type go, with their kind header.
@@ -193,6 +205,8 @@ func NewProducer(cfg Config) (*Producer, error) {
 		kgo.DisableIdempotentWrite(),
 		kgo.ProducerBatchCompression(kgo.ZstdCompression()),
 		kgo.ProducerLinger(_linger),
+		kgo.MaxBufferedBytes(_maxBufferedBytes),
+		kgo.RecordDeliveryTimeout(_deliveryTimeout),
 	}, dialOpts(cfg.TLS)...)...)
 	if err != nil {
 		return nil, fmt.Errorf("kafka: new client: %w", err)
@@ -215,12 +229,12 @@ func (p *Producer) Export(kind typepb.LogType, level szlog.Level,
 	msg string, event proto.Message) {
 	r, ok := p.routes[kind]
 	if !ok {
-		p.dropped.Add(1)
+		p.drop(errNoTopic)
 		return
 	}
 	value, err := marshal(event)
 	if err != nil {
-		p.dropped.Add(1)
+		p.drop(err)
 		return
 	}
 
@@ -258,13 +272,31 @@ func (p *Producer) Shutdown(ctx context.Context) error {
 	err := p.client.Flush(ctx)
 	p.client.Close()
 
+	if n := p.Dropped(); n > 0 {
+		szlog.Warnf("kafka: %d events dropped in all", n)
+	}
+
 	return err
 }
 
 func (p *Producer) onProduced(_ *kgo.Record, err error) {
 	if err != nil {
-		p.dropped.Add(1)
+		p.drop(err)
 	}
+}
+
+// drop counts an event lost to err, and logs the count at most once every
+// _reportEvery: an outage drops every event.
+func (p *Producer) drop(err error) {
+	total := p.dropped.Add(1)
+	now, last := time.Now().UnixNano(), p.reported.Load()
+	if now-last < int64(_reportEvery) ||
+		!p.reported.CompareAndSwap(last, now) {
+		return
+	}
+
+	szlog.Warnf("kafka: %d events dropped since the start, last: %v",
+		total, err)
 }
 
 func routesOf(

@@ -64,6 +64,7 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 
 	// a string, immutable: no copy
 	nctx.setHost(p.host)
+	nctx.keepEdgeHeaders()
 
 	// the status and the body go through the out writer of the context:
 	// recorded, captured and held as its stages asked
@@ -75,6 +76,24 @@ func (p *ReverseProxy) CloseIdleConnections() {
 	if t, ok := p.client.Transport.(idleCloser); ok {
 		t.CloseIdleConnections()
 	}
+}
+
+// keepEdgeHeaders takes the headers the edge set out of the Connection
+// header: the proxy removes the ones it names, which only the client may
+// lose.
+func (c *Context) keepEdgeHeaders() {
+	value, ok := szhttp.ConnectionWithout(
+		c.req.Header[httpconst.HeaderConnection], c.x.GetSetHeaders())
+	if !ok {
+		return
+	}
+
+	if value == "" {
+		delete(c.req.Header, httpconst.HeaderConnection)
+		return
+	}
+
+	c.req.Header[httpconst.HeaderConnection] = []string{value}
 }
 
 // idleCloser a transport that can close its idle connections, as

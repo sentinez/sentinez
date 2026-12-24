@@ -138,6 +138,12 @@ chấp nhận mọi origin) → `Manager.AddClient(id, conn)` → mỗi tin nh�
 được broadcast tới mọi client dưới dạng `From <id>: <msg>` → khi lỗi đọc thì
 `RemoveClient`. Thiếu `id` → lỗi `InvalidData`.
 
+Mỗi client là một kết nối: `id` chỉ là tên hiện trong tin nhắn của nó, không
+được kiểm tra, và nhiều client có thể dùng chung. Mỗi client có một goroutine
+ghi và một hàng đợi 64 tin; client có hàng đợi đầy, hoặc mất hơn 10s để nhận
+một tin, bị ngắt và không làm chậm client khác. Tin nhắn trên 64 KiB làm đóng
+kết nối của bên gửi (close code 1009).
+
 `wsz.WebSocket.ListenAndServe` đăng ký handler lên `http.DefaultServeMux` và
 `Shutdown` hiện là no-op.
 

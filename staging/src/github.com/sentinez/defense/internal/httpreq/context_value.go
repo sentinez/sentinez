@@ -50,13 +50,14 @@ func (c *RequestContext) RequestTime() time.Time {
 }
 
 func (c *RequestContext) Header(k []byte) []byte {
+	return firstOf(c.HeaderValues(k))
+}
+
+// HeaderValues implements szhttp.Request.
+func (c *RequestContext) HeaderValues(k []byte) [][]byte {
 	for _, header := range c.req.GetHeaders() {
 		if bytes.Equal(header.GetKey(), k) {
-			if len(header.GetValues()) == 0 {
-				return nil
-			}
-
-			return header.GetValues()[0]
+			return header.GetValues()
 		}
 	}
 
@@ -64,17 +65,26 @@ func (c *RequestContext) Header(k []byte) []byte {
 }
 
 func (c *RequestContext) Query(k []byte) []byte {
+	return firstOf(c.QueryValues(k))
+}
+
+// QueryValues implements szhttp.Request.
+func (c *RequestContext) QueryValues(k []byte) [][]byte {
 	for _, query := range c.req.GetQueries() {
 		if bytes.Equal(query.GetKey(), k) {
-			if len(query.GetValues()) == 0 {
-				return nil
-			}
-
-			return query.GetValues()[0]
+			return query.GetValues()
 		}
 	}
 
 	return nil
+}
+
+func firstOf(values [][]byte) []byte {
+	if len(values) == 0 {
+		return nil
+	}
+
+	return values[0]
 }
 
 // HasHeader implements szhttp.Request.

@@ -16,7 +16,10 @@ package contents
 
 import (
 	"bytes"
+	"encoding/binary"
+	"maps"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/sentinez/core/szhttp/chains"
@@ -33,6 +36,7 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/envhandlers"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/pools/cdnrule"
 )
 
@@ -46,6 +50,9 @@ var (
 
 type Caching struct {
 	store *cdnrules.Rule
+	// traffic the rules the trafficrule stage runs, after this one: what
+	// they make of a request is in its key.
+	traffic *trafficrules.TrafficRules
 
 	cached cdncache.Store
 	buf    *szsync.Pool[bytes.Buffer]
@@ -56,6 +63,7 @@ func (*Caching) ID() string { return CachingId }
 
 func (c *Caching) Provision(env *envhandlers.Env) error {
 	c.store = env.Store().CDNRules()
+	c.traffic = env.Store().TrafficRules()
 	c.cached = env.Store().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
 	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDNRULE)
@@ -80,22 +88,29 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	keyBuf := c.makeKey(ctx)
+	traffic := c.traffic.LoadContext(ctx)
+	keyBuf := c.makeKey(ctx, traffic)
+	// what the scripts changed so far is in the key
+	ctx.SetVaried(false)
+
 	defer func() {
 		keyBuf.Reset()
 		c.buf.Put(keyBuf)
 	}()
+
+	// taken before next: the router rewrites the host and the path
+	req := econtext.RuleRequestOf(ctx)
 
 	// deferred: a response cut short panics through the chain (see
 	// logging), and is logged as one the cache let through
 	status, err := deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, error(nil)
 	defer func() {
 		if err == nil {
-			c.logMatched(ctx, rule, status)
+			c.logMatched(ctx, req, rule, status)
 		}
 	}()
 
-	status, err = c.caching(ctx, next, keyBuf.Bytes())
+	status, err = c.caching(ctx, next, keyBuf.Bytes(), traffic)
 
 	return err
 }
@@ -114,10 +129,11 @@ func matchFirst(
 	return nil
 }
 
-// logMatched emits a CDN rule event for the request of ctx, which rule
-// matched and the cache answered as status.
+// logMatched emits a CDN rule event for req, the request of ctx as the
+// client sent it, which rule matched and the cache answered as status.
 func (c *Caching) logMatched(
 	ctx szhttp.Context,
+	req econtext.RuleRequest,
 	rule *deliveryrulepb.CDNRule,
 	status deliveryrulepb.CacheStatus,
 ) {
@@ -128,7 +144,6 @@ func (c *Caching) logMatched(
 	event.CacheStatus = status
 	event.ResponseStatus = int32(ctx.StatusCode())
 
-	req := econtext.RuleRequestOf(ctx)
 	event.MatchedTime = req.MatchedTime
 	event.RequestId, event.RequestIp = req.Id, req.Ip
 	event.RequestDomain, event.RequestScheme = req.Domain, req.Scheme
@@ -141,9 +156,10 @@ func (c *Caching) logMatched(
 
 // caching serves the response cached under key, else stores the one of
 // next, and returns how the cache answered. key is a pooled buffer: it is
-// only copied when stored.
+// only copied when stored. traffic is the chain key was made with.
 func (c *Caching) caching(
 	ctx szhttp.Context, next chains.Handler, key []byte,
+	traffic []trafficrules.Entry,
 ) (deliveryrulepb.CacheStatus, error) {
 	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
@@ -153,7 +169,7 @@ func (c *Caching) caching(
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
 		}
 
-		if c.setCache(ctx, key) {
+		if c.keyed(ctx, traffic) && c.setCache(ctx, key) {
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
 		}
 
@@ -176,6 +192,19 @@ func (c *Caching) caching(
 	return deliveryrulepb.CacheStatus_CACHE_STATUS_HIT, nil
 }
 
+// keyed reports whether the key of ctx, made with traffic, still tells the
+// request sent upstream: no script changed or answered it since, and the
+// traffic rules it met are those of the key, not of a setting loaded
+// meanwhile, which replaces the chain.
+func (c *Caching) keyed(
+	ctx szhttp.Context, traffic []trafficrules.Entry,
+) bool {
+	now := c.traffic.LoadContext(ctx)
+
+	return !ctx.Varied() && len(now) == len(traffic) &&
+		(len(now) == 0 || &now[0] == &traffic[0])
+}
+
 // _keySep ends each part of a cache key: no part holds a NUL (a request
 // line or a header value cannot), so two requests whose parts differ
 // cannot share a key, e.g. "/a?b=1" and "/ab=1".
@@ -186,10 +215,20 @@ const _keySep = 0
 // encoded by the upstream (gzip, br, ...).
 var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
 
+// What a change of the request in the cache key is of. Neither is a header
+// name, nor a value: the headers of the scripts end at _keyTraffic.
+var (
+	_keyScript  = []byte("\x00s")
+	_keyTraffic = []byte("\x00t")
+)
+
 // makeKey the cache key of the request: its method, scheme, host, path,
 // query and _keyHeaders, each ended by _keySep. The path is the escaped
-// one, as the upstream gets it: /a%2Fb and /a/b are two resources.
-func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
+// one, as the upstream gets it: /a%2Fb and /a/b are two resources. What
+// the edge changes of the request follows, if anything (writeChanges).
+func (c *Caching) makeKey(
+	ctx szhttp.Context, traffic []trafficrules.Entry,
+) *bytes.Buffer {
 	key := c.buf.Get()
 	writePart(key, ctx.Method())
 	writePart(key, bytesconv.S2b(ctx.Scheme()))
@@ -201,13 +240,54 @@ func (c *Caching) makeKey(ctx szhttp.Context) *bytes.Buffer {
 		writePart(key, ctx.Header(h))
 	}
 
+	writeChanges(key, ctx, traffic)
+
 	return key
+}
+
+// writeChanges writes to key what the edge makes of the request, which the
+// upstream may answer by: the headers the scripts set before this stage,
+// then the actions of the rules of traffic ctx matches, up to a redirect,
+// as the trafficrule stage applies them. Nothing when there is none.
+func writeChanges(
+	key *bytes.Buffer, ctx szhttp.Context, traffic []trafficrules.Entry,
+) {
+	set := econtext.Extra(ctx).GetSetHeaders()
+	if len(set) > 0 {
+		writeSized(key, _keyScript)
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(set)) {
+		writeSized(key, bytesconv.S2b(name))
+		writeSized(key, bytesconv.S2b(set[name]))
+	}
+
+	for _, e := range traffic {
+		if !e.Eval(ctx, nil) {
+			continue
+		}
+
+		writeSized(key, _keyTraffic)
+		writeSized(key, e.Key)
+
+		if e.Redirects() {
+			return
+		}
+	}
 }
 
 // writePart writes part to key, then _keySep.
 func writePart(key *bytes.Buffer, part []byte) {
 	_, _ = key.Write(part)
 	_ = key.WriteByte(_keySep)
+}
+
+// writeSized writes the length of part to key, then part, which may hold
+// any byte.
+func writeSized(key *bytes.Buffer, part []byte) {
+	_, _ = key.Write(binary.AppendUvarint(
+		key.AvailableBuffer(), uint64(len(part))))
+	_, _ = key.Write(part)
 }
 
 // setCache stores the response to ctx under key when it may be shared,
