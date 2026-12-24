@@ -34,6 +34,16 @@ func domainOf(id, ns, domain string) *edgepb.Setting {
 	return nsSetting(id, ns, domain, edgepb.TlsMode_TLS_MODE_TERMINATE)
 }
 
+// settingA the setting of rsrc_1, at namespace wt-a, with domain.
+func settingA(domain string) *edgepb.Setting {
+	return domainOf("rsrc_1", "wt-a", domain)
+}
+
+// settingB the setting of rsrc_2, at namespace wt-b, with domain.
+func settingB(domain string) *edgepb.Setting {
+	return domainOf("rsrc_2", "wt-b", domain)
+}
+
 // waitingTest a sequence of settings centraldata stores, by resource id,
 // and the namespace each host resolves to at the end ("" for none).
 type waitingTest struct {
@@ -48,35 +58,35 @@ func waitingTests() []waitingTest {
 	return []waitingTest{
 		{
 			name: "domain moved, new holder first",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
-				domainOf("rsrc_2", "wt-b", _domainX), domainOf("rsrc_1", "wt-a", _domainY)},
+			give: []*edgepb.Setting{settingA(_domainX),
+				settingB(_domainX), settingA(_domainY)},
 			want: map[string]string{_domainX: "wt-b", _domainY: "wt-a"},
 		},
 		{
 			name: "domains exchanged",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
-				domainOf("rsrc_2", "wt-b", _domainY), domainOf("rsrc_1", "wt-a", _domainY),
-				domainOf("rsrc_2", "wt-b", _domainX)},
+			give: []*edgepb.Setting{settingA(_domainX),
+				settingB(_domainY), settingA(_domainY),
+				settingB(_domainX)},
 			want: map[string]string{_domainX: "wt-b", _domainY: "wt-a"},
 		},
 		{
 			name: "holder deleted",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
-				domainOf("rsrc_2", "wt-b", _domainX)},
+			give: []*edgepb.Setting{settingA(_domainX),
+				settingB(_domainX)},
 			giveDelete: "rsrc_1",
 			want:       map[string]string{_domainX: "wt-b"},
 		},
 		{
 			name: "no longer wanted",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
-				domainOf("rsrc_2", "wt-b", _domainX), domainOf("rsrc_2", "wt-b", _domainY)},
+			give: []*edgepb.Setting{settingA(_domainX),
+				settingB(_domainX), settingB(_domainY)},
 			giveDelete: "rsrc_1",
 			want:       map[string]string{_domainX: "", _domainY: "wt-b"},
 		},
 		{
 			name: "still held",
-			give: []*edgepb.Setting{domainOf("rsrc_1", "wt-a", _domainX),
-				domainOf("rsrc_2", "wt-b", _domainX)},
+			give: []*edgepb.Setting{settingA(_domainX),
+				settingB(_domainX)},
 			want: map[string]string{_domainX: "wt-a"},
 		},
 	}
