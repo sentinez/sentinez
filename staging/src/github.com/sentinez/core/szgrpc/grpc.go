@@ -45,8 +45,9 @@ type Server struct {
 	wg     sync.WaitGroup
 }
 
-// Shutdown implements ServiceServer.
-func (s *Server) Shutdown(_ context.Context) error {
+// Shutdown implements ServiceServer. It lets the calls in progress finish
+// until ctx is done, then cuts them: a client can hold one open for good.
+func (s *Server) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	cancel := s.cancel
 	s.mu.Unlock()
@@ -55,10 +56,31 @@ func (s *Server) Shutdown(_ context.Context) error {
 		cancel()
 	}
 
-	s.server.GracefulStop()
+	err := s.stop(ctx)
 	s.wg.Wait()
 
-	return nil
+	return err
+}
+
+// stop stops the gRPC server, by force once ctx is done.
+func (s *Server) stop(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.server.GracefulStop()
+	}()
+
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+	}
+
+	// closes the connections, which ends GracefulStop too, unless a handler
+	// ignores the end of its context: that one is not waited for
+	s.server.Stop()
+
+	return fmt.Errorf("szgrpc: calls cut: %w", ctx.Err())
 }
 
 // register keeps the service listening on addr registered in consul until

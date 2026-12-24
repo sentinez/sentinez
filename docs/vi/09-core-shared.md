@@ -18,7 +18,9 @@ binary.
 | `Context.OnStop(func(ctx, *T) error)` | Hook dừng; chạy theo thứ tự đăng ký ngược |
 
 Mỗi app có fx container riêng, nên các app trong cùng process có thể cùng
-provide một kiểu (ví dụ `config.Config`). Hook dừng của mọi app dùng chung một timeout 15 s. Ở mode
+provide một kiểu (ví dụ `config.Config`). Hook dừng của mọi app dùng chung
+15 s: mỗi app được chia đều phần thời gian còn lại, nên một app bị treo vẫn
+chừa thời gian cho app sau. Sau đó `Run` chờ các vòng `Serve` trả về tối đa 5 s. Ở mode
 khác `dev`, log của fx bị tắt (`fx.NopLogger`).
 
 OTLP: log hệ thống đẩy về `SZ_OTLP_INTERNAL_URI`, không đặt thì
@@ -60,8 +62,8 @@ giá trị khác thì service không khởi động.
 - `szgrpc.New(opts...)`: `WithXMeta`, `WithDiscorvery(bool)`,
   `WithGRPCServerOption(...)`. `Serve(conf, opts...)` listen TCP
   `SZ_ADDRESS` (`WithAddress(addr)` ghi đè), in banner, tuỳ chọn đăng ký
-  địa chỉ listen với Consul. `Shutdown` = `GracefulStop`, bỏ qua context:
-  một lời gọi bị treo sẽ chặn nó ([#601](https://github.com/sentinez/sentinez/issues/601)).
+  địa chỉ listen với Consul. `Shutdown` để các lời gọi
+  đang chạy hoàn tất cho tới khi context hết hạn, rồi cắt chúng và trả về lỗi.
 - `core/szgrpc/grpcgateway`: xem [06-gateway.md](06-gateway.md).
 
 ## 9.4 Các gói `core` khác
