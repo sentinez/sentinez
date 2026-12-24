@@ -49,8 +49,11 @@ func Handler(ctx szhttp.Context) error {
 		return szerror.StatusInvalidData
 	}
 
-	realtimemnt.Manager().AddClient(bytesconv.B2s(clientId), conn)
-	defer realtimemnt.Manager().RemoveClient(bytesconv.B2s(clientId))
+	// the id names the client in its messages, it does not identify it:
+	// two connections may give the same one
+	client := realtimemnt.Manager().AddClient(
+		bytesconv.B2s(clientId), conn)
+	defer realtimemnt.Manager().RemoveClient(client)
 
 	readLoop(conn, clientId)
 
