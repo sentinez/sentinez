@@ -475,7 +475,7 @@
     "statusDisableDescription": "The resource is kept but the edge does not serve it.",
     "tlsMode": "TLS mode",
     "nameHint": "Letters, digits and \"-\"; suggested from the namespace.",
-    "namespaceHint": "Lower-case letters, digits and \"-\": the resource is served at <namespace>.<edge domain>. It cannot change once created.",
+    "namespaceHint": "Lower-case letters, digits and \"-\": the resource is served at '<namespace>.<edge domain>'. It cannot change once created.",
     "domainHint": "Optional: a custom domain served besides the internal one; it needs its own certificate.",
     "generalTitle": "Domain",
     "generalHint": "The namespace the edge serves the resource at, an optional custom domain, and the name it is listed under.",
