@@ -17,7 +17,7 @@ package secrules
 import (
 	"net/netip"
 
-	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/defense/szrule"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 

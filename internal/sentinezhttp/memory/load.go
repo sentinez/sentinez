@@ -21,7 +21,7 @@ import (
 	"net/netip"
 
 	"github.com/corazawaf/coraza/v3"
-	"github.com/sentinez/core/modules/szscript"
+	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/pkg/szdef/normalize"
 	"github.com/sentinez/pkg/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"

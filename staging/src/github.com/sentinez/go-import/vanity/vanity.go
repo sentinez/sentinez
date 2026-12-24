@@ -270,8 +270,9 @@ func (h *Handler) crumbs(path string) []crumb {
 func _defaultRepos() []Repo {
 	return []Repo{
 		{"sentinez", "Main repo: services, edge proxy, API server."},
-		{"core", "Runtime framework: runner, HTTP/gRPC, rate " +
-			"limiter, ModSecurity (Coraza), rules, CRS."},
+		{"core", "Runtime framework: runner, HTTP/gRPC, flags, MCP."},
+		{"defense", "Security engines: rate limiter, ModSecurity " +
+			"(Coraza), rules, CRS, Lua scripts."},
 		{"pkg", "Utility libraries: logging, config, errors, " +
 			"event queue, store, cron."},
 		{"controlplane", "Domain services: IAM, tenant, security, " +

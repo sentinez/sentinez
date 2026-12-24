@@ -17,10 +17,10 @@ package handlers
 import (
 	"slices"
 
-	"github.com/sentinez/core/modules/szscript"
-	"github.com/sentinez/core/modules/szscript/phase"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/defense/szscript"
+	"github.com/sentinez/defense/szscript/phase"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/scripts"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"

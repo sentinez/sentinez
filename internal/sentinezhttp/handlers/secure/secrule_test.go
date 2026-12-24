@@ -23,9 +23,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/modules/szcrypto/pow"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/defense/szcrypto/pow"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/secrules"

@@ -20,8 +20,8 @@ import (
 	"sync"
 
 	"github.com/corazawaf/coraza/v3"
-	"github.com/sentinez/core/modules/szcrs"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/defense/szcrs"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	"github.com/sentinez/sentinez"

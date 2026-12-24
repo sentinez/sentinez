@@ -57,6 +57,6 @@ R1 chặn việc release.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` của `core`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | Các module require `sentinez/api v0.0.0`, pseudo-version rỗng `v0.0.0-00010101000000-…` của `contrib/pkg` và `pkg`, hoặc pseudo-version của commit trong monorepo. Go bỏ qua `replace` của dependency, nên `go get` các module này từ ngoài repo sẽ lỗi. Trước khi gắn tag, phải đổi các require sang version release (13.2) |
+| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` của `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | Các module require `sentinez/api v0.0.0`, pseudo-version rỗng `v0.0.0-00010101000000-…` của `contrib/pkg` và `pkg`, hoặc pseudo-version của commit trong monorepo. Go bỏ qua `replace` của dependency, nên `go get` các module này từ ngoài repo sẽ lỗi. Trước khi gắn tag, phải đổi các require sang version release (13.2) |
 | R4 ([#386](https://github.com/sentinez/sentinez/issues/386)) | `cmd/sz*/Makefile`, `sz.<svc>.image.build` | Image chỉ được gắn tag `$(TAG):latest`; tag version phải tự thêm bằng `docker tag` |
 | R5 ([#387](https://github.com/sentinez/sentinez/issues/387)) | [hack/gomodules.sh](../../hack/gomodules.sh) | `bpf` được publish nhưng không có trong danh sách, nên lint, `go mod tidy`, test, CI và `make release.check` đều bỏ qua nó (`integration` đã có trong danh sách) |

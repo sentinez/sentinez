@@ -17,7 +17,7 @@ package secrules
 import (
 	"fmt"
 
-	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/pkg/szcodec/json"
 	"github.com/sentinez/pkg/szlog"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"

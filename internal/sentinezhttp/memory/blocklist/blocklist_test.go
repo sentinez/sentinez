@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/modules/szlimiter"
+	"github.com/sentinez/defense/szlimiter"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

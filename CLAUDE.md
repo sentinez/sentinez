@@ -15,8 +15,8 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | `api/` | Module of the protobuf sources (`proto/sentinez/`) and generated code and docs |
 | `staging/src/github.com/sentinez/` | Separately-versioned modules (published to their own repos): |
 | ↳ `core` | Runtime framework (`szrunner`, `szhttp`, `szgrpc`, `szmcp`, ...); imports no edge nor domain proto |
-| ↳ `core/modules` | Security engines (limiter, Coraza, rules, CRS, certs, PoW); `core` never imports it |
-| ↳ `core/modules/szscript` | Lua runtime of the edge |
+| ↳ `defense` | Security engines (limiter, Coraza, rules, CRS, certs, PoW); `core` never imports it |
+| ↳ `defense/szscript` | Lua runtime of the edge |
 | ↳ `pkg` | Utility libs; only top-level folders are `sz`-prefixed (`szlog`, `szmsg/platform/kafka`, `szstorage/dbx`, ...) |
 | ↳ `controlplane` | Domain services (`iam`, `platform`, `security`, `delivery`, `analytic`, `centraldata`, `comms`, `collector`, ...) |
 | ↳ `bpf` | eBPF programs (cilium/ebpf) |
@@ -50,9 +50,9 @@ make consul.proxy.put        # put cmd/szedge/v1/proxy.yaml at Consul key sentin
 make test.cover              # go test ./... -cover in every module (hack/gotest.sh)
 make bench                   # edge request path benchmarks -> README table (hack/bench.sh, BENCH_COUNT)
 make lint                    # golangci-lint in every module of hack/gomodules.sh, plus buf lint
-make lint.core | lint.pkg | lint.controlplane | lint.proto
+make lint.core | lint.defense | lint.pkg | lint.controlplane | lint.proto
 make nil                     # nilaway in the root (internal/, pkg/) and every staged module (hack/make/nil.mk)
-make nil.staging | nil.root | nil.core | nil.pkg | nil.controlplane | nil.core.modules | ...
+make nil.staging | nil.root | nil.core | nil.pkg | nil.controlplane | nil.defense | ...
 make fmt                     # fmt.go + fmt.proto
 make fmt.go                  # gofmt -w every tracked .go file (fmt.go.check: list, fail if any)
 make fmt.proto               # buf format

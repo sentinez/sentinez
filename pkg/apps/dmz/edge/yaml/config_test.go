@@ -21,7 +21,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/pkg/sznet/consul"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"

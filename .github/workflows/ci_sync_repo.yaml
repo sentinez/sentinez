@@ -25,6 +25,21 @@ jobs:
           SZ_GITHUB_TOKEN: ${{ secrets.SZ_GITHUB_TOKEN }}
         run: bash hack/ci/action_sync.sh core
 
+  defense:
+    name: sync sentinez/defense
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Sync sentinez/defense
+        env:
+          SZ_GITHUB_TOKEN: ${{ secrets.SZ_GITHUB_TOKEN }}
+        run: bash hack/ci/action_sync.sh defense
+
   pkg:
     name: sync sentinez/pkg
     runs-on: ubuntu-latest

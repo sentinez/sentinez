@@ -23,9 +23,9 @@ import (
 	"time"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
-	"github.com/sentinez/core/modules/szcrypto/pow"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
+	"github.com/sentinez/defense/szcrypto/pow"
 )
 
 // ChallengePath receives the solved proof-of-work form of the challenge

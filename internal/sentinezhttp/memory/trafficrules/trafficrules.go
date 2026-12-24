@@ -23,7 +23,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sentinez/core/modules/szrule"
+	"github.com/sentinez/defense/szrule"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/handlers/actionparam"

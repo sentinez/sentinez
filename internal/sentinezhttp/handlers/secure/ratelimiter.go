@@ -16,9 +16,9 @@ package secure
 
 import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
-	"github.com/sentinez/core/modules/szlimiter"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
+	"github.com/sentinez/defense/szlimiter"
 	"github.com/sentinez/pkg/szlog"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

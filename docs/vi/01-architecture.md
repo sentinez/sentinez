@@ -97,11 +97,12 @@ Repo là **multi-module** dùng `replace` trong [go.mod](../../go.mod) gốc
 | `github.com/sentinez/sentinez` (root) | `/` | tất cả module bên dưới |
 | `github.com/sentinez/sentinez/api` | `api/` | — (proto + client) |
 | `github.com/sentinez/core` | `staging/.../core` | `api`, `pkg` |
+| `github.com/sentinez/defense` | `staging/.../defense` | `api`, `core`, `pkg` |
 | `github.com/sentinez/pkg` | `staging/.../pkg` | `api`, `core` (một số gói) |
-| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `pkg` |
+| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `defense`, `pkg` |
 | `github.com/sentinez/contrib/httphz` | `staging/.../contrib/httphz` | `core`, `pkg`, Hertz |
 | `github.com/sentinez/bpf` | `staging/.../bpf` | cilium/ebpf |
-| `github.com/sentinez/tools` | `staging/.../tools` | `core`, `api` |
+| `github.com/sentinez/tools` | `staging/.../tools` | `core`, `defense`, `api` |
 
 Các module trong `staging/` được đẩy sang repo riêng
 `github.com/sentinez/<tên>` bằng `git subtree split` (xem

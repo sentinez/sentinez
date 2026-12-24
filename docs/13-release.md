@@ -23,8 +23,7 @@ release; later releases follow the same steps. What changed goes into
 |---|---|---|
 | Root module `github.com/sentinez/sentinez` | this repo | `v0.0.1` |
 | `github.com/sentinez/sentinez/api` | this repo, `api/` | `api/v0.0.1` |
-| `core`, `pkg`, `controlplane`, `tools`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
-| `core/modules` (the security engines and the Lua runtime `szscript`) | split repo `github.com/sentinez/core`, `modules/` | `modules/v0.0.1` |
+| `core`, `defense` (the security engines and the Lua runtime `szscript`), `pkg`, `controlplane`, `tools`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
 | `contrib/pkg`, `contrib/httphz` | split repo `github.com/sentinez/contrib` | `pkg/v0.0.1`, `httphz/v0.0.1` |
 | `go-import` | split repo | not tagged (it is the vanity import server, not a library) |
 | Images | `sentinez/{apiserver,edge,greeter,centraldata,collector}` | `v0.0.1` |
@@ -41,9 +40,9 @@ staged module fetched by itself resolves its `require` lines as written:
 | `core` | `contrib/pkg v0.0.0-00010101000000-…`, `pkg v0.0.0-00010101000000-…`, `sentinez/api v0.0.0` |
 | `pkg` | `sentinez/api v0.0.0` |
 | `controlplane` | `core`, `pkg` pseudo-versions of commits the split repos may not have, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
-| `core/modules` | the same as `core`, plus `core v0.0.0-00010101000000-…` |
+| `defense` | the same as `core`, plus `core v0.0.0-00010101000000-…` |
 | `contrib/httphz` | the same as `core` |
-| `tools` | the same as `core`, plus `core/modules` |
+| `tools` | the same as `core`, plus `defense` |
 
 `contrib/pkg`, `bpf` and `integration` have no Sentinéz
 dependency and work as they are.
@@ -56,7 +55,7 @@ version a module requires already exists when it is fetched:
 1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo), `bpf`,
    `integration`
 2. `pkg`
-3. `core`, then `modules/v0.0.1` (the `core` repo)
+3. `core`, then `defense`
 4. `httphz/v0.0.1` (the `contrib` repo), `tools`, `controlplane`
 5. root `v0.0.1`
 

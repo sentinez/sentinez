@@ -67,16 +67,16 @@ exported. An OTLP URI is `http://host:port`, or `https://` for TLS
 
 ## 9.4 Other `core` packages
 
-The security engines and the helpers of the edge live in `core/modules`,
-a module of their own (`github.com/sentinez/core/modules`) that requires
+The security engines and the helpers of the edge live in `defense`,
+a module of their own (`github.com/sentinez/defense`) that requires
 `core`; `core` itself, the framework, never imports them.
 
 | Package | Contents |
 |---|---|
 | `core` | Constants `Name` (`sentinez/1.0`, used as the `Server` header), `Code` (`SZ`), `Version`, request ID prefix, `EnvPattern` |
 | `core/szcontext` | `WithHello` / `GetHello` for the `Hello` (JA4, namespace) the TLS handshake keeps on its connection |
-| `core/modules/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
-| `core/modules/szcrypto/pow` | Proof-of-work challenges |
+| `defense/szcrypto/certs` | `Parse` (first PEM certificate), `Pick(host, pairs, pool)` / `PickClient(pairs, pool)` (first key pair valid now, for host or as a client certificate, with the chain of its issuers; `ErrNoValidCertificate`), `ChainOf`, `IsSelfSigned` |
+| `defense/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
 | `pkg/szdef/normalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
@@ -85,7 +85,7 @@ a module of their own (`github.com/sentinez/core/modules`) that requires
 | `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |
 | `pkg/szstorage/dbx/platform/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
 | `pkg/szstorage/dbx/platform/clickhouse` | Empty package (planned) |
-| `core/modules/szlimiter`, `core/modules/szrule`, `core/modules/szcrs`, `core/modules/szruleset`, `core/modules/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
+| `defense/szlimiter`, `defense/szrule`, `defense/szcrs`, `defense/szruleset`, `defense/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
 | `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
 | `pkg/szruntime/queue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |
 | `pkg/szlog/sdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`kafka.ConfigOption`) configure the producer |

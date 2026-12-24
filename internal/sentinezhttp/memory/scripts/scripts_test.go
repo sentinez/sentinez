@@ -17,7 +17,7 @@ package scripts
 import (
 	"testing"
 
-	"github.com/sentinez/core/modules/szscript"
+	"github.com/sentinez/defense/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"

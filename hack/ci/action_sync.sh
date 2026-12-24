@@ -27,6 +27,6 @@ if git rev-parse --verify tmp_remote >/dev/null 2>&1; then
         --allow-unrelated-histories
 fi
 
-git push "$REMOTE" "$SUBTREE_SHA:$BRANCH" --force
+git push "$REMOTE" "$SUBTREE_SHA:refs/heads/$BRANCH" --force
 git branch -D tmp_remote || true
 echo "Subtree sync complete."

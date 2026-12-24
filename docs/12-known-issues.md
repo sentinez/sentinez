@@ -58,6 +58,6 @@ R1 blocks the release.
 
 | # | Location | Problem |
 |---|---|---|
-| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` of `core`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | The modules require `sentinez/api v0.0.0`, the zero pseudo-version `v0.0.0-00010101000000-…` of `contrib/pkg` and `pkg`, or pseudo-versions of monorepo commits. Go ignores the `replace` of a dependency, so `go get` of these modules fails outside the repo. Before tagging, bump the requires to the release version (13.2) |
+| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` of `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | The modules require `sentinez/api v0.0.0`, the zero pseudo-version `v0.0.0-00010101000000-…` of `contrib/pkg` and `pkg`, or pseudo-versions of monorepo commits. Go ignores the `replace` of a dependency, so `go get` of these modules fails outside the repo. Before tagging, bump the requires to the release version (13.2) |
 | R4 ([#386](https://github.com/sentinez/sentinez/issues/386)) | `cmd/sz*/Makefile`, `sz.<svc>.image.build` | Images are only tagged `$(TAG):latest`; a versioned tag has to be added by hand with `docker tag` |
 | R5 ([#387](https://github.com/sentinez/sentinez/issues/387)) | [hack/gomodules.sh](../hack/gomodules.sh) | `bpf` is published but not listed, so lint, `go mod tidy`, tests, CI and `make release.check` all skip it (`integration` is listed now) |

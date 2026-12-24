@@ -25,7 +25,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sentinez/core/modules/szlimiter"
+	"github.com/sentinez/defense/szlimiter"
 	"github.com/sentinez/pkg/szsync"
 )
 

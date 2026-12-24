@@ -6,6 +6,7 @@ branches:
   - main
 rules:
   - destination: core
+  - destination: defense
   - destination: pkg
   - destination: tools
   - destination: contrib

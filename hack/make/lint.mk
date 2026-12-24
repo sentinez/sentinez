@@ -2,10 +2,10 @@
 # $(SZ_ROOT). Each staged module is linted in its own directory.
 SZ_STAGING := $(SZ_ROOT)/staging/src/github.com/sentinez
 
-.PHONY: lint lint.go lint.proto lint.tools lint.core lint.pkg \
-	lint.controlplane lint.contrib.httphz
+.PHONY: lint lint.go lint.proto lint.tools lint.core lint.defense \
+	lint.pkg lint.controlplane lint.contrib.httphz
 
-lint: lint.go lint.proto lint.core lint.pkg lint.controlplane \
+lint: lint.go lint.proto lint.core lint.defense lint.pkg lint.controlplane \
 	lint.contrib.httphz lint.tools
 
 lint.go:
@@ -23,7 +23,10 @@ lint.tools:
 lint.core:
 	@echo "[LINT] core is linting ..."
 	@cd $(SZ_STAGING)/core && golangci-lint run
-	@cd $(SZ_STAGING)/core/modules && golangci-lint run
+
+lint.defense:
+	@echo "[LINT] defense is linting ..."
+	@cd $(SZ_STAGING)/defense && golangci-lint run
 
 lint.pkg:
 	@echo "[LINT] pkg is linting ..."
