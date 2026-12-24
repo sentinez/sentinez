@@ -66,6 +66,18 @@ func collector(t *testing.T) (string, *atomic.Int32) {
 	return ln.Addr().String(), &calls
 }
 
+// newExporter an exporter to a collector, and the calls it got.
+func newExporter(t *testing.T) (*sdklog.Exporter, *atomic.Int32) {
+	t.Helper()
+	addr, calls := collector(t)
+	exporter, err := sdklog.New(&settingpb.Config{Env: map[string]string{
+		settingpb.Sz_SZ_OTLP_EXTERNAL_URI.String(): "http://" + addr,
+	}})
+	require.NoError(t, err)
+
+	return exporter, calls
+}
+
 // drainingServer logs a last request while it shuts down, then waits for
 // the end of the context when stuck.
 type drainingServer struct {
@@ -104,14 +116,7 @@ func TestShutdown_ExportsTheLastRequests(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			addr, calls := collector(t)
-			exporter, err := sdklog.New(&settingpb.Config{
-				Env: map[string]string{
-					settingpb.Sz_SZ_OTLP_EXTERNAL_URI.String(): "http://" +
-						addr,
-				}})
-			require.NoError(t, err)
-
+			exporter, calls := newExporter(t)
 			server := &drainingServer{stuck: tt.giveStuck,
 				log: szlog.NewLogCloser("test",
 					typepb.LogType_LOG_TYPE_HTTP_INGRESS,
@@ -124,7 +129,7 @@ func TestShutdown_ExportsTheLastRequests(t *testing.T) {
 
 			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 			defer cancel()
-			err = s.Shutdown(ctx)
+			err := s.Shutdown(ctx)
 
 			assert.True(t, errors.Is(err, tt.wantErr), "got %v", err)
 			assert.Equal(t, int32(1), calls.Load())
