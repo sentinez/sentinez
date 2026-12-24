@@ -685,11 +685,12 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   term, so centraldata serves one `Sync` per zone, not one per edge. Its
   `memory.CentralSink` keeps the rows and rebuilds the `edgepb.Setting` of
   each resource whose rows change (the server of the resource, its rules,
-  limiters and ruleset), on top of the setting already loaded for its
-  domain, whose base ruleset stays. Only an active resource, or one stored
-  without a status, has a setting: a disabled or pending one is removed from
-  the edges as a deleted one is, its internal domain included, and its
-  namespace goes back to the file of the edge, if that holds it. It writes
+  limiters and ruleset), on top of the setting of the file for its
+  namespace, if any, whose ruleset is served while the tables hold none. Only
+  an active resource, or one stored without a status, has a setting: a
+  disabled or pending one is removed from the edges as a deleted one is, its
+  internal domain included, and its namespace goes back to the file of the
+  edge, if that holds it. It writes
   the setting to the
   `SyncMap` `sentinez.dmz.edge.central`, by resource id (unchanged settings
   are not written again), and every edge, the leader too, loads what the map
