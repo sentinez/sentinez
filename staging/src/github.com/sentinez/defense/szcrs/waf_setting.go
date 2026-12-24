@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	crslang "github.com/coreruleset/crslang/types"
+	"github.com/sentinez/core/szhttp"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 
@@ -36,7 +37,7 @@ const (
 // DefaultBodyLimitBytes the SecRequestBodyLimit of a setting without one
 // (12.5 MiB, the one of the ModSecurity recommended setup), and how much of
 // a request body the edge reads for the scripts and the rules.
-const DefaultBodyLimitBytes = 13107200
+const DefaultBodyLimitBytes = szhttp.DefaultBodyLimitBytes
 
 // _flagPrefix of the TX variables of the or groups of the expressions.
 const _flagPrefix = "sz_or"

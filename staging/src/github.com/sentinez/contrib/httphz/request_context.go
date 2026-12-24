@@ -82,6 +82,8 @@ type Context struct {
 	proxies szhttp.TrustedProxies
 	// ip the client, set by the first RequestIP of the request.
 	ip []byte
+	// body the request body, read by the first Body of the request.
+	body requestBody
 }
 
 // X implements [szhttp.Context].
@@ -242,10 +244,6 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 	})
 }
 
-func (c *Context) Body() []byte {
-	return c.req.Request.Body()
-}
-
 func (c *Context) GetContext() context.Context {
 	return c.Context()
 }
@@ -350,12 +348,14 @@ func (c *Context) Unwrap() any {
 }
 
 func (c *Context) Close() error {
+	c.closeCutBody()
 	c.Reset()
 
 	c.req = nil
 	c.ctx = nil
 	c.ja4, c.start = "", time.Time{}
 	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
+	c.body = requestBody{}
 	c.x.Reset()
 
 	_ctxPool.Put(c)

@@ -166,8 +166,9 @@ setting WAF của namespace (0 = mặc định, `szcrs.DefaultBodyLimitBytes`,
 12.5 MiB, cũng là `SecRequestBodyLimit` của setting không đặt giá trị). Các
 byte đã đọc được trả lại trước phần còn lại của stream, nên upstream nhận
 nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọc qua
-`Body()`. Đó là `httpx.Context`; `httphz.Context` (Hertz) đọc toàn bộ body và
-bỏ qua `BodyLimit()` ([#581](https://github.com/sentinez/sentinez/issues/581)).
+`Body()`. Trên Hertz, request được trả lời khi `Body()` mới đọc một phần body
+thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
+kế tiếp.
 
 **Response writer.** Mọi response, dù được proxy hay do edge tự ghi, đều đi
 qua một writer của context (`httpx/response.go`), writer này ghi lại status

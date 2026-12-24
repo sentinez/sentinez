@@ -148,6 +148,8 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 		server.WithHostPorts(addr),
 		server.WithTLS(tlsConf),
 		server.WithStreamBody(true),
+		// else a multipart body is read whole, to files, before the chain
+		server.WithDisablePreParseMultipartForm(true),
 		server.WithTraceLevel(stats.LevelDisabled),
 		server.WithALPN(true),
 		server.WithH2C(true),
