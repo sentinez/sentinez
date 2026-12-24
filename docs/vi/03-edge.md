@@ -80,7 +80,11 @@ và cùng chain middleware, dùng `httpx.Context` chung. `AcceptReverse` dùng
 `network.NewAltSvcTransport(opts)`
 ([altsvc.go](../../pkg/network/altsvc.go)): upstream được gọi qua TCP
 (HTTP/1.1 hoặc HTTP/2) cho tới khi nó quảng bá HTTP/3 bằng `Alt-Svc`, sau đó
-qua HTTP/3. HTTP/3 lỗi thì upstream quay về TCP trong 5 phút.
+qua HTTP/3. HTTP/3 lỗi thì upstream quay về TCP trong 5 phút, và request
+được gửi lại qua TCP khi việc đó an toàn: header của nó chưa hề gửi đi hoặc
+upstream từ chối mà chưa xử lý, method là `GET`, `HEAD`, `OPTIONS` hoặc
+`TRACE`, hoặc có `Idempotency-Key`; và body còn gửi lại được. Ngược lại
+client nhận lỗi. Request bị client huỷ thì không gây ra cả hai điều trên.
 
 ### Engine Hertz
 
