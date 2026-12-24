@@ -131,6 +131,27 @@ func FuzzCanonicalPath(f *testing.F) {
 	})
 }
 
+func TestDecodePath(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want string
+	}{
+		{"plain", "/a/b", "/a/b"},
+		{"escapes", "/%61%20b/%25", "/a b/%"},
+		{"once", "/%2561", "/%61"},
+		{"escaped slashes", "/%2Fa%2f/b", "/a/b"},
+		{"plus", "/a+b", "/a+b"},
+		{"invalid", "/a%zz%2", "/a%zz%2"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, string(DecodePath([]byte(tt.give))))
+		})
+	}
+}
+
 func TestCollapseSlashes(t *testing.T) {
 	tests := []struct {
 		name string

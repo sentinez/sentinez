@@ -79,8 +79,7 @@ Ghi chú:
   khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
   query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
   không bị bỏ qua.
-- Giới hạn của bộ so khớp, cho tới khi được sửa: `PATH` chưa được
-  decode trên Hertz ([#572](https://github.com/sentinez/sentinez/issues/572));
+- Giới hạn của bộ so khớp, cho tới khi được sửa:
   `HOST` giữ nguyên hoa thường, cổng và dấu chấm cuối ([#596](https://github.com/sentinez/sentinez/issues/596)); kiểm tra
   header tồn tại cần tên chuẩn, vd. `X-Api-Key` ([#595](https://github.com/sentinez/sentinez/issues/595)); không so sánh được
   query param tên `query` ([#594](https://github.com/sentinez/sentinez/issues/594)).

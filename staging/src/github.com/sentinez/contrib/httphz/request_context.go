@@ -358,12 +358,14 @@ func (c *Context) File(path string) error {
 	return nil
 }
 
+// Path implements szhttp.Context: not the Path of the URI, which resolves
+// the dot segments the upstream gets.
 func (c *Context) Path() []byte {
-	return c.req.Request.URI().PathOriginal()
+	return szhttp.DecodePath(c.EscapedPath())
 }
 
-// EscapedPath implements szhttp.Context: the path as the client sent it,
-// as Path.
+// EscapedPath implements szhttp.Context: the path as the client sent it, or
+// as SetPath set it.
 func (c *Context) EscapedPath() []byte {
 	return c.req.Request.URI().PathOriginal()
 }

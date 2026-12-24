@@ -60,6 +60,31 @@ func CanonicalPath(path []byte) ([]byte, bool) {
 	return resolve(path), true
 }
 
+// DecodePath returns path, percent-encoded, decoded once, its slashes
+// collapsed (CollapseSlashes): the Path of an engine that keeps the encoded
+// one. An invalid escape stays as is. path itself is returned when it has
+// nothing to decode.
+func DecodePath(path []byte) []byte {
+	if bytes.IndexByte(path, '%') < 0 {
+		return CollapseSlashes(path)
+	}
+
+	out := make([]byte, 0, len(path))
+	for i := 0; i < len(path); i++ {
+		c := path[i]
+		if c == '%' {
+			if decoded, ok := unescape(path[i:]); ok {
+				c = decoded
+				i += 2
+			}
+		}
+
+		out = append(out, c)
+	}
+
+	return CollapseSlashes(out)
+}
+
 // CollapseSlashes returns path, decoded, with its repeated slashes, which
 // CanonicalPath leaves when they are escaped, as one: what the rules and
 // the routes match. path itself is returned when it has none.

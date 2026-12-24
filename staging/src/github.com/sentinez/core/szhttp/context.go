@@ -43,8 +43,8 @@ type Request interface {
 	// HasQuery reports whether the request has the query parameter k, as
 	// Queries gives it, without building Queries.
 	HasQuery(k []byte) bool
-	// Path the path of the request, decoded on net/http, its repeated
-	// slashes collapsed: what the rules and the routes match.
+	// Path the path of the request, decoded, its repeated slashes
+	// collapsed: what the rules and the routes match.
 	Path() []byte
 	// EscapedPath the path of the request percent-encoded, as it is sent
 	// upstream: the form SetPath takes.
