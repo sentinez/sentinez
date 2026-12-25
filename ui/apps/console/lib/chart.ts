@@ -269,6 +269,9 @@ export const RESOURCE_CHART = {
   fillOpacity: 0,
 } as const;
 
+// The tooltip of every chart: at once beside the pointer, it does not slide there
+export const TOOLTIP = { isAnimationActive: false } as const;
+
 // The tooltip cursor of a bar chart: a shade over the hovered bucket
 export const BAR_CURSOR = { fill: 'var(--muted)', opacity: 0.6 } as const;
 

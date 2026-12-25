@@ -26,6 +26,7 @@ import {
   X_AXIS,
   barRadius,
   seriesConfig,
+  TOOLTIP,
 } from '@/lib/chart';
 import { compactNumber } from '@/lib/number';
 
@@ -71,6 +72,7 @@ export function RecapChart({ points, label, labelOf, format = compactNumber }: C
           <XAxis {...X_AXIS} tickFormatter={(time: number) => labelOf(new Date(time))} />
           <YAxis {...VALUE_AXIS} tickFormatter={format} />
           <ChartTooltip
+            {...TOOLTIP}
             cursor={BAR_CURSOR}
             content={
               <CompactTooltipContent

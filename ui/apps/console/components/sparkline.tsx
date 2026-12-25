@@ -5,7 +5,7 @@ import { Line, LineChart } from 'recharts';
 
 import { type ChartConfig, ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import { ChartReveal } from '@/components/chart-reveal';
-import { SPARKLINE } from '@/lib/chart';
+import { SPARKLINE, TOOLTIP } from '@/lib/chart';
 
 interface Props<T extends object> {
   data: T[];
@@ -26,7 +26,7 @@ export function Sparkline<T extends object>({ data, dataKey, config, tooltip }: 
         initialDimension={SPARKLINE.initialDimension}
       >
         <LineChart data={data} margin={SPARKLINE.margin}>
-          <ChartTooltip {...SPARKLINE.tooltip} cursor={false} content={tooltip} />
+          <ChartTooltip {...TOOLTIP} {...SPARKLINE.tooltip} cursor={false} content={tooltip} />
           <Line
             dataKey={dataKey}
             type={SPARKLINE.curve}
