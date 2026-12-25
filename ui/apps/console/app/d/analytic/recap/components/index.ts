@@ -1,4 +1,5 @@
 export * from './figures';
+export * from './recap-activity';
 export * from './recap-card';
 export * from './recap-chart';
 export * from './recap-figure';

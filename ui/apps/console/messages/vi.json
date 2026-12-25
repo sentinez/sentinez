@@ -171,6 +171,8 @@
     "monthSubtitle": "Trọn tháng, theo giờ UTC",
     "comparedWith": "So với {month}",
     "sincePrevious": "So với tháng trước",
+    "less": "Ít",
+    "more": "Nhiều",
     "monthsCovered": "Số tháng có dữ liệu",
     "missingMonths": "Không có dữ liệu nên không được tính: {months}",
     "approximate": "Các mục nhiều nhất là số gần đúng: gộp từ 10 mục đầu của mỗi tháng",

@@ -26,6 +26,7 @@ import { useRouter } from '@/lib/navigation';
 import { FIRST_RECAP_YEAR, monthStart, recapYearOf } from '@/lib/recap';
 import {
   LockedRecapCard,
+  RecapActivity,
   RecapCard,
   RecapCardSkeleton,
   dayPointsOf,
@@ -115,6 +116,8 @@ function YearCards({
   const label = usePeriodLabel();
   const byMonth = new Map(recaps.map((r) => [r.periodStart?.getUTCMonth(), r]));
   const yearEnd = monthStart(year, 12);
+  // its last month has a recap once the year is over
+  const yearOver = now >= yearEnd || byMonth.has(11);
   const yearTitle = t('yearTitle', { year: String(year) });
   const sum = (of: (r: Recap) => number | undefined) =>
     recaps.reduce((total, r) => total + (of(r) ?? 0), 0);
@@ -148,11 +151,13 @@ function YearCards({
               { label: t('visitors'), value: traffic?.uniqueVisitors ?? 0 },
               { label: t('blocked'), value: security?.blocked ?? 0 },
             ]}
-            points={dayPointsOf(recap.summary)}
+            activity={
+              <RecapActivity points={dayPointsOf(recap.summary)} year={year} month={month} />
+            }
           />
         );
       })}
-      {now >= yearEnd && recaps.length > 0 ? (
+      {yearOver && recaps.length > 0 ? (
         <RecapCard
           className={YEAR_CARD_CLASS}
           title={yearTitle}
@@ -163,12 +168,9 @@ function YearCards({
             { label: t('blocked'), value: sum((r) => r.summary?.security?.blocked) },
             { label: t('monthsCovered'), value: recaps.length },
           ]}
-          points={MONTHS.flatMap((month) => {
-            const recap = byMonth.get(month);
-            return recap
-              ? [{ time: recap.periodStart, value: recap.summary?.traffic?.requests ?? 0 }]
-              : [];
-          })}
+          activity={
+            <RecapActivity points={recaps.flatMap((r) => dayPointsOf(r.summary))} year={year} />
+          }
         />
       ) : (
         <LockedRecapCard className={YEAR_CARD_CLASS} title={yearTitle} end={yearEnd} now={now} />

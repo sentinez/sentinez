@@ -20,6 +20,8 @@ export function usePeriodLabel() {
       day: of({ month: 'short', day: 'numeric' }),
       /** "Mon" */
       weekday: of({ weekday: 'short' }),
+      /** "M" */
+      narrowWeekday: of({ weekday: 'narrow' }),
       /** "Dec 1, 2026" */
       date: of({ dateStyle: 'medium' }),
     };

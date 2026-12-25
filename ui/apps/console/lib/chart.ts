@@ -128,6 +128,27 @@ export const SPARKLINE = {
     'flex items-center justify-between gap-3 rounded-lg border border-border/50 bg-background px-2 py-1 text-xs whitespace-nowrap shadow-md',
 } as const;
 
+// An activity graph, a square per day; sizes in px
+export const ACTIVITY = {
+  // A square and the step to the next one
+  year: { cell: 12, step: 15 },
+  month: { cell: 16, step: 19 },
+  legendCell: 12,
+  radius: 2,
+  // The row of the names above the squares
+  labelHeight: 16,
+  labelClassName: 'fill-muted-foreground text-[10px]',
+  // From a day without data to the busiest ones, as many as activityLevels
+  // (lib/recap) gives; one hue that reads on both themes
+  levels: [
+    { fill: 'var(--muted)' },
+    { fill: CHART_COLORS[1], fillOpacity: 0.3 },
+    { fill: CHART_COLORS[1], fillOpacity: 0.5 },
+    { fill: CHART_COLORS[1], fillOpacity: 0.75 },
+    { fill: CHART_COLORS[1], fillOpacity: 1 },
+  ],
+} as const;
+
 // The time axis of a chart, without line or ticks: its labels left out as
 // they would overlap, at least minTickGap (px) apart whatever the width of
 // the chart and the number of buckets
