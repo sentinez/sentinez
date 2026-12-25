@@ -4,14 +4,14 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
-import { SecurityActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
+import type { SecurityActionType } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { SecRuleEvent } from '@sentinez/proto/sentinez/types/security/v1/secrule_event';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { listSecRateLimitEvents, listSecRuleEvents, type ApiOptions } from '@/lib/api/analytic';
 import { ACTION_TYPE_BADGE_VARIANT } from '@/lib/type/security';
 import type { EventConfig, ListRequest } from '../types';
 import { useDomain } from '@/hooks/use-domain';
-import { STATUS_COLORS } from '../status';
+import { RATE_LIMIT_ACTION_COLORS, SECRULE_ACTION_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 
 // SecRuleKind the two tables of secpb.SecRuleEvent
@@ -26,12 +26,7 @@ const KINDS = {
     rulePage: 'sec-rule',
     rulesColumn: 'secRules',
     // the actions drawn as a series, the others as `other`
-    keys: [
-      [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK, STATUS_COLORS.s5xx],
-      [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE, STATUS_COLORS.s4xx],
-      [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG, STATUS_COLORS.s3xx],
-      [SecurityActionType.SECURITY_ACTION_TYPE_LOG, STATUS_COLORS.s2xx],
-    ],
+    keys: SECRULE_ACTION_COLORS,
   },
   rateLimit: {
     kind: EventKind.EVENT_KIND_SECRATELIMIT,
@@ -39,7 +34,7 @@ const KINDS = {
       (await listSecRateLimitEvents(req, options)).events,
     rulePage: 'sec-rate-limit',
     rulesColumn: 'rateLimiters',
-    keys: [[SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx]],
+    keys: RATE_LIMIT_ACTION_COLORS,
   },
 } as const;
 

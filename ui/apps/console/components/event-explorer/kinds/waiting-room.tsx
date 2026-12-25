@@ -11,7 +11,7 @@ import {
 import { useDomain } from '@/hooks/use-domain';
 import { listWaitingRoomEvents, type ApiOptions } from '@/lib/api/analytic';
 import type { EventConfig, ListRequest } from '../types';
-import { STATUS_COLORS } from '../status';
+import { OUTCOME_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 import { MonoCell, listOf, type LogsTranslator } from './shared';
 
@@ -20,12 +20,6 @@ const OUTCOME_KEYS: Partial<Record<WaitingRoomOutcome, 'admitted' | 'queued'>> =
   [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED]: 'admitted',
   [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED]: 'queued',
 };
-
-// The outcomes drawn as a series: the visitors let in, the ones kept waiting
-const OUTCOMES = [
-  [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED, STATUS_COLORS.s2xx],
-  [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED, STATUS_COLORS.s4xx],
-] as const;
 
 const BADGE_VARIANT: Record<
   WaitingRoomOutcome,
@@ -66,7 +60,7 @@ export function useWaitingRoomConfig(): EventConfig<WaitingRoomEvent> {
       keyField: 'outcome',
       keyColumn: 'outcome',
       keyOf: (e) => e.outcome,
-      keys: OUTCOMES,
+      keys: OUTCOME_COLORS,
       keyLabel: (o) => outcomeLabel(t, o),
       badgeVariant: BADGE_VARIANT,
       messagesOf: (e) => listOf(e.message),

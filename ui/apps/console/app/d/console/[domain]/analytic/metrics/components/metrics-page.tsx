@@ -71,6 +71,7 @@ export function MetricsPage({ title, subtitle, stats, panels }: Props) {
         range={chartRange}
         onSelectRange={zoom}
         syncId={syncId}
+        fitBars
         className={inRow ? undefined : widthClassOf(item.panel.width)}
         transform={item.panel.query?.groupBy === 'status' ? byStatusClass : undefined}
         series={lineSets.get(item.title)}

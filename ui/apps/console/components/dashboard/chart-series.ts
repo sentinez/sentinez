@@ -1,12 +1,18 @@
-import { SecurityActionType, RuleBehavior } from '@sentinez/proto/sentinez/types/security/v1/rule';
+import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type {
   ChartQuery,
   ChartSeries as ApiSeries,
   QueryChartResponse,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/chart';
 import {
+  BEHAVIOR_COLORS,
+  CACHE_STATUS_COLORS,
   METHOD_COLORS,
+  OUTCOME_COLORS,
+  RATE_LIMIT_ACTION_COLORS,
+  SECRULE_ACTION_COLORS,
   STATUS_COLORS,
+  TRAFFIC_ACTION_COLORS,
   statusClassOf,
   type StatusClass,
 } from '@/components/event-explorer/status';
@@ -17,34 +23,28 @@ import type { ChartLabels } from './use-chart-labels';
 // value it is of
 export type DrawnSeries = ChartSeries & ApiSeries;
 
-// The color of a value with a meaning of its own, none for the others
-function meaningOf(field: string, key: string): string | undefined {
-  if (field === 'status') return STATUS_COLORS[classOfKey(key)];
-  if (field === 'method') return METHOD_COLORS[key.toUpperCase()];
-  if (field === 'action') {
-    switch (Number(key) as SecurityActionType) {
-      case SecurityActionType.SECURITY_ACTION_TYPE_BLOCK:
-        return STATUS_COLORS.s5xx;
-      case SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE:
-      case SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT:
-        return STATUS_COLORS.s4xx;
-      case SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG:
-        return STATUS_COLORS.s3xx;
-      case SecurityActionType.SECURITY_ACTION_TYPE_LOG:
-        return STATUS_COLORS.s2xx;
-    }
-  }
-  if (field === 'behavior') {
-    switch (Number(key) as RuleBehavior) {
-      case RuleBehavior.RULE_BEHAVIOR_DENY:
-        return STATUS_COLORS.s5xx;
-      case RuleBehavior.RULE_BEHAVIOR_ALLOW:
-        return STATUS_COLORS.s2xx;
-      case RuleBehavior.RULE_BEHAVIOR_LOG:
-        return STATUS_COLORS.s4xx;
-    }
-  }
-  return undefined;
+type Colors = Readonly<Record<string, string>>;
+
+// The colors of the values with a meaning of their own, by field
+const VALUE_COLORS: Readonly<Record<string, Colors>> = {
+  action: Object.fromEntries([...SECRULE_ACTION_COLORS, ...RATE_LIMIT_ACTION_COLORS]),
+  behavior: BEHAVIOR_COLORS,
+  cache_status: Object.fromEntries(CACHE_STATUS_COLORS),
+  outcome: Object.fromEntries(OUTCOME_COLORS),
+};
+const TRAFFIC_ACTIONS: Colors = Object.fromEntries(TRAFFIC_ACTION_COLORS);
+
+type MeaningOf = (key: string) => string | undefined;
+
+// The color of a value of the group of a query with a meaning of its own, none
+// for the others
+function meaningsOf({ groupBy, kind }: ChartQuery): MeaningOf {
+  if (groupBy === 'status') return (key) => STATUS_COLORS[classOfKey(key)];
+  if (groupBy === 'method') return (key) => METHOD_COLORS[key.toUpperCase()];
+  // numbered apart from the actions of the other rules
+  const isTraffic = groupBy === 'action' && kind === EventKind.EVENT_KIND_TRAFFICRULE;
+  const colors = isTraffic ? TRAFFIC_ACTIONS : VALUE_COLORS[groupBy];
+  return (key) => colors?.[key];
 }
 
 // The class a status key is of: a code, or a class of byStatusClass (2xx)
@@ -108,15 +108,15 @@ const EXTRA_COLORS = [SERIES_COLORS[4], SERIES_COLORS[6], SERIES_COLORS[2], SERI
 
 // The color of each key: its meaning, for the first key of one, else a slot
 // in the order of the keys, so that a change of rank repaints nothing
-function colorsOf(field: string, keys: string[]): Map<string, string> {
+function colorsOf(keys: string[], meaningOf: MeaningOf): Map<string, string> {
   const colors = new Map<string, string>();
   const taken = new Set<string>();
-  const palette: readonly string[] = keys.some((key) => meaningOf(field, key))
+  const palette: readonly string[] = keys.some((key) => meaningOf(key))
     ? EXTRA_COLORS
     : SERIES_COLORS;
   let slot = 0;
   for (const key of [...keys].sort()) {
-    const meaning = meaningOf(field, key);
+    const meaning = meaningOf(key);
     const color = meaning && !taken.has(meaning) ? meaning : (palette[slot++] ?? OTHER_COLOR);
     taken.add(color);
     colors.set(key, color);
@@ -147,8 +147,8 @@ export function drawnSeries(
     }));
   }
   const colors = colorsOf(
-    query.groupBy,
     data.series.filter((s) => !s.other).map((s) => s.key),
+    meaningsOf(query),
   );
   return data.series.map((s, i) => ({
     ...s,

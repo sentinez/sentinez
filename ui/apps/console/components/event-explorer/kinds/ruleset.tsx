@@ -8,7 +8,7 @@ import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { SecRulesetEvent } from '@sentinez/proto/sentinez/types/security/v1/ruleset_event';
 import { RuleBehavior } from '@sentinez/proto/sentinez/types/security/v1/rule';
 import { listSecRulesetEvents, type ApiOptions } from '@/lib/api/analytic';
-import { STATUS_COLORS } from '../status';
+import { BEHAVIOR_COLORS, STATUS_COLORS } from '../status';
 import type { EventConfig, ListRequest } from '../types';
 import {
   MonoCell,
@@ -86,9 +86,21 @@ export function useRulesetConfig(): EventConfig<SecRulesetEvent> {
         },
       ],
       series: [
-        { id: 'deny', label: t('series.deny'), color: STATUS_COLORS.s5xx },
-        { id: 'allow', label: t('series.allow'), color: STATUS_COLORS.s2xx },
-        { id: 'log', label: t('series.log'), color: STATUS_COLORS.s4xx },
+        {
+          id: 'deny',
+          label: t('series.deny'),
+          color: BEHAVIOR_COLORS[RuleBehavior.RULE_BEHAVIOR_DENY],
+        },
+        {
+          id: 'allow',
+          label: t('series.allow'),
+          color: BEHAVIOR_COLORS[RuleBehavior.RULE_BEHAVIOR_ALLOW],
+        },
+        {
+          id: 'log',
+          label: t('series.log'),
+          color: BEHAVIOR_COLORS[RuleBehavior.RULE_BEHAVIOR_LOG],
+        },
         { id: 'other', label: t('series.other'), color: STATUS_COLORS.other },
       ],
       seriesOf,

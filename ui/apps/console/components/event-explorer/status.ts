@@ -1,3 +1,10 @@
+import { CacheStatus, WaitingRoomOutcome } from '@sentinez/proto/sentinez/types/delivery/v1/event';
+import {
+  RuleBehavior,
+  SecurityActionType,
+  TrafficActionType,
+} from '@sentinez/proto/sentinez/types/security/v1/rule';
+import { SERIES_COLORS } from '@/lib/chart';
 import { headerLinesOf } from '@/lib/type/edge';
 
 // StatusClass the class of an HTTP status, a series of the histogram of
@@ -16,6 +23,46 @@ export const STATUS_COLORS: Record<StatusClass, string> = {
   s5xx: 'var(--color-red-500)',
   other: 'var(--color-zinc-400)',
 };
+
+// The values of the key of each kind of events drawn as a series, and their
+// colors: in the histogram of the logs and in the charts
+
+export const SECRULE_ACTION_COLORS = [
+  [SecurityActionType.SECURITY_ACTION_TYPE_BLOCK, STATUS_COLORS.s5xx],
+  [SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE, STATUS_COLORS.s4xx],
+  [SecurityActionType.SECURITY_ACTION_TYPE_SET_TAG, STATUS_COLORS.s3xx],
+  [SecurityActionType.SECURITY_ACTION_TYPE_LOG, STATUS_COLORS.s2xx],
+] as const;
+
+export const RATE_LIMIT_ACTION_COLORS = [
+  [SecurityActionType.SECURITY_ACTION_TYPE_RATE_LIMIT, STATUS_COLORS.s4xx],
+] as const;
+
+export const BEHAVIOR_COLORS = {
+  [RuleBehavior.RULE_BEHAVIOR_DENY]: STATUS_COLORS.s5xx,
+  [RuleBehavior.RULE_BEHAVIOR_ALLOW]: STATUS_COLORS.s2xx,
+  [RuleBehavior.RULE_BEHAVIOR_LOG]: STATUS_COLORS.s4xx,
+} as const;
+
+// A redirect is a 3xx answer of the edge
+export const TRAFFIC_ACTION_COLORS = [
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_REDIRECT, STATUS_COLORS.s3xx],
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_ROUTE_TO, SERIES_COLORS[1]],
+  [TrafficActionType.TRAFFIC_ACTION_TYPE_MODIFY_HEADER, SERIES_COLORS[6]],
+] as const;
+
+// A hit is served by the edge, a miss is stored, a bypass cannot be
+export const CACHE_STATUS_COLORS = [
+  [CacheStatus.CACHE_STATUS_HIT, STATUS_COLORS.s2xx],
+  [CacheStatus.CACHE_STATUS_MISS, STATUS_COLORS.s4xx],
+  [CacheStatus.CACHE_STATUS_BYPASS, STATUS_COLORS.s3xx],
+] as const;
+
+// The visitors let in, the ones kept waiting
+export const OUTCOME_COLORS = [
+  [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_ADMITTED, STATUS_COLORS.s2xx],
+  [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED, STATUS_COLORS.s4xx],
+] as const;
 
 // The color of each HTTP method, those of Swagger UI, in the Tailwind palette
 // of the theme like STATUS_COLORS

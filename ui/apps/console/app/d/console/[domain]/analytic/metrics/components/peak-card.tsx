@@ -56,7 +56,7 @@ export function PeakCard({ title, query, resourceId, range, className, chartClas
           <p className="text-sm text-muted-foreground">{td(failure)}</p>
         ) : (
           <>
-            <span className="text-4xl font-semibold tracking-tight">
+            <span className="text-center text-4xl font-semibold tracking-tight">
               {!peak
                 ? '—'
                 : perSecond >= 1
