@@ -8,7 +8,7 @@ import { CDNRuleEvent, CacheStatus } from '@sentinez/proto/sentinez/types/delive
 import { useDomain } from '@/hooks/use-domain';
 import { listCDNRuleEvents, type ApiOptions } from '@/lib/api/analytic';
 import type { EventConfig, ListRequest } from '../types';
-import { STATUS_COLORS } from '../status';
+import { CACHE_STATUS_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 import { MonoCell, listOf, type LogsTranslator } from './shared';
 
@@ -18,14 +18,6 @@ const CACHE_STATUS_KEYS: Partial<Record<CacheStatus, 'hit' | 'miss' | 'bypass'>>
   [CacheStatus.CACHE_STATUS_MISS]: 'miss',
   [CacheStatus.CACHE_STATUS_BYPASS]: 'bypass',
 };
-
-// The cache statuses drawn as a series: a hit is served by the edge, a miss
-// is stored, a bypass cannot be
-const STATUSES = [
-  [CacheStatus.CACHE_STATUS_HIT, STATUS_COLORS.s2xx],
-  [CacheStatus.CACHE_STATUS_MISS, STATUS_COLORS.s4xx],
-  [CacheStatus.CACHE_STATUS_BYPASS, STATUS_COLORS.s3xx],
-] as const;
 
 const BADGE_VARIANT: Record<CacheStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   [CacheStatus.CACHE_STATUS_UNSPECIFIED]: 'outline',
@@ -61,7 +53,7 @@ export function useCDNRuleConfig(): EventConfig<CDNRuleEvent> {
       keyField: 'cache_status',
       keyColumn: 'cacheStatus',
       keyOf: (e) => e.cacheStatus,
-      keys: STATUSES,
+      keys: CACHE_STATUS_COLORS,
       keyLabel: (s) => cacheStatusLabel(t, s),
       badgeVariant: BADGE_VARIANT,
       messagesOf: (e) => listOf(e.message),

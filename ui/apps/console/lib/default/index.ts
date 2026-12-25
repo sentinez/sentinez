@@ -270,6 +270,36 @@ export const dashboard: {
               url: '/d/console/analytic/metrics/egress',
               icon: ArrowUpFromLine,
             },
+            {
+              titleKey: 'rateLimiter',
+              url: '/d/console/analytic/metrics/sec-rate-limit',
+              icon: Signal,
+            },
+            {
+              titleKey: 'rule',
+              url: '/d/console/analytic/metrics/sec-rule',
+              icon: ShieldCheck,
+            },
+            {
+              titleKey: 'rulesets',
+              url: '/d/console/analytic/metrics/sec-ruleset',
+              icon: BrickWallFire,
+            },
+            {
+              titleKey: 'trafficRuleLog',
+              url: '/d/console/analytic/metrics/traffic-rule',
+              icon: Route,
+            },
+            {
+              titleKey: 'cdnRuleLog',
+              url: '/d/console/analytic/metrics/cdn-rule',
+              icon: Globe,
+            },
+            {
+              titleKey: 'waitingRoomLog',
+              url: '/d/console/analytic/metrics/waiting-room',
+              icon: Hourglass,
+            },
           ],
         },
         {
