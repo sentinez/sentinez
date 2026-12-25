@@ -171,6 +171,8 @@
     "monthSubtitle": "The whole month, in UTC",
     "comparedWith": "Compared with {month}",
     "sincePrevious": "Since the month before",
+    "less": "Less",
+    "more": "More",
     "monthsCovered": "Months covered",
     "missingMonths": "Without data, not counted here: {months}",
     "approximate": "The top values are approximate: merged from the first 10 of each month",

@@ -26,8 +26,8 @@ import {
   X_AXIS,
   barRadius,
   seriesConfig,
+  TOOLTIP,
 } from '@/lib/chart';
-import { Sparkline } from '@/components/sparkline';
 import { compactNumber } from '@/lib/number';
 
 /** The value of a day, a weekday or a month */
@@ -72,6 +72,7 @@ export function RecapChart({ points, label, labelOf, format = compactNumber }: C
           <XAxis {...X_AXIS} tickFormatter={(time: number) => labelOf(new Date(time))} />
           <YAxis {...VALUE_AXIS} tickFormatter={format} />
           <ChartTooltip
+            {...TOOLTIP}
             cursor={BAR_CURSOR}
             content={
               <CompactTooltipContent
@@ -93,11 +94,4 @@ export function RecapChart({ points, label, labelOf, format = compactNumber }: C
       </ChartContainer>
     </ChartReveal>
   );
-}
-
-const SPARKLINE_CONFIG = seriesConfig([{ id: 'value', label: '', color: CHART_COLORS[3] }]);
-
-/** The shape of the requests of a recap on its card: no tooltip, the card is a link */
-export function RecapSparkline({ points }: { points: RecapPoint[] }) {
-  return <Sparkline data={points} dataKey="value" config={SPARKLINE_CONFIG} />;
 }

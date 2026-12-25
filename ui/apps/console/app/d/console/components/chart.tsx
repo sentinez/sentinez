@@ -11,7 +11,7 @@ import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
 import { Sparkline } from '@/components/sparkline';
-import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig } from '@/lib/chart';
+import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig, TOOLTIP } from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
 export type VisitorBucket = { time: number; visitors: number };
@@ -138,6 +138,7 @@ export function ResourceVisitorChart({ data, total }: { data: VisitorBucket[]; t
             <XAxis {...RESOURCE_CHART.xAxis} tickFormatter={hourOf} />
             <YAxis {...RESOURCE_CHART.yAxis} tickFormatter={compactNumber} />
             <ChartTooltip
+              {...TOOLTIP}
               cursor={false}
               content={
                 <CompactTooltipContent

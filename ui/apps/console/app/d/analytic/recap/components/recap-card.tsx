@@ -9,9 +9,7 @@ import { cn } from '@sentinez/ui/lib/utils';
 import { CARD_LINK_CLASS, CardCell } from '@/components/card-grid';
 import { CompactNumber } from '@/components/compact-number';
 import { HoverLink } from '@/components/hover-link';
-import { SPARKLINE } from '@/lib/chart';
 import { missingReason } from '@/lib/recap';
-import { type RecapPoint, RecapSparkline } from './recap-chart';
 import { usePeriodLabel } from './use-period-label';
 
 /** The card of a year fills the last row of the grid */
@@ -26,14 +24,15 @@ interface Props {
   title: string;
   href: string;
   figures: Figure[];
-  points: RecapPoint[];
+  /** The graph at the bottom of the card */
+  activity: ReactNode;
   /** A button beside the title, over the link */
   action?: ReactNode;
   className?: string;
 }
 
 /** A recap that can be opened; the whole card links to it */
-export function RecapCard({ title, href, figures, points, action, className }: Props) {
+export function RecapCard({ title, href, figures, activity, action, className }: Props) {
   return (
     <CardCell interactive className={className}>
       <div className="flex items-start gap-2">
@@ -56,9 +55,7 @@ export function RecapCard({ title, href, figures, points, action, className }: P
           </div>
         ))}
       </dl>
-      <div className={cn('mt-auto', SPARKLINE.frameClassName)}>
-        <RecapSparkline points={points} />
-      </div>
+      <div className="mt-auto pt-2">{activity}</div>
     </CardCell>
   );
 }
@@ -103,7 +100,7 @@ export function RecapCardSkeleton({ className }: { className?: string }) {
     <CardCell aria-hidden className={className}>
       <Skeleton className="h-5 w-2/5" />
       <Skeleton className="h-10 w-full" />
-      <Skeleton className="mt-auto h-10 w-full" />
+      <Skeleton className="mt-auto h-32 w-full" />
     </CardCell>
   );
 }

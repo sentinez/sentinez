@@ -6,7 +6,7 @@ import { Cell, Pie, PieChart } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import { valueTooltip } from '@/components/chart-tooltip';
 import { useFirstAnimation } from '@/hooks/use-first-animation';
-import { type ChartSeries, FILL_CLASS, PIE, seriesConfig } from '@/lib/chart';
+import { type ChartSeries, FILL_CLASS, PIE, seriesConfig, TOOLTIP } from '@/lib/chart';
 
 /** A part of a total */
 export interface PiePart extends ChartSeries {
@@ -29,7 +29,7 @@ export function PieParts({ parts, valueOf, children }: Props) {
   return (
     <ChartContainer config={config} className={FILL_CLASS}>
       <PieChart>
-        <ChartTooltip content={valueTooltip(valueOf)} />
+        <ChartTooltip {...TOOLTIP} content={valueTooltip(valueOf)} />
         <Pie {...PIE} {...animation} data={parts} dataKey="value" nameKey="id">
           {parts.map((p) => (
             <Cell key={p.id} fill={p.color} />

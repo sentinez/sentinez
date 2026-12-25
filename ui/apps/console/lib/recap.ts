@@ -23,6 +23,23 @@ export function missingReason(end: Date, now: Date): 'upcoming' | 'preparing' | 
   return now.getTime() - end.getTime() < DAY_MILLIS ? 'preparing' : 'noData';
 }
 
+/** The day of the week in UTC, from 0 on Monday */
+export const weekdayOf = (day: Date) => (day.getUTCDay() + 6) % 7;
+
+/**
+ * The level of a day (its start, in ms) among the days of points: 0 without
+ * requests, else 1 to 4, the quarter of the days with requests it falls in.
+ */
+export function activityLevels(points: readonly { time?: Date; value: number }[]) {
+  const values = new Map(points.map((p) => [p.time?.getTime(), p.value]));
+  const sorted = [...values.values()].filter((v) => v > 0).sort((a, b) => a - b);
+  const quartiles = [0.25, 0.5, 0.75].map((q) => sorted[Math.floor(q * sorted.length)] ?? 0);
+  return (time: number) => {
+    const value = values.get(time) ?? 0;
+    return value > 0 ? 1 + quartiles.filter((q) => value >= q).length : 0;
+  };
+}
+
 /**
  * The mean of the requests of each day of the week, Monday first; the days are
  * those of one month, in UTC. time is a day of that weekday, to name it.
@@ -34,7 +51,7 @@ export function weekdayMeans(days: readonly { day?: Date; requests: number }[]) 
     time: undefined as Date | undefined,
   }));
   for (const { day, requests } of days) {
-    const weekday = day && weekdays[(day.getUTCDay() + 6) % 7];
+    const weekday = day && weekdays[weekdayOf(day)];
     if (!weekday) continue;
     weekday.sum += requests;
     weekday.count++;

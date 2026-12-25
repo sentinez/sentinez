@@ -69,6 +69,7 @@ import {
   areaOpacity,
   barRadius,
   seriesConfig,
+  TOOLTIP,
 } from '@/lib/chart';
 import { isAdditive } from './chart-model';
 import {
@@ -255,7 +256,7 @@ function ValueBars({ series, number }: ValueProps) {
         <CartesianGrid {...RANK_GRID} />
         <XAxis {...RANK_VALUE_AXIS} tickFormatter={number} />
         <YAxis {...RANK_NAME_AXIS} tickFormatter={rankNameOf} />
-        <ChartTooltip cursor={BAR_CURSOR} content={valueTooltip(number)} />
+        <ChartTooltip {...TOOLTIP} cursor={BAR_CURSOR} content={valueTooltip(number)} />
         <Bar dataKey="value" {...RANK_BAR}>
           {data.map((d) => (
             <Cell key={d.id} fill={d.color} />
@@ -325,6 +326,7 @@ function TimeChart({
       />
       <YAxis {...axis} tickFormatter={valueOf} />
       <ChartTooltip
+        {...TOOLTIP}
         cursor={isBar ? BAR_CURSOR : undefined}
         content={
           <CompactTooltipContent config={config} labelFormatter={labelOf} format={valueOf} />

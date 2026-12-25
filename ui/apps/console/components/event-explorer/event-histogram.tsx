@@ -25,6 +25,7 @@ import {
   Y_AXIS,
   barRadius,
   seriesConfig,
+  TOOLTIP,
 } from '@/lib/chart';
 import { useRangeDrag } from '@/components/range-drag';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
@@ -98,6 +99,7 @@ export function EventHistogram({
         <XAxis {...X_AXIS} tickFormatter={tickOf} />
         <YAxis {...Y_AXIS} tickFormatter={compactNumber} />
         <ChartTooltip
+          {...TOOLTIP}
           cursor={BAR_CURSOR}
           content={<CompactTooltipContent config={config} labelFormatter={labelOf} />}
         />
