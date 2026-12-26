@@ -54,6 +54,7 @@ import {
   FILL_CLASS,
   GRID,
   LEGEND_CLASS,
+  LEGEND_SWATCH,
   LINE,
   PERCENT_AXIS,
   RANK_BAR,
@@ -442,7 +443,7 @@ function FocusLegend({ series, focused, onFocus }: FocusLegendProps) {
             focused && focused !== s.id && 'opacity-40',
           )}
         >
-          <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: s.color }} />
+          <span className={LEGEND_SWATCH} style={{ backgroundColor: s.color }} />
           <span className="truncate">{s.label}</span>
         </button>
       ))}

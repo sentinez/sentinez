@@ -254,6 +254,9 @@ export const PIE = {
 // The legend of a chart of several series, its names truncated
 export const LEGEND_CLASS = 'flex-wrap gap-x-4 gap-y-1 [&>div]:max-w-48 [&>div]:truncate';
 
+// The color of a series in a legend, as the ones of ChartLegendContent
+export const LEGEND_SWATCH = 'size-2 shrink-0 rounded-[2px]';
+
 // The unique visitors chart of a resource (tenant/resource page): an area
 // per hour, its axes, and the least height of its frame: as tall as
 // the card content, the stats row (~4.5rem with its gap) and the chart

@@ -5,17 +5,17 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { PaginationState } from '@tanstack/react-table';
 
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
-import { ChartFrame } from '@/components/chart-frame';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
 import { bucketMillisOf, type ApiOptions } from '@/lib/api/analytic';
 import { EventDetail } from './event-detail';
 import { EventFields } from './event-fields';
-import { EventHistogram, bucketsOf } from './event-histogram';
+import { EventHistogram, HistogramLegend, bucketsOf } from './event-histogram';
 import { DEFAULT_PAGE_SIZE, EventTable } from './event-table';
 import { EventQuery } from './event-query';
 import { REQUEST_FIELD, withCondition } from './query';
+import { ShrinkingChart, StickyHistogram } from './sticky-histogram';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
 import { useSearchParams } from '@/lib/navigation';
@@ -56,7 +56,8 @@ const AROUND_MILLIS = 30 * 1000;
  * time range, the histogram of the events per series, the top values of
  * their fields (counted by the API over the range), the query filtering
  * them all and the page of events, each opened in a detail sheet. A click on a bar
- * narrows the list and the top values to its bucket.
+ * narrows the list and the top values to its bucket. The histogram, shorter,
+ * and the query stay in sight while the events scroll.
  */
 export function EventExplorer<T>({
   config,
@@ -264,60 +265,63 @@ export function EventExplorer<T>({
       </PageLayoutHeader>
 
       <PageLayoutContent size="full">
-        <Card className="gap-2 py-4">
-          <CardHeader className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 sm:px-4">
-            <div className="flex shrink-0 items-baseline gap-2">
-              <CompactNumber value={hits} className="text-2xl font-bold tabular-nums" />
-              <span className="text-sm text-muted-foreground">{t('hits')}</span>
-            </div>
-            {bucket !== undefined && (
-              <RemovableBadge
-                className="min-w-0 shrink"
-                removeLabel={t('clearBucket')}
-                onRemove={() => pickBucket(undefined)}
-              >
-                {bucketLabel(bucket)}
-              </RemovableBadge>
-            )}
-            {histogram.data?.truncated && (
-              <span className="text-xs text-amber-600 dark:text-amber-500 font-medium">
-                {t('histogramTruncated', { count: buckets.length })}
-              </span>
-            )}
-            <span className="ml-auto text-xs text-muted-foreground">
-              <span className="hidden md:inline">{t('histogramHint')} · </span>
-              {t('timeZone', { zone: timeZoneOf(locale) })}
-            </span>
-          </CardHeader>
-          <CardContent className="px-2 sm:px-4">
-            {/* A refetch keeps the chart as it is: the refresh button spins */}
-            <ChartFrame className="h-56">
-              {histogram.data && (
-                <EventHistogram
-                  data={buckets}
-                  series={config.series}
-                  resolution={resolution}
-                  bucketMillis={bucketMillis}
-                  selected={bucket}
-                  onSelect={pickBucket}
-                  onSelectRange={(from, to) => pickRange(zoomOf(resolution, from, to, loaded))}
-                />
+        <StickyHistogram>
+          {/* overflow-visible: the tooltip is taller than the compact chart */}
+          <Card className="gap-2 overflow-visible py-2.5">
+            <CardHeader className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 sm:px-4">
+              <div className="flex shrink-0 items-baseline gap-2">
+                <CompactNumber value={hits} className="text-xl font-bold tabular-nums" />
+                <span className="text-sm text-muted-foreground">{t('hits')}</span>
+              </div>
+              <HistogramLegend data={buckets} series={config.series} />
+              {bucket !== undefined && (
+                <RemovableBadge
+                  className="min-w-0 shrink"
+                  removeLabel={t('clearBucket')}
+                  onRemove={() => pickBucket(undefined)}
+                >
+                  {bucketLabel(bucket)}
+                </RemovableBadge>
               )}
-            </ChartFrame>
-          </CardContent>
-        </Card>
-
-        <EventQuery
-          fields={queryFields}
-          conditions={conditions}
-          onChange={changeConditions}
-          suggestionsOf={suggestionsOf}
-          canReset={conditions.length > 0 || bucket !== undefined}
-          onReset={() => {
-            setBucket(undefined);
-            changeConditions([]);
-          }}
-        />
+              {histogram.data?.truncated && (
+                <span className="text-xs text-amber-600 dark:text-amber-500 font-medium">
+                  {t('histogramTruncated', { count: buckets.length })}
+                </span>
+              )}
+              {/* truncated, never a second line; on a phone the table has the zone */}
+              <span className="hidden min-w-0 flex-1 truncate text-right text-xs text-muted-foreground md:block">
+                {t('histogramHint')} · {t('timeZone', { zone: timeZoneOf(locale) })}
+              </span>
+            </CardHeader>
+            <CardContent className="px-2 sm:px-4">
+              {/* A refetch keeps the chart as it is: the refresh button spins */}
+              <ShrinkingChart>
+                {histogram.data && (
+                  <EventHistogram
+                    data={buckets}
+                    series={config.series}
+                    resolution={resolution}
+                    bucketMillis={bucketMillis}
+                    selected={bucket}
+                    onSelect={pickBucket}
+                    onSelectRange={(from, to) => pickRange(zoomOf(resolution, from, to, loaded))}
+                  />
+                )}
+              </ShrinkingChart>
+            </CardContent>
+            <EventQuery
+              fields={queryFields}
+              conditions={conditions}
+              onChange={changeConditions}
+              suggestionsOf={suggestionsOf}
+              canReset={conditions.length > 0 || bucket !== undefined}
+              onReset={() => {
+                setBucket(undefined);
+                changeConditions([]);
+              }}
+            />
+          </Card>
+        </StickyHistogram>
 
         {/* Sized by the content width (sidebar, zoom), not the viewport */}
         {/* Its skeletons are still: pulsing, they blink by the chart drawn above */}

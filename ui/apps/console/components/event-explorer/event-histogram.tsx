@@ -4,12 +4,8 @@ import { useMemo } from 'react';
 import { useFormatter } from 'next-intl';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-} from '@sentinez/ui/components/chart';
+import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
+import { cn } from '@sentinez/ui/lib/utils';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type { HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { compactNumber } from '@/lib/number';
@@ -20,7 +16,10 @@ import {
   BAR_CURSOR,
   CHART_MARGIN,
   DIMMED_OPACITY,
+  FILL_CLASS,
   GRID,
+  LEGEND_CLASS,
+  LEGEND_SWATCH,
   X_AXIS,
   Y_AXIS,
   barRadius,
@@ -29,6 +28,7 @@ import {
 } from '@/lib/chart';
 import { useRangeDrag } from '@/components/range-drag';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
+import { PlotArea } from './sticky-histogram';
 import type { SeriesDef } from './types';
 
 // Bucket the events of the bucket starting at time (millis), per series
@@ -52,6 +52,29 @@ export function bucketsOf(points: HistogramPoint[], seriesOf: (key: number) => s
   return [...buckets.values()].sort((a, b) => a.time - b.time);
 }
 
+// Only the series with events get bars, so the legend stays short
+const shownOf = (data: Bucket[], series: SeriesDef[]) =>
+  series.filter((s) => data.some((d) => (d[s.id] ?? 0) > 0));
+
+/**
+ * The legend of an EventHistogram, none for a single series; out of the chart,
+ * which keeps all its height for the bars
+ */
+export function HistogramLegend({ data, series }: Pick<Props, 'data' | 'series'>) {
+  const shown = shownOf(data, series);
+  if (shown.length < 2) return null;
+  return (
+    <div className={cn('flex min-w-0 text-xs', LEGEND_CLASS)}>
+      {shown.map((s) => (
+        <div key={s.id} className="flex items-center gap-1.5">
+          <span className={LEGEND_SWATCH} style={{ backgroundColor: s.color }} />
+          {s.label}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 interface Props {
   data: Bucket[];
   series: SeriesDef[];
@@ -69,7 +92,8 @@ interface Props {
 /**
  * Stacked bars of the events per bucket and series (Kibana Discover): a
  * click on a bar selects its bucket, a drag zooms the time range to the
- * time it went over, to the second, however wide the buckets.
+ * time it went over, to the second, however wide the buckets. As tall as its
+ * box.
  */
 export function EventHistogram({
   data,
@@ -91,8 +115,7 @@ export function EventHistogram({
       const time = payload?.[0]?.payload?.time;
       return time ? format.dateTime(new Date(time), DATE_TIME_ZONE) : '';
     };
-    // Only the series with events get bars, so the legend stays short
-    const shown = series.filter((s) => data.some((d) => (d[s.id] ?? 0) > 0));
+    const shown = shownOf(data, series);
     return (
       <>
         <CartesianGrid {...GRID} />
@@ -103,7 +126,6 @@ export function EventHistogram({
           cursor={BAR_CURSOR}
           content={<CompactTooltipContent config={config} labelFormatter={labelOf} />}
         />
-        {shown.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
         {shown.map((s, i) => (
           <Bar
             key={s.id}
@@ -127,10 +149,11 @@ export function EventHistogram({
   }, [data, series, selected, bucketMillis, resolution, format, config]);
 
   return (
-    <ChartReveal kind="bar">
-      <ChartContainer config={config} className="h-56 w-full select-none">
+    <ChartReveal kind="bar" className="h-full">
+      <ChartContainer config={config} className={cn(FILL_CLASS, 'select-none')}>
         <BarChart data={data} margin={CHART_MARGIN} {...drag.props}>
           {content}
+          <PlotArea />
           {drag.layer}
         </BarChart>
       </ChartContainer>

@@ -165,7 +165,7 @@ function DragLayer({ store, buckets }: { store: DragStore; buckets: Buckets }) {
           y={plot.y}
           width={160}
           height={24}
-          className="pointer-events-none overflow-visible"
+          className="range-drag-times pointer-events-none overflow-visible"
         >
           <div className="flex justify-center">
             <span className="bg-popover text-popover-foreground rounded border px-1.5 py-0.5 text-xs whitespace-nowrap tabular-nums shadow-sm">
