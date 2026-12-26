@@ -45,7 +45,7 @@ func run() error {
 }
 
 func app(c *szrunner.Context[greeter.Greeter]) {
-	c.Inject(interceptor.ServerOptions, greeter.NewService)
+	c.Inject(interceptor.ServiceOptions, greeter.NewService)
 
 	c.Serve(func(_ context.Context, server *greeter.Greeter) error {
 		conf, err := config.Config()
