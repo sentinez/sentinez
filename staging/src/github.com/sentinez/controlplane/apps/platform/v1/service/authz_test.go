@@ -456,8 +456,7 @@ func TestUpdateTenantPlan(t *testing.T) {
 		{"admin keeps the plan", typepb.Role_ROLE_ADMIN, std, std, codes.OK},
 		{"admin leaves the plan out", typepb.Role_ROLE_ADMIN, std,
 			typepb.Plan_PLAN_UNSPECIFIED, codes.OK},
-		{"super admin changes it", typepb.Role_ROLE_SUPER_ADMIN, free, pro,
-			codes.OK},
+		{"super admin", typepb.Role_ROLE_SUPER_ADMIN, free, pro, codes.OK},
 	}
 
 	for _, tt := range tests {

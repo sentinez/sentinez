@@ -71,18 +71,9 @@ func (svc *Service) CreateMember(ctx context.Context,
 		return nil, err
 	}
 
-	existing, err := svc.member.List(ctx, &platformpb.ListMemberRequest{
-		TenantIds: []string{req.GetTenantId()},
-		UserId:    req.GetUserId(),
-	})
+	err = svc.requireNotMember(ctx, req.GetTenantId(), req.GetUserId())
 	if err != nil {
-		return nil, fmt.Errorf("member.List: %w", err)
-	}
-
-	if len(existing.GetMembers()) != 0 {
-		return nil, szerror.StatusAlreadyExistsF(
-			"member already exists: user_id=%s tenant_id=%s",
-			req.GetUserId(), req.GetTenantId())
+		return nil, err
 	}
 
 	member, err := svc.member.Create(ctx, &platformpb.Member{
@@ -96,6 +87,28 @@ func (svc *Service) CreateMember(ctx context.Context,
 	}
 
 	return &platformpb.CreateMemberResponse{Member: member}, nil
+}
+
+// requireNotMember fails with AlreadyExists when the user is a member of the
+// tenant.
+func (svc *Service) requireNotMember(ctx context.Context,
+	tenantId, userId string) error {
+
+	existing, err := svc.member.List(ctx, &platformpb.ListMemberRequest{
+		TenantIds: []string{tenantId},
+		UserId:    userId,
+	})
+	if err != nil {
+		return fmt.Errorf("member.List: %w", err)
+	}
+
+	if len(existing.GetMembers()) != 0 {
+		return szerror.StatusAlreadyExistsF(
+			"member already exists: user_id=%s tenant_id=%s",
+			userId, tenantId)
+	}
+
+	return nil
 }
 
 // UpdateMember implements platformpb.PlatformServiceServer.

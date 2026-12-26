@@ -271,8 +271,7 @@ func TestCreateCaCertificateInvalidInput(t *testing.T) {
 					platformpb.GetPlatformServiceCreateCaCertificate()),
 				&platformpb.CreateCaCertificateRequest{
 					ResourceId: _resourceId, Pem: tt.givePem,
-					PrivateKey: tt.giveKey,
-				})
+					PrivateKey: tt.giveKey})
 
 			assert.Equal(t, codes.InvalidArgument, status.Code(err))
 		})
