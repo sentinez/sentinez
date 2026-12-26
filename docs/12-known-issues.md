@@ -12,7 +12,9 @@ Every entry listed here so far is fixed.
 
 ## 12.2 Security
 
-Every entry listed here so far is fixed.
+| # | Location | Problem |
+|---|---|---|
+| S34 ([#672](https://github.com/sentinez/sentinez/issues/672)) | [pkg/apps/gateway/realtime/handlers/realtime.go](../pkg/apps/gateway/realtime/handlers/realtime.go) `handle` | The WebSocket gateway does not authenticate its clients: outside of a browser, anyone who reaches the port reads every message and sends some under any name |
 
 ## 12.3 Unfinished features
 
