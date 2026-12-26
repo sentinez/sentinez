@@ -17,10 +17,10 @@ require (
 	github.com/hashicorp/go-memdb v1.3.5
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
-	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
-	github.com/sentinez/defense v0.0.0-00010101000000-000000000000
-	github.com/sentinez/pkg v0.0.0-20260320080007-e18dc9bbf0a7
-	github.com/sentinez/sentinez/api v0.0.0
+	github.com/sentinez/core v0.0.1
+	github.com/sentinez/defense v0.0.1
+	github.com/sentinez/pkg v0.0.1
+	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 	github.com/twmb/franz-go v1.22.2
 	golang.org/x/crypto v0.60.0
@@ -82,7 +82,7 @@ require (
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.63.0 // indirect
-	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/sentinez/contrib/pkg v0.0.1 // indirect
 	github.com/sony/gobreaker v1.0.0 // indirect
 	github.com/stretchr/objx v0.5.3 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect

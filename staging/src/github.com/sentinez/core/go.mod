@@ -17,9 +17,9 @@ require (
 	github.com/mark3labs/mcp-go v1.6.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/quic-go/quic-go v0.63.0
-	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/sentinez/api v0.0.0
+	github.com/sentinez/contrib/pkg v0.0.1
+	github.com/sentinez/pkg v0.0.1
+	github.com/sentinez/sentinez/api v0.0.1
 	github.com/sony/gobreaker v1.0.0
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.12.1

@@ -14,10 +14,10 @@ require (
 	github.com/corazawaf/coraza/v3 v3.8.2
 	github.com/coreruleset/crslang v0.2.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
-	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/core v0.0.0-00010101000000-000000000000
-	github.com/sentinez/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/sentinez/api v0.0.0
+	github.com/sentinez/contrib/pkg v0.0.1
+	github.com/sentinez/core v0.0.1
+	github.com/sentinez/pkg v0.0.1
+	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 	github.com/yuin/gopher-lua v1.1.1
 	google.golang.org/protobuf v1.36.12

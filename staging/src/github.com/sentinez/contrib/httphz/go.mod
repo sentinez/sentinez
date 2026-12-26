@@ -17,9 +17,9 @@ require (
 	github.com/hertz-contrib/reverseproxy v1.0.6
 	github.com/hertz-contrib/websocket v0.2.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
-	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
-	github.com/sentinez/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/sentinez/api v0.0.0
+	github.com/sentinez/core v0.0.1
+	github.com/sentinez/pkg v0.0.1
+	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -44,7 +44,7 @@ require (
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.63.0 // indirect
-	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/sentinez/contrib/pkg v0.0.1 // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
 	github.com/tidwall/pretty v1.2.1 // indirect
