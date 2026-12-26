@@ -68,7 +68,8 @@ function readParams(): Params {
   const sort = url.get('sort');
   return {
     q: url.get('q') ?? '',
-    kind: kind && kind in KINDS ? (kind as Kind) : null,
+    // not `in`: it finds the keys of Object.prototype too
+    kind: kind && Object.hasOwn(KINDS, kind) ? (kind as Kind) : null,
     sort: SORTS.some((s) => s.value === sort) ? (sort as Sort) : 'relevance',
   };
 }

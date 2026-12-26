@@ -4,8 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 
-import { marked } from 'marked';
-
+import { renderMarkdown } from './markdown';
 import { fileDoc, luaRules, yamlRules, yamlVersion, type Lang, type Rule } from './rule';
 import { KINDS, type Kind, type PackageSummary } from './summary';
 
@@ -71,6 +70,20 @@ const synopsisOf = (text: string) =>
     .match(/^.*?[.!?](\s|$)/)?.[0]
     .trim() ?? text.split('\n')[0];
 
+/**
+ * Makes the ids of the rules of a package unique: two files may name a rule
+ * alike. The second one gets `-2`, the third `-3`…
+ */
+function uniqueIds(rules: Rule[]): Rule[] {
+  const used = new Set<string>();
+  return rules.map((r) => {
+    let id = r.id;
+    for (let n = 2; used.has(id); n++) id = `${r.id}-${n}`;
+    used.add(id);
+    return { ...r, id };
+  });
+}
+
 function load(): Package[] {
   // sorted by path, so the folders come out in order
   const files: SourceFile[] = Object.entries(RAW)
@@ -106,13 +119,17 @@ function load(): Package[] {
       .filter(Boolean)
       .join('\n\n');
     const tags = Object.assign({}, ...docs.map((d) => d.tags)) as Record<string, string>;
-    const rules = files.flatMap((f, i) =>
-      f.lang === 'lua' ? luaRules(f.content, f.path) : yamlRules(f.content, f.path, docs[i].lines),
+    const rules = uniqueIds(
+      files.flatMap((f, i) =>
+        f.lang === 'lua'
+          ? luaRules(f.content, f.path)
+          : yamlRules(f.content, f.path, docs[i].lines),
+      ),
     );
     return {
       id,
       synopsis: synopsisOf(text) || `${rules.length} security rules.`,
-      docHtml: text ? (marked.parse(text, { async: false }) as string) : '',
+      docHtml: text ? renderMarkdown(text) : '',
       version:
         tags.version ??
         files.map((f) => (f.lang === 'yaml' ? yamlVersion(f.content) : undefined)).find(Boolean),
