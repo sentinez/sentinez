@@ -17,12 +17,15 @@ web console at one version.
 
 - Caddy-style handler chain: tracer, logging, domain-based namespaces, CDN
   cache, rate limiter, waiting room, static files, SecRules,
-  OWASP CRS rulesets, router.
+  OWASP CRS rulesets, traffic rules, router.
 - HTTP/1.1, HTTP/2 and HTTP/3 (QUIC) listeners. Upstreams over HTTP and HTTPS,
   and HTTP/3 to upstreams that advertise it with `Alt-Svc`.
 - SecRule engine: expressions over the path, method, IP, headers, query,
   body, JA4 and TLS fields. Actions: `BLOCK`, `CHALLENGE` (proof-of-work
-  page with a `pow-pass` cookie) and `REDIRECT`.
+  page with a `pow-pass` cookie), `LOG` and `SET_TAG`.
+- Traffic rules (`delivery.trafficRules`), with the expressions of the
+  SecRules: `REDIRECT` answers the request, `MODIFY_HEADER` sets headers sent
+  to the upstream, `ROUTE_TO` picks the location that serves it.
 - Rate limiters scoped per key, each selected by an ingress expression.
 - Waiting rooms (`delivery.waitingRooms`, rows of the delivery service
   managed from the console): each room has an optional condition, a
@@ -35,7 +38,7 @@ web console at one version.
   id).
 - Lua rule scripts: a secrule or a rate limiter may set `script` in place of
   `expr` (and `action`). A secrule script defines `match(ctx)` returning an
-  action constant (`return SZ_BLOCK`) or `{type = SZ_REDIRECT, params = ...}`;
+  action constant (`return SZ_BLOCK`) or `{type = SZ_SET_TAG, params = ...}`;
   a limiter script defines `key(ctx)`, true for the requests to count. The
   edge converts the script to its expression when it loads
   (`defense/szrule/rulescript`) and runs no Lua for a rule: a script outside of
@@ -59,8 +62,9 @@ web console at one version.
   Cluster (`SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`).
 - Lua hooks around the chain stages, declared with
   `---@stage http.request|response/<stage>`. The stages are `caching`,
-  `secratelimit`, `waitingroom`, `staticassets`, `secrule`, `secruleset` and
-  `router`. Each call has a 50 ms limit.
+  `secratelimit`, `waitingroom`, `staticassets`, `secrule`, `secruleset`,
+  `trafficrule` and `router`. Each call has a 50 ms limit; a script that fails
+  is skipped, or answers `503` with `---@on_error block`.
 - Clustering through embedded Olric, and zone leader election through Consul.
 - JA4 fingerprints, GeoIP-enriched request logs, and upstream latency.
 - Traffic events are sent to Kafka (raw protos) or OTLP.
@@ -76,6 +80,14 @@ web console at one version.
   `domain` becomes an optional custom domain resolved to the namespace. The
   handshake resolves the namespace once per connection. Resources stored
   before it keep their domain as namespace.
+- The client IP is the peer of the connection. `X-Forwarded-For` and
+  `X-Real-IP` count only from the proxies of `SZ_TRUSTED_PROXIES` (none by
+  default): set it when a load balancer or a CDN is in front of the edge.
+- An upstream is never dialed at a link-local (cloud metadata), unspecified
+  or multicast address. `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
+  loopback and the private networks.
+- An edge refuses a setting holding fields it does not know, written by a
+  newer control plane, and keeps the one in force.
 - The `sentinez/edge` image holds no certificate: the default one is mounted
   at run time (`SZ_EDGE_CERT`, `SZ_EDGE_KEY`), and `.dockerignore` keeps keys,
   certificates and `.env` files out of the build context.
@@ -89,26 +101,38 @@ web console at one version.
 
 - `szapiserver`: REST through grpc-gateway, Swagger, CORS and an audit log
   of the control plane calls that records the fields an update changed.
-- `szrealtime`: WebSocket gateway.
+- `szrealtime`: WebSocket gateway. Browsers connect only from the origins of
+  `SZ_CLIENT_ORIGIN`; without it, they are all refused.
 - IAM: local accounts, JWT, passkeys (WebAuthn) and a static admin account.
   Calls are scoped to the tenants of the caller.
-- Tenant: tenants, members, and resources (domains) with CA certificates
+- Platform: tenants, members, and resources (domains) with CA certificates
   sealed by `SZ_DATA_KEY`.
 - Security: CRUD for SecRules, rate limits (`SecRateLimit`) and rulesets
   (`SecRuleset`), a rule catalog, and import of `proxy.yaml`.
+- Delivery: CRUD for traffic rules, CDN rules and waiting rooms.
 - Analytic: event lists, histograms over resolution windows, top values,
-  egress latency and activities. CDN rule events (keyed by `HIT`, `MISS`,
-  `BYPASS`) and waiting room events (`ADMITTED`, `QUEUED` with the
-  position) are logged by the edge, ingested by `szcollector` and listed
-  at `/analytic/events/cdnrule` and `/analytic/events/waitingroom`.
+  egress latency and activities. Traffic rule events, CDN rule events
+  (keyed by `HIT`, `MISS`, `BYPASS`) and waiting room events (`ADMITTED`,
+  `QUEUED` with the position) are logged by the edge, ingested by
+  `szcollector` and listed at `/analytic/events/trafficrule`,
+  `/analytic/events/cdnrule` and `/analytic/events/waitingroom`.
 - Ingress metrics: the ingress events carry the request and response bytes
   and the time the edge took (`duration_micros`). The chart rollups keep
   cumulative duration buckets, so `QueryChart` gives `P50`, `P90`, `P95`
   and `P99` besides the sum, average, min and max.
+- Custom charts and dashboards, and a monthly and yearly recap of each
+  tenant.
+- Notifications per tenant (`comms`), listed over REST and streamed as
+  server-sent events. With several `szapiserver` replicas, a notification
+  only reaches the streams of the replica that stored it.
+- Periodic jobs in `szapiserver`: the recaps, and the notification of each
+  new one.
 - `szcollector`: moves the edge events from Kafka into the analytic event
   tables.
 - `szcentraldata`: syncs the chosen tables to the edges over mTLS.
 - `szgreeter`: internal service.
+- `szmcp`: MCP server over streamable HTTP, on loopback by default as it has
+  no authentication. It serves one example tool, `hello`.
 - Generated row scanners for the database models. Each repository creates
   its own tables; there are no migrations.
 
@@ -118,19 +142,22 @@ web console at one version.
   member and settings pages.
 - Pages for SecRules, rulesets and rate limits. The rule condition editor is
   built from the condition schema.
-- Waiting room card on the Setting page of a domain: on or off, active
-  visitors, session duration, refresh interval and message, stored as the
-  `traffic_control` of the resource and run by its edges.
+- Delivery pages of a domain: traffic rules, CDN rules and waiting rooms.
 - Analytic log explorer: zoomable histograms (hours, then minutes, then
   seconds), top values and an activity page.
 - Ingress metrics page (`analytic/metrics/ingress`): requests and their
   peak rate, bandwidth, status and duration percentiles over time, in
   buckets narrower than the logs (5 minutes over 24 hours) so a short peak
   stands out, and the slowest and heaviest paths.
+- Metrics pages for the egress and for the events of each security and
+  delivery rule type, custom dashboards, recap pages with images to share,
+  and a directory of known bots.
+- Notifications drawer, light and dark themes.
 - A click on a series of a chart legend shows it alone; the groups of the
   sidebar (Metrics, Logs) fold, and stay folded across the pages.
 - Sign-in with a sample user when the backend is out of reach.
 - Public website app (`ui/apps/web`).
+- Index of YAML and Lua security rule packages (`ui/apps/recept`).
 
 ### Go modules
 
@@ -143,7 +170,12 @@ and `integration`.
 See [docs/12-known-issues.md](docs/12-known-issues.md). The ones that matter
 for a deployment are:
 
-- The edge trusts `X-Forwarded-For` and `X-Real-IP` from any client.
+- `szrealtime` does not authenticate its clients: outside of a browser,
+  anyone who reaches its port reads and sends every message
+  ([#672](https://github.com/sentinez/sentinez/issues/672)). Keep port `7778`
+  off untrusted networks.
+- An edge shared by tenants must set `SZ_UPSTREAM_DENY=private`: by default a
+  tenant may point an upstream at the private network of the edge.
 - The schema sync never renames or retypes columns, so a database created
   before 0.0.1 is not supported and must be recreated.
 - A standalone (not clustered) edge gets no control plane changes, and the
