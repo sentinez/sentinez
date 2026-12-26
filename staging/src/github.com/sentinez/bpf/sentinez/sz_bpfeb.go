@@ -13,19 +13,74 @@ import (
 	"github.com/cilium/ebpf"
 )
 
-type SzIpLpmKey struct {
+type SzBan struct {
+	_       structs.HostLayout
+	Since   uint64
+	Until   uint64
+	Packets uint64
+	Bytes   uint64
+	Cause   uint32
+	Pad     uint32
+}
+
+type SzCounter struct {
+	_       structs.HostLayout
+	Packets uint64
+	Bytes   uint64
+}
+
+type SzFlowKey struct {
+	_     structs.HostLayout
+	Addr  [16]uint8
+	Port  uint16
+	Proto uint8
+	Pad   uint8
+}
+
+type SzFlowStats struct {
+	_          structs.HostLayout
+	BytesIn    uint64
+	BytesOut   uint64
+	PacketsIn  uint64
+	PacketsOut uint64
+}
+
+type SzPrefixKey struct {
 	_         structs.HostLayout
 	Prefixlen uint32
-	Ip        uint32
+	Addr      [16]uint8
+}
+
+type SzSourceKey struct {
+	_    structs.HostLayout
+	Addr [16]uint8
+}
+
+type SzSourceRate struct {
+	_           structs.HostLayout
+	Start       uint64
+	Packets     uint32
+	Connections uint32
 }
 
 // Names of all BPF objects in the ELF.
 //
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
-	SzMapBlocklist   = "blocklist"
-	SzMapIpBandwidth = "ip_bandwidth"
-	SzProgSzMain     = "sz_main"
+	SzMapAllowlist        = "allowlist"
+	SzMapBans             = "bans"
+	SzMapBlocklist        = "blocklist"
+	SzMapCounters         = "counters"
+	SzMapFlows            = "flows"
+	SzMapPending          = "pending"
+	SzMapRates            = "rates"
+	SzProgSzEgress        = "sz_egress"
+	SzProgSzIngress       = "sz_ingress"
+	SzProgSzMain          = "sz_main"
+	SzVarEdgePort         = "edge_port"
+	SzVarFloodBanNs       = "flood_ban_ns"
+	SzVarFloodConnections = "flood_connections"
+	SzVarFloodPackets     = "flood_packets"
 )
 
 // LoadSz returns the embedded CollectionSpec for Sz.
@@ -70,21 +125,32 @@ type SzSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type SzProgramSpecs struct {
-	SzMain *ebpf.ProgramSpec `ebpf:"sz_main"`
+	SzEgress  *ebpf.ProgramSpec `ebpf:"sz_egress"`
+	SzIngress *ebpf.ProgramSpec `ebpf:"sz_ingress"`
+	SzMain    *ebpf.ProgramSpec `ebpf:"sz_main"`
 }
 
 // SzMapSpecs contains maps before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type SzMapSpecs struct {
-	Blocklist   *ebpf.MapSpec `ebpf:"blocklist"`
-	IpBandwidth *ebpf.MapSpec `ebpf:"ip_bandwidth"`
+	Allowlist *ebpf.MapSpec `ebpf:"allowlist"`
+	Bans      *ebpf.MapSpec `ebpf:"bans"`
+	Blocklist *ebpf.MapSpec `ebpf:"blocklist"`
+	Counters  *ebpf.MapSpec `ebpf:"counters"`
+	Flows     *ebpf.MapSpec `ebpf:"flows"`
+	Pending   *ebpf.MapSpec `ebpf:"pending"`
+	Rates     *ebpf.MapSpec `ebpf:"rates"`
 }
 
 // SzVariableSpecs contains global variables before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type SzVariableSpecs struct {
+	EdgePort         *ebpf.VariableSpec `ebpf:"edge_port"`
+	FloodBanNs       *ebpf.VariableSpec `ebpf:"flood_ban_ns"`
+	FloodConnections *ebpf.VariableSpec `ebpf:"flood_connections"`
+	FloodPackets     *ebpf.VariableSpec `ebpf:"flood_packets"`
 }
 
 // SzObjects contains all objects after they have been loaded into the kernel.
@@ -107,14 +173,24 @@ func (o *SzObjects) Close() error {
 //
 // It can be passed to LoadSzObjects or ebpf.CollectionSpec.LoadAndAssign.
 type SzMaps struct {
-	Blocklist   *ebpf.Map `ebpf:"blocklist"`
-	IpBandwidth *ebpf.Map `ebpf:"ip_bandwidth"`
+	Allowlist *ebpf.Map `ebpf:"allowlist"`
+	Bans      *ebpf.Map `ebpf:"bans"`
+	Blocklist *ebpf.Map `ebpf:"blocklist"`
+	Counters  *ebpf.Map `ebpf:"counters"`
+	Flows     *ebpf.Map `ebpf:"flows"`
+	Pending   *ebpf.Map `ebpf:"pending"`
+	Rates     *ebpf.Map `ebpf:"rates"`
 }
 
 func (m *SzMaps) Close() error {
 	return _SzClose(
+		m.Allowlist,
+		m.Bans,
 		m.Blocklist,
-		m.IpBandwidth,
+		m.Counters,
+		m.Flows,
+		m.Pending,
+		m.Rates,
 	)
 }
 
@@ -122,17 +198,25 @@ func (m *SzMaps) Close() error {
 //
 // It can be passed to LoadSzObjects or ebpf.CollectionSpec.LoadAndAssign.
 type SzVariables struct {
+	EdgePort         *ebpf.Variable `ebpf:"edge_port"`
+	FloodBanNs       *ebpf.Variable `ebpf:"flood_ban_ns"`
+	FloodConnections *ebpf.Variable `ebpf:"flood_connections"`
+	FloodPackets     *ebpf.Variable `ebpf:"flood_packets"`
 }
 
 // SzPrograms contains all programs after they have been loaded into the kernel.
 //
 // It can be passed to LoadSzObjects or ebpf.CollectionSpec.LoadAndAssign.
 type SzPrograms struct {
-	SzMain *ebpf.Program `ebpf:"sz_main"`
+	SzEgress  *ebpf.Program `ebpf:"sz_egress"`
+	SzIngress *ebpf.Program `ebpf:"sz_ingress"`
+	SzMain    *ebpf.Program `ebpf:"sz_main"`
 }
 
 func (p *SzPrograms) Close() error {
 	return _SzClose(
+		p.SzEgress,
+		p.SzIngress,
 		p.SzMain,
 	)
 }

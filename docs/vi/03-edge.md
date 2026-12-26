@@ -612,6 +612,14 @@ request; chỉ TCP (handshake QUIC thất bại, client quay về TCP); cổng 4
 `unrecognized_name`, request dùng chung kết nối từ domain khác, hoặc trên kết
 nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 
+### Băng thông của các kết nối
+
+Khi có `SZ_DATAPLANE_URI`, edge báo cho dataplane resource của từng kết nối,
+lúc handshake TLS hoặc QUIC (`configForClient`) hoặc khi chuyển tiếp nguyên kết
+nối (passthrough); dataplane là bên đếm byte. Kết nối của setting không có
+resource id thì không được báo. Xem
+[5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource).
+
 ### Upstream TLS (CA riêng, mTLS)
 
 `Memory.upstreamTLS` ([internal/sentinezhttp/memory/upstream_tls.go](../../internal/sentinezhttp/memory/upstream_tls.go))

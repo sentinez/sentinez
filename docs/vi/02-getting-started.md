@@ -148,11 +148,11 @@ Có hai dạng, theo loại biến:
 | `SZ_ADMIN_USERNAME` / `SZ_ADMIN_PASSWORD` | IAM | Tài khoản admin tĩnh |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | Collector OTLP/gRPC cho log hệ thống, `http://host:4317` (`https://` để có TLS); không đặt thì không push |
 | `SZ_OTLP_EXTERNAL_URI` | edge, apiserver | Collector OTLP/gRPC cho log traffic của edge (node `logging` trong func chains) và audit log, `http(s)://host:4317`; không đặt thì không push |
-| `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`pkg/szmsg/platform/kafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
+| `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`pkg/szmsg/platform/kafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
 | `SZ_ZONE` | edge | Zone nơi node được deploy (vd `ap-southeast-1a`); làm tiền tố cho mọi id sinh từ `szrand` `NewULID`/`NewNanoId` (id request và event của handler chain: `<zone>-req_<ulid>`, `<zone>-srevt_<ulid>`, `<zone>-rsevt_<ulid>`; không đặt: `req_<ulid>`). Primary key (`NewUUID`) không bao giờ gắn zone. Cũng là zone mà edge tranh quyền leader; bắt buộc khi có `SZ_CONSUL_URI` |
-| `SZ_SERVICE_KEY` | centraldata, `szservicetoken` | Khoá HMAC (base64) ký và kiểm tra token service. Chỉ nơi kiểm tra và ký token giữ, edge không bao giờ giữ; đừng đặt vào shared env |
-| `SZ_SERVICE_TOKEN` | edge | Token service edge trình cho centraldata (`szservicetoken -name <CN>`); có giá trị thì edge leader theo dõi centraldata |
-| `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` | centraldata, edge, apiserver, collector | File PEM của CA nội bộ, certificate và key của service, cho mTLS edge → centraldata ([7.6](07-controlplane.md#thiết-lập-mtls-nội-bộ-edge--centraldata)), và là certificate client của `kafkas://` và `olrics://`. Đủ cả ba hoặc không có cái nào: để trống là plaintext (chỉ dùng khi phát triển) |
+| `SZ_SERVICE_KEY` | centraldata, dataplane, `szservicetoken` | Khoá HMAC (base64) ký và kiểm tra token service. Chỉ nơi kiểm tra và ký token giữ, edge không bao giờ giữ; đừng đặt vào shared env |
+| `SZ_SERVICE_TOKEN` | edge | Token service edge trình cho centraldata và dataplane của nó (`szservicetoken -name <CN>`); có giá trị thì edge leader theo dõi centraldata |
+| `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` | centraldata, edge, dataplane, apiserver, collector | File PEM của CA nội bộ, certificate và key của service, cho mTLS edge → centraldata ([7.6](07-controlplane.md#thiết-lập-mtls-nội-bộ-edge--centraldata)), và là certificate client của `kafkas://` và `olrics://`. Đủ cả ba hoặc không có cái nào: để trống là plaintext (chỉ dùng khi phát triển) |
 | `SZ_OLRIC_URI` | centraldata | Các node Olric của cluster edge mà centraldata publish thay đổi tới, `olric://host:3320[,host:3320...]`; `olrics://` đi qua TLS proxy đặt trước mỗi node (Olric không tự phục vụ TLS), kèm certificate `SZ_TLS_*` nếu có |
 | `SZ_OLRIC_ADDRESS` | edge | `host:port` Olric bind, cổng centraldata publish tới. Olric đặt tên node theo IP của host, các node khác dial vào IP đó. Không đặt: `127.0.0.1:3320` với edge chạy một mình, `<IP private>:3320` với edge chạy cụm. Host không cụ thể (`0.0.0.0`, `::`, rỗng) cũng lấy một IP private (RFC 6890) của máy; máy không có IP private thì edge không khởi động, thay vì để Olric bind vào IP public. IP public được đặt tường minh thì vẫn bind, kèm cảnh báo |
 | `SZ_OLRIC_PASSWORD` | edge, centraldata | Mật khẩu của cổng Olric trên edge: Olric từ chối kết nối không `AUTH` bằng mật khẩu này, và tự đưa nó cho client nội bộ, nên các node trong cụm và subscriber của mỗi edge cũng xác thực. Centraldata publish bằng mật khẩu này. Edge và centraldata phải cùng giá trị; mật khẩu gửi dạng rõ, nên cổng vẫn phải nằm trong mạng riêng. Không đặt: không có mật khẩu, kèm cảnh báo khi cổng không phải loopback |
@@ -162,6 +162,11 @@ Có hai dạng, theo loại biến:
 | `SZ_UPSTREAM_DENY` | edge | Các địa chỉ edge từ chối dial tới upstream, kiểm tra sau khi tên của upstream được phân giải: CIDR, IP và `private` (loopback, RFC 1918, `100.64.0.0/10`, `fc00::/7`) cách nhau bởi dấu phẩy, ví dụ `private,198.51.100.0/24`. Đặt `private` với edge dùng chung cho nhiều tenant. Địa chỉ link-local (metadata service của cloud), unspecified và multicast luôn bị từ chối. Không đặt: chỉ những địa chỉ đó, nên origin của edge tự host có thể nằm trong mạng riêng |
 | `SZ_CDN_CACHE_URI` | edge | Store của CDN cache: không đặt hoặc `memory://`, bộ nhớ của edge; `olric://`, cụm Olric của các edge (dùng chung, không mở kết nối client); `redis://host:port[,host:port]` hoặc `rediss://` (TLS, mTLS với `SZ_TLS_*`), các seed của một Redis Cluster, `user:password@` để xác thực, `?pool_size=N` kết nối mỗi node (mặc định 4). Xem [4.4](04-rule-engine.md#44-cdn-rule) |
 | `SZ_CDN_CACHE_SIZE` | edge | Số MiB tối đa CDN cache giữ: cả cache với `memory://`, phần của mỗi node với `olric://` (1 đến 1048576). Không đặt: `256` |
+| `SZ_DATAPLANE_URI` | edge | Dataplane đứng trước edge, `http://host:port` hoặc `https://` (mTLS với `SZ_TLS_*`): edge báo cho nó resource của các kết nối, kèm `SZ_SERVICE_TOKEN`. Không đặt: không đếm băng thông ([5.5](05-dataplane-ebpf.md#55-cấu-hình)) |
+| `SZ_DATAPLANE_INTERFACE` | dataplane | Interface mạng để gắn chương trình eBPF. Không đặt: `veth0` |
+| `SZ_DATAPLANE_EDGE_PORT` | dataplane | Cổng edge phía sau đang nghe, TCP và UDP. Không đặt: `443` |
+| `SZ_DATAPLANE_BLOCKLIST`, `SZ_DATAPLANE_ALLOWLIST` | dataplane | Các mạng luôn bị chặn, và không bao giờ bị chặn: CIDR hoặc IP cách nhau bằng dấu phẩy. Allowlist thắng ([5.2](05-dataplane-ebpf.md#52-chặn-ip)) |
+| `SZ_DATAPLANE_FLOOD_PACKETS`, `SZ_DATAPLANE_FLOOD_CONNECTIONS` | dataplane | Số gói, và số kết nối mới, tối đa một IP gửi tới edge trong một giây; vượt quá thì bị chặn trong `SZ_DATAPLANE_FLOOD_BLOCK` giây (60). Không đặt hoặc `0`: không giới hạn |
 | `SZ_EDGE_DOMAIN` | edge, apiserver | Domain nội bộ của edge: resource có namespace `abc` được phục vụ tại `abc.<SZ_EDGE_DOMAIN>` bằng certificate của `--cert_file` (wildcard `*.<SZ_EDGE_DOMAIN>`). Không đặt: chỉ tên miền riêng. Apiserver nhận cùng giá trị và từ chối tên miền riêng nằm dưới nó |
 | `SZ_PPROF_ADDRESS` | edge | `net/http/pprof`, `host:port`. Không có auth và các dump (heap, goroutine, command line) chứa bộ nhớ của edge: chỉ để ở loopback (`127.0.0.1:6060`); địa chỉ ngoài loopback vẫn được mở nhưng kèm cảnh báo. Không đặt: tắt |
 | `SZ_SYNC_TABLES` | centraldata | Các bảng (cách nhau bằng dấu phẩy) centraldata đồng bộ tới edge; để trống thì dùng bộ mặc định |
@@ -181,8 +186,8 @@ luôn được đọc.
 |---|---|
 | apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
-| edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
-| dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
+| edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_DATAPLANE_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
+| dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_DATAPLANE_INTERFACE`, `SZ_DATAPLANE_EDGE_PORT`, `SZ_DATAPLANE_BLOCKLIST`, `SZ_DATAPLANE_ALLOWLIST`, `SZ_DATAPLANE_FLOOD_PACKETS`, `SZ_DATAPLANE_FLOOD_CONNECTIONS`, `SZ_DATAPLANE_FLOOD_BLOCK`, `SZ_KAFKA_URI`, `SZ_SERVICE_KEY`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | centraldata (`szcentraldata`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_SECRET_KEY`, `SZ_SERVICE_KEY`, `SZ_SYNC_KEY`, `SZ_SYNC_TABLES`, `SZ_OLRIC_URI`, `SZ_OLRIC_PASSWORD`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
@@ -194,7 +199,7 @@ Bắt buộc, nếu không service không khởi động: `SZ_DATA_KEY` (apiserv
 thì `SZ_SYNC_KEY` là bắt buộc.
 
 Không đặt vào shared env mà để trong `.env` của đúng service đó:
-`SZ_SERVICE_KEY` (centraldata), `SZ_SERVICE_TOKEN` và các file `SZ_TLS_*`
+`SZ_SERVICE_KEY` (centraldata, dataplane), `SZ_SERVICE_TOKEN` và các file `SZ_TLS_*`
 (mỗi service có certificate riêng).
 
 ### Config từ Consul
@@ -247,12 +252,12 @@ Các key của `shared.env`:
 | `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine lưu event analytic: `timescale` (mặc định), trên `SZ_POSTGRES_URI` |
 | `SZ_ANALYTIC_CACHE_SIZE` | apiserver | Số MiB RAM tối đa để giữ kết quả query analytic (mặc định 128, `0`: tắt cache), xem [07-controlplane.md](07-controlplane.md#analytic-cache-kết-quả-đọc) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | không ai | Có khai báo nhưng chưa dùng |
-| `SZ_KAFKA_URI` | edge, apiserver, collector | Kafka mà event traffic của edge và audit log được đẩy vào, và collector đọc từ đó, `kafka://` hoặc `kafkas://` |
+| `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka mà event traffic của edge và audit log được đẩy vào, và collector đọc từ đó, `kafka://` hoặc `kafkas://` |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | OTLP/gRPC collector của log hệ thống, `http://` hoặc `https://` |
 | `SZ_OTLP_EXTERNAL_URI` | edge | OTLP/gRPC collector của log traffic edge, `http://` hoặc `https://` |
 
-`SZ_SERVICE_KEY` cố ý không có trong file: chỉ centraldata (và người vận hành
-ký token) giữ, nên đặt trong `.env` của centraldata. Mỗi service chỉ đọc các
+`SZ_SERVICE_KEY` cố ý không có trong file: chỉ centraldata, dataplane (và người
+vận hành ký token) giữ, nên đặt trong `.env` của hai service đó. Mỗi service chỉ đọc các
 key trong danh sách của nó ([Biến của từng service](#biến-của-từng-service));
 các key khác bị bỏ qua. Đặt key vào `sentinez/env/<service_key>/` để cho một
 service giá trị khác.

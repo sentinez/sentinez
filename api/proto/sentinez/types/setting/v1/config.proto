@@ -129,6 +129,27 @@ enum Sz {
   // edge shared by tenants. Link-local (the cloud metadata), unspecified
   // and multicast addresses are always refused; unset: only them
   SZ_UPSTREAM_DENY = 38;
+  // dataplane in front of the edge, http(s)://host:port: the edge tells it
+  // the resource of its connections; unset: their bandwidth is not counted
+  SZ_DATAPLANE_URI = 39;
+  // network interface the dataplane attaches to; unset: veth0
+  SZ_DATAPLANE_INTERFACE = 40;
+  // port the edge behind the dataplane serves, TCP and UDP; unset: 443
+  SZ_DATAPLANE_EDGE_PORT = 41;
+  // networks the dataplane always drops the packets of, comma-separated
+  // CIDRs or IPs; unset: none but those blocked while it runs
+  SZ_DATAPLANE_BLOCKLIST = 42;
+  // networks the dataplane never drops, over any block, comma-separated
+  // CIDRs or IPs: load balancers, monitoring, the operators; unset: none
+  SZ_DATAPLANE_ALLOWLIST = 43;
+  // most packets an IP (a /64 in IPv6) sends the edge in a second before it
+  // is blocked for a while; unset or 0: no limit
+  SZ_DATAPLANE_FLOOD_PACKETS = 44;
+  // most connections (TCP SYN, QUIC Initial) an IP opens to the edge in a
+  // second before it is blocked for a while; unset or 0: no limit
+  SZ_DATAPLANE_FLOOD_CONNECTIONS = 45;
+  // seconds an IP past these limits is blocked for, 1 to 86400; unset: 60
+  SZ_DATAPLANE_FLOOD_BLOCK = 46;
 }
 
 message Config {

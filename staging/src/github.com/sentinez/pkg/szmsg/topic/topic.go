@@ -35,5 +35,9 @@ const (
 	EventHTTPTrafficRule  Topic = "sentinez.event.http.trafficrule"
 	EventHTTPWaitingRoom  Topic = "sentinez.event.http.waitingroom"
 
+	// EventNetworkBandwidth what the connections to the edge carried,
+	// counted by the dataplane.
+	EventNetworkBandwidth Topic = "sentinez.event.network.bandwidth"
+
 	EventActivityAuditLog Topic = "sentinez.auditlog.activities"
 )

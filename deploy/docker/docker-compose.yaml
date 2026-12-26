@@ -173,6 +173,7 @@ services:
           topics="$$topics sentinez.event.http.$$event"
           topics="$$topics sentinez.event.http.$$event.otlp"
         done
+        topics="$$topics sentinez.event.network.bandwidth"
         for topic in otlp_logs otlp_spans otlp_metrics $$topics; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server sentinez.kafka:9092 \
             --create --if-not-exists --topic "$$topic" \

@@ -1255,7 +1255,11 @@
       "domain": "Domain",
       "query": "Query",
       "requestId": "Request ID",
-      "headers": "Set headers"
+      "headers": "Set headers",
+      "bytesIn": "Bytes in",
+      "bytesOut": "Bytes out",
+      "packetsIn": "Packets in",
+      "packetsOut": "Packets out"
     },
     "detail": {
       "queries": "Query params",
@@ -1355,7 +1359,8 @@
       "ruleset": "Ruleset",
       "trafficRule": "Traffic rule",
       "cdnRule": "CDN rule",
-      "waitingRoom": "Waiting room"
+      "waitingRoom": "Waiting room",
+      "bandwidth": "Bandwidth"
     },
     "metricName": {
       "count": "Count",
@@ -1430,7 +1435,8 @@
       "ruleset": "The requests the rulesets (OWASP CRS, managed) inspected and matched.",
       "trafficRule": "The requests that matched a traffic rule.",
       "cdnRule": "The GET requests that matched a CDN rule, with how the cache answered.",
-      "waitingRoom": "The visitors a waiting room admitted with a new ticket, or queued."
+      "waitingRoom": "The visitors a waiting room admitted with a new ticket, or queued.",
+      "bandwidth": "The bytes and packets the connections carried, counted by the dataplane."
     },
     "metricHint": {
       "count": "The number of events.",
@@ -1805,6 +1811,8 @@
     "peakRequests": "Peak requests",
     "perSecond": "{value} req/s",
     "perMinute": "{value} req/min",
-    "peakAt": "at {time}"
+    "peakAt": "at {time}",
+    "sourceNetwork": "Network traffic",
+    "sourceHttp": "HTTP bodies only"
   }
 }

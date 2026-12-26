@@ -16,6 +16,8 @@ export type MessageKey = Exclude<
   keyof (typeof messages)['Metrics'],
   'perSecond' | 'perMinute' | 'peakAt'
 >;
+// The queries of the lines drawn when those of a panel have only zeros
+type Fallback = Partial<ChartQuery>[];
 // A line of a panel of several queries
 type Line = ChartLine & { name: MessageKey };
 
@@ -37,18 +39,38 @@ export function cardsOf(kind: EventKind) {
     query: Partial<ChartQuery>,
     height = ChartHeight.CHART_HEIGHT_MEDIUM,
     series?: Line[],
+    fallback?: Fallback,
   ) => ({
     title,
     series,
+    fallback: fallback?.map((q) => [queryOf(q)]),
     panel: Panel.fromPartial({ id: title, type, width, height, query: queryOf(query) }),
   });
 
   // A small panel of one number
-  const stat = (title: MessageKey, width: number, query: Partial<ChartQuery>) =>
-    panel(title, ChartType.CHART_TYPE_STAT, width, query, ChartHeight.CHART_HEIGHT_SMALL);
+  const stat = (
+    title: MessageKey,
+    width: number,
+    query: Partial<ChartQuery>,
+    fallback?: Partial<ChartQuery>,
+  ) =>
+    panel(
+      title,
+      ChartType.CHART_TYPE_STAT,
+      width,
+      query,
+      ChartHeight.CHART_HEIGHT_SMALL,
+      undefined,
+      fallback && [fallback],
+    );
 
   // A panel of one line per query: the first is that of the panel
-  const lines = (title: MessageKey, width: number, series: [MessageKey, Partial<ChartQuery>][]) =>
+  const lines = (
+    title: MessageKey,
+    width: number,
+    series: [MessageKey, Partial<ChartQuery>][],
+    fallback?: Fallback,
+  ) =>
     panel(
       title,
       ChartType.CHART_TYPE_LINE,
@@ -56,6 +78,7 @@ export function cardsOf(kind: EventKind) {
       series[0]?.[1] ?? {},
       ChartHeight.CHART_HEIGHT_MEDIUM,
       series.map(([name, query]) => ({ name, queries: [queryOf(query)] })),
+      fallback,
     );
 
   // The card of the busiest bucket of the events

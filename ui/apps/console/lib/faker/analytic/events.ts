@@ -501,6 +501,25 @@ export const sampleEgressOfSelection = (sel: EventSelection): EgressEvent[] =>
     .filter(present)
     .filter(ofRequests(sel.requestIds, (e) => e.id));
 
+// What a sample request and its response took on the network: their packets,
+// and the headers of those and of HTTP
+function sampleBandwidthOf(e: IngressEvent): SampleRecord {
+  const packetsIn = 2 + Math.ceil(e.requestBytes / 1400);
+  const packetsOut = 1 + Math.ceil(e.responseBytes / 1400);
+  return {
+    time: e.timestamp,
+    resourceId: e.resourceId,
+    key: 0,
+    fields: { protocol: e.protocol.startsWith('HTTP/3') ? 'quic' : 'tcp' },
+    measures: {
+      bytes_in: e.requestBytes + packetsIn * 52 + 900,
+      bytes_out: e.responseBytes + packetsOut * 52 + 400,
+      packets_in: packetsIn,
+      packets_out: packetsOut,
+    },
+  };
+}
+
 // The records of the events of kind derived from the sample requests, the
 // fields named as the API names them, in the order of a top without any
 export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): SampleRecord[] {
@@ -608,6 +627,8 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
           outcome: String(e.outcome),
         },
       }));
+    case EventKind.EVENT_KIND_BANDWIDTH:
+      return requests.map(sampleBandwidthOf);
     default:
       return [];
   }

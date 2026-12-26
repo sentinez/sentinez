@@ -200,8 +200,13 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 
 | Id | Các bước | Kết quả mong đợi |
 |---|---|---|
-| DPL-01 | `sudo make -f hack/net/dev/Makefile setup && make sz.dataplane.run` | Chương trình XDP được gắn vào bên trong netns `gateway` |
+| DPL-01 | `sudo make -f hack/net/dev/Makefile setup && make sz.dataplane.run` | Các chương trình XDP và tcx được gắn vào bên trong netns `gateway` |
 | DPL-02 | Gửi traffic từ netns `client` qua edge | Edge dùng socket cookie làm TCP conn id |
+| DPL-03 | Chạy các test kernel bằng `sudo` ([5.7](05-dataplane-ebpf.md#57-test)) | Đều pass, không test nào bị bỏ qua |
+| DPL-04 | Chạy edge và dataplane trong netns `gateway`, đặt `SZ_DATAPLANE_URI` và cho `SZ_DATAPLANE_EDGE_PORT` bằng cổng của edge. Từ `client` tải file 100 MB qua HTTP/2, rồi qua HTTP/3 | Trong vòng một phút, trang metrics Ingress hiện số đó với nhãn "Lưu lượng mạng", mỗi lần hơn 100 MB một chút |
+| DPL-05 | Tắt dataplane, tiếp tục duyệt web | Edge phục vụ như cũ và log rằng nó đang gọi lại |
+| DPL-06 | Đặt `SZ_DATAPLANE_BLOCKLIST` là địa chỉ của `client`, rồi bỏ đi | Edge không trả lời, log của dataplane có event `blocked`; bỏ đi thì edge trả lời lại |
+| DPL-07 | `SZ_DATAPLANE_FLOOD_CONNECTIONS=50`, rồi mở kết nối liên tục từ `client` | Trong vòng một giây kết nối bị timeout, có event `blocked` với cause `connections`; sau `SZ_DATAPLANE_FLOOD_BLOCK` có event `unblocked` |
 
 ## 14.4 Tiêu chí hoàn thành
 

@@ -18,45 +18,198 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"net"
+	"net/netip"
 
 	"github.com/cilium/ebpf"
+	sentinezbpf "github.com/sentinez/bpf/sentinez"
+	"golang.org/x/sys/unix"
 )
 
-// errNotIPv4 an address the maps, keyed by IPv4, cannot hold.
-var errNotIPv4 = errors.New("not an IPv4 address")
+// _batch the entries of a map read at once.
+const _batch = 4096
 
-// LookupBandwidth the bytes ip sent, summed over the CPUs; 0 when the XDP
-// program saw none.
-func (ctx *Context) LookupBandwidth(ip string) (uint64, error) {
-	ip4 := net.ParseIP(ip).To4()
-	if ip4 == nil {
-		return 0, fmt.Errorf("sentineztransp: %s: %w", ip, errNotIPv4)
+// Protocols of a Flow.
+const (
+	TCP uint8 = unix.IPPROTO_TCP
+	UDP uint8 = unix.IPPROTO_UDP
+)
+
+// Flow is a connection to the edge, by the end of its client.
+type Flow struct {
+	Client netip.AddrPort
+	Proto  uint8 // TCP or UDP
+}
+
+// Stats is what a connection carried: its IP packets, headers included,
+// from (In) and to (Out) the client.
+type Stats struct {
+	BytesIn, BytesOut, PacketsIn, PacketsOut uint64
+}
+
+// Counter is a number of packets and their bytes.
+type Counter struct {
+	Packets, Bytes uint64
+}
+
+// Track counts the packets of flow on their own, until Untrack, and returns
+// what it carried so far without being tracked. Tracked already, it keeps
+// its Stats.
+func (ctx *Context) Track(flow Flow) (Stats, error) {
+	key := keyOf(flow)
+
+	// flows first: the packets of the meantime are counted in either map,
+	// and pending is emptied once none goes to it anymore
+	err := ctx.obj.Flows.Update(&key, &sentinezbpf.SzFlowStats{},
+		ebpf.UpdateNoExist)
+	if errors.Is(err, ebpf.ErrKeyExist) {
+		return Stats{}, nil
 	}
 
-	// a per-CPU map holds a value for every possible CPU, not only the
-	// online ones
-	cpus, err := ebpf.PossibleCPU()
 	if err != nil {
-		return 0, fmt.Errorf("sentineztransp: possible cpus: %w", err)
+		return Stats{}, fmt.Errorf("sentineztransp: track %s: %w",
+			flow.Client, err)
 	}
 
-	key := binary.NativeEndian.Uint32(ip4)
-	values := make([]uint64, cpus)
+	var before sentinezbpf.SzFlowStats
 
-	err = ctx.obj.IpBandwidth.Lookup(&key, &values)
-	if errors.Is(err, ebpf.ErrKeyNotExist) {
-		return 0, nil
+	err = ctx.obj.Pending.LookupAndDelete(&key, &before)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return Stats{}, fmt.Errorf("sentineztransp: pending %s: %w",
+			flow.Client, err)
 	}
 
+	return statsOf(before), nil
+}
+
+// Lookup the Stats of flow since it is tracked, none when it is not.
+func (ctx *Context) Lookup(flow Flow) (Stats, error) {
+	var (
+		key   = keyOf(flow)
+		value sentinezbpf.SzFlowStats
+	)
+
+	err := ctx.obj.Flows.Lookup(&key, &value)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return Stats{}, fmt.Errorf("sentineztransp: lookup %s: %w",
+			flow.Client, err)
+	}
+
+	return statsOf(value), nil
+}
+
+// Untrack stops counting flow on its own.
+func (ctx *Context) Untrack(flow Flow) error {
+	key := keyOf(flow)
+
+	err := ctx.obj.Flows.Delete(&key)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("sentineztransp: untrack %s: %w",
+			flow.Client, err)
+	}
+
+	return nil
+}
+
+// Flows calls visit with the Stats of the tracked flows, since each is. A
+// flow may come twice.
+func (ctx *Context) Flows(visit func(Flow, Stats)) error {
+	err := eachBatch(ctx.obj.Flows,
+		func(key sentinezbpf.SzFlowKey, value sentinezbpf.SzFlowStats) {
+			visit(flowOf(key), statsOf(value))
+		})
 	if err != nil {
-		return 0, fmt.Errorf("sentineztransp: bandwidth of %s: %w", ip, err)
+		return fmt.Errorf("sentineztransp: flows: %w", err)
 	}
 
-	var total uint64
-	for _, v := range values {
-		total += v
+	return nil
+}
+
+// eachBatch calls visit with the entries of a hash map, read by batches. One
+// may come twice when the map changes meanwhile.
+func eachBatch[K, V any](m *ebpf.Map, visit func(K, V)) error {
+	var (
+		cursor ebpf.MapBatchCursor
+		keys   = make([]K, _batch)
+		values = make([]V, _batch)
+	)
+
+	for {
+		n, err := m.BatchLookup(&cursor, keys, values, nil)
+		done := errors.Is(err, ebpf.ErrKeyNotExist)
+		if err != nil && !done {
+			return err
+		}
+
+		for i := range n {
+			visit(keys[i], values[i])
+		}
+
+		if done {
+			return nil
+		}
+	}
+}
+
+// Dropped the packets of the blocked networks and the banned sources.
+func (ctx *Context) Dropped() (Counter, error) {
+	return ctx.counter(_counterDropped)
+}
+
+// Untracked the packets between the clients and the edge seen while their
+// flow was not tracked, those Track returned included.
+func (ctx *Context) Untracked() (Counter, error) {
+	return ctx.counter(_counterUntracked)
+}
+
+// The indexes of the counters map: enum counter_index of sz_helper.h.
+const (
+	_counterDropped uint32 = iota
+	_counterUntracked
+)
+
+// counter the counter of index, summed over the CPUs.
+func (ctx *Context) counter(index uint32) (Counter, error) {
+	var perCPU []sentinezbpf.SzCounter
+	if err := ctx.obj.Counters.Lookup(&index, &perCPU); err != nil {
+		return Counter{}, fmt.Errorf("sentineztransp: counter %d: %w",
+			index, err)
+	}
+
+	var total Counter
+	for _, c := range perCPU {
+		total.Packets += c.Packets
+		total.Bytes += c.Bytes
 	}
 
 	return total, nil
+}
+
+// keyOf the key of flow in the maps: IPv4 as IPv4-mapped IPv6, the port in
+// network byte order.
+func keyOf(flow Flow) sentinezbpf.SzFlowKey {
+	port := flow.Client.Port()
+
+	return sentinezbpf.SzFlowKey{
+		Addr:  flow.Client.Addr().As16(),
+		Port:  binary.NativeEndian.Uint16([]byte{byte(port >> 8), byte(port)}),
+		Proto: flow.Proto,
+	}
+}
+
+func flowOf(key sentinezbpf.SzFlowKey) Flow {
+	var port [2]byte
+	binary.NativeEndian.PutUint16(port[:], key.Port)
+
+	return Flow{
+		Client: netip.AddrPortFrom(netip.AddrFrom16(key.Addr).Unmap(),
+			binary.BigEndian.Uint16(port[:])),
+		Proto: key.Proto,
+	}
+}
+
+func statsOf(s sentinezbpf.SzFlowStats) Stats {
+	return Stats{
+		BytesIn: s.BytesIn, BytesOut: s.BytesOut,
+		PacketsIn: s.PacketsIn, PacketsOut: s.PacketsOut,
+	}
 }

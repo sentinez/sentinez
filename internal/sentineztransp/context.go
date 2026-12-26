@@ -13,42 +13,80 @@
 // limitations under the License.
 
 // Package sentineztransp loads the sentinez eBPF objects and drives them:
-// attaching the XDP program, and reading and writing its maps.
+// attaching the programs, and reading and writing its maps.
 package sentineztransp
 
 import (
 	"errors"
 	"fmt"
+	"time"
 
+	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/link"
 	"github.com/cilium/ebpf/rlimit"
 	sentinezbpf "github.com/sentinez/bpf/sentinez"
 )
 
-// Context the loaded eBPF objects, and the XDP link once attached. Close
+// Context the loaded eBPF objects, and their links once attached. Close
 // releases both.
 type Context struct {
-	obj  *sentinezbpf.SzObjects
-	link link.Link
+	obj   *sentinezbpf.SzObjects
+	links []link.Link
+	flood FloodLimits
+	// epoch the time the clock of the programs started at
+	epoch time.Time
+}
+
+// Options what the programs are loaded with.
+type Options struct {
+	// EdgePort the port of the edge, TCP and UDP.
+	EdgePort uint16
+	Flood    FloodLimits
 }
 
 // NewContext loads the eBPF objects into the kernel.
-func NewContext() (*Context, error) {
+func NewContext(opts Options) (*Context, error) {
 	if err := rlimit.RemoveMemlock(); err != nil {
 		return nil, fmt.Errorf("sentineztransp: remove memlock: %w", err)
 	}
 
+	spec, err := sentinezbpf.LoadSz()
+	if err != nil {
+		return nil, fmt.Errorf("sentineztransp: load spec: %w", err)
+	}
+
+	for name, value := range map[string]any{
+		sentinezbpf.SzVarEdgePort:         opts.EdgePort,
+		sentinezbpf.SzVarFloodPackets:     opts.Flood.Packets,
+		sentinezbpf.SzVarFloodConnections: opts.Flood.Connections,
+		sentinezbpf.SzVarFloodBanNs:       uint64(opts.Flood.Ban),
+	} {
+		if err := spec.Variables[name].Set(value); err != nil {
+			return nil, fmt.Errorf("sentineztransp: %s: %w", name, err)
+		}
+	}
+
+	now, err := monotonic()
+	if err != nil {
+		return nil, err
+	}
+
 	var objs sentinezbpf.SzObjects
-	if err := sentinezbpf.LoadSzObjects(&objs, nil); err != nil {
+	if err := spec.LoadAndAssign(&objs, nil); err != nil {
 		return nil, fmt.Errorf("sentineztransp: load objects: %w", err)
 	}
 
-	return &Context{obj: &objs}, nil
+	return &Context{
+		obj: &objs, flood: opts.Flood,
+		epoch: time.Now().Add(-time.Duration(now)),
+	}, nil
 }
 
-// AttachXDP attaches the XDP program to the interface of index ifIndex.
-func (ctx *Context) AttachXDP(ifIndex int) error {
-	l, err := link.AttachXDP(link.XDPOptions{
+// Attach attaches the programs to the interface of index ifIndex: the
+// firewall in XDP, and the monitor in TC, both ways (tcx, Linux 6.6). On an
+// error Close detaches those attached.
+func (ctx *Context) Attach(ifIndex int) error {
+	xdp, err := link.AttachXDP(link.XDPOptions{
 		Program:   ctx.obj.SzMain,
 		Interface: ifIndex,
 	})
@@ -56,16 +94,31 @@ func (ctx *Context) AttachXDP(ifIndex int) error {
 		return fmt.Errorf("sentineztransp: attach xdp: %w", err)
 	}
 
-	ctx.link = l
+	ctx.links = append(ctx.links, xdp)
+
+	for _, tcx := range []link.TCXOptions{
+		{Program: ctx.obj.SzIngress, Attach: ebpf.AttachTCXIngress},
+		{Program: ctx.obj.SzEgress, Attach: ebpf.AttachTCXEgress},
+	} {
+		tcx.Interface = ifIndex
+
+		l, err := link.AttachTCX(tcx)
+		if err != nil {
+			return fmt.Errorf("sentineztransp: attach %s: %w",
+				tcx.Attach, err)
+		}
+
+		ctx.links = append(ctx.links, l)
+	}
 
 	return nil
 }
 
-// Close detaches the XDP program, then unloads the objects.
+// Close detaches the programs, then unloads the objects.
 func (ctx *Context) Close() error {
-	var errs []error
-	if ctx.link != nil {
-		errs = append(errs, ctx.link.Close())
+	errs := make([]error, 0, len(ctx.links)+1)
+	for _, l := range ctx.links {
+		errs = append(errs, l.Close())
 	}
 
 	errs = append(errs, ctx.obj.Close())

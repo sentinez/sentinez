@@ -1,79 +1,211 @@
 # 5. Dataplane eBPF (`szdataplane`)
 
-Dataplane gắn một chương trình XDP vào interface mạng để xử lý gói tin ở tầng
-L3 trước khi tới edge.
+Dataplane gắn các chương trình eBPF vào interface mạng nằm trước edge. Chúng
+chặn gói tin của các mạng bị cấm và của flood trước khi kernel xử lý, và đếm byte của từng kết
+nối tới edge; từ đó dataplane cộng ra băng thông của từng resource (domain).
 
 | Đường dẫn | Vai trò |
 |---|---|
-| [bpf/sentinez/sz.c](../../staging/src/github.com/sentinez/bpf/sentinez/sz.c) | Chương trình XDP `sz_main` |
-| [bpf/sentinez/sz_monitor.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_monitor.h) | Đếm byte theo IP nguồn |
-| [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) | Chặn IP/CIDR bằng LPM trie |
+| [bpf/sentinez/sz.c](../../staging/src/github.com/sentinez/bpf/sentinez/sz.c) | Các chương trình: `sz_main` (XDP), `sz_ingress` và `sz_egress` (tcx) |
+| [bpf/sentinez/sz_monitor.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_monitor.h) | Đếm byte của các kết nối |
+| [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) | Chặn các mạng, và các nguồn flood vào edge |
 | `bpf/sentinez/sz_bpfe{l,b}.{go,o}` | Code Go + object sinh bởi `bpf2go` |
-| [pkg/apps/dmz/dataplane/](../../pkg/apps/dmz/dataplane/) | `Server` (Start/Stop) |
-| [internal/sentineztransp/](../../internal/sentineztransp/) | `Context`: nạp object, attach XDP, đọc ghi map (`LookupBandwidth`, `BlockCIDR`) |
+| [internal/sentineztransp/](../../internal/sentineztransp/) | `Context`: nạp object, gắn chúng, đọc ghi map |
+| [pkg/apps/dmz/dataplane/](../../pkg/apps/dmz/dataplane/) | `Server`, meter (byte theo resource), firewall (các lần chặn và log), reporter (event) và handler của `DataPlaneService` |
+| [pkg/apps/dmz/edge/flowtrack.go](../../pkg/apps/dmz/edge/flowtrack.go) | Phía edge: báo cho dataplane resource của từng kết nối |
 | [hack/net/dev/Makefile](../../hack/net/dev/Makefile) | Dựng network namespace để thử nghiệm |
 
-## 5.1 Chương trình XDP
+Cần Linux 6.6 trở lên (tcx) và quyền root.
 
-```c
-SEC("xdp") int sz_main(struct xdp_md *ctx) {
-    action = bandwidth_handler(ctx);    // luôn XDP_PASS
-    if (action != XDP_PASS) return action;
-    return security_rule_handler(ctx);  // XDP_DROP nếu IP nằm trong blocklist
-}
+## 5.1 Băng thông của một resource
+
+```
+gói tin ─► XDP sz_main: bị chặn? bỏ gói và đếm riêng (5.2)
+        ─► tcx sz_ingress / sz_egress: byte của kết nối
+             có trong `flows` → cộng vào đó
+             chưa có          → cộng vào `pending`
+
+edge, lúc handshake (TCP, QUIC) hoặc khi chuyển tiếp nguyên kết nối (passthrough)
+        ─► DataPlaneService.TrackConnections: ip:port client → resource, tenant
+             dataplane thêm vào `flows`, kèm số `pending` đang giữ
+
+mỗi 10 giây ─► phần tăng của từng kết nối, cộng theo resource và giao thức
+        ─► Kafka sentinez.event.network.bandwidth ─► szcollector
+        ─► analytic.bandwidth.events ─► QueryChart (EVENT_KIND_BANDWIDTH)
 ```
 
-| Map | Kiểu | Key → Value | Dùng bởi |
+Một kết nối chỉ chở một resource (edge trả `421` cho host khác với host lúc
+handshake), nên chỉ cần báo một lần và không phải chia byte.
+
+Số đếm là kích thước gói IP ở cả hai chiều: gồm header IP, TCP/UDP, TLS và gói
+gửi lại, không gồm header Ethernet. Gói được kernel gộp (GSO/GRO) tính đúng
+bằng số gói thật trên đường truyền. Vì vậy số này cao hơn phần body HTTP trong
+event ingress (`request_bytes`, `response_bytes`), và có cả domain
+`PASSTHROUGH`, vốn không có event ingress.
+
+Không tính vào resource nào (mỗi phút dataplane log tổng số, "bytes of no
+known resource"):
+
+- HTTP không TLS, và các handshake edge từ chối;
+- client đứng sau proxy hoặc SNAT nằm giữa dataplane và edge: hai bên phải
+  thấy cùng địa chỉ và cổng của client (DNAT thì không sao);
+- kết nối QUIC sau khi client đổi mạng (connection migration);
+- edge không đặt `SZ_DATAPLANE_URI`, hoặc không có dataplane trên đường đi.
+  Mỗi node edge cần dataplane của mình: node nào thiếu thì domain bị đếm thiếu
+  phần của node đó.
+
+Edge không phụ thuộc vào dataplane: việc báo kết nối chạy ở goroutine riêng,
+không kết nối nào phải chờ. Khi mất cuộc gọi, edge gọi lại (chờ tăng dần từ 1 s
+đến 30 s) và báo lại mọi kết nối đang mở, nên dataplane khởi động lại vẫn đếm
+tiếp được. Phần đi qua trong lúc dataplane tắt thì mất.
+
+## 5.2 Chặn IP
+
+XDP bỏ gói tin trước khi kernel xử lý, nên chịu flood rất rẻ: khoảng 0,1 µs mỗi
+gói. Nguồn bị chặn không tới được cổng nào của interface.
+
+| Loại chặn | Do ai tạo | Kéo dài |
+|---|---|---|
+| Thủ công | `SZ_DATAPLANE_BLOCKLIST` | Suốt thời gian dataplane chạy với giá trị đó |
+| Thủ công | `DataPlaneService.BlockIP`, chỉ admin | `duration_seconds`, hoặc tới khi `UnblockIP`; mất khi dataplane khởi động lại |
+| Flood | Chương trình XDP, ngay ở gói vượt ngưỡng | `SZ_DATAPLANE_FLOOD_BLOCK` (60 s), rồi chặn tiếp nếu vẫn flood |
+
+- Hỗ trợ IPv4 và IPv6, một địa chỉ hoặc một mạng: rộng nhất là `/8` với IPv4,
+  `/16` với IPv6.
+- `SZ_DATAPLANE_ALLOWLIST` thắng mọi loại chặn. Hãy đặt vào đó load balancer, hệ
+  thống giám sát và các địa chỉ bạn dùng để quản trị máy.
+- Ngưỡng flood tính theo từng nguồn, trong một giây:
+  `SZ_DATAPLANE_FLOOD_PACKETS` gói tới cổng của edge,
+  `SZ_DATAPLANE_FLOOD_CONNECTIONS` kết nối mới (TCP SYN, QUIC Initial). Một nguồn
+  là một địa chỉ IPv4 hoặc một `/64` IPv6. Cả hai ngưỡng **mặc định tắt**.
+- `UnblockIP` gỡ được cả chặn do flood; `ListBlockedIPs` liệt kê tất cả kèm số
+  gói đã chặn.
+
+Chọn ngưỡng: một client upload 1 Gbit/s gửi khoảng 85.000 gói mỗi giây, và một
+văn phòng hay nhà mạng di động có thể có rất nhiều người sau cùng một địa chỉ
+IPv4. Hãy bắt đầu ở mức cao (`50000` gói, `500` kết nối), xem log rồi hạ dần.
+
+Những gì cách này không chặn được:
+
+- flood lớn hơn đường truyền: đường truyền đã đầy trước khi tới dataplane;
+- rất nhiều nguồn mà mỗi nguồn đều ở dưới ngưỡng;
+- địa chỉ nguồn giả mạo: gói SYN và UDP có thể mang địa chỉ của người khác, và
+  người đó sẽ bị chặn oan. Nên để `SZ_DATAPLANE_FLOOD_BLOCK` ngắn, và bật SYN
+  cookie của kernel (`net.ipv4.tcp_syncookies`);
+- riêng các ngưỡng: IP fragment, IPv6 extension header và gói tới cổng khác
+  không được đếm. Chặn thủ công thì vẫn bỏ các gói này.
+
+Rate limiter của một domain không chặn ở đây: client của nó vẫn có thể là khách
+hợp lệ trên domain của tenant khác.
+
+### Log
+
+Mỗi lần chặn là một log hệ thống (stdout và `SZ_OTLP_INTERNAL_URI`) loại
+`LOG_TYPE_IPBLOCK`:
+
+```json
+{"level":"INFO","message":"network: ip block","kind":"LOG_TYPE_IPBLOCK","event":{"action":"blocked","cause":"connections","cidr":"203.0.113.3/32","node":"gw-1","packets":69,"bytes":3748,"since":1798281075781,"until":1798281080781}}
+```
+
+| `action` | Khi nào | `packets`, `bytes` |
+|---|---|---|
+| `blocked` | Bắt đầu chặn (flood được đọc mỗi giây) | Số đã chặn tới lúc đó |
+| `dropped` | Mỗi phút, nếu có chặn gói | Số đã chặn từ lần ghi trước |
+| `unblocked` | Hết hạn hoặc được gỡ | Tổng số đã chặn |
+
+`cause` là `manual` (kèm `by` và `reason`), `packets` hoặc `connections`. Không
+log từng gói, và mỗi phút chỉ log riêng tối đa 100 nguồn flood, phần còn lại ghi
+tổng số: không để chính log làm nốt việc của cuộc tấn công.
+
+## 5.3 Chương trình eBPF
+
+| Chương trình | Điểm gắn | Việc làm |
+|---|---|---|
+| `sz_main` | XDP | `XDP_DROP` nếu nguồn nằm trong `blocklist`, `bans` hoặc vượt ngưỡng flood, trừ khi có trong `allowlist` |
+| `sz_ingress` | `tcx/ingress` | Đếm gói TCP/UDP tới `edge_port`, IPv4 và IPv6 |
+| `sz_egress` | `tcx/egress` | Đếm gói đi từ `edge_port` |
+
+| Map | Kiểu | Key → Value | Công dụng |
 |---|---|---|---|
-| `ip_bandwidth` | `LRU_PERCPU_HASH`, 10240 | `__u32 saddr` → `__u64 bytes` | `bandwidth_handler` cộng dồn `data_end - data` |
-| `blocklist` | `LPM_TRIE`, 1024, `NO_PREALLOC` | `{prefixlen, ip}` → `__u8` | `security_rule_handler` tra với prefixlen 32 |
+| `flows` | `HASH`, 262144 | `flow_key` (địa chỉ, cổng client, giao thức) → `flow_stats` (byte và gói, vào và ra) | Các kết nối đã biết resource. Chỉ Go thêm vào, nên flood không đẩy kết nối nào ra |
+| `pending` | `LRU_HASH`, 65536 | như trên | Các kết nối khác: phần đã chạy trước khi edge báo |
+| `counters` | `PERCPU_ARRAY`, 2 | chỉ số → gói, byte | `0`: bị firewall chặn, `1`: đã đếm vào `pending` |
+| `blocklist` | `LPM_TRIE`, 65536 | `{prefixlen, địa chỉ}` → gói, byte | Các mạng Go chặn, và số đã chặn của từng mạng |
+| `allowlist` | `LPM_TRIE`, 1024 | như trên → `__u8` | Các mạng không bao giờ bị chặn |
+| `bans` | `LRU_HASH`, 65536 | nguồn → từ lúc, tới lúc, lý do, gói, byte | Các nguồn flood, do XDP thêm |
+| `rates` | `LRU_HASH`, 262144 | nguồn → số gói và kết nối trong giây | Số để so với ngưỡng flood |
 
-Chỉ xử lý IPv4 (`ETH_P_IP`); gói khác được `XDP_PASS`. Trong
-`security_rule_handler`, gói ngắn hơn header Ethernet/IP bị `XDP_ABORTED`.
-Macro `debug()` dùng `bpf_printk` (xem bằng
-`cat /sys/kernel/tracing/trace_pipe`; Makefile netns có target `tracing`).
+Mọi map đều giữ địa chỉ 16 byte, IPv4 ở dạng `::ffff:a.b.c.d`. Map LRU bỏ mục cũ
+nhất khi đầy: flood bằng địa chỉ giả mạo không làm đầy map nào.
 
-Biên dịch lại:
+`edge_port` và các ngưỡng flood là hằng số được đặt trước khi nạp chương trình:
+đổi giá trị thì phải khởi động lại.
+
+Biên dịch lại, và bản có trace của macro `debug()` (`bpf_printk`, đọc bằng
+target `tracing` bên dưới; mặc định tắt vì tốn chi phí trên mọi gói tin):
 
 ```sh
-cd staging/src/github.com/sentinez/bpf/sentinez && go generate .   # bpf2go Sz ./sz.c
+cd staging/src/github.com/sentinez/bpf/sentinez
+go generate .                             # bpf2go Sz ./sz.c
+BPF2GO_CFLAGS=-DSZ_DEBUG go generate .    # không commit bản này
 ```
 
 Header libbpf/xdp-tools lấy từ submodule trong `bpf/_submodules`.
 
-## 5.2 Phía Go
+## 5.4 Phía Go
 
-`sentineztransp.NewContext() (*Context, error)`: `rlimit.RemoveMemlock()` →
-`LoadSzObjects` → giữ `*SzObjects`. `AttachXDP(ifIndex)` gắn
-`SzMain` qua `link.AttachXDP`. `Close` gỡ link rồi mới dỡ object. Lỗi có
-tiền tố `sentineztransp:`. Package không giữ trạng thái global: `Context` thuộc về
-nơi tạo ra nó.
-
-`dataplane.Server.Start(VETH0)`: lấy interface `veth0`, nạp một
-`sentineztransp.Context` và attach XDP (attach lỗi thì đóng lại ngay), rồi phục vụ
-gRPC (`DataPlaneService` mới có `Status` trong proto, chưa đăng ký handler).
-Server giữ `Context`; `Stop` tắt gRPC rồi đóng nó, và trả về cả hai lỗi.
-
-Các method của `sentineztransp.Context` trên map:
+`sentineztransp.NewContext(opts)` nạp object, `Attach(ifIndex)` gắn cả ba
+chương trình (đủ hoặc không gắn gì), `Close` gỡ và dỡ chúng. Package không giữ
+trạng thái global: `Context` thuộc về nơi tạo ra nó. Map không được pin, nên
+các method chỉ dùng được trong tiến trình dataplane:
 
 | Method | Mô tả |
 |---|---|
-| `LookupBandwidth(ip) (uint64, error)` | Cộng giá trị per-CPU của `ip_bandwidth` cho IPv4 (mỗi CPU khả dụng một giá trị, `ebpf.PossibleCPU`); 0 khi địa chỉ chưa có |
-| `BlockCIDR(cidr) error` | Thêm khoá LPM `{prefixlen, ip mạng}` vào `blocklist` (chỉ IPv4) |
+| `Track(flow) (Stats, error)` | Thêm kết nối vào `flows` và trả về số `pending` đang giữ của nó |
+| `Lookup(flow)`, `Flows(visit)` | `Stats` của một kết nối, của tất cả |
+| `Untrack(flow) error` | Bỏ kết nối |
+| `Dropped()`, `Untracked()` | Hai ô của `counters` |
+| `Block`, `Unblock`, `Blocks(visit)` | Các mạng trong `blocklist` |
+| `Allow(network) error` | Thêm một mạng vào `allowlist` |
+| `Bans(visit)`, `Unban(source)` | Các nguồn flood trong `bans` |
 
-Khoá giữ IP theo thứ tự byte mạng trong bộ nhớ, giống `saddr` thô mà XDP
-dùng (`binary.NativeEndian` trên 4 byte địa chỉ).
+`dataplane.Server.Start` gắn chương trình vào `SZ_DATAPLANE_INTERFACE`, chạy
+reporter, rồi phục vụ gRPC. `Stop` kết thúc các cuộc gọi, báo cáo chu kỳ cuối,
+đẩy hết event sang Kafka, rồi gỡ chương trình.
 
-Lưu ý: map không được pin, nên các method này chỉ dùng được trên `Context`
-của tiến trình dataplane. Hiện chưa có nơi nào gọi chúng.
+`TrackConnections` chỉ mở cho service (`site: [SITE_SERVICE]`): edge gửi token
+service của nó, dataplane kiểm tra bằng `SZ_SERVICE_KEY`. `BlockIP`, `UnblockIP` và
+`ListBlockedIPs` nhận token của admin, kiểm tra bằng `SZ_SECRET_KEY`. Kết nối không có gói
+nào trong 3 phút được coi là đã đóng.
 
-## 5.3 Môi trường netns để phát triển
+## 5.5 Cấu hình
+
+| Service | Biến | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| dataplane | `SZ_DATAPLANE_INTERFACE` | `veth0` | Interface để gắn chương trình |
+| dataplane | `SZ_DATAPLANE_EDGE_PORT` | `443` | Cổng edge đang nghe. Phải trùng với cổng trong `SZ_ADDRESS` của edge, nếu không sẽ không đếm được gì |
+| dataplane | `SZ_DATAPLANE_BLOCKLIST` | không có | Các mạng luôn bị chặn, CIDR hoặc IP cách nhau bằng dấu phẩy |
+| dataplane | `SZ_DATAPLANE_ALLOWLIST` | không có | Các mạng không bao giờ bị chặn |
+| dataplane | `SZ_DATAPLANE_FLOOD_PACKETS` | `0` | Số gói tối đa mỗi giây của một nguồn; 0: không giới hạn |
+| dataplane | `SZ_DATAPLANE_FLOOD_CONNECTIONS` | `0` | Số kết nối mới tối đa mỗi giây của một nguồn; 0: không giới hạn |
+| dataplane | `SZ_DATAPLANE_FLOOD_BLOCK` | `60` | Số giây chặn một nguồn flood, tối đa một ngày |
+| dataplane | `SZ_SECRET_KEY` | không có | Kiểm tra token của admin |
+| dataplane | `SZ_KAFKA_URI` | không có | Nơi nhận event; để trống thì chỉ ghi ra log |
+| dataplane | `SZ_SERVICE_KEY` | không có | Kiểm tra token của edge |
+| edge | `SZ_DATAPLANE_URI` | không có | `http://host:port` hoặc `https://host:port` của dataplane; để trống là tắt |
+| edge | `SZ_SERVICE_TOKEN` | không có | Tạo bằng `szservicetoken`, cũng là token dùng cho centraldata |
+| cả hai | `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` | không có | mTLS, bắt buộc với `https://`. Nên dùng, trừ khi cả hai chạy trên cùng một máy |
+
+`SZ_SERVICE_TOKEN` cũng bật việc theo dõi centraldata: edge không có
+centraldata sẽ log một lỗi về việc này, và vẫn chạy.
+
+## 5.6 Môi trường netns để phát triển
 
 `hack/net/dev/Makefile` (được `include` từ Makefile gốc):
 
 ```
  netns "client"                 netns "gateway"                    host
- veth-client 203.0.113.2/24 ◄──► veth0 203.0.113.1/24  (XDP)
+ veth-client 203.0.113.2/24 ◄──► veth0 203.0.113.1/24  (XDP, tcx)
                                  dmz-uplink 192.168.100.2/24 ◄──► host-uplink 192.168.100.1/24 ──NAT──► Internet
 ```
 
@@ -87,3 +219,19 @@ của tiến trình dataplane. Hiện chưa có nơi nào gọi chúng.
 
 Chạy dataplane trong netns gateway: `make sz.dataplane.run` (dùng `sudo ip
 netns exec gateway`).
+
+Edge phải chạy trong cùng netns đó, sau `veth0`. Mỗi bên đọc `.env` của mình:
+đặt `SZ_DATAPLANE_EDGE_PORT` bằng cổng của edge (`7443` trong `.env.example`
+của edge).
+
+## 5.7 Test
+
+Các test nạp chương trình vào kernel sẽ tự bỏ qua khi không có quyền root:
+
+```sh
+go test -c -o /tmp/transp.test ./internal/sentineztransp
+sudo /tmp/transp.test -test.v
+```
+
+Chúng chạy chương trình trên các gói tin dựng sẵn (`BPF_PROG_TEST_RUN`), và so
+một lượt truyền TCP qua loopback với số liệu của chính kernel (`TCP_INFO`).

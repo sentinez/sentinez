@@ -637,6 +637,14 @@ edge refuses to terminate such a domain: its QUIC handshake fails with
 connection made before the switch to passthrough, gets `421` from
 `domain`.
 
+### Bandwidth of the connections
+
+With `SZ_DATAPLANE_URI` set, the edge tells its dataplane the resource of
+each connection, at the TLS or QUIC handshake (`configForClient`) or when it
+passes the connection through; the dataplane counts the bytes. A connection of
+a setting without a resource id is not told. See
+[5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource).
+
 ### Upstream TLS (custom CA, mTLS)
 
 `Memory.upstreamTLS` ([internal/sentinezhttp/memory/upstream_tls.go](../internal/sentinezhttp/memory/upstream_tls.go))

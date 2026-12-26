@@ -80,6 +80,8 @@ const (
 	CDNRuleEvent Prefix = "cdevt"
 	// WaitingRoomEvent waiting room admit and queue event.
 	WaitingRoomEvent Prefix = "wrevt"
+	// BandwidthEvent what the connections of a resource carried.
+	BandwidthEvent Prefix = "bwevt"
 
 	// ── Identity & access ──
 	Team          Prefix = "team" // team

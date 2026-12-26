@@ -12,42 +12,75 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package dataplane drops the packets of the blocked networks and of the
+// floods, and counts the bandwidth of the resources, in front of an edge.
 package dataplane
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
+	"os"
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/sentinez/core/szgrpc"
+	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/szlog/sdklog"
+	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/sentineztransp"
 	"github.com/sentinez/sentinez/pkg/network"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/keepalive"
 )
 
-func New(conf *settingpb.Config) *Server {
-	return &Server{
-		conf: conf,
-		grpc: szgrpc.New(),
+// _minPing the most often an edge may ping: it keeps one call open, and
+// pings to notice it broke.
+const _minPing = 10 * time.Second
+
+// New returns the dataplane of conf. It requires the client certificate of
+// the internal CA when SZ_TLS_* are set. opts are the options of its gRPC
+// server, at least the authorization of interceptor.ServiceOptions: without
+// it any caller can tell whose a connection is.
+func New(conf *settingpb.Config, opts []grpc.ServerOption) (*Server, error) {
+	secure, err := connection.TLSFromConfig(conf).ServerOptions()
+	if err != nil {
+		return nil, fmt.Errorf("dataplane: tls: %w", err)
 	}
+
+	opts = append(slices.Concat(opts, secure),
+		grpc.KeepaliveEnforcementPolicy(
+			keepalive.EnforcementPolicy{MinTime: _minPing}))
+
+	return &Server{conf: conf, grpc: szgrpc.New(opts...)}, nil
 }
 
+// Server attaches the eBPF programs and serves the DataPlaneService.
 type Server struct {
 	grpc *szgrpc.Server
 	conf *settingpb.Config
 
-	mu  sync.Mutex
-	xdp *sentineztransp.Context // nil until Start attached it
+	// nil until Start set them
+	mu       sync.Mutex
+	stopped  bool
+	transp   *sentineztransp.Context
+	exporter *sdklog.Exporter
+	firewall *firewall
+	reporter *reporter
 }
 
-const VETH0 = "veth0"
+// errStopped the server was stopped before it started.
+var errStopped = errors.New("dataplane: stopped")
 
-// Start attaches the XDP program to networkInterface, then serves gRPC.
-func (s *Server) Start(networkInterface string) error {
-	if err := s.attach(networkInterface); err != nil {
+// Start attaches the programs to SZ_DATAPLANE_INTERFACE, then serves gRPC.
+func (s *Server) Start() error {
+	if err := s.setup(); err != nil {
 		return err
 	}
 
@@ -58,41 +91,147 @@ func (s *Server) Start(networkInterface string) error {
 	)
 }
 
-// Stop shuts gRPC down, and detaches and unloads the XDP program.
+// Stop ends the calls, exports the bandwidth of the last period, then
+// detaches and unloads the programs.
 func (s *Server) Stop(ctx context.Context) error {
+	// an edge keeps its call open: there is no end of it to wait for
+	s.grpc.AsServer().Stop()
 	err := s.grpc.Shutdown(ctx)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.stopped = true
 
-	if s.xdp != nil {
-		err = errors.Join(err, s.xdp.Close())
-		s.xdp = nil
+	if s.reporter != nil {
+		s.reporter.stop()
+		s.reporter = nil
+	}
+
+	if s.firewall != nil {
+		s.firewall.stop()
+		s.firewall = nil
+	}
+
+	err = errors.Join(err, s.exporter.Shutdown(ctx))
+	s.exporter = nil
+
+	if s.transp != nil {
+		err = errors.Join(err, s.transp.Close())
+		s.transp = nil
 	}
 
 	return err
 }
 
-func (s *Server) attach(networkInterface string) error {
-	iface, err := network.GetInterface(networkInterface)
-	if err != nil {
-		return fmt.Errorf("dataplane: interface: %w", err)
+// setup attaches the programs, starts the firewall and the reporter, and
+// registers the service. What it started before an error, Stop releases.
+func (s *Server) setup() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.stopped {
+		return errStopped
 	}
 
-	xdp, err := sentineztransp.NewContext()
-	if err != nil {
+	var err error
+	if s.transp, err = attach(s.conf); err != nil {
 		return err
 	}
 
-	if err := xdp.AttachXDP(iface.Index); err != nil {
-		return errors.Join(err, xdp.Close())
+	if s.exporter, err = sdklog.New(s.conf); err != nil {
+		return err
 	}
 
-	s.mu.Lock()
-	s.xdp = xdp
-	s.mu.Unlock()
+	node, err := os.Hostname()
+	if err != nil {
+		return fmt.Errorf("dataplane: node: %w", err)
+	}
 
-	szlog.Infof("dataplane: xdp attached to %s", networkInterface)
+	if s.firewall, err = startFirewall(s.conf, s.transp, node); err != nil {
+		return err
+	}
+
+	m := newMeter(s.transp, time.Now)
+	s.reporter = startReporter(s.conf, s.exporter, m, s.transp, node)
+
+	dataplanepb.RegisterDataPlaneServiceServer(
+		s.grpc.AsServer(), &service{meter: m, firewall: s.firewall})
 
 	return nil
+}
+
+// startFirewall runs the firewall of table, with the blocks of conf, until
+// stop. Its events are system logs: they are of no resource.
+func startFirewall(conf *settingpb.Config, table blockTable,
+	node string) (*firewall, error) {
+	key := settingpb.Sz_SZ_DATAPLANE_BLOCKLIST
+
+	networks, err := networksOf(conf, key)
+	if err != nil {
+		return nil, err
+	}
+
+	fw := newFirewall(table, time.Now, szlog.NewLog(
+		dataplanepb.GetMetaDataplaneServiceKey(),
+		typepb.LogType_LOG_TYPE_IPBLOCK, szlog.LevelInfo), node)
+
+	for _, network := range networks {
+		if err := fw.block(network, 0, "", key.String()); err != nil {
+			return nil, fmt.Errorf("%s: %s: %w", key, network, err)
+		}
+	}
+
+	fw.start()
+
+	return fw, nil
+}
+
+// attach the programs of conf to its interface.
+func attach(conf *settingpb.Config) (*sentineztransp.Context, error) {
+	opts, err := optionsOf(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	allowed, err := networksOf(conf, settingpb.Sz_SZ_DATAPLANE_ALLOWLIST)
+	if err != nil {
+		return nil, err
+	}
+
+	name := conf.GetDefault(settingpb.Sz_SZ_DATAPLANE_INTERFACE,
+		defaults.DataplaneInterface)
+
+	iface, err := network.GetInterface(name)
+	if err != nil {
+		return nil, fmt.Errorf("dataplane: interface %s: %w", name, err)
+	}
+
+	transp, err := sentineztransp.NewContext(opts)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := attachTo(transp, iface.Index, allowed); err != nil {
+		return nil, errors.Join(err, transp.Close())
+	}
+
+	szlog.Infof("dataplane: attached to %s, edge port %d, an IP is blocked "+
+		"for %s past %d packets/s or %d connections/s (0: no limit)", name,
+		opts.EdgePort, opts.Flood.Ban, opts.Flood.Packets,
+		opts.Flood.Connections)
+
+	return transp, nil
+}
+
+// attachTo attaches the programs of transp to the interface, which never drop
+// the packets of allowed.
+func attachTo(transp *sentineztransp.Context, ifIndex int,
+	allowed []netip.Prefix) error {
+	for _, network := range allowed {
+		if err := transp.Allow(network); err != nil {
+			return err
+		}
+	}
+
+	return transp.Attach(ifIndex)
 }

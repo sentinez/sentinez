@@ -146,6 +146,27 @@ const (
 	// edge shared by tenants. Link-local (the cloud metadata), unspecified
 	// and multicast addresses are always refused; unset: only them
 	Sz_SZ_UPSTREAM_DENY Sz = 38
+	// dataplane in front of the edge, http(s)://host:port: the edge tells it
+	// the resource of its connections; unset: their bandwidth is not counted
+	Sz_SZ_DATAPLANE_URI Sz = 39
+	// network interface the dataplane attaches to; unset: veth0
+	Sz_SZ_DATAPLANE_INTERFACE Sz = 40
+	// port the edge behind the dataplane serves, TCP and UDP; unset: 443
+	Sz_SZ_DATAPLANE_EDGE_PORT Sz = 41
+	// networks the dataplane always drops the packets of, comma-separated
+	// CIDRs or IPs; unset: none but those blocked while it runs
+	Sz_SZ_DATAPLANE_BLOCKLIST Sz = 42
+	// networks the dataplane never drops, over any block, comma-separated
+	// CIDRs or IPs: load balancers, monitoring, the operators; unset: none
+	Sz_SZ_DATAPLANE_ALLOWLIST Sz = 43
+	// most packets an IP (a /64 in IPv6) sends the edge in a second before it
+	// is blocked for a while; unset or 0: no limit
+	Sz_SZ_DATAPLANE_FLOOD_PACKETS Sz = 44
+	// most connections (TCP SYN, QUIC Initial) an IP opens to the edge in a
+	// second before it is blocked for a while; unset or 0: no limit
+	Sz_SZ_DATAPLANE_FLOOD_CONNECTIONS Sz = 45
+	// seconds an IP past these limits is blocked for, 1 to 86400; unset: 60
+	Sz_SZ_DATAPLANE_FLOOD_BLOCK Sz = 46
 )
 
 // Enum value maps for Sz.
@@ -190,47 +211,63 @@ var (
 		36: "SZ_DATABASE_ENGINE",
 		37: "SZ_ANALYTIC_CACHE_SIZE",
 		38: "SZ_UPSTREAM_DENY",
+		39: "SZ_DATAPLANE_URI",
+		40: "SZ_DATAPLANE_INTERFACE",
+		41: "SZ_DATAPLANE_EDGE_PORT",
+		42: "SZ_DATAPLANE_BLOCKLIST",
+		43: "SZ_DATAPLANE_ALLOWLIST",
+		44: "SZ_DATAPLANE_FLOOD_PACKETS",
+		45: "SZ_DATAPLANE_FLOOD_CONNECTIONS",
+		46: "SZ_DATAPLANE_FLOOD_BLOCK",
 	}
 	Sz_value = map[string]int32{
-		"SZ_UNSPECIFIED":         0,
-		"SZ_HOSTNAME":            1,
-		"SZ_ADDRESS":             2,
-		"SZ_SECRET_KEY":          3,
-		"SZ_CLIENT_ORIGIN":       4,
-		"SZ_TIMESCALE_URI":       5,
-		"SZ_POSTGRES_URI":        6,
-		"SZ_CLICKHOUSE_URI":      7,
-		"SZ_CONSUL_URI":          8,
-		"SZ_MEMBERSHIP_ADDRESS":  9,
-		"SZ_DISCOVERY_ADDRESS":   10,
-		"SZ_ADMIN_USERNAME":      11,
-		"SZ_ADMIN_PASSWORD":      12,
-		"SZ_OTLP_INTERNAL_URI":   13,
-		"SZ_OTLP_EXTERNAL_URI":   14,
-		"SZ_KAFKA_URI":           15,
-		"SZ_ZONE":                16,
-		"SZ_DATA_KEY":            17,
-		"SZ_SERVICE_KEY":         18,
-		"SZ_SERVICE_TOKEN":       19,
-		"SZ_TLS_CA":              20,
-		"SZ_TLS_CERT":            21,
-		"SZ_TLS_KEY":             22,
-		"SZ_OLRIC_URI":           23,
-		"SZ_SYNC_TABLES":         24,
-		"SZ_SYNC_KEY":            25,
-		"SZ_OLRIC_ADDRESS":       26,
-		"SZ_OLRIC_PASSWORD":      27,
-		"SZ_GOSSIP_KEY":          28,
-		"SZ_TRUSTED_PROXIES":     29,
-		"SZ_UPSTREAM_MAX_CONNS":  30,
-		"SZ_PPROF_ADDRESS":       31,
-		"SZ_CDN_CACHE_URI":       32,
-		"SZ_CDN_CACHE_SIZE":      33,
-		"SZ_EDGE_DOMAIN":         34,
-		"SZ_ANALYTIC_ENGINE":     35,
-		"SZ_DATABASE_ENGINE":     36,
-		"SZ_ANALYTIC_CACHE_SIZE": 37,
-		"SZ_UPSTREAM_DENY":       38,
+		"SZ_UNSPECIFIED":                 0,
+		"SZ_HOSTNAME":                    1,
+		"SZ_ADDRESS":                     2,
+		"SZ_SECRET_KEY":                  3,
+		"SZ_CLIENT_ORIGIN":               4,
+		"SZ_TIMESCALE_URI":               5,
+		"SZ_POSTGRES_URI":                6,
+		"SZ_CLICKHOUSE_URI":              7,
+		"SZ_CONSUL_URI":                  8,
+		"SZ_MEMBERSHIP_ADDRESS":          9,
+		"SZ_DISCOVERY_ADDRESS":           10,
+		"SZ_ADMIN_USERNAME":              11,
+		"SZ_ADMIN_PASSWORD":              12,
+		"SZ_OTLP_INTERNAL_URI":           13,
+		"SZ_OTLP_EXTERNAL_URI":           14,
+		"SZ_KAFKA_URI":                   15,
+		"SZ_ZONE":                        16,
+		"SZ_DATA_KEY":                    17,
+		"SZ_SERVICE_KEY":                 18,
+		"SZ_SERVICE_TOKEN":               19,
+		"SZ_TLS_CA":                      20,
+		"SZ_TLS_CERT":                    21,
+		"SZ_TLS_KEY":                     22,
+		"SZ_OLRIC_URI":                   23,
+		"SZ_SYNC_TABLES":                 24,
+		"SZ_SYNC_KEY":                    25,
+		"SZ_OLRIC_ADDRESS":               26,
+		"SZ_OLRIC_PASSWORD":              27,
+		"SZ_GOSSIP_KEY":                  28,
+		"SZ_TRUSTED_PROXIES":             29,
+		"SZ_UPSTREAM_MAX_CONNS":          30,
+		"SZ_PPROF_ADDRESS":               31,
+		"SZ_CDN_CACHE_URI":               32,
+		"SZ_CDN_CACHE_SIZE":              33,
+		"SZ_EDGE_DOMAIN":                 34,
+		"SZ_ANALYTIC_ENGINE":             35,
+		"SZ_DATABASE_ENGINE":             36,
+		"SZ_ANALYTIC_CACHE_SIZE":         37,
+		"SZ_UPSTREAM_DENY":               38,
+		"SZ_DATAPLANE_URI":               39,
+		"SZ_DATAPLANE_INTERFACE":         40,
+		"SZ_DATAPLANE_EDGE_PORT":         41,
+		"SZ_DATAPLANE_BLOCKLIST":         42,
+		"SZ_DATAPLANE_ALLOWLIST":         43,
+		"SZ_DATAPLANE_FLOOD_PACKETS":     44,
+		"SZ_DATAPLANE_FLOOD_CONNECTIONS": 45,
+		"SZ_DATAPLANE_FLOOD_BLOCK":       46,
 	}
 )
 
@@ -332,7 +369,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xbb\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xa3\b\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -375,7 +412,15 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x12SZ_ANALYTIC_ENGINE\x10#\x12\x16\n" +
 	"\x12SZ_DATABASE_ENGINE\x10$\x12\x1a\n" +
 	"\x16SZ_ANALYTIC_CACHE_SIZE\x10%\x12\x14\n" +
-	"\x10SZ_UPSTREAM_DENY\x10&BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x10SZ_UPSTREAM_DENY\x10&\x12\x14\n" +
+	"\x10SZ_DATAPLANE_URI\x10'\x12\x1a\n" +
+	"\x16SZ_DATAPLANE_INTERFACE\x10(\x12\x1a\n" +
+	"\x16SZ_DATAPLANE_EDGE_PORT\x10)\x12\x1a\n" +
+	"\x16SZ_DATAPLANE_BLOCKLIST\x10*\x12\x1a\n" +
+	"\x16SZ_DATAPLANE_ALLOWLIST\x10+\x12\x1e\n" +
+	"\x1aSZ_DATAPLANE_FLOOD_PACKETS\x10,\x12\"\n" +
+	"\x1eSZ_DATAPLANE_FLOOD_CONNECTIONS\x10-\x12\x1c\n" +
+	"\x18SZ_DATAPLANE_FLOOD_BLOCK\x10.BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

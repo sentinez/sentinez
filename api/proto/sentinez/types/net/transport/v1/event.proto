@@ -1,0 +1,87 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.types.net.transport.v1;
+
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1;transportpb";
+
+// Protocol is what carries a connection to the edge.
+enum Protocol {
+  PROTOCOL_UNSPECIFIED = 0;
+  // TCP: HTTP/1.1, HTTP/2 and the TLS the edge passes through.
+  PROTOCOL_TCP = 1;
+  // QUIC, over UDP: HTTP/3.
+  PROTOCOL_QUIC = 2;
+}
+
+// BandwidthEvent is what the connections of a resource over a protocol
+// carried in a period, as the dataplane counted their IP packets: headers,
+// TLS and retransmissions included, the packets it dropped left out.
+message BandwidthEvent {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+
+  string id = 1;
+  string resource_id = 2;
+  string tenant_id = 3;
+  // node is the host name of the dataplane.
+  string node = 4;
+  // protocol is "tcp" or "quic".
+  string protocol = 5;
+  // bytes_in and packets_in came from the clients, bytes_out and
+  // packets_out went to them.
+  int64 bytes_in = 6;
+  int64 bytes_out = 7;
+  int64 packets_in = 8;
+  int64 packets_out = 9;
+  int64 timestamp = 10; // milisec, the start of the period
+}
+
+// BlockCause is why the dataplane blocks a network.
+enum BlockCause {
+  BLOCK_CAUSE_UNSPECIFIED = 0;
+  // MANUAL: asked by an admin, or by SZ_DATAPLANE_BLOCKLIST.
+  BLOCK_CAUSE_MANUAL = 1;
+  // PACKETS: it sent the edge more than SZ_DATAPLANE_FLOOD_PACKETS.
+  BLOCK_CAUSE_PACKETS = 2;
+  // CONNECTIONS: it opened more than SZ_DATAPLANE_FLOOD_CONNECTIONS.
+  BLOCK_CAUSE_CONNECTIONS = 3;
+}
+
+// BlockEvent is the log of a network the dataplane drops the packets of.
+message BlockEvent {
+  // action is "blocked", "dropped" (packets were dropped since the last
+  // event) or "unblocked" (it ended, or was lifted).
+  string action = 1;
+  // cause is "manual", "packets" or "connections", as BlockCause.
+  string cause = 2;
+  string cidr = 3;
+  // reason and by are those of a manual block: why, and who asked for it.
+  string reason = 4;
+  string by = 5;
+  // node is the host name of the dataplane.
+  string node = 6;
+  // packets and bytes were dropped: since the last such event in a
+  // "dropped" one, since the block in the others.
+  int64 packets = 7;
+  int64 bytes = 8;
+  int64 since = 9; // milisec
+  int64 until = 10; // milisec, 0: until it is lifted
+}

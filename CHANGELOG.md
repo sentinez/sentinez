@@ -94,8 +94,18 @@ web console at one version.
 
 ### Dataplane (`szdataplane`)
 
-- XDP/eBPF program with a BPF map API. The TCP conn id is the kernel socket
-  cookie.
+- eBPF programs (XDP and tcx, Linux 6.6 or later): they drop the blocked IPs
+  and count the bytes of each connection to the edge, both ways.
+- IP blocking in XDP, IPv4 and IPv6: `SZ_DATAPLANE_BLOCKLIST`, the admin RPCs
+  `BlockIP`, `UnblockIP` and `ListBlockedIPs`, and the IPs that send too many
+  packets or open too many connections a second (off by default). The
+  `SZ_DATAPLANE_ALLOWLIST` is never dropped. Each block is logged when it
+  begins, drops packets and ends.
+- Bandwidth of each resource: with `SZ_DATAPLANE_URI`, the edge tells the
+  dataplane the resource of its connections (HTTP/1.1, HTTP/2, HTTP/3 and
+  passthrough), and an event per resource, protocol and 10 seconds goes to
+  Kafka. It counts the IP packets, so it is higher than the HTTP bodies.
+- The TCP conn id is the kernel socket cookie.
 
 ### Control plane and gateway
 
@@ -151,7 +161,8 @@ web console at one version.
 - Analytic log explorer: zoomable histograms (hours, then minutes, then
   seconds), top values and an activity page.
 - Ingress metrics page (`analytic/metrics/ingress`): requests and their
-  peak rate, bandwidth, status and duration percentiles over time, in
+  peak rate, bandwidth (from the dataplane, else the HTTP bodies: a label
+  says which), status and duration percentiles over time, in
   buckets narrower than the logs (5 minutes over 24 hours) so a short peak
   stands out, and the slowest and heaviest paths.
 - Metrics pages for the egress and for the events of each security and

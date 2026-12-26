@@ -16,6 +16,8 @@ syntax = "proto3";
 
 package sentinez.dmz.dataplane.v1;
 
+import "buf/validate/validate.proto";
+import "sentinez/types/net/transport/v1/event.proto";
 import "sentinez/types/v1/options.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepb";
@@ -29,10 +31,99 @@ service DataPlaneService {
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (sentinez.types.v1.x_method) = {no_role: true};
   }
+
+  // TrackConnections tells the dataplane the resource of the connections of
+  // an edge, as they open: it counts their bytes for it. An edge keeps one
+  // call open, and starts it with its open connections; an invalid one is
+  // skipped.
+  rpc TrackConnections(stream TrackConnectionsRequest) returns (TrackConnectionsResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_SERVICE]
+    };
+  }
+
+  // BlockIP drops every packet of a network, before the kernel handles it.
+  // Blocked already, it takes the new duration and reason. It is forgotten
+  // when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+  rpc BlockIP(BlockIPRequest) returns (BlockIPResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
+
+  // UnblockIP lifts a block, of BlockIP or of a flood.
+  rpc UnblockIP(UnblockIPRequest) returns (UnblockIPResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
+
+  // ListBlockedIPs lists the blocks, the latest first.
+  rpc ListBlockedIPs(ListBlockedIPsRequest) returns (ListBlockedIPsResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
 }
 
 message StatusRequest {}
 
 message StatusResponse {
   string msg = 1;
+}
+
+message TrackConnectionsRequest {
+  repeated Connection connections = 1;
+}
+
+message TrackConnectionsResponse {}
+
+// Connection is one of a client to an edge.
+message Connection {
+  // client_ip is the address of the peer, 4 or 16 bytes.
+  bytes client_ip = 1;
+  uint32 client_port = 2;
+  sentinez.types.net.transport.v1.Protocol protocol = 3;
+  string resource_id = 4;
+  string tenant_id = 5;
+}
+
+message BlockIPRequest {
+  // cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16).
+  string cidr = 1;
+  // duration_seconds of the block, 0: until it is lifted.
+  int64 duration_seconds = 2 [(buf.validate.field).int64 = {
+    gte: 0
+    lte: 31536000 // a year
+  }];
+  // reason is kept in the logs.
+  string reason = 3 [(buf.validate.field).string.max_bytes = 256];
+}
+
+message BlockIPResponse {}
+
+message UnblockIPRequest {
+  // cidr is the one of the block; an IP is enough for the block of a flood.
+  string cidr = 1;
+}
+
+message UnblockIPResponse {}
+
+message ListBlockedIPsRequest {}
+
+message ListBlockedIPsResponse {
+  repeated BlockedIP blocks = 1;
+}
+
+message BlockedIP {
+  string cidr = 1;
+  sentinez.types.net.transport.v1.BlockCause cause = 2;
+  string reason = 3;
+  // by is who asked for a manual block.
+  string by = 4;
+  int64 since = 5; // milisec
+  int64 until = 6; // milisec, 0: until it is lifted
+  // packets and bytes dropped since.
+  int64 packets = 7;
+  int64 bytes = 8;
 }

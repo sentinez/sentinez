@@ -48,6 +48,7 @@ var _provider = appconfig.New(appconfig.Spec{
 		settingpb.Sz_SZ_OTLP_EXTERNAL_URI,
 		settingpb.Sz_SZ_KAFKA_URI,
 		settingpb.Sz_SZ_CONSUL_URI,
+		settingpb.Sz_SZ_DATAPLANE_URI,
 		settingpb.Sz_SZ_ZONE,
 		// centraldata: the edge follows it when it holds a service token
 		settingpb.Sz_SZ_SERVICE_TOKEN,

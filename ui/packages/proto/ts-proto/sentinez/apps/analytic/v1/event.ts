@@ -43,6 +43,11 @@ export enum EventKind {
   EVENT_KIND_CDNRULE = 7,
   /** EVENT_KIND_WAITINGROOM - Visitors admitted by or queued in a waiting room; keyed by the outcome. */
   EVENT_KIND_WAITINGROOM = 8,
+  /**
+   * EVENT_KIND_BANDWIDTH - What the connections of a resource carried, counted by the dataplane
+   * every few seconds: charted only.
+   */
+  EVENT_KIND_BANDWIDTH = 9,
   UNRECOGNIZED = -1,
 }
 
@@ -75,6 +80,9 @@ export function eventKindFromJSON(object: any): EventKind {
     case 8:
     case "EVENT_KIND_WAITINGROOM":
       return EventKind.EVENT_KIND_WAITINGROOM;
+    case 9:
+    case "EVENT_KIND_BANDWIDTH":
+      return EventKind.EVENT_KIND_BANDWIDTH;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -102,6 +110,8 @@ export function eventKindToJSON(object: EventKind): string {
       return "EVENT_KIND_CDNRULE";
     case EventKind.EVENT_KIND_WAITINGROOM:
       return "EVENT_KIND_WAITINGROOM";
+    case EventKind.EVENT_KIND_BANDWIDTH:
+      return "EVENT_KIND_BANDWIDTH";
     case EventKind.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

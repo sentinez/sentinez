@@ -25,6 +25,7 @@ api/proto/sentinez/
     ├── security/v1/         # Expression, Condition, Operator, actions; SecRule runtime & event; rulesets (setting, parser output, event)
     ├── delivery/v1/         # CDN rule, TrafficRule, TrafficRuleEvent
     ├── net/http/v1/         # Request, RequestEvent, Event
+    ├── net/transport/v1/    # Protocol, BandwidthEvent, BlockEvent
     └── observe/v1/          # AuditLog; Notification (title, type, message), NotiType
 ```
 
@@ -229,6 +230,8 @@ request state is fields of the context (see
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Edge `logging` node, apiserver `Logging` middleware |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Edge `logging` node, for a request proxied to its upstream origin; same `id` as its ingress event. Field `headers` records the request headers set on the upstream |
+| `net.transport.v1.BandwidthEvent` | `LOG_TYPE_BANDWIDTH` | Dataplane, for each resource and protocol with traffic, every 10 s |
+| `net.transport.v1.BlockEvent` | `LOG_TYPE_IPBLOCK` | Dataplane, when it blocks an IP, drops its packets and lifts the block; a system log, not sent to Kafka |
 | `security.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Edge `secrule` stage, for the rules a request matched |
 | `security.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Edge `secruleset` stage when a transaction is interrupted |
 | `delivery.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Edge `trafficrule` stage, for the traffic rules a request matched: `action` is the redirect, else the action of the matched rule of the higher priority |

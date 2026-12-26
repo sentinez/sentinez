@@ -80,6 +80,11 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 		return nil, err
 	}
 
+	flows, err := newFlowTracker(conf, mem.Setting().Load)
+	if err != nil {
+		return nil, err
+	}
+
 	return &SentinezEdgeServer{
 		engine:      newEngine(conf),
 		setting:     localSetting,
@@ -89,6 +94,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 		elector:     elector,
 		synced:      make(chan struct{}),
 		refused:     newRefusals(),
+		flows:       flows,
 	}, nil
 }
 
@@ -112,6 +118,8 @@ type SentinezEdgeServer struct {
 	synced chan struct{}
 	// refused counts the handshakes refused to blocked clients
 	refused *refusals
+	// flows tells the dataplane whose the connections are, nil without one
+	flows *flowTracker
 
 	// leading counts the running Lead; leadClosed stops new ones
 	leadMu     sync.Mutex
@@ -132,6 +140,7 @@ func (s *SentinezEdgeServer) Shutdown(ctx context.Context) error {
 	// the exporter and the stores until the server stopped
 	err := s.stopServing(ctx)
 	s.refused.close()
+	err = errors.Join(err, s.flows.close())
 
 	// nil if never started
 	if s.chain != nil {
@@ -179,6 +188,7 @@ func (s *SentinezEdgeServer) Start() error {
 
 	ln, err := listen(addr, tlsConf,
 		network.WithPassthrough(s.memstore.Passthrough),
+		network.WithOnPassthrough(s.passed),
 		network.WithUpstreamGuard(s.memstore.UpstreamGuard()))
 	if err != nil {
 		return err
@@ -219,6 +229,7 @@ func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 		getCert:    s.memstore.Certificates().GetCertificate,
 		terminates: s.memstore.Terminates,
 		blocked:    blockedPeer(proxies, s.memstore.Blocked, s.refused.add),
+		accepted:   s.flows.terminated,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -228,6 +239,14 @@ func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 		szhttp.WithCertificate(certFile, keyFile),
 		szhttp.WithTLSConfig(conf),
 	}, conf, nil
+}
+
+// passed tells the dataplane conn, passed through to serverName.
+func (s *SentinezEdgeServer) passed(serverName string,
+	conn *network.StdConn) {
+	if ns, ok := s.memstore.Namespace(serverName); ok {
+		s.flows.passed(ns, conn)
+	}
 }
 
 type listeners struct {
@@ -277,6 +296,9 @@ type tlsDomains struct {
 	// blocked whether the client at remote is blocked in namespace ns;
 	// nil blocks none
 	blocked func(ns string, remote net.Addr) bool
+	// accepted is told each connection terminated, of namespace ns; nil
+	// for none
+	accepted func(ns string, chi *tls.ClientHelloInfo)
 }
 
 // errBlocked the handshake of a client a limiter of the namespace blocks.
@@ -290,7 +312,8 @@ func blockedPeer(proxies szhttp.TrustedProxies,
 	blocked func(ns string, addr netip.Addr) bool, refused func(ns string),
 ) func(string, net.Addr) bool {
 	return func(ns string, remote net.Addr) bool {
-		addr, ok := peerAddr(remote)
+		peer, ok := peerAddr(remote)
+		addr := peer.Addr()
 		// blocked first: nearly always false, it spares the proxies scan
 		if !ok || !blocked(ns, addr) || proxies.TrustsAddr(addr) {
 			return false
@@ -302,16 +325,15 @@ func blockedPeer(proxies szhttp.TrustedProxies,
 	}
 }
 
-// peerAddr the IP address of remote, the peer of a TCP or QUIC
-// connection.
-func peerAddr(remote net.Addr) (netip.Addr, bool) {
+// peerAddr the address of remote, the peer of a TCP or QUIC connection.
+func peerAddr(remote net.Addr) (netip.AddrPort, bool) {
 	switch a := remote.(type) {
 	case *net.TCPAddr:
-		return a.AddrPort().Addr(), true
+		return a.AddrPort(), true
 	case *net.UDPAddr:
-		return a.AddrPort().Addr(), true
+		return a.AddrPort(), true
 	default:
-		return netip.Addr{}, false
+		return netip.AddrPort{}, false
 	}
 }
 
@@ -369,6 +391,9 @@ func configForClient(conf *tls.Config, d tlsDomains,
 		}
 
 		sentinezhttp.RememberHello(chi, ns)
+		if d.accepted != nil {
+			d.accepted(ns, chi)
+		}
 
 		if len(conf.Certificates) != 0 {
 			return nil, nil

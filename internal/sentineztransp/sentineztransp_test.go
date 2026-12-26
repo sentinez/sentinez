@@ -15,40 +15,48 @@
 package sentineztransp
 
 import (
+	"net/netip"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
-// The inputs are checked before the maps are touched: a Context without
-// loaded objects refuses them, no kernel needed.
+func TestPrefixKeyKeepsNetwork(t *testing.T) {
+	for _, network := range []string{
+		"0.0.0.0/0", "203.0.113.0/24", "203.0.113.2/32", "2001:db8::/32",
+		"2001:db8::1/128",
+	} {
+		t.Run(network, func(t *testing.T) {
+			want := netip.MustParsePrefix(network)
 
-func TestLookupBandwidthRefusesNonIPv4(t *testing.T) {
-	tests := []struct {
-		name   string
-		giveIP string
-	}{
-		{name: "ipv6", giveIP: "2001:db8::1"},
-		{name: "not an ip", giveIP: "nope"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := (&Context{}).LookupBandwidth(tt.giveIP)
-
-			assert.ErrorIs(t, err, errNotIPv4)
+			assert.Equal(t, want, networkOf(prefixKeyOf(want)))
 		})
 	}
 }
 
-func TestBlockCIDRRefusesNonIPv4(t *testing.T) {
-	err := (&Context{}).BlockCIDR("2001:db8::/32")
+func TestSourceOf(t *testing.T) {
+	tests := []struct{ give, want string }{
+		{"203.0.113.2", "203.0.113.2/32"},
+		{"::ffff:203.0.113.2", "203.0.113.2/32"},
+		{"2001:db8::1:2:3:4", "2001:db8::/64"},
+	}
 
-	assert.ErrorIs(t, err, errNotIPv4)
+	for _, tt := range tests {
+		t.Run(tt.give, func(t *testing.T) {
+			assert.Equal(t, tt.want,
+				SourceOf(netip.MustParseAddr(tt.give)).String())
+		})
+	}
 }
 
-func TestBlockCIDRRefusesMalformed(t *testing.T) {
-	err := (&Context{}).BlockCIDR("10.0.0.0/33")
+func TestFlowKeyKeepsFlow(t *testing.T) {
+	for _, client := range []string{
+		"203.0.113.2:51234", "[2001:db8::1]:443",
+	} {
+		t.Run(client, func(t *testing.T) {
+			flow := Flow{Client: netip.MustParseAddrPort(client), Proto: UDP}
 
-	assert.ErrorContains(t, err, "sentineztransp: invalid CIDR")
+			assert.Equal(t, flow, flowOf(keyOf(flow)))
+		})
+	}
 }
