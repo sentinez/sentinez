@@ -100,7 +100,7 @@ message User {
 
   string email = 11 [(buf.validate.field).string.email = true];
 
-  sentinez.types.v1.ControlPlane control_plane = 13;
+  sentinez.types.v1.Site site = 13;
 }
 
 // PasskeyRegistration is a passkey registration that waits for the

@@ -11,21 +11,21 @@ import (
 )
 
 const (
-	AuditLog_Id           = "id"
-	AuditLog_Method       = "method"
-	AuditLog_UserId       = "user_id"
-	AuditLog_Name         = "name"
-	AuditLog_ControlPlane = "control_plane"
-	AuditLog_RemoteAddr   = "remote_addr"
-	AuditLog_UserAgent    = "user_agent"
-	AuditLog_Request      = "request"
-	AuditLog_Code         = "code"
-	AuditLog_Error        = "error"
-	AuditLog_Latency      = "latency"
-	AuditLog_TenantId     = "tenant_id"
-	AuditLog_Timestamp    = "timestamp"
-	AuditLog_ResourceId   = "resource_id"
-	AuditLog_Change       = "change"
+	AuditLog_Id         = "id"
+	AuditLog_Method     = "method"
+	AuditLog_UserId     = "user_id"
+	AuditLog_Name       = "name"
+	AuditLog_Site       = "site"
+	AuditLog_RemoteAddr = "remote_addr"
+	AuditLog_UserAgent  = "user_agent"
+	AuditLog_Request    = "request"
+	AuditLog_Code       = "code"
+	AuditLog_Error      = "error"
+	AuditLog_Latency    = "latency"
+	AuditLog_TenantId   = "tenant_id"
+	AuditLog_Timestamp  = "timestamp"
+	AuditLog_ResourceId = "resource_id"
+	AuditLog_Change     = "change"
 )
 
 // AuditLogColumns returns the columns of AuditLog, in the order ScanOneAuditLog scans them.
@@ -35,7 +35,7 @@ func AuditLogColumns() []string {
 		AuditLog_Method,
 		AuditLog_UserId,
 		AuditLog_Name,
-		AuditLog_ControlPlane,
+		AuditLog_Site,
 		AuditLog_RemoteAddr,
 		AuditLog_UserAgent,
 		AuditLog_Request,
@@ -76,7 +76,7 @@ func AuditLogValues(m *AuditLog) ([]any, error) {
 		m.GetMethod(),
 		m.GetUserId(),
 		m.GetName(),
-		m.GetControlPlane(),
+		m.GetSite(),
 		m.GetRemoteAddr(),
 		m.GetUserAgent(),
 		colRequest,
@@ -103,7 +103,7 @@ func ScanOneAuditLog[R interface{ Scan(dest ...any) error }](row R) (*AuditLog, 
 		&m.Method,
 		&m.UserId,
 		&m.Name,
-		&m.ControlPlane,
+		&m.Site,
 		&m.RemoteAddr,
 		&m.UserAgent,
 		&colRequest,

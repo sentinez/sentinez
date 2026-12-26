@@ -52,7 +52,7 @@ var _fields = []eventsql.Field{
 	eventsql.Column(observepb.AuditLog_Method),
 	eventsql.Column(observepb.AuditLog_UserId),
 	eventsql.TypedColumn(observepb.AuditLog_Code, dbx.Int4),
-	eventsql.TypedColumn(observepb.AuditLog_ControlPlane, dbx.Int4),
+	eventsql.TypedColumn(observepb.AuditLog_Site, dbx.Int4),
 	eventsql.Column(observepb.AuditLog_TenantId),
 	eventsql.Column(observepb.AuditLog_RemoteAddr),
 	eventsql.Column(observepb.AuditLog_UserAgent),

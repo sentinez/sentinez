@@ -121,19 +121,19 @@ func (c *call) entry() *observepb.AuditLog {
 	setOwner(c.checked, c.req, c.resp)
 	tenantId, resourceId := c.checked.Ids()
 	entry := &observepb.AuditLog{
-		Id:           szrand.NewUUID(prefix.AuditLog),
-		Method:       c.method,
-		RemoteAddr:   c.addr,
-		UserAgent:    c.agent,
-		Request:      redact(c.req),
-		Code:         uint32(status.Code(c.err)),
-		Latency:      durationpb.New(time.Since(c.start)),
-		TenantId:     tenantId,
-		ResourceId:   resourceId,
-		Timestamp:    c.start.UnixMilli(),
-		UserId:       c.user.GetUserId(),
-		Name:         c.user.GetName(),
-		ControlPlane: c.user.GetControlPlane(),
+		Id:         szrand.NewUUID(prefix.AuditLog),
+		Method:     c.method,
+		RemoteAddr: c.addr,
+		UserAgent:  c.agent,
+		Request:    redact(c.req),
+		Code:       uint32(status.Code(c.err)),
+		Latency:    durationpb.New(time.Since(c.start)),
+		TenantId:   tenantId,
+		ResourceId: resourceId,
+		Timestamp:  c.start.UnixMilli(),
+		UserId:     c.user.GetUserId(),
+		Name:       c.user.GetName(),
+		Site:       c.user.GetSite(),
 	}
 	if c.err != nil {
 		entry.Error = status.Convert(c.err).Message()

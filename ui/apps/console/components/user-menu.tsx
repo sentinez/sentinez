@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback, AvatarImage } from '@sentinez/ui/components/avatar';
@@ -27,7 +27,7 @@ const NO_USER: UserDataLocal = {
   name: '',
   email: '',
   avatar: '',
-  controlPlane: ControlPlane.CONTROL_PLANE_UNSPECIFIED,
+  site: Site.SITE_UNSPECIFIED,
   createdAt: '',
   updatedAt: '',
   fullName: '',

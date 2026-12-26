@@ -6,6 +6,7 @@ package platformpb
 import (
 	v11 "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	protojson "google.golang.org/protobuf/encoding/protojson"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	time "time"
 )
@@ -39,6 +40,7 @@ const (
 	Member_UserId            = "user_id"
 	Member_TenantId          = "tenant_id"
 	Member_Roles             = "roles"
+	Member_PartnerAccess     = "partner_access"
 )
 
 const (
@@ -270,6 +272,7 @@ func MemberColumns() []string {
 		Member_UserId,
 		Member_TenantId,
 		Member_Roles,
+		Member_PartnerAccess,
 	}
 }
 
@@ -283,6 +286,14 @@ func MemberValues(m *Member) ([]any, error) {
 	if v := m.GetMetadata().GetUpdatedAt(); v != nil {
 		colMetadataUpdatedAt = v.AsTime()
 	}
+	var colPartnerAccess []byte
+	if v := m.GetPartnerAccess(); v != nil {
+		b, err := protojson.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		colPartnerAccess = b
+	}
 	return []any{
 		colMetadataCreatedAt,
 		colMetadataUpdatedAt,
@@ -290,6 +301,7 @@ func MemberValues(m *Member) ([]any, error) {
 		m.GetUserId(),
 		m.GetTenantId(),
 		m.GetRoles(),
+		colPartnerAccess,
 	}, nil
 }
 
@@ -299,6 +311,7 @@ func ScanOneMember[R interface{ Scan(dest ...any) error }](row R) (*Member, erro
 	var (
 		colMetadataCreatedAt time.Time
 		colMetadataUpdatedAt time.Time
+		colPartnerAccess     []byte
 	)
 	if err := row.Scan(
 		&colMetadataCreatedAt,
@@ -307,11 +320,18 @@ func ScanOneMember[R interface{ Scan(dest ...any) error }](row R) (*Member, erro
 		&m.UserId,
 		&m.TenantId,
 		&m.Roles,
+		&colPartnerAccess,
 	); err != nil {
 		return nil, err
 	}
 	m.Metadata.CreatedAt = timestamppb.New(colMetadataCreatedAt)
 	m.Metadata.UpdatedAt = timestamppb.New(colMetadataUpdatedAt)
+	if len(colPartnerAccess) != 0 {
+		m.PartnerAccess = &v1.PartnerAccess{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(colPartnerAccess, m.PartnerAccess); err != nil {
+			return nil, err
+		}
+	}
 	return m, nil
 }
 

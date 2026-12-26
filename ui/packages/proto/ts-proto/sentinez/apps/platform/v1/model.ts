@@ -19,7 +19,7 @@ import {
   statusFromJSON,
   statusToJSON,
 } from "../../../types/v1/known";
-import { Metadata, Owner } from "../../../types/v1/model";
+import { Metadata, Owner, PartnerAccess } from "../../../types/v1/model";
 
 export const protobufPackage = "sentinez.apps.platform.v1";
 
@@ -292,6 +292,8 @@ export interface Member {
   userId: string;
   tenantId: string;
   roles: Role[];
+  /** What a partner may do; only for ROLE_PARTNER, nothing when unset. */
+  partnerAccess?: PartnerAccess | undefined;
 }
 
 /**
@@ -753,7 +755,7 @@ export const Tenant: MessageFns<Tenant> = {
 };
 
 function createBaseMember(): Member {
-  return { metadata: undefined, id: "", userId: "", tenantId: "", roles: [] };
+  return { metadata: undefined, id: "", userId: "", tenantId: "", roles: [], partnerAccess: undefined };
 }
 
 export const Member: MessageFns<Member> = {
@@ -772,6 +774,9 @@ export const Member: MessageFns<Member> = {
     }
     for (const v of message.roles) {
       writer.uint32(40).int32(v!);
+    }
+    if (message.partnerAccess !== undefined) {
+      PartnerAccess.encode(message.partnerAccess, writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -839,6 +844,14 @@ export const Member: MessageFns<Member> = {
 
             break;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.partnerAccess = PartnerAccess.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -866,6 +879,11 @@ export const Member: MessageFns<Member> = {
         ? globalThis.String(object.tenant_id)
         : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      partnerAccess: isSet(object.partnerAccess)
+        ? PartnerAccess.fromJSON(object.partnerAccess)
+        : isSet(object.partner_access)
+        ? PartnerAccess.fromJSON(object.partner_access)
+        : undefined,
     };
   },
 
@@ -886,6 +904,9 @@ export const Member: MessageFns<Member> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
+    if (message.partnerAccess !== undefined) {
+      obj.partnerAccess = PartnerAccess.toJSON(message.partnerAccess);
+    }
     return obj;
   },
 
@@ -901,6 +922,9 @@ export const Member: MessageFns<Member> = {
     message.userId = object.userId ?? "";
     message.tenantId = object.tenantId ?? "";
     message.roles = object.roles?.map((e) => e) || [];
+    message.partnerAccess = (object.partnerAccess !== undefined && object.partnerAccess !== null)
+      ? PartnerAccess.fromPartial(object.partnerAccess)
+      : undefined;
     return message;
   },
 };

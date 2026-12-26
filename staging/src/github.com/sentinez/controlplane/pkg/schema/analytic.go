@@ -374,7 +374,7 @@ func AnalyticAuditLogsEvent() dbx.Schema {
 			{Name: observepb.AuditLog_Method, Type: dbx.Text},
 			{Name: observepb.AuditLog_UserId, Type: dbx.Text},
 			{Name: observepb.AuditLog_Name, Type: dbx.Text},
-			{Name: observepb.AuditLog_ControlPlane, Type: dbx.Int4},
+			{Name: observepb.AuditLog_Site, Type: dbx.Int4},
 			{Name: observepb.AuditLog_RemoteAddr, Type: dbx.Text},
 			{Name: observepb.AuditLog_UserAgent, Type: dbx.Text},
 			{Name: observepb.AuditLog_Request, Type: dbx.JSONB},

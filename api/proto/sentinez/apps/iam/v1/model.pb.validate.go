@@ -34,7 +34,7 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 
-	_ = typepb.ControlPlane(0)
+	_ = typepb.Site(0)
 )
 
 // Validate checks the field values on Account with the rules defined in the
@@ -233,7 +233,7 @@ func (m *User) Validate() error {
 
 	// no validation rules for Email
 
-	// no validation rules for ControlPlane
+	// no validation rules for Site
 
 	return nil
 }

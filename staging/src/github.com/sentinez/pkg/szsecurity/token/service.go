@@ -44,8 +44,8 @@ func ServiceTokenGenerator(name string, ttl time.Duration) (string, error) {
 	}
 
 	payload := &typepb.Context{
-		Name:         name,
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_SERVICE,
+		Name: name,
+		Site: typepb.Site_SITE_SERVICE,
 	}
 
 	return signToken(key, payload, time.Now().Add(ttl),
@@ -53,7 +53,7 @@ func ServiceTokenGenerator(name string, ttl time.Duration) (string, error) {
 }
 
 // ServiceTokenVerifier returns the service of a bearer token signed with
-// SZ_SERVICE_KEY. It fails for a token of any other control plane.
+// SZ_SERVICE_KEY. It fails for a token of any other site.
 func ServiceTokenVerifier(bearerToken string) (*typepb.Context, bool) {
 	key := szconfig.GetEnv(settingpb.Sz_SZ_SERVICE_KEY)
 	if key == "" {
@@ -62,8 +62,8 @@ func ServiceTokenVerifier(bearerToken string) (*typepb.Context, bool) {
 
 	ctx, ok := verifyToken(bearerToken, key, _serviceIssuer,
 		_serviceAudience)
-	if !ok || ctx.GetControlPlane() !=
-		typepb.ControlPlane_CONTROL_PLANE_SERVICE {
+	if !ok || ctx.GetSite() !=
+		typepb.Site_SITE_SERVICE {
 		return nil, false
 	}
 

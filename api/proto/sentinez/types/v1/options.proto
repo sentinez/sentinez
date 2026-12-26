@@ -93,10 +93,10 @@ enum ColumnCodec {
 }
 
 message XMethod {
-  // ignore_control_plane skips the control plane check; a valid token is
-  // still required.
-  bool ignore_control_plane = 1;
-  repeated ControlPlane control_planes = 2;
+  // ignore_site skips the site check; a valid token is still required.
+  bool ignore_site = 1;
+  // site are the sites whose callers may call the method.
+  repeated Site site = 2;
   // public lets the method be called without a token. Methods that do not
   // set it require a valid token.
   bool public = 3;
@@ -108,4 +108,16 @@ message XMethod {
   // the request or the response of an audited method must hold a field
   // x_field.audit marks, protoc-gen-go-sz fails otherwise.
   bool audit_no_owner = 5;
+  // permission is what the method does with the data of a tenant.
+  Permission permission = 6;
+  // roles are the roles granted the method, never ROLE_PARTNER. A method
+  // the portal reaches sets either roles or no_role, protoc-gen-go-sz
+  // fails otherwise.
+  repeated Role roles = 7;
+  // feature is what must be switched on, with permission, for a partner to
+  // call the method; without it no partner may.
+  Feature feature = 8;
+  // no_role lets any signed-in caller call the method, member of a tenant
+  // or not.
+  bool no_role = 9;
 }

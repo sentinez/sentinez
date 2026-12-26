@@ -66,10 +66,6 @@ func (svc *Service) CreateEdgeCluster(ctx context.Context,
 	req *platformpb.CreateEdgeClusterRequest,
 ) (*platformpb.CreateEdgeClusterResponse, error) {
 
-	if err := svc.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	cluster := proto.CloneOf(req.GetCluster())
 	if cluster.GetStatus() == 0 {
 		cluster.Status =
@@ -93,10 +89,6 @@ func (svc *Service) CreateEdgeCluster(ctx context.Context,
 func (svc *Service) UpdateEdgeCluster(ctx context.Context,
 	req *platformpb.UpdateEdgeClusterRequest,
 ) (*platformpb.UpdateEdgeClusterResponse, error) {
-
-	if err := svc.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
 
 	cluster, err := svc.getEdgeCluster(ctx, req.GetId())
 	if err != nil {
@@ -128,10 +120,6 @@ func (svc *Service) UpdateEdgeCluster(ctx context.Context,
 func (svc *Service) DeleteEdgeCluster(ctx context.Context,
 	req *platformpb.DeleteEdgeClusterRequest,
 ) (*platformpb.DeleteEdgeClusterResponse, error) {
-
-	if err := svc.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
 
 	if _, err := svc.getEdgeCluster(ctx, req.GetId()); err != nil {
 		return nil, err

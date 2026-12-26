@@ -189,24 +189,24 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
 | Gói | Chức năng |
 |---|---|
 | `token` | `TokenGenerator(*typepb.Context)` ký JWT HS256 với secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` bỏ tiền tố `Bearer `, kiểm tra HMAC (chỉ HS256), hạn dùng (bắt buộc), issuer và audience, rồi parse lại `Context`. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` làm điều tương tự cho token service (control plane `SERVICE`), với `SZ_SERVICE_KEY` và `iss` = `aud` = `sentinez.service`, nên không loại nào dùng thay được loại kia. IAM băm mật khẩu bằng bcrypt (`iam/v1/service/password.go`) |
-| `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name` (`CONTROL_PLANE_SERVICE`), ví dụ các job cron |
+| `headers` | `GetAuth(ctx)` trả người gọi mà interceptor `authz` đã xác thực, nếu không thì đọc và verify metadata `Authorization` (token user, nếu không thì token service) → `Auth{*typepb.Context}`; `Auth.Check(method)` gọi `perms.Allow` (lỗi `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` biến người gọi in-process thành service `name` (`SITE_SERVICE`), ví dụ các job cron |
 | `authz` | `Unary()` / `Stream()`, cài cùng nhau bằng `ServerOptions()`: các interceptor từ chối mặc định (xem dưới); `Authorizer`: người gọi được làm gì trong các tenant; `Scoped`: giới hạn request list theo resource của người gọi |
 | `loginlimit` | `Limiter`: chặn một key sau N lần đăng nhập thất bại trong một cửa sổ; IAM dùng |
 | `passkey` | `NewWebAuthn(conf)` (RP = `core.Name`, RPID = `SZ_HOSTNAME`, origins = `ClientOrigins(conf)`, tức `SZ_CLIENT_ORIGIN` cách nhau bằng dấu phẩy); `Store` in-memory (session WebAuthn + `Registration` đang chờ, xem 7.3) |
 
-`typepb.Context` = `{name, expire_at, user_id, control_plane}`; JWT hết hạn
+`typepb.Context` = `{name, expire_at, user_id, site}`; JWT hết hạn
 sau 1 giờ.
 
 Phân quyền có hai lớp.
 
-**1. Theo từng call: control plane (`PORTAL` / `ADMIN` / `SERVICE`).**
+**1. Theo từng call: site (`PORTAL` / `ADMIN` / `SERVICE`).**
 `authz.Unary()` và `authz.Stream()` (stream được kiểm tra một lần, lúc mở)
 được cài trên mọi gRPC server của control plane bằng
 `szgrpc.New(authz.ServerOptions()...)`, `authz.Unary()` trên local conn của
 gateway, và từ chối mặc định:
 
 - Mỗi RPC có thể khai báo `option (sentinez.types.v1.x_method) = {public |
-  ignore | control_planes: [...]}`; codegen sinh hàm `Get<Service><Method>()`.
+  ignore | site: [...]}`; codegen sinh hàm `Get<Service><Method>()`.
 - `public` không cần token (token hợp lệ vẫn được đọc). RPC khác, **kể cả
   RPC không có `x_method`**, cần token hợp lệ.
 - Sau đó `perms.Allow(method, cp)`: cho phép nếu method nil, `public` hoặc
@@ -214,9 +214,9 @@ gateway, và từ chối mặc định:
   qua bước này, không bỏ qua token.
 - Các RPC public: `Login`, `CreateAccount`, các RPC passkey register/login
   và các RPC `Status`/`SayHello`. `CreateUser` và `DeleteUser` chỉ cho
-  control plane `ADMIN`.
+  site `ADMIN`.
 - Token service (`SERVICE`) chỉ mở được các method liệt kê
-  `CONTROL_PLANE_SERVICE` (hiện là `Sync` của centraldata và `Notify` của
+  `SITE_SERVICE` (hiện là `Sync` của centraldata và `Notify` của
   comms), không bao giờ mở
   method có danh sách rỗng. Trên kết nối có client certificate đã verify,
   tên trong token phải trùng CN của certificate.
@@ -224,26 +224,71 @@ gateway, và từ chối mặc định:
   `recovery.Stream()` đầu chuỗi: panic của handler làm call
   lỗi `Internal` thay vì dừng process.
 
-**2. Theo từng tenant: vai trò của người gọi.** Token không chứa tenant hay
-vai trò. `authz.Authorizer` đọc membership (`platform.members`) của người gọi
-ở mỗi call, nên đổi vai trò có hiệu lực ngay.
+**2. Theo từng member: vai trò của người gọi.** Token không chứa tenant hay
+vai trò. Mỗi RPC mà portal gọi được phải khai báo trong proto member nào được
+gọi, nếu không `protoc-gen-go-sz` báo lỗi:
 
-| Cần | Vai trò (hoặc cao hơn) | Call |
-|---|---|---|
-| đọc | `MEMBER` | xem tenant, member, resource, rule và event |
-| ghi | `LEADER` | tạo/sửa/xoá resource, SecRule, SecRateLimit, SecRuleset |
-| quản trị | `ADMIN` | sửa/xoá tenant, tạo/sửa/xoá member |
-| thanh toán | `SUPER_ADMIN` | đổi `plan` của tenant (thứ tenant trả tiền) |
+```proto
+option (sentinez.types.v1.x_method) = {
+  permission: PERMISSION_WRITE
+  roles: [ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_LEADER, ROLE_MEMBER]
+  feature: FEATURE_SEC_RULE // thứ partner cần được bật
+};
+```
+
+hoặc `no_role: true` khi mọi user đã đăng nhập đều gọi được (`CreateTenant`,
+các RPC của IAM về chính người gọi, các danh mục dùng chung: CRS, bot, edge
+cluster, condition schema). Interceptor (`interceptor.Authorize`) đọc
+membership (`platform.members`) của người gọi và trả `PermissionDenied`
+(HTTP 403) khi không membership nào được cấp RPC. Nhiều request chỉ có id, nên
+service kiểm tra lại, bằng cùng khai báo đó, trong tenant của dữ liệu được đọc
+hoặc ghi (`authz.Authorizer`): người là leader ở một tenant và associate ở
+tenant khác chỉ ghi được ở tenant đầu. Call unary đọc membership một lần;
+stream đọc lại trong lúc còn mở. Không giữ gì giữa các call, nên thay đổi có
+hiệu lực từ call kế tiếp.
+
+| Method | Quyền | Role thấp nhất | Feature của partner |
+|---|---|---|---|
+| Get/List tenant | READ | `ASSOCIATE` | `PLAT_TENANT` |
+| Get/List member | READ | `ASSOCIATE` | `PLAT_MEMBER` |
+| Get/List resource, domain route | READ | `ASSOCIATE` | `PLAT_RESOURCE` |
+| ghi resource | WRITE | `LEADER` | `PLAT_RESOURCE` |
+| Get/List certificate | READ | `ASSOCIATE` | `PLAT_CERTIFICATE` |
+| Create/Delete certificate | WRITE | `LEADER` | `PLAT_CERTIFICATE` |
+| Get/List SecRule, SecRateLimit, SecRuleset | READ | `ASSOCIATE` | `SEC_RULE` |
+| ghi các rule trên | WRITE | `MEMBER` | `SEC_RULE` |
+| Get/List traffic, CDN, waiting room rule | READ | `ASSOCIATE` | `DLV_RULE` |
+| ghi các rule trên | WRITE | `MEMBER` | `DLV_RULE` |
+| Get/List dashboard | READ | `ASSOCIATE` | `ANA_DASHBOARD` |
+| ghi dashboard | WRITE | `MEMBER` | `ANA_DASHBOARD` |
+| event, histogram, chart, recap | READ | `ASSOCIATE` | `ANA_EVENT` |
+| audit log | READ | `ASSOCIATE` | `ANA_AUDIT_LOG` |
+| thông báo | READ | `ASSOCIATE` | `COMMS_NOTIFICATION` |
+| sửa/xoá tenant, ghi member | WRITE | `ADMIN` | không bao giờ |
+| ghi edge cluster, domain route, bot | WRITE | `SUPER_ADMIN` | không bao giờ |
+
+- **Partner** (`ROLE_PARTNER`): member của một tích hợp. Nó chỉ làm được những
+  gì admin của tenant bật cho nó: các cặp feature và `READ` / `WRITE`, trong
+  `partner_access` của `CreateMember` / `UpdateMember` (update không gửi thì
+  giữ nguyên). Đây phải là vai trò duy nhất của member, và RPC không có
+  `feature` không bao giờ mở cho nó. Partner đăng nhập như mọi user: chưa có
+  API key.
+- `UpdateTenant` cần `ADMIN`, nhưng cần `SUPER_ADMIN` khi đổi `plan` (thứ
+  tenant trả tiền): đây là vai trò duy nhất do service quyết định, vì phụ
+  thuộc request.
+- User không thuộc tenant nào vẫn gọi được RPC `READ`: nó không thấy gì.
+- `TestMatrix` (`pkg/interceptor`) liệt kê ai được gọi từng RPC: sửa nó cùng
+  với proto.
 
 Tenant mới luôn bắt đầu ở plan `FREE` (người gọi `PORTAL` xin plan khác nhận
-`PermissionDenied`); chỉ control plane `ADMIN` mới tạo được tenant ở plan khác.
+`PermissionDenied`); chỉ site `ADMIN` mới tạo được tenant ở plan khác.
 
-- Thứ bậc `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER`. Control plane
-  `ADMIN` làm được mọi thứ.
+- Thứ bậc `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER` > `ASSOCIATE` >
+  `PARTNER`. Control plane `ADMIN` làm được mọi thứ.
 - Người gọi ngoài tenant nhận `NotFound` nên không biết gì về tenant; người
   trong tenant nhưng thiếu vai trò nhận `PermissionDenied`.
 - Chỉ gán được vai trò tối đa bằng vai trò của chính người gọi, không bao
-  giờ `SUPER_ADMIN` (chỉ control plane `ADMIN` gán được), và tenant không
+  giờ `SUPER_ADMIN` (chỉ site `ADMIN` gán được), và tenant không
   được mất admin cuối cùng.
 - Các list bị giới hạn theo tenant/resource của người gọi (`TenantIds`,
   `ResourceIds`, `Scoped`). Người gọi không thấy gì nhận list rỗng mà không
@@ -265,14 +310,14 @@ User (iam.users)                 Account (iam.accounts)
 │ id                   │◄────────┤ user_id                            │
 │ email  (danh tính)   │   1 : N │ provider = LOCAL   username,       │
 │ full_name            │         │                    password_hash   │
-│ control_plane        │         ├────────────────────────────────────┤
+│ site                 │         ├────────────────────────────────────┤
 └──────────────────────┘         │ provider = PASSKEY credentials[],  │
                                  │                    provider_user_id│
                                  └────────────────────────────────────┘
 ```
 
 - **User** là danh tính: `iam.users` (`id, email, full_name,
-  control_plane`). Email xác định user — mỗi email một user.
+  site`). Email xác định user — mỗi email một user.
 - **Account** là một cách đăng nhập của user đó: `iam.accounts` (`id,
   user_id, email, username, password_hash, credentials TEXT[], provider
   INTEGER, provider_user_id`).
@@ -291,7 +336,7 @@ Các quy tắc service đảm bảo:
 - Đăng nhập tra account **trong phạm vi một provider**: mật khẩu không bao
   giờ khớp với account passkey và ngược lại.
 - Access token được tạo từ `User`, bất kể đăng nhập bằng account nào:
-  `newAccessToken` lấy control plane từ `User.control_plane` (`PORTAL` nếu
+  `newAccessToken` lấy site từ `User.site` (`PORTAL` nếu
   chưa đặt). Ngoại lệ duy nhất là admin dựng sẵn: không có dòng nào trong
   DB, xem `Login`.
 
@@ -313,11 +358,11 @@ trùng email:
 |---|---|---|
 | `Login` | `PUT /iam/login` | Nếu username = `SZ_ADMIN_USERNAME`: so mật khẩu với `SZ_ADMIN_PASSWORD` trong thời gian hằng số (từ chối khi chưa đặt), cấp token ADMIN (`user_id = sentinez.admin`). Ngược lại: tìm account `LOCAL` theo username/email, bcrypt, lấy user, cấp token. Số lần thất bại bị giới hạn: 10 mỗi account và 50 tổng mỗi client trong 15 phút, sau đó `ResourceExhausted` (HTTP 429) tới hết cửa sổ. Client là hop `X-Forwarded-For` cuối cùng |
 | `CreateAccount` | `POST /iam/account` | Đăng ký bằng mật khẩu. Từ chối (`AlreadyExists`) username hoặc email đã có account `LOCAL`, username dành riêng `SZ_ADMIN_USERNAME`, và email đã thuộc một user; sau đó tạo `User` (PORTAL) + account `LOCAL` |
-| `CreateUser` | — (chỉ gRPC) | Chỉ control plane `ADMIN`. Tạo `User` không kèm account nếu email chưa có |
+| `CreateUser` | — (chỉ gRPC) | Chỉ site `ADMIN`. Tạo `User` không kèm account nếu email chưa có |
 | `GetUser` | `GET /iam/user` | Theo `id` (từ `iam.users`); người gọi `PORTAL` chỉ lấy được chính mình hoặc user chung tenant, ngoài ra `NotFound` |
 | `ListUsers` | `GET /iam/users` | Lọc `ids`, `emails`, phân trang. Người gọi `PORTAL`: với `ids` chỉ giữ chính mình và user chung tenant; với `emails` là khớp chính xác (tối đa 5, để mời); không truyền gì thì chỉ chính mình |
 | `UpdateUser` | — | Cập nhật `full_name`, `email` |
-| `DeleteUser` | `DELETE /iam/user/{id}` | Chỉ control plane `ADMIN`. Xoá user, các membership tenant và toàn bộ account của nó trong một transaction |
+| `DeleteUser` | `DELETE /iam/user/{id}` | Chỉ site `ADMIN`. Xoá user, các membership tenant và toàn bộ account của nó trong một transaction |
 | `ListAccounts` | `GET /iam/accounts` | Yêu cầu token; lọc `ids/emails/user_ids/usernames`; mỗi phần tử có `provider`. Người gọi `PORTAL` chỉ lấy account của chính mình |
 | `Status` | `GET /iam/status` | Yêu cầu token. Gọi Greeter.Status trong tiến trình, trả về `Context` của token |
 | `PasskeyRegisterChallenge` | `GET /iam/passkey/register/challenge` | Đăng ký bằng passkey, bước 1. Cần email chưa thuộc user nào |
@@ -440,7 +485,7 @@ hiện tại bằng cách đặt `namespace` và xoá `domain` trong cùng một
 | `GetResourceByDomain` | `GET /platform/resource/{resource_domain}` | Lấy bản ghi đầu tiên khớp domain |
 | `Status` | `GET /platform/status` | |
 
-Các RPC trên khai báo `control_planes: [PORTAL, ADMIN]`, và service kiểm tra
+Các RPC trên khai báo `site: [PORTAL, ADMIN]`, và service kiểm tra
 vai trò của người gọi trong tenant (xem 7.2).
 
 ### CA certificate
@@ -483,8 +528,8 @@ node tại một nơi: `name`, `region` (`NA`, `EU`, `APAC`), `city`, `country`
 (ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`; mặc định
 healthy khi tạo), `nodes` và các địa chỉ `anycast` DNS trả về cho cụm. Cluster
 không thuộc tenant nào: mọi người gọi đã đăng nhập đều đọc được, nhưng chỉ
-super admin được ghi, tức admin control plane hoặc user có `ROLE_SUPER_ADMIN`
-ở bất kỳ tenant nào (`authz.RequireSuperAdmin`).
+super admin được ghi, tức admin site hoặc user có `ROLE_SUPER_ADMIN`
+ở bất kỳ tenant nào (`roles` của các RPC này).
 
 Một `DomainRoute` (bảng `platform.domainroutes`, `targets` lưu JSONB) là cách
 DNS điều hướng một resource tới các cluster: `policy` (`GEO`, `LATENCY`,
@@ -710,7 +755,7 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   ghi (`rebuild resource` / `remove resource`); mọi edge log từng thay đổi
   của map, `written here as the leader` hoặc `synced from the leader <node>`
   (`SyncMap.Origin`).
-- **Tin cậy.** `Sync` chỉ mở cho `CONTROL_PLANE_SERVICE`. Edge gọi qua mTLS
+- **Tin cậy.** `Sync` chỉ mở cho `SITE_SERVICE`. Edge gọi qua mTLS
   (certificate của CA nội bộ, `hack/mkcert-internal.sh`) với token service
   (`szservicetoken -name <CN của certificate>`, ở
   `staging/src/github.com/sentinez/tools/cmd`) ký bằng
@@ -1189,7 +1234,7 @@ tháng liền trước.
 | `ListRecaps` | `GET /analytic/recaps` | member; lọc theo `tenant_ids` và `year` |
 | `GetRecap` | `GET /analytic/recap/{id}` | member; kèm recap tháng trước, `previous`, nếu có |
 | `GetYearRecap` | `GET /analytic/recap/year/{year}` | member của `tenant_id`; trả not found khi năm chưa kết thúc |
-| `GenerateRecaps` | không có, chỉ gRPC | chỉ `CONTROL_PLANE_SERVICE`: job `recap` ([Cron](#cron-job-định-kỳ)) |
+| `GenerateRecaps` | không có, chỉ gRPC | chỉ `SITE_SERVICE`: job `recap` ([Cron](#cron-job-định-kỳ)) |
 
 - `analytic.recaps` giữ số liệu ở cột JSONB `summary`. Index trên
   (`tenant_id`, `period_start`) là unique: khi nhiều `szapiserver` cùng tạo
@@ -1245,7 +1290,7 @@ lưu thông báo của các tenant và đẩy chúng xuống console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Bảng `comms.notifications`: `commspb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
 | `handler.Hub` | Phát tán trong bộ nhớ: mỗi subscriber có bộ lọc tenant và bộ đệm 16; subscriber đầy thì mất thông báo chứ không chặn `Publish` |
-| `Notify` (chỉ gRPC, không có route REST, chỉ `CONTROL_PLANE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)); một service qua mạng sẽ tới một hub khác ([#429](https://github.com/sentinez/sentinez/issues/429)) |
+| `Notify` (chỉ gRPC, không có route REST, chỉ `SITE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)); một service qua mạng sẽ tới một hub khác ([#429](https://github.com/sentinez/sentinez/issues/429)) |
 | `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribe hub với các tenant của người gọi (`authz.TenantIds`, thu hẹp theo `tenant_ids`), đọc lại mỗi phút (`_scopeInterval`), không đọc được thì stream kết thúc; gửi header khi đã subscribe, rồi từng thông báo khớp. Người không thuộc tenant nào giữ một stream rảnh. Apiserver chuyển nó thành SSE ([6.1](06-gateway.md#stream-thông-báo-sse)) |
 
@@ -1267,13 +1312,13 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
 | `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện có `recap` ([recap.go](../../pkg/apps/cron/recap.go)): mỗi giờ gọi `GenerateRecaps` theo từng trang và báo cho tenant có [recap](#analytic-recap) mới, trừ khi tháng đó không có request |
-| `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions()...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
+| `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions(h.Roles)...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
 | `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`cron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
-được các method có `x_method` liệt kê `CONTROL_PLANE_SERVICE` (hiện là
+được các method có `x_method` liệt kê `SITE_SERVICE` (hiện là
 `Comms.Notify` và `Analytic.GenerateRecaps`); method khác trả `PermissionDenied`. Muốn mở một
-method cho job thì thêm `CONTROL_PLANE_SERVICE` vào `control_planes` của
+method cho job thì thêm `SITE_SERVICE` vào `site` của
 nó. Ví dụ, một job gửi thông báo cho một tenant mỗi giờ:
 
 ```go

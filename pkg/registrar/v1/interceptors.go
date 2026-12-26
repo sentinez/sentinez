@@ -25,9 +25,10 @@ import (
 // interceptor before it, e.g. the audit log, also sees the calls that
 // authorization denies.
 func chain(
+	roles interceptor.RoleChecker,
 	before []grpc.UnaryServerInterceptor,
 ) []grpcgateway.LocalOption {
 	return append(
 		[]grpcgateway.LocalOption{grpcgateway.WithUnaryInterceptors(before...)},
-		interceptor.LocalOptions()...)
+		interceptor.LocalOptions(roles)...)
 }

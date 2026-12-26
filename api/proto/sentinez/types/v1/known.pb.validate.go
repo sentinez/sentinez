@@ -118,7 +118,7 @@ func (m *Context) Validate() error {
 
 	// no validation rules for UserId
 
-	// no validation rules for ControlPlane
+	// no validation rules for Site
 
 	return nil
 }

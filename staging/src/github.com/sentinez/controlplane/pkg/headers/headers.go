@@ -34,32 +34,32 @@ type Auth struct {
 }
 
 // Check reports whether the caller may use method. It fails with
-// PermissionDenied when the control plane of the caller is not allowed.
+// PermissionDenied when the site of the caller is not allowed.
 //
 // A service is stricter than a user: it may call only the methods that list
-// the service control plane, never one open to every control plane.
+// the service site, never one open to every site.
 func (a *Auth) Check(method *typepb.XMethod) error {
 	if a.IsService() && !slices.Contains(
-		method.GetControlPlanes(), typepb.ControlPlane_CONTROL_PLANE_SERVICE,
+		method.GetSite(), typepb.Site_SITE_SERVICE,
 	) && !method.GetPublic() {
 		return szerror.StatusForbiddenF("access denied: service not allowed")
 	}
 
-	if err := perms.Allow(method, a.GetControlPlane()); err != nil {
+	if err := perms.Allow(method, a.GetSite()); err != nil {
 		return szerror.StatusForbiddenF("%v", err)
 	}
 
 	return nil
 }
 
-// IsAdmin reports whether the caller signed in to the admin control plane.
+// IsAdmin reports whether the caller signed in to the admin site.
 func (a *Auth) IsAdmin() bool {
-	return a.GetControlPlane() == typepb.ControlPlane_CONTROL_PLANE_ADMIN
+	return a.GetSite() == typepb.Site_SITE_ADMIN
 }
 
 // IsService reports whether the caller is an internal service.
 func (a *Auth) IsService() bool {
-	return a.GetControlPlane() == typepb.ControlPlane_CONTROL_PLANE_SERVICE
+	return a.GetSite() == typepb.Site_SITE_SERVICE
 }
 
 // WithAuth returns a context that carries auth for GetAuth.
@@ -72,8 +72,8 @@ func WithAuth(ctx context.Context, auth *Auth) context.Context {
 // the RPCs, which have no token, e.g. the cron jobs.
 func WithService(ctx context.Context, name string) context.Context {
 	return WithAuth(ctx, &Auth{Context: &typepb.Context{
-		Name:         name,
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_SERVICE,
+		Name: name,
+		Site: typepb.Site_SITE_SERVICE,
 	}})
 }
 

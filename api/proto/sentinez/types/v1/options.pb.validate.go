@@ -330,13 +330,19 @@ func (m *XMethod) Validate() error {
 		return nil
 	}
 
-	// no validation rules for IgnoreControlPlane
+	// no validation rules for IgnoreSite
 
 	// no validation rules for Public
 
 	// no validation rules for Audit
 
 	// no validation rules for AuditNoOwner
+
+	// no validation rules for Permission
+
+	// no validation rules for Feature
+
+	// no validation rules for NoRole
 
 	return nil
 }

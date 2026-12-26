@@ -26,97 +26,97 @@ func TestAllow(t *testing.T) {
 	tests := []struct {
 		name      string
 		method    *typepb.XMethod
-		plane     typepb.ControlPlane
+		site      typepb.Site
 		wantError bool
 	}{
 		{
 			name:      "Nil method",
 			method:    nil,
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name: "Ignored method",
 			method: &typepb.XMethod{
-				IgnoreControlPlane: true,
+				IgnoreSite: true,
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name: "Public method skips the console check",
 			method: &typepb.XMethod{
 				Public: true,
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+				Site: []typepb.Site{
+					typepb.Site_SITE_ADMIN,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name:      "Empty consoles list",
 			method:    &typepb.XMethod{},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name: "Console match",
 			method: &typepb.XMethod{
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+				Site: []typepb.Site{
+					typepb.Site_SITE_PORTAL,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name: "Console mismatch",
 			method: &typepb.XMethod{
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+				Site: []typepb.Site{
+					typepb.Site_SITE_ADMIN,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: true,
 		},
 		{
 			name: "Multiple consoles - match",
 			method: &typepb.XMethod{
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_PORTAL,
-					typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+				Site: []typepb.Site{
+					typepb.Site_SITE_PORTAL,
+					typepb.Site_SITE_ADMIN,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 		{
 			name: "Multiple consoles - no match",
 			method: &typepb.XMethod{
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+				Site: []typepb.Site{
+					typepb.Site_SITE_ADMIN,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: true,
 		},
 		{
 			name: "Ignored method with consoles still allows access",
 			method: &typepb.XMethod{
-				IgnoreControlPlane: true,
-				ControlPlanes: []typepb.ControlPlane{
-					typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+				IgnoreSite: true,
+				Site: []typepb.Site{
+					typepb.Site_SITE_ADMIN,
 				},
 			},
-			plane:     typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+			site:      typepb.Site_SITE_PORTAL,
 			wantError: false,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := Allow(tt.method, tt.plane)
+			err := Allow(tt.method, tt.site)
 			if tt.wantError {
 				assert.Error(t, err)
 			} else {

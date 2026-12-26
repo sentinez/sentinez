@@ -26,13 +26,13 @@ type OwnedRow interface {
 	GetOwner() *typepb.Owner
 }
 
-// NewOwner checks the caller may write the resource and returns the owner
-// of a new row of it, its tenant that of the resource: a tenant of the
-// request is not trusted.
+// NewOwner checks the caller may call the method on the resource and
+// returns the owner of a new row of it, its tenant that of the resource: a
+// tenant of the request is not trusted.
 func (a *Authorizer) NewOwner(ctx context.Context,
 	resourceId string) (*typepb.Owner, error) {
 
-	resource, err := a.RequireResource(ctx, resourceId, Write)
+	resource, err := a.RequireResource(ctx, resourceId)
 	if err != nil {
 		return nil, err
 	}
@@ -44,11 +44,11 @@ func (a *Authorizer) NewOwner(ctx context.Context,
 }
 
 // Owned reads the row id with get, NotFound if there is none, and checks
-// the caller has at least role least in the tenant of its resource; what
-// names the row in the error.
+// the caller may call the method in the tenant of its resource; what names
+// the row in the error.
 func Owned[M OwnedRow](ctx context.Context, a *Authorizer,
 	get func(context.Context, string) (M, error), what, id string,
-	least typepb.Role) (M, error) {
+) (M, error) {
 
 	var none M
 
@@ -60,7 +60,7 @@ func Owned[M OwnedRow](ctx context.Context, a *Authorizer,
 		return none, err
 	}
 
-	if err = a.RequireOwner(ctx, row.GetOwner(), least); err != nil {
+	if err = a.RequireOwner(ctx, row.GetOwner()); err != nil {
 		return none, err
 	}
 

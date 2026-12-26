@@ -52,19 +52,25 @@ message Scanned {
 service ExampleService {
   rpc Create(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [ CONTROL_PLANE_PORTAL ]
+      site: [ SITE_PORTAL ]
+      permission: PERMISSION_WRITE
+      roles: [ ROLE_SUPER_ADMIN, ROLE_ADMIN ]
+      feature: FEATURE_PLAT_TENANT
     };
   }
 
   rpc Delete(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [ CONTROL_PLANE_PORTAL, CONTROL_PLANE_ADMIN ]
+      site: [ SITE_PORTAL, SITE_ADMIN ]
+      permission: PERMISSION_WRITE
+      roles: [ ROLE_SUPER_ADMIN ]
     };
   }
 
   rpc Ignored(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
+      no_role: true
     };
   }
 }

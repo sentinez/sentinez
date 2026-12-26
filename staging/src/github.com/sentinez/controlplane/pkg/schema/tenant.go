@@ -46,6 +46,7 @@ func PlatformMembers() dbx.Schema {
 			{Name: platformpb.Member_UserId, Type: dbx.Text},
 			{Name: platformpb.Member_TenantId, Type: dbx.Text},
 			{Name: platformpb.Member_Roles, Type: dbx.IntArr},
+			{Name: platformpb.Member_PartnerAccess, Type: dbx.JSONB},
 		},
 	}
 }

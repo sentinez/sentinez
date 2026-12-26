@@ -16,6 +16,7 @@ package memberrepo
 
 import (
 	"context"
+	"fmt"
 
 	platformrepos "github.com/sentinez/controlplane/apps/platform/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
@@ -26,6 +27,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 var _ platformrepos.IMember = (*Members)(nil)
@@ -41,6 +43,12 @@ func New(ctx context.Context,
 	return &Members{
 		storage: storage,
 	}, nil
+}
+
+// The partner_access column holds the proto JSON of the access, the enums
+// by their number: renaming a feature does not lose what was granted.
+var _marshalAccess = protojson.MarshalOptions{
+	UseProtoNames: true, UseEnumNumbers: true,
 }
 
 type Members struct {
@@ -118,12 +126,18 @@ func (m *Members) total(
 func (m *Members) Create(ctx context.Context,
 	member *platformpb.Member) (*platformpb.Member, error) {
 
+	access, err := accessValue(member.GetPartnerAccess())
+	if err != nil {
+		return nil, err
+	}
+
 	member.Id = szrand.NewUUID(prefix.Member)
 	query := sqlb.InsertReturning(m.storage, sqlb.M{
-		platformpb.Member_Id:       member.GetId(),
-		platformpb.Member_UserId:   member.GetUserId(),
-		platformpb.Member_TenantId: member.GetTenantId(),
-		platformpb.Member_Roles:    fromRoles(member.GetRoles()),
+		platformpb.Member_Id:            member.GetId(),
+		platformpb.Member_UserId:        member.GetUserId(),
+		platformpb.Member_TenantId:      member.GetTenantId(),
+		platformpb.Member_Roles:         fromRoles(member.GetRoles()),
+		platformpb.Member_PartnerAccess: access,
 	}, platformpb.MemberColumns()...)
 
 	return m.storage.CollectOneRow(ctx, query,
@@ -143,17 +157,34 @@ func (m *Members) Get(
 	return m.storage.Select(ctx, builder, platformpb.ScanOneMember)
 }
 
-// Update implements IMember. Only the roles of a member can change.
+// Update implements IMember. It replaces the roles and the partner access
+// of a member, the only fields that can change.
 func (m *Members) Update(ctx context.Context, member *platformpb.Member) error {
-	query := sqlb.UpdateBuilder(m.storage, member.GetId())
-
-	if len(member.GetRoles()) != 0 {
-		query = query.Set(
-			platformpb.Member_Roles, fromRoles(member.GetRoles()))
+	access, err := accessValue(member.GetPartnerAccess())
+	if err != nil {
+		return err
 	}
 
-	_, err := m.storage.Exec(ctx, query)
+	query := sqlb.UpdateBuilder(m.storage, member.GetId()).
+		Set(platformpb.Member_Roles, fromRoles(member.GetRoles())).
+		Set(platformpb.Member_PartnerAccess, access)
+
+	_, err = m.storage.Exec(ctx, query)
 	return err
+}
+
+// accessValue returns the proto JSON of access, NULL when unset.
+func accessValue(access *typepb.PartnerAccess) (any, error) {
+	if access == nil {
+		return nil, nil
+	}
+
+	data, err := _marshalAccess.Marshal(access)
+	if err != nil {
+		return nil, fmt.Errorf("partner access: %w", err)
+	}
+
+	return string(data), nil
 }
 
 func (m *Members) selectQuery(page *typepb.Pages) sqlb.SelectStmt {

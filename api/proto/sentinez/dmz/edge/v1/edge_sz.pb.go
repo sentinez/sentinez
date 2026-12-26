@@ -29,3 +29,9 @@ func GetMetaEdgeServiceZone() v1.Zone {
 func GetMetaEdgeServiceKey() string {
 	return metadata_edge.GetServiceKey()
 }
+
+func GetSentinezEdgeServiceStatus() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
+	}
+}

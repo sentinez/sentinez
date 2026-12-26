@@ -42,110 +42,300 @@ service AnalyticService {
 
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse) {
     option (google.api.http) = {get: "/analytic/activities"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListHttpIngressEvents(ListHttpIngressEventsRequest) returns (ListHttpIngressEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/http-ingress"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListHttpEgressEvents(ListHttpEgressEventsRequest) returns (ListHttpEgressEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/http-egress"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetEgressLatency measures the latency of the requests proxied to
   // each upstream over a range: average and maximum.
   rpc GetEgressLatency(GetEgressLatencyRequest) returns (GetEgressLatencyResponse) {
     option (google.api.http) = {get: "/analytic/events/http-egress/latency"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListSecRuleEvents(ListSecRuleEventsRequest) returns (ListSecRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secrule"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListSecRateLimitEvents(ListSecRateLimitEventsRequest) returns (ListSecRateLimitEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secratelimit"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListSecRulesetEvents(ListSecRulesetEventsRequest) returns (ListSecRulesetEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secruleset"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListTrafficRuleEvents(ListTrafficRuleEventsRequest) returns (ListTrafficRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/trafficrule"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListCDNRuleEvents(ListCDNRuleEventsRequest) returns (ListCDNRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/cdnrule"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   rpc ListWaitingRoomEvents(ListWaitingRoomEventsRequest) returns (ListWaitingRoomEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/waitingroom"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetEventHistogram counts the events of a kind per time bucket,
   // resource and key.
   rpc GetEventHistogram(GetEventHistogramRequest) returns (GetEventHistogramResponse) {
     option (google.api.http) = {get: "/analytic/events/histogram"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetUniqueVisitorHistogram counts the distinct client ips of the
   // requests received by the edge per time bucket and resource.
   rpc GetUniqueVisitorHistogram(GetUniqueVisitorHistogramRequest) returns (GetUniqueVisitorHistogramResponse) {
     option (google.api.http) = {get: "/analytic/visitors/histogram"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetEventTopValues counts the most frequent values of fields of the
   // events of a kind over a time range, and their share of its events.
   rpc GetEventTopValues(GetEventTopValuesRequest) returns (GetEventTopValuesResponse) {
     option (google.api.http) = {get: "/analytic/events/top-values"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // ListVisitors counts the requests received by the edge per time
   // bucket, resource and client ip.
   rpc ListVisitors(ListVisitorsRequest) returns (ListVisitorsResponse) {
     option (google.api.http) = {get: "/analytic/visitors"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // ListAuditLogs lists the audit logs of the control plane calls of the
   // tenants of the caller, the latest first.
   rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_AUDIT_LOG
+    };
   }
 
   // GetAuditLogHistogram counts the audit logs of the tenants of the
   // caller per time bucket, resource and grpc code.
   rpc GetAuditLogHistogram(GetAuditLogHistogramRequest) returns (GetAuditLogHistogramResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs/histogram"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_AUDIT_LOG
+    };
   }
 
   // GetAuditLogTopValues counts the most frequent values of fields of the
   // audit logs of the tenants of the caller over a time range.
   rpc GetAuditLogTopValues(GetAuditLogTopValuesRequest) returns (GetAuditLogTopValuesResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs/top-values"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_AUDIT_LOG
+    };
   }
 
   // ListChartSources lists what the charts can ask of the events of each
   // kind.
   rpc ListChartSources(ListChartSourcesRequest) returns (ListChartSourcesResponse) {
     option (google.api.http) = {get: "/analytic/chart/sources"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      no_role: true
+    };
   }
 
   // QueryChart computes the series of a chart over the events of
@@ -155,7 +345,18 @@ service AnalyticService {
       post: "/analytic/chart/query"
       body: "*"
     };
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // CreateDashboard creates a dashboard of a resource.
@@ -165,15 +366,34 @@ service AnalyticService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_ANA_DASHBOARD
     };
   }
 
   // GetDashboard gets a dashboard by id.
   rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse) {
     option (google.api.http) = {get: "/analytic/dashboard/{id}"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_DASHBOARD
+    };
   }
 
   // UpdateDashboard updates the fields of a dashboard its mask names.
@@ -183,8 +403,16 @@ service AnalyticService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_ANA_DASHBOARD
     };
   }
 
@@ -192,43 +420,95 @@ service AnalyticService {
   rpc DeleteDashboard(DeleteDashboardRequest) returns (DeleteDashboardResponse) {
     option (google.api.http) = {delete: "/analytic/dashboard/{id}"};
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_ANA_DASHBOARD
     };
   }
 
   // ListDashboards lists the dashboards of the resources of the caller.
   rpc ListDashboards(ListDashboardsRequest) returns (ListDashboardsResponse) {
     option (google.api.http) = {get: "/analytic/dashboards"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_DASHBOARD
+    };
   }
 
   // ListRecaps lists the monthly recaps of the tenants of the caller, the
   // latest first.
   rpc ListRecaps(ListRecapsRequest) returns (ListRecapsResponse) {
     option (google.api.http) = {get: "/analytic/recaps"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetRecap gets a monthly recap by id, and the one of the month before.
   rpc GetRecap(GetRecapRequest) returns (GetRecapResponse) {
     option (google.api.http) = {get: "/analytic/recap/{id}"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GetYearRecap sums up the monthly recaps of a tenant over a year that
   // is over.
   rpc GetYearRecap(GetYearRecapRequest) returns (GetYearRecapResponse) {
     option (google.api.http) = {get: "/analytic/recap/year/{year}"};
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_ANA_EVENT
+    };
   }
 
   // GenerateRecaps stores the recaps of the last month missing among a page
   // of tenants. gRPC only: the cron calls it, the users never do.
   rpc GenerateRecaps(GenerateRecapsRequest) returns (GenerateRecapsResponse) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [CONTROL_PLANE_SERVICE]
+      site: [SITE_SERVICE]
     };
   }
 }

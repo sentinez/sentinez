@@ -57,10 +57,6 @@ func (svc *Service) SetDomainRoute(ctx context.Context,
 	req *platformpb.SetDomainRouteRequest,
 ) (*platformpb.SetDomainRouteResponse, error) {
 
-	if err := svc.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resource, err := svc.getResource(ctx, req.GetResourceId())
 	if err != nil {
 		return nil, err
@@ -92,10 +88,6 @@ func (svc *Service) SetDomainRoute(ctx context.Context,
 func (svc *Service) DeleteDomainRoute(ctx context.Context,
 	req *platformpb.DeleteDomainRouteRequest,
 ) (*platformpb.DeleteDomainRouteResponse, error) {
-
-	if err := svc.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
 
 	err := svc.route.Delete(ctx, DomainRouteId(req.GetResourceId()))
 	if err != nil {

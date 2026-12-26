@@ -68,7 +68,7 @@ func (srv *DeliveryService) GetTrafficRule(ctx context.Context,
 	req *deliverypb.GetTrafficRuleRequest,
 ) (*deliverypb.GetTrafficRuleResponse, error) {
 	rule, err := authz.Owned(ctx, srv.authz, srv.trafficRuleRepo.Get,
-		"traffic rule", req.GetId(), authz.Read)
+		"traffic rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (srv *DeliveryService) UpdateTrafficRule(ctx context.Context,
 	}
 
 	rule, err := authz.Owned(ctx, srv.authz, srv.trafficRuleRepo.Get,
-		"traffic rule", req.GetId(), authz.Write)
+		"traffic rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (srv *DeliveryService) DeleteTrafficRule(ctx context.Context,
 	req *deliverypb.DeleteTrafficRuleRequest,
 ) (*deliverypb.DeleteTrafficRuleResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.trafficRuleRepo.Get,
-		"traffic rule", req.GetId(), authz.Write)
+		"traffic rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}

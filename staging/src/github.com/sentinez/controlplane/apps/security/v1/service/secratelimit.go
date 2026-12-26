@@ -83,7 +83,7 @@ func (srv *SecurityService) GetSecRateLimit(ctx context.Context,
 	req *securitypb.GetSecRateLimitRequest,
 ) (*securitypb.GetSecRateLimitResponse, error) {
 	dbRL, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
-		"rate limit", req.GetId(), authz.Read)
+		"rate limit", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (srv *SecurityService) UpdateSecRateLimit(ctx context.Context,
 	}
 
 	dbRL, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
-		"rate limit", req.GetId(), authz.Write)
+		"rate limit", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +143,7 @@ func (srv *SecurityService) DeleteSecRateLimit(ctx context.Context,
 	req *securitypb.DeleteSecRateLimitRequest,
 ) (*securitypb.DeleteSecRateLimitResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.secRateLimitRepo.Get,
-		"rate limit", req.GetId(), authz.Write)
+		"rate limit", req.GetId())
 	if err != nil {
 		return nil, err
 	}

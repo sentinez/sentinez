@@ -389,7 +389,23 @@
     "editTitle": "Member: {name}",
     "editSubtitle": "Change what this member can do in the tenant.",
     "updated": "Roles updated",
-    "updateFailed": "Failed to update roles"
+    "updateFailed": "Failed to update roles",
+    "partnerAccess": "Partner access",
+    "partnerAccessDescription": "What the integration may do. A change applies to its next call.",
+    "permissionRead": "Read",
+    "permissionWrite": "Write",
+    "feature": {
+      "platTenant": "Tenant",
+      "platMember": "Members",
+      "platResource": "Domains",
+      "platCertificate": "Certificates",
+      "secRule": "Security rules",
+      "dlvRule": "Delivery rules",
+      "anaDashboard": "Dashboards",
+      "anaEvent": "Events and analytics",
+      "anaAuditLog": "Audit log",
+      "commsNotification": "Notifications"
+    }
   },
   "Setting": {
     "accountTitle": "Account",
@@ -399,9 +415,9 @@
     "fullName": "Full name",
     "email": "Email",
     "userId": "User ID",
-    "controlPlane": "Control plane",
-    "controlPlanePortal": "Portal",
-    "controlPlaneAdmin": "Admin",
+    "site": "Site",
+    "sitePortal": "Portal",
+    "siteAdmin": "Admin",
     "tenantId": "Tenant ID",
     "createdAt": "Created",
     "updatedAt": "Last updated",
@@ -789,6 +805,8 @@
       "admin": "Admin",
       "leader": "Leader",
       "member": "Member",
+      "associate": "Associate",
+      "partner": "Partner",
       "unknown": "Unknown"
     },
     "roleDescription": {
@@ -796,7 +814,9 @@
       "superAdmin": "Platform-wide access.",
       "admin": "Manages the tenant, its members and every domain.",
       "leader": "Manages domains and their security rules.",
-      "member": "Views domains and analytics.",
+      "member": "Manages security rules, delivery rules and dashboards; views the rest.",
+      "associate": "Views domains, rules and analytics.",
+      "partner": "For an integration: does only what is switched on below.",
       "unknown": ""
     }
   },
@@ -1277,7 +1297,7 @@
       "tenant": "Tenant",
       "remoteAddr": "Remote address",
       "userAgent": "User agent",
-      "controlPlane": "Control plane",
+      "site": "Site",
       "latency": "Latency",
       "error": "Error"
     },

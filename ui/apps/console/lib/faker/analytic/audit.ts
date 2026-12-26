@@ -6,7 +6,7 @@ import {
   ListAuditLogsRequest,
 } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import type { AuditLog, FieldChange } from '@sentinez/proto/sentinez/types/observe/v1/audit';
-import { ControlPlane, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site, HistogramResolution } from '@sentinez/proto/sentinez/types/v1/known';
 import { SAMPLE_TENANT_ID } from '@/lib/faker/platform';
 import { HOUR_MILLIS, RESOLUTION_BUCKETS } from '@/lib/api/analytic/common';
 import {
@@ -157,7 +157,7 @@ function sampleAuditLog(tenantId: string, calls: SampleCall[], slot: number, k: 
     method: call.method,
     userId: user.userId,
     name: user.name,
-    controlPlane: ControlPlane.CONTROL_PLANE_PORTAL,
+    site: Site.SITE_PORTAL,
     remoteAddr: `${oneOf(SAMPLE_IPS)}:${40000 + Math.floor(random() * 20000)}`,
     userAgent: SAMPLE_AGENT,
     request: call.request,
@@ -198,7 +198,7 @@ const recordOf = (l: AuditLog): SampleRecord => ({
     method: l.method,
     user_id: l.userId,
     code: String(l.code),
-    control_plane: String(l.controlPlane),
+    site: String(l.site),
     tenant_id: l.tenantId,
     remote_addr: l.remoteAddr,
     user_agent: l.userAgent,

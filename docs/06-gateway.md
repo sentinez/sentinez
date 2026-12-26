@@ -68,7 +68,7 @@ its service from the nodes in Consul instead; the others stay in process.
 `grpcgateway.LocalConn` dispatches unary calls and streams to the handlers
 without a transport. Its options add interceptors after `recovery` and
 `validate`: `WithUnaryInterceptors`, `WithStreamInterceptors`
-(`interceptor.LocalOptions()` adds `Authorize` and `AuthorizeStream`). A
+(`interceptor.LocalOptions(roles)` adds `Authorize` and `AuthorizeStream`). A
 stream runs its handler in a goroutine and passes copies of the messages
 over channels; the header, trailer and status behave as on a transport
 (`Header()` is nil when the stream ended without one). Stream requests are
@@ -109,7 +109,7 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
 
 - The handler forwards the `Authorization` header as metadata and opens
   `ServerStreamNotification` through `client.NewLocalComms`: a
-  `grpcgateway.LocalConn` with `interceptor.LocalOptions()`, so the stream
+  `grpcgateway.LocalConn` with `interceptor.LocalOptions(roles)`, so the stream
   is authorized by `AuthorizeStream` as a networked call would be. It has
   no audit interceptor: the method does not set `x_method.audit`, so
   opening a stream is not logged.
@@ -170,7 +170,7 @@ live in the control plane module:
 | Package | Role |
 |---|---|
 | `identity` | Names of the internal mTLS: the CN of each service certificate (`sentinez.apps.<domain>`, without the version of the service key) |
-| [clients](../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (via Consul), `NewLocalGreeter`, `NewLocalComms` (over a `grpcgateway.LocalConn`; `NewLocalComms` takes its options, e.g. `interceptor.LocalOptions()`, and returns the conn to close) |
+| [clients](../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (via Consul), `NewLocalGreeter`, `NewLocalComms` (over a `grpcgateway.LocalConn`; `NewLocalComms` takes its options, e.g. `interceptor.LocalOptions(roles)`, and returns the conn to close) |
 
 On the server side, `szgrpc.Server.Serve` calls `Register` (TTL 15s,
 retries through a circuit breaker, heartbeat every 10s) **only if** the

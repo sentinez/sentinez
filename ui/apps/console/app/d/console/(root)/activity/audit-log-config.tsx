@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { AuditLog } from '@sentinez/proto/sentinez/types/observe/v1/audit';
-import { ControlPlane, controlPlaneToJSON } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site, siteToJSON } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   getAuditLogHistogram,
   getAuditLogTopValues,
@@ -46,12 +46,8 @@ const GRPC_CODES = [
   'UNAUTHENTICATED',
 ];
 
-// The control planes a condition can be on
-const CONTROL_PLANES = [
-  ControlPlane.CONTROL_PLANE_PORTAL,
-  ControlPlane.CONTROL_PLANE_ADMIN,
-  ControlPlane.CONTROL_PLANE_SERVICE,
-];
+// The sites a condition can be on
+const SITES = [Site.SITE_PORTAL, Site.SITE_ADMIN, Site.SITE_SERVICE];
 
 const codeName = (code: number) => GRPC_CODES[code] ?? String(code);
 
@@ -151,10 +147,10 @@ export function useAuditLogConfig(tenantId: string): EventConfig<AuditLog> {
       { name: 'remote_addr', label: t('column.remoteAddr') },
       { name: 'user_agent', label: t('column.userAgent') },
       {
-        name: 'control_plane',
-        label: t('column.controlPlane'),
-        options: CONTROL_PLANES.map(String),
-        format: (v) => controlPlaneToJSON(Number(v)),
+        name: 'site',
+        label: t('column.site'),
+        options: SITES.map(String),
+        format: (v) => siteToJSON(Number(v)),
       },
     ];
     const latencyOf = (l: AuditLog) =>
@@ -225,7 +221,7 @@ export function useAuditLogConfig(tenantId: string): EventConfig<AuditLog> {
           [t('column.error'), l.error],
           [t('column.userId'), l.userId],
           [t('column.name'), l.name],
-          [t('column.controlPlane'), controlPlaneToJSON(l.controlPlane)],
+          [t('column.site'), siteToJSON(l.site)],
           [t('column.remoteAddr'), l.remoteAddr],
           [t('column.userAgent'), l.userAgent],
           [t('column.tenant'), l.tenantId],

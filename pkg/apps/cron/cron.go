@@ -16,7 +16,7 @@
 // interval, until the context of Run is done, with the RPC clients of the
 // control plane to call, over an in-process conn authorized as on the
 // network. A job calls as the cron service (see Name), so only the
-// methods whose x_method lists CONTROL_PLANE_SERVICE, e.g.
+// methods whose x_method lists SITE_SERVICE, e.g.
 // Comms.Notify; the others answer PermissionDenied.
 package cron
 
@@ -80,7 +80,7 @@ func New(h *controlplane.Handlers, jobs ...Job) (*Server, error) {
 		}
 	}
 
-	clients, conn := h.Local(interceptor.LocalOptions()...)
+	clients, conn := h.Local(interceptor.LocalOptions(h.Roles)...)
 
 	return &Server{
 		clients: clients,

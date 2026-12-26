@@ -1018,7 +1018,7 @@
         ]
       },
       "put": {
-        "summary": "Updates the fields of a tenant its update_mask names.",
+        "summary": "Updates the fields of a tenant its update_mask names.\nChanging the plan, what the tenant pays for, needs ROLE_SUPER_ADMIN:\nthe service checks it, as it depends on the request.",
         "operationId": "PlatformService_UpdateTenant",
         "responses": {
           "200": {
@@ -1431,6 +1431,10 @@
           "items": {
             "$ref": "#/definitions/v1Role"
           }
+        },
+        "partnerAccess": {
+          "$ref": "#/definitions/v1PartnerAccess",
+          "description": "partner_access is what a partner may do, only with ROLE_PARTNER;\nunset, it may do nothing."
         }
       }
     },
@@ -1594,6 +1598,39 @@
       "default": "EDGE_REGION_UNSPECIFIED",
       "description": "EdgeRegion the regions the edge clusters are grouped by, west to east.\n\n - EDGE_REGION_NA: North America.\n - EDGE_REGION_EU: Europe.\n - EDGE_REGION_APAC: Asia-Pacific."
     },
+    "v1Feature": {
+      "type": "string",
+      "enum": [
+        "FEATURE_UNSPECIFIED",
+        "FEATURE_PLAT_TENANT",
+        "FEATURE_PLAT_MEMBER",
+        "FEATURE_PLAT_RESOURCE",
+        "FEATURE_PLAT_CERTIFICATE",
+        "FEATURE_SEC_RULE",
+        "FEATURE_DLV_RULE",
+        "FEATURE_ANA_DASHBOARD",
+        "FEATURE_ANA_EVENT",
+        "FEATURE_ANA_AUDIT_LOG",
+        "FEATURE_COMMS_NOTIFICATION"
+      ],
+      "default": "FEATURE_UNSPECIFIED",
+      "description": "Feature a group of methods an admin switches on or off for a partner,\nnamed after its module: PLAT platform, SEC security, DLV delivery, ANA\nanalytic, COMMS comms."
+    },
+    "v1FeatureGrant": {
+      "type": "object",
+      "properties": {
+        "feature": {
+          "$ref": "#/definitions/v1Feature"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Permission"
+          }
+        }
+      },
+      "description": "FeatureGrant the permissions switched on for one feature."
+    },
     "v1GetCaCertificateResponse": {
       "type": "object",
       "properties": {
@@ -1754,6 +1791,10 @@
           "items": {
             "$ref": "#/definitions/v1Role"
           }
+        },
+        "partnerAccess": {
+          "$ref": "#/definitions/v1PartnerAccess",
+          "description": "What a partner may do; only for ROLE_PARTNER, nothing when unset."
         }
       }
     },
@@ -1805,6 +1846,29 @@
         }
       }
     },
+    "v1PartnerAccess": {
+      "type": "object",
+      "properties": {
+        "grants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1FeatureGrant"
+          }
+        }
+      },
+      "description": "PartnerAccess what the member of an integration (ROLE_PARTNER) may do."
+    },
+    "v1Permission": {
+      "type": "string",
+      "enum": [
+        "PERMISSION_UNSPECIFIED",
+        "PERMISSION_READ",
+        "PERMISSION_WRITE"
+      ],
+      "default": "PERMISSION_UNSPECIFIED",
+      "description": "Permission what a method does with the data of a tenant."
+    },
     "v1Plan": {
       "type": "string",
       "enum": [
@@ -1831,9 +1895,12 @@
         "ROLE_SUPER_ADMIN",
         "ROLE_ADMIN",
         "ROLE_LEADER",
-        "ROLE_MEMBER"
+        "ROLE_MEMBER",
+        "ROLE_ASSOCIATE",
+        "ROLE_PARTNER"
       ],
-      "default": "ROLE_UNSPECIFIED"
+      "default": "ROLE_UNSPECIFIED",
+      "description": "Role what a member is in its tenant. The roles rank SUPER_ADMIN \u003e ADMIN \u003e\nLEADER \u003e MEMBER \u003e ASSOCIATE \u003e PARTNER; their numbers do not, as they are\nstored.\n\n - ROLE_ASSOCIATE: Reads what belongs to the tenant, writes nothing.\n - ROLE_PARTNER: An integration: it may do nothing but what the PartnerAccess of its\nmember switches on."
     },
     "v1RouteTarget": {
       "type": "object",
@@ -1968,6 +2035,10 @@
             "$ref": "#/definitions/v1Role"
           },
           "description": "roles replaces the whole role set of the member."
+        },
+        "partnerAccess": {
+          "$ref": "#/definitions/v1PartnerAccess",
+          "description": "partner_access replaces what a partner may do, only with ROLE_PARTNER;\nunset, a partner keeps what it had."
         }
       }
     },

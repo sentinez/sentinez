@@ -152,6 +152,9 @@ message Member {
   ];
 
   repeated sentinez.types.v1.Role roles = 5 [(buf.validate.field).repeated.unique = true];
+
+  // What a partner may do; only for ROLE_PARTNER, nothing when unset.
+  sentinez.types.v1.PartnerAccess partner_access = 6 [(sentinez.types.v1.x_field).codec = COLUMN_CODEC_PROTOJSON];
 }
 
 // CaCertificate is one certificate of a resource: a trusted CA, or a

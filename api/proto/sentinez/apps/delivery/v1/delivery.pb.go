@@ -1635,24 +1635,24 @@ const file_sentinez_apps_delivery_v1_delivery_proto_rawDesc = "" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2\xee\x14\n" +
-	"\x0fDeliveryService\x12\xa6\x01\n" +
-	"\x11CreateTrafficRule\x123.sentinez.apps.delivery.v1.CreateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.CreateTrafficRuleResponse\"&\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/delivery/trafficrule\x12\x9f\x01\n" +
-	"\x0eGetTrafficRule\x120.sentinez.apps.delivery.v1.GetTrafficRuleRequest\x1a1.sentinez.apps.delivery.v1.GetTrafficRuleResponse\"(\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/trafficrule/{id}\x12\xab\x01\n" +
-	"\x11UpdateTrafficRule\x123.sentinez.apps.delivery.v1.UpdateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.UpdateTrafficRuleResponse\"+\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1f:\x01*\x1a\x1a/delivery/trafficrule/{id}\x12\xaa\x01\n" +
-	"\x11DeleteTrafficRule\x123.sentinez.apps.delivery.v1.DeleteTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.DeleteTrafficRuleResponse\"*\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x1c*\x1a/delivery/trafficrule/{id}\x12\xa1\x01\n" +
-	"\x10ListTrafficRules\x122.sentinez.apps.delivery.v1.ListTrafficRulesRequest\x1a3.sentinez.apps.delivery.v1.ListTrafficRulesResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/trafficrules\x12\x96\x01\n" +
-	"\rCreateCDNRule\x12/.sentinez.apps.delivery.v1.CreateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.CreateCDNRuleResponse\"\"\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/delivery/cdnrule\x12\x8f\x01\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg2\x8a\x16\n" +
+	"\x0fDeliveryService\x12\xb0\x01\n" +
+	"\x11CreateTrafficRule\x123.sentinez.apps.delivery.v1.CreateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.CreateTrafficRuleResponse\"0\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/delivery/trafficrule\x12\xaa\x01\n" +
+	"\x0eGetTrafficRule\x120.sentinez.apps.delivery.v1.GetTrafficRuleRequest\x1a1.sentinez.apps.delivery.v1.GetTrafficRuleResponse\"3\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/trafficrule/{id}\x12\xb5\x01\n" +
+	"\x11UpdateTrafficRule\x123.sentinez.apps.delivery.v1.UpdateTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.UpdateTrafficRuleResponse\"5\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x1f:\x01*\x1a\x1a/delivery/trafficrule/{id}\x12\xb4\x01\n" +
+	"\x11DeleteTrafficRule\x123.sentinez.apps.delivery.v1.DeleteTrafficRuleRequest\x1a4.sentinez.apps.delivery.v1.DeleteTrafficRuleResponse\"4\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x1c*\x1a/delivery/trafficrule/{id}\x12\xac\x01\n" +
+	"\x10ListTrafficRules\x122.sentinez.apps.delivery.v1.ListTrafficRulesRequest\x1a3.sentinez.apps.delivery.v1.ListTrafficRulesResponse\"/\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/trafficrules\x12\xa0\x01\n" +
+	"\rCreateCDNRule\x12/.sentinez.apps.delivery.v1.CreateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.CreateCDNRuleResponse\",\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/delivery/cdnrule\x12\x9a\x01\n" +
 	"\n" +
-	"GetCDNRule\x12,.sentinez.apps.delivery.v1.GetCDNRuleRequest\x1a-.sentinez.apps.delivery.v1.GetCDNRuleResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/cdnrule/{id}\x12\x9b\x01\n" +
-	"\rUpdateCDNRule\x12/.sentinez.apps.delivery.v1.UpdateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.UpdateCDNRuleResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/delivery/cdnrule/{id}\x12\x9a\x01\n" +
-	"\rDeleteCDNRule\x12/.sentinez.apps.delivery.v1.DeleteCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.DeleteCDNRuleResponse\"&\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x18*\x16/delivery/cdnrule/{id}\x12\x91\x01\n" +
-	"\fListCDNRules\x12..sentinez.apps.delivery.v1.ListCDNRulesRequest\x1a/.sentinez.apps.delivery.v1.ListCDNRulesResponse\" \x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/delivery/cdnrules\x12\xb6\x01\n" +
-	"\x15CreateWaitingRoomRule\x127.sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.CreateWaitingRoomRuleResponse\"*\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/delivery/waitingroomrule\x12\xaf\x01\n" +
-	"\x12GetWaitingRoomRule\x124.sentinez.apps.delivery.v1.GetWaitingRoomRuleRequest\x1a5.sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse\",\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02 \x12\x1e/delivery/waitingroomrule/{id}\x12\xbb\x01\n" +
-	"\x15UpdateWaitingRoomRule\x127.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse\"/\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/delivery/waitingroomrule/{id}\x12\xba\x01\n" +
-	"\x15DeleteWaitingRoomRule\x127.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse\".\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02 *\x1e/delivery/waitingroomrule/{id}\x12\xb1\x01\n" +
-	"\x14ListWaitingRoomRules\x126.sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest\x1a7.sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse\"(\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/waitingroomrules\x12}\n" +
+	"GetCDNRule\x12,.sentinez.apps.delivery.v1.GetCDNRuleRequest\x1a-.sentinez.apps.delivery.v1.GetCDNRuleResponse\"/\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x18\x12\x16/delivery/cdnrule/{id}\x12\xa5\x01\n" +
+	"\rUpdateCDNRule\x12/.sentinez.apps.delivery.v1.UpdateCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.UpdateCDNRuleResponse\"1\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/delivery/cdnrule/{id}\x12\xa4\x01\n" +
+	"\rDeleteCDNRule\x12/.sentinez.apps.delivery.v1.DeleteCDNRuleRequest\x1a0.sentinez.apps.delivery.v1.DeleteCDNRuleResponse\"0\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x18*\x16/delivery/cdnrule/{id}\x12\x9c\x01\n" +
+	"\fListCDNRules\x12..sentinez.apps.delivery.v1.ListCDNRulesRequest\x1a/.sentinez.apps.delivery.v1.ListCDNRulesResponse\"+\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x14\x12\x12/delivery/cdnrules\x12\xc0\x01\n" +
+	"\x15CreateWaitingRoomRule\x127.sentinez.apps.delivery.v1.CreateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.CreateWaitingRoomRuleResponse\"4\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/delivery/waitingroomrule\x12\xba\x01\n" +
+	"\x12GetWaitingRoomRule\x124.sentinez.apps.delivery.v1.GetWaitingRoomRuleRequest\x1a5.sentinez.apps.delivery.v1.GetWaitingRoomRuleResponse\"7\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02 \x12\x1e/delivery/waitingroomrule/{id}\x12\xc5\x01\n" +
+	"\x15UpdateWaitingRoomRule\x127.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse\"9\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/delivery/waitingroomrule/{id}\x12\xc4\x01\n" +
+	"\x15DeleteWaitingRoomRule\x127.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse\"8\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02 *\x1e/delivery/waitingroomrule/{id}\x12\xbc\x01\n" +
+	"\x14ListWaitingRoomRules\x126.sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest\x1a7.sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse\"3\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/waitingroomrules\x12}\n" +
 	"\x06Status\x12(.sentinez.apps.delivery.v1.StatusRequest\x1a).sentinez.apps.delivery.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/delivery/statusB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Delivery Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +

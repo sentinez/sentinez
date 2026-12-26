@@ -67,7 +67,7 @@ type Tenantless interface {
 }
 
 // ScopedTenantless is ScopedTenants, but a request without tenant asks for
-// the rows of no tenant, which only the admin control plane sees: its
+// the rows of no tenant, which only the admin site sees: its
 // tenant_ids is then the empty id alone; PermissionDenied for any other
 // caller.
 func ScopedTenantless[R Tenantless](ctx context.Context, a *Authorizer,

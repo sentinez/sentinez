@@ -130,7 +130,8 @@ func TestUpdateMember(t *testing.T) {
 	before, after, paths := change.Get()
 	assert.Empty(t, before.(*platformpb.Member).GetRoles())
 	assert.Equal(t, roles, after.(*platformpb.Member).GetRoles())
-	assert.Equal(t, []string{platformpb.Member_Roles}, paths)
+	assert.Equal(t, []string{
+		platformpb.Member_Roles, platformpb.Member_PartnerAccess}, paths)
 }
 
 func TestDeleteMember(t *testing.T) {

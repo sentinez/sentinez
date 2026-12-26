@@ -389,7 +389,23 @@
     "editTitle": "Thành viên: {name}",
     "editSubtitle": "Thay đổi quyền của thành viên trong tenant.",
     "updated": "Đã cập nhật vai trò",
-    "updateFailed": "Cập nhật vai trò thất bại"
+    "updateFailed": "Cập nhật vai trò thất bại",
+    "partnerAccess": "Quyền của đối tác",
+    "partnerAccessDescription": "Những gì tích hợp được làm. Thay đổi có hiệu lực từ lần gọi kế tiếp.",
+    "permissionRead": "Đọc",
+    "permissionWrite": "Ghi",
+    "feature": {
+      "platTenant": "Tenant",
+      "platMember": "Thành viên",
+      "platResource": "Domain",
+      "platCertificate": "Chứng chỉ",
+      "secRule": "Luật bảo mật",
+      "dlvRule": "Luật phân phối",
+      "anaDashboard": "Dashboard",
+      "anaEvent": "Sự kiện và phân tích",
+      "anaAuditLog": "Nhật ký kiểm toán",
+      "commsNotification": "Thông báo"
+    }
   },
   "Setting": {
     "accountTitle": "Tài khoản",
@@ -399,9 +415,9 @@
     "fullName": "Họ và tên",
     "email": "Email",
     "userId": "ID người dùng",
-    "controlPlane": "Control plane",
-    "controlPlanePortal": "Portal",
-    "controlPlaneAdmin": "Quản trị",
+    "site": "Site",
+    "sitePortal": "Portal",
+    "siteAdmin": "Quản trị",
     "tenantId": "ID tenant",
     "createdAt": "Ngày tạo",
     "updatedAt": "Cập nhật lần cuối",
@@ -789,6 +805,8 @@
       "admin": "Quản trị",
       "leader": "Trưởng nhóm",
       "member": "Thành viên",
+      "associate": "Cộng tác viên",
+      "partner": "Đối tác",
       "unknown": "Không rõ"
     },
     "roleDescription": {
@@ -796,7 +814,9 @@
       "superAdmin": "Toàn quyền trên nền tảng.",
       "admin": "Quản lý tenant, thành viên và mọi domain.",
       "leader": "Quản lý domain và các luật bảo mật.",
-      "member": "Xem domain và số liệu phân tích.",
+      "member": "Quản lý luật bảo mật, luật phân phối và dashboard; xem các phần còn lại.",
+      "associate": "Xem domain, các luật và số liệu phân tích.",
+      "partner": "Dành cho tích hợp: chỉ làm được những gì được bật bên dưới.",
       "unknown": ""
     }
   },
@@ -1277,7 +1297,7 @@
       "tenant": "Tenant",
       "remoteAddr": "Địa chỉ",
       "userAgent": "User agent",
-      "controlPlane": "Control plane",
+      "site": "Site",
       "latency": "Độ trễ",
       "error": "Lỗi"
     },

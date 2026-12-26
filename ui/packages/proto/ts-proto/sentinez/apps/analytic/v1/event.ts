@@ -637,13 +637,13 @@ export interface ListAuditLogsRequest {
   requestIds: string[];
   /**
    * Field filters, all of them, each "field:value": method, user_id,
-   * code, control_plane, tenant_id, remote_addr or user_agent.
+   * code, site, tenant_id, remote_addr or user_agent.
    */
   filters: string[];
   /**
    * Only the logs of no tenant, tenant_ids ignored: the calls about none,
    * such as the logins and those refused before their tenant was known.
-   * The admin control plane only.
+   * The admin site only.
    */
   withoutTenant: boolean;
 }
@@ -676,7 +676,7 @@ export interface GetAuditLogHistogramRequest {
   /**
    * Only the logs of no tenant, tenant_ids ignored: the calls about none,
    * such as the logins and those refused before their tenant was known.
-   * The admin control plane only.
+   * The admin site only.
    */
   withoutTenant: boolean;
 }
@@ -708,7 +708,7 @@ export interface GetAuditLogTopValuesRequest {
     | undefined;
   /**
    * The fields to count, in this order, each once: method, user_id, code,
-   * control_plane, tenant_id, remote_addr, user_agent; all when empty.
+   * site, tenant_id, remote_addr, user_agent; all when empty.
    */
   fields: string[];
   /** The values per field: 5 when 0, at most 20. */
@@ -723,7 +723,7 @@ export interface GetAuditLogTopValuesRequest {
   /**
    * Only the logs of no tenant, tenant_ids ignored: the calls about none,
    * such as the logins and those refused before their tenant was known.
-   * The admin control plane only.
+   * The admin site only.
    */
   withoutTenant: boolean;
 }

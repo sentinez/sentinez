@@ -69,7 +69,7 @@ tiến trình.
 `grpcgateway.LocalConn` chuyển lời gọi unary và stream thẳng tới handler, không
 qua transport. Option của nó thêm interceptor sau `recovery` và `validate`:
 `WithUnaryInterceptors`, `WithStreamInterceptors`
-(`interceptor.LocalOptions()` thêm `Authorize` và `AuthorizeStream`). Mỗi
+(`interceptor.LocalOptions(roles)` thêm `Authorize` và `AuthorizeStream`). Mỗi
 stream chạy handler trong một goroutine và chuyển bản sao message qua channel;
 header, trailer và status giống như qua transport (`Header()` là nil khi stream
 kết thúc mà chưa gửi header). Request của stream được validate khi nhận.
@@ -110,7 +110,7 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
 
 - Handler chuyển header `Authorization` thành metadata rồi mở
   `ServerStreamNotification` qua `client.NewLocalComms`: một
-  `grpcgateway.LocalConn` có `interceptor.LocalOptions()`, nên stream được
+  `grpcgateway.LocalConn` có `interceptor.LocalOptions(roles)`, nên stream được
   `AuthorizeStream` xác thực như một lời gọi qua mạng. Conn không có
   interceptor audit: method này không bật `x_method.audit`, nên việc mở
   stream không được ghi log.
@@ -171,7 +171,7 @@ module control plane:
 | Package | Vai trò |
 |---|---|
 | `identity` | Tên trong mTLS nội bộ: CN cert của từng service (`sentinez.apps.<domain>`, không có version như service key) |
-| [clients](../../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (qua Consul), `NewLocalGreeter`, `NewLocalComms` (qua một `grpcgateway.LocalConn`; `NewLocalComms` nhận option của conn, ví dụ `interceptor.LocalOptions()`, và trả conn để đóng) |
+| [clients](../../staging/src/github.com/sentinez/controlplane/pkg/clients/clients.go) | `NewIAM`, `NewCentralData`, `NewComms` (qua Consul), `NewLocalGreeter`, `NewLocalComms` (qua một `grpcgateway.LocalConn`; `NewLocalComms` nhận option của conn, ví dụ `interceptor.LocalOptions(roles)`, và trả conn để đóng) |
 
 Phía server, `szgrpc.Server.Serve` sẽ gọi `Register` (đăng ký TTL 15s, retry
 qua circuit breaker, heartbeat mỗi 10s) **nếu** tạo server với

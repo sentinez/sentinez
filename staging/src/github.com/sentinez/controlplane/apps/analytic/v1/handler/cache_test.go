@@ -30,6 +30,7 @@ import (
 	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -47,7 +48,10 @@ func ownTenants(t *testing.T) *authz.Authorizer {
 			id := strings.TrimPrefix(req.GetUserId(), "user_")
 
 			return &platformpb.ListMemberResponse{
-				Members: []*platformpb.Member{{TenantId: "tnt_" + id}},
+				Members: []*platformpb.Member{{
+					TenantId: "tnt_" + id,
+					Roles:    []typepb.Role{typepb.Role_ROLE_ASSOCIATE},
+				}},
 			}, nil
 		})
 	resources := resourcemock.NewMockIResource(t)
@@ -88,7 +92,8 @@ func TestKeptReadsStayInTheirTenant(t *testing.T) {
 
 	for _, name := range []string{"a", "b", "a"} {
 		resp, err := hdl.GetEventHistogram(
-			headerstest.User(t.Context(), "user_"+name),
+			authz.WithMethod(headerstest.User(t.Context(), "user_"+name),
+				pb.GetAnalyticServiceGetEventHistogram()),
 			&pb.GetEventHistogramRequest{
 				Kind: pb.EventKind_EVENT_KIND_HTTP_INGRESS})
 

@@ -253,6 +253,16 @@ func (m *Member) Validate() error {
 
 	// no validation rules for TenantId
 
+	if v, ok := interface{}(m.GetPartnerAccess()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return MemberValidationError{
+				field:  "PartnerAccess",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	return nil
 }
 

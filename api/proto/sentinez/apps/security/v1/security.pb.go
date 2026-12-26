@@ -2808,33 +2808,33 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\"\x1b\n" +
 	"\x19GetConditionSchemaRequest\"a\n" +
 	"\x1aGetConditionSchemaResponse\x12C\n" +
-	"\x06schema\x18\x01 \x01(\v2+.sentinez.types.security.v1.ConditionSchemaR\x06schema2\xc4\x1e\n" +
-	"\x0fSecurityService\x12\x96\x01\n" +
-	"\rCreateSecRule\x12/.sentinez.apps.security.v1.CreateSecRuleRequest\x1a0.sentinez.apps.security.v1.CreateSecRuleResponse\"\"\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/security/secrule\x12\x8f\x01\n" +
+	"\x06schema\x18\x01 \x01(\v2+.sentinez.types.security.v1.ConditionSchemaR\x06schema2\x8b \n" +
+	"\x0fSecurityService\x12\xa0\x01\n" +
+	"\rCreateSecRule\x12/.sentinez.apps.security.v1.CreateSecRuleRequest\x1a0.sentinez.apps.security.v1.CreateSecRuleResponse\",\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/security/secrule\x12\x9a\x01\n" +
 	"\n" +
-	"GetSecRule\x12,.sentinez.apps.security.v1.GetSecRuleRequest\x1a-.sentinez.apps.security.v1.GetSecRuleResponse\"$\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x18\x12\x16/security/secrule/{id}\x12\x9b\x01\n" +
-	"\rUpdateSecRule\x12/.sentinez.apps.security.v1.UpdateSecRuleRequest\x1a0.sentinez.apps.security.v1.UpdateSecRuleResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/security/secrule/{id}\x12\x9a\x01\n" +
-	"\rDeleteSecRule\x12/.sentinez.apps.security.v1.DeleteSecRuleRequest\x1a0.sentinez.apps.security.v1.DeleteSecRuleResponse\"&\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x18*\x16/security/secrule/{id}\x12\x91\x01\n" +
-	"\fListSecRules\x12..sentinez.apps.security.v1.ListSecRulesRequest\x1a/.sentinez.apps.security.v1.ListSecRulesResponse\" \x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/security/secrules\x12\xaa\x01\n" +
-	"\x12CreateSecRateLimit\x124.sentinez.apps.security.v1.CreateSecRateLimitRequest\x1a5.sentinez.apps.security.v1.CreateSecRateLimitResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/security/secratelimit\x12\xa3\x01\n" +
-	"\x0fGetSecRateLimit\x121.sentinez.apps.security.v1.GetSecRateLimitRequest\x1a2.sentinez.apps.security.v1.GetSecRateLimitResponse\")\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/security/secratelimit/{id}\x12\xaf\x01\n" +
-	"\x12UpdateSecRateLimit\x124.sentinez.apps.security.v1.UpdateSecRateLimitRequest\x1a5.sentinez.apps.security.v1.UpdateSecRateLimitResponse\",\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02 :\x01*\x1a\x1b/security/secratelimit/{id}\x12\xae\x01\n" +
-	"\x12DeleteSecRateLimit\x124.sentinez.apps.security.v1.DeleteSecRateLimitRequest\x1a5.sentinez.apps.security.v1.DeleteSecRateLimitResponse\"+\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x1d*\x1b/security/secratelimit/{id}\x12\xa5\x01\n" +
-	"\x11ListSecRateLimits\x123.sentinez.apps.security.v1.ListSecRateLimitsRequest\x1a4.sentinez.apps.security.v1.ListSecRateLimitsResponse\"%\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x19\x12\x17/security/secratelimits\x12\xa2\x01\n" +
-	"\x10CreateSecRuleset\x122.sentinez.apps.security.v1.CreateSecRulesetRequest\x1a3.sentinez.apps.security.v1.CreateSecRulesetResponse\"%\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/security/secruleset\x12\x9b\x01\n" +
-	"\rGetSecRuleset\x12/.sentinez.apps.security.v1.GetSecRulesetRequest\x1a0.sentinez.apps.security.v1.GetSecRulesetResponse\"'\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1b\x12\x19/security/secruleset/{id}\x12\xa7\x01\n" +
-	"\x10UpdateSecRuleset\x122.sentinez.apps.security.v1.UpdateSecRulesetRequest\x1a3.sentinez.apps.security.v1.UpdateSecRulesetResponse\"*\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/security/secruleset/{id}\x12\xa6\x01\n" +
-	"\x10DeleteSecRuleset\x122.sentinez.apps.security.v1.DeleteSecRulesetRequest\x1a3.sentinez.apps.security.v1.DeleteSecRulesetResponse\")\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x1b*\x19/security/secruleset/{id}\x12\x9d\x01\n" +
-	"\x0fListSecRulesets\x121.sentinez.apps.security.v1.ListSecRulesetsRequest\x1a2.sentinez.apps.security.v1.ListSecRulesetsResponse\"#\x8a\xb5\x18\x02 \x01\x82\xd3\xe4\x93\x02\x17\x12\x15/security/secrulesets\x12\x97\x01\n" +
-	"\x0eGetCRSRuleInfo\x120.sentinez.apps.security.v1.GetCRSRuleInfoRequest\x1a1.sentinez.apps.security.v1.GetCRSRuleInfoResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/security/crs/rules/{id}\x12\x98\x01\n" +
-	"\x10ListCRSRuleInfos\x122.sentinez.apps.security.v1.ListCRSRuleInfosRequest\x1a3.sentinez.apps.security.v1.ListCRSRuleInfosResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/security/crs/rules\x12\x94\x01\n" +
-	"\x0fListCRSRuleTags\x121.sentinez.apps.security.v1.ListCRSRuleTagsRequest\x1a2.sentinez.apps.security.v1.ListCRSRuleTagsResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/security/crs/tags\x12\x83\x01\n" +
-	"\bListBots\x12*.sentinez.apps.security.v1.ListBotsRequest\x1a+.sentinez.apps.security.v1.ListBotsResponse\"\x1e\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x10\x12\x0e/security/bots\x12\x81\x01\n" +
-	"\x06GetBot\x12(.sentinez.apps.security.v1.GetBotRequest\x1a).sentinez.apps.security.v1.GetBotResponse\"\"\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/security/bot/{id}\x12\x88\x01\n" +
-	"\tCreateBot\x12+.sentinez.apps.security.v1.CreateBotRequest\x1a,.sentinez.apps.security.v1.CreateBotResponse\" \x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/security/bot\x12\x8d\x01\n" +
-	"\tUpdateBot\x12+.sentinez.apps.security.v1.UpdateBotRequest\x1a,.sentinez.apps.security.v1.UpdateBotResponse\"%\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/security/bot/{id}\x12\x8a\x01\n" +
-	"\tDeleteBot\x12+.sentinez.apps.security.v1.DeleteBotRequest\x1a,.sentinez.apps.security.v1.DeleteBotResponse\"\"\x8a\xb5\x18\x04 \x01(\x01\x82\xd3\xe4\x93\x02\x14*\x12/security/bot/{id}\x12\xa5\x01\n" +
-	"\x12GetConditionSchema\x124.sentinez.apps.security.v1.GetConditionSchemaRequest\x1a5.sentinez.apps.security.v1.GetConditionSchemaResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/security/condition-schema\x12}\n" +
+	"GetSecRule\x12,.sentinez.apps.security.v1.GetSecRuleRequest\x1a-.sentinez.apps.security.v1.GetSecRuleResponse\"/\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x18\x12\x16/security/secrule/{id}\x12\xa5\x01\n" +
+	"\rUpdateSecRule\x12/.sentinez.apps.security.v1.UpdateSecRuleRequest\x1a0.sentinez.apps.security.v1.UpdateSecRuleResponse\"1\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/security/secrule/{id}\x12\xa4\x01\n" +
+	"\rDeleteSecRule\x12/.sentinez.apps.security.v1.DeleteSecRuleRequest\x1a0.sentinez.apps.security.v1.DeleteSecRuleResponse\"0\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x18*\x16/security/secrule/{id}\x12\x9c\x01\n" +
+	"\fListSecRules\x12..sentinez.apps.security.v1.ListSecRulesRequest\x1a/.sentinez.apps.security.v1.ListSecRulesResponse\"+\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x14\x12\x12/security/secrules\x12\xb4\x01\n" +
+	"\x12CreateSecRateLimit\x124.sentinez.apps.security.v1.CreateSecRateLimitRequest\x1a5.sentinez.apps.security.v1.CreateSecRateLimitResponse\"1\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/security/secratelimit\x12\xae\x01\n" +
+	"\x0fGetSecRateLimit\x121.sentinez.apps.security.v1.GetSecRateLimitRequest\x1a2.sentinez.apps.security.v1.GetSecRateLimitResponse\"4\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x1d\x12\x1b/security/secratelimit/{id}\x12\xb9\x01\n" +
+	"\x12UpdateSecRateLimit\x124.sentinez.apps.security.v1.UpdateSecRateLimitRequest\x1a5.sentinez.apps.security.v1.UpdateSecRateLimitResponse\"6\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02 :\x01*\x1a\x1b/security/secratelimit/{id}\x12\xb8\x01\n" +
+	"\x12DeleteSecRateLimit\x124.sentinez.apps.security.v1.DeleteSecRateLimitRequest\x1a5.sentinez.apps.security.v1.DeleteSecRateLimitResponse\"5\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x1d*\x1b/security/secratelimit/{id}\x12\xb0\x01\n" +
+	"\x11ListSecRateLimits\x123.sentinez.apps.security.v1.ListSecRateLimitsRequest\x1a4.sentinez.apps.security.v1.ListSecRateLimitsResponse\"0\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x19\x12\x17/security/secratelimits\x12\xac\x01\n" +
+	"\x10CreateSecRuleset\x122.sentinez.apps.security.v1.CreateSecRulesetRequest\x1a3.sentinez.apps.security.v1.CreateSecRulesetResponse\"/\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/security/secruleset\x12\xa6\x01\n" +
+	"\rGetSecRuleset\x12/.sentinez.apps.security.v1.GetSecRulesetRequest\x1a0.sentinez.apps.security.v1.GetSecRulesetResponse\"2\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x1b\x12\x19/security/secruleset/{id}\x12\xb1\x01\n" +
+	"\x10UpdateSecRuleset\x122.sentinez.apps.security.v1.UpdateSecRulesetRequest\x1a3.sentinez.apps.security.v1.UpdateSecRulesetResponse\"4\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/security/secruleset/{id}\x12\xb0\x01\n" +
+	"\x10DeleteSecRuleset\x122.sentinez.apps.security.v1.DeleteSecRulesetRequest\x1a3.sentinez.apps.security.v1.DeleteSecRulesetResponse\"3\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x05\x82\xd3\xe4\x93\x02\x1b*\x19/security/secruleset/{id}\x12\xa8\x01\n" +
+	"\x0fListSecRulesets\x121.sentinez.apps.security.v1.ListSecRulesetsRequest\x1a2.sentinez.apps.security.v1.ListSecRulesetsResponse\".\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x05\x82\xd3\xe4\x93\x02\x17\x12\x15/security/secrulesets\x12\x9d\x01\n" +
+	"\x0eGetCRSRuleInfo\x120.sentinez.apps.security.v1.GetCRSRuleInfoRequest\x1a1.sentinez.apps.security.v1.GetCRSRuleInfoResponse\"&\x8a\xb5\x18\x02H\x01\x82\xd3\xe4\x93\x02\x1a\x12\x18/security/crs/rules/{id}\x12\x9e\x01\n" +
+	"\x10ListCRSRuleInfos\x122.sentinez.apps.security.v1.ListCRSRuleInfosRequest\x1a3.sentinez.apps.security.v1.ListCRSRuleInfosResponse\"!\x8a\xb5\x18\x02H\x01\x82\xd3\xe4\x93\x02\x15\x12\x13/security/crs/rules\x12\x9a\x01\n" +
+	"\x0fListCRSRuleTags\x121.sentinez.apps.security.v1.ListCRSRuleTagsRequest\x1a2.sentinez.apps.security.v1.ListCRSRuleTagsResponse\" \x8a\xb5\x18\x02H\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/security/crs/tags\x12\x85\x01\n" +
+	"\bListBots\x12*.sentinez.apps.security.v1.ListBotsRequest\x1a+.sentinez.apps.security.v1.ListBotsResponse\" \x8a\xb5\x18\x06 \x01(\x01H\x01\x82\xd3\xe4\x93\x02\x10\x12\x0e/security/bots\x12\x83\x01\n" +
+	"\x06GetBot\x12(.sentinez.apps.security.v1.GetBotRequest\x1a).sentinez.apps.security.v1.GetBotResponse\"$\x8a\xb5\x18\x06 \x01(\x01H\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/security/bot/{id}\x12\x8d\x01\n" +
+	"\tCreateBot\x12+.sentinez.apps.security.v1.CreateBotRequest\x1a,.sentinez.apps.security.v1.CreateBotResponse\"%\x8a\xb5\x18\t \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/security/bot\x12\x92\x01\n" +
+	"\tUpdateBot\x12+.sentinez.apps.security.v1.UpdateBotRequest\x1a,.sentinez.apps.security.v1.UpdateBotResponse\"*\x8a\xb5\x18\t \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/security/bot/{id}\x12\x8f\x01\n" +
+	"\tDeleteBot\x12+.sentinez.apps.security.v1.DeleteBotRequest\x1a,.sentinez.apps.security.v1.DeleteBotResponse\"'\x8a\xb5\x18\t \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x14*\x12/security/bot/{id}\x12\xab\x01\n" +
+	"\x12GetConditionSchema\x124.sentinez.apps.security.v1.GetConditionSchemaRequest\x1a5.sentinez.apps.security.v1.GetConditionSchemaResponse\"(\x8a\xb5\x18\x02H\x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/security/condition-schema\x12}\n" +
 	"\x06Status\x12(.sentinez.apps.security.v1.StatusRequest\x1a).sentinez.apps.security.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/security/statusB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Security Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +

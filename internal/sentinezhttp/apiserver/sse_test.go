@@ -34,6 +34,7 @@ import (
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/stretchr/testify/assert"
@@ -69,7 +70,9 @@ func handler(t *testing.T, tenantIds ...string) *commshdl.Comms {
 
 	var members []*platformpb.Member
 	for _, id := range tenantIds {
-		members = append(members, &platformpb.Member{TenantId: id})
+		members = append(members, &platformpb.Member{
+			TenantId: id, Roles: []typepb.Role{typepb.Role_ROLE_ASSOCIATE},
+		})
 	}
 
 	memberRepo := membermock.NewMockIMember(t)
@@ -96,7 +99,8 @@ func signedIn() grpcgateway.LocalOption {
 	return grpcgateway.WithStreamInterceptors(func(srv any,
 		ss grpc.ServerStream, _ *grpc.StreamServerInfo,
 		h grpc.StreamHandler) error {
-		ctx := headerstest.User(ss.Context(), "user_1")
+		ctx := authz.WithMethod(headerstest.User(ss.Context(), "user_1"),
+			commspb.GetCommsServiceServerStreamNotification())
 		return h(srv, &ctxStream{ServerStream: ss, ctx: ctx})
 	})
 }
@@ -109,7 +113,7 @@ type ctxStream struct {
 func (s *ctxStream) Context() context.Context { return s.ctx }
 
 func TestServerSentEventsUnauthorized(t *testing.T) {
-	url := serveSSE(t, handler(t), interceptor.LocalOptions()...)
+	url := serveSSE(t, handler(t), interceptor.LocalOptions(nil)...)
 
 	resp, err := http.Get(url)
 	require.NoError(t, err)

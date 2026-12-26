@@ -19,7 +19,7 @@ import {
   statusFromJSON,
   statusToJSON,
 } from "../../../types/v1/known";
-import { Pages } from "../../../types/v1/model";
+import { Pages, PartnerAccess } from "../../../types/v1/model";
 import {
   CaCertificate,
   CaCertificateUsage,
@@ -140,6 +140,11 @@ export interface UpdateMemberRequest {
   id: string;
   /** roles replaces the whole role set of the member. */
   roles: Role[];
+  /**
+   * partner_access replaces what a partner may do, only with ROLE_PARTNER;
+   * unset, a partner keeps what it had.
+   */
+  partnerAccess?: PartnerAccess | undefined;
 }
 
 export interface UpdateMemberResponse {
@@ -149,6 +154,11 @@ export interface CreateMemberRequest {
   userId: string;
   tenantId: string;
   roles: Role[];
+  /**
+   * partner_access is what a partner may do, only with ROLE_PARTNER;
+   * unset, it may do nothing.
+   */
+  partnerAccess?: PartnerAccess | undefined;
 }
 
 export interface CreateMemberResponse {
@@ -1740,7 +1750,7 @@ export const DeleteMemberResponse: MessageFns<DeleteMemberResponse> = {
 };
 
 function createBaseUpdateMemberRequest(): UpdateMemberRequest {
-  return { id: "", roles: [] };
+  return { id: "", roles: [], partnerAccess: undefined };
 }
 
 export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
@@ -1750,6 +1760,9 @@ export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
     }
     for (const v of message.roles) {
       writer.uint32(16).int32(v!);
+    }
+    if (message.partnerAccess !== undefined) {
+      PartnerAccess.encode(message.partnerAccess, writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -1793,6 +1806,14 @@ export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
 
             break;
           }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.partnerAccess = PartnerAccess.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1809,6 +1830,11 @@ export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
     return {
       id: isSet(object.id) ? globalThis.String(object.id) : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      partnerAccess: isSet(object.partnerAccess)
+        ? PartnerAccess.fromJSON(object.partnerAccess)
+        : isSet(object.partner_access)
+        ? PartnerAccess.fromJSON(object.partner_access)
+        : undefined,
     };
   },
 
@@ -1820,6 +1846,9 @@ export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
+    if (message.partnerAccess !== undefined) {
+      obj.partnerAccess = PartnerAccess.toJSON(message.partnerAccess);
+    }
     return obj;
   },
 
@@ -1830,6 +1859,9 @@ export const UpdateMemberRequest: MessageFns<UpdateMemberRequest> = {
     const message = createBaseUpdateMemberRequest();
     message.id = object.id ?? "";
     message.roles = object.roles?.map((e) => e) || [];
+    message.partnerAccess = (object.partnerAccess !== undefined && object.partnerAccess !== null)
+      ? PartnerAccess.fromPartial(object.partnerAccess)
+      : undefined;
     return message;
   },
 };
@@ -1887,7 +1919,7 @@ export const UpdateMemberResponse: MessageFns<UpdateMemberResponse> = {
 };
 
 function createBaseCreateMemberRequest(): CreateMemberRequest {
-  return { userId: "", tenantId: "", roles: [] };
+  return { userId: "", tenantId: "", roles: [], partnerAccess: undefined };
 }
 
 export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
@@ -1900,6 +1932,9 @@ export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
     }
     for (const v of message.roles) {
       writer.uint32(24).int32(v!);
+    }
+    if (message.partnerAccess !== undefined) {
+      PartnerAccess.encode(message.partnerAccess, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -1951,6 +1986,14 @@ export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
 
             break;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.partnerAccess = PartnerAccess.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1976,6 +2019,11 @@ export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
         ? globalThis.String(object.tenant_id)
         : "",
       roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      partnerAccess: isSet(object.partnerAccess)
+        ? PartnerAccess.fromJSON(object.partnerAccess)
+        : isSet(object.partner_access)
+        ? PartnerAccess.fromJSON(object.partner_access)
+        : undefined,
     };
   },
 
@@ -1990,6 +2038,9 @@ export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
     if (message.roles?.length) {
       obj.roles = message.roles.map((e) => roleToJSON(e));
     }
+    if (message.partnerAccess !== undefined) {
+      obj.partnerAccess = PartnerAccess.toJSON(message.partnerAccess);
+    }
     return obj;
   },
 
@@ -2001,6 +2052,9 @@ export const CreateMemberRequest: MessageFns<CreateMemberRequest> = {
     message.userId = object.userId ?? "";
     message.tenantId = object.tenantId ?? "";
     message.roles = object.roles?.map((e) => e) || [];
+    message.partnerAccess = (object.partnerAccess !== undefined && object.partnerAccess !== null)
+      ? PartnerAccess.fromPartial(object.partnerAccess)
+      : undefined;
     return message;
   },
 };

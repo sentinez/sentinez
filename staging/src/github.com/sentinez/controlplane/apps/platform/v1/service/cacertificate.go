@@ -38,7 +38,7 @@ func (svc *Service) CreateCaCertificate(ctx context.Context,
 ) (*platformpb.CreateCaCertificateResponse, error) {
 
 	resource, err := svc.authz.RequireResource(
-		ctx, req.GetResourceId(), authz.Write)
+		ctx, req.GetResourceId())
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (svc *Service) GetCaCertificate(ctx context.Context,
 ) (*platformpb.GetCaCertificateResponse, error) {
 
 	cert, err := authz.Owned(ctx, svc.authz, svc.cacert.Get,
-		_caCertificate, req.GetId(), authz.Read)
+		_caCertificate, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (svc *Service) DeleteCaCertificate(ctx context.Context,
 ) (*platformpb.DeleteCaCertificateResponse, error) {
 
 	cert, err := authz.Owned(ctx, svc.authz, svc.cacert.Get,
-		_caCertificate, req.GetId(), authz.Write)
+		_caCertificate, req.GetId())
 	if err != nil {
 		return nil, err
 	}

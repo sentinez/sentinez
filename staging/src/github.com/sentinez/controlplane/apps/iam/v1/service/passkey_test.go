@@ -134,9 +134,9 @@ func signedIn(t *testing.T, userId string) context.Context {
 		base64.StdEncoding.EncodeToString([]byte("congchualunglinh")))
 
 	token, err := sztoken.TokenGenerator(&typepb.Context{
-		UserId:       userId,
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+		UserId:   userId,
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
+		Site:     typepb.Site_SITE_PORTAL,
 	})
 	require.NoError(t, err)
 

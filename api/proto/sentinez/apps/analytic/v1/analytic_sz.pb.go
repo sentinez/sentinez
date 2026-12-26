@@ -38,174 +38,406 @@ func GetAnalyticServiceStatus() *v1.XMethod {
 
 func GetAnalyticServiceListActivities() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListHttpIngressEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListHttpEgressEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetEgressLatency() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListSecRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListSecRateLimitEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListSecRulesetEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListTrafficRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListCDNRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListWaitingRoomEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetEventHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetUniqueVisitorHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetEventTopValues() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListVisitors() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceListAuditLogs() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_AUDIT_LOG,
 	}
 }
 
 func GetAnalyticServiceGetAuditLogHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_AUDIT_LOG,
 	}
 }
 
 func GetAnalyticServiceGetAuditLogTopValues() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_AUDIT_LOG,
 	}
 }
 
 func GetAnalyticServiceListChartSources() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		NoRole:     true,
 	}
 }
 
 func GetAnalyticServiceQueryChart() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceCreateDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
+		IgnoreSite: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_ANA_DASHBOARD,
 	}
 }
 
 func GetAnalyticServiceGetDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_DASHBOARD,
 	}
 }
 
 func GetAnalyticServiceUpdateDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
+		IgnoreSite: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_ANA_DASHBOARD,
 	}
 }
 
 func GetAnalyticServiceDeleteDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
-		AuditNoOwner:       true,
+		IgnoreSite:   true,
+		Audit:        true,
+		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_ANA_DASHBOARD,
 	}
 }
 
 func GetAnalyticServiceListDashboards() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_DASHBOARD,
 	}
 }
 
 func GetAnalyticServiceListRecaps() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetRecap() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGetYearRecap() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_ANA_EVENT,
 	}
 }
 
 func GetAnalyticServiceGenerateRecaps() *v1.XMethod {
 	return &v1.XMethod{
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_SERVICE,
+		Site: []v1.Site{
+			v1.Site_SITE_SERVICE,
 		},
 	}
 }

@@ -192,24 +192,24 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 | Package | Purpose |
 |---|---|
 | `token` | `TokenGenerator(*typepb.Context)` signs an HS256 JWT with secret = base64-decode(`SZ_SECRET_KEY`); claim `auth` = `Context.String()` (prototext), `exp`, `iat`, `iss` = `sentinez.iam`, `aud` = `sentinez.controlplane`. `BearerTokenVerifier` strips the `Bearer ` prefix and verifies the HMAC (HS256 only), the expiry (required), the issuer and the audience, then parses the `Context` back. `ServiceTokenGenerator(name, ttl)` / `ServiceTokenVerifier` do the same for the service tokens (control plane `SERVICE`), with `SZ_SERVICE_KEY` and `iss` = `aud` = `sentinez.service`, so neither kind passes for the other. IAM hashes the passwords with bcrypt (`iam/v1/service/password.go`) |
-| `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name` (`CONTROL_PLANE_SERVICE`), e.g. the cron jobs |
+| `headers` | `GetAuth(ctx)` returns the caller the `authz` interceptor verified, else reads and verifies the `Authorization` metadata (a user token, else a service token) → `Auth{*typepb.Context}`; `Auth.Check(method)` calls `perms.Allow` (fails with `PermissionDenied`); `Auth.IsAdmin()`; `Auth.IsService()`; `WithAuth(ctx, auth)`; `WithService(ctx, name)` makes an in-process caller the service `name` (`SITE_SERVICE`), e.g. the cron jobs |
 | `authz` | `Unary()` / `Stream()`, installed together by `ServerOptions()`: the deny-by-default interceptors (see below); `Authorizer`: what a caller may do in the tenants; `Scoped`: limits a list request to the resources of the caller |
 | `loginlimit` | `Limiter`: blocks a key after N failed sign-ins in a window; used by IAM |
 | `passkey` | `NewWebAuthn(conf)` (RP = `core.Name`, RPID = `SZ_HOSTNAME`, origins = `ClientOrigins(conf)`, the comma-separated `SZ_CLIENT_ORIGIN`); in-memory `Store` (WebAuthn sessions + pending `Registration`s, see 7.3) |
 
-`typepb.Context` = `{name, expire_at, user_id, control_plane}`; JWTs expire
+`typepb.Context` = `{name, expire_at, user_id, site}`; JWTs expire
 after 1 hour.
 
 Authorization has two layers.
 
-**1. Per call: the control plane (`PORTAL` / `ADMIN` / `SERVICE`).**
+**1. Per call: the site (`PORTAL` / `ADMIN` / `SERVICE`).**
 `authz.Unary()` and `authz.Stream()` (a stream is checked once, when it
 opens) are installed on every control-plane gRPC server by
 `szgrpc.New(authz.ServerOptions()...)`, `authz.Unary()` on the gateway's local
 conns, and deny by default:
 
 - Each RPC may declare `option (sentinez.types.v1.x_method) = {public |
-  ignore | control_planes: [...]}`; codegen produces `Get<Service><Method>()`.
+  ignore | site: [...]}`; codegen produces `Get<Service><Method>()`.
 - `public` needs no token (a valid one is still read). Any other RPC,
   **including one with no `x_method`**, needs a valid token.
 - `perms.Allow(method, cp)` then allows access if the method is nil,
@@ -219,7 +219,7 @@ conns, and deny by default:
   RPCs and the `Status`/`SayHello` ones. `CreateUser` and `DeleteUser` are
   `ADMIN` only.
 - A service token (`SERVICE`) opens only the methods that list
-  `CONTROL_PLANE_SERVICE` (today centraldata's `Sync` and comms's
+  `SITE_SERVICE` (today centraldata's `Sync` and comms's
   `Notify`), never one with an
   empty list. On a connection with a verified client certificate, its name
   must be the CN of the certificate.
@@ -227,27 +227,72 @@ conns, and deny by default:
   `recovery.Stream()` first: a panic of a handler fails the call
   with `Internal` instead of stopping the process.
 
-**2. Per tenant: the roles of the caller.** The token holds no tenant and no
-role. `authz.Authorizer` reads the memberships (`platform.members`) of the
-caller on every call, so a change of role applies at once.
+**2. Per member: the roles of the caller.** The token holds no tenant and no
+role. Each RPC the portal reaches declares in its proto which members may call
+it, `protoc-gen-go-sz` fails otherwise:
 
-| Needs | Role (or above) | Calls |
-|---|---|---|
-| read | `MEMBER` | get a tenant, its members, resources, rules and events |
-| write | `LEADER` | create/update/delete a resource, SecRule, SecRateLimit, SecRuleset |
-| manage | `ADMIN` | update/delete a tenant, create/update/delete a member |
-| billing | `SUPER_ADMIN` | change the `plan` of a tenant (what it pays for) |
+```proto
+option (sentinez.types.v1.x_method) = {
+  permission: PERMISSION_WRITE
+  roles: [ROLE_SUPER_ADMIN, ROLE_ADMIN, ROLE_LEADER, ROLE_MEMBER]
+  feature: FEATURE_SEC_RULE // what a partner needs switched on
+};
+```
+
+or `no_role: true` when any signed-in user may call it (`CreateTenant`, the
+RPCs of IAM on the caller itself, the shared catalogs: CRS, bots, edge
+clusters, condition schema). The interceptor (`interceptor.Authorize`) reads
+the memberships (`platform.members`) of the caller and answers
+`PermissionDenied` (HTTP 403) when none of them is granted the RPC. Many
+requests hold only an id, so the service checks again, with the same
+declaration, in the tenant of what is read or written (`authz.Authorizer`): a
+leader of a tenant who is an associate of another writes in the first only.
+A unary call reads the memberships once; a stream reads them again while it
+lasts. Nothing is kept between calls, so a change applies at the next one.
+
+| Methods | Permission | Lowest role | Partner feature |
+|---|---|---|---|
+| Get/List tenant | READ | `ASSOCIATE` | `PLAT_TENANT` |
+| Get/List member | READ | `ASSOCIATE` | `PLAT_MEMBER` |
+| Get/List resource, domain route | READ | `ASSOCIATE` | `PLAT_RESOURCE` |
+| write a resource | WRITE | `LEADER` | `PLAT_RESOURCE` |
+| Get/List certificate | READ | `ASSOCIATE` | `PLAT_CERTIFICATE` |
+| Create/Delete certificate | WRITE | `LEADER` | `PLAT_CERTIFICATE` |
+| Get/List SecRule, SecRateLimit, SecRuleset | READ | `ASSOCIATE` | `SEC_RULE` |
+| write them | WRITE | `MEMBER` | `SEC_RULE` |
+| Get/List traffic, CDN and waiting room rule | READ | `ASSOCIATE` | `DLV_RULE` |
+| write them | WRITE | `MEMBER` | `DLV_RULE` |
+| Get/List dashboard | READ | `ASSOCIATE` | `ANA_DASHBOARD` |
+| write a dashboard | WRITE | `MEMBER` | `ANA_DASHBOARD` |
+| events, histograms, charts, recaps | READ | `ASSOCIATE` | `ANA_EVENT` |
+| audit logs | READ | `ASSOCIATE` | `ANA_AUDIT_LOG` |
+| notifications | READ | `ASSOCIATE` | `COMMS_NOTIFICATION` |
+| update/delete a tenant, write a member | WRITE | `ADMIN` | never |
+| write an edge cluster, a domain route, a bot | WRITE | `SUPER_ADMIN` | never |
+
+- **Partner** (`ROLE_PARTNER`): the member of an integration. It may do nothing
+  but what an admin of the tenant switches on for it: pairs of a feature and
+  `READ` / `WRITE`, in `partner_access` of `CreateMember` / `UpdateMember`
+  (left out of an update, it stays as it is). It is the only role of its
+  member, and an RPC without a `feature` is never open to it. It signs in as
+  any user: there is no API key yet.
+- `UpdateTenant` needs `ADMIN`, but `SUPER_ADMIN` when it changes the `plan`,
+  what the tenant pays for: the one role the service decides, as it depends on
+  the request.
+- A user of no tenant may still call a `READ` RPC: it finds nothing.
+- `TestMatrix` (`pkg/interceptor`) lists who may call each RPC: change it with
+  the protos.
 
 A new tenant always starts on the `FREE` plan (a `PORTAL` caller asking for
-another one gets `PermissionDenied`); only the `ADMIN` control plane creates
+another one gets `PermissionDenied`); only the `ADMIN` site creates
 one on another plan.
 
-- Roles rank `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER`. The `ADMIN`
-  control plane does anything.
+- Roles rank `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER` > `ASSOCIATE` >
+  `PARTNER`. The `ADMIN` site does anything.
 - A caller outside a tenant gets `NotFound`, so it learns nothing of the
   tenant; one inside it without the role gets `PermissionDenied`.
 - A member can only be given a role up to the caller's own, never
-  `SUPER_ADMIN` (only the `ADMIN` control plane gives it), and a tenant
+  `SUPER_ADMIN` (only the `ADMIN` site gives it), and a tenant
   cannot lose its last admin.
 - Lists are limited to the tenants/resources of the caller (`TenantIds`,
   `ResourceIds`, `Scoped`). A caller with nothing to see gets an empty list
@@ -270,14 +315,14 @@ User (iam.users)                 Account (iam.accounts)
 │ id                   │◄────────┤ user_id                            │
 │ email  (identity)    │   1 : N │ provider = LOCAL   username,       │
 │ full_name            │         │                    password_hash   │
-│ control_plane        │         ├────────────────────────────────────┤
+│ site                 │         ├────────────────────────────────────┤
 └──────────────────────┘         │ provider = PASSKEY credentials[],  │
                                  │                    provider_user_id│
                                  └────────────────────────────────────┘
 ```
 
 - A **User** is the identity: `iam.users` (`id, email, full_name,
-  control_plane`). The email identifies the user — one user per email.
+  site`). The email identifies the user — one user per email.
 - An **Account** is one way that user signs in: `iam.accounts` (`id,
   user_id, email, username, password_hash, credentials TEXT[], provider
   INTEGER, provider_user_id`).
@@ -296,7 +341,7 @@ Rules the service keeps:
 - Sign-in looks the account up **within one provider**: a password never
   matches a passkey account and the other way round.
 - The access token is built from the `User`, whatever account signed in:
-  `newAccessToken` takes the control plane from `User.control_plane`
+  `newAccessToken` takes the site from `User.site`
   (`PORTAL` when unspecified). The built-in admin is the only exception: it
   has no row, see `Login`.
 
@@ -318,11 +363,11 @@ because the email matches:
 |---|---|---|
 | `Login` | `PUT /iam/login` | If username = `SZ_ADMIN_USERNAME`: compares the password with `SZ_ADMIN_PASSWORD` in constant time (refused when none is set) and issues an ADMIN token (`user_id = sentinez.admin`). Otherwise: finds the `LOCAL` account by username/email, bcrypt check, loads the user, issues a token. Failed attempts are limited: 10 per account and 50 in all per client in 15 minutes, then `ResourceExhausted` (HTTP 429) until the window ends. The client is the last `X-Forwarded-For` hop |
 | `CreateAccount` | `POST /iam/account` | Password sign-up. Rejects (`AlreadyExists`) a username or email used by a `LOCAL` account, the reserved `SZ_ADMIN_USERNAME`, and an email owned by any user; then creates `User` (PORTAL) + `LOCAL` account |
-| `CreateUser` | — (gRPC only) | `ADMIN` control plane only. Creates a `User` without an account if the email is not taken |
+| `CreateUser` | — (gRPC only) | `ADMIN` site only. Creates a `User` without an account if the email is not taken |
 | `GetUser` | `GET /iam/user` | By `id` (from `iam.users`); a `PORTAL` caller gets itself or a user of one of its tenants, else `NotFound` |
 | `ListUsers` | `GET /iam/users` | Filters `ids`, `emails`, paging. A `PORTAL` caller gets: with `ids`, those that are itself or share a tenant with it; with `emails`, the exact matches (at most 5, to invite them); with neither, itself |
 | `UpdateUser` | — | Updates `full_name`, `email` |
-| `DeleteUser` | `DELETE /iam/user/{id}` | `ADMIN` control plane only. Deletes the user, its tenant memberships and all its accounts in one transaction |
+| `DeleteUser` | `DELETE /iam/user/{id}` | `ADMIN` site only. Deletes the user, its tenant memberships and all its accounts in one transaction |
 | `ListAccounts` | `GET /iam/accounts` | Requires a token; filters `ids/emails/user_ids/usernames`; each item carries its `provider`. A `PORTAL` caller gets its own accounts only |
 | `Status` | `GET /iam/status` | Requires a token. Calls Greeter.Status in process, returns the `Context` of the token |
 | `PasskeyRegisterChallenge` | `GET /iam/passkey/register/challenge` | Passkey sign-up, step 1. Needs an email no user owns |
@@ -450,7 +495,7 @@ its `domain` in one update.
 | `GetResourceByDomain` | `GET /platform/resource/{resource_domain}` | Returns the first record matching the domain |
 | `Status` | `GET /platform/status` | |
 
-These RPCs declare `control_planes: [PORTAL, ADMIN]`, and the service checks
+These RPCs declare `site: [PORTAL, ADMIN]`, and the service checks
 the role of the caller in the tenant (see 7.2).
 
 ### CA certificates
@@ -495,7 +540,7 @@ healthy when created without one), `nodes` and the `anycast` addresses DNS
 answers for it. The clusters belong to no tenant: every signed-in caller
 reads them, but only a super admin writes them, that is the admin control
 plane or a user holding `ROLE_SUPER_ADMIN` in any tenant
-(`authz.RequireSuperAdmin`).
+(the `roles` of these RPCs).
 
 A `DomainRoute` (table `platform.domainroutes`, `targets` as JSONB) is how DNS
 steers one resource to the clusters: its `policy` (`GEO`, `LATENCY`,
@@ -727,7 +772,7 @@ postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub�
   writes (`rebuild resource` / `remove resource`); every edge logs each
   change of the map, `written here as the leader` or `synced from the
   leader <node>` (`SyncMap.Origin`).
-- **Trust.** `Sync` is open to `CONTROL_PLANE_SERVICE` only. The edge calls it
+- **Trust.** `Sync` is open to `SITE_SERVICE` only. The edge calls it
   over mTLS (certificates of an internal CA, `hack/mkcert-internal.sh`) with a
   service token (`szservicetoken -name <CN of its certificate>`, in
   `staging/src/github.com/sentinez/tools/cmd`) signed with `SZ_SERVICE_KEY`,
@@ -1065,7 +1110,7 @@ Building it syncs the tables and views, as the collector does.
 - Every RPC requires a token. The reads are limited to the resources of the
   tenants the caller is a member of: without `resource_ids` they return
   those only, and a caller with no resource gets an empty answer. The
-  `ADMIN` control plane reads all.
+  `ADMIN` site reads all.
 
 #### Analytic: charts and dashboards
 
@@ -1225,7 +1270,7 @@ compared with the month before.
 | `ListRecaps` | `GET /analytic/recaps` | member; filtered by `tenant_ids` and `year` |
 | `GetRecap` | `GET /analytic/recap/{id}` | member; with the recap of the month before, `previous`, if any |
 | `GetYearRecap` | `GET /analytic/recap/year/{year}` | member of `tenant_id`; not found until the year is over |
-| `GenerateRecaps` | none, gRPC only | `CONTROL_PLANE_SERVICE` only: the `recap` job ([Cron](#cron-periodic-jobs)) |
+| `GenerateRecaps` | none, gRPC only | `SITE_SERVICE` only: the `recap` job ([Cron](#cron-periodic-jobs)) |
 
 - `analytic.recaps` keeps the numbers as JSONB (`summary`). Its index on
   (`tenant_id`, `period_start`) is unique: of several `szapiserver` making
@@ -1283,7 +1328,7 @@ stores the notifications of the tenants and pushes them to the console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Table `comms.notifications`: `commspb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
 | `handler.Hub` | In-memory fan-out: each subscriber has a tenant filter and a buffer of 16; a full subscriber loses notifications rather than block `Publish` |
-| `Notify` (gRPC only, no REST route, `CONTROL_PLANE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)); a service on the network would reach another hub ([#429](https://github.com/sentinez/sentinez/issues/429)) |
+| `Notify` (gRPC only, no REST route, `SITE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)); a service on the network would reach another hub ([#429](https://github.com/sentinez/sentinez/issues/429)) |
 | `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribes to the hub with the tenants of the caller (`authz.TenantIds`, narrowed to `tenant_ids`), read again every minute (`_scopeInterval`), the stream ending when they cannot be; sends its headers once subscribed, then each matching notification. A caller of no tenant keeps an idle stream. The apiserver relays it as SSE ([6.1](06-gateway.md#notification-stream-sse)) |
 
@@ -1305,14 +1350,14 @@ platform, as a second app of `szapiserver` on the same
 |---|---|
 | `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
 | `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Today `recap` ([recap.go](../pkg/apps/cron/recap.go)): every hour, it calls `GenerateRecaps` page by page and notifies the tenants of their new [recap](#analytic-recaps), unless the month had no request |
-| `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions()...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
+| `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions(h.Roles)...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
 | `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`cron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
-only the methods whose `x_method` lists `CONTROL_PLANE_SERVICE` (today
+only the methods whose `x_method` lists `SITE_SERVICE` (today
 `Comms.Notify` and `Analytic.GenerateRecaps`); the others answer `PermissionDenied`. Opening a
-method to the jobs means adding `CONTROL_PLANE_SERVICE` to its
-`control_planes`. Example, a job that notifies a tenant every hour:
+method to the jobs means adding `SITE_SERVICE` to its
+`site`. Example, a job that notifies a tenant every hour:
 
 ```go
 cron.Job{

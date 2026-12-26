@@ -64,13 +64,13 @@ func (srv *Server) visitServices(ctx context.Context,
 
 	h := srv.handlers
 	return srv.Visit(ctx,
-		registrar.NewAnalytic(h.Analytic, audit),
-		registrar.NewComms(h.Comms, audit),
-		registrar.NewGreeter(h.Greeter, audit),
-		registrar.NewIAM(h.IAM, audit),
-		registrar.NewSecurity(h.Security, audit),
-		registrar.NewDelivery(h.Delivery, audit),
-		registrar.NewPlatform(h.Platform, audit),
+		registrar.NewAnalytic(h.Analytic, h.Roles, audit),
+		registrar.NewComms(h.Comms, h.Roles, audit),
+		registrar.NewGreeter(h.Greeter, h.Roles, audit),
+		registrar.NewIAM(h.IAM, h.Roles, audit),
+		registrar.NewSecurity(h.Security, h.Roles, audit),
+		registrar.NewDelivery(h.Delivery, h.Roles, audit),
+		registrar.NewPlatform(h.Platform, h.Roles, audit),
 	)
 }
 
@@ -78,7 +78,8 @@ func (srv *Server) visitServices(ctx context.Context,
 // handler as server-sent events, authorized as on the network.
 func (srv *Server) useNotifications() {
 	notifications, conn := clients.NewLocalComms(
-		srv.handlers.Comms, interceptor.LocalOptions()...)
+		srv.handlers.Comms,
+		interceptor.LocalOptions(srv.handlers.Roles)...)
 	srv.notifications = conn
 
 	apiserver.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)

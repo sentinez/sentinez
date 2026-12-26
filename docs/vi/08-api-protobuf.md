@@ -43,7 +43,7 @@ response trùng type, và tên của chúng theo RPC (`ListNotifications` →
 | `x_meta` (52001) | File | `service_name`, `service_zone`, `service_key` | Định danh service: banner console, tên logger, key Consul, `GetMeta<Name>()` |
 | `x_message` (51001) | Message | `database_model`, `export_field`, `scanner` | Sinh hằng tên cột `<Msg>_<Field>` / `X<Msg>_<Field>`; `scanner` sinh thêm row scanner bên dưới |
 | `x_field` (53001) | Field | `flatten`, `ignore`, `codec`, `nullable`, `audit` | Cách một field của model DB ánh xạ ra cột, xem bên dưới; `audit.tenant_id` / `audit.resource_id` đánh dấu id tenant hoặc resource mà audit log lấy |
-| `x_method` (50001) | RPC | `ignore_control_plane`, `control_planes[]`, `public`, `audit`, `audit_no_owner` | Sinh `Get<Service><Method>() *XMethod` cho phân quyền; `audit` ghi audit log mỗi lần gọi, kèm các field mà một lần update đã đổi nếu service ghi lại bằng `auditchange.Set` |
+| `x_method` (50001) | RPC | `ignore_site`, `site[]`, `public`, `audit`, `audit_no_owner`, `permission`, `roles[]`, `feature`, `no_role` | Sinh `Get<Service><Method>() *XMethod` cho phân quyền; `audit` ghi audit log mỗi lần gọi, kèm các field mà một lần update đã đổi nếu service ghi lại bằng `auditchange.Set`; `permission`, `roles`, `feature` và `no_role` cho biết member nào được gọi ([7.2](07-controlplane.md)) |
 
 `Zone`: `DEMILITARIZED` (edge, dataplane), `INTERNAL` (domain service),
 `PRIVATE_API` (apiserver, realtime), `PUBLIC_API`.

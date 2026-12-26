@@ -5,7 +5,7 @@ import type {
   UpdateUserRequest,
 } from '@sentinez/proto/sentinez/apps/iam/v1/iam';
 import { AccountResponse, Provider, User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
-import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { SENTINEZ_USER_KEY } from '@/lib/const';
 import { SampleStore, byIds } from '@/lib/faker/store';
 
@@ -16,21 +16,21 @@ const SAMPLE_USERS: User[] = [
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000001',
     fullName: 'Alice Nguyen',
     email: 'alice@example.com',
-    controlPlane: 'CONTROL_PLANE_PORTAL',
+    site: 'SITE_PORTAL',
   },
   {
     metadata: { createdAt: '2026-08-25T09:30:00Z', updatedAt: '2026-09-10T11:00:00Z' },
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000002',
     fullName: 'Bob Tran',
     email: 'bob@example.com',
-    controlPlane: 'CONTROL_PLANE_PORTAL',
+    site: 'SITE_PORTAL',
   },
   {
     metadata: { createdAt: '2026-09-02T08:00:00Z', updatedAt: '2026-09-02T08:00:00Z' },
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000003',
     fullName: 'Carol Le',
     email: 'carol@example.com',
-    controlPlane: 'CONTROL_PLANE_PORTAL',
+    site: 'SITE_PORTAL',
   },
 ].map((u) => User.fromJSON(u));
 
@@ -64,7 +64,7 @@ const generatedUsers: User[] = SAMPLE_NAMES.map((fullName, i) => {
     fullName,
     // "Duc Pham" -> duc@example.com
     email: `${fullName.slice(0, fullName.indexOf(' ')).toLowerCase()}@example.com`,
-    controlPlane: ControlPlane.CONTROL_PLANE_PORTAL,
+    site: Site.SITE_PORTAL,
   });
 });
 
@@ -131,16 +131,16 @@ export const sampleAccounts = (req: Partial<ListAccountsRequest>): AccountRespon
 const SAMPLE_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 // The admin of the sample, as the IAM service signs in SZ_ADMIN_USERNAME
-// (admin in deploy/consul/shared.env.example): the admin control plane
+// (admin in deploy/consul/shared.env.example): the admin site
 const SAMPLE_ADMIN_USERNAME = 'admin';
 const SAMPLE_ADMIN = User.fromPartial({
   id: 'sentinez.admin',
   fullName: SAMPLE_ADMIN_USERNAME,
-  controlPlane: ControlPlane.CONTROL_PLANE_ADMIN,
+  site: Site.SITE_ADMIN,
 });
 
 /**
- * Signs in as the admin of the control plane for "admin", else as the
+ * Signs in as the admin for "admin", else as the
  * sample user whose email or first name matches emailOrUsername (any
  * password), else as a new one named after it.
  */
@@ -155,7 +155,7 @@ export function sampleLogin(emailOrUsername: string): LoginResponse {
       id: 'user_sample',
       fullName: emailOrUsername,
       email: key.includes('@') ? key : `${key}@example.com`,
-      controlPlane: ControlPlane.CONTROL_PLANE_PORTAL,
+      site: Site.SITE_PORTAL,
     });
   return { user, accessToken: sampleToken(user.id) };
 }

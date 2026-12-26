@@ -36,6 +36,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >
+// LEADER > MEMBER > ASSOCIATE > PARTNER; their numbers do not, as they are
+// stored.
 type Role int32
 
 const (
@@ -44,6 +47,11 @@ const (
 	Role_ROLE_ADMIN       Role = 2
 	Role_ROLE_LEADER      Role = 3
 	Role_ROLE_MEMBER      Role = 4
+	// Reads what belongs to the tenant, writes nothing.
+	Role_ROLE_ASSOCIATE Role = 5
+	// An integration: it may do nothing but what the PartnerAccess of its
+	// member switches on.
+	Role_ROLE_PARTNER Role = 6
 )
 
 // Enum value maps for Role.
@@ -54,6 +62,8 @@ var (
 		2: "ROLE_ADMIN",
 		3: "ROLE_LEADER",
 		4: "ROLE_MEMBER",
+		5: "ROLE_ASSOCIATE",
+		6: "ROLE_PARTNER",
 	}
 	Role_value = map[string]int32{
 		"ROLE_UNSPECIFIED": 0,
@@ -61,6 +71,8 @@ var (
 		"ROLE_ADMIN":       2,
 		"ROLE_LEADER":      3,
 		"ROLE_MEMBER":      4,
+		"ROLE_ASSOCIATE":   5,
+		"ROLE_PARTNER":     6,
 	}
 )
 
@@ -89,6 +101,132 @@ func (x Role) Number() protoreflect.EnumNumber {
 // Deprecated: Use Role.Descriptor instead.
 func (Role) EnumDescriptor() ([]byte, []int) {
 	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{0}
+}
+
+// Permission what a method does with the data of a tenant.
+type Permission int32
+
+const (
+	Permission_PERMISSION_UNSPECIFIED Permission = 0
+	Permission_PERMISSION_READ        Permission = 1
+	Permission_PERMISSION_WRITE       Permission = 2
+)
+
+// Enum value maps for Permission.
+var (
+	Permission_name = map[int32]string{
+		0: "PERMISSION_UNSPECIFIED",
+		1: "PERMISSION_READ",
+		2: "PERMISSION_WRITE",
+	}
+	Permission_value = map[string]int32{
+		"PERMISSION_UNSPECIFIED": 0,
+		"PERMISSION_READ":        1,
+		"PERMISSION_WRITE":       2,
+	}
+)
+
+func (x Permission) Enum() *Permission {
+	p := new(Permission)
+	*p = x
+	return p
+}
+
+func (x Permission) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Permission) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_v1_known_proto_enumTypes[1].Descriptor()
+}
+
+func (Permission) Type() protoreflect.EnumType {
+	return &file_sentinez_types_v1_known_proto_enumTypes[1]
+}
+
+func (x Permission) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Permission.Descriptor instead.
+func (Permission) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{1}
+}
+
+// Feature a group of methods an admin switches on or off for a partner,
+// named after its module: PLAT platform, SEC security, DLV delivery, ANA
+// analytic, COMMS comms.
+type Feature int32
+
+const (
+	Feature_FEATURE_UNSPECIFIED        Feature = 0
+	Feature_FEATURE_PLAT_TENANT        Feature = 1
+	Feature_FEATURE_PLAT_MEMBER        Feature = 2
+	Feature_FEATURE_PLAT_RESOURCE      Feature = 3
+	Feature_FEATURE_PLAT_CERTIFICATE   Feature = 4
+	Feature_FEATURE_SEC_RULE           Feature = 5
+	Feature_FEATURE_DLV_RULE           Feature = 6
+	Feature_FEATURE_ANA_DASHBOARD      Feature = 7
+	Feature_FEATURE_ANA_EVENT          Feature = 8
+	Feature_FEATURE_ANA_AUDIT_LOG      Feature = 9
+	Feature_FEATURE_COMMS_NOTIFICATION Feature = 10
+)
+
+// Enum value maps for Feature.
+var (
+	Feature_name = map[int32]string{
+		0:  "FEATURE_UNSPECIFIED",
+		1:  "FEATURE_PLAT_TENANT",
+		2:  "FEATURE_PLAT_MEMBER",
+		3:  "FEATURE_PLAT_RESOURCE",
+		4:  "FEATURE_PLAT_CERTIFICATE",
+		5:  "FEATURE_SEC_RULE",
+		6:  "FEATURE_DLV_RULE",
+		7:  "FEATURE_ANA_DASHBOARD",
+		8:  "FEATURE_ANA_EVENT",
+		9:  "FEATURE_ANA_AUDIT_LOG",
+		10: "FEATURE_COMMS_NOTIFICATION",
+	}
+	Feature_value = map[string]int32{
+		"FEATURE_UNSPECIFIED":        0,
+		"FEATURE_PLAT_TENANT":        1,
+		"FEATURE_PLAT_MEMBER":        2,
+		"FEATURE_PLAT_RESOURCE":      3,
+		"FEATURE_PLAT_CERTIFICATE":   4,
+		"FEATURE_SEC_RULE":           5,
+		"FEATURE_DLV_RULE":           6,
+		"FEATURE_ANA_DASHBOARD":      7,
+		"FEATURE_ANA_EVENT":          8,
+		"FEATURE_ANA_AUDIT_LOG":      9,
+		"FEATURE_COMMS_NOTIFICATION": 10,
+	}
+)
+
+func (x Feature) Enum() *Feature {
+	p := new(Feature)
+	*p = x
+	return p
+}
+
+func (x Feature) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Feature) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_v1_known_proto_enumTypes[2].Descriptor()
+}
+
+func (Feature) Type() protoreflect.EnumType {
+	return &file_sentinez_types_v1_known_proto_enumTypes[2]
+}
+
+func (x Feature) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Feature.Descriptor instead.
+func (Feature) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{2}
 }
 
 type Zone int32
@@ -130,11 +268,11 @@ func (x Zone) String() string {
 }
 
 func (Zone) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[1].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[3].Descriptor()
 }
 
 func (Zone) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[1]
+	return &file_sentinez_types_v1_known_proto_enumTypes[3]
 }
 
 func (x Zone) Number() protoreflect.EnumNumber {
@@ -143,61 +281,61 @@ func (x Zone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Zone.Descriptor instead.
 func (Zone) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{1}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{3}
 }
 
-type ControlPlane int32
+type Site int32
 
 const (
-	ControlPlane_CONTROL_PLANE_UNSPECIFIED ControlPlane = 0
-	ControlPlane_CONTROL_PLANE_PORTAL      ControlPlane = 1
-	ControlPlane_CONTROL_PLANE_ADMIN       ControlPlane = 2
+	Site_SITE_UNSPECIFIED Site = 0
+	Site_SITE_PORTAL      Site = 1
+	Site_SITE_ADMIN       Site = 2
 	// SERVICE is an internal service (eg the edge) calling another one; its
 	// tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
-	ControlPlane_CONTROL_PLANE_SERVICE ControlPlane = 3
+	Site_SITE_SERVICE Site = 3
 )
 
-// Enum value maps for ControlPlane.
+// Enum value maps for Site.
 var (
-	ControlPlane_name = map[int32]string{
-		0: "CONTROL_PLANE_UNSPECIFIED",
-		1: "CONTROL_PLANE_PORTAL",
-		2: "CONTROL_PLANE_ADMIN",
-		3: "CONTROL_PLANE_SERVICE",
+	Site_name = map[int32]string{
+		0: "SITE_UNSPECIFIED",
+		1: "SITE_PORTAL",
+		2: "SITE_ADMIN",
+		3: "SITE_SERVICE",
 	}
-	ControlPlane_value = map[string]int32{
-		"CONTROL_PLANE_UNSPECIFIED": 0,
-		"CONTROL_PLANE_PORTAL":      1,
-		"CONTROL_PLANE_ADMIN":       2,
-		"CONTROL_PLANE_SERVICE":     3,
+	Site_value = map[string]int32{
+		"SITE_UNSPECIFIED": 0,
+		"SITE_PORTAL":      1,
+		"SITE_ADMIN":       2,
+		"SITE_SERVICE":     3,
 	}
 )
 
-func (x ControlPlane) Enum() *ControlPlane {
-	p := new(ControlPlane)
+func (x Site) Enum() *Site {
+	p := new(Site)
 	*p = x
 	return p
 }
 
-func (x ControlPlane) String() string {
+func (x Site) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ControlPlane) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[2].Descriptor()
+func (Site) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_types_v1_known_proto_enumTypes[4].Descriptor()
 }
 
-func (ControlPlane) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[2]
+func (Site) Type() protoreflect.EnumType {
+	return &file_sentinez_types_v1_known_proto_enumTypes[4]
 }
 
-func (x ControlPlane) Number() protoreflect.EnumNumber {
+func (x Site) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ControlPlane.Descriptor instead.
-func (ControlPlane) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{2}
+// Deprecated: Use Site.Descriptor instead.
+func (Site) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{4}
 }
 
 type Status int32
@@ -239,11 +377,11 @@ func (x Status) String() string {
 }
 
 func (Status) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[3].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[5].Descriptor()
 }
 
 func (Status) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[3]
+	return &file_sentinez_types_v1_known_proto_enumTypes[5]
 }
 
 func (x Status) Number() protoreflect.EnumNumber {
@@ -252,7 +390,7 @@ func (x Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Status.Descriptor instead.
 func (Status) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{3}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{5}
 }
 
 type Plan int32
@@ -291,11 +429,11 @@ func (x Plan) String() string {
 }
 
 func (Plan) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[4].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[6].Descriptor()
 }
 
 func (Plan) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[4]
+	return &file_sentinez_types_v1_known_proto_enumTypes[6]
 }
 
 func (x Plan) Number() protoreflect.EnumNumber {
@@ -304,7 +442,7 @@ func (x Plan) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Plan.Descriptor instead.
 func (Plan) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{4}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{6}
 }
 
 type LogType int32
@@ -361,11 +499,11 @@ func (x LogType) String() string {
 }
 
 func (LogType) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[5].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[7].Descriptor()
 }
 
 func (LogType) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[5]
+	return &file_sentinez_types_v1_known_proto_enumTypes[7]
 }
 
 func (x LogType) Number() protoreflect.EnumNumber {
@@ -374,7 +512,7 @@ func (x LogType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LogType.Descriptor instead.
 func (LogType) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{5}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{7}
 }
 
 type Errors int32
@@ -422,11 +560,11 @@ func (x Errors) String() string {
 }
 
 func (Errors) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[6].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[8].Descriptor()
 }
 
 func (Errors) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[6]
+	return &file_sentinez_types_v1_known_proto_enumTypes[8]
 }
 
 func (x Errors) Number() protoreflect.EnumNumber {
@@ -435,7 +573,7 @@ func (x Errors) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Errors.Descriptor instead.
 func (Errors) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{6}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{8}
 }
 
 // HistogramResolution the time range a histogram charts, ending with the
@@ -504,11 +642,11 @@ func (x HistogramResolution) String() string {
 }
 
 func (HistogramResolution) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[7].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[9].Descriptor()
 }
 
 func (HistogramResolution) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[7]
+	return &file_sentinez_types_v1_known_proto_enumTypes[9]
 }
 
 func (x HistogramResolution) Number() protoreflect.EnumNumber {
@@ -517,7 +655,7 @@ func (x HistogramResolution) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HistogramResolution.Descriptor instead.
 func (HistogramResolution) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{7}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{9}
 }
 
 // HistogramInterval the width of one bucket of a histogram, the one of its
@@ -580,11 +718,11 @@ func (x HistogramInterval) String() string {
 }
 
 func (HistogramInterval) Descriptor() protoreflect.EnumDescriptor {
-	return file_sentinez_types_v1_known_proto_enumTypes[8].Descriptor()
+	return file_sentinez_types_v1_known_proto_enumTypes[10].Descriptor()
 }
 
 func (HistogramInterval) Type() protoreflect.EnumType {
-	return &file_sentinez_types_v1_known_proto_enumTypes[8]
+	return &file_sentinez_types_v1_known_proto_enumTypes[10]
 }
 
 func (x HistogramInterval) Number() protoreflect.EnumNumber {
@@ -593,7 +731,7 @@ func (x HistogramInterval) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HistogramInterval.Descriptor instead.
 func (HistogramInterval) EnumDescriptor() ([]byte, []int) {
-	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{8}
+	return file_sentinez_types_v1_known_proto_rawDescGZIP(), []int{10}
 }
 
 type Empty struct {
@@ -637,7 +775,7 @@ type Context struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	ExpireAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	UserId        string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	ControlPlane  ControlPlane           `protobuf:"varint,4,opt,name=control_plane,json=controlPlane,proto3,enum=sentinez.types.v1.ControlPlane" json:"control_plane,omitempty"`
+	Site          Site                   `protobuf:"varint,4,opt,name=site,proto3,enum=sentinez.types.v1.Site" json:"site,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -693,11 +831,11 @@ func (x *Context) GetUserId() string {
 	return ""
 }
 
-func (x *Context) GetControlPlane() ControlPlane {
+func (x *Context) GetSite() Site {
 	if x != nil {
-		return x.ControlPlane
+		return x.Site
 	}
-	return ControlPlane_CONTROL_PLANE_UNSPECIFIED
+	return Site_SITE_UNSPECIFIED
 }
 
 var File_sentinez_types_v1_known_proto protoreflect.FileDescriptor
@@ -705,30 +843,51 @@ var File_sentinez_types_v1_known_proto protoreflect.FileDescriptor
 const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\n" +
 	"\x1dsentinez/types/v1/known.proto\x12\x11sentinez.types.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\a\n" +
-	"\x05Empty\"\xb5\x01\n" +
+	"\x05Empty\"\x9c\x01\n" +
 	"\aContext\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\texpire_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bexpireAt\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\tR\x06userId\x12D\n" +
-	"\rcontrol_plane\x18\x04 \x01(\x0e2\x1f.sentinez.types.v1.ControlPlaneR\fcontrolPlane*d\n" +
+	"\auser_id\x18\x03 \x01(\tR\x06userId\x12+\n" +
+	"\x04site\x18\x04 \x01(\x0e2\x17.sentinez.types.v1.SiteR\x04site*\x8a\x01\n" +
 	"\x04Role\x12\x14\n" +
 	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ROLE_SUPER_ADMIN\x10\x01\x12\x0e\n" +
 	"\n" +
 	"ROLE_ADMIN\x10\x02\x12\x0f\n" +
 	"\vROLE_LEADER\x10\x03\x12\x0f\n" +
-	"\vROLE_MEMBER\x10\x04*r\n" +
+	"\vROLE_MEMBER\x10\x04\x12\x12\n" +
+	"\x0eROLE_ASSOCIATE\x10\x05\x12\x10\n" +
+	"\fROLE_PARTNER\x10\x06*S\n" +
+	"\n" +
+	"Permission\x12\x1a\n" +
+	"\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fPERMISSION_READ\x10\x01\x12\x14\n" +
+	"\x10PERMISSION_WRITE\x10\x02*\xa6\x02\n" +
+	"\aFeature\x12\x17\n" +
+	"\x13FEATURE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13FEATURE_PLAT_TENANT\x10\x01\x12\x17\n" +
+	"\x13FEATURE_PLAT_MEMBER\x10\x02\x12\x19\n" +
+	"\x15FEATURE_PLAT_RESOURCE\x10\x03\x12\x1c\n" +
+	"\x18FEATURE_PLAT_CERTIFICATE\x10\x04\x12\x14\n" +
+	"\x10FEATURE_SEC_RULE\x10\x05\x12\x14\n" +
+	"\x10FEATURE_DLV_RULE\x10\x06\x12\x19\n" +
+	"\x15FEATURE_ANA_DASHBOARD\x10\a\x12\x15\n" +
+	"\x11FEATURE_ANA_EVENT\x10\b\x12\x19\n" +
+	"\x15FEATURE_ANA_AUDIT_LOG\x10\t\x12\x1e\n" +
+	"\x1aFEATURE_COMMS_NOTIFICATION\x10\n" +
+	"*r\n" +
 	"\x04Zone\x12\x14\n" +
 	"\x10ZONE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ZONE_DEMILITARIZED\x10\x01\x12\x11\n" +
 	"\rZONE_INTERNAL\x10\x02\x12\x14\n" +
 	"\x10ZONE_PRIVATE_API\x10\x03\x12\x13\n" +
-	"\x0fZONE_PUBLIC_API\x10\x04*{\n" +
-	"\fControlPlane\x12\x1d\n" +
-	"\x19CONTROL_PLANE_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14CONTROL_PLANE_PORTAL\x10\x01\x12\x17\n" +
-	"\x13CONTROL_PLANE_ADMIN\x10\x02\x12\x19\n" +
-	"\x15CONTROL_PLANE_SERVICE\x10\x03*[\n" +
+	"\x0fZONE_PUBLIC_API\x10\x04*O\n" +
+	"\x04Site\x12\x14\n" +
+	"\x10SITE_UNSPECIFIED\x10\x00\x12\x0f\n" +
+	"\vSITE_PORTAL\x10\x01\x12\x0e\n" +
+	"\n" +
+	"SITE_ADMIN\x10\x02\x12\x10\n" +
+	"\fSITE_SERVICE\x10\x03*[\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATUS_ACTIVE\x10\x01\x12\x12\n" +
@@ -796,25 +955,27 @@ func file_sentinez_types_v1_known_proto_rawDescGZIP() []byte {
 	return file_sentinez_types_v1_known_proto_rawDescData
 }
 
-var file_sentinez_types_v1_known_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_sentinez_types_v1_known_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
 var file_sentinez_types_v1_known_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_sentinez_types_v1_known_proto_goTypes = []any{
 	(Role)(0),                     // 0: sentinez.types.v1.Role
-	(Zone)(0),                     // 1: sentinez.types.v1.Zone
-	(ControlPlane)(0),             // 2: sentinez.types.v1.ControlPlane
-	(Status)(0),                   // 3: sentinez.types.v1.Status
-	(Plan)(0),                     // 4: sentinez.types.v1.Plan
-	(LogType)(0),                  // 5: sentinez.types.v1.LogType
-	(Errors)(0),                   // 6: sentinez.types.v1.Errors
-	(HistogramResolution)(0),      // 7: sentinez.types.v1.HistogramResolution
-	(HistogramInterval)(0),        // 8: sentinez.types.v1.HistogramInterval
-	(*Empty)(nil),                 // 9: sentinez.types.v1.Empty
-	(*Context)(nil),               // 10: sentinez.types.v1.Context
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(Permission)(0),               // 1: sentinez.types.v1.Permission
+	(Feature)(0),                  // 2: sentinez.types.v1.Feature
+	(Zone)(0),                     // 3: sentinez.types.v1.Zone
+	(Site)(0),                     // 4: sentinez.types.v1.Site
+	(Status)(0),                   // 5: sentinez.types.v1.Status
+	(Plan)(0),                     // 6: sentinez.types.v1.Plan
+	(LogType)(0),                  // 7: sentinez.types.v1.LogType
+	(Errors)(0),                   // 8: sentinez.types.v1.Errors
+	(HistogramResolution)(0),      // 9: sentinez.types.v1.HistogramResolution
+	(HistogramInterval)(0),        // 10: sentinez.types.v1.HistogramInterval
+	(*Empty)(nil),                 // 11: sentinez.types.v1.Empty
+	(*Context)(nil),               // 12: sentinez.types.v1.Context
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_sentinez_types_v1_known_proto_depIdxs = []int32{
-	11, // 0: sentinez.types.v1.Context.expire_at:type_name -> google.protobuf.Timestamp
-	2,  // 1: sentinez.types.v1.Context.control_plane:type_name -> sentinez.types.v1.ControlPlane
+	13, // 0: sentinez.types.v1.Context.expire_at:type_name -> google.protobuf.Timestamp
+	4,  // 1: sentinez.types.v1.Context.site:type_name -> sentinez.types.v1.Site
 	2,  // [2:2] is the sub-list for method output_type
 	2,  // [2:2] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
@@ -832,7 +993,7 @@ func file_sentinez_types_v1_known_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_types_v1_known_proto_rawDesc), len(file_sentinez_types_v1_known_proto_rawDesc)),
-			NumEnums:      9,
+			NumEnums:      11,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

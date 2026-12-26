@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,14 +30,17 @@ var _ grpcgateway.ServiceRegistrar = (*platform)(nil)
 // NewPlatform creates a new platform service registrar.
 func NewPlatform(
 	srv platformpb.PlatformServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) grpcgateway.ServiceRegistrar {
-	return &platform{server: srv, interceptors: interceptors}
+	return &platform{server: srv, roles: roles,
+		interceptors: interceptors}
 }
 
 // platform is the platform service registrar.
 type platform struct {
 	server       platformpb.PlatformServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (p *platform) Accept(ctx context.Context,
 
 	// a local conn, unlike RegisterPlatformServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(p.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(p.roles, p.interceptors)...)
 	platformpb.RegisterPlatformServiceServer(conn, p.server)
 
 	return platformpb.RegisterPlatformServiceHandlerClient(ctx,

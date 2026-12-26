@@ -125,7 +125,7 @@ func (svc *Service) GetResourceByDomain(ctx context.Context,
 	}
 
 	found := rsrc.GetResources()[0]
-	if err = svc.authz.RequireResourceOf(ctx, found, authz.Read); err != nil {
+	if err = svc.authz.RequireResourceOf(ctx, found); err != nil {
 		return nil, err
 	}
 
@@ -270,7 +270,7 @@ func (svc *Service) GetResource(ctx context.Context,
 	req *platformpb.GetResourceRequest,
 ) (*platformpb.GetResourceResponse, error) {
 
-	rsc, err := svc.authz.RequireResource(ctx, req.GetId(), authz.Read)
+	rsc, err := svc.authz.RequireResource(ctx, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +287,7 @@ func (svc *Service) GetResource(ctx context.Context,
 func (svc *Service) CreateResource(ctx context.Context,
 	req *platformpb.CreateResourceRequest,
 ) (*platformpb.CreateResourceResponse, error) {
-	err := svc.authz.RequireTenant(ctx, req.GetTenantId(), authz.Write)
+	err := svc.authz.RequireTenant(ctx, req.GetTenantId())
 	if err != nil {
 		return nil, err
 	}
@@ -327,7 +327,7 @@ func (svc *Service) CreateResource(ctx context.Context,
 func (svc *Service) DeleteResource(ctx context.Context,
 	req *platformpb.DeleteResourceRequest,
 ) (*platformpb.DeleteResourceResponse, error) {
-	_, err := svc.authz.RequireResource(ctx, req.GetId(), authz.Write)
+	_, err := svc.authz.RequireResource(ctx, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -343,7 +343,7 @@ func (svc *Service) DeleteResource(ctx context.Context,
 func (svc *Service) UpdateResource(ctx context.Context,
 	req *platformpb.UpdateResourceRequest,
 ) (*platformpb.UpdateResourceResponse, error) {
-	rsc, err := svc.authz.RequireResource(ctx, req.GetId(), authz.Write)
+	rsc, err := svc.authz.RequireResource(ctx, req.GetId())
 	if err != nil {
 		return nil, err
 	}

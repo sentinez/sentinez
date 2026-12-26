@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szsecurity/perms"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
@@ -47,7 +48,7 @@ func (svc *Service) GetMember(ctx context.Context,
 		return nil, err
 	}
 
-	err = svc.authz.RequireTenant(ctx, member.GetTenantId(), authz.Read)
+	err = svc.authz.RequireTenant(ctx, member.GetTenantId())
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +67,10 @@ func (svc *Service) CreateMember(ctx context.Context,
 		return nil, err
 	}
 
+	if err = checkPartner(req.GetRoles(), req.GetPartnerAccess()); err != nil {
+		return nil, err
+	}
+
 	existing, err := svc.member.List(ctx, &platformpb.ListMemberRequest{
 		TenantIds: []string{req.GetTenantId()},
 		UserId:    req.GetUserId(),
@@ -81,9 +86,10 @@ func (svc *Service) CreateMember(ctx context.Context,
 	}
 
 	member, err := svc.member.Create(ctx, &platformpb.Member{
-		UserId:   req.GetUserId(),
-		TenantId: req.GetTenantId(),
-		Roles:    req.GetRoles(),
+		UserId:        req.GetUserId(),
+		TenantId:      req.GetTenantId(),
+		Roles:         req.GetRoles(),
+		PartnerAccess: req.GetPartnerAccess(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("member.Create: %w", err)
@@ -102,46 +108,53 @@ func (svc *Service) UpdateMember(ctx context.Context,
 		return nil, err
 	}
 
-	// the caller must outrank the roles taken away as well as the new ones
-	roles := append(slices.Clone(member.GetRoles()), req.GetRoles()...)
-	err = svc.authz.RequireGrant(ctx, member.GetTenantId(), roles)
+	after, err := svc.memberAfter(ctx, member, req)
 	if err != nil {
 		return nil, err
 	}
 
-	// an update without roles leaves them as they are
-	if len(req.GetRoles()) != 0 {
-		err = svc.keepAdmin(ctx, member, req.GetRoles())
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	err = svc.member.Update(ctx, &platformpb.Member{
-		Id:    req.GetId(),
-		Roles: req.GetRoles(),
-	})
-	if err != nil {
+	if err = svc.member.Update(ctx, after); err != nil {
 		return nil, fmt.Errorf("member.Update: %w", err)
 	}
 
-	recordRoles(ctx, member, req.GetRoles())
+	auditchange.Set(ctx, member, after, []string{
+		platformpb.Member_Roles, platformpb.Member_PartnerAccess})
 
 	return &platformpb.UpdateMemberResponse{}, nil
 }
 
-// recordRoles records on the audit log of ctx that the roles of member
-// became roles; nothing when roles is empty, leaving them as they are.
-func recordRoles(ctx context.Context, member *platformpb.Member,
-	roles []typepb.Role) {
-	if len(roles) == 0 {
-		return
+// memberAfter returns what req makes of member, once checked that the
+// caller may do it. A request without roles leaves them as they are.
+func (svc *Service) memberAfter(ctx context.Context,
+	member *platformpb.Member, req *platformpb.UpdateMemberRequest,
+) (*platformpb.Member, error) {
+
+	// the caller must outrank the roles taken away as well as the new ones
+	both := append(slices.Clone(member.GetRoles()), req.GetRoles()...)
+	err := svc.authz.RequireGrant(ctx, member.GetTenantId(), both)
+	if err != nil {
+		return nil, err
 	}
 
-	after := &platformpb.Member{Id: member.GetId(), Roles: roles}
-	auditchange.Set(ctx, &platformpb.Member{
-		Id: member.GetId(), Roles: member.GetRoles(),
-	}, after, []string{platformpb.Member_Roles})
+	roles := member.GetRoles()
+	if len(req.GetRoles()) != 0 {
+		roles = req.GetRoles()
+	}
+
+	if err = checkPartner(roles, req.GetPartnerAccess()); err != nil {
+		return nil, err
+	}
+
+	if err = svc.keepAdmin(ctx, member, roles); err != nil {
+		return nil, err
+	}
+
+	return &platformpb.Member{
+		Id:    member.GetId(),
+		Roles: roles,
+		PartnerAccess: accessAfter(
+			roles, req.GetPartnerAccess(), member.GetPartnerAccess()),
+	}, nil
 }
 
 // DeleteMember implements platformpb.PlatformServiceServer.
@@ -191,12 +204,12 @@ func (svc *Service) getMember(
 func (svc *Service) keepAdmin(ctx context.Context, member *platformpb.Member,
 	newRoles []typepb.Role) error {
 
-	manage := authz.Rank(authz.Manage)
-	if authz.RankOf(member.GetRoles()) < manage {
+	manage := perms.Rank(authz.Manage)
+	if perms.RankOf(member.GetRoles()) < manage {
 		return nil
 	}
 
-	if authz.RankOf(newRoles) >= manage {
+	if perms.RankOf(newRoles) >= manage {
 		return nil
 	}
 
@@ -209,7 +222,7 @@ func (svc *Service) keepAdmin(ctx context.Context, member *platformpb.Member,
 
 	for _, other := range resp.GetMembers() {
 		if other.GetId() != member.GetId() &&
-			authz.RankOf(other.GetRoles()) >= manage {
+			perms.RankOf(other.GetRoles()) >= manage {
 
 			return nil
 		}

@@ -105,7 +105,7 @@ func TestGetUserVisibility(t *testing.T) {
 		{"itself", callerCtx(t), _me, codes.OK},
 		{"a user of its tenant", callerCtx(t), _coMember, codes.OK},
 		{"a user of another tenant", callerCtx(t), _stranger, codes.NotFound},
-		{"any user, as the admin control plane", adminCtx(t), _stranger,
+		{"any user, as the admin site", adminCtx(t), _stranger,
 			codes.OK},
 		{"nobody signed in", t.Context(), _me, codes.Unauthenticated},
 	}
@@ -159,7 +159,7 @@ func TestListUsersIsScoped(t *testing.T) {
 		{"a lookup by email goes through", callerCtx(t),
 			&iampb.ListUsersRequest{Emails: []string{"new@example.com"}},
 			nil, []string{"new@example.com"}},
-		{"the admin control plane lists as asked", adminCtx(t),
+		{"the admin site lists as asked", adminCtx(t),
 			&iampb.ListUsersRequest{}, nil, nil},
 	}
 
@@ -214,7 +214,7 @@ func TestListAccounts(t *testing.T) {
 		{"its own id", callerCtx(t), []string{_me}, []string{_me}, true},
 		{"the accounts of others", callerCtx(t), []string{_stranger}, nil,
 			false},
-		{"the admin control plane", adminCtx(t), []string{_stranger},
+		{"the admin site", adminCtx(t), []string{_stranger},
 			[]string{_stranger}, true},
 	}
 

@@ -102,7 +102,7 @@ a module of their own (`github.com/sentinez/defense`) that requires
 | `szlog` | Logging (details below) |
 | `szconfig` | `LoadEnv(file, keys...)` loads `.env` with godotenv and snapshots `SZ_*` values into a global map; `GetEnv`/`SetEnv` are mutex-protected |
 | `szerror` | Standardized gRPC statuses — see [07-controlplane.md](07-controlplane.md#77-error-codes) |
-| `szsecurity/perms` | `Allow(XMethod, ControlPlane)` |
+| `szsecurity/perms` | `Allow(XMethod, Site)` |
 | `szsync` | `Map[K,V]` (generic `sync.Map`), `Pool[T]` (`NewPool`, `NewPoolCtr`) |
 | `szrand` | `RandomString` (crypto/rand), `NewUUID` (record keys, never zoned), `NewNanoId`, `NewULID` (request/event ids) — each takes a `prefix.Prefix` and joins it with `prefix.Separator` |
 | `szcodec/json` | `Marshal`/`Unmarshal` via `bytedance/sonic` |

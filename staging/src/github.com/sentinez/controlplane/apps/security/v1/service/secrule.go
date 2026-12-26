@@ -111,7 +111,7 @@ func (srv *SecurityService) GetSecRule(ctx context.Context,
 	req *securitypb.GetSecRuleRequest,
 ) (*securitypb.GetSecRuleResponse, error) {
 	dbRB, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
-		"sec rule", req.GetId(), authz.Read)
+		"sec rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (srv *SecurityService) UpdateSecRule(ctx context.Context,
 	}
 
 	dbRB, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
-		"sec rule", req.GetId(), authz.Write)
+		"sec rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +168,7 @@ func (srv *SecurityService) DeleteSecRule(ctx context.Context,
 	req *securitypb.DeleteSecRuleRequest,
 ) (*securitypb.DeleteSecRuleResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.secRuleRepo.Get,
-		"sec rule", req.GetId(), authz.Write)
+		"sec rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}

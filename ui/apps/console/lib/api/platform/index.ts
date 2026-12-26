@@ -1,4 +1,5 @@
 import { Member, Resource, Tenant } from '@sentinez/proto/sentinez/apps/platform/v1/model';
+import { Role } from '@sentinez/proto/sentinez/types/v1/known';
 import {
   CreateCaCertificateRequest,
   CreateCaCertificateResponse,
@@ -286,6 +287,10 @@ export async function updateMember(
       memberStore.replace(req.id, {
         ...m,
         roles: [...req.roles],
+        // UpdateMember: a partner keeps its access when unset, another role drops it
+        partnerAccess: req.roles.includes(Role.ROLE_PARTNER)
+          ? (req.partnerAccess ?? m.partnerAccess)
+          : undefined,
         metadata: { ...m.metadata, updatedAt: new Date() },
       });
     }

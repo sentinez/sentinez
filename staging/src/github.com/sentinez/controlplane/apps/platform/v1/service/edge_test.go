@@ -21,6 +21,7 @@ import (
 	domainroutemock "github.com/sentinez/controlplane/apps/platform/v1/repos/domainroutes/mock"
 	edgeclustermock "github.com/sentinez/controlplane/apps/platform/v1/repos/edgeclusters/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -76,32 +77,7 @@ func newCluster() *platformpb.EdgeCluster {
 	return &platformpb.EdgeCluster{Name: "us-east-1", Region: _naRegion}
 }
 
-func TestCreateEdgeClusterNeedsSuperAdmin(t *testing.T) {
-	tests := []struct {
-		name     string
-		giveRole typepb.Role
-		wantCode codes.Code
-	}{
-		{"super admin", typepb.Role_ROLE_SUPER_ADMIN, codes.OK},
-		{"tenant admin", typepb.Role_ROLE_ADMIN, codes.PermissionDenied},
-		{"leader", typepb.Role_ROLE_LEADER, codes.PermissionDenied},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			svc, repos := edgeService(t, tt.giveRole)
-			repos.clusters.EXPECT().Create(mock.Anything, mock.Anything).
-				Return(&platformpb.EdgeCluster{Id: _clusterA}, nil).Maybe()
-
-			_, err := svc.CreateEdgeCluster(asUser(t, "user_1"),
-				&platformpb.CreateEdgeClusterRequest{Cluster: newCluster()})
-
-			assert.Equal(t, tt.wantCode, status.Code(err))
-		})
-	}
-}
-
-func TestCreateEdgeClusterAsAdminControlPlane(t *testing.T) {
+func TestCreateEdgeClusterAsAdminSite(t *testing.T) {
 	svc, repos := edgeService(t, typepb.Role_ROLE_MEMBER)
 	repos.clusters.EXPECT().Create(mock.Anything, mock.MatchedBy(
 		func(c *platformpb.EdgeCluster) bool {
@@ -119,7 +95,9 @@ func TestCreateEdgeClusterAsAdminControlPlane(t *testing.T) {
 func TestCreateEdgeClusterNeedsARegion(t *testing.T) {
 	svc, _ := edgeService(t, typepb.Role_ROLE_SUPER_ADMIN)
 
-	_, err := svc.CreateEdgeCluster(asUser(t, "user_1"),
+	_, err := svc.CreateEdgeCluster(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceCreateEdgeCluster()),
 		&platformpb.CreateEdgeClusterRequest{
 			Cluster: &platformpb.EdgeCluster{Name: "us-east-1"},
 		})
@@ -132,7 +110,9 @@ func TestDeleteEdgeClusterTargeted(t *testing.T) {
 	repos.routes.EXPECT().CountTargeting(mock.Anything, _clusterA).
 		Return(2, nil)
 
-	_, err := svc.DeleteEdgeCluster(asUser(t, "user_1"),
+	_, err := svc.DeleteEdgeCluster(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceDeleteEdgeCluster()),
 		&platformpb.DeleteEdgeClusterRequest{Id: _clusterA})
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
@@ -145,7 +125,9 @@ func TestListEdgeClusterAsMember(t *testing.T) {
 			Clusters: []*platformpb.EdgeCluster{{Id: _clusterA}},
 		}, nil)
 
-	resp, err := svc.ListEdgeCluster(asUser(t, "user_1"),
+	resp, err := svc.ListEdgeCluster(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListEdgeCluster()),
 		&platformpb.ListEdgeClusterRequest{})
 
 	require.NoError(t, err)
@@ -156,7 +138,9 @@ func TestSetDomainRoute(t *testing.T) {
 	svc, repos := edgeService(t, typepb.Role_ROLE_SUPER_ADMIN)
 	repos.routes.EXPECT().Upsert(mock.Anything, mock.Anything).Return(nil)
 
-	resp, err := svc.SetDomainRoute(asUser(t, "user_1"),
+	resp, err := svc.SetDomainRoute(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceSetDomainRoute()),
 		&platformpb.SetDomainRouteRequest{
 			ResourceId: _resourceId,
 			Policy:     _weighted,
@@ -175,26 +159,22 @@ func TestSetDomainRoute(t *testing.T) {
 
 var _setDomainRouteRejects = []struct {
 	name        string
-	giveRole    typepb.Role
 	givePolicy  platformpb.SteeringPolicy
 	giveTargets []*platformpb.RouteTarget
 	wantCode    codes.Code
 }{
-	{"a leader", typepb.Role_ROLE_LEADER, _weighted,
-		[]*platformpb.RouteTarget{{ClusterId: _clusterA, Weight: 100}},
-		codes.PermissionDenied},
-	{"an unknown cluster", typepb.Role_ROLE_SUPER_ADMIN, _failover,
+	{"an unknown cluster", _failover,
 		[]*platformpb.RouteTarget{{ClusterId: "ecl_x", Priority: 1}},
 		codes.NotFound},
-	{"a cluster twice", typepb.Role_ROLE_SUPER_ADMIN, _failover,
+	{"a cluster twice", _failover,
 		[]*platformpb.RouteTarget{
 			{ClusterId: _clusterA, Priority: 1},
 			{ClusterId: _clusterA, Priority: 2},
 		}, codes.InvalidArgument},
-	{"weights not 100", typepb.Role_ROLE_SUPER_ADMIN, _weighted,
+	{"weights not 100", _weighted,
 		[]*platformpb.RouteTarget{{ClusterId: _clusterA, Weight: 60}},
 		codes.InvalidArgument},
-	{"priorities equal", typepb.Role_ROLE_SUPER_ADMIN, _failover,
+	{"priorities equal", _failover,
 		[]*platformpb.RouteTarget{
 			{ClusterId: _clusterA, Priority: 1},
 			{ClusterId: _clusterB, Priority: 1},
@@ -204,9 +184,11 @@ var _setDomainRouteRejects = []struct {
 func TestSetDomainRouteRejects(t *testing.T) {
 	for _, tt := range _setDomainRouteRejects {
 		t.Run(tt.name, func(t *testing.T) {
-			svc, _ := edgeService(t, tt.giveRole)
+			svc, _ := edgeService(t, typepb.Role_ROLE_SUPER_ADMIN)
 
-			_, err := svc.SetDomainRoute(asUser(t, "user_1"),
+			_, err := svc.SetDomainRoute(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceSetDomainRoute()),
 				&platformpb.SetDomainRouteRequest{
 					ResourceId: _resourceId,
 					Policy:     tt.givePolicy,
@@ -227,7 +209,9 @@ func TestListDomainRouteIsScoped(t *testing.T) {
 	repos.routes.EXPECT().List(mock.Anything, []string{_resourceId}).
 		Return(nil, nil)
 
-	_, err := svc.ListDomainRoute(asUser(t, "user_1"),
+	_, err := svc.ListDomainRoute(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListDomainRoute()),
 		&platformpb.ListDomainRouteRequest{
 			ResourceIds: []string{_resourceId, "rsrc_other"},
 		})
