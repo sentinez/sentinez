@@ -13,7 +13,6 @@ import { CirclePlus, RotateCcw } from 'lucide-react';
 
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
-import { Card } from '@sentinez/ui/components/card';
 import { Input } from '@sentinez/ui/components/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@sentinez/ui/components/popover';
 import {
@@ -42,7 +41,7 @@ interface Props {
 const PILL = 'h-6 max-w-full px-2.5 text-xs group-hover/condition:brightness-110';
 
 /**
- * The query of the events, a bar of pills of a field, an operator and a value,
+ * The query of the events, a row of a card: pills of a field, an operator and a value,
  * joined by AND. A click on a condition edits or deletes it.
  */
 export function EventQuery({
@@ -58,10 +57,10 @@ export function EventQuery({
     onChange(withCondition(conditions, condition, index));
 
   return (
-    <Card
+    <div
       role="group"
       aria-label={t('query.title')}
-      className="flex-row flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:px-4"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t px-3 pt-2 sm:px-4"
     >
       {conditions.map((condition, i) => (
         <Fragment key={filterParam(condition)}>
@@ -86,6 +85,9 @@ export function EventQuery({
           {t('query.add')}
         </Button>
       </ConditionPopover>
+      <p className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground md:block">
+        {t(conditions.length > 0 ? 'query.hint' : 'query.empty')}
+      </p>
       {canReset && (
         <Button
           variant="ghost"
@@ -98,10 +100,7 @@ export function EventQuery({
           {t('resetFilters')}
         </Button>
       )}
-      <p className="w-full text-[11px] text-muted-foreground">
-        {t(conditions.length > 0 ? 'query.hint' : 'query.empty')}
-      </p>
-    </Card>
+    </div>
   );
 }
 

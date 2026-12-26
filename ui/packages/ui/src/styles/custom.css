@@ -31,3 +31,65 @@
 .dark {
   --brand: oklch(0.72 0.15 268);
 }
+
+/* The chart of StickyHistogram (components/event-explorer in apps/console),
+   shorter by --shrink (px, without a unit: the scale divides it). It is never
+   drawn again as it shrinks, and its text keeps its size: it slides up in its
+   box, its time axis staying at the bottom, and what is in the plot is scaled
+   down to the time axis. --plot-height and --plot-bottom are set by PlotArea.
+   The margin takes what the chart loses, so the page keeps its height: the
+   events move with the scroll only, and never scroll it back */
+.sticky-histogram {
+  --histogram-height: calc(var(--spacing) * 48);
+  --shrink: 0;
+  margin-bottom: calc(var(--shrink) * 1px);
+}
+
+/* Cut at its top only, which the chart slides over */
+.histogram-frame {
+  height: calc(var(--histogram-height) - var(--shrink) * 1px);
+  clip-path: inset(0 -100vmax -100vmax -100vmax);
+}
+
+.histogram-chart {
+  height: var(--histogram-height);
+  translate: 0 calc(var(--shrink) * -1px);
+}
+
+.histogram-chart svg.recharts-surface {
+  /* about 1 until the plot is measured */
+  --plot-scale: calc(1 - var(--shrink) / var(--plot-height, 100000));
+}
+
+/* The grid, the cursor and the selection, and the counts: by the bottom of
+   the plot; not the labels, which recharts draws in its layer 2000 */
+.histogram-chart
+  svg.recharts-surface
+  > g:not(:has(> :is(.recharts-bar, .range-drag-times)), .recharts-zIndex-layer_2000),
+.histogram-chart .recharts-yAxis-tick-labels {
+  transform-origin: 0 var(--plot-bottom, 0);
+  scale: 1 var(--plot-scale);
+}
+
+.histogram-chart .recharts-cartesian-grid line {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The bars: by their own bottom, the origin ChartReveal scales them by */
+.histogram-chart g:has(> .recharts-bar) {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  scale: 1 var(--plot-scale);
+}
+
+/* The counts move with the grid, their text scaled back */
+.histogram-chart .recharts-yAxis-tick-labels text {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 1 calc(1 / var(--plot-scale));
+}
+
+/* The tooltip and the times of a drag stay under the top of the box */
+.histogram-chart :is(.recharts-tooltip-wrapper, .range-drag-times) {
+  translate: 0 calc(var(--shrink) * 1px);
+}
