@@ -46,7 +46,7 @@ web console at one version.
 - `AndCondition.and_condition`: an `and` holds as many `or` groups as it
   needs, so `(a or b) and (c or d)` is one expression. A script converts to
   an expression and back with no group multiplied out into branches
-  (`scripting.Node` replaces the list of branches; 256 conditions at most
+  (`szscript.Node` replaces the list of branches; 256 conditions at most
   instead of 64 branches), and `ExprString` keeps the parentheses. The CRS
   exclusions and overrides translate each `or` group to SecLang rules raising
   a `TX` flag, so their rules grow linearly too (999 per setting at most).
@@ -135,7 +135,7 @@ web console at one version.
 ### Go modules
 
 These modules are published from `staging/` at 0.0.1: `core`, `defense`,
-`pkg`, `controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `scripting`, `bpf`
+`pkg`, `controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `bpf`
 and `integration`.
 
 ### Known issues
