@@ -23,6 +23,7 @@ import (
 
 	cacertmock "github.com/sentinez/controlplane/apps/platform/v1/repos/cacertificates/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szstorage/dbx"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
@@ -94,7 +95,9 @@ func TestCreateCaCertificateSplitsTheBundle(t *testing.T) {
 	createsEach(repo)
 
 	resp, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
-		CreateCaCertificate(asUser(t, "user_1"),
+		CreateCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceCreateCaCertificate()),
 			&platformpb.CreateCaCertificateRequest{
 				ResourceId:  _resourceId,
 				Name:        "acme",
@@ -124,7 +127,9 @@ func TestCreateCaCertificateNamesAfterTheCertificate(t *testing.T) {
 	createsEach(repo)
 
 	resp, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
-		CreateCaCertificate(asUser(t, "user_1"),
+		CreateCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceCreateCaCertificate()),
 			&platformpb.CreateCaCertificateRequest{
 				ResourceId: _resourceId, Pem: root.certPEM,
 			})
@@ -152,7 +157,9 @@ func TestCreateCaCertificateGivesTheKeyToTheRepoOnly(t *testing.T) {
 		})
 
 	resp, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
-		CreateCaCertificate(asUser(t, "user_1"),
+		CreateCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceCreateCaCertificate()),
 			&platformpb.CreateCaCertificateRequest{
 				ResourceId: _resourceId, Pem: root.certPEM,
 				PrivateKey: root.keyPEM,
@@ -177,7 +184,9 @@ func TestCreateLeafCertificateNeedsTheKey(t *testing.T) {
 			svc := caService(t, typepb.Role_ROLE_LEADER, _tenantId, nil,
 				cacertmock.NewMockICaCertificate(t))
 
-			_, err := svc.CreateCaCertificate(asUser(t, "user_1"),
+			_, err := svc.CreateCaCertificate(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceCreateCaCertificate()),
 				&platformpb.CreateCaCertificateRequest{
 					ResourceId: _resourceId, Pem: leaf.certPEM, Usage: tt,
 				})
@@ -197,7 +206,9 @@ func TestCreateLeafCertificateIsNotACa(t *testing.T) {
 			createsEach(repo)
 
 			resp, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId,
-				tx, repo).CreateCaCertificate(asUser(t, "user_1"),
+				tx, repo).CreateCaCertificate(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceCreateCaCertificate()),
 				&platformpb.CreateCaCertificateRequest{
 					ResourceId: _resourceId, Pem: leaf.certPEM,
 					PrivateKey: leaf.keyPEM, Usage: tt,
@@ -217,7 +228,9 @@ func TestCreateLeafCertificateIsRefusedWithoutLeafUsage(t *testing.T) {
 	svc := caService(t, typepb.Role_ROLE_LEADER, _tenantId, nil,
 		cacertmock.NewMockICaCertificate(t))
 
-	_, err := svc.CreateCaCertificate(asUser(t, "user_1"),
+	_, err := svc.CreateCaCertificate(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceCreateCaCertificate()),
 		&platformpb.CreateCaCertificateRequest{
 			ResourceId: _resourceId, Pem: leaf.certPEM, PrivateKey: leaf.keyPEM,
 			Usage: platformpb.CaCertificateUsage_CA_CERTIFICATE_USAGE_UPSTREAM,
@@ -253,11 +266,12 @@ func TestCreateCaCertificateInvalidInput(t *testing.T) {
 			svc := caService(t, typepb.Role_ROLE_LEADER, _tenantId, nil,
 				cacertmock.NewMockICaCertificate(t))
 
-			_, err := svc.CreateCaCertificate(asUser(t, "user_1"),
+			_, err := svc.CreateCaCertificate(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceCreateCaCertificate()),
 				&platformpb.CreateCaCertificateRequest{
 					ResourceId: _resourceId, Pem: tt.givePem,
-					PrivateKey: tt.giveKey,
-				})
+					PrivateKey: tt.giveKey})
 
 			assert.Equal(t, codes.InvalidArgument, status.Code(err))
 		})
@@ -278,7 +292,9 @@ func TestCreateCaCertificateAlreadyExists(t *testing.T) {
 	}, nil)
 
 	_, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
-		CreateCaCertificate(asUser(t, "user_1"),
+		CreateCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceCreateCaCertificate()),
 			&platformpb.CreateCaCertificateRequest{
 				ResourceId: _resourceId, Pem: root.certPEM,
 			})
@@ -302,7 +318,9 @@ func TestCreateCaCertificateRollsBackWhenOneFails(t *testing.T) {
 		nil, errors.New("insert")).Once()
 
 	_, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, tx, repo).
-		CreateCaCertificate(asUser(t, "user_1"),
+		CreateCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceCreateCaCertificate()),
 			&platformpb.CreateCaCertificateRequest{
 				ResourceId: _resourceId, Pem: root.certPEM + inter.certPEM,
 			})
@@ -331,7 +349,9 @@ func TestCreateCaCertificateNeedsARole(t *testing.T) {
 			svc := caService(t, tt.giveRole, tt.giveResourceTenant, nil,
 				cacertmock.NewMockICaCertificate(t))
 
-			_, err := svc.CreateCaCertificate(asUser(t, "user_1"),
+			_, err := svc.CreateCaCertificate(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceCreateCaCertificate()),
 				&platformpb.CreateCaCertificateRequest{
 					ResourceId: _resourceId, Pem: root.certPEM,
 				})
@@ -346,7 +366,9 @@ func TestGetCaCertificateTellsWhetherThereIsAKey(t *testing.T) {
 	repo.EXPECT().Get(mock.Anything, _caId).Return(storedCa(true), nil)
 
 	resp, err := caService(t, typepb.Role_ROLE_MEMBER, _tenantId, nil, repo).
-		GetCaCertificate(asUser(t, "user_1"),
+		GetCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceGetCaCertificate()),
 			&platformpb.GetCaCertificateRequest{Id: _caId})
 
 	require.NoError(t, err)
@@ -360,7 +382,9 @@ func TestGetCaCertificateNotFound(t *testing.T) {
 	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, szerror.ErrNotFound)
 
 	_, err := caService(t, typepb.Role_ROLE_ADMIN, _tenantId, nil, repo).
-		GetCaCertificate(asUser(t, "user_1"),
+		GetCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceGetCaCertificate()),
 			&platformpb.GetCaCertificateRequest{Id: _caId})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -380,7 +404,9 @@ func TestGetCaCertificateOfOthers(t *testing.T) {
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_ADMIN), nil, repo)
 
-	_, err := svc.GetCaCertificate(asUser(t, "user_1"),
+	_, err := svc.GetCaCertificate(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceGetCaCertificate()),
 		&platformpb.GetCaCertificateRequest{Id: _caId})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -392,7 +418,9 @@ func TestDeleteCaCertificate(t *testing.T) {
 	repo.EXPECT().Delete(mock.Anything, _caId).Return(nil)
 
 	_, err := caService(t, typepb.Role_ROLE_LEADER, _tenantId, nil, repo).
-		DeleteCaCertificate(asUser(t, "user_1"),
+		DeleteCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteCaCertificate()),
 			&platformpb.DeleteCaCertificateRequest{Id: _caId})
 
 	require.NoError(t, err)
@@ -403,7 +431,9 @@ func TestDeleteCaCertificateNeedsWrite(t *testing.T) {
 	repo.EXPECT().Get(mock.Anything, _caId).Return(storedCa(false), nil)
 
 	_, err := caService(t, typepb.Role_ROLE_MEMBER, _tenantId, nil, repo).
-		DeleteCaCertificate(asUser(t, "user_1"),
+		DeleteCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteCaCertificate()),
 			&platformpb.DeleteCaCertificateRequest{Id: _caId})
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -414,7 +444,9 @@ func TestDeleteCaCertificateNotFound(t *testing.T) {
 	repo.EXPECT().Get(mock.Anything, _caId).Return(nil, szerror.ErrNotFound)
 
 	_, err := caService(t, typepb.Role_ROLE_ADMIN, _tenantId, nil, repo).
-		DeleteCaCertificate(asUser(t, "user_1"),
+		DeleteCaCertificate(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteCaCertificate()),
 			&platformpb.DeleteCaCertificateRequest{Id: _caId})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -440,7 +472,9 @@ func TestListCaCertificateIsScoped(t *testing.T) {
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_MEMBER), nil, repo)
 
-	resp, err := svc.ListCaCertificate(asUser(t, "user_1"),
+	resp, err := svc.ListCaCertificate(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListCaCertificate()),
 		&platformpb.ListCaCertificateRequest{})
 
 	require.NoError(t, err)
@@ -455,7 +489,10 @@ func TestListCaCertificateWithoutMembership(t *testing.T) {
 		memberships(t, "user_1", typepb.Role_ROLE_ADMIN), nil,
 		cacertmock.NewMockICaCertificate(t))
 
-	resp, err := svc.ListCaCertificate(asUser(t, "user_9"), // List must not run
+	resp, err := svc.ListCaCertificate(
+		authz.WithMethod(asUser(t, "user_9"),
+			platformpb.GetPlatformServiceListCaCertificate()),
+		// List must not run
 		&platformpb.ListCaCertificateRequest{})
 
 	require.NoError(t, err)

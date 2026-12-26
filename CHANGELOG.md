@@ -105,6 +105,11 @@ web console at one version.
   `SZ_CLIENT_ORIGIN`; without it, they are all refused.
 - IAM: local accounts, JWT, passkeys (WebAuthn) and a static admin account.
   Calls are scoped to the tenants of the caller.
+- Roles: each RPC declares in its proto the permission it needs (`READ` or
+  `WRITE`) and the roles granted it; any other member gets `403`. A
+  `MEMBER` writes the rules and the dashboards, an `ASSOCIATE` only reads,
+  and a `PARTNER` (an integration) does what an admin of the tenant switches
+  on for it, feature by feature.
 - Platform: tenants, members, and resources (domains) with CA certificates
   sealed by `SZ_DATA_KEY`.
 - Security: CRUD for SecRules, rate limits (`SecRateLimit`) and rulesets

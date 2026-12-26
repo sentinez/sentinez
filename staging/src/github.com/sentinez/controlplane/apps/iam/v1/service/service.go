@@ -262,7 +262,7 @@ func (srv *IAMService) emailMustFree(ctx context.Context, email string) error {
 // createUserAccount creates user and its first account in one transaction.
 func (srv *IAMService) createUserAccount(ctx context.Context,
 	user *iampb.User, acc *iamrepos.AccountX) (*iamrepos.AccountX, error) {
-	user.ControlPlane = typepb.ControlPlane_CONTROL_PLANE_PORTAL
+	user.Site = typepb.Site_SITE_PORTAL
 
 	var created *iamrepos.AccountX
 
@@ -294,18 +294,18 @@ func (srv *IAMService) createAccount(ctx context.Context,
 	return srv.accounts.Create(ctx, acc)
 }
 
-// newAccessToken issues a token for user on the user's own control plane.
+// newAccessToken issues a token for user on the user's own site.
 func newAccessToken(user *iampb.User) (string, error) {
-	controlPlane := user.GetControlPlane()
-	if controlPlane == typepb.ControlPlane_CONTROL_PLANE_UNSPECIFIED {
-		controlPlane = typepb.ControlPlane_CONTROL_PLANE_PORTAL
+	site := user.GetSite()
+	if site == typepb.Site_SITE_UNSPECIFIED {
+		site = typepb.Site_SITE_PORTAL
 	}
 
 	return token.TokenGenerator(&typepb.Context{
-		Name:         user.GetFullName(),
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
-		UserId:       user.GetId(),
-		ControlPlane: controlPlane,
+		Name:     user.GetFullName(),
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
+		UserId:   user.GetId(),
+		Site:     site,
 	})
 }
 
@@ -318,19 +318,19 @@ func (srv *IAMService) loginAdmin(
 	}
 
 	accessToken, err := token.TokenGenerator(&typepb.Context{
-		Name:         req.GetEmailOrUsername(),
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
-		UserId:       "sentinez.admin",
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+		Name:     req.GetEmailOrUsername(),
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
+		UserId:   "sentinez.admin",
+		Site:     typepb.Site_SITE_ADMIN,
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	return &iampb.LoginResponse{User: &iampb.User{
-		FullName:     req.GetEmailOrUsername(),
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_ADMIN,
-		Id:           "sentinez.admin",
+		FullName: req.GetEmailOrUsername(),
+		Site:     typepb.Site_SITE_ADMIN,
+		Id:       "sentinez.admin",
 	}, AccessToken: accessToken}, nil
 }
 
@@ -377,9 +377,9 @@ func (srv *IAMService) CreateUser(ctx context.Context,
 	}
 
 	user, err := srv.users.Create(ctx, &iampb.User{
-		FullName:     request.GetFullName(),
-		Email:        request.GetEmail(),
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_PORTAL,
+		FullName: request.GetFullName(),
+		Email:    request.GetEmail(),
+		Site:     typepb.Site_SITE_PORTAL,
 	})
 	if err != nil {
 		return nil, szerror.AlreadyExistsF(err,
@@ -512,8 +512,7 @@ func (srv *IAMService) deleteMemberships(ctx context.Context,
 const _maxEmails = 5
 
 // requireVisible fails with NotFound unless the caller may see the user:
-// itself, a user it shares a tenant with, or anyone for the admin control
-// plane.
+// itself, a user it shares a tenant with, or anyone for the admin site.
 func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 ) error {
 	auth, err := headers.GetAuth(ctx)
@@ -538,7 +537,7 @@ func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 }
 
 // visibleUsers limits req to the users the caller may see; it returns
-// false when there are none. The admin control plane sees all of them. Any
+// false when there are none. The admin site sees all of them. Any
 // other caller sees itself and the users of its tenants, and finds a user
 // outside them only by email, to invite it: never by listing everyone.
 func (srv *IAMService) visibleUsers(ctx context.Context,

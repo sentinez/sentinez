@@ -21,6 +21,7 @@ import (
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants/mock"
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -75,18 +76,24 @@ var _tenantCallCases = []struct {
 }{
 	{"get a tenant of others", typepb.Role_ROLE_ADMIN, _otherTenantId,
 		func(s *Service, c context.Context, id string) error {
-			_, err := s.GetTenant(c, &platformpb.GetTenantRequest{Id: id})
+			_, err := s.GetTenant(
+				authz.WithMethod(c, platformpb.GetPlatformServiceGetTenant()),
+				&platformpb.GetTenantRequest{Id: id})
 			return err
 		}, codes.NotFound},
 	{"a leader can not update", typepb.Role_ROLE_LEADER, _tenantId,
 		func(s *Service, c context.Context, id string) error {
-			_, err := s.UpdateTenant(c,
+			_, err := s.UpdateTenant(
+				authz.WithMethod(c,
+					platformpb.GetPlatformServiceUpdateTenant()),
 				&platformpb.UpdateTenantRequest{Id: id})
 			return err
 		}, codes.PermissionDenied},
 	{"a member can not delete", typepb.Role_ROLE_MEMBER, _tenantId,
 		func(s *Service, c context.Context, id string) error {
-			_, err := s.DeleteTenant(c,
+			_, err := s.DeleteTenant(
+				authz.WithMethod(c,
+					platformpb.GetPlatformServiceDeleteTenant()),
 				&platformpb.DeleteTenantRequest{Id: id})
 			return err
 		}, codes.PermissionDenied},
@@ -118,7 +125,9 @@ func TestListTenantIsScoped(t *testing.T) {
 	svc := New(nil, nil,
 		memberships(t, "user_1", typepb.Role_ROLE_MEMBER), tenants, nil)
 
-	_, err := svc.ListTenant(asUser(t, "user_1"),
+	_, err := svc.ListTenant(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListTenant()),
 		&platformpb.ListTenantRequest{})
 
 	require.NoError(t, err)
@@ -128,7 +137,9 @@ func TestListTenantWithoutMembership(t *testing.T) {
 	svc := New(nil, nil, memberships(t, "user_1", typepb.Role_ROLE_ADMIN),
 		tenantmock.NewMockITenant(t), nil) // List must not run: no filter = all
 
-	resp, err := svc.ListTenant(asUser(t, "user_9"),
+	resp, err := svc.ListTenant(
+		authz.WithMethod(asUser(t, "user_9"),
+			platformpb.GetPlatformServiceListTenant()),
 		&platformpb.ListTenantRequest{})
 
 	require.NoError(t, err)
@@ -151,7 +162,9 @@ func TestListMemberIsScoped(t *testing.T) {
 			return &platformpb.ListMemberResponse{}, nil
 		})
 
-	_, err := New(nil, nil, members, nil, nil).ListMember(asUser(t, "user_1"),
+	_, err := New(nil, nil, members, nil, nil).ListMember(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListMember()),
 		&platformpb.ListMemberRequest{UserId: "user_1"})
 
 	require.NoError(t, err)
@@ -178,7 +191,9 @@ func TestCreateMemberTable(t *testing.T) {
 			members := memberships(t, "user_1", tt.giveRole)
 			svc := New(nil, nil, members, nil, nil)
 
-			_, err := svc.CreateMember(asUser(t, "user_1"),
+			_, err := svc.CreateMember(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceCreateMember()),
 				&platformpb.CreateMemberRequest{
 					UserId: "user_2", TenantId: tt.giveTenant,
 					Roles: roleOf(tt.giveGrant),
@@ -228,9 +243,12 @@ func TestDeleteLastAdmin(t *testing.T) {
 	self := adminMember("mem_1", "user_1")
 
 	_, err := New(nil, nil, memberOf(t, self), nil, nil).
-		DeleteMember(asUser(t, "user_1"), &platformpb.DeleteMemberRequest{
-			Id: "mem_1",
-		})
+		DeleteMember(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteMember()),
+			&platformpb.DeleteMemberRequest{
+				Id: "mem_1",
+			})
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
@@ -240,9 +258,12 @@ func TestDeleteAdminWithAnotherLeft(t *testing.T) {
 	other := adminMember("mem_2", "user_2")
 
 	_, err := New(nil, nil, memberOf(t, other, self), nil, nil).
-		DeleteMember(asUser(t, "user_1"), &platformpb.DeleteMemberRequest{
-			Id: "mem_2",
-		})
+		DeleteMember(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteMember()),
+			&platformpb.DeleteMemberRequest{
+				Id: "mem_2",
+			})
 
 	require.NoError(t, err)
 }
@@ -251,9 +272,12 @@ func TestDemoteLastAdmin(t *testing.T) {
 	self := adminMember("mem_1", "user_1")
 
 	_, err := New(nil, nil, memberOf(t, self), nil, nil).
-		UpdateMember(asUser(t, "user_1"), &platformpb.UpdateMemberRequest{
-			Id: "mem_1", Roles: roleOf(typepb.Role_ROLE_MEMBER),
-		})
+		UpdateMember(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceUpdateMember()),
+			&platformpb.UpdateMemberRequest{
+				Id: "mem_1", Roles: roleOf(typepb.Role_ROLE_MEMBER),
+			})
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
@@ -262,9 +286,12 @@ func TestUpdateMemberWithoutRolesKeepsLastAdmin(t *testing.T) {
 	self := adminMember("mem_1", "user_1")
 
 	_, err := New(nil, nil, memberOf(t, self), nil, nil).
-		UpdateMember(asUser(t, "user_1"), &platformpb.UpdateMemberRequest{
-			Id: "mem_1",
-		})
+		UpdateMember(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceUpdateMember()),
+			&platformpb.UpdateMemberRequest{
+				Id: "mem_1",
+			})
 
 	require.NoError(t, err)
 }
@@ -277,9 +304,12 @@ func TestAdminCanNotTouchSuperAdmin(t *testing.T) {
 	self := adminMember("mem_1", "user_1")
 
 	_, err := New(nil, nil, memberOf(t, super, self), nil, nil).
-		DeleteMember(asUser(t, "user_1"), &platformpb.DeleteMemberRequest{
-			Id: "mem_2",
-		})
+		DeleteMember(
+			authz.WithMethod(asUser(t, "user_1"),
+				platformpb.GetPlatformServiceDeleteMember()),
+			&platformpb.DeleteMemberRequest{
+				Id: "mem_2",
+			})
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
@@ -335,7 +365,9 @@ func TestResourceOfOthersIsNotFound(t *testing.T) {
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_ADMIN), nil, nil)
 
-	_, err := svc.GetResource(asUser(t, "user_1"),
+	_, err := svc.GetResource(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceGetResource()),
 		&platformpb.GetResourceRequest{Id: _resourceId})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -349,7 +381,9 @@ func TestResourceMissingIsNotFound(t *testing.T) {
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_ADMIN), nil, nil)
 
-	_, err := svc.DeleteResource(asUser(t, "user_1"),
+	_, err := svc.DeleteResource(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceDeleteResource()),
 		&platformpb.DeleteResourceRequest{Id: _resourceId})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -365,7 +399,9 @@ func TestListResourceIsScoped(t *testing.T) {
 	svc := New(nil, resources,
 		memberships(t, "user_1", typepb.Role_ROLE_MEMBER), nil, nil)
 
-	_, err := svc.ListResource(asUser(t, "user_1"),
+	_, err := svc.ListResource(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListResource()),
 		&platformpb.ListResourceRequest{})
 
 	require.NoError(t, err)
@@ -375,7 +411,9 @@ func TestListResourceOfOthers(t *testing.T) {
 	svc := New(nil, resourcemock.NewMockIResource(t),
 		memberships(t, "user_1", typepb.Role_ROLE_MEMBER), nil, nil)
 
-	resp, err := svc.ListResource(asUser(t, "user_1"),
+	resp, err := svc.ListResource(
+		authz.WithMethod(asUser(t, "user_1"),
+			platformpb.GetPlatformServiceListResource()),
 		&platformpb.ListResourceRequest{TenantIds: []string{_otherTenantId}})
 
 	require.NoError(t, err)
@@ -418,8 +456,7 @@ func TestUpdateTenantPlan(t *testing.T) {
 		{"admin keeps the plan", typepb.Role_ROLE_ADMIN, std, std, codes.OK},
 		{"admin leaves the plan out", typepb.Role_ROLE_ADMIN, std,
 			typepb.Plan_PLAN_UNSPECIFIED, codes.OK},
-		{"super admin changes it", typepb.Role_ROLE_SUPER_ADMIN, free, pro,
-			codes.OK},
+		{"super admin", typepb.Role_ROLE_SUPER_ADMIN, free, pro, codes.OK},
 	}
 
 	for _, tt := range tests {
@@ -427,7 +464,9 @@ func TestUpdateTenantPlan(t *testing.T) {
 			svc := New(nil, nil, memberships(t, "user_1", tt.giveRole),
 				tenantOnPlan(t, tt.giveCurrent, tt.wantCode == codes.OK), nil)
 
-			_, err := svc.UpdateTenant(asUser(t, "user_1"),
+			_, err := svc.UpdateTenant(
+				authz.WithMethod(asUser(t, "user_1"),
+					platformpb.GetPlatformServiceUpdateTenant()),
 				&platformpb.UpdateTenantRequest{Id: _tenantId,
 					Tenant: &platformpb.Tenant{
 						Name: "acme", Plan: tt.givePlan}})
@@ -437,7 +476,7 @@ func TestUpdateTenantPlan(t *testing.T) {
 	}
 }
 
-func TestUpdateTenantPlanAsAdminControlPlane(t *testing.T) {
+func TestUpdateTenantPlanAsAdminSite(t *testing.T) {
 	svc := New(nil, nil, nil, tenantOnPlan(t, typepb.Plan_PLAN_FREE, true), nil)
 
 	_, err := svc.UpdateTenant(asAdmin(t), &platformpb.UpdateTenantRequest{
@@ -454,28 +493,28 @@ func TestNewTenantPlan(t *testing.T) {
 		free  = typepb.Plan_PLAN_FREE
 		pro   = typepb.Plan_PLAN_PRO
 
-		portal = typepb.ControlPlane_CONTROL_PLANE_PORTAL
-		admin  = typepb.ControlPlane_CONTROL_PLANE_ADMIN
+		portal = typepb.Site_SITE_PORTAL
+		admin  = typepb.Site_SITE_ADMIN
 	)
 
 	tests := []struct {
-		name      string
-		givePlane typepb.ControlPlane
-		givePlan  typepb.Plan
-		wantPlan  typepb.Plan
-		wantCode  codes.Code
+		name     string
+		giveSite typepb.Site
+		givePlan typepb.Plan
+		wantPlan typepb.Plan
+		wantCode codes.Code
 	}{
 		{"portal, none given", portal, unset, free, codes.OK},
 		{"portal, free", portal, free, free, codes.OK},
 		{"portal, a paid plan", portal, pro, unset, codes.PermissionDenied},
-		{"admin control plane, a paid plan", admin, pro, pro, codes.OK},
-		{"admin control plane, none given", admin, unset, free, codes.OK},
+		{"admin site, a paid plan", admin, pro, pro, codes.OK},
+		{"admin site, none given", admin, unset, free, codes.OK},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			auth := &headers.Auth{Context: &typepb.Context{
-				ControlPlane: tt.givePlane,
+				Site: tt.giveSite,
 			}}
 
 			got, err := newTenantPlan(auth, tt.givePlan)

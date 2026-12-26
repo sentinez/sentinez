@@ -71,7 +71,7 @@ func (srv *DeliveryService) GetWaitingRoomRule(ctx context.Context,
 	req *deliverypb.GetWaitingRoomRuleRequest,
 ) (*deliverypb.GetWaitingRoomRuleResponse, error) {
 	rule, err := authz.Owned(ctx, srv.authz, srv.roomRuleRepo.Get,
-		"waiting room rule", req.GetId(), authz.Read)
+		"waiting room rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +90,7 @@ func (srv *DeliveryService) UpdateWaitingRoomRule(ctx context.Context,
 	}
 
 	rule, err := authz.Owned(ctx, srv.authz, srv.roomRuleRepo.Get,
-		"waiting room rule", req.GetId(), authz.Write)
+		"waiting room rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +120,7 @@ func (srv *DeliveryService) DeleteWaitingRoomRule(ctx context.Context,
 	req *deliverypb.DeleteWaitingRoomRuleRequest,
 ) (*deliverypb.DeleteWaitingRoomRuleResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.roomRuleRepo.Get,
-		"waiting room rule", req.GetId(), authz.Write)
+		"waiting room rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}

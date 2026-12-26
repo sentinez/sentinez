@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
@@ -128,7 +129,8 @@ func TestGetYearRecap(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := newRecaps(t, repo, nil, _recapNow).GetYearRecap(
-				headerstest.User(t.Context(), _dashUser),
+				authz.WithMethod(headerstest.User(t.Context(), _dashUser),
+					pb.GetAnalyticServiceGetYearRecap()),
 				&pb.GetYearRecapRequest{
 					TenantId: tt.giveTenant, Year: tt.giveYear})
 

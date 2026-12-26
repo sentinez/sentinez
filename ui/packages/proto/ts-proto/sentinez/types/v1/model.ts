@@ -7,6 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { Feature, featureFromJSON, featureToJSON, Permission, permissionFromJSON, permissionToJSON } from "./known";
 
 export const protobufPackage = "sentinez.types.v1";
 
@@ -26,6 +27,17 @@ export interface Owner {
   updatedAt?: Date | undefined;
   resourceId: string;
   tenantId: string;
+}
+
+/** PartnerAccess what the member of an integration (ROLE_PARTNER) may do. */
+export interface PartnerAccess {
+  grants: FeatureGrant[];
+}
+
+/** FeatureGrant the permissions switched on for one feature. */
+export interface FeatureGrant {
+  feature: Feature;
+  permissions: Permission[];
 }
 
 function createBasePages(): Pages {
@@ -351,6 +363,172 @@ export const Owner: MessageFns<Owner> = {
     message.updatedAt = object.updatedAt ?? undefined;
     message.resourceId = object.resourceId ?? "";
     message.tenantId = object.tenantId ?? "";
+    return message;
+  },
+};
+
+function createBasePartnerAccess(): PartnerAccess {
+  return { grants: [] };
+}
+
+export const PartnerAccess: MessageFns<PartnerAccess> = {
+  encode(message: PartnerAccess, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.grants) {
+      FeatureGrant.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PartnerAccess {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePartnerAccess();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.grants.push(FeatureGrant.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PartnerAccess {
+    return {
+      grants: globalThis.Array.isArray(object?.grants) ? object.grants.map((e: any) => FeatureGrant.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: PartnerAccess): unknown {
+    const obj: any = {};
+    if (message.grants?.length) {
+      obj.grants = message.grants.map((e) => FeatureGrant.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PartnerAccess>, I>>(base?: I): PartnerAccess {
+    return PartnerAccess.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PartnerAccess>, I>>(object: I): PartnerAccess {
+    const message = createBasePartnerAccess();
+    message.grants = object.grants?.map((e) => FeatureGrant.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseFeatureGrant(): FeatureGrant {
+  return { feature: 0, permissions: [] };
+}
+
+export const FeatureGrant: MessageFns<FeatureGrant> = {
+  encode(message: FeatureGrant, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.feature !== 0) {
+      writer.uint32(8).int32(message.feature);
+    }
+    for (const v of message.permissions) {
+      writer.uint32(16).int32(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FeatureGrant {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFeatureGrant();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.feature = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag === 16) {
+              message.permissions.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 18) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.permissions.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FeatureGrant {
+    return {
+      feature: isSet(object.feature) ? featureFromJSON(object.feature) : 0,
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => permissionFromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: FeatureGrant): unknown {
+    const obj: any = {};
+    if (message.feature !== 0) {
+      obj.feature = featureToJSON(message.feature);
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions.map((e) => permissionToJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FeatureGrant>, I>>(base?: I): FeatureGrant {
+    return FeatureGrant.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FeatureGrant>, I>>(object: I): FeatureGrant {
+    const message = createBaseFeatureGrant();
+    message.feature = object.feature ?? 0;
+    message.permissions = object.permissions?.map((e) => e) || [];
     return message;
   },
 };

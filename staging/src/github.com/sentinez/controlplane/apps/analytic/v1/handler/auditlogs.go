@@ -36,7 +36,7 @@ func (hdl *AnalyticHandler) ListAuditLogs(ctx context.Context,
 
 // GetAuditLogHistogram implements pb.AnalyticServiceServer: the caller
 // counts the logs of its tenants, all of them and those of no tenant on
-// the admin control plane.
+// the admin site.
 func (hdl *AnalyticHandler) GetAuditLogHistogram(ctx context.Context,
 	req *pb.GetAuditLogHistogramRequest,
 ) (*pb.GetAuditLogHistogramResponse, error) {
@@ -50,7 +50,7 @@ func (hdl *AnalyticHandler) GetAuditLogHistogram(ctx context.Context,
 
 // GetAuditLogTopValues implements pb.AnalyticServiceServer: the caller
 // counts the logs of its tenants, all of them and those of no tenant on
-// the admin control plane.
+// the admin site.
 func (hdl *AnalyticHandler) GetAuditLogTopValues(ctx context.Context,
 	req *pb.GetAuditLogTopValuesRequest,
 ) (*pb.GetAuditLogTopValuesResponse, error) {

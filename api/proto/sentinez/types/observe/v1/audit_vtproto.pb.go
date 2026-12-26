@@ -129,8 +129,8 @@ func (m *AuditLog) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x32
 	}
-	if m.ControlPlane != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ControlPlane))
+	if m.Site != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Site))
 		i--
 		dAtA[i] = 0x28
 	}
@@ -312,8 +312,8 @@ func (m *AuditLog) SizeVT() (n int) {
 	if l > 0 {
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.ControlPlane != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.ControlPlane))
+	if m.Site != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Site))
 	}
 	l = len(m.RemoteAddr)
 	if l > 0 {
@@ -554,9 +554,9 @@ func (m *AuditLog) UnmarshalVT(dAtA []byte) error {
 			iNdEx = postIndex
 		case 5:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ControlPlane", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Site", wireType)
 			}
-			m.ControlPlane = 0
+			m.Site = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -566,7 +566,7 @@ func (m *AuditLog) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.ControlPlane |= v1.ControlPlane(b&0x7F) << shift
+				m.Site |= v1.Site(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}

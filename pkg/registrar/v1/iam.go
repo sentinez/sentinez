@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,14 +30,17 @@ var _ grpcgateway.ServiceRegistrar = (*identityAccessManagement)(nil)
 // NewIAM creates a new iam service registrar.
 func NewIAM(
 	srv iampb.IdentityAccessManagementServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) grpcgateway.ServiceRegistrar {
-	return &identityAccessManagement{server: srv, interceptors: interceptors}
+	return &identityAccessManagement{server: srv, roles: roles,
+		interceptors: interceptors}
 }
 
 // identityAccessManagement is the identityAccessManagement service registrar.
 type identityAccessManagement struct {
 	server       iampb.IdentityAccessManagementServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (i *identityAccessManagement) Accept(ctx context.Context,
 
 	// a local conn, unlike the generated HandlerServer registration, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(i.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(i.roles, i.interceptors)...)
 	iampb.RegisterIdentityAccessManagementServiceServer(conn, i.server)
 
 	return iampb.RegisterIdentityAccessManagementServiceHandlerClient(ctx,

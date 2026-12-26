@@ -20,7 +20,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
@@ -29,7 +28,7 @@ import (
 // are gone, it adds the recaps of its months.
 func (srv *AnalyticService) GetYearRecap(ctx context.Context,
 	req *pb.GetYearRecapRequest) (*pb.GetYearRecapResponse, error) {
-	err := srv.authz.RequireTenant(ctx, req.GetTenantId(), authz.Read)
+	err := srv.authz.RequireTenant(ctx, req.GetTenantId())
 	if err != nil {
 		return nil, err
 	}

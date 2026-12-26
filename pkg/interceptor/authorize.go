@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/pkg/szerror"
@@ -35,14 +36,18 @@ import (
 //   - a method marked public is open, and sees the caller when it sent a
 //     valid token;
 //   - any other method, including one without an x_method option, needs a
-//     valid token whose control plane the method allows.
+//     valid token of a site the method allows;
+//   - a user of the portal also needs a membership, read from roles, that
+//     x_method grants the method. Its tenant is checked by the service,
+//     which alone knows the one of the call (see authz.Authorizer).
 //
-// The caller is then available from [headers.GetAuth].
-func Authorize() grpc.UnaryServerInterceptor {
+// The caller is then available from [headers.GetAuth]. roles may be nil on
+// a server without a method that needs a role: such a method is denied.
+func Authorize(roles RoleChecker) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 		handler grpc.UnaryHandler) (any, error) {
 
-		ctx, err := authorizeCall(ctx, info.FullMethod)
+		ctx, err := authorizeCall(ctx, info.FullMethod, roles)
 		if err != nil {
 			return nil, err
 		}
@@ -51,8 +56,16 @@ func Authorize() grpc.UnaryServerInterceptor {
 	}
 }
 
-func authorizeCall(ctx context.Context,
-	fullMethod string) (context.Context, error) {
+// RoleChecker tells whether the caller may call a method through one of its
+// memberships, and returns the context of the call; *authz.Authorizer is
+// one.
+type RoleChecker interface {
+	RequireAny(ctx context.Context,
+		method *typepb.XMethod) (context.Context, error)
+}
+
+func authorizeCall(ctx context.Context, fullMethod string,
+	roles RoleChecker) (context.Context, error) {
 
 	method := MethodOf(fullMethod)
 
@@ -75,8 +88,29 @@ func authorizeCall(ctx context.Context,
 	}
 
 	ctx = headers.WithAuth(ctx, auth)
+	if err = bindCertificate(ctx); err != nil {
+		return ctx, err
+	}
 
-	return ctx, bindCertificate(ctx)
+	return authorizeRole(ctx, auth, method, roles)
+}
+
+// authorizeRole fails unless the caller has a role that opens method, for
+// the callers that need one: neither the admin site nor a service
+// does.
+func authorizeRole(ctx context.Context, auth *headers.Auth,
+	method *typepb.XMethod, roles RoleChecker) (context.Context, error) {
+
+	if auth.IsAdmin() || auth.IsService() || method.GetNoRole() {
+		return authz.WithMethod(ctx, method), nil
+	}
+
+	if roles == nil || len(method.GetRoles()) == 0 {
+		return ctx, szerror.StatusForbiddenF(
+			"access denied: no role allows the call")
+	}
+
+	return roles.RequireAny(ctx, method)
 }
 
 // _methods caches the x_method option of each method looked up by
@@ -121,15 +155,18 @@ func lookupMethod(fullMethod string) *typepb.XMethod {
 
 // AuthorizeStream is [Authorize] for the streaming calls: the same rules,
 // applied once when the stream opens, and the caller is on the context of
-// the stream.
-func AuthorizeStream() grpc.StreamServerInterceptor {
+// the stream. The memberships are not kept there: the service reads them
+// again while the stream lasts.
+func AuthorizeStream(roles RoleChecker) grpc.StreamServerInterceptor {
 	return func(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo,
 		handler grpc.StreamHandler) error {
 
-		ctx, err := authorizeCall(ss.Context(), info.FullMethod)
+		ctx, err := authorizeCall(ss.Context(), info.FullMethod, roles)
 		if err != nil {
 			return err
 		}
+
+		ctx = authz.WithMethod(ctx, MethodOf(info.FullMethod))
 
 		return handler(srv, &authStream{ServerStream: ss, ctx: ctx})
 	}
@@ -144,20 +181,20 @@ type authStream struct {
 func (s *authStream) Context() context.Context { return s.ctx }
 
 // ServerOptions returns the gRPC server options that install [Authorize] and
-// [AuthorizeStream].
-func ServerOptions() []grpc.ServerOption {
+// [AuthorizeStream] on a server, the memberships read from roles.
+func ServerOptions(roles RoleChecker) []grpc.ServerOption {
 	return []grpc.ServerOption{
-		grpc.ChainUnaryInterceptor(Authorize()),
-		grpc.ChainStreamInterceptor(AuthorizeStream()),
+		grpc.ChainUnaryInterceptor(Authorize(roles)),
+		grpc.ChainStreamInterceptor(AuthorizeStream(roles)),
 	}
 }
 
 // LocalOptions returns the options of a grpcgateway.LocalConn that install
-// [Authorize] and [AuthorizeStream], as ServerOptions on a server.
-func LocalOptions() []grpcgateway.LocalOption {
+// [Authorize] and [AuthorizeStream], the memberships read from roles.
+func LocalOptions(roles RoleChecker) []grpcgateway.LocalOption {
 	return []grpcgateway.LocalOption{
-		grpcgateway.WithUnaryInterceptors(Authorize()),
-		grpcgateway.WithStreamInterceptors(AuthorizeStream()),
+		grpcgateway.WithUnaryInterceptors(Authorize(roles)),
+		grpcgateway.WithStreamInterceptors(AuthorizeStream(roles)),
 	}
 }
 

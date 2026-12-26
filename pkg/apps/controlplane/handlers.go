@@ -42,6 +42,7 @@ import (
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 
 // Handlers the handlers of the control plane services, built once per
@@ -56,6 +57,11 @@ type Handlers struct {
 	Security securitypb.SecurityServiceServer
 	Delivery deliverypb.DeliveryServiceServer
 	Platform platformpb.PlatformServiceServer
+
+	// Roles tells the authorization interceptor in front of the handlers
+	// what the caller may do; without it only the methods that need no
+	// role are open.
+	Roles interceptor.RoleChecker
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
@@ -67,30 +73,44 @@ func NewHandlers(ctx context.Context,
 		return nil, err
 	}
 
-	analytic, err := analyticfac.NewDefaultHandler(ctx, conf)
+	roles, err := platformfac.NewAuthorizer(ctx, conf)
 	if err != nil {
 		return nil, err
 	}
 
-	comms, err := commsfac.NewDefaultHandler(ctx, conf)
-	if err != nil {
-		return nil, err
-	}
-
-	iam, err := iamfac.NewDefaultHandler(ctx, conf)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Handlers{
-		Analytic: analytic,
-		Comms:    comms,
+	h := &Handlers{
 		Greeter:  greeterfac.NewDefaultHandler(conf),
-		IAM:      iam,
 		Security: securityhdl.New(imported.security),
 		Delivery: deliveryhdl.New(imported.delivery),
 		Platform: platformhdl.New(imported.platform),
-	}, nil
+		Roles:    roles,
+	}
+
+	if err = h.addDefaults(ctx, conf); err != nil {
+		return nil, err
+	}
+
+	return h, nil
+}
+
+// addDefaults adds the handlers that need nothing of the proxy.yaml.
+func (h *Handlers) addDefaults(ctx context.Context,
+	conf *settingpb.Config) error {
+	var err error
+
+	h.Analytic, err = analyticfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return err
+	}
+
+	h.Comms, err = commsfac.NewDefaultHandler(ctx, conf)
+	if err != nil {
+		return err
+	}
+
+	h.IAM, err = iamfac.NewDefaultHandler(ctx, conf)
+
+	return err
 }
 
 // services the services the proxy.yaml is imported into.

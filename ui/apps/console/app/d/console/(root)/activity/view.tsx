@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { Button } from '@sentinez/ui/components/button';
-import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { EventExplorer } from '@/components/event-explorer/event-explorer';
 import { useLocalUser } from '@/components/user-menu';
 import { useTenantId } from '@/hooks/use-tenant-id';
@@ -21,13 +21,13 @@ type Scope = 'tenant' | 'none';
 /**
  * The audit log of the selected tenant: the calls of the control plane that
  * changed it or its resources, their histogram per result and the top
- * values of their fields. The admin control plane also sees the calls about
+ * values of their fields. The admin site also sees the calls about
  * no tenant.
  */
 export default function View() {
   const t = useTranslations('AuditLog');
   const [tenantId] = useTenantId();
-  const isAdmin = useLocalUser().controlPlane === ControlPlane.CONTROL_PLANE_ADMIN;
+  const isAdmin = useLocalUser().site === Site.SITE_ADMIN;
   const [picked, setPicked] = useState<Scope>('tenant');
   // An admin without a selected tenant sees the logs of no tenant
   const scope: Scope = isAdmin && (picked === 'none' || !tenantId) ? 'none' : 'tenant';

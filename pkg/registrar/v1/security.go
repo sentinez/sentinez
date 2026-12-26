@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,14 +30,17 @@ var _ grpcgateway.ServiceRegistrar = (*security)(nil)
 // NewSecurity creates a new security service registrar.
 func NewSecurity(
 	srv securitypb.SecurityServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) grpcgateway.ServiceRegistrar {
-	return &security{server: srv, interceptors: interceptors}
+	return &security{server: srv, roles: roles,
+		interceptors: interceptors}
 }
 
 // security is the security service registrar.
 type security struct {
 	server       securitypb.SecurityServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (s *security) Accept(ctx context.Context,
 
 	// a local conn, unlike RegisterSecurityServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(s.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(s.roles, s.interceptors)...)
 	securitypb.RegisterSecurityServiceServer(conn, s.server)
 
 	return securitypb.RegisterSecurityServiceHandlerClient(ctx,

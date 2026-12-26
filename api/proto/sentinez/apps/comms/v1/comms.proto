@@ -76,10 +76,19 @@ service CommsService {
   // the apiserver relays it to the browser as server-sent events.
   rpc ServerStreamNotification(ServerStreamNotificationRequest) returns (stream ServerStreamNotificationResponse) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_COMMS_NOTIFICATION
     };
   }
 
@@ -88,21 +97,28 @@ service CommsService {
   // never do.
   rpc Notify(NotifyRequest) returns (NotifyResponse) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [CONTROL_PLANE_SERVICE]
+      site: [SITE_SERVICE]
     };
   }
 
   // ListNotifications lists the stored notifications of the tenants of the
   // caller, the newest first.
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
-    option (google.api.http) = {
-      get: "/comms/notifications"
-    };
+    option (google.api.http) = {get: "/comms/notifications"};
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_COMMS_NOTIFICATION
     };
   }
 }

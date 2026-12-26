@@ -62,7 +62,7 @@ func (srv *DeliveryService) GetCDNRule(ctx context.Context,
 	req *deliverypb.GetCDNRuleRequest,
 ) (*deliverypb.GetCDNRuleResponse, error) {
 	rule, err := authz.Owned(ctx, srv.authz, srv.cdnRuleRepo.Get,
-		"CDN rule", req.GetId(), authz.Read)
+		"CDN rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (srv *DeliveryService) UpdateCDNRule(ctx context.Context,
 	}
 
 	rule, err := authz.Owned(ctx, srv.authz, srv.cdnRuleRepo.Get,
-		"CDN rule", req.GetId(), authz.Write)
+		"CDN rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (srv *DeliveryService) DeleteCDNRule(ctx context.Context,
 	req *deliverypb.DeleteCDNRuleRequest,
 ) (*deliverypb.DeleteCDNRuleResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.cdnRuleRepo.Get,
-		"CDN rule", req.GetId(), authz.Write)
+		"CDN rule", req.GetId())
 	if err != nil {
 		return nil, err
 	}

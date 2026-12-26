@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,15 +30,18 @@ var _ grpcgateway.ServiceRegistrar = (*Comms)(nil)
 // Comms registers the comms service to the gateway.
 type Comms struct {
 	server       commspb.CommsServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
 // NewComms creates the registrar of the comms service.
 func NewComms(
 	server commspb.CommsServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) *Comms {
-	return &Comms{server: server, interceptors: interceptors}
+	return &Comms{server: server, roles: roles,
+		interceptors: interceptors}
 }
 
 // AcceptFromEndpoint implements grpcgateway.ServiceRegistrar.
@@ -57,7 +61,7 @@ func (c *Comms) Accept(ctx context.Context,
 	server grpcgateway.Server) error {
 	// a local conn, unlike RegisterCommsServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(c.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(c.roles, c.interceptors)...)
 	commspb.RegisterCommsServiceServer(conn, c.server)
 
 	return commspb.RegisterCommsServiceHandlerClient(ctx,

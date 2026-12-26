@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/core/szgrpc/validate"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
@@ -56,49 +57,52 @@ type botCall struct {
 
 var _botWrites = []botCall{
 	{"create", func(s *SecurityService, c context.Context) error {
-		_, err := s.CreateBot(c, &securitypb.CreateBotRequest{
-			Bot: &observepb.Bot{Name: "Bingbot"}})
+		_, err := s.CreateBot(
+			authz.WithMethod(c, securitypb.GetSecurityServiceCreateBot()),
+			&securitypb.CreateBotRequest{
+				Bot: &observepb.Bot{Name: "Bingbot"}})
 		return err
 	}},
 	{"update", func(s *SecurityService, c context.Context) error {
-		_, err := s.UpdateBot(c, &securitypb.UpdateBotRequest{
-			Id: _botId, Bot: &observepb.Bot{Name: "Bingbot"}})
+		_, err := s.UpdateBot(
+			authz.WithMethod(c, securitypb.GetSecurityServiceUpdateBot()),
+			&securitypb.UpdateBotRequest{
+				Id: _botId, Bot: &observepb.Bot{Name: "Bingbot"}})
 		return err
 	}},
 	{"delete", func(s *SecurityService, c context.Context) error {
-		_, err := s.DeleteBot(c, &securitypb.DeleteBotRequest{Id: _botId})
+		_, err := s.DeleteBot(
+			authz.WithMethod(c, securitypb.GetSecurityServiceDeleteBot()),
+			&securitypb.DeleteBotRequest{Id: _botId})
 		return err
 	}},
 }
 
-func TestBotWritesNeedSuperAdmin(t *testing.T) {
-	roles := map[typepb.Role]codes.Code{
-		typepb.Role_ROLE_SUPER_ADMIN: codes.OK,
-		typepb.Role_ROLE_ADMIN:       codes.PermissionDenied,
-		typepb.Role_ROLE_MEMBER:      codes.PermissionDenied,
-	}
+// TestBotWrites: who may write is up to the authorization interceptor, as
+// a bot belongs to no tenant.
+func TestBotWrites(t *testing.T) {
 	for _, tt := range _botWrites {
-		for role, wantCode := range roles {
-			t.Run(tt.name+" as "+role.String(), func(t *testing.T) {
-				f := newFixture(t, role)
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t, typepb.Role_ROLE_SUPER_ADMIN)
 
-				err := tt.call(f.svc, portalUser(t))
-
-				assert.Equal(t, wantCode, status.Code(err))
-			})
-		}
+			assert.NoError(t, tt.call(f.svc, portalUser(t)))
+		})
 	}
 }
 
 func TestMemberReadsBots(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	list, err := f.svc.ListBots(portalUser(t), &securitypb.ListBotsRequest{})
+	list, err := f.svc.ListBots(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceListBots()),
+		&securitypb.ListBotsRequest{})
 	require.NoError(t, err)
 	assert.Len(t, list.GetBots(), 1)
 	assert.EqualValues(t, 1, list.GetTotal())
 
-	got, err := f.svc.GetBot(portalUser(t),
+	got, err := f.svc.GetBot(
+		authz.WithMethod(portalUser(t), securitypb.GetSecurityServiceGetBot()),
 		&securitypb.GetBotRequest{Id: _botId})
 	require.NoError(t, err)
 	assert.Equal(t, "Googlebot", got.GetBot().GetName())

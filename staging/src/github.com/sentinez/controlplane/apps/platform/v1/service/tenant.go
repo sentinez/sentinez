@@ -51,7 +51,7 @@ func (svc *Service) ListTenant(ctx context.Context,
 func (svc *Service) GetTenant(ctx context.Context,
 	req *platformpb.GetTenantRequest) (*platformpb.GetTenantResponse, error) {
 
-	err := svc.authz.RequireTenant(ctx, req.GetId(), authz.Read)
+	err := svc.authz.RequireTenant(ctx, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (svc *Service) CreateTenant(ctx context.Context,
 
 // newTenantPlan returns the plan a new tenant starts on. A tenant starts
 // free, as the plan is what it pays for and only a super admin changes it
-// (see UpdateTenant): only the admin control plane may create one on
+// (see UpdateTenant): only the admin site may create one on
 // another plan.
 func newTenantPlan(auth *headers.Auth, plan typepb.Plan) (typepb.Plan, error) {
 	if auth.IsAdmin() && plan != typepb.Plan_PLAN_UNSPECIFIED {
@@ -175,12 +175,12 @@ func (svc *Service) UpdateTenant(ctx context.Context,
 	}
 
 	// the plan is what the tenant pays for: its admins do not pick it
-	least := authz.Manage
 	if tenant.GetPlan() != before.GetPlan() {
-		least = authz.Billing
+		err = svc.authz.RequireTenantRole(ctx, req.GetId(), authz.Billing)
+	} else {
+		err = svc.authz.RequireTenant(ctx, req.GetId())
 	}
-
-	if err = svc.authz.RequireTenant(ctx, req.GetId(), least); err != nil {
+	if err != nil {
 		return nil, err
 	}
 
@@ -202,7 +202,7 @@ func (svc *Service) DeleteTenant(ctx context.Context,
 	req *platformpb.DeleteTenantRequest,
 ) (*platformpb.DeleteTenantResponse, error) {
 
-	err := svc.authz.RequireTenant(ctx, req.GetId(), authz.Manage)
+	err := svc.authz.RequireTenant(ctx, req.GetId())
 	if err != nil {
 		return nil, err
 	}

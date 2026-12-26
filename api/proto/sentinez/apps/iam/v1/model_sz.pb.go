@@ -28,7 +28,7 @@ const (
 	User_Id                = "id"
 	User_FullName          = "full_name"
 	User_Email             = "email"
-	User_ControlPlane      = "control_plane"
+	User_Site              = "site"
 )
 
 const (
@@ -128,7 +128,7 @@ func UserColumns() []string {
 		User_Id,
 		User_FullName,
 		User_Email,
-		User_ControlPlane,
+		User_Site,
 	}
 }
 
@@ -148,7 +148,7 @@ func UserValues(m *User) ([]any, error) {
 		m.GetId(),
 		m.GetFullName(),
 		m.GetEmail(),
-		m.GetControlPlane(),
+		m.GetSite(),
 	}, nil
 }
 
@@ -165,7 +165,7 @@ func ScanOneUser[R interface{ Scan(dest ...any) error }](row R) (*User, error) {
 		&m.Id,
 		&m.FullName,
 		&m.Email,
-		&m.ControlPlane,
+		&m.Site,
 	); err != nil {
 		return nil, err
 	}

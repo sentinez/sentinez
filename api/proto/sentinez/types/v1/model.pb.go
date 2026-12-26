@@ -217,11 +217,109 @@ func (x *Owner) GetTenantId() string {
 	return ""
 }
 
+// PartnerAccess what the member of an integration (ROLE_PARTNER) may do.
+type PartnerAccess struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Grants        []*FeatureGrant        `protobuf:"bytes,1,rep,name=grants,proto3" json:"grants,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PartnerAccess) Reset() {
+	*x = PartnerAccess{}
+	mi := &file_sentinez_types_v1_model_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PartnerAccess) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PartnerAccess) ProtoMessage() {}
+
+func (x *PartnerAccess) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_v1_model_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PartnerAccess.ProtoReflect.Descriptor instead.
+func (*PartnerAccess) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_v1_model_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PartnerAccess) GetGrants() []*FeatureGrant {
+	if x != nil {
+		return x.Grants
+	}
+	return nil
+}
+
+// FeatureGrant the permissions switched on for one feature.
+type FeatureGrant struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Feature       Feature                `protobuf:"varint,1,opt,name=feature,proto3,enum=sentinez.types.v1.Feature" json:"feature,omitempty"`
+	Permissions   []Permission           `protobuf:"varint,2,rep,packed,name=permissions,proto3,enum=sentinez.types.v1.Permission" json:"permissions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FeatureGrant) Reset() {
+	*x = FeatureGrant{}
+	mi := &file_sentinez_types_v1_model_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FeatureGrant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FeatureGrant) ProtoMessage() {}
+
+func (x *FeatureGrant) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_types_v1_model_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FeatureGrant.ProtoReflect.Descriptor instead.
+func (*FeatureGrant) Descriptor() ([]byte, []int) {
+	return file_sentinez_types_v1_model_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *FeatureGrant) GetFeature() Feature {
+	if x != nil {
+		return x.Feature
+	}
+	return Feature_FEATURE_UNSPECIFIED
+}
+
+func (x *FeatureGrant) GetPermissions() []Permission {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
 var File_sentinez_types_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"\x1dsentinez/types/v1/model.proto\x12\x11sentinez.types.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fsentinez/types/v1/options.proto\"G\n" +
+	"\x1dsentinez/types/v1/model.proto\x12\x11sentinez.types.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1fsentinez/types/v1/options.proto\"G\n" +
 	"\x05Pages\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x05R\x04size\x12\x14\n" +
@@ -238,7 +336,13 @@ const file_sentinez_types_v1_model_proto_rawDesc = "" +
 	"updated_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12:\n" +
 	"\vresource_id\x18\x03 \x01(\tB\x19\xbaH\f\xc8\x01\x01r\a:\x05rsrc_\xca\xf0\x19\x06 \x01*\x02\x10\x01R\n" +
 	"resourceId\x125\n" +
-	"\ttenant_id\x18\x04 \x01(\tB\x18\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x06 \x01*\x02\b\x01R\btenantId:\x06\xca\xf3\x18\x02\b\x01BAZ?github.com/sentinez/sentinez/api/proto/sentinez/types/v1;typepbb\x06proto3"
+	"\ttenant_id\x18\x04 \x01(\tB\x18\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x06 \x01*\x02\b\x01R\btenantId:\x06\xca\xf3\x18\x02\b\x01\"H\n" +
+	"\rPartnerAccess\x127\n" +
+	"\x06grants\x18\x01 \x03(\v2\x1f.sentinez.types.v1.FeatureGrantR\x06grants\"\xa6\x01\n" +
+	"\fFeatureGrant\x12@\n" +
+	"\afeature\x18\x01 \x01(\x0e2\x1a.sentinez.types.v1.FeatureB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\afeature\x12T\n" +
+	"\vpermissions\x18\x02 \x03(\x0e2\x1d.sentinez.types.v1.PermissionB\x13\xbaH\x10\x92\x01\r\b\x01\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\vpermissionsBAZ?github.com/sentinez/sentinez/api/proto/sentinez/types/v1;typepbb\x06proto3"
 
 var (
 	file_sentinez_types_v1_model_proto_rawDescOnce sync.Once
@@ -252,23 +356,30 @@ func file_sentinez_types_v1_model_proto_rawDescGZIP() []byte {
 	return file_sentinez_types_v1_model_proto_rawDescData
 }
 
-var file_sentinez_types_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_sentinez_types_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_sentinez_types_v1_model_proto_goTypes = []any{
 	(*Pages)(nil),                 // 0: sentinez.types.v1.Pages
 	(*Metadata)(nil),              // 1: sentinez.types.v1.Metadata
 	(*Owner)(nil),                 // 2: sentinez.types.v1.Owner
-	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(*PartnerAccess)(nil),         // 3: sentinez.types.v1.PartnerAccess
+	(*FeatureGrant)(nil),          // 4: sentinez.types.v1.FeatureGrant
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(Feature)(0),                  // 6: sentinez.types.v1.Feature
+	(Permission)(0),               // 7: sentinez.types.v1.Permission
 }
 var file_sentinez_types_v1_model_proto_depIdxs = []int32{
-	3, // 0: sentinez.types.v1.Metadata.created_at:type_name -> google.protobuf.Timestamp
-	3, // 1: sentinez.types.v1.Metadata.updated_at:type_name -> google.protobuf.Timestamp
-	3, // 2: sentinez.types.v1.Owner.created_at:type_name -> google.protobuf.Timestamp
-	3, // 3: sentinez.types.v1.Owner.updated_at:type_name -> google.protobuf.Timestamp
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 0: sentinez.types.v1.Metadata.created_at:type_name -> google.protobuf.Timestamp
+	5, // 1: sentinez.types.v1.Metadata.updated_at:type_name -> google.protobuf.Timestamp
+	5, // 2: sentinez.types.v1.Owner.created_at:type_name -> google.protobuf.Timestamp
+	5, // 3: sentinez.types.v1.Owner.updated_at:type_name -> google.protobuf.Timestamp
+	4, // 4: sentinez.types.v1.PartnerAccess.grants:type_name -> sentinez.types.v1.FeatureGrant
+	6, // 5: sentinez.types.v1.FeatureGrant.feature:type_name -> sentinez.types.v1.Feature
+	7, // 6: sentinez.types.v1.FeatureGrant.permissions:type_name -> sentinez.types.v1.Permission
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_v1_model_proto_init() }
@@ -276,6 +387,7 @@ func file_sentinez_types_v1_model_proto_init() {
 	if File_sentinez_types_v1_model_proto != nil {
 		return
 	}
+	file_sentinez_types_v1_known_proto_init()
 	file_sentinez_types_v1_options_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -283,7 +395,7 @@ func file_sentinez_types_v1_model_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_types_v1_model_proto_rawDesc), len(file_sentinez_types_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

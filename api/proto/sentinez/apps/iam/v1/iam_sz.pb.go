@@ -34,17 +34,18 @@ func GetIdentityAccessManagementServiceCreateUser() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_ADMIN,
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
 		},
 	}
 }
 
 func GetIdentityAccessManagementServiceListAccounts() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
-		AuditNoOwner:       true,
+		IgnoreSite:   true,
+		Audit:        true,
+		AuditNoOwner: true,
+		NoRole:       true,
 	}
 }
 
@@ -52,16 +53,18 @@ func GetIdentityAccessManagementServiceListUsers() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_PORTAL,
-			v1.ControlPlane_CONTROL_PLANE_ADMIN,
+		NoRole:       true,
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
+			v1.Site_SITE_ADMIN,
 		},
 	}
 }
 
 func GetIdentityAccessManagementServiceStatus() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		NoRole:     true,
 	}
 }
 
@@ -75,17 +78,19 @@ func GetIdentityAccessManagementServiceCreateAccount() *v1.XMethod {
 
 func GetIdentityAccessManagementServiceGetUser() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
-		AuditNoOwner:       true,
+		IgnoreSite:   true,
+		Audit:        true,
+		AuditNoOwner: true,
+		NoRole:       true,
 	}
 }
 
 func GetIdentityAccessManagementServiceUpdateUser() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
-		Audit:              true,
-		AuditNoOwner:       true,
+		IgnoreSite:   true,
+		Audit:        true,
+		AuditNoOwner: true,
+		NoRole:       true,
 	}
 }
 
@@ -93,8 +98,8 @@ func GetIdentityAccessManagementServiceDeleteUser() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_ADMIN,
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -123,7 +128,8 @@ func GetIdentityAccessManagementServicePasskeyRegisterVerify() *v1.XMethod {
 
 func GetIdentityAccessManagementServicePasskeyLinkChallenge() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		NoRole:     true,
 	}
 }
 

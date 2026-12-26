@@ -10,12 +10,24 @@ import { Timestamp } from "../../../google/protobuf/timestamp";
 
 export const protobufPackage = "sentinez.types.v1";
 
+/**
+ * Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >
+ * LEADER > MEMBER > ASSOCIATE > PARTNER; their numbers do not, as they are
+ * stored.
+ */
 export enum Role {
   ROLE_UNSPECIFIED = 0,
   ROLE_SUPER_ADMIN = 1,
   ROLE_ADMIN = 2,
   ROLE_LEADER = 3,
   ROLE_MEMBER = 4,
+  /** ROLE_ASSOCIATE - Reads what belongs to the tenant, writes nothing. */
+  ROLE_ASSOCIATE = 5,
+  /**
+   * ROLE_PARTNER - An integration: it may do nothing but what the PartnerAccess of its
+   * member switches on.
+   */
+  ROLE_PARTNER = 6,
   UNRECOGNIZED = -1,
 }
 
@@ -36,6 +48,12 @@ export function roleFromJSON(object: any): Role {
     case 4:
     case "ROLE_MEMBER":
       return Role.ROLE_MEMBER;
+    case 5:
+    case "ROLE_ASSOCIATE":
+      return Role.ROLE_ASSOCIATE;
+    case 6:
+    case "ROLE_PARTNER":
+      return Role.ROLE_PARTNER;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -55,7 +73,143 @@ export function roleToJSON(object: Role): string {
       return "ROLE_LEADER";
     case Role.ROLE_MEMBER:
       return "ROLE_MEMBER";
+    case Role.ROLE_ASSOCIATE:
+      return "ROLE_ASSOCIATE";
+    case Role.ROLE_PARTNER:
+      return "ROLE_PARTNER";
     case Role.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** Permission what a method does with the data of a tenant. */
+export enum Permission {
+  PERMISSION_UNSPECIFIED = 0,
+  PERMISSION_READ = 1,
+  PERMISSION_WRITE = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function permissionFromJSON(object: any): Permission {
+  switch (object) {
+    case 0:
+    case "PERMISSION_UNSPECIFIED":
+      return Permission.PERMISSION_UNSPECIFIED;
+    case 1:
+    case "PERMISSION_READ":
+      return Permission.PERMISSION_READ;
+    case 2:
+    case "PERMISSION_WRITE":
+      return Permission.PERMISSION_WRITE;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return Permission.UNRECOGNIZED;
+  }
+}
+
+export function permissionToJSON(object: Permission): string {
+  switch (object) {
+    case Permission.PERMISSION_UNSPECIFIED:
+      return "PERMISSION_UNSPECIFIED";
+    case Permission.PERMISSION_READ:
+      return "PERMISSION_READ";
+    case Permission.PERMISSION_WRITE:
+      return "PERMISSION_WRITE";
+    case Permission.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/**
+ * Feature a group of methods an admin switches on or off for a partner,
+ * named after its module: PLAT platform, SEC security, DLV delivery, ANA
+ * analytic, COMMS comms.
+ */
+export enum Feature {
+  FEATURE_UNSPECIFIED = 0,
+  FEATURE_PLAT_TENANT = 1,
+  FEATURE_PLAT_MEMBER = 2,
+  FEATURE_PLAT_RESOURCE = 3,
+  FEATURE_PLAT_CERTIFICATE = 4,
+  FEATURE_SEC_RULE = 5,
+  FEATURE_DLV_RULE = 6,
+  FEATURE_ANA_DASHBOARD = 7,
+  FEATURE_ANA_EVENT = 8,
+  FEATURE_ANA_AUDIT_LOG = 9,
+  FEATURE_COMMS_NOTIFICATION = 10,
+  UNRECOGNIZED = -1,
+}
+
+export function featureFromJSON(object: any): Feature {
+  switch (object) {
+    case 0:
+    case "FEATURE_UNSPECIFIED":
+      return Feature.FEATURE_UNSPECIFIED;
+    case 1:
+    case "FEATURE_PLAT_TENANT":
+      return Feature.FEATURE_PLAT_TENANT;
+    case 2:
+    case "FEATURE_PLAT_MEMBER":
+      return Feature.FEATURE_PLAT_MEMBER;
+    case 3:
+    case "FEATURE_PLAT_RESOURCE":
+      return Feature.FEATURE_PLAT_RESOURCE;
+    case 4:
+    case "FEATURE_PLAT_CERTIFICATE":
+      return Feature.FEATURE_PLAT_CERTIFICATE;
+    case 5:
+    case "FEATURE_SEC_RULE":
+      return Feature.FEATURE_SEC_RULE;
+    case 6:
+    case "FEATURE_DLV_RULE":
+      return Feature.FEATURE_DLV_RULE;
+    case 7:
+    case "FEATURE_ANA_DASHBOARD":
+      return Feature.FEATURE_ANA_DASHBOARD;
+    case 8:
+    case "FEATURE_ANA_EVENT":
+      return Feature.FEATURE_ANA_EVENT;
+    case 9:
+    case "FEATURE_ANA_AUDIT_LOG":
+      return Feature.FEATURE_ANA_AUDIT_LOG;
+    case 10:
+    case "FEATURE_COMMS_NOTIFICATION":
+      return Feature.FEATURE_COMMS_NOTIFICATION;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return Feature.UNRECOGNIZED;
+  }
+}
+
+export function featureToJSON(object: Feature): string {
+  switch (object) {
+    case Feature.FEATURE_UNSPECIFIED:
+      return "FEATURE_UNSPECIFIED";
+    case Feature.FEATURE_PLAT_TENANT:
+      return "FEATURE_PLAT_TENANT";
+    case Feature.FEATURE_PLAT_MEMBER:
+      return "FEATURE_PLAT_MEMBER";
+    case Feature.FEATURE_PLAT_RESOURCE:
+      return "FEATURE_PLAT_RESOURCE";
+    case Feature.FEATURE_PLAT_CERTIFICATE:
+      return "FEATURE_PLAT_CERTIFICATE";
+    case Feature.FEATURE_SEC_RULE:
+      return "FEATURE_SEC_RULE";
+    case Feature.FEATURE_DLV_RULE:
+      return "FEATURE_DLV_RULE";
+    case Feature.FEATURE_ANA_DASHBOARD:
+      return "FEATURE_ANA_DASHBOARD";
+    case Feature.FEATURE_ANA_EVENT:
+      return "FEATURE_ANA_EVENT";
+    case Feature.FEATURE_ANA_AUDIT_LOG:
+      return "FEATURE_ANA_AUDIT_LOG";
+    case Feature.FEATURE_COMMS_NOTIFICATION:
+      return "FEATURE_COMMS_NOTIFICATION";
+    case Feature.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -112,50 +266,50 @@ export function zoneToJSON(object: Zone): string {
   }
 }
 
-export enum ControlPlane {
-  CONTROL_PLANE_UNSPECIFIED = 0,
-  CONTROL_PLANE_PORTAL = 1,
-  CONTROL_PLANE_ADMIN = 2,
+export enum Site {
+  SITE_UNSPECIFIED = 0,
+  SITE_PORTAL = 1,
+  SITE_ADMIN = 2,
   /**
-   * CONTROL_PLANE_SERVICE - SERVICE is an internal service (eg the edge) calling another one; its
+   * SITE_SERVICE - SERVICE is an internal service (eg the edge) calling another one; its
    * tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
    */
-  CONTROL_PLANE_SERVICE = 3,
+  SITE_SERVICE = 3,
   UNRECOGNIZED = -1,
 }
 
-export function controlPlaneFromJSON(object: any): ControlPlane {
+export function siteFromJSON(object: any): Site {
   switch (object) {
     case 0:
-    case "CONTROL_PLANE_UNSPECIFIED":
-      return ControlPlane.CONTROL_PLANE_UNSPECIFIED;
+    case "SITE_UNSPECIFIED":
+      return Site.SITE_UNSPECIFIED;
     case 1:
-    case "CONTROL_PLANE_PORTAL":
-      return ControlPlane.CONTROL_PLANE_PORTAL;
+    case "SITE_PORTAL":
+      return Site.SITE_PORTAL;
     case 2:
-    case "CONTROL_PLANE_ADMIN":
-      return ControlPlane.CONTROL_PLANE_ADMIN;
+    case "SITE_ADMIN":
+      return Site.SITE_ADMIN;
     case 3:
-    case "CONTROL_PLANE_SERVICE":
-      return ControlPlane.CONTROL_PLANE_SERVICE;
+    case "SITE_SERVICE":
+      return Site.SITE_SERVICE;
     case -1:
     case "UNRECOGNIZED":
     default:
-      return ControlPlane.UNRECOGNIZED;
+      return Site.UNRECOGNIZED;
   }
 }
 
-export function controlPlaneToJSON(object: ControlPlane): string {
+export function siteToJSON(object: Site): string {
   switch (object) {
-    case ControlPlane.CONTROL_PLANE_UNSPECIFIED:
-      return "CONTROL_PLANE_UNSPECIFIED";
-    case ControlPlane.CONTROL_PLANE_PORTAL:
-      return "CONTROL_PLANE_PORTAL";
-    case ControlPlane.CONTROL_PLANE_ADMIN:
-      return "CONTROL_PLANE_ADMIN";
-    case ControlPlane.CONTROL_PLANE_SERVICE:
-      return "CONTROL_PLANE_SERVICE";
-    case ControlPlane.UNRECOGNIZED:
+    case Site.SITE_UNSPECIFIED:
+      return "SITE_UNSPECIFIED";
+    case Site.SITE_PORTAL:
+      return "SITE_PORTAL";
+    case Site.SITE_ADMIN:
+      return "SITE_ADMIN";
+    case Site.SITE_SERVICE:
+      return "SITE_SERVICE";
+    case Site.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -602,7 +756,7 @@ export interface Context {
   name: string;
   expireAt?: Date | undefined;
   userId: string;
-  controlPlane: ControlPlane;
+  site: Site;
 }
 
 function createBaseEmpty(): Empty {
@@ -658,7 +812,7 @@ export const Empty: MessageFns<Empty> = {
 };
 
 function createBaseContext(): Context {
-  return { name: "", expireAt: undefined, userId: "", controlPlane: 0 };
+  return { name: "", expireAt: undefined, userId: "", site: 0 };
 }
 
 export const Context: MessageFns<Context> = {
@@ -672,8 +826,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       writer.uint32(26).string(message.userId);
     }
-    if (message.controlPlane !== 0) {
-      writer.uint32(32).int32(message.controlPlane);
+    if (message.site !== 0) {
+      writer.uint32(32).int32(message.site);
     }
     return writer;
   },
@@ -720,7 +874,7 @@ export const Context: MessageFns<Context> = {
               break;
             }
 
-            message.controlPlane = reader.int32() as any;
+            message.site = reader.int32() as any;
             continue;
           }
         }
@@ -748,11 +902,7 @@ export const Context: MessageFns<Context> = {
         : isSet(object.user_id)
         ? globalThis.String(object.user_id)
         : "",
-      controlPlane: isSet(object.controlPlane)
-        ? controlPlaneFromJSON(object.controlPlane)
-        : isSet(object.control_plane)
-        ? controlPlaneFromJSON(object.control_plane)
-        : 0,
+      site: isSet(object.site) ? siteFromJSON(object.site) : 0,
     };
   },
 
@@ -767,8 +917,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       obj.userId = message.userId;
     }
-    if (message.controlPlane !== 0) {
-      obj.controlPlane = controlPlaneToJSON(message.controlPlane);
+    if (message.site !== 0) {
+      obj.site = siteToJSON(message.site);
     }
     return obj;
   },
@@ -781,7 +931,7 @@ export const Context: MessageFns<Context> = {
     message.name = object.name ?? "";
     message.expireAt = object.expireAt ?? undefined;
     message.userId = object.userId ?? "";
-    message.controlPlane = object.controlPlane ?? 0;
+    message.site = object.site ?? 0;
     return message;
   },
 };

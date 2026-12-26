@@ -1,4 +1,4 @@
-import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 
 /** The signed-in user as kept in localStorage (see storeUser in lib/session.ts) */
 export interface StoredUser {
@@ -6,7 +6,7 @@ export interface StoredUser {
   id: string;
   email: string;
   name: string;
-  controlPlane: ControlPlane;
+  site: Site;
   /** ISO 8601, '' when unknown */
   createdAt: string;
   updatedAt: string;

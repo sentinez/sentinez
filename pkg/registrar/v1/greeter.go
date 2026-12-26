@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -30,14 +31,17 @@ var _ grpcgateway.ServiceRegistrar = (*Greeter)(nil)
 // NewGreeter creates a new greeter service to register handler to gateway
 func NewGreeter(
 	server greeterpb.GreeterServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) *Greeter {
-	return &Greeter{server: server, interceptors: interceptors}
+	return &Greeter{server: server, roles: roles,
+		interceptors: interceptors}
 }
 
 // Greeter represents the Greeter service
 type Greeter struct {
 	server       greeterpb.GreeterServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (g *Greeter) Accept(ctx context.Context, server grpcgateway.Server) error {
 
 	// a local conn, unlike RegisterGreeterServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(g.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(g.roles, g.interceptors)...)
 	greeterpb.RegisterGreeterServiceServer(conn, g.server)
 
 	return greeterpb.RegisterGreeterServiceHandlerClient(ctx,

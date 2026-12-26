@@ -33,6 +33,9 @@ func main() {
 			if err := sz.CheckAuditOwners(f); err != nil {
 				return err
 			}
+			if err := sz.CheckRoles(f); err != nil {
+				return err
+			}
 			_ = sz.GenerateSentinezOptionFile(gen, f)
 		}
 		return nil

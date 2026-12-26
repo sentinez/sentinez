@@ -21,7 +21,6 @@ import (
 	"time"
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
-	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/retention"
 	"github.com/sentinez/pkg/szerror"
 	"github.com/sentinez/pkg/szlog"
@@ -97,7 +96,7 @@ func (srv *AnalyticService) GetRecap(ctx context.Context,
 	req *pb.GetRecapRequest) (*pb.GetRecapResponse, error) {
 	recap, err := srv.recaps.repo.Get(ctx, req.GetId())
 	if err == nil {
-		err = srv.authz.RequireTenant(ctx, recap.GetTenantId(), authz.Read)
+		err = srv.authz.RequireTenant(ctx, recap.GetTenantId())
 	}
 	if szerror.IsNotFound(err) || status.Code(err) == codes.NotFound {
 		// the same whether it does not exist or is of another tenant

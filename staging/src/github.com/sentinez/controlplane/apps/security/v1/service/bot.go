@@ -59,10 +59,6 @@ func (srv *SecurityService) GetBot(ctx context.Context,
 // CreateBot implements securitypb.SecurityServiceServer; super admin only.
 func (srv *SecurityService) CreateBot(ctx context.Context,
 	req *securitypb.CreateBotRequest) (*securitypb.CreateBotResponse, error) {
-	if err := srv.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	if err := checkBot(req.GetBot()); err != nil {
 		return nil, err
 	}
@@ -79,10 +75,6 @@ func (srv *SecurityService) CreateBot(ctx context.Context,
 // fields of a bot its update_mask names; super admin only.
 func (srv *SecurityService) UpdateBot(ctx context.Context,
 	req *securitypb.UpdateBotRequest) (*securitypb.UpdateBotResponse, error) {
-	if err := srv.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	bot, err := srv.getBot(ctx, req.GetId())
 	if err != nil {
 		return nil, err
@@ -111,10 +103,6 @@ func (srv *SecurityService) UpdateBot(ctx context.Context,
 // DeleteBot implements securitypb.SecurityServiceServer; super admin only.
 func (srv *SecurityService) DeleteBot(ctx context.Context,
 	req *securitypb.DeleteBotRequest) (*securitypb.DeleteBotResponse, error) {
-	if err := srv.authz.RequireSuperAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	if _, err := srv.getBot(ctx, req.GetId()); err != nil {
 		return nil, err
 	}

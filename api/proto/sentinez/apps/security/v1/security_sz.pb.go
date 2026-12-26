@@ -32,19 +32,44 @@ func GetMetaSecurityServiceKey() string {
 
 func GetSecurityServiceCreateSecRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceGetSecRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceUpdateSecRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
@@ -52,30 +77,72 @@ func GetSecurityServiceDeleteSecRule() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceListSecRules() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceCreateSecRateLimit() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceGetSecRateLimit() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceUpdateSecRateLimit() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
@@ -83,30 +150,72 @@ func GetSecurityServiceDeleteSecRateLimit() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceListSecRateLimits() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceCreateSecRuleset() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceGetSecRuleset() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceUpdateSecRuleset() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
@@ -114,12 +223,47 @@ func GetSecurityServiceDeleteSecRuleset() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
 	}
 }
 
 func GetSecurityServiceListSecRulesets() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_SEC_RULE,
+	}
+}
+
+func GetSecurityServiceGetCRSRuleInfo() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
+	}
+}
+
+func GetSecurityServiceListCRSRuleInfos() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
+	}
+}
+
+func GetSecurityServiceListCRSRuleTags() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
 	}
 }
 
@@ -127,6 +271,7 @@ func GetSecurityServiceListBots() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		NoRole:       true,
 	}
 }
 
@@ -134,6 +279,7 @@ func GetSecurityServiceGetBot() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		NoRole:       true,
 	}
 }
 
@@ -141,6 +287,10 @@ func GetSecurityServiceCreateBot() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
 	}
 }
 
@@ -148,6 +298,10 @@ func GetSecurityServiceUpdateBot() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
 	}
 }
 
@@ -155,6 +309,16 @@ func GetSecurityServiceDeleteBot() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
+	}
+}
+
+func GetSecurityServiceGetConditionSchema() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
 	}
 }
 

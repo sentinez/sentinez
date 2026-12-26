@@ -38,8 +38,8 @@ func GetCentralDataServiceStatus() *v1.XMethod {
 
 func GetCentralDataServiceSync() *v1.XMethod {
 	return &v1.XMethod{
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_SERVICE,
+		Site: []v1.Site{
+			v1.Site_SITE_SERVICE,
 		},
 	}
 }

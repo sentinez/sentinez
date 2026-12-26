@@ -62,7 +62,7 @@ service IdentityAccessManagementService {
 
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
     option (sentinez.types.v1.x_method) = {
-      control_planes: [CONTROL_PLANE_ADMIN]
+      site: [SITE_ADMIN]
       audit: true
       audit_no_owner: true
     };
@@ -74,9 +74,10 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/accounts"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
@@ -84,19 +85,23 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/users"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (google.api.http) = {get: "/iam/status"};
 
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      no_role: true
+    };
   }
 
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse) {
@@ -116,9 +121,10 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/user"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
@@ -130,9 +136,10 @@ service IdentityAccessManagementService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      ignore_control_plane: true
+      ignore_site: true
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
@@ -140,7 +147,7 @@ service IdentityAccessManagementService {
     option (google.api.http) = {delete: "/iam/user/{id}"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [CONTROL_PLANE_ADMIN]
+      site: [SITE_ADMIN]
       audit: true
       audit_no_owner: true
     };
@@ -183,7 +190,10 @@ service IdentityAccessManagementService {
   rpc PasskeyLinkChallenge(PasskeyLinkChallengeRequest) returns (PasskeyLinkChallengeResponse) {
     option (google.api.http) = {get: "/iam/passkey/link/challenge"};
 
-    option (sentinez.types.v1.x_method) = {ignore_control_plane: true};
+    option (sentinez.types.v1.x_method) = {
+      ignore_site: true
+      no_role: true
+    };
   }
 
   rpc PasskeyLoginChallenge(PasskeyLoginChallengeRequest) returns (PasskeyLoginChallengeResponse) {

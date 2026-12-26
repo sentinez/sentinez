@@ -548,7 +548,8 @@ func TestGetRecap(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			resp, err := newRecaps(t, repo, nil, _recapNow).GetRecap(
-				headerstest.User(t.Context(), _dashUser),
+				authz.WithMethod(headerstest.User(t.Context(), _dashUser),
+					pb.GetAnalyticServiceGetRecap()),
 				&pb.GetRecapRequest{Id: tt.give})
 
 			require.Equal(t, tt.wantCode, status.Code(err))

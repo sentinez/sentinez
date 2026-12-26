@@ -169,7 +169,7 @@
           },
           {
             "name": "filters",
-            "description": "Field filters, all of them, each \"field:value\": method, user_id,\ncode, control_plane, tenant_id, remote_addr or user_agent.",
+            "description": "Field filters, all of them, each \"field:value\": method, user_id,\ncode, site, tenant_id, remote_addr or user_agent.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -180,7 +180,7 @@
           },
           {
             "name": "withoutTenant",
-            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin control plane only.",
+            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin site only.",
             "in": "query",
             "required": false,
             "type": "boolean"
@@ -293,7 +293,7 @@
           },
           {
             "name": "withoutTenant",
-            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin control plane only.",
+            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin site only.",
             "in": "query",
             "required": false,
             "type": "boolean"
@@ -362,7 +362,7 @@
           },
           {
             "name": "fields",
-            "description": "The fields to count, in this order, each once: method, user_id, code,\ncontrol_plane, tenant_id, remote_addr, user_agent; all when empty.",
+            "description": "The fields to count, in this order, each once: method, user_id, code,\nsite, tenant_id, remote_addr, user_agent; all when empty.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -403,7 +403,7 @@
           },
           {
             "name": "withoutTenant",
-            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin control plane only.",
+            "description": "Only the logs of no tenant, tenant_ids ignored: the calls about none,\nsuch as the logins and those refused before their tenant was known.\nThe admin site only.",
             "in": "query",
             "required": false,
             "type": "boolean"
@@ -2075,8 +2075,8 @@
         "name": {
           "type": "string"
         },
-        "controlPlane": {
-          "$ref": "#/definitions/v1ControlPlane"
+        "site": {
+          "$ref": "#/definitions/v1Site"
         },
         "remoteAddr": {
           "type": "string"
@@ -2396,17 +2396,6 @@
       ],
       "default": "CHART_UNIT_UNSPECIFIED",
       "description": "ChartUnit what the values of a chart count."
-    },
-    "v1ControlPlane": {
-      "type": "string",
-      "enum": [
-        "CONTROL_PLANE_UNSPECIFIED",
-        "CONTROL_PLANE_PORTAL",
-        "CONTROL_PLANE_ADMIN",
-        "CONTROL_PLANE_SERVICE"
-      ],
-      "default": "CONTROL_PLANE_UNSPECIFIED",
-      "description": " - CONTROL_PLANE_SERVICE: SERVICE is an internal service (eg the edge) calling another one; its\ntokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY."
     },
     "v1CreateDashboardRequest": {
       "type": "object",
@@ -3671,6 +3660,17 @@
       ],
       "default": "SECURITY_ACTION_TYPE_UNSPECIFIED",
       "description": " - SECURITY_ACTION_TYPE_RATE_LIMIT: The request was over a rate limiter and answered 429 Too Many\nRequests: the action of the rate limit events, set by the edge; not\none a rule is configured with."
+    },
+    "v1Site": {
+      "type": "string",
+      "enum": [
+        "SITE_UNSPECIFIED",
+        "SITE_PORTAL",
+        "SITE_ADMIN",
+        "SITE_SERVICE"
+      ],
+      "default": "SITE_UNSPECIFIED",
+      "description": " - SITE_SERVICE: SERVICE is an internal service (eg the edge) calling another one; its\ntokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY."
     },
     "v1StatusResponse": {
       "type": "object",

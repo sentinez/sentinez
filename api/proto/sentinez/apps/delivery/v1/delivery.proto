@@ -68,14 +68,35 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // GetTrafficRule retrieves a traffic rule by ID
   rpc GetTrafficRule(GetTrafficRuleRequest) returns (GetTrafficRuleResponse) {
     option (google.api.http) = {get: "/delivery/trafficrule/{id}"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // UpdateTrafficRule updates an existing traffic rule
@@ -85,7 +106,17 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // DeleteTrafficRule removes a traffic rule by ID
@@ -95,6 +126,14 @@ service DeliveryService {
     option (sentinez.types.v1.x_method) = {
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
     };
   }
 
@@ -102,7 +141,18 @@ service DeliveryService {
   rpc ListTrafficRules(ListTrafficRulesRequest) returns (ListTrafficRulesResponse) {
     option (google.api.http) = {get: "/delivery/trafficrules"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // ── CDN rules ─────────────────────────────────────────────────────────────
@@ -114,14 +164,35 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // GetCDNRule retrieves a CDN rule by ID
   rpc GetCDNRule(GetCDNRuleRequest) returns (GetCDNRuleResponse) {
     option (google.api.http) = {get: "/delivery/cdnrule/{id}"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // UpdateCDNRule updates an existing CDN rule
@@ -131,7 +202,17 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // DeleteCDNRule removes a CDN rule by ID
@@ -141,6 +222,14 @@ service DeliveryService {
     option (sentinez.types.v1.x_method) = {
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
     };
   }
 
@@ -148,7 +237,18 @@ service DeliveryService {
   rpc ListCDNRules(ListCDNRulesRequest) returns (ListCDNRulesResponse) {
     option (google.api.http) = {get: "/delivery/cdnrules"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // ── Waiting room rules ────────────────────────────────────────────────────
@@ -160,14 +260,35 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // GetWaitingRoomRule retrieves a waiting room rule by ID
   rpc GetWaitingRoomRule(GetWaitingRoomRuleRequest) returns (GetWaitingRoomRuleResponse) {
     option (google.api.http) = {get: "/delivery/waitingroomrule/{id}"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // UpdateWaitingRoomRule updates an existing waiting room rule
@@ -177,7 +298,17 @@ service DeliveryService {
       body: "*"
     };
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // DeleteWaitingRoomRule removes a waiting room rule by ID
@@ -187,6 +318,14 @@ service DeliveryService {
     option (sentinez.types.v1.x_method) = {
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER
+      ]
+      feature: FEATURE_DLV_RULE
     };
   }
 
@@ -194,7 +333,18 @@ service DeliveryService {
   rpc ListWaitingRoomRules(ListWaitingRoomRulesRequest) returns (ListWaitingRoomRulesResponse) {
     option (google.api.http) = {get: "/delivery/waitingroomrules"};
 
-    option (sentinez.types.v1.x_method) = {audit: true};
+    option (sentinez.types.v1.x_method) = {
+      audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_DLV_RULE
+    };
   }
 
   // ── Status ────────────────────────────────────────────────────────────────

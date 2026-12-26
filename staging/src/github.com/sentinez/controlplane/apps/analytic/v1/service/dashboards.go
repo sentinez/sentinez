@@ -63,7 +63,7 @@ func (srv *AnalyticService) CreateDashboard(ctx context.Context,
 func (srv *AnalyticService) GetDashboard(ctx context.Context,
 	req *pb.GetDashboardRequest) (*pb.GetDashboardResponse, error) {
 	dashboard, err := authz.Owned(ctx, srv.authz, srv.dashboards.Get,
-		_dashboard, req.GetId(), authz.Read)
+		_dashboard, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (srv *AnalyticService) GetDashboard(ctx context.Context,
 func (srv *AnalyticService) UpdateDashboard(ctx context.Context,
 	req *pb.UpdateDashboardRequest) (*pb.UpdateDashboardResponse, error) {
 	dashboard, err := authz.Owned(ctx, srv.authz, srv.dashboards.Get,
-		_dashboard, req.GetId(), authz.Write)
+		_dashboard, req.GetId())
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +108,7 @@ func (srv *AnalyticService) UpdateDashboard(ctx context.Context,
 func (srv *AnalyticService) DeleteDashboard(ctx context.Context,
 	req *pb.DeleteDashboardRequest) (*pb.DeleteDashboardResponse, error) {
 	_, err := authz.Owned(ctx, srv.authz, srv.dashboards.Get,
-		_dashboard, req.GetId(), authz.Write)
+		_dashboard, req.GetId())
 	if err != nil {
 		return nil, err
 	}

@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,14 +30,17 @@ var _ grpcgateway.ServiceRegistrar = (*delivery)(nil)
 // NewDelivery creates a new delivery service registrar.
 func NewDelivery(
 	srv deliverypb.DeliveryServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) grpcgateway.ServiceRegistrar {
-	return &delivery{server: srv, interceptors: interceptors}
+	return &delivery{server: srv, roles: roles,
+		interceptors: interceptors}
 }
 
 // delivery is the delivery service registrar.
 type delivery struct {
 	server       deliverypb.DeliveryServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (s *delivery) Accept(ctx context.Context,
 
 	// a local conn, unlike RegisterDeliveryServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(s.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(s.roles, s.interceptors)...)
 	deliverypb.RegisterDeliveryServiceServer(conn, s.server)
 
 	return deliverypb.RegisterDeliveryServiceHandlerClient(ctx,

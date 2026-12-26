@@ -123,9 +123,9 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	")sentinez/dmz/dataplane/v1/dataplane.proto\x12\x19sentinez.dmz.dataplane.v1\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2s\n" +
-	"\x10DataPlaneService\x12_\n" +
-	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x00B\x86\x01\x8a\xb2\x194\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg2y\n" +
+	"\x10DataPlaneService\x12e\n" +
+	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01B\x86\x01\x8a\xb2\x194\n" +
 	"\x15SENTINEZ // DATAPLANE\x10\x01\x1a\x19sentinez.dmz.dataplane.v1ZLgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepbb\x06proto3"
 
 var (

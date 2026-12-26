@@ -32,7 +32,7 @@ func IAMUsers() dbx.Schema {
 			{Name: iampb.User_Id, Type: dbx.Text},
 			{Name: iampb.User_Email, Type: dbx.Text},
 			{Name: iampb.User_FullName, Type: dbx.Text},
-			{Name: iampb.User_ControlPlane, Type: dbx.Int4},
+			{Name: iampb.User_Site, Type: dbx.Int4},
 		},
 		// one user per email
 		Indexes: []dbx.Index{{

@@ -255,23 +255,34 @@ func ScanScanned[R interface {
 
 func GetExampleServiceCreate() *v1.XMethod {
 	return &v1.XMethod{
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_PORTAL,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+		},
+		Feature: v1.Feature_FEATURE_PLAT_TENANT,
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
 		},
 	}
 }
 
 func GetExampleServiceDelete() *v1.XMethod {
 	return &v1.XMethod{
-		ControlPlanes: []v1.ControlPlane{
-			v1.ControlPlane_CONTROL_PLANE_PORTAL,
-			v1.ControlPlane_CONTROL_PLANE_ADMIN,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
+			v1.Site_SITE_ADMIN,
 		},
 	}
 }
 
 func GetExampleServiceIgnored() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreControlPlane: true,
+		IgnoreSite: true,
+		NoRole:     true,
 	}
 }

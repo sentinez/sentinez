@@ -77,7 +77,7 @@ func startCentral(t *testing.T) *central {
 	require.NoError(t, err)
 
 	service := centraldatasvc.New(nil, memory, table.SecuritySecRules)
-	opts := append(interceptor.ServerOptions(), grpc.Creds(creds))
+	opts := append(interceptor.ServerOptions(nil), grpc.Creds(creds))
 	srv := szgrpc.New(opts...)
 	centraldatapb.RegisterCentralDataServiceServer(srv.AsServer(),
 		centraldatahdl.New(service))
@@ -194,9 +194,9 @@ func TestSyncRefusesWhatIsNotAnEdgeOfTheCertificate(t *testing.T) {
 	c := startCentral(t)
 	edge := c.ca.Issue(t, "edge-1")
 	user, err := sztoken.TokenGenerator(&typepb.Context{
-		Name:         "root",
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_ADMIN,
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
+		Name:     "root",
+		Site:     typepb.Site_SITE_ADMIN,
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
 

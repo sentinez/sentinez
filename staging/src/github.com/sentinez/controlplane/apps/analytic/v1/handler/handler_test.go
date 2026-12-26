@@ -55,70 +55,92 @@ var _noResourceCalls = []struct {
 	call func(*AnalyticHandler, context.Context) error
 }{
 	{"ingress events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListHttpIngressEvents(c,
+		_, err := h.ListHttpIngressEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListHttpIngressEvents()),
 			&pb.ListHttpIngressEventsRequest{})
 		return err
 	}},
 	{"egress events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListHttpEgressEvents(c,
+		_, err := h.ListHttpEgressEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListHttpEgressEvents()),
 			&pb.ListHttpEgressEventsRequest{})
 		return err
 	}},
 	{"sec rule events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListSecRuleEvents(c, &pb.ListSecRuleEventsRequest{})
+		_, err := h.ListSecRuleEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListSecRuleEvents()),
+			&pb.ListSecRuleEventsRequest{})
 		return err
 	}},
 	{"traffic rule events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListTrafficRuleEvents(c,
+		_, err := h.ListTrafficRuleEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListTrafficRuleEvents()),
 			&pb.ListTrafficRuleEventsRequest{})
 		return err
 	}},
 	{"cdn rule events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListCDNRuleEvents(c,
+		_, err := h.ListCDNRuleEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListCDNRuleEvents()),
 			&pb.ListCDNRuleEventsRequest{})
 		return err
 	}},
 	{"waiting room events", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListWaitingRoomEvents(c,
+		_, err := h.ListWaitingRoomEvents(
+			authz.WithMethod(c, pb.GetAnalyticServiceListWaitingRoomEvents()),
 			&pb.ListWaitingRoomEventsRequest{})
 		return err
 	}},
 	{"histogram", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.GetEventHistogram(c, &pb.GetEventHistogramRequest{})
+		_, err := h.GetEventHistogram(
+			authz.WithMethod(c, pb.GetAnalyticServiceGetEventHistogram()),
+			&pb.GetEventHistogramRequest{})
 		return err
 	}},
 	{"top values", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.GetEventTopValues(c, &pb.GetEventTopValuesRequest{})
+		_, err := h.GetEventTopValues(
+			authz.WithMethod(c, pb.GetAnalyticServiceGetEventTopValues()),
+			&pb.GetEventTopValuesRequest{})
 		return err
 	}},
 	{"visitors", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListVisitors(c, &pb.ListVisitorsRequest{})
+		_, err := h.ListVisitors(
+			authz.WithMethod(c, pb.GetAnalyticServiceListVisitors()),
+			&pb.ListVisitorsRequest{})
 		return err
 	}},
 	{"latency", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.GetEgressLatency(c, &pb.GetEgressLatencyRequest{})
+		_, err := h.GetEgressLatency(
+			authz.WithMethod(c, pb.GetAnalyticServiceGetEgressLatency()),
+			&pb.GetEgressLatencyRequest{})
 		return err
 	}},
 	{"activities", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListActivities(c, &pb.ListActivitiesRequest{})
+		_, err := h.ListActivities(
+			authz.WithMethod(c, pb.GetAnalyticServiceListActivities()),
+			&pb.ListActivitiesRequest{})
 		return err
 	}},
 	{"audit logs", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.ListAuditLogs(c, &pb.ListAuditLogsRequest{})
+		_, err := h.ListAuditLogs(
+			authz.WithMethod(c, pb.GetAnalyticServiceListAuditLogs()),
+			&pb.ListAuditLogsRequest{})
 		return err
 	}},
 	{"chart", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.QueryChart(c,
+		_, err := h.QueryChart(
+			authz.WithMethod(c, pb.GetAnalyticServiceQueryChart()),
 			&pb.QueryChartRequest{ResourceIds: []string{"rsrc_1"}})
 		return err
 	}},
 	{"audit log histogram", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.GetAuditLogHistogram(c,
+		_, err := h.GetAuditLogHistogram(
+			authz.WithMethod(c, pb.GetAnalyticServiceGetAuditLogHistogram()),
 			&pb.GetAuditLogHistogramRequest{})
 		return err
 	}},
 	{"audit log top values", func(h *AnalyticHandler, c context.Context) error {
-		_, err := h.GetAuditLogTopValues(c,
+		_, err := h.GetAuditLogTopValues(
+			authz.WithMethod(c, pb.GetAnalyticServiceGetAuditLogTopValues()),
 			&pb.GetAuditLogTopValuesRequest{})
 		return err
 	}},

@@ -122,10 +122,10 @@ func (u *Users) Create(ctx context.Context,
 
 	user.Id = szrand.NewUUID(prefix.User)
 	query := sqlb.InsertReturning(u.storage, sqlb.M{
-		iampb.User_Id:           user.GetId(),
-		iampb.User_Email:        user.GetEmail(),
-		iampb.User_FullName:     user.GetFullName(),
-		iampb.User_ControlPlane: user.GetControlPlane(),
+		iampb.User_Id:       user.GetId(),
+		iampb.User_Email:    user.GetEmail(),
+		iampb.User_FullName: user.GetFullName(),
+		iampb.User_Site:     user.GetSite(),
 	}, iampb.UserColumns()...)
 
 	return u.storage.CollectOneRow(ctx, query,

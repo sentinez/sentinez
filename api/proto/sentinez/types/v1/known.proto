@@ -26,15 +26,47 @@ message Context {
   string name = 1;
   google.protobuf.Timestamp expire_at = 2;
   string user_id = 3;
-  ControlPlane control_plane = 4;
+  Site site = 4;
 }
 
+// Role what a member is in its tenant. The roles rank SUPER_ADMIN > ADMIN >
+// LEADER > MEMBER > ASSOCIATE > PARTNER; their numbers do not, as they are
+// stored.
 enum Role {
   ROLE_UNSPECIFIED = 0;
   ROLE_SUPER_ADMIN = 1;
   ROLE_ADMIN = 2;
   ROLE_LEADER = 3;
   ROLE_MEMBER = 4;
+  // Reads what belongs to the tenant, writes nothing.
+  ROLE_ASSOCIATE = 5;
+  // An integration: it may do nothing but what the PartnerAccess of its
+  // member switches on.
+  ROLE_PARTNER = 6;
+}
+
+// Permission what a method does with the data of a tenant.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  PERMISSION_READ = 1;
+  PERMISSION_WRITE = 2;
+}
+
+// Feature a group of methods an admin switches on or off for a partner,
+// named after its module: PLAT platform, SEC security, DLV delivery, ANA
+// analytic, COMMS comms.
+enum Feature {
+  FEATURE_UNSPECIFIED = 0;
+  FEATURE_PLAT_TENANT = 1;
+  FEATURE_PLAT_MEMBER = 2;
+  FEATURE_PLAT_RESOURCE = 3;
+  FEATURE_PLAT_CERTIFICATE = 4;
+  FEATURE_SEC_RULE = 5;
+  FEATURE_DLV_RULE = 6;
+  FEATURE_ANA_DASHBOARD = 7;
+  FEATURE_ANA_EVENT = 8;
+  FEATURE_ANA_AUDIT_LOG = 9;
+  FEATURE_COMMS_NOTIFICATION = 10;
 }
 
 enum Zone {
@@ -45,13 +77,13 @@ enum Zone {
   ZONE_PUBLIC_API = 4;
 }
 
-enum ControlPlane {
-  CONTROL_PLANE_UNSPECIFIED = 0;
-  CONTROL_PLANE_PORTAL = 1;
-  CONTROL_PLANE_ADMIN = 2;
+enum Site {
+  SITE_UNSPECIFIED = 0;
+  SITE_PORTAL = 1;
+  SITE_ADMIN = 2;
   // SERVICE is an internal service (eg the edge) calling another one; its
   // tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
-  CONTROL_PLANE_SERVICE = 3;
+  SITE_SERVICE = 3;
 }
 
 enum Status {

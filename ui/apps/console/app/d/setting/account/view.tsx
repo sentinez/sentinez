@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
-import { ControlPlane } from '@sentinez/proto/sentinez/types/v1/known';
+import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { Avatar, AvatarFallback, AvatarImage } from '@sentinez/ui/components/avatar';
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
@@ -150,17 +150,17 @@ export default function View() {
 
   const dateOf = (date?: Date) => (date ? format.dateTime(date, { dateStyle: 'medium' }) : na);
 
-  const controlPlaneLabel = (controlPlane?: ControlPlane) => {
-    switch (controlPlane) {
-      case ControlPlane.CONTROL_PLANE_PORTAL:
-        return t('controlPlanePortal');
-      case ControlPlane.CONTROL_PLANE_ADMIN:
-        return t('controlPlaneAdmin');
+  const siteLabel = (site?: Site) => {
+    switch (site) {
+      case Site.SITE_PORTAL:
+        return t('sitePortal');
+      case Site.SITE_ADMIN:
+        return t('siteAdmin');
       default:
         return na;
     }
   };
-  const controlPlane = controlPlaneLabel(user?.controlPlane ?? local.controlPlane);
+  const site = siteLabel(user?.site ?? local.site);
 
   return (
     <PageLayout>
@@ -198,7 +198,7 @@ export default function View() {
                 <NameRow userId={id} name={name} onSaved={onNameSaved} />
               </InfoField>
               <InfoField label={t('email')}>{email || na}</InfoField>
-              <InfoField label={t('controlPlane')}>{controlPlane}</InfoField>
+              <InfoField label={t('site')}>{site}</InfoField>
               <InfoField label={t('createdAt')}>{dateOf(createdAt)}</InfoField>
               <InfoField label={t('updatedAt')}>{dateOf(updatedAt)}</InfoField>
               <InfoField label={t('userId')} mono className="sm:col-span-2">

@@ -903,7 +903,10 @@ type UpdateMemberRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// roles replaces the whole role set of the member.
-	Roles         []v11.Role `protobuf:"varint,2,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	Roles []v11.Role `protobuf:"varint,2,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	// partner_access replaces what a partner may do, only with ROLE_PARTNER;
+	// unset, a partner keeps what it had.
+	PartnerAccess *v11.PartnerAccess `protobuf:"bytes,3,opt,name=partner_access,json=partnerAccess,proto3" json:"partner_access,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -952,6 +955,13 @@ func (x *UpdateMemberRequest) GetRoles() []v11.Role {
 	return nil
 }
 
+func (x *UpdateMemberRequest) GetPartnerAccess() *v11.PartnerAccess {
+	if x != nil {
+		return x.PartnerAccess
+	}
+	return nil
+}
+
 type UpdateMemberResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -989,10 +999,13 @@ func (*UpdateMemberResponse) Descriptor() ([]byte, []int) {
 }
 
 type CreateMemberRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Roles         []v11.Role             `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	UserId   string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TenantId string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Roles    []v11.Role             `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	// partner_access is what a partner may do, only with ROLE_PARTNER;
+	// unset, it may do nothing.
+	PartnerAccess *v11.PartnerAccess `protobuf:"bytes,4,opt,name=partner_access,json=partnerAccess,proto3" json:"partner_access,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1044,6 +1057,13 @@ func (x *CreateMemberRequest) GetTenantId() string {
 func (x *CreateMemberRequest) GetRoles() []v11.Role {
 	if x != nil {
 		return x.Roles
+	}
+	return nil
+}
+
+func (x *CreateMemberRequest) GetPartnerAccess() *v11.PartnerAccess {
+	if x != nil {
+		return x.PartnerAccess
 	}
 	return nil
 }
@@ -2925,15 +2945,17 @@ const file_sentinez_apps_platform_v1_platform_proto_rawDesc = "" +
 	"\x06member\x18\x01 \x01(\v2!.sentinez.apps.platform.v1.MemberR\x06member\"5\n" +
 	"\x13DeleteMemberRequest\x12\x1e\n" +
 	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04mem_R\x02id\"\x16\n" +
-	"\x14DeleteMemberResponse\"y\n" +
+	"\x14DeleteMemberResponse\"\xc2\x01\n" +
 	"\x13UpdateMemberRequest\x12\x1e\n" +
 	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04mem_R\x02id\x12B\n" +
-	"\x05roles\x18\x02 \x03(\x0e2\x17.sentinez.types.v1.RoleB\x13\xbaH\x10\x92\x01\r\b\x01\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x05roles\"\x16\n" +
-	"\x14UpdateMemberResponse\"\xb8\x01\n" +
+	"\x05roles\x18\x02 \x03(\x0e2\x17.sentinez.types.v1.RoleB\x13\xbaH\x10\x92\x01\r\b\x01\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x05roles\x12G\n" +
+	"\x0epartner_access\x18\x03 \x01(\v2 .sentinez.types.v1.PartnerAccessR\rpartnerAccess\"\x16\n" +
+	"\x14UpdateMemberResponse\"\x81\x02\n" +
 	"\x13CreateMemberRequest\x12(\n" +
 	"\auser_id\x18\x01 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05user_R\x06userId\x123\n" +
 	"\ttenant_id\x18\x02 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\x12B\n" +
-	"\x05roles\x18\x03 \x03(\x0e2\x17.sentinez.types.v1.RoleB\x13\xbaH\x10\x92\x01\r\b\x01\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x05roles\"Q\n" +
+	"\x05roles\x18\x03 \x03(\x0e2\x17.sentinez.types.v1.RoleB\x13\xbaH\x10\x92\x01\r\b\x01\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x05roles\x12G\n" +
+	"\x0epartner_access\x18\x04 \x01(\v2 .sentinez.types.v1.PartnerAccessR\rpartnerAccess\"Q\n" +
 	"\x14CreateMemberResponse\x129\n" +
 	"\x06member\x18\x01 \x01(\v2!.sentinez.apps.platform.v1.MemberR\x06member\"\x9e\x01\n" +
 	"\x11ListMemberRequest\x12,\n" +
@@ -3040,39 +3062,41 @@ const file_sentinez_apps_platform_v1_platform_proto_rawDesc = "" +
 	"\x18DeleteDomainRouteRequest\x128\n" +
 	"\vresource_id\x18\x01 \x01(\tB\x17\xbaH\f\xc8\x01\x01r\a:\x05rsrc_\xca\xf0\x19\x04*\x02\x10\x01R\n" +
 	"resourceId\"\x1b\n" +
-	"\x19DeleteDomainRouteResponse2\xb5$\n" +
+	"\x19DeleteDomainRouteResponse2\x8d&\n" +
 	"\x0fPlatformService\x12}\n" +
-	"\x06Status\x12(.sentinez.apps.platform.v1.StatusRequest\x1a).sentinez.apps.platform.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/status\x12\x96\x01\n" +
-	"\fListResource\x12..sentinez.apps.platform.v1.ListResourceRequest\x1a/.sentinez.apps.platform.v1.ListResourceResponse\"%\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x15\x12\x13/platform/resources\x12\x9e\x01\n" +
-	"\x0eCreateResource\x120.sentinez.apps.platform.v1.CreateResourceRequest\x1a1.sentinez.apps.platform.v1.CreateResourceResponse\"'\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/platform/resource\x12\x9e\x01\n" +
-	"\x0eUpdateResource\x120.sentinez.apps.platform.v1.UpdateResourceRequest\x1a1.sentinez.apps.platform.v1.UpdateResourceResponse\"'\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/platform/resource\x12\x9b\x01\n" +
-	"\x0eDeleteResource\x120.sentinez.apps.platform.v1.DeleteResourceRequest\x1a1.sentinez.apps.platform.v1.DeleteResourceResponse\"$\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x14*\x12/platform/resource\x12\x92\x01\n" +
-	"\vGetResource\x12-.sentinez.apps.platform.v1.GetResourceRequest\x1a..sentinez.apps.platform.v1.GetResourceResponse\"$\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x14\x12\x12/platform/resource\x12\xbc\x01\n" +
-	"\x13GetResourceByDomain\x125.sentinez.apps.platform.v1.GetResourceByDomainRequest\x1a6.sentinez.apps.platform.v1.GetResourceByDomainResponse\"6\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02&\x12$/platform/resource/{resource_domain}\x12\x8e\x01\n" +
+	"\x06Status\x12(.sentinez.apps.platform.v1.StatusRequest\x1a).sentinez.apps.platform.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/status\x12\xa1\x01\n" +
+	"\fListResource\x12..sentinez.apps.platform.v1.ListResourceRequest\x1a/.sentinez.apps.platform.v1.ListResourceResponse\"0\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x03\x82\xd3\xe4\x93\x02\x15\x12\x13/platform/resources\x12\xa7\x01\n" +
+	"\x0eCreateResource\x120.sentinez.apps.platform.v1.CreateResourceRequest\x1a1.sentinez.apps.platform.v1.CreateResourceResponse\"0\x8a\xb5\x18\x0f\x12\x02\x01\x02 \x010\x02:\x03\x01\x02\x03@\x03\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/platform/resource\x12\xa7\x01\n" +
+	"\x0eUpdateResource\x120.sentinez.apps.platform.v1.UpdateResourceRequest\x1a1.sentinez.apps.platform.v1.UpdateResourceResponse\"0\x8a\xb5\x18\x0f\x12\x02\x01\x02 \x010\x02:\x03\x01\x02\x03@\x03\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/platform/resource\x12\xa4\x01\n" +
+	"\x0eDeleteResource\x120.sentinez.apps.platform.v1.DeleteResourceRequest\x1a1.sentinez.apps.platform.v1.DeleteResourceResponse\"-\x8a\xb5\x18\x0f\x12\x02\x01\x02 \x010\x02:\x03\x01\x02\x03@\x03\x82\xd3\xe4\x93\x02\x14*\x12/platform/resource\x12\x9d\x01\n" +
+	"\vGetResource\x12-.sentinez.apps.platform.v1.GetResourceRequest\x1a..sentinez.apps.platform.v1.GetResourceResponse\"/\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x03\x82\xd3\xe4\x93\x02\x14\x12\x12/platform/resource\x12\xc7\x01\n" +
+	"\x13GetResourceByDomain\x125.sentinez.apps.platform.v1.GetResourceByDomainRequest\x1a6.sentinez.apps.platform.v1.GetResourceByDomainResponse\"A\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x03\x82\xd3\xe4\x93\x02&\x12$/platform/resource/{resource_domain}\x12\x99\x01\n" +
 	"\n" +
-	"ListMember\x12,.sentinez.apps.platform.v1.ListMemberRequest\x1a-.sentinez.apps.platform.v1.ListMemberResponse\"#\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x13\x12\x11/platform/members\x12\x96\x01\n" +
-	"\fCreateMember\x12..sentinez.apps.platform.v1.CreateMemberRequest\x1a/.sentinez.apps.platform.v1.CreateMemberResponse\"%\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/platform/member\x12\x98\x01\n" +
-	"\fUpdateMember\x12..sentinez.apps.platform.v1.UpdateMemberRequest\x1a/.sentinez.apps.platform.v1.UpdateMemberResponse\"'\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x15:\x01*\x1a\x10/platform/member\x12\x95\x01\n" +
-	"\fDeleteMember\x12..sentinez.apps.platform.v1.DeleteMemberRequest\x1a/.sentinez.apps.platform.v1.DeleteMemberResponse\"$\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x12*\x10/platform/member\x12\x8a\x01\n" +
-	"\tGetMember\x12+.sentinez.apps.platform.v1.GetMemberRequest\x1a,.sentinez.apps.platform.v1.GetMemberResponse\"\"\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/member\x12\xaa\x01\n" +
-	"\x11ListCaCertificate\x123.sentinez.apps.platform.v1.ListCaCertificateRequest\x1a4.sentinez.apps.platform.v1.ListCaCertificateResponse\"*\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x1a\x12\x18/platform/cacertificates\x12\xb2\x01\n" +
-	"\x13CreateCaCertificate\x125.sentinez.apps.platform.v1.CreateCaCertificateRequest\x1a6.sentinez.apps.platform.v1.CreateCaCertificateResponse\",\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/platform/cacertificate\x12\xa6\x01\n" +
-	"\x10GetCaCertificate\x122.sentinez.apps.platform.v1.GetCaCertificateRequest\x1a3.sentinez.apps.platform.v1.GetCaCertificateResponse\")\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x19\x12\x17/platform/cacertificate\x12\xb1\x01\n" +
-	"\x13DeleteCaCertificate\x125.sentinez.apps.platform.v1.DeleteCaCertificateRequest\x1a6.sentinez.apps.platform.v1.DeleteCaCertificateResponse\"+\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x19*\x17/platform/cacertificate\x12\x8e\x01\n" +
+	"ListMember\x12,.sentinez.apps.platform.v1.ListMemberRequest\x1a-.sentinez.apps.platform.v1.ListMemberResponse\".\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x02\x82\xd3\xe4\x93\x02\x13\x12\x11/platform/members\x12\x9c\x01\n" +
+	"\fCreateMember\x12..sentinez.apps.platform.v1.CreateMemberRequest\x1a/.sentinez.apps.platform.v1.CreateMemberResponse\"+\x8a\xb5\x18\f\x12\x02\x01\x02 \x010\x02:\x02\x01\x02\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/platform/member\x12\x9e\x01\n" +
+	"\fUpdateMember\x12..sentinez.apps.platform.v1.UpdateMemberRequest\x1a/.sentinez.apps.platform.v1.UpdateMemberResponse\"-\x8a\xb5\x18\x0e\x12\x02\x01\x02 \x01(\x010\x02:\x02\x01\x02\x82\xd3\xe4\x93\x02\x15:\x01*\x1a\x10/platform/member\x12\x9b\x01\n" +
+	"\fDeleteMember\x12..sentinez.apps.platform.v1.DeleteMemberRequest\x1a/.sentinez.apps.platform.v1.DeleteMemberResponse\"*\x8a\xb5\x18\x0e\x12\x02\x01\x02 \x01(\x010\x02:\x02\x01\x02\x82\xd3\xe4\x93\x02\x12*\x10/platform/member\x12\x95\x01\n" +
+	"\tGetMember\x12+.sentinez.apps.platform.v1.GetMemberRequest\x1a,.sentinez.apps.platform.v1.GetMemberResponse\"-\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x02\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/member\x12\xb5\x01\n" +
+	"\x11ListCaCertificate\x123.sentinez.apps.platform.v1.ListCaCertificateRequest\x1a4.sentinez.apps.platform.v1.ListCaCertificateResponse\"5\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x04\x82\xd3\xe4\x93\x02\x1a\x12\x18/platform/cacertificates\x12\xbb\x01\n" +
+	"\x13CreateCaCertificate\x125.sentinez.apps.platform.v1.CreateCaCertificateRequest\x1a6.sentinez.apps.platform.v1.CreateCaCertificateResponse\"5\x8a\xb5\x18\x0f\x12\x02\x01\x02 \x010\x02:\x03\x01\x02\x03@\x04\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/platform/cacertificate\x12\xb1\x01\n" +
+	"\x10GetCaCertificate\x122.sentinez.apps.platform.v1.GetCaCertificateRequest\x1a3.sentinez.apps.platform.v1.GetCaCertificateResponse\"4\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x04\x82\xd3\xe4\x93\x02\x19\x12\x17/platform/cacertificate\x12\xba\x01\n" +
+	"\x13DeleteCaCertificate\x125.sentinez.apps.platform.v1.DeleteCaCertificateRequest\x1a6.sentinez.apps.platform.v1.DeleteCaCertificateResponse\"4\x8a\xb5\x18\x11\x12\x02\x01\x02 \x01(\x010\x02:\x03\x01\x02\x03@\x04\x82\xd3\xe4\x93\x02\x19*\x17/platform/cacertificate\x12\x99\x01\n" +
 	"\n" +
-	"ListTenant\x12,.sentinez.apps.platform.v1.ListTenantRequest\x1a-.sentinez.apps.platform.v1.ListTenantResponse\"#\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x13\x12\x11/platform/tenants\x12\x96\x01\n" +
-	"\fCreateTenant\x12..sentinez.apps.platform.v1.CreateTenantRequest\x1a/.sentinez.apps.platform.v1.CreateTenantResponse\"%\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/platform/tenant\x12\x96\x01\n" +
-	"\fUpdateTenant\x12..sentinez.apps.platform.v1.UpdateTenantRequest\x1a/.sentinez.apps.platform.v1.UpdateTenantResponse\"%\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x15:\x01*\x1a\x10/platform/tenant\x12\x93\x01\n" +
-	"\fDeleteTenant\x12..sentinez.apps.platform.v1.DeleteTenantRequest\x1a/.sentinez.apps.platform.v1.DeleteTenantResponse\"\"\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x12*\x10/platform/tenant\x12\x8a\x01\n" +
-	"\tGetTenant\x12+.sentinez.apps.platform.v1.GetTenantRequest\x1a,.sentinez.apps.platform.v1.GetTenantResponse\"\"\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/tenant\x12\xa5\x01\n" +
-	"\x0fListEdgeCluster\x121.sentinez.apps.platform.v1.ListEdgeClusterRequest\x1a2.sentinez.apps.platform.v1.ListEdgeClusterResponse\"+\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x19\x12\x17/platform/edge/clusters\x12\xa1\x01\n" +
-	"\x0eGetEdgeCluster\x120.sentinez.apps.platform.v1.GetEdgeClusterRequest\x1a1.sentinez.apps.platform.v1.GetEdgeClusterResponse\"*\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x18\x12\x16/platform/edge/cluster\x12\xad\x01\n" +
-	"\x11CreateEdgeCluster\x123.sentinez.apps.platform.v1.CreateEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.CreateEdgeClusterResponse\"-\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/platform/edge/cluster\x12\xad\x01\n" +
-	"\x11UpdateEdgeCluster\x123.sentinez.apps.platform.v1.UpdateEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.UpdateEdgeClusterResponse\"-\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/platform/edge/cluster\x12\xaa\x01\n" +
-	"\x11DeleteEdgeCluster\x123.sentinez.apps.platform.v1.DeleteEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.DeleteEdgeClusterResponse\"*\x8a\xb5\x18\b\x12\x02\x01\x02 \x01(\x01\x82\xd3\xe4\x93\x02\x18*\x16/platform/edge/cluster\x12\xa1\x01\n" +
-	"\x0fListDomainRoute\x121.sentinez.apps.platform.v1.ListDomainRouteRequest\x1a2.sentinez.apps.platform.v1.ListDomainRouteResponse\"'\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x17\x12\x15/platform/edge/routes\x12\xa0\x01\n" +
-	"\x0eSetDomainRoute\x120.sentinez.apps.platform.v1.SetDomainRouteRequest\x1a1.sentinez.apps.platform.v1.SetDomainRouteResponse\")\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/platform/edge/route\x12\xa6\x01\n" +
-	"\x11DeleteDomainRoute\x123.sentinez.apps.platform.v1.DeleteDomainRouteRequest\x1a4.sentinez.apps.platform.v1.DeleteDomainRouteResponse\"&\x8a\xb5\x18\x06\x12\x02\x01\x02 \x01\x82\xd3\xe4\x93\x02\x16*\x14/platform/edge/routeB\xed\x01\x92Af\x12\x17\n" +
+	"ListTenant\x12,.sentinez.apps.platform.v1.ListTenantRequest\x1a-.sentinez.apps.platform.v1.ListTenantResponse\".\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x01\x82\xd3\xe4\x93\x02\x13\x12\x11/platform/tenants\x12\x98\x01\n" +
+	"\fCreateTenant\x12..sentinez.apps.platform.v1.CreateTenantRequest\x1a/.sentinez.apps.platform.v1.CreateTenantResponse\"'\x8a\xb5\x18\b\x12\x02\x01\x02 \x01H\x01\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/platform/tenant\x12\x9c\x01\n" +
+	"\fUpdateTenant\x12..sentinez.apps.platform.v1.UpdateTenantRequest\x1a/.sentinez.apps.platform.v1.UpdateTenantResponse\"+\x8a\xb5\x18\f\x12\x02\x01\x02 \x010\x02:\x02\x01\x02\x82\xd3\xe4\x93\x02\x15:\x01*\x1a\x10/platform/tenant\x12\x99\x01\n" +
+	"\fDeleteTenant\x12..sentinez.apps.platform.v1.DeleteTenantRequest\x1a/.sentinez.apps.platform.v1.DeleteTenantResponse\"(\x8a\xb5\x18\f\x12\x02\x01\x02 \x010\x02:\x02\x01\x02\x82\xd3\xe4\x93\x02\x12*\x10/platform/tenant\x12\x95\x01\n" +
+	"\tGetTenant\x12+.sentinez.apps.platform.v1.GetTenantRequest\x1a,.sentinez.apps.platform.v1.GetTenantResponse\"-\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/platform/tenant\x12\xa7\x01\n" +
+	"\x0fListEdgeCluster\x121.sentinez.apps.platform.v1.ListEdgeClusterRequest\x1a2.sentinez.apps.platform.v1.ListEdgeClusterResponse\"-\x8a\xb5\x18\n" +
+	"\x12\x02\x01\x02 \x01(\x01H\x01\x82\xd3\xe4\x93\x02\x19\x12\x17/platform/edge/clusters\x12\xa3\x01\n" +
+	"\x0eGetEdgeCluster\x120.sentinez.apps.platform.v1.GetEdgeClusterRequest\x1a1.sentinez.apps.platform.v1.GetEdgeClusterResponse\",\x8a\xb5\x18\n" +
+	"\x12\x02\x01\x02 \x01(\x01H\x01\x82\xd3\xe4\x93\x02\x18\x12\x16/platform/edge/cluster\x12\xb2\x01\n" +
+	"\x11CreateEdgeCluster\x123.sentinez.apps.platform.v1.CreateEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.CreateEdgeClusterResponse\"2\x8a\xb5\x18\r\x12\x02\x01\x02 \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/platform/edge/cluster\x12\xb2\x01\n" +
+	"\x11UpdateEdgeCluster\x123.sentinez.apps.platform.v1.UpdateEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.UpdateEdgeClusterResponse\"2\x8a\xb5\x18\r\x12\x02\x01\x02 \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x1b:\x01*\x1a\x16/platform/edge/cluster\x12\xaf\x01\n" +
+	"\x11DeleteEdgeCluster\x123.sentinez.apps.platform.v1.DeleteEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.DeleteEdgeClusterResponse\"/\x8a\xb5\x18\r\x12\x02\x01\x02 \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x18*\x16/platform/edge/cluster\x12\xac\x01\n" +
+	"\x0fListDomainRoute\x121.sentinez.apps.platform.v1.ListDomainRouteRequest\x1a2.sentinez.apps.platform.v1.ListDomainRouteResponse\"2\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x03\x82\xd3\xe4\x93\x02\x17\x12\x15/platform/edge/routes\x12\xa5\x01\n" +
+	"\x0eSetDomainRoute\x120.sentinez.apps.platform.v1.SetDomainRouteRequest\x1a1.sentinez.apps.platform.v1.SetDomainRouteResponse\".\x8a\xb5\x18\v\x12\x02\x01\x02 \x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/platform/edge/route\x12\xab\x01\n" +
+	"\x11DeleteDomainRoute\x123.sentinez.apps.platform.v1.DeleteDomainRouteRequest\x1a4.sentinez.apps.platform.v1.DeleteDomainRouteResponse\"+\x8a\xb5\x18\v\x12\x02\x01\x02 \x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x16*\x14/platform/edge/routeB\xed\x01\x92Af\x12\x17\n" +
 	"\x10Platform Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
@@ -3161,15 +3185,16 @@ var file_sentinez_apps_platform_v1_platform_proto_goTypes = []any{
 	(*v11.Pages)(nil),                   // 62: sentinez.types.v1.Pages
 	(*Member)(nil),                      // 63: sentinez.apps.platform.v1.Member
 	(v11.Role)(0),                       // 64: sentinez.types.v1.Role
-	(*Tenant)(nil),                      // 65: sentinez.apps.platform.v1.Tenant
-	(v11.Plan)(0),                       // 66: sentinez.types.v1.Plan
-	(CaCertificateUsage)(0),             // 67: sentinez.apps.platform.v1.CaCertificateUsage
-	(*CaCertificate)(nil),               // 68: sentinez.apps.platform.v1.CaCertificate
-	(EdgeRegion)(0),                     // 69: sentinez.apps.platform.v1.EdgeRegion
-	(*EdgeCluster)(nil),                 // 70: sentinez.apps.platform.v1.EdgeCluster
-	(*DomainRoute)(nil),                 // 71: sentinez.apps.platform.v1.DomainRoute
-	(SteeringPolicy)(0),                 // 72: sentinez.apps.platform.v1.SteeringPolicy
-	(*RouteTarget)(nil),                 // 73: sentinez.apps.platform.v1.RouteTarget
+	(*v11.PartnerAccess)(nil),           // 65: sentinez.types.v1.PartnerAccess
+	(*Tenant)(nil),                      // 66: sentinez.apps.platform.v1.Tenant
+	(v11.Plan)(0),                       // 67: sentinez.types.v1.Plan
+	(CaCertificateUsage)(0),             // 68: sentinez.apps.platform.v1.CaCertificateUsage
+	(*CaCertificate)(nil),               // 69: sentinez.apps.platform.v1.CaCertificate
+	(EdgeRegion)(0),                     // 70: sentinez.apps.platform.v1.EdgeRegion
+	(*EdgeCluster)(nil),                 // 71: sentinez.apps.platform.v1.EdgeCluster
+	(*DomainRoute)(nil),                 // 72: sentinez.apps.platform.v1.DomainRoute
+	(SteeringPolicy)(0),                 // 73: sentinez.apps.platform.v1.SteeringPolicy
+	(*RouteTarget)(nil),                 // 74: sentinez.apps.platform.v1.RouteTarget
 }
 var file_sentinez_apps_platform_v1_platform_proto_depIdxs = []int32{
 	58, // 0: sentinez.apps.platform.v1.GetResourceByDomainResponse.resource:type_name -> sentinez.apps.platform.v1.Resource
@@ -3184,100 +3209,102 @@ var file_sentinez_apps_platform_v1_platform_proto_depIdxs = []int32{
 	58, // 9: sentinez.apps.platform.v1.ListResourceResponse.resources:type_name -> sentinez.apps.platform.v1.Resource
 	63, // 10: sentinez.apps.platform.v1.GetMemberResponse.member:type_name -> sentinez.apps.platform.v1.Member
 	64, // 11: sentinez.apps.platform.v1.UpdateMemberRequest.roles:type_name -> sentinez.types.v1.Role
-	64, // 12: sentinez.apps.platform.v1.CreateMemberRequest.roles:type_name -> sentinez.types.v1.Role
-	63, // 13: sentinez.apps.platform.v1.CreateMemberResponse.member:type_name -> sentinez.apps.platform.v1.Member
-	62, // 14: sentinez.apps.platform.v1.ListMemberRequest.page:type_name -> sentinez.types.v1.Pages
-	63, // 15: sentinez.apps.platform.v1.ListMemberResponse.members:type_name -> sentinez.apps.platform.v1.Member
-	65, // 16: sentinez.apps.platform.v1.GetTenantResponse.tenant:type_name -> sentinez.apps.platform.v1.Tenant
-	65, // 17: sentinez.apps.platform.v1.UpdateTenantRequest.tenant:type_name -> sentinez.apps.platform.v1.Tenant
-	59, // 18: sentinez.apps.platform.v1.UpdateTenantRequest.update_mask:type_name -> google.protobuf.FieldMask
-	66, // 19: sentinez.apps.platform.v1.CreateTenantRequest.plan:type_name -> sentinez.types.v1.Plan
-	65, // 20: sentinez.apps.platform.v1.CreateTenantResponse.tenant:type_name -> sentinez.apps.platform.v1.Tenant
-	62, // 21: sentinez.apps.platform.v1.ListTenantRequest.page:type_name -> sentinez.types.v1.Pages
-	66, // 22: sentinez.apps.platform.v1.ListTenantRequest.plan:type_name -> sentinez.types.v1.Plan
-	65, // 23: sentinez.apps.platform.v1.ListTenantResponse.tenants:type_name -> sentinez.apps.platform.v1.Tenant
-	67, // 24: sentinez.apps.platform.v1.CreateCaCertificateRequest.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
-	68, // 25: sentinez.apps.platform.v1.CreateCaCertificateResponse.ca_certificates:type_name -> sentinez.apps.platform.v1.CaCertificate
-	68, // 26: sentinez.apps.platform.v1.GetCaCertificateResponse.ca_certificate:type_name -> sentinez.apps.platform.v1.CaCertificate
-	62, // 27: sentinez.apps.platform.v1.ListCaCertificateRequest.page:type_name -> sentinez.types.v1.Pages
-	67, // 28: sentinez.apps.platform.v1.ListCaCertificateRequest.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
-	68, // 29: sentinez.apps.platform.v1.ListCaCertificateResponse.ca_certificates:type_name -> sentinez.apps.platform.v1.CaCertificate
-	62, // 30: sentinez.apps.platform.v1.ListEdgeClusterRequest.page:type_name -> sentinez.types.v1.Pages
-	69, // 31: sentinez.apps.platform.v1.ListEdgeClusterRequest.region:type_name -> sentinez.apps.platform.v1.EdgeRegion
-	70, // 32: sentinez.apps.platform.v1.ListEdgeClusterResponse.clusters:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	70, // 33: sentinez.apps.platform.v1.GetEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	70, // 34: sentinez.apps.platform.v1.CreateEdgeClusterRequest.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	70, // 35: sentinez.apps.platform.v1.CreateEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	70, // 36: sentinez.apps.platform.v1.UpdateEdgeClusterRequest.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	59, // 37: sentinez.apps.platform.v1.UpdateEdgeClusterRequest.update_mask:type_name -> google.protobuf.FieldMask
-	70, // 38: sentinez.apps.platform.v1.UpdateEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
-	71, // 39: sentinez.apps.platform.v1.ListDomainRouteResponse.routes:type_name -> sentinez.apps.platform.v1.DomainRoute
-	72, // 40: sentinez.apps.platform.v1.SetDomainRouteRequest.policy:type_name -> sentinez.apps.platform.v1.SteeringPolicy
-	73, // 41: sentinez.apps.platform.v1.SetDomainRouteRequest.targets:type_name -> sentinez.apps.platform.v1.RouteTarget
-	71, // 42: sentinez.apps.platform.v1.SetDomainRouteResponse.route:type_name -> sentinez.apps.platform.v1.DomainRoute
-	13, // 43: sentinez.apps.platform.v1.PlatformService.Status:input_type -> sentinez.apps.platform.v1.StatusRequest
-	10, // 44: sentinez.apps.platform.v1.PlatformService.ListResource:input_type -> sentinez.apps.platform.v1.ListResourceRequest
-	8,  // 45: sentinez.apps.platform.v1.PlatformService.CreateResource:input_type -> sentinez.apps.platform.v1.CreateResourceRequest
-	6,  // 46: sentinez.apps.platform.v1.PlatformService.UpdateResource:input_type -> sentinez.apps.platform.v1.UpdateResourceRequest
-	4,  // 47: sentinez.apps.platform.v1.PlatformService.DeleteResource:input_type -> sentinez.apps.platform.v1.DeleteResourceRequest
-	0,  // 48: sentinez.apps.platform.v1.PlatformService.GetResource:input_type -> sentinez.apps.platform.v1.GetResourceRequest
-	1,  // 49: sentinez.apps.platform.v1.PlatformService.GetResourceByDomain:input_type -> sentinez.apps.platform.v1.GetResourceByDomainRequest
-	22, // 50: sentinez.apps.platform.v1.PlatformService.ListMember:input_type -> sentinez.apps.platform.v1.ListMemberRequest
-	20, // 51: sentinez.apps.platform.v1.PlatformService.CreateMember:input_type -> sentinez.apps.platform.v1.CreateMemberRequest
-	18, // 52: sentinez.apps.platform.v1.PlatformService.UpdateMember:input_type -> sentinez.apps.platform.v1.UpdateMemberRequest
-	16, // 53: sentinez.apps.platform.v1.PlatformService.DeleteMember:input_type -> sentinez.apps.platform.v1.DeleteMemberRequest
-	14, // 54: sentinez.apps.platform.v1.PlatformService.GetMember:input_type -> sentinez.apps.platform.v1.GetMemberRequest
-	40, // 55: sentinez.apps.platform.v1.PlatformService.ListCaCertificate:input_type -> sentinez.apps.platform.v1.ListCaCertificateRequest
-	34, // 56: sentinez.apps.platform.v1.PlatformService.CreateCaCertificate:input_type -> sentinez.apps.platform.v1.CreateCaCertificateRequest
-	36, // 57: sentinez.apps.platform.v1.PlatformService.GetCaCertificate:input_type -> sentinez.apps.platform.v1.GetCaCertificateRequest
-	38, // 58: sentinez.apps.platform.v1.PlatformService.DeleteCaCertificate:input_type -> sentinez.apps.platform.v1.DeleteCaCertificateRequest
-	32, // 59: sentinez.apps.platform.v1.PlatformService.ListTenant:input_type -> sentinez.apps.platform.v1.ListTenantRequest
-	30, // 60: sentinez.apps.platform.v1.PlatformService.CreateTenant:input_type -> sentinez.apps.platform.v1.CreateTenantRequest
-	28, // 61: sentinez.apps.platform.v1.PlatformService.UpdateTenant:input_type -> sentinez.apps.platform.v1.UpdateTenantRequest
-	26, // 62: sentinez.apps.platform.v1.PlatformService.DeleteTenant:input_type -> sentinez.apps.platform.v1.DeleteTenantRequest
-	24, // 63: sentinez.apps.platform.v1.PlatformService.GetTenant:input_type -> sentinez.apps.platform.v1.GetTenantRequest
-	42, // 64: sentinez.apps.platform.v1.PlatformService.ListEdgeCluster:input_type -> sentinez.apps.platform.v1.ListEdgeClusterRequest
-	44, // 65: sentinez.apps.platform.v1.PlatformService.GetEdgeCluster:input_type -> sentinez.apps.platform.v1.GetEdgeClusterRequest
-	46, // 66: sentinez.apps.platform.v1.PlatformService.CreateEdgeCluster:input_type -> sentinez.apps.platform.v1.CreateEdgeClusterRequest
-	48, // 67: sentinez.apps.platform.v1.PlatformService.UpdateEdgeCluster:input_type -> sentinez.apps.platform.v1.UpdateEdgeClusterRequest
-	50, // 68: sentinez.apps.platform.v1.PlatformService.DeleteEdgeCluster:input_type -> sentinez.apps.platform.v1.DeleteEdgeClusterRequest
-	52, // 69: sentinez.apps.platform.v1.PlatformService.ListDomainRoute:input_type -> sentinez.apps.platform.v1.ListDomainRouteRequest
-	54, // 70: sentinez.apps.platform.v1.PlatformService.SetDomainRoute:input_type -> sentinez.apps.platform.v1.SetDomainRouteRequest
-	56, // 71: sentinez.apps.platform.v1.PlatformService.DeleteDomainRoute:input_type -> sentinez.apps.platform.v1.DeleteDomainRouteRequest
-	12, // 72: sentinez.apps.platform.v1.PlatformService.Status:output_type -> sentinez.apps.platform.v1.StatusResponse
-	11, // 73: sentinez.apps.platform.v1.PlatformService.ListResource:output_type -> sentinez.apps.platform.v1.ListResourceResponse
-	9,  // 74: sentinez.apps.platform.v1.PlatformService.CreateResource:output_type -> sentinez.apps.platform.v1.CreateResourceResponse
-	7,  // 75: sentinez.apps.platform.v1.PlatformService.UpdateResource:output_type -> sentinez.apps.platform.v1.UpdateResourceResponse
-	5,  // 76: sentinez.apps.platform.v1.PlatformService.DeleteResource:output_type -> sentinez.apps.platform.v1.DeleteResourceResponse
-	3,  // 77: sentinez.apps.platform.v1.PlatformService.GetResource:output_type -> sentinez.apps.platform.v1.GetResourceResponse
-	2,  // 78: sentinez.apps.platform.v1.PlatformService.GetResourceByDomain:output_type -> sentinez.apps.platform.v1.GetResourceByDomainResponse
-	23, // 79: sentinez.apps.platform.v1.PlatformService.ListMember:output_type -> sentinez.apps.platform.v1.ListMemberResponse
-	21, // 80: sentinez.apps.platform.v1.PlatformService.CreateMember:output_type -> sentinez.apps.platform.v1.CreateMemberResponse
-	19, // 81: sentinez.apps.platform.v1.PlatformService.UpdateMember:output_type -> sentinez.apps.platform.v1.UpdateMemberResponse
-	17, // 82: sentinez.apps.platform.v1.PlatformService.DeleteMember:output_type -> sentinez.apps.platform.v1.DeleteMemberResponse
-	15, // 83: sentinez.apps.platform.v1.PlatformService.GetMember:output_type -> sentinez.apps.platform.v1.GetMemberResponse
-	41, // 84: sentinez.apps.platform.v1.PlatformService.ListCaCertificate:output_type -> sentinez.apps.platform.v1.ListCaCertificateResponse
-	35, // 85: sentinez.apps.platform.v1.PlatformService.CreateCaCertificate:output_type -> sentinez.apps.platform.v1.CreateCaCertificateResponse
-	37, // 86: sentinez.apps.platform.v1.PlatformService.GetCaCertificate:output_type -> sentinez.apps.platform.v1.GetCaCertificateResponse
-	39, // 87: sentinez.apps.platform.v1.PlatformService.DeleteCaCertificate:output_type -> sentinez.apps.platform.v1.DeleteCaCertificateResponse
-	33, // 88: sentinez.apps.platform.v1.PlatformService.ListTenant:output_type -> sentinez.apps.platform.v1.ListTenantResponse
-	31, // 89: sentinez.apps.platform.v1.PlatformService.CreateTenant:output_type -> sentinez.apps.platform.v1.CreateTenantResponse
-	29, // 90: sentinez.apps.platform.v1.PlatformService.UpdateTenant:output_type -> sentinez.apps.platform.v1.UpdateTenantResponse
-	27, // 91: sentinez.apps.platform.v1.PlatformService.DeleteTenant:output_type -> sentinez.apps.platform.v1.DeleteTenantResponse
-	25, // 92: sentinez.apps.platform.v1.PlatformService.GetTenant:output_type -> sentinez.apps.platform.v1.GetTenantResponse
-	43, // 93: sentinez.apps.platform.v1.PlatformService.ListEdgeCluster:output_type -> sentinez.apps.platform.v1.ListEdgeClusterResponse
-	45, // 94: sentinez.apps.platform.v1.PlatformService.GetEdgeCluster:output_type -> sentinez.apps.platform.v1.GetEdgeClusterResponse
-	47, // 95: sentinez.apps.platform.v1.PlatformService.CreateEdgeCluster:output_type -> sentinez.apps.platform.v1.CreateEdgeClusterResponse
-	49, // 96: sentinez.apps.platform.v1.PlatformService.UpdateEdgeCluster:output_type -> sentinez.apps.platform.v1.UpdateEdgeClusterResponse
-	51, // 97: sentinez.apps.platform.v1.PlatformService.DeleteEdgeCluster:output_type -> sentinez.apps.platform.v1.DeleteEdgeClusterResponse
-	53, // 98: sentinez.apps.platform.v1.PlatformService.ListDomainRoute:output_type -> sentinez.apps.platform.v1.ListDomainRouteResponse
-	55, // 99: sentinez.apps.platform.v1.PlatformService.SetDomainRoute:output_type -> sentinez.apps.platform.v1.SetDomainRouteResponse
-	57, // 100: sentinez.apps.platform.v1.PlatformService.DeleteDomainRoute:output_type -> sentinez.apps.platform.v1.DeleteDomainRouteResponse
-	72, // [72:101] is the sub-list for method output_type
-	43, // [43:72] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	65, // 12: sentinez.apps.platform.v1.UpdateMemberRequest.partner_access:type_name -> sentinez.types.v1.PartnerAccess
+	64, // 13: sentinez.apps.platform.v1.CreateMemberRequest.roles:type_name -> sentinez.types.v1.Role
+	65, // 14: sentinez.apps.platform.v1.CreateMemberRequest.partner_access:type_name -> sentinez.types.v1.PartnerAccess
+	63, // 15: sentinez.apps.platform.v1.CreateMemberResponse.member:type_name -> sentinez.apps.platform.v1.Member
+	62, // 16: sentinez.apps.platform.v1.ListMemberRequest.page:type_name -> sentinez.types.v1.Pages
+	63, // 17: sentinez.apps.platform.v1.ListMemberResponse.members:type_name -> sentinez.apps.platform.v1.Member
+	66, // 18: sentinez.apps.platform.v1.GetTenantResponse.tenant:type_name -> sentinez.apps.platform.v1.Tenant
+	66, // 19: sentinez.apps.platform.v1.UpdateTenantRequest.tenant:type_name -> sentinez.apps.platform.v1.Tenant
+	59, // 20: sentinez.apps.platform.v1.UpdateTenantRequest.update_mask:type_name -> google.protobuf.FieldMask
+	67, // 21: sentinez.apps.platform.v1.CreateTenantRequest.plan:type_name -> sentinez.types.v1.Plan
+	66, // 22: sentinez.apps.platform.v1.CreateTenantResponse.tenant:type_name -> sentinez.apps.platform.v1.Tenant
+	62, // 23: sentinez.apps.platform.v1.ListTenantRequest.page:type_name -> sentinez.types.v1.Pages
+	67, // 24: sentinez.apps.platform.v1.ListTenantRequest.plan:type_name -> sentinez.types.v1.Plan
+	66, // 25: sentinez.apps.platform.v1.ListTenantResponse.tenants:type_name -> sentinez.apps.platform.v1.Tenant
+	68, // 26: sentinez.apps.platform.v1.CreateCaCertificateRequest.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
+	69, // 27: sentinez.apps.platform.v1.CreateCaCertificateResponse.ca_certificates:type_name -> sentinez.apps.platform.v1.CaCertificate
+	69, // 28: sentinez.apps.platform.v1.GetCaCertificateResponse.ca_certificate:type_name -> sentinez.apps.platform.v1.CaCertificate
+	62, // 29: sentinez.apps.platform.v1.ListCaCertificateRequest.page:type_name -> sentinez.types.v1.Pages
+	68, // 30: sentinez.apps.platform.v1.ListCaCertificateRequest.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
+	69, // 31: sentinez.apps.platform.v1.ListCaCertificateResponse.ca_certificates:type_name -> sentinez.apps.platform.v1.CaCertificate
+	62, // 32: sentinez.apps.platform.v1.ListEdgeClusterRequest.page:type_name -> sentinez.types.v1.Pages
+	70, // 33: sentinez.apps.platform.v1.ListEdgeClusterRequest.region:type_name -> sentinez.apps.platform.v1.EdgeRegion
+	71, // 34: sentinez.apps.platform.v1.ListEdgeClusterResponse.clusters:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	71, // 35: sentinez.apps.platform.v1.GetEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	71, // 36: sentinez.apps.platform.v1.CreateEdgeClusterRequest.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	71, // 37: sentinez.apps.platform.v1.CreateEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	71, // 38: sentinez.apps.platform.v1.UpdateEdgeClusterRequest.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	59, // 39: sentinez.apps.platform.v1.UpdateEdgeClusterRequest.update_mask:type_name -> google.protobuf.FieldMask
+	71, // 40: sentinez.apps.platform.v1.UpdateEdgeClusterResponse.cluster:type_name -> sentinez.apps.platform.v1.EdgeCluster
+	72, // 41: sentinez.apps.platform.v1.ListDomainRouteResponse.routes:type_name -> sentinez.apps.platform.v1.DomainRoute
+	73, // 42: sentinez.apps.platform.v1.SetDomainRouteRequest.policy:type_name -> sentinez.apps.platform.v1.SteeringPolicy
+	74, // 43: sentinez.apps.platform.v1.SetDomainRouteRequest.targets:type_name -> sentinez.apps.platform.v1.RouteTarget
+	72, // 44: sentinez.apps.platform.v1.SetDomainRouteResponse.route:type_name -> sentinez.apps.platform.v1.DomainRoute
+	13, // 45: sentinez.apps.platform.v1.PlatformService.Status:input_type -> sentinez.apps.platform.v1.StatusRequest
+	10, // 46: sentinez.apps.platform.v1.PlatformService.ListResource:input_type -> sentinez.apps.platform.v1.ListResourceRequest
+	8,  // 47: sentinez.apps.platform.v1.PlatformService.CreateResource:input_type -> sentinez.apps.platform.v1.CreateResourceRequest
+	6,  // 48: sentinez.apps.platform.v1.PlatformService.UpdateResource:input_type -> sentinez.apps.platform.v1.UpdateResourceRequest
+	4,  // 49: sentinez.apps.platform.v1.PlatformService.DeleteResource:input_type -> sentinez.apps.platform.v1.DeleteResourceRequest
+	0,  // 50: sentinez.apps.platform.v1.PlatformService.GetResource:input_type -> sentinez.apps.platform.v1.GetResourceRequest
+	1,  // 51: sentinez.apps.platform.v1.PlatformService.GetResourceByDomain:input_type -> sentinez.apps.platform.v1.GetResourceByDomainRequest
+	22, // 52: sentinez.apps.platform.v1.PlatformService.ListMember:input_type -> sentinez.apps.platform.v1.ListMemberRequest
+	20, // 53: sentinez.apps.platform.v1.PlatformService.CreateMember:input_type -> sentinez.apps.platform.v1.CreateMemberRequest
+	18, // 54: sentinez.apps.platform.v1.PlatformService.UpdateMember:input_type -> sentinez.apps.platform.v1.UpdateMemberRequest
+	16, // 55: sentinez.apps.platform.v1.PlatformService.DeleteMember:input_type -> sentinez.apps.platform.v1.DeleteMemberRequest
+	14, // 56: sentinez.apps.platform.v1.PlatformService.GetMember:input_type -> sentinez.apps.platform.v1.GetMemberRequest
+	40, // 57: sentinez.apps.platform.v1.PlatformService.ListCaCertificate:input_type -> sentinez.apps.platform.v1.ListCaCertificateRequest
+	34, // 58: sentinez.apps.platform.v1.PlatformService.CreateCaCertificate:input_type -> sentinez.apps.platform.v1.CreateCaCertificateRequest
+	36, // 59: sentinez.apps.platform.v1.PlatformService.GetCaCertificate:input_type -> sentinez.apps.platform.v1.GetCaCertificateRequest
+	38, // 60: sentinez.apps.platform.v1.PlatformService.DeleteCaCertificate:input_type -> sentinez.apps.platform.v1.DeleteCaCertificateRequest
+	32, // 61: sentinez.apps.platform.v1.PlatformService.ListTenant:input_type -> sentinez.apps.platform.v1.ListTenantRequest
+	30, // 62: sentinez.apps.platform.v1.PlatformService.CreateTenant:input_type -> sentinez.apps.platform.v1.CreateTenantRequest
+	28, // 63: sentinez.apps.platform.v1.PlatformService.UpdateTenant:input_type -> sentinez.apps.platform.v1.UpdateTenantRequest
+	26, // 64: sentinez.apps.platform.v1.PlatformService.DeleteTenant:input_type -> sentinez.apps.platform.v1.DeleteTenantRequest
+	24, // 65: sentinez.apps.platform.v1.PlatformService.GetTenant:input_type -> sentinez.apps.platform.v1.GetTenantRequest
+	42, // 66: sentinez.apps.platform.v1.PlatformService.ListEdgeCluster:input_type -> sentinez.apps.platform.v1.ListEdgeClusterRequest
+	44, // 67: sentinez.apps.platform.v1.PlatformService.GetEdgeCluster:input_type -> sentinez.apps.platform.v1.GetEdgeClusterRequest
+	46, // 68: sentinez.apps.platform.v1.PlatformService.CreateEdgeCluster:input_type -> sentinez.apps.platform.v1.CreateEdgeClusterRequest
+	48, // 69: sentinez.apps.platform.v1.PlatformService.UpdateEdgeCluster:input_type -> sentinez.apps.platform.v1.UpdateEdgeClusterRequest
+	50, // 70: sentinez.apps.platform.v1.PlatformService.DeleteEdgeCluster:input_type -> sentinez.apps.platform.v1.DeleteEdgeClusterRequest
+	52, // 71: sentinez.apps.platform.v1.PlatformService.ListDomainRoute:input_type -> sentinez.apps.platform.v1.ListDomainRouteRequest
+	54, // 72: sentinez.apps.platform.v1.PlatformService.SetDomainRoute:input_type -> sentinez.apps.platform.v1.SetDomainRouteRequest
+	56, // 73: sentinez.apps.platform.v1.PlatformService.DeleteDomainRoute:input_type -> sentinez.apps.platform.v1.DeleteDomainRouteRequest
+	12, // 74: sentinez.apps.platform.v1.PlatformService.Status:output_type -> sentinez.apps.platform.v1.StatusResponse
+	11, // 75: sentinez.apps.platform.v1.PlatformService.ListResource:output_type -> sentinez.apps.platform.v1.ListResourceResponse
+	9,  // 76: sentinez.apps.platform.v1.PlatformService.CreateResource:output_type -> sentinez.apps.platform.v1.CreateResourceResponse
+	7,  // 77: sentinez.apps.platform.v1.PlatformService.UpdateResource:output_type -> sentinez.apps.platform.v1.UpdateResourceResponse
+	5,  // 78: sentinez.apps.platform.v1.PlatformService.DeleteResource:output_type -> sentinez.apps.platform.v1.DeleteResourceResponse
+	3,  // 79: sentinez.apps.platform.v1.PlatformService.GetResource:output_type -> sentinez.apps.platform.v1.GetResourceResponse
+	2,  // 80: sentinez.apps.platform.v1.PlatformService.GetResourceByDomain:output_type -> sentinez.apps.platform.v1.GetResourceByDomainResponse
+	23, // 81: sentinez.apps.platform.v1.PlatformService.ListMember:output_type -> sentinez.apps.platform.v1.ListMemberResponse
+	21, // 82: sentinez.apps.platform.v1.PlatformService.CreateMember:output_type -> sentinez.apps.platform.v1.CreateMemberResponse
+	19, // 83: sentinez.apps.platform.v1.PlatformService.UpdateMember:output_type -> sentinez.apps.platform.v1.UpdateMemberResponse
+	17, // 84: sentinez.apps.platform.v1.PlatformService.DeleteMember:output_type -> sentinez.apps.platform.v1.DeleteMemberResponse
+	15, // 85: sentinez.apps.platform.v1.PlatformService.GetMember:output_type -> sentinez.apps.platform.v1.GetMemberResponse
+	41, // 86: sentinez.apps.platform.v1.PlatformService.ListCaCertificate:output_type -> sentinez.apps.platform.v1.ListCaCertificateResponse
+	35, // 87: sentinez.apps.platform.v1.PlatformService.CreateCaCertificate:output_type -> sentinez.apps.platform.v1.CreateCaCertificateResponse
+	37, // 88: sentinez.apps.platform.v1.PlatformService.GetCaCertificate:output_type -> sentinez.apps.platform.v1.GetCaCertificateResponse
+	39, // 89: sentinez.apps.platform.v1.PlatformService.DeleteCaCertificate:output_type -> sentinez.apps.platform.v1.DeleteCaCertificateResponse
+	33, // 90: sentinez.apps.platform.v1.PlatformService.ListTenant:output_type -> sentinez.apps.platform.v1.ListTenantResponse
+	31, // 91: sentinez.apps.platform.v1.PlatformService.CreateTenant:output_type -> sentinez.apps.platform.v1.CreateTenantResponse
+	29, // 92: sentinez.apps.platform.v1.PlatformService.UpdateTenant:output_type -> sentinez.apps.platform.v1.UpdateTenantResponse
+	27, // 93: sentinez.apps.platform.v1.PlatformService.DeleteTenant:output_type -> sentinez.apps.platform.v1.DeleteTenantResponse
+	25, // 94: sentinez.apps.platform.v1.PlatformService.GetTenant:output_type -> sentinez.apps.platform.v1.GetTenantResponse
+	43, // 95: sentinez.apps.platform.v1.PlatformService.ListEdgeCluster:output_type -> sentinez.apps.platform.v1.ListEdgeClusterResponse
+	45, // 96: sentinez.apps.platform.v1.PlatformService.GetEdgeCluster:output_type -> sentinez.apps.platform.v1.GetEdgeClusterResponse
+	47, // 97: sentinez.apps.platform.v1.PlatformService.CreateEdgeCluster:output_type -> sentinez.apps.platform.v1.CreateEdgeClusterResponse
+	49, // 98: sentinez.apps.platform.v1.PlatformService.UpdateEdgeCluster:output_type -> sentinez.apps.platform.v1.UpdateEdgeClusterResponse
+	51, // 99: sentinez.apps.platform.v1.PlatformService.DeleteEdgeCluster:output_type -> sentinez.apps.platform.v1.DeleteEdgeClusterResponse
+	53, // 100: sentinez.apps.platform.v1.PlatformService.ListDomainRoute:output_type -> sentinez.apps.platform.v1.ListDomainRouteResponse
+	55, // 101: sentinez.apps.platform.v1.PlatformService.SetDomainRoute:output_type -> sentinez.apps.platform.v1.SetDomainRouteResponse
+	57, // 102: sentinez.apps.platform.v1.PlatformService.DeleteDomainRoute:output_type -> sentinez.apps.platform.v1.DeleteDomainRouteResponse
+	74, // [74:103] is the sub-list for method output_type
+	45, // [45:74] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_platform_v1_platform_proto_init() }

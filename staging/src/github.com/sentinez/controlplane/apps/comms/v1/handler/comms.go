@@ -106,7 +106,7 @@ func (c *Comms) Status(_ context.Context,
 }
 
 // ServerStreamNotification streams the notifications of the tenants of the
-// caller (of any tenant for the admin control plane), of those of
+// caller (of any tenant for the admin site), of those of
 // tenant_ids among them when set, published from now until the caller
 // leaves; the tenants are read again every scopeInterval, and the stream
 // ends when they cannot be. The headers go first, once subscribed: the
@@ -157,7 +157,7 @@ func (c *Comms) follow(ctx context.Context, sub *subscription,
 }
 
 // ListNotifications lists the notifications of the tenants of the caller,
-// of those of tenant_ids among them when set; the admin control plane
+// of those of tenant_ids among them when set; the admin site
 // lists those of any tenant.
 func (c *Comms) ListNotifications(ctx context.Context,
 	req *commspb.ListNotificationsRequest,

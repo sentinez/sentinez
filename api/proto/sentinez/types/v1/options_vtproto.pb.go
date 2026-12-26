@@ -294,6 +294,47 @@ func (m *XMethod) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.NoRole {
+		i--
+		if m.NoRole {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x48
+	}
+	if m.Feature != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Feature))
+		i--
+		dAtA[i] = 0x40
+	}
+	if len(m.Roles) > 0 {
+		var pksize2 int
+		for _, num := range m.Roles {
+			pksize2 += protohelpers.SizeOfVarint(uint64(num))
+		}
+		i -= pksize2
+		j1 := i
+		for _, num1 := range m.Roles {
+			num := uint64(num1)
+			for num >= 1<<7 {
+				dAtA[j1] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j1++
+			}
+			dAtA[j1] = uint8(num)
+			j1++
+		}
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(pksize2))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.Permission != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Permission))
+		i--
+		dAtA[i] = 0x30
+	}
 	if m.AuditNoOwner {
 		i--
 		if m.AuditNoOwner {
@@ -324,30 +365,30 @@ func (m *XMethod) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x18
 	}
-	if len(m.ControlPlanes) > 0 {
-		var pksize2 int
-		for _, num := range m.ControlPlanes {
-			pksize2 += protohelpers.SizeOfVarint(uint64(num))
+	if len(m.Site) > 0 {
+		var pksize4 int
+		for _, num := range m.Site {
+			pksize4 += protohelpers.SizeOfVarint(uint64(num))
 		}
-		i -= pksize2
-		j1 := i
-		for _, num1 := range m.ControlPlanes {
+		i -= pksize4
+		j3 := i
+		for _, num1 := range m.Site {
 			num := uint64(num1)
 			for num >= 1<<7 {
-				dAtA[j1] = uint8(uint64(num)&0x7f | 0x80)
+				dAtA[j3] = uint8(uint64(num)&0x7f | 0x80)
 				num >>= 7
-				j1++
+				j3++
 			}
-			dAtA[j1] = uint8(num)
-			j1++
+			dAtA[j3] = uint8(num)
+			j3++
 		}
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(pksize2))
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(pksize4))
 		i--
 		dAtA[i] = 0x12
 	}
-	if m.IgnoreControlPlane {
+	if m.IgnoreSite {
 		i--
-		if m.IgnoreControlPlane {
+		if m.IgnoreSite {
 			dAtA[i] = 1
 		} else {
 			dAtA[i] = 0
@@ -446,12 +487,12 @@ func (m *XMethod) SizeVT() (n int) {
 	}
 	var l int
 	_ = l
-	if m.IgnoreControlPlane {
+	if m.IgnoreSite {
 		n += 2
 	}
-	if len(m.ControlPlanes) > 0 {
+	if len(m.Site) > 0 {
 		l = 0
-		for _, e := range m.ControlPlanes {
+		for _, e := range m.Site {
 			l += protohelpers.SizeOfVarint(uint64(e))
 		}
 		n += 1 + protohelpers.SizeOfVarint(uint64(l)) + l
@@ -463,6 +504,22 @@ func (m *XMethod) SizeVT() (n int) {
 		n += 2
 	}
 	if m.AuditNoOwner {
+		n += 2
+	}
+	if m.Permission != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Permission))
+	}
+	if len(m.Roles) > 0 {
+		l = 0
+		for _, e := range m.Roles {
+			l += protohelpers.SizeOfVarint(uint64(e))
+		}
+		n += 1 + protohelpers.SizeOfVarint(uint64(l)) + l
+	}
+	if m.Feature != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Feature))
+	}
+	if m.NoRole {
 		n += 2
 	}
 	n += len(m.unknownFields)
@@ -1002,7 +1059,7 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field IgnoreControlPlane", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field IgnoreSite", wireType)
 			}
 			var v int
 			for shift := uint(0); ; shift += 7 {
@@ -1019,10 +1076,10 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-			m.IgnoreControlPlane = bool(v != 0)
+			m.IgnoreSite = bool(v != 0)
 		case 2:
 			if wireType == 0 {
-				var v ControlPlane
+				var v Site
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protohelpers.ErrIntOverflow
@@ -1032,12 +1089,12 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					v |= ControlPlane(b&0x7F) << shift
+					v |= Site(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
 				}
-				m.ControlPlanes = append(m.ControlPlanes, v)
+				m.Site = append(m.Site, v)
 			} else if wireType == 2 {
 				var packedLen int
 				for shift := uint(0); ; shift += 7 {
@@ -1065,11 +1122,11 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 					return io.ErrUnexpectedEOF
 				}
 				var elementCount int
-				if elementCount != 0 && len(m.ControlPlanes) == 0 {
-					m.ControlPlanes = make([]ControlPlane, 0, elementCount)
+				if elementCount != 0 && len(m.Site) == 0 {
+					m.Site = make([]Site, 0, elementCount)
 				}
 				for iNdEx < postIndex {
-					var v ControlPlane
+					var v Site
 					for shift := uint(0); ; shift += 7 {
 						if shift >= 64 {
 							return protohelpers.ErrIntOverflow
@@ -1079,15 +1136,15 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 						}
 						b := dAtA[iNdEx]
 						iNdEx++
-						v |= ControlPlane(b&0x7F) << shift
+						v |= Site(b&0x7F) << shift
 						if b < 0x80 {
 							break
 						}
 					}
-					m.ControlPlanes = append(m.ControlPlanes, v)
+					m.Site = append(m.Site, v)
 				}
 			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field ControlPlanes", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Site", wireType)
 			}
 		case 3:
 			if wireType != 0 {
@@ -1149,6 +1206,133 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.AuditNoOwner = bool(v != 0)
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Permission", wireType)
+			}
+			m.Permission = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Permission |= Permission(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType == 0 {
+				var v Role
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protohelpers.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= Role(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.Roles = append(m.Roles, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protohelpers.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return protohelpers.ErrInvalidLength
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return protohelpers.ErrInvalidLength
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				if elementCount != 0 && len(m.Roles) == 0 {
+					m.Roles = make([]Role, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v Role
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return protohelpers.ErrIntOverflow
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= Role(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.Roles = append(m.Roles, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field Roles", wireType)
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Feature", wireType)
+			}
+			m.Feature = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Feature |= Feature(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NoRole", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.NoRole = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

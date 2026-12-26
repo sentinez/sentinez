@@ -357,10 +357,10 @@ func (x *XAudit) GetResourceId() bool {
 
 type XMethod struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// ignore_control_plane skips the control plane check; a valid token is
-	// still required.
-	IgnoreControlPlane bool           `protobuf:"varint,1,opt,name=ignore_control_plane,json=ignoreControlPlane,proto3" json:"ignore_control_plane,omitempty"`
-	ControlPlanes      []ControlPlane `protobuf:"varint,2,rep,packed,name=control_planes,json=controlPlanes,proto3,enum=sentinez.types.v1.ControlPlane" json:"control_planes,omitempty"`
+	// ignore_site skips the site check; a valid token is still required.
+	IgnoreSite bool `protobuf:"varint,1,opt,name=ignore_site,json=ignoreSite,proto3" json:"ignore_site,omitempty"`
+	// site are the sites whose callers may call the method.
+	Site []Site `protobuf:"varint,2,rep,packed,name=site,proto3,enum=sentinez.types.v1.Site" json:"site,omitempty"`
 	// public lets the method be called without a token. Methods that do not
 	// set it require a valid token.
 	Public bool `protobuf:"varint,3,opt,name=public,proto3" json:"public,omitempty"`
@@ -371,7 +371,19 @@ type XMethod struct {
 	// only the one the checks of their access record, if any. Without it,
 	// the request or the response of an audited method must hold a field
 	// x_field.audit marks, protoc-gen-go-sz fails otherwise.
-	AuditNoOwner  bool `protobuf:"varint,5,opt,name=audit_no_owner,json=auditNoOwner,proto3" json:"audit_no_owner,omitempty"`
+	AuditNoOwner bool `protobuf:"varint,5,opt,name=audit_no_owner,json=auditNoOwner,proto3" json:"audit_no_owner,omitempty"`
+	// permission is what the method does with the data of a tenant.
+	Permission Permission `protobuf:"varint,6,opt,name=permission,proto3,enum=sentinez.types.v1.Permission" json:"permission,omitempty"`
+	// roles are the roles granted the method, never ROLE_PARTNER. A method
+	// the portal reaches sets either roles or no_role, protoc-gen-go-sz
+	// fails otherwise.
+	Roles []Role `protobuf:"varint,7,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	// feature is what must be switched on, with permission, for a partner to
+	// call the method; without it no partner may.
+	Feature Feature `protobuf:"varint,8,opt,name=feature,proto3,enum=sentinez.types.v1.Feature" json:"feature,omitempty"`
+	// no_role lets any signed-in caller call the method, member of a tenant
+	// or not.
+	NoRole        bool `protobuf:"varint,9,opt,name=no_role,json=noRole,proto3" json:"no_role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -406,16 +418,16 @@ func (*XMethod) Descriptor() ([]byte, []int) {
 	return file_sentinez_types_v1_options_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *XMethod) GetIgnoreControlPlane() bool {
+func (x *XMethod) GetIgnoreSite() bool {
 	if x != nil {
-		return x.IgnoreControlPlane
+		return x.IgnoreSite
 	}
 	return false
 }
 
-func (x *XMethod) GetControlPlanes() []ControlPlane {
+func (x *XMethod) GetSite() []Site {
 	if x != nil {
-		return x.ControlPlanes
+		return x.Site
 	}
 	return nil
 }
@@ -437,6 +449,34 @@ func (x *XMethod) GetAudit() bool {
 func (x *XMethod) GetAuditNoOwner() bool {
 	if x != nil {
 		return x.AuditNoOwner
+	}
+	return false
+}
+
+func (x *XMethod) GetPermission() Permission {
+	if x != nil {
+		return x.Permission
+	}
+	return Permission_PERMISSION_UNSPECIFIED
+}
+
+func (x *XMethod) GetRoles() []Role {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+func (x *XMethod) GetFeature() Feature {
+	if x != nil {
+		return x.Feature
+	}
+	return Feature_FEATURE_UNSPECIFIED
+}
+
+func (x *XMethod) GetNoRole() bool {
+	if x != nil {
+		return x.NoRole
 	}
 	return false
 }
@@ -523,13 +563,20 @@ const file_sentinez_types_v1_options_proto_rawDesc = "" +
 	"\x06XAudit\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\bR\btenantId\x12\x1f\n" +
 	"\vresource_id\x18\x02 \x01(\bR\n" +
-	"resourceId\"\xd7\x01\n" +
-	"\aXMethod\x120\n" +
-	"\x14ignore_control_plane\x18\x01 \x01(\bR\x12ignoreControlPlane\x12F\n" +
-	"\x0econtrol_planes\x18\x02 \x03(\x0e2\x1f.sentinez.types.v1.ControlPlaneR\rcontrolPlanes\x12\x16\n" +
+	"resourceId\"\xe8\x02\n" +
+	"\aXMethod\x12\x1f\n" +
+	"\vignore_site\x18\x01 \x01(\bR\n" +
+	"ignoreSite\x12+\n" +
+	"\x04site\x18\x02 \x03(\x0e2\x17.sentinez.types.v1.SiteR\x04site\x12\x16\n" +
 	"\x06public\x18\x03 \x01(\bR\x06public\x12\x14\n" +
 	"\x05audit\x18\x04 \x01(\bR\x05audit\x12$\n" +
-	"\x0eaudit_no_owner\x18\x05 \x01(\bR\fauditNoOwner*x\n" +
+	"\x0eaudit_no_owner\x18\x05 \x01(\bR\fauditNoOwner\x12=\n" +
+	"\n" +
+	"permission\x18\x06 \x01(\x0e2\x1d.sentinez.types.v1.PermissionR\n" +
+	"permission\x12-\n" +
+	"\x05roles\x18\a \x03(\x0e2\x17.sentinez.types.v1.RoleR\x05roles\x124\n" +
+	"\afeature\x18\b \x01(\x0e2\x1a.sentinez.types.v1.FeatureR\afeature\x12\x17\n" +
+	"\ano_role\x18\t \x01(\bR\x06noRole*x\n" +
 	"\vColumnCodec\x12\x1c\n" +
 	"\x18COLUMN_CODEC_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12COLUMN_CODEC_PROTO\x10\x01\x12\x1a\n" +
@@ -562,30 +609,36 @@ var file_sentinez_types_v1_options_proto_goTypes = []any{
 	(*XAudit)(nil),                      // 4: sentinez.types.v1.XAudit
 	(*XMethod)(nil),                     // 5: sentinez.types.v1.XMethod
 	(Zone)(0),                           // 6: sentinez.types.v1.Zone
-	(ControlPlane)(0),                   // 7: sentinez.types.v1.ControlPlane
-	(*descriptorpb.MethodOptions)(nil),  // 8: google.protobuf.MethodOptions
-	(*descriptorpb.MessageOptions)(nil), // 9: google.protobuf.MessageOptions
-	(*descriptorpb.FileOptions)(nil),    // 10: google.protobuf.FileOptions
-	(*descriptorpb.FieldOptions)(nil),   // 11: google.protobuf.FieldOptions
+	(Site)(0),                           // 7: sentinez.types.v1.Site
+	(Permission)(0),                     // 8: sentinez.types.v1.Permission
+	(Role)(0),                           // 9: sentinez.types.v1.Role
+	(Feature)(0),                        // 10: sentinez.types.v1.Feature
+	(*descriptorpb.MethodOptions)(nil),  // 11: google.protobuf.MethodOptions
+	(*descriptorpb.MessageOptions)(nil), // 12: google.protobuf.MessageOptions
+	(*descriptorpb.FileOptions)(nil),    // 13: google.protobuf.FileOptions
+	(*descriptorpb.FieldOptions)(nil),   // 14: google.protobuf.FieldOptions
 }
 var file_sentinez_types_v1_options_proto_depIdxs = []int32{
 	6,  // 0: sentinez.types.v1.XMeta.service_zone:type_name -> sentinez.types.v1.Zone
 	0,  // 1: sentinez.types.v1.XField.codec:type_name -> sentinez.types.v1.ColumnCodec
 	4,  // 2: sentinez.types.v1.XField.audit:type_name -> sentinez.types.v1.XAudit
-	7,  // 3: sentinez.types.v1.XMethod.control_planes:type_name -> sentinez.types.v1.ControlPlane
-	8,  // 4: sentinez.types.v1.x_method:extendee -> google.protobuf.MethodOptions
-	9,  // 5: sentinez.types.v1.x_message:extendee -> google.protobuf.MessageOptions
-	10, // 6: sentinez.types.v1.x_meta:extendee -> google.protobuf.FileOptions
-	11, // 7: sentinez.types.v1.x_field:extendee -> google.protobuf.FieldOptions
-	5,  // 8: sentinez.types.v1.x_method:type_name -> sentinez.types.v1.XMethod
-	2,  // 9: sentinez.types.v1.x_message:type_name -> sentinez.types.v1.XMessage
-	1,  // 10: sentinez.types.v1.x_meta:type_name -> sentinez.types.v1.XMeta
-	3,  // 11: sentinez.types.v1.x_field:type_name -> sentinez.types.v1.XField
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	8,  // [8:12] is the sub-list for extension type_name
-	4,  // [4:8] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	7,  // 3: sentinez.types.v1.XMethod.site:type_name -> sentinez.types.v1.Site
+	8,  // 4: sentinez.types.v1.XMethod.permission:type_name -> sentinez.types.v1.Permission
+	9,  // 5: sentinez.types.v1.XMethod.roles:type_name -> sentinez.types.v1.Role
+	10, // 6: sentinez.types.v1.XMethod.feature:type_name -> sentinez.types.v1.Feature
+	11, // 7: sentinez.types.v1.x_method:extendee -> google.protobuf.MethodOptions
+	12, // 8: sentinez.types.v1.x_message:extendee -> google.protobuf.MessageOptions
+	13, // 9: sentinez.types.v1.x_meta:extendee -> google.protobuf.FileOptions
+	14, // 10: sentinez.types.v1.x_field:extendee -> google.protobuf.FieldOptions
+	5,  // 11: sentinez.types.v1.x_method:type_name -> sentinez.types.v1.XMethod
+	2,  // 12: sentinez.types.v1.x_message:type_name -> sentinez.types.v1.XMessage
+	1,  // 13: sentinez.types.v1.x_meta:type_name -> sentinez.types.v1.XMeta
+	3,  // 14: sentinez.types.v1.x_field:type_name -> sentinez.types.v1.XField
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	11, // [11:15] is the sub-list for extension type_name
+	7,  // [7:11] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_v1_options_proto_init() }

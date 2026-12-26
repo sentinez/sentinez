@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/authz"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -35,6 +36,9 @@ import (
 // nil fails the read.
 type memberships struct {
 	tenantIds atomic.Pointer[[]string]
+	// partner makes the user a partner with this access, instead of an
+	// associate.
+	partner atomic.Pointer[typepb.PartnerAccess]
 }
 
 func (m *memberships) set(tenantIds ...string) {
@@ -49,10 +53,16 @@ func (m *memberships) List(context.Context, *platformpb.ListMemberRequest,
 		return nil, assert.AnError
 	}
 
+	role, access := typepb.Role_ROLE_ASSOCIATE, m.partner.Load()
+	if access != nil {
+		role = typepb.Role_ROLE_PARTNER
+	}
+
 	resp := &platformpb.ListMemberResponse{}
 	for _, id := range *tenantIds {
-		resp.Members = append(resp.Members,
-			&platformpb.Member{TenantId: id})
+		resp.Members = append(resp.Members, &platformpb.Member{
+			TenantId: id, Roles: []typepb.Role{role}, PartnerAccess: access,
+		})
 	}
 
 	return resp, nil
@@ -92,7 +102,7 @@ func openStream(t *testing.T, m *memberships,
 		authz.New(m, resourcemock.NewMockIResource(t)))
 	h.scopeInterval = time.Millisecond
 
-	ctx, cancel := context.WithCancel(portal(t))
+	ctx, cancel := context.WithCancel(streaming(t))
 	stream := &fakeStream{
 		ctx: ctx, opened: make(chan struct{}), sent: make(chan string, 1),
 	}
@@ -150,6 +160,25 @@ func TestStreamFollowsMembership(t *testing.T) {
 		return !receives(h, stream, "tnt_b")
 	}, 5*time.Second, time.Millisecond)
 	assert.False(t, receives(h, stream, "tnt_a"))
+}
+
+// TestStreamFollowsPartnerAccess: a partner receives while its access is
+// switched on, and no more once it is switched off.
+func TestStreamFollowsPartnerAccess(t *testing.T) {
+	m := &memberships{}
+	m.set("tnt_a")
+	m.partner.Store(&typepb.PartnerAccess{Grants: []*typepb.FeatureGrant{{
+		Feature: typepb.Feature_FEATURE_COMMS_NOTIFICATION,
+		Permissions: []typepb.Permission{
+			typepb.Permission_PERMISSION_READ},
+	}}})
+	h, stream, _ := openStream(t, m)
+	require.True(t, receives(h, stream, "tnt_a"))
+
+	m.partner.Store(&typepb.PartnerAccess{})
+	assert.Eventually(t, func() bool {
+		return !receives(h, stream, "tnt_a")
+	}, 5*time.Second, time.Millisecond)
 }
 
 func TestStreamEndsWhenMembershipUnknown(t *testing.T) {

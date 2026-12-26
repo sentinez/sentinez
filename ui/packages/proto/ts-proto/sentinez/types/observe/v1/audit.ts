@@ -8,7 +8,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Duration } from "../../../../google/protobuf/duration";
 import { Struct, Value } from "../../../../google/protobuf/struct";
-import { ControlPlane, controlPlaneFromJSON, controlPlaneToJSON } from "../../v1/known";
+import { Site, siteFromJSON, siteToJSON } from "../../v1/known";
 
 export const protobufPackage = "sentinez.types.observe.v1";
 
@@ -20,7 +20,7 @@ export interface AuditLog {
   method: string;
   userId: string;
   name: string;
-  controlPlane: ControlPlane;
+  site: Site;
   remoteAddr: string;
   userAgent: string;
   /** request is the request as protojson, its debug_redact fields hidden. */
@@ -72,7 +72,7 @@ function createBaseAuditLog(): AuditLog {
     method: "",
     userId: "",
     name: "",
-    controlPlane: 0,
+    site: 0,
     remoteAddr: "",
     userAgent: "",
     request: undefined,
@@ -100,8 +100,8 @@ export const AuditLog: MessageFns<AuditLog> = {
     if (message.name !== "") {
       writer.uint32(34).string(message.name);
     }
-    if (message.controlPlane !== 0) {
-      writer.uint32(40).int32(message.controlPlane);
+    if (message.site !== 0) {
+      writer.uint32(40).int32(message.site);
     }
     if (message.remoteAddr !== "") {
       writer.uint32(50).string(message.remoteAddr);
@@ -186,7 +186,7 @@ export const AuditLog: MessageFns<AuditLog> = {
               break;
             }
 
-            message.controlPlane = reader.int32() as any;
+            message.site = reader.int32() as any;
             continue;
           }
           case 6: {
@@ -291,11 +291,7 @@ export const AuditLog: MessageFns<AuditLog> = {
         ? globalThis.String(object.user_id)
         : "",
       name: isSet(object.name) ? globalThis.String(object.name) : "",
-      controlPlane: isSet(object.controlPlane)
-        ? controlPlaneFromJSON(object.controlPlane)
-        : isSet(object.control_plane)
-        ? controlPlaneFromJSON(object.control_plane)
-        : 0,
+      site: isSet(object.site) ? siteFromJSON(object.site) : 0,
       remoteAddr: isSet(object.remoteAddr)
         ? globalThis.String(object.remoteAddr)
         : isSet(object.remote_addr)
@@ -339,8 +335,8 @@ export const AuditLog: MessageFns<AuditLog> = {
     if (message.name !== "") {
       obj.name = message.name;
     }
-    if (message.controlPlane !== 0) {
-      obj.controlPlane = controlPlaneToJSON(message.controlPlane);
+    if (message.site !== 0) {
+      obj.site = siteToJSON(message.site);
     }
     if (message.remoteAddr !== "") {
       obj.remoteAddr = message.remoteAddr;
@@ -384,7 +380,7 @@ export const AuditLog: MessageFns<AuditLog> = {
     message.method = object.method ?? "";
     message.userId = object.userId ?? "";
     message.name = object.name ?? "";
-    message.controlPlane = object.controlPlane ?? 0;
+    message.site = object.site ?? 0;
     message.remoteAddr = object.remoteAddr ?? "";
     message.userAgent = object.userAgent ?? "";
     message.request = object.request ?? undefined;

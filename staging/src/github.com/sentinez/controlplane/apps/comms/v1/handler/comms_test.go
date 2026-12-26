@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
+	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -40,7 +41,9 @@ func handlerOf(t *testing.T, tenantIds ...string,
 
 	var members []*platformpb.Member
 	for _, id := range tenantIds {
-		members = append(members, &platformpb.Member{TenantId: id})
+		members = append(members, &platformpb.Member{
+			TenantId: id, Roles: []typepb.Role{typepb.Role_ROLE_ASSOCIATE},
+		})
 	}
 
 	memberRepo := membermock.NewMockIMember(t)
@@ -59,6 +62,14 @@ func portal(t *testing.T) context.Context {
 	return headerstest.User(t.Context(), "user_1")
 }
 
+// streaming is portal opening the stream of its notifications.
+func streaming(t *testing.T) context.Context {
+	t.Helper()
+
+	return authz.WithMethod(portal(t),
+		commspb.GetCommsServiceServerStreamNotification())
+}
+
 // tenantsOf matches a list request for tenantIds.
 func tenantsOf(tenantIds ...string) any {
 	return mock.MatchedBy(
@@ -74,7 +85,8 @@ func TestListNotificationsOfCallerTenants(t *testing.T) {
 		List(mock.Anything, tenantsOf("tnt_a", "tnt_b")).
 		Return(want, nil)
 
-	got, err := h.ListNotifications(portal(t),
+	got, err := h.ListNotifications(
+		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{})
 
 	require.NoError(t, err)
@@ -87,7 +99,8 @@ func TestListNotificationsNarrowsRequestedTenants(t *testing.T) {
 		List(mock.Anything, tenantsOf("tnt_a")).
 		Return(&commspb.ListNotificationsResponse{}, nil)
 
-	_, err := h.ListNotifications(portal(t),
+	_, err := h.ListNotifications(
+		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{
 			TenantIds: []string{"tnt_a", "tnt_other"},
 		})
@@ -99,7 +112,8 @@ func TestListNotificationsWithoutTenantSeesNothing(t *testing.T) {
 	// the repo mock fails the test if List is called
 	h, _ := handlerOf(t)
 
-	got, err := h.ListNotifications(portal(t),
+	got, err := h.ListNotifications(
+		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{})
 
 	require.NoError(t, err)
@@ -166,19 +180,19 @@ var _subscribeTests = []subscribeTest{
 	{
 		name:         "member",
 		giveTenants:  []string{"tnt_a", "tnt_b"},
-		giveCtx:      portal,
+		giveCtx:      streaming,
 		wantReceived: map[string]bool{"tnt_a": true, "tnt_c": false},
 	},
 	{
 		name:          "requested",
 		giveTenants:   []string{"tnt_a", "tnt_b"},
-		giveCtx:       portal,
+		giveCtx:       streaming,
 		giveRequested: []string{"tnt_b", "tnt_other"},
 		wantReceived:  map[string]bool{"tnt_a": false, "tnt_b": true},
 	},
 	{
 		name:         "no tenant",
-		giveCtx:      portal,
+		giveCtx:      streaming,
 		wantReceived: map[string]bool{"tnt_a": false},
 	},
 	{

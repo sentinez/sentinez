@@ -64,7 +64,7 @@ func authContext(t *testing.T, userId string) context.Context {
 	return metadata.NewIncomingContext(t.Context(), md)
 }
 
-// asAdmin returns a context of the admin control plane, which no tenant
+// asAdmin returns a context of the admin site, which no tenant
 // check applies to.
 func asAdmin(t *testing.T) context.Context {
 	t.Helper()

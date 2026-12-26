@@ -72,11 +72,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resources"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -88,11 +97,18 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -104,11 +120,18 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -117,11 +140,18 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/resource"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -129,11 +159,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resource"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -141,11 +180,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resource/{resource_domain}"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -154,11 +202,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/members"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_MEMBER
     };
   }
 
@@ -170,11 +227,16 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN
+      ]
     };
   }
 
@@ -186,12 +248,17 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN
+      ]
     };
   }
 
@@ -200,12 +267,17 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/member"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN
+      ]
     };
   }
 
@@ -214,11 +286,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/member"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_MEMBER
     };
   }
 
@@ -227,11 +308,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/cacertificates"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_CERTIFICATE
     };
   }
 
@@ -244,11 +334,18 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER
+      ]
+      feature: FEATURE_PLAT_CERTIFICATE
     };
   }
 
@@ -257,11 +354,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/cacertificate"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_CERTIFICATE
     };
   }
 
@@ -270,12 +376,19 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/cacertificate"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER
+      ]
+      feature: FEATURE_PLAT_CERTIFICATE
     };
   }
 
@@ -284,11 +397,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/tenants"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_TENANT
     };
   }
 
@@ -300,15 +422,18 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      no_role: true
     };
   }
 
   // Updates the fields of a tenant its update_mask names.
+  // Changing the plan, what the tenant pays for, needs ROLE_SUPER_ADMIN:
+  // the service checks it, as it depends on the request.
   rpc UpdateTenant(UpdateTenantRequest) returns (UpdateTenantResponse) {
     option (google.api.http) = {
       put: "/platform/tenant"
@@ -316,11 +441,16 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN
+      ]
     };
   }
 
@@ -329,11 +459,16 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/tenant"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN
+      ]
     };
   }
 
@@ -342,11 +477,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/tenant"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_TENANT
     };
   }
   // Lists the edge clusters.
@@ -354,12 +498,13 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/clusters"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
@@ -368,12 +513,13 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/cluster"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      no_role: true
     };
   }
 
@@ -385,12 +531,14 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
     };
   }
 
@@ -403,12 +551,14 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
     };
   }
 
@@ -417,12 +567,14 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/edge/cluster"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
       audit_no_owner: true
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
     };
   }
 
@@ -431,11 +583,20 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/routes"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_PLAT_RESOURCE
     };
   }
 
@@ -448,11 +609,13 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
     };
   }
 
@@ -461,11 +624,13 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/edge/route"};
 
     option (sentinez.types.v1.x_method) = {
-      control_planes: [
-        CONTROL_PLANE_PORTAL,
-        CONTROL_PLANE_ADMIN
+      site: [
+        SITE_PORTAL,
+        SITE_ADMIN
       ]
       audit: true
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
     };
   }
 }
@@ -621,6 +786,9 @@ message UpdateMemberRequest {
       }
     }
   }];
+  // partner_access replaces what a partner may do, only with ROLE_PARTNER;
+  // unset, a partner keeps what it had.
+  sentinez.types.v1.PartnerAccess partner_access = 3;
 }
 
 message UpdateMemberResponse {}
@@ -649,6 +817,9 @@ message CreateMemberRequest {
       }
     }
   }];
+  // partner_access is what a partner may do, only with ROLE_PARTNER;
+  // unset, it may do nothing.
+  sentinez.types.v1.PartnerAccess partner_access = 4;
 }
 
 message CreateMemberResponse {

@@ -36,7 +36,7 @@ message AuditLog {
   string method = 2;
   string user_id = 3;
   string name = 4;
-  sentinez.types.v1.ControlPlane control_plane = 5;
+  sentinez.types.v1.Site site = 5;
   string remote_addr = 6;
   string user_agent = 7;
   // request is the request as protojson, its debug_redact fields hidden.

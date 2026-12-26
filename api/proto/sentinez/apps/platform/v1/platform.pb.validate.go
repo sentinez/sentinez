@@ -1379,6 +1379,16 @@ func (m *UpdateMemberRequest) Validate() error {
 
 	// no validation rules for Id
 
+	if v, ok := interface{}(m.GetPartnerAccess()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return UpdateMemberRequestValidationError{
+				field:  "PartnerAccess",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	return nil
 }
 
@@ -1516,6 +1526,16 @@ func (m *CreateMemberRequest) Validate() error {
 	// no validation rules for UserId
 
 	// no validation rules for TenantId
+
+	if v, ok := interface{}(m.GetPartnerAccess()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CreateMemberRequestValidationError{
+				field:  "PartnerAccess",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
 
 	return nil
 }

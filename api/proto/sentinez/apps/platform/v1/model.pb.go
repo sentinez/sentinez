@@ -475,12 +475,14 @@ func (x *Tenant) GetPlan() v1.Plan {
 }
 
 type Member struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Metadata      *v1.Metadata           `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty"`
-	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	UserId        string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	TenantId      string                 `protobuf:"bytes,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
-	Roles         []v1.Role              `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Metadata *v1.Metadata           `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty"`
+	Id       string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	UserId   string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	TenantId string                 `protobuf:"bytes,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Roles    []v1.Role              `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=sentinez.types.v1.Role" json:"roles,omitempty"`
+	// What a partner may do; only for ROLE_PARTNER, nothing when unset.
+	PartnerAccess *v1.PartnerAccess `protobuf:"bytes,6,opt,name=partner_access,json=partnerAccess,proto3" json:"partner_access,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -546,6 +548,13 @@ func (x *Member) GetTenantId() string {
 func (x *Member) GetRoles() []v1.Role {
 	if x != nil {
 		return x.Roles
+	}
+	return nil
+}
+
+func (x *Member) GetPartnerAccess() *v1.PartnerAccess {
+	if x != nil {
+		return x.PartnerAccess
 	}
 	return nil
 }
@@ -1017,13 +1026,14 @@ const file_sentinez_apps_platform_v1_model_proto_rawDesc = "" +
 	"\x02id\x18\x02 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\x02id\x12!\n" +
 	"\x04name\x18\x03 \x01(\tB\r\xbaH\x04r\x02\x18@\xca\xf0\x19\x02 \x01R\x04name\x120\n" +
 	"\vdescription\x18\x04 \x01(\tB\x0e\xbaH\x05r\x03\x18\xff\x01\xca\xf0\x19\x02 \x01R\vdescription\x125\n" +
-	"\x04plan\x18\x05 \x01(\x0e2\x17.sentinez.types.v1.PlanB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04plan:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x8b\x02\n" +
+	"\x04plan\x18\x05 \x01(\x0e2\x17.sentinez.types.v1.PlanB\b\xbaH\x05\x82\x01\x02\x10\x01R\x04plan:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xdc\x02\n" +
 	"\x06Member\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12\x1e\n" +
 	"\x02id\x18\x02 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04mem_R\x02id\x12(\n" +
 	"\auser_id\x18\x03 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05user_R\x06userId\x123\n" +
 	"\ttenant_id\x18\x04 \x01(\tB\x16\xbaH\v\xc8\x01\x01r\x06:\x04tnt_\xca\xf0\x19\x04*\x02\b\x01R\btenantId\x127\n" +
-	"\x05roles\x18\x05 \x03(\x0e2\x17.sentinez.types.v1.RoleB\b\xbaH\x05\x92\x01\x02\x18\x01R\x05roles:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x81\x06\n" +
+	"\x05roles\x18\x05 \x03(\x0e2\x17.sentinez.types.v1.RoleB\b\xbaH\x05\x92\x01\x02\x18\x01R\x05roles\x12O\n" +
+	"\x0epartner_access\x18\x06 \x01(\v2 .sentinez.types.v1.PartnerAccessB\x06\xca\xf0\x19\x02\x18\x02R\rpartnerAccess:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\x81\x06\n" +
 	"\rCaCertificate\x126\n" +
 	"\x05owner\x18\x01 \x01(\v2\x18.sentinez.types.v1.OwnerB\x06\xca\xf0\x19\x02\b\x01R\x05owner\x12 \n" +
 	"\x02id\x18\x02 \x01(\tB\x10\xbaH\r\xc8\x01\x01r\b:\x06cacrt_R\x02id\x12\x1c\n" +
@@ -1127,8 +1137,9 @@ var file_sentinez_apps_platform_v1_model_proto_goTypes = []any{
 	(v11.TlsMode)(0),              // 14: sentinez.dmz.edge.v1.TlsMode
 	(v1.Plan)(0),                  // 15: sentinez.types.v1.Plan
 	(v1.Role)(0),                  // 16: sentinez.types.v1.Role
-	(*v1.Owner)(nil),              // 17: sentinez.types.v1.Owner
-	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
+	(*v1.PartnerAccess)(nil),      // 17: sentinez.types.v1.PartnerAccess
+	(*v1.Owner)(nil),              // 18: sentinez.types.v1.Owner
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
 }
 var file_sentinez_apps_platform_v1_model_proto_depIdxs = []int32{
 	11, // 0: sentinez.apps.platform.v1.Resource.metadata:type_name -> sentinez.types.v1.Metadata
@@ -1139,22 +1150,23 @@ var file_sentinez_apps_platform_v1_model_proto_depIdxs = []int32{
 	15, // 5: sentinez.apps.platform.v1.Tenant.plan:type_name -> sentinez.types.v1.Plan
 	11, // 6: sentinez.apps.platform.v1.Member.metadata:type_name -> sentinez.types.v1.Metadata
 	16, // 7: sentinez.apps.platform.v1.Member.roles:type_name -> sentinez.types.v1.Role
-	17, // 8: sentinez.apps.platform.v1.CaCertificate.owner:type_name -> sentinez.types.v1.Owner
-	0,  // 9: sentinez.apps.platform.v1.CaCertificate.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
-	13, // 10: sentinez.apps.platform.v1.CaCertificate.status:type_name -> sentinez.types.v1.Status
-	18, // 11: sentinez.apps.platform.v1.CaCertificate.not_before:type_name -> google.protobuf.Timestamp
-	18, // 12: sentinez.apps.platform.v1.CaCertificate.not_after:type_name -> google.protobuf.Timestamp
-	11, // 13: sentinez.apps.platform.v1.EdgeCluster.metadata:type_name -> sentinez.types.v1.Metadata
-	1,  // 14: sentinez.apps.platform.v1.EdgeCluster.region:type_name -> sentinez.apps.platform.v1.EdgeRegion
-	2,  // 15: sentinez.apps.platform.v1.EdgeCluster.status:type_name -> sentinez.apps.platform.v1.EdgeClusterStatus
-	17, // 16: sentinez.apps.platform.v1.DomainRoute.owner:type_name -> sentinez.types.v1.Owner
-	3,  // 17: sentinez.apps.platform.v1.DomainRoute.policy:type_name -> sentinez.apps.platform.v1.SteeringPolicy
-	9,  // 18: sentinez.apps.platform.v1.DomainRoute.targets:type_name -> sentinez.apps.platform.v1.RouteTarget
-	19, // [19:19] is the sub-list for method output_type
-	19, // [19:19] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	17, // 8: sentinez.apps.platform.v1.Member.partner_access:type_name -> sentinez.types.v1.PartnerAccess
+	18, // 9: sentinez.apps.platform.v1.CaCertificate.owner:type_name -> sentinez.types.v1.Owner
+	0,  // 10: sentinez.apps.platform.v1.CaCertificate.usage:type_name -> sentinez.apps.platform.v1.CaCertificateUsage
+	13, // 11: sentinez.apps.platform.v1.CaCertificate.status:type_name -> sentinez.types.v1.Status
+	19, // 12: sentinez.apps.platform.v1.CaCertificate.not_before:type_name -> google.protobuf.Timestamp
+	19, // 13: sentinez.apps.platform.v1.CaCertificate.not_after:type_name -> google.protobuf.Timestamp
+	11, // 14: sentinez.apps.platform.v1.EdgeCluster.metadata:type_name -> sentinez.types.v1.Metadata
+	1,  // 15: sentinez.apps.platform.v1.EdgeCluster.region:type_name -> sentinez.apps.platform.v1.EdgeRegion
+	2,  // 16: sentinez.apps.platform.v1.EdgeCluster.status:type_name -> sentinez.apps.platform.v1.EdgeClusterStatus
+	18, // 17: sentinez.apps.platform.v1.DomainRoute.owner:type_name -> sentinez.types.v1.Owner
+	3,  // 18: sentinez.apps.platform.v1.DomainRoute.policy:type_name -> sentinez.apps.platform.v1.SteeringPolicy
+	9,  // 19: sentinez.apps.platform.v1.DomainRoute.targets:type_name -> sentinez.apps.platform.v1.RouteTarget
+	20, // [20:20] is the sub-list for method output_type
+	20, // [20:20] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_platform_v1_model_proto_init() }

@@ -99,7 +99,7 @@ riêng (`github.com/sentinez/defense`) phụ thuộc vào `core`; bản thân
 | `szlog` | Logging (chi tiết dưới) |
 | `szconfig` | `LoadEnv(file, keys...)` nạp `.env` bằng godotenv rồi chụp giá trị `SZ_*` vào map toàn cục; `GetEnv`/`SetEnv` có mutex |
 | `szerror` | gRPC status chuẩn hoá — xem [07-controlplane.md](07-controlplane.md#77-mã-lỗi) |
-| `szsecurity/perms` | `Allow(XMethod, ControlPlane)` |
+| `szsecurity/perms` | `Allow(XMethod, Site)` |
 | `szsync` | `Map[K,V]` (generic `sync.Map`), `Pool[T]` (`NewPool`, `NewPoolCtr`) |
 | `szrand` | `RandomString` (crypto/rand), `NewUUID` (khoá bản ghi, không gắn zone), `NewNanoId`, `NewULID` (id request/event) — đều nhận `prefix.Prefix` và nối bằng `prefix.Separator` |
 | `szcodec/json` | `Marshal`/`Unmarshal` bằng `bytedance/sonic` |

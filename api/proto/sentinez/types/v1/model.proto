@@ -18,6 +18,7 @@ package sentinez.types.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/options.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/v1;typepb";
@@ -58,4 +59,27 @@ message Owner {
     },
     (sentinez.types.v1.x_field).nullable = true
   ];
+}
+
+// PartnerAccess what the member of an integration (ROLE_PARTNER) may do.
+message PartnerAccess {
+  repeated FeatureGrant grants = 1;
+}
+
+// FeatureGrant the permissions switched on for one feature.
+message FeatureGrant {
+  Feature feature = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  repeated Permission permissions = 2 [(buf.validate.field).repeated = {
+    unique: true
+    min_items: 1
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
 }

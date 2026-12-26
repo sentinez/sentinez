@@ -26,7 +26,9 @@ option (sentinez.types.v1.x_meta) = {
 };
 
 service SentinezEdgeService {
-  rpc Status(StatusRequest) returns (StatusResponse) {}
+  rpc Status(StatusRequest) returns (StatusResponse) {
+    option (sentinez.types.v1.x_method) = {no_role: true};
+  }
 }
 
 message StatusRequest {}

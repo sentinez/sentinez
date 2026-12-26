@@ -175,18 +175,22 @@ var _dashboardCalls = []struct {
 	call func(*AnalyticService, context.Context, string) error
 }{
 	{"update", func(s *AnalyticService, c context.Context, id string) error {
-		_, err := s.UpdateDashboard(c,
+		_, err := s.UpdateDashboard(
+			authz.WithMethod(c, pb.GetAnalyticServiceUpdateDashboard()),
 			&pb.UpdateDashboardRequest{Id: id, Name: "after"})
 		return err
 	}},
 	{"delete", func(s *AnalyticService, c context.Context, id string) error {
-		_, err := s.DeleteDashboard(c, &pb.DeleteDashboardRequest{Id: id})
+		_, err := s.DeleteDashboard(
+			authz.WithMethod(c, pb.GetAnalyticServiceDeleteDashboard()),
+			&pb.DeleteDashboardRequest{Id: id})
 		return err
 	}},
 }
 
 func TestDashboardWrites(t *testing.T) {
-	const member, leader = typepb.Role_ROLE_MEMBER, typepb.Role_ROLE_LEADER
+	const associate, member = typepb.Role_ROLE_ASSOCIATE,
+		typepb.Role_ROLE_MEMBER
 
 	tests := []struct {
 		name     string
@@ -194,10 +198,10 @@ func TestDashboardWrites(t *testing.T) {
 		giveId   string
 		want     codes.Code
 	}{
-		{"leader", leader, _ownDash, codes.OK},
-		{"member", member, _ownDash, codes.PermissionDenied},
-		{"another tenant", leader, _foreignDash, codes.NotFound},
-		{"none", leader, "dash_0", codes.NotFound},
+		{"member", member, _ownDash, codes.OK},
+		{"associate", associate, _ownDash, codes.PermissionDenied},
+		{"another tenant", member, _foreignDash, codes.NotFound},
+		{"none", member, "dash_0", codes.NotFound},
 	}
 
 	for _, call := range _dashboardCalls {
@@ -229,7 +233,8 @@ func TestGetDashboard(t *testing.T) {
 			svc, _ := newDashboards(t, typepb.Role_ROLE_MEMBER)
 
 			_, err := svc.GetDashboard(
-				headerstest.User(t.Context(), _dashUser),
+				authz.WithMethod(headerstest.User(t.Context(), _dashUser),
+					pb.GetAnalyticServiceGetDashboard()),
 				&pb.GetDashboardRequest{Id: tt.give})
 
 			assert.Equal(t, tt.want, status.Code(err))
@@ -239,7 +244,8 @@ func TestGetDashboard(t *testing.T) {
 
 func TestCreateDashboardOwner(t *testing.T) {
 	svc, repo := newDashboards(t, typepb.Role_ROLE_LEADER)
-	ctx := headerstest.User(t.Context(), _dashUser)
+	ctx := authz.WithMethod(headerstest.User(t.Context(), _dashUser),
+		pb.GetAnalyticServiceCreateDashboard())
 
 	_, err := svc.CreateDashboard(ctx, &pb.CreateDashboardRequest{
 		ResourceId: _ownResource, Name: "mine"})
@@ -255,7 +261,9 @@ func TestCreateDashboardOwner(t *testing.T) {
 func TestListDashboardsScoped(t *testing.T) {
 	svc, repo := newDashboards(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := svc.ListDashboards(headerstest.User(t.Context(), _dashUser),
+	_, err := svc.ListDashboards(
+		authz.WithMethod(headerstest.User(t.Context(), _dashUser),
+			pb.GetAnalyticServiceListDashboards()),
 		&pb.ListDashboardsRequest{})
 
 	require.NoError(t, err)

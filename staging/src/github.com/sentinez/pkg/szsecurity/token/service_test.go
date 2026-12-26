@@ -46,8 +46,8 @@ func TestServiceTokenRoundTrip(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, "edge-1", got.GetName())
-	assert.Equal(t, typepb.ControlPlane_CONTROL_PLANE_SERVICE,
-		got.GetControlPlane())
+	assert.Equal(t, typepb.Site_SITE_SERVICE,
+		got.GetSite())
 }
 
 func TestServiceTokenExpired(t *testing.T) {
@@ -88,9 +88,9 @@ func TestTokenKindsAreSeparate(t *testing.T) {
 	setKeys(t, "same-secret", "same-secret")
 
 	user, err := TokenGenerator(&typepb.Context{
-		Name:         "root",
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_ADMIN,
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
+		Name:     "root",
+		Site:     typepb.Site_SITE_ADMIN,
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
 	service, err := ServiceTokenGenerator("edge-1", time.Hour)

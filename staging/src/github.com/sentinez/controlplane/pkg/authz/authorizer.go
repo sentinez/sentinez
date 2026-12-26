@@ -28,49 +28,19 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/pkg/szsecurity/perms"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// The least role of a tenant for each kind of call.
 const (
-	// Read lets the caller see a tenant and what belongs to it.
-	Read = typepb.Role_ROLE_MEMBER
-	// Write lets the caller change the resources and the security rules.
-	Write = typepb.Role_ROLE_LEADER
-	// Manage lets the caller change the tenant and its members.
+	// Manage is the least role that manages a tenant: a tenant always keeps
+	// a member with it.
 	Manage = typepb.Role_ROLE_ADMIN
-	// Billing lets the caller change the plan of a tenant, which is what
-	// the tenant pays for.
+	// Billing is the least role that changes the plan of a tenant, which is
+	// what the tenant pays for.
 	Billing = typepb.Role_ROLE_SUPER_ADMIN
 )
-
-// Rank orders the roles: the higher, the more the role can do. An unknown
-// role ranks 0.
-func Rank(role typepb.Role) int {
-	switch role {
-	case typepb.Role_ROLE_SUPER_ADMIN:
-		return 4
-	case typepb.Role_ROLE_ADMIN:
-		return 3
-	case typepb.Role_ROLE_LEADER:
-		return 2
-	case typepb.Role_ROLE_MEMBER:
-		return 1
-	default:
-		return 0
-	}
-}
-
-// RankOf returns the highest rank of roles.
-func RankOf(roles []typepb.Role) int {
-	best := 0
-	for _, role := range roles {
-		best = max(best, Rank(role))
-	}
-
-	return best
-}
 
 // MemberLister lists the members of the tenants.
 type MemberLister interface {
@@ -96,9 +66,10 @@ type Scope struct {
 
 // Authorizer decides what a signed-in caller may do in the tenants.
 //
-// The admin control plane may do anything. Any other caller acts through
-// the roles of its memberships, read from the database on every call, so a
-// change of role applies at once.
+// The admin site may do anything. Any other caller acts through
+// its memberships: the x_method option of the called method (see
+// [WithMethod]) says which roles, and which partners, may call it. They are
+// read from the database on every call, so a change applies at once.
 type Authorizer struct {
 	members   MemberLister
 	resources ResourceReader
@@ -114,11 +85,18 @@ func New(members MemberLister, resources ResourceReader) *Authorizer {
 // into the NotFound of what the caller asked for.
 var errNotMember = errors.New("not a member of the tenant")
 
-// RequireTenant fails unless the caller has at least role least in the
-// tenant. A caller outside the tenant gets NotFound, so that it learns
-// nothing of the tenant; one inside it without the role gets
-// PermissionDenied.
-func (a *Authorizer) RequireTenant(ctx context.Context, tenantId string,
+// RequireTenant fails unless the caller may call the method in the tenant.
+// A caller outside the tenant gets NotFound, so that it learns nothing of
+// the tenant; one inside it that may not gets PermissionDenied.
+func (a *Authorizer) RequireTenant(ctx context.Context,
+	tenantId string) error {
+
+	return a.RequireTenantRole(ctx, tenantId, typepb.Role_ROLE_UNSPECIFIED)
+}
+
+// RequireTenantRole is RequireTenant that also needs at least role least,
+// for what depends on the request and not only on the method.
+func (a *Authorizer) RequireTenantRole(ctx context.Context, tenantId string,
 	least typepb.Role) error {
 
 	auth, err := headers.GetAuth(ctx)
@@ -126,104 +104,57 @@ func (a *Authorizer) RequireTenant(ctx context.Context, tenantId string,
 		return err
 	}
 
-	if _, err = a.rankIn(ctx, auth, tenantId, least); err != nil {
+	rank, err := a.rankIn(ctx, auth, tenantId)
+	if err != nil {
 		return notFoundTenant(err, tenantId)
+	}
+
+	if rank < perms.Rank(least) {
+		return szerror.StatusForbiddenF(
+			"role %s is required in tenant %s", least, tenantId)
 	}
 
 	return nil
 }
 
-// RequireSuperAdmin fails unless the caller may write what belongs to no
-// tenant, as the edge clusters: the admin control plane, or a user holding
-// ROLE_SUPER_ADMIN in any tenant. Anyone else gets PermissionDenied.
-func (a *Authorizer) RequireSuperAdmin(ctx context.Context) error {
-	auth, err := headers.GetAuth(ctx)
-	if err != nil {
-		return err
-	}
-
-	if auth.IsAdmin() {
-		return nil
-	}
-
-	userId, err := userIdOf(auth)
-	if err != nil {
-		return err
-	}
-
-	resp, err := a.members.List(ctx,
-		&platformpb.ListMemberRequest{UserId: userId})
-	if err != nil {
-		return fmt.Errorf("member.List: %w", err)
-	}
-
-	for _, member := range resp.GetMembers() {
-		if RankOf(member.GetRoles()) >= Rank(Billing) {
-			return nil
-		}
-	}
-
-	return szerror.StatusForbiddenF("role %s is required", Billing)
-}
-
 // rankIn is RequireTenant that also returns the rank of the caller in the
-// tenant; the admin control plane ranks above every role.
+// tenant, and errNotMember outside it; the admin site ranks above
+// every role.
 func (a *Authorizer) rankIn(ctx context.Context, auth *headers.Auth,
-	tenantId string, least typepb.Role) (int, error) {
+	tenantId string) (int, error) {
 
 	auditowner.Set(ctx, tenantId, "")
 	if auth.IsAdmin() {
-		return Rank(typepb.Role_ROLE_SUPER_ADMIN), nil
+		return perms.Rank(typepb.Role_ROLE_SUPER_ADMIN), nil
 	}
 
-	userId, err := userIdOf(auth)
+	members, err := a.membersIn(ctx, auth, tenantId)
 	if err != nil {
 		return 0, err
 	}
 
-	rank, err := a.memberRank(ctx, tenantId, userId)
-	if err != nil {
-		return 0, err
-	}
-
-	if rank < Rank(least) {
-		return 0, szerror.StatusForbiddenF(
-			"role %s is required in tenant %s", least, tenantId)
-	}
-
-	return rank, nil
-}
-
-// memberRank returns the highest rank of the user in the tenant, or
-// errNotMember.
-func (a *Authorizer) memberRank(ctx context.Context, tenantId,
-	userId string) (int, error) {
-
-	resp, err := a.members.List(ctx, &platformpb.ListMemberRequest{
-		TenantIds: []string{tenantId},
-		UserId:    userId,
-	})
-	if err != nil {
-		return 0, fmt.Errorf("member.List: %w", err)
-	}
-
-	if len(resp.GetMembers()) == 0 {
+	if len(members) == 0 {
 		return 0, errNotMember
 	}
 
+	if len(granted(methodOf(ctx), members)) == 0 {
+		return 0, szerror.StatusForbiddenF(
+			"the role in tenant %s does not allow the call", tenantId)
+	}
+
 	rank := 0
-	for _, member := range resp.GetMembers() {
-		rank = max(rank, RankOf(member.GetRoles()))
+	for _, member := range members {
+		rank = max(rank, perms.RankOf(member.GetRoles()))
 	}
 
 	return rank, nil
 }
 
-// RequireResource fails unless the caller has at least role least in the
-// tenant of the resource, and returns the resource. A caller outside the
-// tenant gets NotFound.
-func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
-	least typepb.Role) (*platformpb.Resource, error) {
+// RequireResource fails unless the caller may call the method in the tenant
+// of the resource, and returns the resource. A caller outside the tenant
+// gets NotFound.
+func (a *Authorizer) RequireResource(ctx context.Context,
+	resourceId string) (*platformpb.Resource, error) {
 
 	auditowner.Set(ctx, "", resourceId)
 	resource, err := a.resources.Get(ctx, resourceId)
@@ -234,7 +165,7 @@ func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
 		return nil, fmt.Errorf("resource.Get: %w", err)
 	}
 
-	if err = a.RequireResourceOf(ctx, resource, least); err != nil {
+	if err = a.RequireResourceOf(ctx, resource); err != nil {
 		return nil, err
 	}
 
@@ -244,7 +175,7 @@ func (a *Authorizer) RequireResource(ctx context.Context, resourceId string,
 // RequireResourceOf is RequireResource for a resource already read. The
 // error of a caller outside the tenant does not name the tenant.
 func (a *Authorizer) RequireResourceOf(ctx context.Context,
-	resource *platformpb.Resource, least typepb.Role) error {
+	resource *platformpb.Resource) error {
 
 	auditowner.Set(ctx, "", resource.GetId())
 	auth, err := headers.GetAuth(ctx)
@@ -252,7 +183,7 @@ func (a *Authorizer) RequireResourceOf(ctx context.Context,
 		return err
 	}
 
-	_, err = a.rankIn(ctx, auth, resource.GetTenantId(), least)
+	_, err = a.rankIn(ctx, auth, resource.GetTenantId())
 	if errors.Is(err, errNotMember) {
 		return notFoundResource(resource.GetId())
 	}
@@ -260,11 +191,11 @@ func (a *Authorizer) RequireResourceOf(ctx context.Context,
 	return err
 }
 
-// RequireOwner fails unless the caller has at least role least in the
-// tenant of the resource of owner. The admin control plane passes even when
-// the resource is gone.
-func (a *Authorizer) RequireOwner(ctx context.Context, owner *typepb.Owner,
-	least typepb.Role) error {
+// RequireOwner fails unless the caller may call the method in the tenant of
+// the resource of owner. The admin site passes even when the
+// resource is gone.
+func (a *Authorizer) RequireOwner(ctx context.Context,
+	owner *typepb.Owner) error {
 
 	auditowner.Set(ctx, owner.GetTenantId(), owner.GetResourceId())
 	auth, err := headers.GetAuth(ctx)
@@ -276,14 +207,14 @@ func (a *Authorizer) RequireOwner(ctx context.Context, owner *typepb.Owner,
 		return nil
 	}
 
-	_, err = a.RequireResource(ctx, owner.GetResourceId(), least)
+	_, err = a.RequireResource(ctx, owner.GetResourceId())
 
 	return err
 }
 
 // RequireGrant fails unless the caller may give roles to a member of the
-// tenant: it must manage the tenant, and may not give a role above its own
-// nor the super admin role, which only the admin control plane gives.
+// tenant: it may call the method there, and may not give a role above its
+// own nor the super admin role, which only the admin site gives.
 func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 	roles []typepb.Role) error {
 
@@ -292,14 +223,14 @@ func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 		return err
 	}
 
-	rank, err := a.rankIn(ctx, auth, tenantId, Manage)
+	rank, err := a.rankIn(ctx, auth, tenantId)
 	if err != nil {
 		return notFoundTenant(err, tenantId)
 	}
 
 	for _, role := range roles {
 		if role == typepb.Role_ROLE_SUPER_ADMIN && !auth.IsAdmin() ||
-			Rank(role) > rank {
+			perms.Rank(role) > rank {
 
 			return szerror.StatusForbiddenF("role %s can not be given", role)
 		}
@@ -308,8 +239,8 @@ func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 	return nil
 }
 
-// TenantIds limits requested to the tenants the caller is a member of;
-// without requested, to all of them.
+// TenantIds limits requested to the tenants where the caller may call the
+// method; without requested, to all of them.
 func (a *Authorizer) TenantIds(ctx context.Context, requested []string,
 ) (Scope, error) {
 
@@ -322,7 +253,7 @@ func (a *Authorizer) TenantIds(ctx context.Context, requested []string,
 		return Scope{Ids: requested}, nil
 	}
 
-	own, err := a.tenantIdsOf(ctx, auth)
+	own, err := a.grantedTenants(ctx, auth)
 	if err != nil {
 		return Scope{}, err
 	}
@@ -330,8 +261,20 @@ func (a *Authorizer) TenantIds(ctx context.Context, requested []string,
 	return narrow(requested, own), nil
 }
 
+// grantedTenants returns the tenants where the caller may call the method.
+func (a *Authorizer) grantedTenants(ctx context.Context,
+	auth *headers.Auth) ([]string, error) {
+
+	members, err := a.membersOf(ctx, auth)
+	if err != nil {
+		return nil, err
+	}
+
+	return tenantsOf(granted(methodOf(ctx), members)), nil
+}
+
 // noTenant is the scope of the rows of no tenant, the empty tenant id,
-// which only the admin control plane sees.
+// which only the admin site sees.
 func (a *Authorizer) noTenant(ctx context.Context) (Scope, error) {
 	auth, err := headers.GetAuth(ctx)
 	if err != nil {
@@ -340,14 +283,14 @@ func (a *Authorizer) noTenant(ctx context.Context) (Scope, error) {
 
 	if !auth.IsAdmin() {
 		return Scope{}, szerror.StatusForbiddenF(
-			"the rows of no tenant need the admin control plane")
+			"the rows of no tenant need the admin site")
 	}
 
 	return Scope{Ids: []string{""}}, nil
 }
 
-// ResourceIds limits requested to the resources of the tenants the caller
-// is a member of; without requested, to all of them.
+// ResourceIds limits requested to the resources of the tenants where the
+// caller may call the method; without requested, to all of them.
 func (a *Authorizer) ResourceIds(ctx context.Context, requested []string,
 ) (Scope, error) {
 
@@ -360,9 +303,13 @@ func (a *Authorizer) ResourceIds(ctx context.Context, requested []string,
 		return Scope{Ids: requested}, nil
 	}
 
-	tenantIds, err := a.tenantIdsOf(ctx, auth)
-	if err != nil || len(tenantIds) == 0 {
+	tenantIds, err := a.grantedTenants(ctx, auth)
+	if err != nil {
 		return Scope{None: true}, err
+	}
+
+	if len(tenantIds) == 0 {
+		return Scope{None: true}, nil
 	}
 
 	resp, err := a.resources.List(ctx,
@@ -392,13 +339,13 @@ func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	tenantIds, err := a.tenantIdsOf(ctx, auth)
-	if err != nil || len(tenantIds) == 0 {
+	own, err := a.membersOf(ctx, auth)
+	if err != nil || len(own) == 0 {
 		return []string{userId}, err
 	}
 
 	resp, err := a.members.List(ctx,
-		&platformpb.ListMemberRequest{TenantIds: tenantIds})
+		&platformpb.ListMemberRequest{TenantIds: tenantsOf(own)})
 	if err != nil {
 		return nil, fmt.Errorf("member.List: %w", err)
 	}
@@ -409,27 +356,6 @@ func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
 	}
 
 	return slices.Collect(maps.Keys(userIds)), nil
-}
-
-func (a *Authorizer) tenantIdsOf(ctx context.Context, auth *headers.Auth,
-) ([]string, error) {
-	userId, err := userIdOf(auth)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := a.members.List(ctx,
-		&platformpb.ListMemberRequest{UserId: userId})
-	if err != nil {
-		return nil, fmt.Errorf("member.List: %w", err)
-	}
-
-	tenantIds := make([]string, 0, len(resp.GetMembers()))
-	for _, member := range resp.GetMembers() {
-		tenantIds = append(tenantIds, member.GetTenantId())
-	}
-
-	return tenantIds, nil
 }
 
 // userIdOf returns the user of the token. Without it a member filter on

@@ -6,7 +6,23 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
-import { ControlPlane, controlPlaneFromJSON, controlPlaneToJSON, Zone, zoneFromJSON, zoneToJSON } from "./known";
+import {
+  Feature,
+  featureFromJSON,
+  featureToJSON,
+  Permission,
+  permissionFromJSON,
+  permissionToJSON,
+  Role,
+  roleFromJSON,
+  roleToJSON,
+  Site,
+  siteFromJSON,
+  siteToJSON,
+  Zone,
+  zoneFromJSON,
+  zoneToJSON,
+} from "./known";
 
 export const protobufPackage = "sentinez.types.v1";
 
@@ -110,12 +126,10 @@ export interface XAudit {
 }
 
 export interface XMethod {
-  /**
-   * ignore_control_plane skips the control plane check; a valid token is
-   * still required.
-   */
-  ignoreControlPlane: boolean;
-  controlPlanes: ControlPlane[];
+  /** ignore_site skips the site check; a valid token is still required. */
+  ignoreSite: boolean;
+  /** site are the sites whose callers may call the method. */
+  site: Site[];
   /**
    * public lets the method be called without a token. Methods that do not
    * set it require a valid token.
@@ -131,6 +145,24 @@ export interface XMethod {
    * x_field.audit marks, protoc-gen-go-sz fails otherwise.
    */
   auditNoOwner: boolean;
+  /** permission is what the method does with the data of a tenant. */
+  permission: Permission;
+  /**
+   * roles are the roles granted the method, never ROLE_PARTNER. A method
+   * the portal reaches sets either roles or no_role, protoc-gen-go-sz
+   * fails otherwise.
+   */
+  roles: Role[];
+  /**
+   * feature is what must be switched on, with permission, for a partner to
+   * call the method; without it no partner may.
+   */
+  feature: Feature;
+  /**
+   * no_role lets any signed-in caller call the method, member of a tenant
+   * or not.
+   */
+  noRole: boolean;
 }
 
 function createBaseXMeta(): XMeta {
@@ -584,16 +616,26 @@ export const XAudit: MessageFns<XAudit> = {
 };
 
 function createBaseXMethod(): XMethod {
-  return { ignoreControlPlane: false, controlPlanes: [], public: false, audit: false, auditNoOwner: false };
+  return {
+    ignoreSite: false,
+    site: [],
+    public: false,
+    audit: false,
+    auditNoOwner: false,
+    permission: 0,
+    roles: [],
+    feature: 0,
+    noRole: false,
+  };
 }
 
 export const XMethod: MessageFns<XMethod> = {
   encode(message: XMethod, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.ignoreControlPlane !== false) {
-      writer.uint32(8).bool(message.ignoreControlPlane);
+    if (message.ignoreSite !== false) {
+      writer.uint32(8).bool(message.ignoreSite);
     }
     writer.uint32(18).fork();
-    for (const v of message.controlPlanes) {
+    for (const v of message.site) {
       writer.int32(v);
     }
     writer.join();
@@ -605,6 +647,20 @@ export const XMethod: MessageFns<XMethod> = {
     }
     if (message.auditNoOwner !== false) {
       writer.uint32(40).bool(message.auditNoOwner);
+    }
+    if (message.permission !== 0) {
+      writer.uint32(48).int32(message.permission);
+    }
+    writer.uint32(58).fork();
+    for (const v of message.roles) {
+      writer.int32(v);
+    }
+    writer.join();
+    if (message.feature !== 0) {
+      writer.uint32(64).int32(message.feature);
+    }
+    if (message.noRole !== false) {
+      writer.uint32(72).bool(message.noRole);
     }
     return writer;
   },
@@ -627,12 +683,12 @@ export const XMethod: MessageFns<XMethod> = {
               break;
             }
 
-            message.ignoreControlPlane = reader.bool();
+            message.ignoreSite = reader.bool();
             continue;
           }
           case 2: {
             if (tag === 16) {
-              message.controlPlanes.push(reader.int32() as any);
+              message.site.push(reader.int32() as any);
 
               continue;
             }
@@ -640,7 +696,7 @@ export const XMethod: MessageFns<XMethod> = {
             if (tag === 18) {
               const end2 = reader.uint32() + reader.pos;
               while (reader.pos < end2) {
-                message.controlPlanes.push(reader.int32() as any);
+                message.site.push(reader.int32() as any);
               }
 
               continue;
@@ -672,6 +728,48 @@ export const XMethod: MessageFns<XMethod> = {
             message.auditNoOwner = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.permission = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag === 56) {
+              message.roles.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 58) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.roles.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.feature = reader.int32() as any;
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.noRole = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -686,16 +784,12 @@ export const XMethod: MessageFns<XMethod> = {
 
   fromJSON(object: any): XMethod {
     return {
-      ignoreControlPlane: isSet(object.ignoreControlPlane)
-        ? globalThis.Boolean(object.ignoreControlPlane)
-        : isSet(object.ignore_control_plane)
-        ? globalThis.Boolean(object.ignore_control_plane)
+      ignoreSite: isSet(object.ignoreSite)
+        ? globalThis.Boolean(object.ignoreSite)
+        : isSet(object.ignore_site)
+        ? globalThis.Boolean(object.ignore_site)
         : false,
-      controlPlanes: globalThis.Array.isArray(object?.controlPlanes)
-        ? object.controlPlanes.map((e: any) => controlPlaneFromJSON(e))
-        : globalThis.Array.isArray(object?.control_planes)
-        ? object.control_planes.map((e: any) => controlPlaneFromJSON(e))
-        : [],
+      site: globalThis.Array.isArray(object?.site) ? object.site.map((e: any) => siteFromJSON(e)) : [],
       public: isSet(object.public) ? globalThis.Boolean(object.public) : false,
       audit: isSet(object.audit) ? globalThis.Boolean(object.audit) : false,
       auditNoOwner: isSet(object.auditNoOwner)
@@ -703,16 +797,24 @@ export const XMethod: MessageFns<XMethod> = {
         : isSet(object.audit_no_owner)
         ? globalThis.Boolean(object.audit_no_owner)
         : false,
+      permission: isSet(object.permission) ? permissionFromJSON(object.permission) : 0,
+      roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => roleFromJSON(e)) : [],
+      feature: isSet(object.feature) ? featureFromJSON(object.feature) : 0,
+      noRole: isSet(object.noRole)
+        ? globalThis.Boolean(object.noRole)
+        : isSet(object.no_role)
+        ? globalThis.Boolean(object.no_role)
+        : false,
     };
   },
 
   toJSON(message: XMethod): unknown {
     const obj: any = {};
-    if (message.ignoreControlPlane !== false) {
-      obj.ignoreControlPlane = message.ignoreControlPlane;
+    if (message.ignoreSite !== false) {
+      obj.ignoreSite = message.ignoreSite;
     }
-    if (message.controlPlanes?.length) {
-      obj.controlPlanes = message.controlPlanes.map((e) => controlPlaneToJSON(e));
+    if (message.site?.length) {
+      obj.site = message.site.map((e) => siteToJSON(e));
     }
     if (message.public !== false) {
       obj.public = message.public;
@@ -723,6 +825,18 @@ export const XMethod: MessageFns<XMethod> = {
     if (message.auditNoOwner !== false) {
       obj.auditNoOwner = message.auditNoOwner;
     }
+    if (message.permission !== 0) {
+      obj.permission = permissionToJSON(message.permission);
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => roleToJSON(e));
+    }
+    if (message.feature !== 0) {
+      obj.feature = featureToJSON(message.feature);
+    }
+    if (message.noRole !== false) {
+      obj.noRole = message.noRole;
+    }
     return obj;
   },
 
@@ -731,11 +845,15 @@ export const XMethod: MessageFns<XMethod> = {
   },
   fromPartial<I extends Exact<DeepPartial<XMethod>, I>>(object: I): XMethod {
     const message = createBaseXMethod();
-    message.ignoreControlPlane = object.ignoreControlPlane ?? false;
-    message.controlPlanes = object.controlPlanes?.map((e) => e) || [];
+    message.ignoreSite = object.ignoreSite ?? false;
+    message.site = object.site?.map((e) => e) || [];
     message.public = object.public ?? false;
     message.audit = object.audit ?? false;
     message.auditNoOwner = object.auditNoOwner ?? false;
+    message.permission = object.permission ?? 0;
+    message.roles = object.roles?.map((e) => e) || [];
+    message.feature = object.feature ?? 0;
+    message.noRole = object.noRole ?? false;
     return message;
   },
 };

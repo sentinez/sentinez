@@ -6,11 +6,15 @@ import { Label } from '@sentinez/ui/components/label';
 import { useTranslations } from 'next-intl';
 import type { Member } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { Role } from '@sentinez/proto/sentinez/types/v1/known';
+import type { PartnerAccess } from '@sentinez/proto/sentinez/types/v1/model';
+import { PartnerAccessFields } from './partner-access-fields';
 
 export interface MemberFormValue {
   /** Email of the user to invite; read-only once the member exists */
   email: string;
   roles: Role[];
+  /** What a partner may do; sent with the partner role only */
+  partnerAccess: PartnerAccess;
 }
 
 type RoleTranslator = ReturnType<typeof useTranslations<'Enum'>>;
@@ -23,11 +27,19 @@ export const ROLE_KEY: Record<Role, string> = {
   [Role.ROLE_ADMIN]: 'admin',
   [Role.ROLE_LEADER]: 'leader',
   [Role.ROLE_MEMBER]: 'member',
+  [Role.ROLE_ASSOCIATE]: 'associate',
+  [Role.ROLE_PARTNER]: 'partner',
   [Role.UNRECOGNIZED]: 'unknown',
 };
 
 // Roles a tenant can grant; super admin is a platform role
-const ASSIGNABLE_ROLES = [Role.ROLE_ADMIN, Role.ROLE_LEADER, Role.ROLE_MEMBER];
+const ASSIGNABLE_ROLES = [
+  Role.ROLE_ADMIN,
+  Role.ROLE_LEADER,
+  Role.ROLE_MEMBER,
+  Role.ROLE_ASSOCIATE,
+  Role.ROLE_PARTNER,
+];
 
 // Loose check before the lookup; the backend matches the exact address
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,12 +49,26 @@ export function roleLabel(t: RoleTranslator, role: Role): string {
 }
 
 export function createEmptyMemberForm(): MemberFormValue {
-  return { email: '', roles: [Role.ROLE_MEMBER] };
+  return { email: '', roles: [Role.ROLE_ASSOCIATE], partnerAccess: { grants: [] } };
 }
 
 /** Member (API) and the email of its user -> form value */
 export function memberFormOf(m: Member, email: string): MemberFormValue {
-  return { email, roles: [...m.roles] };
+  return {
+    email,
+    roles: [...m.roles],
+    partnerAccess: { grants: [...(m.partnerAccess?.grants ?? [])] },
+  };
+}
+
+/** Form value -> the roles and access of CreateMember / UpdateMember */
+export function memberGrantOf(f: MemberFormValue): {
+  roles: Role[];
+  partnerAccess: PartnerAccess | undefined;
+} {
+  // the backend refuses an access without the partner role
+  const partner = f.roles.includes(Role.ROLE_PARTNER);
+  return { roles: f.roles, partnerAccess: partner ? f.partnerAccess : undefined };
 }
 
 /** Returns an error message, or null when the invite form is valid */
@@ -72,12 +98,17 @@ export function MemberFields({
   const t = useTranslations('Members');
   const te = useTranslations('Enum');
 
-  const toggleRole = (role: Role, checked: boolean) =>
+  // an integration is a partner and nothing else
+  const toggleRole = (role: Role, checked: boolean) => {
+    const others = value.roles.filter(
+      (r) => r !== role && (r === Role.ROLE_PARTNER) === (role === Role.ROLE_PARTNER),
+    );
     onChange({
       roles: checked
-        ? ASSIGNABLE_ROLES.filter((r) => r === role || value.roles.includes(r))
+        ? ASSIGNABLE_ROLES.filter((r) => r === role || others.includes(r))
         : value.roles.filter((r) => r !== role),
     });
+  };
 
   return (
     <div className="grid gap-6">
@@ -119,6 +150,14 @@ export function MemberFields({
           );
         })}
       </div>
+
+      {value.roles.includes(Role.ROLE_PARTNER) && (
+        <PartnerAccessFields
+          value={value.partnerAccess}
+          onChange={(partnerAccess) => onChange({ partnerAccess })}
+          idPrefix={idPrefix}
+        />
+      )}
     </div>
   );
 }

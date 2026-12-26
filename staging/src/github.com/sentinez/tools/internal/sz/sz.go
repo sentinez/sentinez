@@ -265,8 +265,7 @@ func generateMethodRequirementGetters(g *protogen.GeneratedFile, file *protogen.
 	for _, service := range file.Services {
 		for _, method := range service.Methods {
 			xmethod := getXMethod(method)
-			if xmethod == nil || (!xmethod.IgnoreControlPlane && !xmethod.Public &&
-				!xmethod.Audit && len(xmethod.GetControlPlanes()) == 0) {
+			if proto.Size(xmethod) == 0 {
 				continue
 			}
 
@@ -284,8 +283,8 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 	g.P("func ", funcName, "() *", xmethodType, " {")
 	g.P("\treturn &", xmethodType, "{")
 
-	if xmethod.IgnoreControlPlane {
-		g.P("\t\tIgnoreControlPlane: true,")
+	if xmethod.IgnoreSite {
+		g.P("\t\tIgnoreSite: true,")
 	}
 
 	if xmethod.Public {
@@ -300,10 +299,12 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 		g.P("\t\tAuditNoOwner: true,")
 	}
 
-	if len(xmethod.GetControlPlanes()) > 0 {
-		g.P("\t\tControlPlanes: []", typeIdent(g, "ControlPlane"), "{")
-		for _, c := range xmethod.GetControlPlanes() {
-			g.P("\t\t\t", typeIdent(g, "ControlPlane_"+c.String()), ",")
+	writeGrants(g, xmethod)
+
+	if len(xmethod.GetSite()) > 0 {
+		g.P("\t\tSite: []", typeIdent(g, "Site"), "{")
+		for _, c := range xmethod.GetSite() {
+			g.P("\t\t\t", typeIdent(g, "Site_"+c.String()), ",")
 		}
 		g.P("\t\t},")
 	}
@@ -312,6 +313,32 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 	g.P("}")
 
 	g.P()
+}
+
+// writeGrants writes the fields of xmethod that say which members may call
+// the method.
+func writeGrants(g *protogen.GeneratedFile, xmethod *typepb.XMethod) {
+	if xmethod.Permission != 0 {
+		g.P("\t\tPermission: ",
+			typeIdent(g, "Permission_"+xmethod.Permission.String()), ",")
+	}
+
+	if len(xmethod.GetRoles()) > 0 {
+		g.P("\t\tRoles: []", typeIdent(g, "Role"), "{")
+		for _, r := range xmethod.GetRoles() {
+			g.P("\t\t\t", typeIdent(g, "Role_"+r.String()), ",")
+		}
+		g.P("\t\t},")
+	}
+
+	if xmethod.Feature != 0 {
+		g.P("\t\tFeature: ",
+			typeIdent(g, "Feature_"+xmethod.Feature.String()), ",")
+	}
+
+	if xmethod.NoRole {
+		g.P("\t\tNoRole: true,")
+	}
 }
 
 func getXMethod(method *protogen.Method) *typepb.XMethod {

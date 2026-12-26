@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"google.golang.org/grpc"
 )
 
@@ -29,14 +30,17 @@ var _ grpcgateway.ServiceRegistrar = (*analytic)(nil)
 // NewAnalytic creates a new analytic service registrar.
 func NewAnalytic(
 	srv analyticpb.AnalyticServiceServer,
+	roles interceptor.RoleChecker,
 	interceptors ...grpc.UnaryServerInterceptor,
 ) grpcgateway.ServiceRegistrar {
-	return &analytic{server: srv, interceptors: interceptors}
+	return &analytic{server: srv, roles: roles,
+		interceptors: interceptors}
 }
 
 // analytic is the analytic service registrar.
 type analytic struct {
 	server       analyticpb.AnalyticServiceServer
+	roles        interceptor.RoleChecker
 	interceptors []grpc.UnaryServerInterceptor
 }
 
@@ -59,7 +63,7 @@ func (a *analytic) Accept(ctx context.Context,
 
 	// a local conn, unlike RegisterAnalyticServiceHandlerServer, runs
 	// interceptors, so requests are validated at the gateway.
-	conn := grpcgateway.NewLocalConn(chain(a.interceptors)...)
+	conn := grpcgateway.NewLocalConn(chain(a.roles, a.interceptors)...)
 	analyticpb.RegisterAnalyticServiceServer(conn, a.server)
 
 	return analyticpb.RegisterAnalyticServiceHandlerClient(ctx,

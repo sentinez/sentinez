@@ -123,9 +123,9 @@ const file_sentinez_dmz_edge_v1_edge_proto_rawDesc = "" +
 	"\x1fsentinez/dmz/edge/v1/edge.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2l\n" +
-	"\x13SentinezEdgeService\x12U\n" +
-	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x00Br\x8a\xb2\x19*\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg2r\n" +
+	"\x13SentinezEdgeService\x12[\n" +
+	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01Br\x8a\xb2\x19*\n" +
 	"\x10SENTINEZ // EDGE\x10\x01\x1a\x14sentinez.dmz.edge.v1ZBgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepbb\x06proto3"
 
 var (

@@ -25,17 +25,17 @@ import (
 
 // User returns ctx with userId signed in to the portal.
 func User(ctx context.Context, userId string) context.Context {
-	return as(ctx, userId, typepb.ControlPlane_CONTROL_PLANE_PORTAL)
+	return as(ctx, userId, typepb.Site_SITE_PORTAL)
 }
 
-// Admin returns ctx with the admin control plane signed in.
+// Admin returns ctx with the admin site signed in.
 func Admin(ctx context.Context) context.Context {
-	return as(ctx, "sentinez.admin", typepb.ControlPlane_CONTROL_PLANE_ADMIN)
+	return as(ctx, "sentinez.admin", typepb.Site_SITE_ADMIN)
 }
 
-func as(ctx context.Context, userId string, plane typepb.ControlPlane,
+func as(ctx context.Context, userId string, site typepb.Site,
 ) context.Context {
 	return headers.WithAuth(ctx, &headers.Auth{
-		Context: &typepb.Context{UserId: userId, ControlPlane: plane},
+		Context: &typepb.Context{UserId: userId, Site: site},
 	})
 }

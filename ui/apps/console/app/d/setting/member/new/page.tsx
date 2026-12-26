@@ -9,6 +9,7 @@ import {
   MemberFields,
   MemberFormValue,
   createEmptyMemberForm,
+  memberGrantOf,
   validateMemberForm,
 } from '../components';
 import { createMember } from '@/lib/api/platform';
@@ -43,7 +44,7 @@ export default function InviteMemberPage() {
         toast.error(t('userNotFound'));
         return;
       }
-      await createMember({ userId: user.id, tenantId, roles: form.roles });
+      await createMember({ userId: user.id, tenantId, ...memberGrantOf(form) });
       toast.success(t('invited'));
       router.back();
     } catch (err) {

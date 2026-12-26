@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/controlplane/pkg/auditchange"
+	"github.com/sentinez/controlplane/pkg/authz"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -36,7 +37,8 @@ func TestUpdateSecRuleWritesTheMask(t *testing.T) {
 	stored := f.rules.byId[_ruleId]
 	require.NotNil(t, stored)
 	stored.Priority = 7
-	ctx, change := auditchange.With(portalUser(t))
+	ctx, change := auditchange.With(authz.WithMethod(portalUser(t),
+		securitypb.GetSecurityServiceUpdateSecRule()))
 
 	resp, err := f.svc.UpdateSecRule(ctx,
 		&securitypb.UpdateSecRuleRequest{
@@ -61,7 +63,9 @@ func TestUpdateSecRuleWritesTheMask(t *testing.T) {
 func TestUpdateSecRuleOwnerNotUpdatable(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
 
-	_, err := f.svc.UpdateSecRule(portalUser(t),
+	_, err := f.svc.UpdateSecRule(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceUpdateSecRule()),
 		&securitypb.UpdateSecRuleRequest{
 			Id:         _ruleId,
 			Secrule:    &securitypb.SecRule{Owner: ownedBy(_foreignId)},
@@ -79,7 +83,9 @@ func TestUpdateRateLimitValidatesTheResult(t *testing.T) {
 	stored.MaxRequests, stored.TimeWindow = 10, "1m"
 
 	// max_requests cleared: the rule left has none
-	_, err := f.svc.UpdateSecRateLimit(portalUser(t),
+	_, err := f.svc.UpdateSecRateLimit(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceUpdateSecRateLimit()),
 		&securitypb.UpdateSecRateLimitRequest{
 			Id:           _ruleId,
 			Secratelimit: &securitypb.SecRateLimit{Name: "api"},

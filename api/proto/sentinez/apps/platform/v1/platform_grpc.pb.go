@@ -107,6 +107,8 @@ type PlatformServiceClient interface {
 	// Creates a new tenant.
 	CreateTenant(ctx context.Context, in *CreateTenantRequest, opts ...grpc.CallOption) (*CreateTenantResponse, error)
 	// Updates the fields of a tenant its update_mask names.
+	// Changing the plan, what the tenant pays for, needs ROLE_SUPER_ADMIN:
+	// the service checks it, as it depends on the request.
 	UpdateTenant(ctx context.Context, in *UpdateTenantRequest, opts ...grpc.CallOption) (*UpdateTenantResponse, error)
 	// Deletes a tenant.
 	DeleteTenant(ctx context.Context, in *DeleteTenantRequest, opts ...grpc.CallOption) (*DeleteTenantResponse, error)
@@ -473,6 +475,8 @@ type PlatformServiceServer interface {
 	// Creates a new tenant.
 	CreateTenant(context.Context, *CreateTenantRequest) (*CreateTenantResponse, error)
 	// Updates the fields of a tenant its update_mask names.
+	// Changing the plan, what the tenant pays for, needs ROLE_SUPER_ADMIN:
+	// the service checks it, as it depends on the request.
 	UpdateTenant(context.Context, *UpdateTenantRequest) (*UpdateTenantResponse, error)
 	// Deletes a tenant.
 	DeleteTenant(context.Context, *DeleteTenantRequest) (*DeleteTenantResponse, error)

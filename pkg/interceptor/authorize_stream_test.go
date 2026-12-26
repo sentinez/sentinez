@@ -62,7 +62,7 @@ func streams(token, fullMethod string) (context.Context, error) {
 		return nil
 	}
 
-	err := AuthorizeStream()(nil, fakeStream{ctx: ctx},
+	err := AuthorizeStream(associate())(nil, fakeStream{ctx: ctx},
 		&grpc.StreamServerInfo{FullMethod: fullMethod}, handler)
 
 	return seen, err
@@ -88,10 +88,10 @@ func TestStream_NeedsToken(t *testing.T) {
 }
 
 func TestStream_UserTokenDenied(t *testing.T) {
-	for _, plane := range []string{"portal", "admin"} {
-		t.Run(plane, func(t *testing.T) {
+	for _, site := range []string{"portal", "admin"} {
+		t.Run(site, func(t *testing.T) {
 			p := _portal
-			if plane == "admin" {
+			if site == "admin" {
 				p = _admin
 			}
 
@@ -143,7 +143,7 @@ func streamsOn(ctx context.Context, token string) error {
 		metadata.Pairs(headers.AuthHeader, token))
 	handler := func(any, grpc.ServerStream) error { return nil }
 
-	return AuthorizeStream()(nil, fakeStream{ctx: ctx},
+	return AuthorizeStream(associate())(nil, fakeStream{ctx: ctx},
 		&grpc.StreamServerInfo{FullMethod: _sync}, handler)
 }
 

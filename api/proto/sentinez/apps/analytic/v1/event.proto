@@ -442,11 +442,11 @@ message ListAuditLogsRequest {
   // Ids of the logs, any of them; all when empty.
   repeated string request_ids = 6;
   // Field filters, all of them, each "field:value": method, user_id,
-  // code, control_plane, tenant_id, remote_addr or user_agent.
+  // code, site, tenant_id, remote_addr or user_agent.
   repeated string filters = 7;
   // Only the logs of no tenant, tenant_ids ignored: the calls about none,
   // such as the logins and those refused before their tenant was known.
-  // The admin control plane only.
+  // The admin site only.
   bool without_tenant = 8;
 }
 
@@ -471,7 +471,7 @@ message GetAuditLogHistogramRequest {
   repeated string filters = 7;
   // Only the logs of no tenant, tenant_ids ignored: the calls about none,
   // such as the logins and those refused before their tenant was known.
-  // The admin control plane only.
+  // The admin site only.
   bool without_tenant = 8;
 }
 
@@ -495,7 +495,7 @@ message GetAuditLogTopValuesRequest {
   google.protobuf.Timestamp from = 3;
   google.protobuf.Timestamp to = 4;
   // The fields to count, in this order, each once: method, user_id, code,
-  // control_plane, tenant_id, remote_addr, user_agent; all when empty.
+  // site, tenant_id, remote_addr, user_agent; all when empty.
   repeated string fields = 5;
   // The values per field: 5 when 0, at most 20.
   int32 limit = 6;
@@ -506,7 +506,7 @@ message GetAuditLogTopValuesRequest {
   repeated string request_ids = 8;
   // Only the logs of no tenant, tenant_ids ignored: the calls about none,
   // such as the logins and those refused before their tenant was known.
-  // The admin control plane only.
+  // The admin site only.
   bool without_tenant = 9;
 }
 

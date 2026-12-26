@@ -216,8 +216,9 @@ func secRuleOf(resourceId string) *securitypb.SecRule {
 }
 
 const (
-	_member = typepb.Role_ROLE_MEMBER
-	_leader = typepb.Role_ROLE_LEADER
+	_associate = typepb.Role_ROLE_ASSOCIATE
+	_member    = typepb.Role_ROLE_MEMBER
+	_leader    = typepb.Role_ROLE_LEADER
 )
 
 var _secRuleAccess = []struct {
@@ -226,64 +227,79 @@ var _secRuleAccess = []struct {
 	call     func(*SecurityService, context.Context) error
 	wantCode codes.Code
 }{
-	{"member reads", _member, func(s *SecurityService, c context.Context,
+	{"associate reads", _associate, func(s *SecurityService, c context.Context,
 	) error {
-		_, err := s.GetSecRule(c,
+		_, err := s.GetSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceGetSecRule()),
 			&securitypb.GetSecRuleRequest{Id: _ruleId})
 		return err
 	}, codes.OK},
-	{"member can not create", _member, func(s *SecurityService,
+	{"associate can not create", _associate, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.CreateSecRule(c, &securitypb.CreateSecRuleRequest{
-			Secrule: secRuleOf(_resourceId)})
+		_, err := s.CreateSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceCreateSecRule()),
+			&securitypb.CreateSecRuleRequest{
+				Secrule: secRuleOf(_resourceId)})
 		return err
 	}, codes.PermissionDenied},
-	{"member can not update", _member, func(s *SecurityService,
+	{"associate can not update", _associate, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.UpdateSecRule(c, &securitypb.UpdateSecRuleRequest{
-			Id: _ruleId, Secrule: &securitypb.SecRule{}})
+		_, err := s.UpdateSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceUpdateSecRule()),
+			&securitypb.UpdateSecRuleRequest{
+				Id: _ruleId, Secrule: &securitypb.SecRule{}})
 		return err
 	}, codes.PermissionDenied},
-	{"member can not delete", _member, func(s *SecurityService,
+	{"associate can not delete", _associate, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.DeleteSecRule(c,
+		_, err := s.DeleteSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceDeleteSecRule()),
 			&securitypb.DeleteSecRuleRequest{Id: _ruleId})
 		return err
 	}, codes.PermissionDenied},
-	{"leader creates", _leader, func(s *SecurityService,
+	{"member creates", _member, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.CreateSecRule(c, &securitypb.CreateSecRuleRequest{
-			Secrule: secRuleOf(_resourceId)})
+		_, err := s.CreateSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceCreateSecRule()),
+			&securitypb.CreateSecRuleRequest{
+				Secrule: secRuleOf(_resourceId)})
 		return err
 	}, codes.OK},
-	{"leader deletes", _leader, func(s *SecurityService,
+	{"member deletes", _member, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.DeleteSecRule(c,
+		_, err := s.DeleteSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceDeleteSecRule()),
 			&securitypb.DeleteSecRuleRequest{Id: _ruleId})
 		return err
 	}, codes.OK},
 	{"create on a foreign resource", _leader, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.CreateSecRule(c, &securitypb.CreateSecRuleRequest{
-			Secrule: secRuleOf(_foreignId)})
+		_, err := s.CreateSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceCreateSecRule()),
+			&securitypb.CreateSecRuleRequest{
+				Secrule: secRuleOf(_foreignId)})
 		return err
 	}, codes.NotFound},
 	{"get a foreign rule", _leader, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.GetSecRule(c,
+		_, err := s.GetSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceGetSecRule()),
 			&securitypb.GetSecRuleRequest{Id: _foreignRul})
 		return err
 	}, codes.NotFound},
 	{"delete a foreign rule", _leader, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.DeleteSecRule(c,
+		_, err := s.DeleteSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceDeleteSecRule()),
 			&securitypb.DeleteSecRuleRequest{Id: _foreignRul})
 		return err
 	}, codes.NotFound},
 	{"update a missing rule", _leader, func(s *SecurityService,
 		c context.Context) error {
-		_, err := s.UpdateSecRule(c, &securitypb.UpdateSecRuleRequest{
-			Id: "rule_x", Secrule: &securitypb.SecRule{}})
+		_, err := s.UpdateSecRule(
+			authz.WithMethod(c, securitypb.GetSecurityServiceUpdateSecRule()),
+			&securitypb.UpdateSecRuleRequest{
+				Id: "rule_x", Secrule: &securitypb.SecRule{}})
 		return err
 	}, codes.NotFound},
 }
@@ -303,7 +319,9 @@ func TestSecRuleAccess(t *testing.T) {
 func TestCreateSecRuleTakesTheTenantOfTheResource(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
 
-	_, err := f.svc.CreateSecRule(portalUser(t),
+	_, err := f.svc.CreateSecRule(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceCreateSecRule()),
 		&securitypb.CreateSecRuleRequest{Secrule: secRuleOf(_resourceId)})
 
 	require.NoError(t, err)
@@ -324,9 +342,12 @@ func TestAdminControlPlaneTouchesAnyRule(t *testing.T) {
 func TestListSecRulesIsScoped(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.ListSecRules(portalUser(t), &securitypb.ListSecRulesRequest{
-		ResourceIds: []string{_resourceId, _foreignId},
-	})
+	_, err := f.svc.ListSecRules(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceListSecRules()),
+		&securitypb.ListSecRulesRequest{
+			ResourceIds: []string{_resourceId, _foreignId},
+		})
 
 	require.NoError(t, err)
 	require.Len(t, f.rules.listed, 1)
@@ -336,9 +357,12 @@ func TestListSecRulesIsScoped(t *testing.T) {
 func TestListSecRulesOfOthersRunsNoQuery(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.ListSecRules(portalUser(t), &securitypb.ListSecRulesRequest{
-		ResourceIds: []string{_foreignId},
-	})
+	_, err := f.svc.ListSecRules(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceListSecRules()),
+		&securitypb.ListSecRulesRequest{
+			ResourceIds: []string{_foreignId},
+		})
 
 	require.NoError(t, err)
 	assert.Empty(t, f.rules.listed, "an empty filter would list every rule")
@@ -347,7 +371,9 @@ func TestListSecRulesOfOthersRunsNoQuery(t *testing.T) {
 func TestListSecRulesWithoutFilterIsScoped(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.ListSecRules(portalUser(t),
+	_, err := f.svc.ListSecRules(
+		authz.WithMethod(portalUser(t),
+			securitypb.GetSecurityServiceListSecRules()),
 		&securitypb.ListSecRulesRequest{})
 
 	require.NoError(t, err)
@@ -386,52 +412,68 @@ var _limitAndCrsAccess = []struct {
 }{
 	{"get a foreign rate limit", typepb.Role_ROLE_ADMIN,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.GetSecRateLimit(c,
+			_, err := s.GetSecRateLimit(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceGetSecRateLimit()),
 				&securitypb.GetSecRateLimitRequest{Id: _foreignRul})
 			return err
 		}, codes.NotFound},
 	{"delete a foreign rate limit", typepb.Role_ROLE_ADMIN,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.DeleteSecRateLimit(c,
+			_, err := s.DeleteSecRateLimit(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceDeleteSecRateLimit()),
 				&securitypb.DeleteSecRateLimitRequest{Id: _foreignRul})
 			return err
 		}, codes.NotFound},
-	{"member can not create a rate limit", typepb.Role_ROLE_MEMBER,
+	{"associate can not create a rate limit", _associate,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.CreateSecRateLimit(c,
+			_, err := s.CreateSecRateLimit(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceCreateSecRateLimit()),
 				&securitypb.CreateSecRateLimitRequest{
 					Secratelimit: validLimit(_resourceId)})
 			return err
 		}, codes.PermissionDenied},
 	{"create a rate limit on a foreign resource", typepb.Role_ROLE_ADMIN,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.CreateSecRateLimit(c,
+			_, err := s.CreateSecRateLimit(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceCreateSecRateLimit()),
 				&securitypb.CreateSecRateLimitRequest{
 					Secratelimit: validLimit(_foreignId)})
 			return err
 		}, codes.NotFound},
 	{"get a foreign ruleset", typepb.Role_ROLE_ADMIN,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.GetSecRuleset(c,
+			_, err := s.GetSecRuleset(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceGetSecRuleset()),
 				&securitypb.GetSecRulesetRequest{Id: _foreignRul})
 			return err
 		}, codes.NotFound},
-	{"member can not delete a ruleset", typepb.Role_ROLE_MEMBER,
+	{"associate can not delete a ruleset", _associate,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.DeleteSecRuleset(c,
+			_, err := s.DeleteSecRuleset(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceDeleteSecRuleset()),
 				&securitypb.DeleteSecRulesetRequest{Id: _ruleId})
 			return err
 		}, codes.PermissionDenied},
 	{"create a ruleset on a foreign resource", typepb.Role_ROLE_ADMIN,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.CreateSecRuleset(c,
+			_, err := s.CreateSecRuleset(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceCreateSecRuleset()),
 				&securitypb.CreateSecRulesetRequest{
 					Secruleset: validCrs(_foreignId)})
 			return err
 		}, codes.NotFound},
 	{"leader creates a ruleset", typepb.Role_ROLE_LEADER,
 		func(s *SecurityService, c context.Context) error {
-			_, err := s.CreateSecRuleset(c,
+			_, err := s.CreateSecRuleset(
+				authz.WithMethod(c,
+					securitypb.GetSecurityServiceCreateSecRuleset()),
 				&securitypb.CreateSecRulesetRequest{
 					Secruleset: validCrs(_resourceId)})
 			return err

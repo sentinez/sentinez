@@ -29,3 +29,9 @@ func GetMetaDataplaneServiceZone() v1.Zone {
 func GetMetaDataplaneServiceKey() string {
 	return metadata_dataplane.GetServiceKey()
 }
+
+func GetDataPlaneServiceStatus() *v1.XMethod {
+	return &v1.XMethod{
+		NoRole: true,
+	}
+}

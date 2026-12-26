@@ -7,7 +7,7 @@
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Timestamp } from "../../../../google/protobuf/timestamp";
-import { ControlPlane, controlPlaneFromJSON, controlPlaneToJSON } from "../../../types/v1/known";
+import { Site, siteFromJSON, siteToJSON } from "../../../types/v1/known";
 import { Metadata } from "../../../types/v1/model";
 
 export const protobufPackage = "sentinez.apps.iam.v1";
@@ -79,7 +79,7 @@ export interface User {
   id: string;
   fullName: string;
   email: string;
-  controlPlane: ControlPlane;
+  site: Site;
 }
 
 /**
@@ -510,7 +510,7 @@ export const AccountResponse: MessageFns<AccountResponse> = {
 };
 
 function createBaseUser(): User {
-  return { metadata: undefined, id: "", fullName: "", email: "", controlPlane: 0 };
+  return { metadata: undefined, id: "", fullName: "", email: "", site: 0 };
 }
 
 export const User: MessageFns<User> = {
@@ -527,8 +527,8 @@ export const User: MessageFns<User> = {
     if (message.email !== "") {
       writer.uint32(90).string(message.email);
     }
-    if (message.controlPlane !== 0) {
-      writer.uint32(104).int32(message.controlPlane);
+    if (message.site !== 0) {
+      writer.uint32(104).int32(message.site);
     }
     return writer;
   },
@@ -583,7 +583,7 @@ export const User: MessageFns<User> = {
               break;
             }
 
-            message.controlPlane = reader.int32() as any;
+            message.site = reader.int32() as any;
             continue;
           }
         }
@@ -608,11 +608,7 @@ export const User: MessageFns<User> = {
         ? globalThis.String(object.full_name)
         : "",
       email: isSet(object.email) ? globalThis.String(object.email) : "",
-      controlPlane: isSet(object.controlPlane)
-        ? controlPlaneFromJSON(object.controlPlane)
-        : isSet(object.control_plane)
-        ? controlPlaneFromJSON(object.control_plane)
-        : 0,
+      site: isSet(object.site) ? siteFromJSON(object.site) : 0,
     };
   },
 
@@ -630,8 +626,8 @@ export const User: MessageFns<User> = {
     if (message.email !== "") {
       obj.email = message.email;
     }
-    if (message.controlPlane !== 0) {
-      obj.controlPlane = controlPlaneToJSON(message.controlPlane);
+    if (message.site !== 0) {
+      obj.site = siteToJSON(message.site);
     }
     return obj;
   },
@@ -647,7 +643,7 @@ export const User: MessageFns<User> = {
     message.id = object.id ?? "";
     message.fullName = object.fullName ?? "";
     message.email = object.email ?? "";
-    message.controlPlane = object.controlPlane ?? 0;
+    message.site = object.site ?? 0;
     return message;
   },
 };

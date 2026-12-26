@@ -55,9 +55,9 @@ func TestLogin(t *testing.T) {
 		mock.Anything, iampb.Provider_PROVIDER_LOCAL, "admin").Return(acc, nil)
 
 	user := &iampb.User{
-		Id:           "user-123",
-		FullName:     "Test Admin",
-		ControlPlane: typepb.ControlPlane_CONTROL_PLANE_ADMIN,
+		Id:       "user-123",
+		FullName: "Test Admin",
+		Site:     typepb.Site_SITE_ADMIN,
 	}
 	userRepo.On("Get", mock.Anything, "user-123").
 		Return(user, nil)
@@ -86,5 +86,5 @@ func TestLogin(t *testing.T) {
 	}
 
 	assert.True(t,
-		tokenCtx.GetControlPlane() == typepb.ControlPlane_CONTROL_PLANE_ADMIN)
+		tokenCtx.GetSite() == typepb.Site_SITE_ADMIN)
 }

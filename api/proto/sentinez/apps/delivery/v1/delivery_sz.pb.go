@@ -32,19 +32,44 @@ func GetMetaDeliveryServiceKey() string {
 
 func GetDeliveryServiceCreateTrafficRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceGetTrafficRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceUpdateTrafficRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
@@ -52,30 +77,72 @@ func GetDeliveryServiceDeleteTrafficRule() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceListTrafficRules() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceCreateCDNRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceGetCDNRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceUpdateCDNRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
@@ -83,30 +150,72 @@ func GetDeliveryServiceDeleteCDNRule() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceListCDNRules() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceCreateWaitingRoomRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceGetWaitingRoomRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceUpdateWaitingRoomRule() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
@@ -114,12 +223,29 @@ func GetDeliveryServiceDeleteWaitingRoomRule() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 
 func GetDeliveryServiceListWaitingRoomRules() *v1.XMethod {
 	return &v1.XMethod{
-		Audit: true,
+		Audit:      true,
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_DLV_RULE,
 	}
 }
 

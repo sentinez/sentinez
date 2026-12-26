@@ -50,8 +50,8 @@ const (
 	_deleteUser = _iam + "DeleteUser"
 	_getTenant  = "/sentinez.apps.platform.v1.PlatformService/GetTenant"
 
-	_portal = typepb.ControlPlane_CONTROL_PLANE_PORTAL
-	_admin  = typepb.ControlPlane_CONTROL_PLANE_ADMIN
+	_portal = typepb.Site_SITE_PORTAL
+	_admin  = typepb.Site_SITE_ADMIN
 )
 
 // calls runs the interceptor for fullMethod as a caller sending token, and
@@ -70,22 +70,22 @@ func calls(token, fullMethod string) (context.Context, error) {
 	}
 
 	info := &grpc.UnaryServerInfo{FullMethod: fullMethod}
-	_, err := Authorize()(ctx, nil, info, handler)
+	_, err := Authorize(associate())(ctx, nil, info, handler)
 
 	return seen, err
 }
 
-func tokenOf(t *testing.T, plane typepb.ControlPlane) string {
+func tokenOf(t *testing.T, site typepb.Site) string {
 	t.Helper()
 
 	secret := base64.StdEncoding.EncodeToString([]byte("congchualunglinh"))
 	szconfig.SetEnv(settingpb.Sz_SZ_SECRET_KEY, secret)
 
 	token, err := sztoken.TokenGenerator(&typepb.Context{
-		Name:         "tester",
-		UserId:       "user_1",
-		ControlPlane: plane,
-		ExpireAt:     timestamppb.New(time.Now().Add(time.Hour)),
+		Name:     "tester",
+		UserId:   "user_1",
+		Site:     site,
+		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
 
@@ -148,28 +148,28 @@ func TestUnary_PublicNeedsNoToken(t *testing.T) {
 	}
 }
 
-func TestUnary_ControlPlane(t *testing.T) {
+func TestUnary_Site(t *testing.T) {
 	tests := []struct {
 		name       string
-		givePlane  typepb.ControlPlane
+		giveSite   typepb.Site
 		giveMethod string
 		wantCode   codes.Code
 	}{
 		{
 			name:       "portal on an admin-only method",
-			givePlane:  _portal,
+			giveSite:   _portal,
 			giveMethod: _deleteUser,
 			wantCode:   codes.PermissionDenied,
 		},
 		{
 			name:       "admin on an admin-only method",
-			givePlane:  _admin,
+			giveSite:   _admin,
 			giveMethod: _deleteUser,
 			wantCode:   codes.OK,
 		},
 		{
 			name:       "portal on a shared method",
-			givePlane:  _portal,
+			giveSite:   _portal,
 			giveMethod: _getTenant,
 			wantCode:   codes.OK,
 		},
@@ -177,7 +177,7 @@ func TestUnary_ControlPlane(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := calls(tokenOf(t, tt.givePlane), tt.giveMethod)
+			_, err := calls(tokenOf(t, tt.giveSite), tt.giveMethod)
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 		})

@@ -149,7 +149,7 @@ func auditAuthorized(t *testing.T, token string) *observepb.AuditLog {
 		metadata.Pairs(headers.AuthHeader, token))
 	info := &grpc.UnaryServerInfo{FullMethod: _loginMethod}
 	handler := func(ctx context.Context, req any) (any, error) {
-		return Authorize()(ctx, req, info,
+		return Authorize(associate())(ctx, req, info,
 			func(context.Context, any) (any, error) { return nil, nil })
 	}
 
@@ -162,7 +162,7 @@ func auditAuthorized(t *testing.T, token string) *observepb.AuditLog {
 
 func TestAuditRecordsCallerAuthorizeSaw(t *testing.T) {
 	got := auditAuthorized(t,
-		tokenOf(t, typepb.ControlPlane_CONTROL_PLANE_PORTAL))
+		tokenOf(t, typepb.Site_SITE_PORTAL))
 
 	assert.Equal(t, "user_1", got.GetUserId())
 	assert.Equal(t, "tester", got.GetName())

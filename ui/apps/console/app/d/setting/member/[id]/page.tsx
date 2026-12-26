@@ -10,6 +10,7 @@ import {
   MemberFields,
   MemberFormValue,
   memberFormOf,
+  memberGrantOf,
   validateMemberRoles,
 } from '../components';
 import { getMember, updateMember } from '@/lib/api/platform';
@@ -75,7 +76,7 @@ export default function EditMemberPage() {
 
     setSaving(true);
     try {
-      await updateMember({ id, roles: form.roles });
+      await updateMember({ id, ...memberGrantOf(form) });
       toast.success(t('updated'));
       router.back();
     } catch {
