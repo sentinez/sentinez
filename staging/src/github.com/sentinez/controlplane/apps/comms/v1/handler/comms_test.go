@@ -193,22 +193,22 @@ func TestSubscribe(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h, _ := handlerOf(t, tt.giveTenants...)
 
-			got, unsubscribe, err := h.subscribe(tt.giveCtx(t),
-				tt.giveRequested)
+			sub, err := h.subscribe(tt.giveCtx(t), tt.giveRequested)
 			require.NoError(t, err)
-			defer unsubscribe()
+			defer sub.close()
 
 			for tenantId, want := range tt.wantReceived {
 				h.hub.Publish(
 					&commspb.Notification{TenantId: tenantId})
-				assert.Equal(t, want, len(got) == 1, tenantId)
-				drain(got)
+				assert.Equal(t, want, len(sub.notifications) == 1,
+					tenantId)
+				drain(sub.notifications)
 			}
 		})
 	}
 }
 
-// drain empties a buffered channel, nil or not.
+// drain empties a buffered channel.
 func drain(ch <-chan *commspb.Notification) {
 	for len(ch) > 0 {
 		<-ch
