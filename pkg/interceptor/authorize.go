@@ -189,6 +189,13 @@ func ServerOptions(roles RoleChecker) []grpc.ServerOption {
 	}
 }
 
+// ServiceOptions is ServerOptions for a server that reads no memberships:
+// it refuses the methods that need a role, and takes those open to the
+// services, the admin and the public.
+func ServiceOptions() []grpc.ServerOption {
+	return ServerOptions(nil)
+}
+
 // LocalOptions returns the options of a grpcgateway.LocalConn that install
 // [Authorize] and [AuthorizeStream], the memberships read from roles.
 func LocalOptions(roles RoleChecker) []grpcgateway.LocalOption {
