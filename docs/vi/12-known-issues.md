@@ -9,7 +9,6 @@ xoá mục tương ứng.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../../staging/src/github.com/sentinez/controlplane/pkg/schema/) từ `28dd2173` *(cần xác minh)* | Cột timestamp của các bảng iam, tenant, security và activities đã đổi tên (`created_at` → `metadata_created_at` / `owner_created_at`) và `security.secrules.action` đổi từ `JSONB` sang `TEXT`, nhưng sync schema không bao giờ đổi tên/đổi kiểu cột: với database tạo từ trước, scanner được sinh sẽ select cột không tồn tại. Xoá bảng (dev) hoặc migrate tay |
 | L10 ([#582](https://github.com/sentinez/sentinez/issues/582)) | [internal/sentinezhttp/memory/certificates.go](../../internal/sentinezhttp/memory/certificates.go) `buildCertificate` | Cert được so với namespace thay vì domain: cả setting bị từ chối |
 | L11 ([#583](https://github.com/sentinez/sentinez/issues/583)) | [internal/sentinezhttp/memory/central.go](../../internal/sentinezhttp/memory/central.go) `liveResource` | Trạng thái resource bị bỏ qua: resource đã tắt vẫn được phục vụ |
 | L12 ([#586](https://github.com/sentinez/sentinez/issues/586)) | [internal/sentinezhttp/memory/load.go](../../internal/sentinezhttp/memory/load.go) `load` | Claim bị từ chối khi resource cũ còn giữ domain không bao giờ được thử lại |
@@ -63,9 +62,6 @@ xoá mục tương ứng.
   đổi chỉ tới edge qua `szcentraldata`, do zone leader của edge chạy cluster
   theo dõi (cần Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Ngoài trường hợp
   đó, edge chỉ đọc `proxy.yaml` một lần lúc khởi động và không reload.
-- [#395](https://github.com/sentinez/sentinez/issues/395) Database cũ vẫn giữ index đơn `resource_id` dư thừa: index phức hợp
-  `(resource_id, <time>)` đã được thêm cho mọi bảng event, nhưng sync schema
-  không bao giờ xoá index (cùng nguyên nhân với L1: không có migration).
 - [#396](https://github.com/sentinez/sentinez/issues/396) [deploy/docker/docker-compose.yaml](../../deploy/docker/docker-compose.yaml)
   tạo các topic event với 3 partition và tắt tự tạo topic, nên
   `DefaultTopicPartitions` (6) của producer không bao giờ có tác dụng trong
