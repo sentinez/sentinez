@@ -11,9 +11,6 @@ Remove an entry once it is fixed.
 | # | Location | Problem |
 |---|---|---|
 | L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../staging/src/github.com/sentinez/controlplane/pkg/schema/) since `28dd2173` *(needs verification)* | The timestamp columns of the iam, tenant, security and activities tables were renamed (`created_at` → `metadata_created_at` / `owner_created_at`) and `security.secrules.action` went from `JSONB` to `TEXT`, but the schema sync never renames or retypes: on a database created before, the generated scanners select columns that do not exist. Drop the tables (dev) or migrate them by hand |
-| L2 ([#432](https://github.com/sentinez/sentinez/issues/432)) | [comms handler](../staging/src/github.com/sentinez/controlplane/apps/comms/v1/handler/comms.go) | A notification stream resolves the tenants of the caller once, when it opens: a user removed from a tenant keeps receiving its notifications until the stream reconnects, one added does not get them until then |
-| L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` also accepts the keys of `Object.prototype`: `/search?kind=constructor` crashes the search page |
-| L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Sections, kind groups and rules share one id space: a rule named like a section or a kind gets a duplicate anchor id |
 | L10 ([#582](https://github.com/sentinez/sentinez/issues/582)) | [internal/sentinezhttp/memory/certificates.go](../internal/sentinezhttp/memory/certificates.go) `buildCertificate` | The certificate is checked against the namespace, not the domain: the whole setting is refused |
 | L11 ([#583](https://github.com/sentinez/sentinez/issues/583)) | [internal/sentinezhttp/memory/central.go](../internal/sentinezhttp/memory/central.go) `liveResource` | The status of a resource is ignored: a disabled one is still served |
 | L12 ([#586](https://github.com/sentinez/sentinez/issues/586)) | [internal/sentinezhttp/memory/load.go](../internal/sentinezhttp/memory/load.go) `load` | A claim refused while the old resource holds the domain is never retried |
@@ -39,8 +36,6 @@ Remove an entry once it is fixed.
 
 | # | Location | Problem |
 |---|---|---|
-| S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go), realtime WebSocket | `CheckOrigin` always returns `true` |
-| S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../ui/apps/recept/src/lib/pkg.ts) | The package doc is rendered by `marked` and inserted with `set:html`, raw HTML passing through: a comment of a `pkg/` file can put live markup (scripts) on the package page |
 | S13 ([#572](https://github.com/sentinez/sentinez/issues/572)) | [contrib/httphz/request_context.go](../staging/src/github.com/sentinez/contrib/httphz/request_context.go) `Path` | Hertz only: rules on PATH see the raw path, `/%61dmin` and `//admin` pass a block of `/admin` |
 | S14 ([#573](https://github.com/sentinez/sentinez/issues/573)) | [controlplane/apps/platform/v1/service/service.go](../staging/src/github.com/sentinez/controlplane/apps/platform/v1/service/service.go) `claimDomain` | A resource without a namespace may claim `<other>.<SZ_EDGE_DOMAIN>` and receive the traffic of that tenant |
 | S15 ([#574](https://github.com/sentinez/sentinez/issues/574)) | [pkg/network/httpx/context.go](../pkg/network/httpx/context.go) `Path` | std/quic: `/x/%2e%2e/admin` and `/%2Fadmin` pass the rules and the routing on `/admin` |
@@ -82,8 +77,6 @@ Remove an entry once it is fixed.
 - [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` is an empty
   package; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` are declared but unused.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` has no handler.
-- [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` is a no-op (`httpx/std.Shutdown` is a
-  placeholder).
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The console has `PasskeyLink()` in
   `lib/api/iam/passkey.ts` but no page calls it.
@@ -98,6 +91,5 @@ R1 blocks the release.
 
 | # | Location | Problem |
 |---|---|---|
-| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` of `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | The modules require `sentinez/api v0.0.0`, the zero pseudo-version `v0.0.0-00010101000000-…` of `contrib/pkg` and `pkg`, or pseudo-versions of monorepo commits. Go ignores the `replace` of a dependency, so `go get` of these modules fails outside the repo. Before tagging, bump the requires to the release version (13.2) |
+| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` of the modules under `staging/` | The modules require each other at `v0.0.1`, which is not tagged yet. Go ignores the `replace` of a dependency, so `go get` of these modules fails outside the repo until the tags of 13.2 are pushed |
 | R4 ([#386](https://github.com/sentinez/sentinez/issues/386)) | `cmd/sz*/Makefile`, `sz.<svc>.image.build` | Images are only tagged `$(TAG):latest`; a versioned tag has to be added by hand with `docker tag` |
-| R5 ([#387](https://github.com/sentinez/sentinez/issues/387)) | [hack/gomodules.sh](../hack/gomodules.sh) | `bpf` is published but not listed, so lint, `go mod tidy`, tests, CI and `make release.check` all skip it (`integration` is listed now) |

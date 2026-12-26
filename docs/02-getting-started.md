@@ -140,7 +140,7 @@ Two forms, one per kind of variable:
 | `SZ_ADDRESS` | all | Listen address; when empty each service falls back to its constant in [internal/defaults](../internal/defaults/defaults.go): edge `0.0.0.0:443` (TCP and UDP/HTTP/3), apiserver `0.0.0.0:9000`, realtime `0.0.0.0:7778`, dataplane and greeter `0.0.0.0:9001` |
 | `SZ_SECRET_KEY` | IAM | HMAC key for signing JWTs, **must be base64** |
 | `SZ_DATA_KEY` | apiserver | AES-256 key (32 random bytes, **base64**, `openssl rand -base64 32`) that seals the PEM and the private key of the CA certificates in the database. Required: the apiserver does not start without it. Losing or changing it makes the stored certificates unreadable |
-| `SZ_CLIENT_ORIGIN` | IAM, apiserver | Origin of the console: the allowed WebAuthn origin and the only one allowed by CORS. Several: separate them with commas |
+| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime | Origin of the console: the allowed WebAuthn origin and the only one allowed by CORS and by the WebSocket of realtime. Several: separate them with commas |
 | `SZ_POSTGRES_URI` | control plane | PostgreSQL URI (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; for the apiserver, add [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Declared but unused |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` or `unix:///path`, for service discovery; on the edge, the zone leader election ([3.8](03-edge.md#zone-leader-election)), required when the edge is clustered |
@@ -181,7 +181,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 | Service | Reads |
 |---|---|
 | apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
-| realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
+| realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | centraldata (`szcentraldata`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_SECRET_KEY`, `SZ_SERVICE_KEY`, `SZ_SYNC_KEY`, `SZ_SYNC_TABLES`, `SZ_OLRIC_URI`, `SZ_OLRIC_PASSWORD`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
@@ -238,7 +238,7 @@ The keys of `shared.env`:
 | Key | Read by | Meaning |
 |---|---|---|
 | `SZ_HOSTNAME` | apiserver, realtime, dataplane, edge | Domain of the console, the WebAuthn relying party (`sentinez.vn`) |
-| `SZ_CLIENT_ORIGIN` | apiserver | Origin of the console: the allowed WebAuthn origin and the only one CORS allows |
+| `SZ_CLIENT_ORIGIN` | apiserver, realtime | Origin of the console: the allowed WebAuthn origin and the only one CORS allows |
 | `SZ_SECRET_KEY` | apiserver, realtime, dataplane, edge, centraldata | HMAC key signing the JWTs, base64 |
 | `SZ_DATA_KEY` | apiserver, edge | AES-256 key sealing the CA certificates in the database, base64 (`openssl rand -base64 32`). Both must hold the same value; losing it makes the stored certificates unreadable |
 | `SZ_SYNC_KEY` | centraldata, edge | HMAC key (base64) signing the changes centraldata publishes; the edges drop what is not signed with it. Shared by these two only |

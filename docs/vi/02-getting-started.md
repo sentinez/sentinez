@@ -139,7 +139,7 @@ Có hai dạng, theo loại biến:
 | `SZ_ADDRESS` | tất cả | Địa chỉ listen; nếu rỗng mỗi service dùng hằng trong [internal/defaults](../../internal/defaults/defaults.go): edge `0.0.0.0:443` (TCP và UDP/HTTP/3), apiserver `0.0.0.0:9000`, realtime `0.0.0.0:7778`, dataplane và greeter `0.0.0.0:9001` |
 | `SZ_SECRET_KEY` | IAM | Khoá HMAC ký JWT, **phải là base64** |
 | `SZ_DATA_KEY` | apiserver | Khoá AES-256 (32 byte ngẫu nhiên, **base64**, `openssl rand -base64 32`) dùng để mã hoá PEM và private key của CA certificate trong database. Bắt buộc: apiserver không khởi động nếu thiếu. Mất hoặc đổi khoá thì các certificate đã lưu không đọc lại được |
-| `SZ_CLIENT_ORIGIN` | IAM, apiserver | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS cho phép. Nhiều giá trị: cách nhau bằng dấu phẩy |
+| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS và WebSocket của realtime cho phép. Nhiều giá trị: cách nhau bằng dấu phẩy |
 | `SZ_POSTGRES_URI` | controlplane | URI PostgreSQL (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; với apiserver, thêm [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Khai báo nhưng chưa dùng |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` hoặc `unix:///path`, cho service discovery; ở edge dùng để bầu leader theo zone ([3.8](03-edge.md#bầu-leader-theo-zone)), bắt buộc khi edge chạy cụm |
@@ -180,7 +180,7 @@ luôn được đọc.
 | Service | Đọc |
 |---|---|
 | apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
-| realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
+| realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | centraldata (`szcentraldata`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_SECRET_KEY`, `SZ_SERVICE_KEY`, `SZ_SYNC_KEY`, `SZ_SYNC_TABLES`, `SZ_OLRIC_URI`, `SZ_OLRIC_PASSWORD`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
@@ -236,7 +236,7 @@ Các key của `shared.env`:
 | Key | Đọc bởi | Ý nghĩa |
 |---|---|---|
 | `SZ_HOSTNAME` | apiserver, realtime, dataplane, edge | Domain của console, relying party của WebAuthn (`sentinez.vn`) |
-| `SZ_CLIENT_ORIGIN` | apiserver | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS cho qua |
+| `SZ_CLIENT_ORIGIN` | apiserver, realtime | Origin của console: origin WebAuthn được phép và là origin duy nhất CORS cho qua |
 | `SZ_SECRET_KEY` | apiserver, realtime, dataplane, edge, centraldata | Khoá HMAC ký JWT, base64 |
 | `SZ_DATA_KEY` | apiserver, edge | Khoá AES-256 mã hoá CA certificate trong database, base64 (`openssl rand -base64 32`). Hai service phải cùng giá trị; mất khoá thì các certificate đã lưu không đọc lại được |
 | `SZ_SYNC_KEY` | centraldata, edge | Khoá HMAC (base64) ký các thay đổi centraldata publish; edge bỏ những gì không ký bằng khoá này. Chỉ hai service này dùng chung |

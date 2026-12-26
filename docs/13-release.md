@@ -34,29 +34,25 @@ release; later releases follow the same steps. What changed goes into
 Inside this repo every module reaches the others through `replace` with a
 relative path. Go ignores the `replace` directives of a dependency, so a
 staged module fetched by itself resolves its `require` lines as written:
+the versions they name must be tagged.
 
-| Module | Requires that do not resolve outside the repo |
-|---|---|
-| `core` | `contrib/pkg v0.0.0-00010101000000-…`, `pkg v0.0.0-00010101000000-…`, `sentinez/api v0.0.0` |
-| `pkg` | `sentinez/api v0.0.0` |
-| `controlplane` | `core`, `pkg` pseudo-versions of commits the split repos may not have, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
-| `defense` | the same as `core`, plus `core v0.0.0-00010101000000-…` |
-| `contrib/httphz` | the same as `core` |
-| `tools` | the same as `core`, plus `defense` |
+[hack/modversion.sh](../hack/modversion.sh) sets every require of a Sentinéz
+module to one version, then runs `go mod tidy` in each module. They are at
+`v0.0.1`; for the next release:
 
-`contrib/pkg`, `bpf` and `integration` have no Sentinéz
-dependency and work as they are.
+```sh
+bash hack/modversion.sh v0.0.2
+```
 
-Before tagging, set each of these requires to `v0.0.1`. The `replace`
-directives stay, so the local build does not change. Then run `go mod tidy`
-in each module and at the root. Tag in dependency order, so that every
-version a module requires already exists when it is fetched:
+The `replace` directives stay, so the local build does not change. Tag in
+dependency order, so that every version a module requires already exists when
+it is fetched:
 
-1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo), `bpf`,
-   `integration`
+1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo), `bpf`
 2. `pkg`
 3. `core`, then `defense`
-4. `httphz/v0.0.1` (the `contrib` repo), `tools`, `controlplane`
+4. `httphz/v0.0.1` (the `contrib` repo), `tools`, `controlplane`,
+   `integration`
 5. root `v0.0.1`
 
 ## 13.3 Checklist
@@ -71,7 +67,7 @@ version a module requires already exists when it is fetched:
 3. **Test plan.** Run [14-test-plan.md](14-test-plan.md) on a fresh
    environment and record the results in its table.
 4. **Known issues.** Review [12-known-issues.md](12-known-issues.md). Either
-   fix each security entry (S6 to S8) or list it in the release notes.
+   fix each security entry (12.2) or list it in the release notes.
 5. **Version.** Update the go.mod files as described in 13.2. Build the
    images after tagging, or with `SZ_VERSION=v0.0.1`, so the banners show
    the release (`core.Version`). In [CHANGELOG.md](../CHANGELOG.md), replace

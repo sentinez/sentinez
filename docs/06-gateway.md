@@ -131,10 +131,10 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
 |---|---|
 | [pkg/apps/gateway/realtime/realtime.go](../pkg/apps/gateway/realtime/realtime.go) | Registers route `/ws` and listens |
 | [pkg/apps/gateway/realtime/handlers/realtime.go](../pkg/apps/gateway/realtime/handlers/realtime.go) | WebSocket upgrade, message read loop |
-| [pkg/network/wsz/](../pkg/network/wsz/) | `WebSocket` server (on the default `net/http` mux) and client `Manager` |
+| [pkg/network/wsz/](../pkg/network/wsz/) | `WebSocket` server and client `Manager` |
 
 Flow: a client connects to `GET /ws?id=<clientId>` → upgrade
-(gorilla/websocket, any origin accepted) → `Manager.AddClient(id, conn)` →
+(gorilla/websocket, see below) → `Manager.AddClient(id, conn)` →
 every received message is broadcast to all clients as `From <id>: <msg>` →
 on read error, `RemoveClient`. A missing `id` → `InvalidData` error.
 
@@ -144,8 +144,13 @@ goroutine and a queue of 64 messages; one whose queue is full, or that takes
 over 10s to receive a message, is disconnected and delays no other. A
 message over 64 KiB closes the connection of its sender (close code 1009).
 
-`wsz.WebSocket.ListenAndServe` registers handlers on `http.DefaultServeMux`,
-and `Shutdown` is currently a no-op.
+The upgrade checks the `Origin` header: only those of `SZ_CLIENT_ORIGIN`, as
+for CORS, are accepted, any other gets `403`. A request without `Origin` (not a
+browser) is accepted unless it has cookies. The gateway does not authenticate
+its clients.
+
+On stop, `wsz.WebSocket.Shutdown` stops listening, then `Manager.Shutdown`
+closes the connections with a close frame (code 1001).
 
 ## 6.3 Service discovery (Consul)
 
