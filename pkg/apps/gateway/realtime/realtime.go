@@ -17,10 +17,14 @@ package realtime
 
 import (
 	"context"
+	"errors"
 
+	"github.com/sentinez/controlplane/pkg/passkey"
+	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	realtimehdl "github.com/sentinez/sentinez/pkg/apps/gateway/realtime/handlers"
+	realtimemnt "github.com/sentinez/sentinez/pkg/apps/gateway/realtime/manager"
 	"github.com/sentinez/sentinez/pkg/network/wsz"
 )
 
@@ -37,7 +41,12 @@ type Realtime struct {
 }
 
 func (r *Realtime) router() error {
-	return r.core.HandlerFunc("/ws", realtimehdl.Handler)
+	origins := passkey.ClientOrigins(r.conf)
+	if len(origins) == 0 {
+		szlog.Warnf("no SZ_CLIENT_ORIGIN: browsers are refused")
+	}
+
+	return r.core.HandlerFunc("/ws", realtimehdl.New(origins))
 }
 
 func (r *Realtime) Start() error {
@@ -50,6 +59,9 @@ func (r *Realtime) Start() error {
 		settingpb.Sz_SZ_ADDRESS, defaults.RealtimeAddress))
 }
 
-func (r *Realtime) Shutdown(_ context.Context) error {
-	return r.core.Shutdown()
+// Shutdown stops the server, then closes the WebSockets, which it no longer
+// tracks once upgraded.
+func (r *Realtime) Shutdown(ctx context.Context) error {
+	return errors.Join(r.core.Shutdown(ctx),
+		realtimemnt.Manager().Shutdown(ctx))
 }

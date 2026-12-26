@@ -29,15 +29,15 @@ require (
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/quic-go/quic-go v0.63.0
 	github.com/redis/go-redis/v9 v9.8.0
-	github.com/sentinez/bpf v0.0.0-00010101000000-000000000000
-	github.com/sentinez/contrib/httphz v0.0.0-00010101000000-000000000000
-	github.com/sentinez/contrib/pkg v0.0.0-00010101000000-000000000000
-	github.com/sentinez/controlplane v0.0.0-00010101000000-000000000000
-	github.com/sentinez/core v0.0.0-20260513071300-d9570928a8b6
-	github.com/sentinez/defense v0.0.0-00010101000000-000000000000
-	github.com/sentinez/integration v0.0.0-00010101000000-000000000000
-	github.com/sentinez/pkg v0.0.0-20260320080007-e18dc9bbf0a7
-	github.com/sentinez/sentinez/api v0.0.0
+	github.com/sentinez/bpf v0.0.1
+	github.com/sentinez/contrib/httphz v0.0.1
+	github.com/sentinez/contrib/pkg v0.0.1
+	github.com/sentinez/controlplane v0.0.1
+	github.com/sentinez/core v0.0.1
+	github.com/sentinez/defense v0.0.1
+	github.com/sentinez/integration v0.0.1
+	github.com/sentinez/pkg v0.0.1
+	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0

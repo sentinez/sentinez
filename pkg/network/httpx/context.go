@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -63,13 +64,6 @@ var (
 
 // _maxKeptValues the most values a Context of the pool keeps room for.
 const _maxKeptValues = 16
-
-var _upgrade = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		_ = r       // Ignore the request for origin check
-		return true // Allow all origins for simplicity
-	},
-}
 
 // NewContext the context of req, answered through resp. The forward
 // headers of req name the client only when it comes from one of proxies.
@@ -525,9 +519,18 @@ func (c *Context) Respond(statusCode int, contentType, body []byte) error {
 	return err
 }
 
-func (c *Context) Upgrade() (*websocket.Conn, error) {
+// Upgrade upgrades the request to a WebSocket when a page of one of origins
+// (eg "https://console.example.com") opened it, see allowedOrigin; else it
+// answers 403 and returns the error.
+func (c *Context) Upgrade(origins []string) (*websocket.Conn, error) {
+	upgrader := websocket.Upgrader{
+		CheckOrigin: func(r *http.Request) bool {
+			return allowedOrigin(r, origins)
+		},
+	}
+
 	// the writer of the client: the upgrader asserts http.Hijacker
-	conn, err := _upgrade.Upgrade(c.resp.w, c.req.Request, nil)
+	conn, err := upgrader.Upgrade(c.resp.w, c.req.Request, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -536,6 +539,18 @@ func (c *Context) Upgrade() (*websocket.Conn, error) {
 	c.resp.code, c.resp.sent = http.StatusSwitchingProtocols, true
 
 	return conn, nil
+}
+
+// allowedOrigin tells whether r may open a WebSocket: CORS does not apply to
+// it, so the page of any site could, with the cookies of its visitor. A
+// request without Origin comes from no browser; one with cookies is refused
+// all the same, nothing telling who sent them.
+func allowedOrigin(r *http.Request, origins []string) bool {
+	if origin := r.Header.Get("Origin"); origin != "" {
+		return slices.Contains(origins, origin)
+	}
+
+	return r.Header.Get("Cookie") == ""
 }
 
 func (c *Context) Scheme() string {

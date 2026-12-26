@@ -131,10 +131,10 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
 |---|---|
 | [pkg/apps/gateway/realtime/realtime.go](../../pkg/apps/gateway/realtime/realtime.go) | Đăng ký route `/ws` và listen |
 | [pkg/apps/gateway/realtime/handlers/realtime.go](../../pkg/apps/gateway/realtime/handlers/realtime.go) | Upgrade WebSocket, vòng đọc tin nhắn |
-| [pkg/network/wsz/](../../pkg/network/wsz/) | `WebSocket` server (dựa trên `net/http` mặc định) và `Manager` client |
+| [pkg/network/wsz/](../../pkg/network/wsz/) | `WebSocket` server và `Manager` client |
 
 Luồng: client kết nối `GET /ws?id=<clientId>` → upgrade (gorilla/websocket,
-chấp nhận mọi origin) → `Manager.AddClient(id, conn)` → mỗi tin nhắn nhận
+xem bên dưới) → `Manager.AddClient(id, conn)` → mỗi tin nhắn nhận
 được broadcast tới mọi client dưới dạng `From <id>: <msg>` → khi lỗi đọc thì
 `RemoveClient`. Thiếu `id` → lỗi `InvalidData`.
 
@@ -144,8 +144,13 @@ ghi và một hàng đợi 64 tin; client có hàng đợi đầy, hoặc mất 
 một tin, bị ngắt và không làm chậm client khác. Tin nhắn trên 64 KiB làm đóng
 kết nối của bên gửi (close code 1009).
 
-`wsz.WebSocket.ListenAndServe` đăng ký handler lên `http.DefaultServeMux` và
-`Shutdown` hiện là no-op.
+Lúc upgrade, header `Origin` được kiểm tra: chỉ nhận các origin của
+`SZ_CLIENT_ORIGIN`, như CORS, còn lại trả `403`. Request không có `Origin`
+(không phải trình duyệt) được nhận, trừ khi có cookie. Gateway không xác thực
+client.
+
+Khi dừng, `wsz.WebSocket.Shutdown` ngừng listen, rồi `Manager.Shutdown` đóng
+các kết nối bằng close frame (code 1001).
 
 ## 6.3 Service discovery (Consul)
 

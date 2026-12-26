@@ -33,29 +33,25 @@ kiểm thử nằm trong [14-test-plan.md](14-test-plan.md).
 Trong repo này, các module dùng nhau qua `replace` với đường dẫn tương đối.
 Go bỏ qua `replace` của dependency, nên khi một module staging được tải
 riêng, các dòng `require` của nó được resolve đúng như đang ghi:
+các version đó phải đã được gắn tag.
 
-| Module | Các require không resolve được ngoài repo |
-|---|---|
-| `core` | `contrib/pkg v0.0.0-00010101000000-…`, `pkg v0.0.0-00010101000000-…`, `sentinez/api v0.0.0` |
-| `pkg` | `sentinez/api v0.0.0` |
-| `controlplane` | pseudo-version của `core` và `pkg` trỏ vào commit mà repo tách có thể không có, `sentinez/api v0.0.0`, `contrib/pkg v0.0.0-00010101000000-…` |
-| `defense` | giống `core`, thêm `core v0.0.0-00010101000000-…` |
-| `contrib/httphz` | giống `core` |
-| `tools` | giống `core`, thêm `defense` |
+[hack/modversion.sh](../../hack/modversion.sh) đặt mọi require tới module
+Sentinéz về cùng một version, rồi chạy `go mod tidy` trong từng module. Hiện
+chúng ở `v0.0.1`; với bản release sau:
 
-`contrib/pkg`, `bpf` và `integration` không phụ thuộc module
-Sentinéz nào nên dùng được ngay.
+```sh
+bash hack/modversion.sh v0.0.2
+```
 
-Trước khi gắn tag, đặt các require này về `v0.0.1`. Giữ nguyên `replace`,
-nên build local không thay đổi. Sau đó chạy `go mod tidy` trong từng module
-và ở root. Gắn tag theo thứ tự phụ thuộc, để mọi version mà một module
-require đều đã tồn tại khi module đó được tải:
+`replace` được giữ nguyên, nên build local không thay đổi. Gắn tag theo thứ tự
+phụ thuộc, để mọi version mà một module require đều đã tồn tại khi module đó
+được tải:
 
-1. `api/v0.0.1` (repo này), `pkg/v0.0.1` (repo `contrib`), `bpf`,
-   `integration`
+1. `api/v0.0.1` (repo này), `pkg/v0.0.1` (repo `contrib`), `bpf`
 2. `pkg`
 3. `core`, rồi `defense`
-4. `httphz/v0.0.1` (repo `contrib`), `tools`, `controlplane`
+4. `httphz/v0.0.1` (repo `contrib`), `tools`, `controlplane`,
+   `integration`
 5. root `v0.0.1`
 
 ## 13.3 Checklist
@@ -70,7 +66,7 @@ require đều đã tồn tại khi module đó được tải:
 3. **Test plan.** Chạy [14-test-plan.md](14-test-plan.md) trên một môi trường
    mới và ghi kết quả vào bảng của nó.
 4. **Vấn đề đã biết.** Rà lại [12-known-issues.md](12-known-issues.md). Với
-   mỗi mục bảo mật (S6 đến S8), hoặc sửa, hoặc ghi vào release notes.
+   mỗi mục bảo mật (12.2), hoặc sửa, hoặc ghi vào release notes.
 5. **Version.** Sửa go.mod như mục 13.2. Build image sau khi gắn tag, hoặc
    với `SZ_VERSION=v0.0.1`, để banner in đúng version release
    (`core.Version`).

@@ -29,6 +29,11 @@ import (
 	"google.golang.org/grpc/metadata"
 )
 
+// _scopeInterval how often an open stream reads the tenants of its caller
+// again: a member removed from a tenant gets its notifications no longer
+// than that.
+const _scopeInterval = time.Minute
+
 type (
 	notificationResponse = commspb.ServerStreamNotificationResponse
 	notificationStream   = grpc.ServerStreamingServer[notificationResponse]
@@ -40,6 +45,8 @@ type Comms struct {
 	hub           *Hub
 	notifications commsrepos.INotification
 	authz         *authz.Authorizer
+	// scopeInterval is _scopeInterval, shorter in the tests.
+	scopeInterval time.Duration
 }
 
 var _ commspb.CommsServiceServer = (*Comms)(nil)
@@ -52,6 +59,7 @@ func New(notifications commsrepos.INotification,
 		hub:           NewHub(),
 		notifications: notifications,
 		authz:         az,
+		scopeInterval: _scopeInterval,
 	}
 }
 
@@ -100,34 +108,50 @@ func (c *Comms) Status(_ context.Context,
 // ServerStreamNotification streams the notifications of the tenants of the
 // caller (of any tenant for the admin control plane), of those of
 // tenant_ids among them when set, published from now until the caller
-// leaves; the tenants are those of when it opens. The headers go first,
-// once subscribed: the caller knows the stream is authorized, and misses
-// nothing published after them.
+// leaves; the tenants are read again every scopeInterval, and the stream
+// ends when they cannot be. The headers go first, once subscribed: the
+// caller knows the stream is authorized, and misses nothing published after
+// them.
 func (c *Comms) ServerStreamNotification(
 	req *commspb.ServerStreamNotificationRequest,
 	stream notificationStream,
 ) error {
 	ctx := stream.Context()
 
-	notifications, unsubscribe, err := c.subscribe(ctx, req.GetTenantIds())
+	sub, err := c.subscribe(ctx, req.GetTenantIds())
 	if err != nil {
 		return err
 	}
-	defer unsubscribe()
+	defer sub.close()
 
 	if err := stream.SendHeader(metadata.MD{}); err != nil {
 		return err
 	}
 
+	return c.follow(ctx, sub, stream)
+}
+
+// follow sends the notifications of sub to stream until ctx is done, and
+// refreshes the tenants of sub.
+func (c *Comms) follow(ctx context.Context, sub *subscription,
+	stream notificationStream) error {
+	ticker := time.NewTicker(c.scopeInterval)
+	defer ticker.Stop()
+
 	for {
+		var err error
+
 		select {
 		case <-ctx.Done():
 			return nil
-		case n := <-notifications:
-			err := stream.Send(&notificationResponse{Notification: n})
-			if err != nil {
-				return err
-			}
+		case <-ticker.C:
+			err = sub.refresh(ctx)
+		case n := <-sub.notifications:
+			err = stream.Send(&notificationResponse{Notification: n})
+		}
+
+		if err != nil {
+			return err
 		}
 	}
 }
@@ -144,23 +168,4 @@ func (c *Comms) ListNotifications(ctx context.Context,
 	}
 
 	return c.notifications.List(ctx, req)
-}
-
-// subscribe subscribes the caller of ctx to the notifications of its
-// tenants, narrowed to tenantIds when set. A caller of no tenant gets a nil
-// channel, which never receives: its stream stays open, idle.
-func (c *Comms) subscribe(ctx context.Context, tenantIds []string,
-) (<-chan *commspb.Notification, func(), error) {
-	scope, err := c.authz.TenantIds(ctx, tenantIds)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if scope.None {
-		return nil, func() {}, nil
-	}
-
-	notifications, unsubscribe := c.hub.Subscribe(tenantFilter(scope.Ids...))
-
-	return notifications, unsubscribe, nil
 }

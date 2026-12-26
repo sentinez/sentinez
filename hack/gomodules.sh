@@ -27,5 +27,6 @@ GO_MODULES=(
   staging/src/github.com/sentinez/contrib/pkg
   staging/src/github.com/sentinez/contrib/httphz
   staging/src/github.com/sentinez/tools
+  staging/src/github.com/sentinez/bpf
   staging/src/github.com/sentinez/integration
 )

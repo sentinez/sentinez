@@ -35,11 +35,17 @@ export type FileDoc = { text: string; tags: Record<string, string>; lines: numbe
 
 const COMMENT: Record<Lang, RegExp> = { lua: /^\s*--+ ?/, yaml: /^\s*# ?/ };
 
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'rule';
+/**
+ * The anchor of a rule, prefixed: the sections and the kinds of the package
+ * page have their ids too (`files`, `ruleset`).
+ */
+const ruleId = (s: string) =>
+  `rule-${
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'unnamed'
+  }`;
 
 /**
  * The first comment block of the file when a blank line follows it (else
@@ -186,7 +192,7 @@ function ingressRule(
       : undefined;
   return {
     kind,
-    id: slug(name),
+    id: ruleId(name),
     name,
     doc,
     status: enumText(ingress.status, 'STATUS_'),
@@ -236,7 +242,7 @@ function rulesetRule(
   const mode = enumText(crs.mode, 'ENGINE_MODE_');
   return {
     kind: 'ruleset',
-    id: 'ruleset',
+    id: ruleId('ruleset'),
     name: 'OWASP CRS ruleset',
     doc,
     status: enumText(value.status, 'STATUS_'),
@@ -352,7 +358,7 @@ export function luaRules(source: string, file: string): Rule[] {
     if (/ctx:respond\(/.test(body)) actions.push('respond');
     rules.push({
       kind,
-      id: slug(
+      id: ruleId(
         `${file
           .split('/')
           .pop()

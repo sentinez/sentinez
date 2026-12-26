@@ -15,25 +15,33 @@
 package wsz
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsync"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
+	"github.com/sentinez/sentinez/pkg/network/httpx"
 )
 
 func NewServer(appConf *settingpb.Config) *WebSocket {
 	return &WebSocket{
 		routers: szsync.Map[string, func(szhttp.Context) error]{},
 		meta:    appConf.GetMeta(),
+		core: &http.Server{
+			ReadHeaderTimeout: httpx.ReadHeaderTimeout,
+			IdleTimeout:       httpx.IdleTimeout,
+		},
 	}
 }
 
 type WebSocket struct {
 	routers szsync.Map[string, func(szhttp.Context) error]
 	meta    *typepb.XMeta
+	core    *http.Server
 }
 
 // HandlerFunc registers handler for path, it fails when path is taken.
@@ -49,20 +57,50 @@ func (ws *WebSocket) HandlerFunc(
 	return nil
 }
 
+// ListenAndServe serves the handlers at addr until Shutdown; it then
+// returns http.ErrServerClosed.
 func (ws *WebSocket) ListenAndServe(
 	addr string, options ...szhttp.ServerOption) error {
+	ws.core.Addr = addr
+	ws.core.Handler = ws.mux()
+
+	option := szhttp.NewOption(options...)
+	if option.CertFile == "" || option.CertKeyFile == "" {
+		return ws.core.ListenAndServe()
+	}
+
+	if option.TLSConfig != nil {
+		szlog.Warnf("network: http ignore TLS config")
+	}
+
+	return ws.core.ListenAndServeTLS(option.CertFile, option.CertKeyFile)
+}
+
+// mux the registered handlers by path.
+func (ws *WebSocket) mux() *http.ServeMux {
+	mux := http.NewServeMux()
 
 	ws.routers.Range(
 		func(path string, handler func(szhttp.Context) error) bool {
-			stdhttpx.HandlerFunc(path, handler)
+			mux.HandleFunc(path, serve(handler))
 			return true
 		})
 
-	ws.routers.Clear()
-
-	return stdhttpx.ListenAndServe(addr, options...)
+	return mux
 }
 
-func (ws *WebSocket) Shutdown() error {
-	return stdhttpx.Shutdown()
+func serve(handler szhttp.RequestHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := httpx.NewContext(r, w, szhttp.TrustedProxies{})
+		defer func() { _ = ctx.Close() }()
+
+		_ = handler(ctx)
+	}
+}
+
+// Shutdown stops listening and waits for the requests in flight until ctx
+// is done. The upgraded connections are not among them: they are closed by
+// Manager.Shutdown.
+func (ws *WebSocket) Shutdown(ctx context.Context) error {
+	return ws.core.Shutdown(ctx)
 }

@@ -11,7 +11,7 @@ replace (
 
 require (
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
-	github.com/sentinez/core v0.0.0-00010101000000-000000000000
+	github.com/sentinez/core v0.0.1
 	github.com/stretchr/testify v1.12.1
 )
 

@@ -10,9 +10,6 @@ xoá mục tương ứng.
 | # | Vị trí | Vấn đề |
 |---|---|---|
 | L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../../staging/src/github.com/sentinez/controlplane/pkg/schema/) từ `28dd2173` *(cần xác minh)* | Cột timestamp của các bảng iam, tenant, security và activities đã đổi tên (`created_at` → `metadata_created_at` / `owner_created_at`) và `security.secrules.action` đổi từ `JSONB` sang `TEXT`, nhưng sync schema không bao giờ đổi tên/đổi kiểu cột: với database tạo từ trước, scanner được sinh sẽ select cột không tồn tại. Xoá bảng (dev) hoặc migrate tay |
-| L2 ([#432](https://github.com/sentinez/sentinez/issues/432)) | [comms handler](../../staging/src/github.com/sentinez/controlplane/apps/comms/v1/handler/comms.go) | Stream notification chỉ xác định tenant của caller một lần, lúc mở: user bị xoá khỏi tenant vẫn nhận notification của nó cho tới khi stream kết nối lại, user mới thêm vào thì chưa nhận cho tới lúc đó |
-| L3 ([#462](https://github.com/sentinez/sentinez/issues/462)) | [recept package-search.tsx](../../ui/apps/recept/src/components/package-search.tsx) | `kind in KINDS` chấp nhận cả các key của `Object.prototype`: `/search?kind=constructor` làm hỏng trang tìm |
-| L4 ([#463](https://github.com/sentinez/sentinez/issues/463)) | recept `pages/pkg/[...path].astro` | Section, nhóm kind và rule dùng chung một không gian id: rule trùng tên với section hay kind sinh ra anchor id trùng |
 | L10 ([#582](https://github.com/sentinez/sentinez/issues/582)) | [internal/sentinezhttp/memory/certificates.go](../../internal/sentinezhttp/memory/certificates.go) `buildCertificate` | Cert được so với namespace thay vì domain: cả setting bị từ chối |
 | L11 ([#583](https://github.com/sentinez/sentinez/issues/583)) | [internal/sentinezhttp/memory/central.go](../../internal/sentinezhttp/memory/central.go) `liveResource` | Trạng thái resource bị bỏ qua: resource đã tắt vẫn được phục vụ |
 | L12 ([#586](https://github.com/sentinez/sentinez/issues/586)) | [internal/sentinezhttp/memory/load.go](../../internal/sentinezhttp/memory/load.go) `load` | Claim bị từ chối khi resource cũ còn giữ domain không bao giờ được thử lại |
@@ -38,8 +35,6 @@ xoá mục tương ứng.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| S6 ([#390](https://github.com/sentinez/sentinez/issues/390)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go), WebSocket realtime | `CheckOrigin` luôn `true` |
-| S8 ([#464](https://github.com/sentinez/sentinez/issues/464)) | [recept lib/pkg.ts](../../ui/apps/recept/src/lib/pkg.ts) | Doc của package được `marked` render và chèn bằng `set:html`, HTML thô đi thẳng qua: comment trong một file của `pkg/` có thể đặt markup sống (script) lên trang package |
 | S13 ([#572](https://github.com/sentinez/sentinez/issues/572)) | [contrib/httphz/request_context.go](../../staging/src/github.com/sentinez/contrib/httphz/request_context.go) `Path` | Chỉ Hertz: rule theo PATH so path thô, `/%61dmin` và `//admin` lọt qua rule chặn `/admin` |
 | S14 ([#573](https://github.com/sentinez/sentinez/issues/573)) | [controlplane/apps/platform/v1/service/service.go](../../staging/src/github.com/sentinez/controlplane/apps/platform/v1/service/service.go) `claimDomain` | Resource không có namespace nhận được `<other>.<SZ_EDGE_DOMAIN>` và lấy traffic của tenant đó |
 | S15 ([#574](https://github.com/sentinez/sentinez/issues/574)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go) `Path` | std/quic: `/x/%2e%2e/admin` và `/%2Fadmin` lọt qua rule và routing của `/admin` |
@@ -81,8 +76,6 @@ xoá mục tương ứng.
 - [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` là package
   rỗng; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` khai báo nhưng chưa dùng.
 - [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` chưa có handler.
-- [#403](https://github.com/sentinez/sentinez/issues/403) `wsz.WebSocket.Shutdown` là no-op (`httpx/std.Shutdown` chỉ là
-  placeholder).
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: user đăng ký bằng passkey chưa thể thêm mật khẩu (chưa có RPC
   "link" cho `LOCAL`). Console có `PasskeyLink()` trong
   `lib/api/iam/passkey.ts` nhưng chưa trang nào gọi.
@@ -97,6 +90,5 @@ R1 chặn việc release.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` của `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`, `tools` | Các module require `sentinez/api v0.0.0`, pseudo-version rỗng `v0.0.0-00010101000000-…` của `contrib/pkg` và `pkg`, hoặc pseudo-version của commit trong monorepo. Go bỏ qua `replace` của dependency, nên `go get` các module này từ ngoài repo sẽ lỗi. Trước khi gắn tag, phải đổi các require sang version release (13.2) |
+| R1 ([#383](https://github.com/sentinez/sentinez/issues/383)) | `go.mod` của các module trong `staging/` | Các module require nhau ở `v0.0.1`, chưa được gắn tag. Go bỏ qua `replace` của dependency, nên `go get` các module này từ ngoài repo sẽ lỗi cho tới khi push các tag ở 13.2 |
 | R4 ([#386](https://github.com/sentinez/sentinez/issues/386)) | `cmd/sz*/Makefile`, `sz.<svc>.image.build` | Image chỉ được gắn tag `$(TAG):latest`; tag version phải tự thêm bằng `docker tag` |
-| R5 ([#387](https://github.com/sentinez/sentinez/issues/387)) | [hack/gomodules.sh](../../hack/gomodules.sh) | `bpf` được publish nhưng không có trong danh sách, nên lint, `go mod tidy`, test, CI và `make release.check` đều bỏ qua nó (`integration` đã có trong danh sách) |
