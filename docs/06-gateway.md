@@ -111,8 +111,8 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
   `ServerStreamNotification` through `client.NewLocalComms`: a
   `grpcgateway.LocalConn` with `interceptor.LocalOptions()`, so the stream
   is authorized by `AuthorizeStream` as a networked call would be. It has
-  no audit interceptor yet
-  ([#433](https://github.com/sentinez/sentinez/issues/433)).
+  no audit interceptor: the method does not set `x_method.audit`, so
+  opening a stream is not logged.
   `Server.Shutdown` closes that conn before the HTTP server: an open stream
   would otherwise keep its connection busy until the shutdown deadline.
 - It waits for the stream headers before answering: a refused call becomes
