@@ -50,7 +50,7 @@ func run() error {
 }
 
 func app(c *szrunner.Context[collector.Collector]) {
-	c.Inject(interceptor.ServerOptions, collector.NewService)
+	c.Inject(interceptor.ServiceOptions, collector.NewService)
 
 	c.Serve(func(_ context.Context, server *collector.Collector) error {
 		conf, err := config.Config()

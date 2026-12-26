@@ -46,7 +46,7 @@ func run() error {
 }
 
 func app(c *szrunner.Context[centraldata.CentralData]) {
-	c.Inject(interceptor.ServerOptions, centraldatapub.NewPublisher,
+	c.Inject(interceptor.ServiceOptions, centraldatapub.NewPublisher,
 		centraldata.NewService)
 
 	c.OnStart(func(ctx context.Context, server *centraldata.CentralData) error {
