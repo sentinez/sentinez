@@ -145,7 +145,7 @@ for a deployment are:
 
 - The edge trusts `X-Forwarded-For` and `X-Real-IP` from any client.
 - The schema sync never renames or retypes columns, so a database created
-  before `28dd2173` must be recreated.
+  before 0.0.1 is not supported and must be recreated.
 - A standalone (not clustered) edge gets no control plane changes, and the
   edge does not reload `proxy.yaml`.
 

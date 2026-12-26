@@ -14,8 +14,8 @@ Dùng một bản checkout mới trên Linux. Cài đặt theo
   collector.
 - `sudo tee -a /etc/hosts < deploy/hosts`.
 - Certificate cho edge: `./hack/mkcert-local.sh`.
-- Một database **mới**. Schema sync không migrate database cũ
-  ([12-known-issues.md](12-known-issues.md), L1).
+- Một database **mới**. Không hỗ trợ database tạo trước 0.0.1: schema
+  sync chỉ thêm, không đổi tên, đổi kiểu hay xoá gì.
 - Các service, mỗi cái chạy bằng `make sz.<svc>.run`: apiserver, realtime,
   greeter, collector, centraldata và edge. Dataplane chỉ cần cho nhóm `DPL`.
 - Console: `cd ui && pnpm install && pnpm dev` (http://localhost:3000).

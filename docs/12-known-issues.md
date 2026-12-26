@@ -10,7 +10,6 @@ Remove an entry once it is fixed.
 
 | # | Location | Problem |
 |---|---|---|
-| L1 ([#395](https://github.com/sentinez/sentinez/issues/395)) | [controlplane/pkg/schema](../staging/src/github.com/sentinez/controlplane/pkg/schema/) since `28dd2173` *(needs verification)* | The timestamp columns of the iam, tenant, security and activities tables were renamed (`created_at` → `metadata_created_at` / `owner_created_at`) and `security.secrules.action` went from `JSONB` to `TEXT`, but the schema sync never renames or retypes: on a database created before, the generated scanners select columns that do not exist. Drop the tables (dev) or migrate them by hand |
 | L10 ([#582](https://github.com/sentinez/sentinez/issues/582)) | [internal/sentinezhttp/memory/certificates.go](../internal/sentinezhttp/memory/certificates.go) `buildCertificate` | The certificate is checked against the namespace, not the domain: the whole setting is refused |
 | L11 ([#583](https://github.com/sentinez/sentinez/issues/583)) | [internal/sentinezhttp/memory/central.go](../internal/sentinezhttp/memory/central.go) `liveResource` | The status of a resource is ignored: a disabled one is still served |
 | L12 ([#586](https://github.com/sentinez/sentinez/issues/586)) | [internal/sentinezhttp/memory/load.go](../internal/sentinezhttp/memory/load.go) `load` | A claim refused while the old resource holds the domain is never retried |
@@ -64,9 +63,6 @@ Remove an entry once it is fixed.
   edge only through `szcentraldata`, which the zone leader of a clustered
   edge follows (Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Otherwise the
   edge reads `proxy.yaml` once at startup and never reloads it.
-- [#395](https://github.com/sentinez/sentinez/issues/395) Old DBs keep the redundant single `resource_id` index: the
-  composite index `(resource_id, <time>)` was added to every event table, but
-  schema sync never drops indexes (same cause as L1: no migrations).
 - [#396](https://github.com/sentinez/sentinez/issues/396) [deploy/docker/docker-compose.yaml](../deploy/docker/docker-compose.yaml)
   creates the event topics with 3 partitions and disables topic auto-create,
   so the producer's `DefaultTopicPartitions` (6) never applies in that

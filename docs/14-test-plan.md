@@ -13,8 +13,8 @@ Use a fresh checkout on Linux. Follow
   OTLP collector.
 - `sudo tee -a /etc/hosts < deploy/hosts`.
 - Certificates for the edge: `./hack/mkcert-local.sh`.
-- A **new** database. The schema sync does not migrate an older one
-  ([12-known-issues.md](12-known-issues.md), L1).
+- A **new** database. One created before 0.0.1 is not supported: the
+  schema sync only adds, it renames, retypes and drops nothing.
 - The services, each started with `make sz.<svc>.run`: apiserver, realtime,
   greeter, collector, centraldata and edge. The dataplane is only needed for
   `DPL`.
