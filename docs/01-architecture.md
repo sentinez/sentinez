@@ -19,7 +19,7 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
                     Internet
                        │
              ┌─────────▼─────────┐
-             │  szdataplane (XDP)│  eBPF: per-IP bandwidth / IP blocking (netns "gateway")
+             │  szdataplane (XDP)│  eBPF: bandwidth per domain / IP blocking (netns "gateway")
              └─────────┬─────────┘
                        │
              ┌─────────▼─────────┐        Olric cluster (memberlist)
@@ -48,7 +48,7 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
 | `szapiserver` | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway from REST to control-plane gRPC handlers; serves Swagger UI. Also runs the periodic jobs of `pkg/apps/cron` on the same handlers ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server that broadcasts messages between clients |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | `edge.SentinezEdgeServer` | HTTPS edge proxy (TLS 1.3, HTTP/2) running the security chain |
-| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Attaches the XDP program to `veth0`, opens a gRPC server |
+| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Attaches the XDP and tcx programs to `SZ_DATAPLANE_INTERFACE` (`veth0`), counts the bandwidth of each resource, serves `DataPlaneService` to the edge |
 | `szgreeter/v1` | [cmd/szgreeter/v1/main.go](../cmd/szgreeter/v1/main.go) | `greeter.Greeter` | Sample gRPC service (SayHello/Status) |
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Keeps the synced tables in memory, serves them to the edges (`Sync` stream) and publishes their changes on Olric ([7.6](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)) |
 | `szmcp` | [cmd/szmcp/main.go](../cmd/szmcp/main.go) | `mcp.Server` | MCP server: the tools of `integration/mcp` over streamable HTTP at `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |

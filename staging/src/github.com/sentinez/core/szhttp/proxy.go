@@ -37,19 +37,9 @@ type TrustedProxies struct {
 // ParseTrustedProxies parses a comma-separated list of CIDRs or bare IP
 // addresses, eg "10.0.0.0/8, 192.168.1.10". An empty s trusts none.
 func ParseTrustedProxies(s string) (TrustedProxies, error) {
-	var prefixes []netip.Prefix
-	for v := range strings.SplitSeq(s, ",") {
-		v = strings.TrimSpace(v)
-		if v == "" {
-			continue
-		}
-
-		p, err := ParsePrefix(v)
-		if err != nil {
-			return TrustedProxies{}, fmt.Errorf("trusted proxy %q: %w", v, err)
-		}
-
-		prefixes = append(prefixes, p)
+	prefixes, err := ParsePrefixes(s)
+	if err != nil {
+		return TrustedProxies{}, fmt.Errorf("trusted proxy %w", err)
 	}
 
 	return TrustedProxies{prefixes: prefixes}, nil
@@ -161,6 +151,27 @@ func parseIP(addr []byte) (netip.Addr, bool) {
 	}
 
 	return ip.Unmap(), true
+}
+
+// ParsePrefixes parses a comma-separated list of what ParsePrefix does, its
+// empty elements skipped.
+func ParsePrefixes(s string) ([]netip.Prefix, error) {
+	var prefixes []netip.Prefix
+	for v := range strings.SplitSeq(s, ",") {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+
+		p, err := ParsePrefix(v)
+		if err != nil {
+			return nil, fmt.Errorf("%q: %w", v, err)
+		}
+
+		prefixes = append(prefixes, p)
+	}
+
+	return prefixes, nil
 }
 
 // ParsePrefix parses a CIDR, or an IP address as the prefix of itself:

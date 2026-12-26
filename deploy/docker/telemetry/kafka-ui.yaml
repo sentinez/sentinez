@@ -29,5 +29,6 @@ kafka:
               sentinez.event.http.cdnrule: sentinez.types.delivery.v1.CDNRuleEvent
               sentinez.event.http.trafficrule: sentinez.types.delivery.v1.TrafficRuleEvent
               sentinez.event.http.waitingroom: sentinez.types.delivery.v1.WaitingRoomEvent
+              sentinez.event.network.bandwidth: sentinez.types.net.transport.v1.BandwidthEvent
               otlp_spans: opentelemetry.proto.trace.v1.TracesData
               otlp_metrics: opentelemetry.proto.metrics.v1.MetricsData

@@ -16,6 +16,8 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/types/known/anypb"
+
+	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 )
 
 // ensure the imports are used
@@ -31,6 +33,10 @@ var (
 	_ = (*url.URL)(nil)
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
+
+	_ = transportpb.Protocol(0)
+
+	_ = transportpb.BlockCause(0)
 )
 
 // Validate checks the field values on StatusRequest with the rules defined in
@@ -164,3 +170,725 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = StatusResponseValidationError{}
+
+// Validate checks the field values on TrackConnectionsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *TrackConnectionsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetConnections() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return TrackConnectionsRequestValidationError{
+					field:  fmt.Sprintf("Connections[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// TrackConnectionsRequestValidationError is the validation error returned by
+// TrackConnectionsRequest.Validate if the designated constraints aren't met.
+type TrackConnectionsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TrackConnectionsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TrackConnectionsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TrackConnectionsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TrackConnectionsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TrackConnectionsRequestValidationError) ErrorName() string {
+	return "TrackConnectionsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TrackConnectionsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTrackConnectionsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TrackConnectionsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TrackConnectionsRequestValidationError{}
+
+// Validate checks the field values on TrackConnectionsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *TrackConnectionsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// TrackConnectionsResponseValidationError is the validation error returned by
+// TrackConnectionsResponse.Validate if the designated constraints aren't met.
+type TrackConnectionsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TrackConnectionsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TrackConnectionsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TrackConnectionsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TrackConnectionsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TrackConnectionsResponseValidationError) ErrorName() string {
+	return "TrackConnectionsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TrackConnectionsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTrackConnectionsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TrackConnectionsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TrackConnectionsResponseValidationError{}
+
+// Validate checks the field values on Connection with the rules defined in the
+// proto definition for this message. If any rules are violated, an error is returned.
+func (m *Connection) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for ClientIp
+
+	// no validation rules for ClientPort
+
+	// no validation rules for Protocol
+
+	// no validation rules for ResourceId
+
+	// no validation rules for TenantId
+
+	return nil
+}
+
+// ConnectionValidationError is the validation error returned by
+// Connection.Validate if the designated constraints aren't met.
+type ConnectionValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ConnectionValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ConnectionValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ConnectionValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ConnectionValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ConnectionValidationError) ErrorName() string { return "ConnectionValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ConnectionValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sConnection.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ConnectionValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ConnectionValidationError{}
+
+// Validate checks the field values on BlockIPRequest with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *BlockIPRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Cidr
+
+	// no validation rules for DurationSeconds
+
+	// no validation rules for Reason
+
+	return nil
+}
+
+// BlockIPRequestValidationError is the validation error returned by
+// BlockIPRequest.Validate if the designated constraints aren't met.
+type BlockIPRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BlockIPRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BlockIPRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BlockIPRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BlockIPRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BlockIPRequestValidationError) ErrorName() string { return "BlockIPRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e BlockIPRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBlockIPRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BlockIPRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BlockIPRequestValidationError{}
+
+// Validate checks the field values on BlockIPResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *BlockIPResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// BlockIPResponseValidationError is the validation error returned by
+// BlockIPResponse.Validate if the designated constraints aren't met.
+type BlockIPResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BlockIPResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BlockIPResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BlockIPResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BlockIPResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BlockIPResponseValidationError) ErrorName() string { return "BlockIPResponseValidationError" }
+
+// Error satisfies the builtin error interface
+func (e BlockIPResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBlockIPResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BlockIPResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BlockIPResponseValidationError{}
+
+// Validate checks the field values on UnblockIPRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *UnblockIPRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Cidr
+
+	return nil
+}
+
+// UnblockIPRequestValidationError is the validation error returned by
+// UnblockIPRequest.Validate if the designated constraints aren't met.
+type UnblockIPRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UnblockIPRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UnblockIPRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UnblockIPRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UnblockIPRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UnblockIPRequestValidationError) ErrorName() string { return "UnblockIPRequestValidationError" }
+
+// Error satisfies the builtin error interface
+func (e UnblockIPRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUnblockIPRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UnblockIPRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UnblockIPRequestValidationError{}
+
+// Validate checks the field values on UnblockIPResponse with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *UnblockIPResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// UnblockIPResponseValidationError is the validation error returned by
+// UnblockIPResponse.Validate if the designated constraints aren't met.
+type UnblockIPResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UnblockIPResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UnblockIPResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UnblockIPResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UnblockIPResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UnblockIPResponseValidationError) ErrorName() string {
+	return "UnblockIPResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e UnblockIPResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUnblockIPResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UnblockIPResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UnblockIPResponseValidationError{}
+
+// Validate checks the field values on ListBlockedIPsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListBlockedIPsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// ListBlockedIPsRequestValidationError is the validation error returned by
+// ListBlockedIPsRequest.Validate if the designated constraints aren't met.
+type ListBlockedIPsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListBlockedIPsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListBlockedIPsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListBlockedIPsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListBlockedIPsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListBlockedIPsRequestValidationError) ErrorName() string {
+	return "ListBlockedIPsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListBlockedIPsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListBlockedIPsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListBlockedIPsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListBlockedIPsRequestValidationError{}
+
+// Validate checks the field values on ListBlockedIPsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListBlockedIPsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetBlocks() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListBlockedIPsResponseValidationError{
+					field:  fmt.Sprintf("Blocks[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListBlockedIPsResponseValidationError is the validation error returned by
+// ListBlockedIPsResponse.Validate if the designated constraints aren't met.
+type ListBlockedIPsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListBlockedIPsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListBlockedIPsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListBlockedIPsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListBlockedIPsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListBlockedIPsResponseValidationError) ErrorName() string {
+	return "ListBlockedIPsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListBlockedIPsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListBlockedIPsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListBlockedIPsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListBlockedIPsResponseValidationError{}
+
+// Validate checks the field values on BlockedIP with the rules defined in the
+// proto definition for this message. If any rules are violated, an error is returned.
+func (m *BlockedIP) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Cidr
+
+	// no validation rules for Cause
+
+	// no validation rules for Reason
+
+	// no validation rules for By
+
+	// no validation rules for Since
+
+	// no validation rules for Until
+
+	// no validation rules for Packets
+
+	// no validation rules for Bytes
+
+	return nil
+}
+
+// BlockedIPValidationError is the validation error returned by
+// BlockedIP.Validate if the designated constraints aren't met.
+type BlockedIPValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e BlockedIPValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e BlockedIPValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e BlockedIPValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e BlockedIPValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e BlockedIPValidationError) ErrorName() string { return "BlockedIPValidationError" }
+
+// Error satisfies the builtin error interface
+func (e BlockedIPValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sBlockedIP.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = BlockedIPValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = BlockedIPValidationError{}

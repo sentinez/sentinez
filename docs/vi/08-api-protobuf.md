@@ -25,6 +25,7 @@ api/proto/sentinez/
     ├── security/v1/         # Expression, Condition, Operator, action; SecRule runtime & event; ruleset (setting, đầu ra rule parser, event)
     ├── delivery/v1/         # CDN rule, TrafficRule, TrafficRuleEvent
     ├── net/http/v1/         # Request, RequestEvent, Event
+    ├── net/transport/v1/    # Protocol, BandwidthEvent, BlockEvent
     └── observe/v1/          # AuditLog; Notification (title, type, message), NotiType
 ```
 
@@ -226,6 +227,8 @@ field của context (xem [03-edge.md](03-edge.md#33-szhttpcontext)).
 |---|---|---|
 | `net.http.v1.IngressEvent` | `LOG_TYPE_HTTP_INGRESS` | Node `logging` ở edge, middleware `Logging` ở apiserver |
 | `net.http.v1.EgressEvent` | `LOG_TYPE_HTTP_EGRESS` | Node `logging` ở edge, với request được proxy tới upstream origin; cùng `id` với event ingress của nó. Trường `headers` ghi nhận các header được gửi tới upstream |
+| `net.transport.v1.BandwidthEvent` | `LOG_TYPE_BANDWIDTH` | Dataplane, cho mỗi resource và giao thức có traffic, mỗi 10 giây |
+| `net.transport.v1.BlockEvent` | `LOG_TYPE_IPBLOCK` | Dataplane, khi chặn một IP, bỏ gói của nó và gỡ chặn; là log hệ thống, không gửi vào Kafka |
 | `security.v1.SecRuleEvent` | `LOG_TYPE_SECRULE` | Stage `secrule` ở edge, cho các rule mà request khớp |
 | `security.v1.SecRulesetEvent` | `LOG_TYPE_SECRULESET` | Stage `secruleset` ở edge khi transaction bị interrupt |
 | `delivery.v1.TrafficRuleEvent` | `LOG_TYPE_TRAFFICRULE` | Stage `trafficrule` ở edge, cho các traffic rule mà request khớp: `action` là redirect, nếu không thì action của rule khớp có priority cao nhất |

@@ -21,6 +21,8 @@
 package dataplanepb
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -116,16 +118,572 @@ func (x *StatusResponse) GetMsg() string {
 	return ""
 }
 
+type TrackConnectionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Connections   []*Connection          `protobuf:"bytes,1,rep,name=connections,proto3" json:"connections,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrackConnectionsRequest) Reset() {
+	*x = TrackConnectionsRequest{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackConnectionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackConnectionsRequest) ProtoMessage() {}
+
+func (x *TrackConnectionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackConnectionsRequest.ProtoReflect.Descriptor instead.
+func (*TrackConnectionsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TrackConnectionsRequest) GetConnections() []*Connection {
+	if x != nil {
+		return x.Connections
+	}
+	return nil
+}
+
+type TrackConnectionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrackConnectionsResponse) Reset() {
+	*x = TrackConnectionsResponse{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackConnectionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackConnectionsResponse) ProtoMessage() {}
+
+func (x *TrackConnectionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackConnectionsResponse.ProtoReflect.Descriptor instead.
+func (*TrackConnectionsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{3}
+}
+
+// Connection is one of a client to an edge.
+type Connection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// client_ip is the address of the peer, 4 or 16 bytes.
+	ClientIp      []byte      `protobuf:"bytes,1,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	ClientPort    uint32      `protobuf:"varint,2,opt,name=client_port,json=clientPort,proto3" json:"client_port,omitempty"`
+	Protocol      v1.Protocol `protobuf:"varint,3,opt,name=protocol,proto3,enum=sentinez.types.net.transport.v1.Protocol" json:"protocol,omitempty"`
+	ResourceId    string      `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId      string      `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Connection) Reset() {
+	*x = Connection{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Connection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Connection) ProtoMessage() {}
+
+func (x *Connection) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Connection.ProtoReflect.Descriptor instead.
+func (*Connection) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Connection) GetClientIp() []byte {
+	if x != nil {
+		return x.ClientIp
+	}
+	return nil
+}
+
+func (x *Connection) GetClientPort() uint32 {
+	if x != nil {
+		return x.ClientPort
+	}
+	return 0
+}
+
+func (x *Connection) GetProtocol() v1.Protocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return v1.Protocol(0)
+}
+
+func (x *Connection) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *Connection) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+type BlockIPRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16).
+	Cidr string `protobuf:"bytes,1,opt,name=cidr,proto3" json:"cidr,omitempty"`
+	// duration_seconds of the block, 0: until it is lifted.
+	DurationSeconds int64 `protobuf:"varint,2,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	// reason is kept in the logs.
+	Reason        string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockIPRequest) Reset() {
+	*x = BlockIPRequest{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockIPRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockIPRequest) ProtoMessage() {}
+
+func (x *BlockIPRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockIPRequest.ProtoReflect.Descriptor instead.
+func (*BlockIPRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *BlockIPRequest) GetCidr() string {
+	if x != nil {
+		return x.Cidr
+	}
+	return ""
+}
+
+func (x *BlockIPRequest) GetDurationSeconds() int64 {
+	if x != nil {
+		return x.DurationSeconds
+	}
+	return 0
+}
+
+func (x *BlockIPRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type BlockIPResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockIPResponse) Reset() {
+	*x = BlockIPResponse{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockIPResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockIPResponse) ProtoMessage() {}
+
+func (x *BlockIPResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockIPResponse.ProtoReflect.Descriptor instead.
+func (*BlockIPResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{6}
+}
+
+type UnblockIPRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// cidr is the one of the block; an IP is enough for the block of a flood.
+	Cidr          string `protobuf:"bytes,1,opt,name=cidr,proto3" json:"cidr,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnblockIPRequest) Reset() {
+	*x = UnblockIPRequest{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnblockIPRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnblockIPRequest) ProtoMessage() {}
+
+func (x *UnblockIPRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnblockIPRequest.ProtoReflect.Descriptor instead.
+func (*UnblockIPRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UnblockIPRequest) GetCidr() string {
+	if x != nil {
+		return x.Cidr
+	}
+	return ""
+}
+
+type UnblockIPResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnblockIPResponse) Reset() {
+	*x = UnblockIPResponse{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnblockIPResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnblockIPResponse) ProtoMessage() {}
+
+func (x *UnblockIPResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnblockIPResponse.ProtoReflect.Descriptor instead.
+func (*UnblockIPResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{8}
+}
+
+type ListBlockedIPsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBlockedIPsRequest) Reset() {
+	*x = ListBlockedIPsRequest{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBlockedIPsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBlockedIPsRequest) ProtoMessage() {}
+
+func (x *ListBlockedIPsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBlockedIPsRequest.ProtoReflect.Descriptor instead.
+func (*ListBlockedIPsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{9}
+}
+
+type ListBlockedIPsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blocks        []*BlockedIP           `protobuf:"bytes,1,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBlockedIPsResponse) Reset() {
+	*x = ListBlockedIPsResponse{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBlockedIPsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBlockedIPsResponse) ProtoMessage() {}
+
+func (x *ListBlockedIPsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBlockedIPsResponse.ProtoReflect.Descriptor instead.
+func (*ListBlockedIPsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListBlockedIPsResponse) GetBlocks() []*BlockedIP {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+type BlockedIP struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Cidr   string                 `protobuf:"bytes,1,opt,name=cidr,proto3" json:"cidr,omitempty"`
+	Cause  v1.BlockCause          `protobuf:"varint,2,opt,name=cause,proto3,enum=sentinez.types.net.transport.v1.BlockCause" json:"cause,omitempty"`
+	Reason string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// by is who asked for a manual block.
+	By    string `protobuf:"bytes,4,opt,name=by,proto3" json:"by,omitempty"`
+	Since int64  `protobuf:"varint,5,opt,name=since,proto3" json:"since,omitempty"` // milisec
+	Until int64  `protobuf:"varint,6,opt,name=until,proto3" json:"until,omitempty"` // milisec, 0: until it is lifted
+	// packets and bytes dropped since.
+	Packets       int64 `protobuf:"varint,7,opt,name=packets,proto3" json:"packets,omitempty"`
+	Bytes         int64 `protobuf:"varint,8,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlockedIP) Reset() {
+	*x = BlockedIP{}
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlockedIP) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlockedIP) ProtoMessage() {}
+
+func (x *BlockedIP) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlockedIP.ProtoReflect.Descriptor instead.
+func (*BlockedIP) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *BlockedIP) GetCidr() string {
+	if x != nil {
+		return x.Cidr
+	}
+	return ""
+}
+
+func (x *BlockedIP) GetCause() v1.BlockCause {
+	if x != nil {
+		return x.Cause
+	}
+	return v1.BlockCause(0)
+}
+
+func (x *BlockedIP) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *BlockedIP) GetBy() string {
+	if x != nil {
+		return x.By
+	}
+	return ""
+}
+
+func (x *BlockedIP) GetSince() int64 {
+	if x != nil {
+		return x.Since
+	}
+	return 0
+}
+
+func (x *BlockedIP) GetUntil() int64 {
+	if x != nil {
+		return x.Until
+	}
+	return 0
+}
+
+func (x *BlockedIP) GetPackets() int64 {
+	if x != nil {
+		return x.Packets
+	}
+	return 0
+}
+
+func (x *BlockedIP) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
 var File_sentinez_dmz_dataplane_v1_dataplane_proto protoreflect.FileDescriptor
 
 const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	"\n" +
-	")sentinez/dmz/dataplane/v1/dataplane.proto\x12\x19sentinez.dmz.dataplane.v1\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
+	")sentinez/dmz/dataplane/v1/dataplane.proto\x12\x19sentinez.dmz.dataplane.v1\x1a\x1bbuf/validate/validate.proto\x1a+sentinez/types/net/transport/v1/event.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2y\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg\"b\n" +
+	"\x17TrackConnectionsRequest\x12G\n" +
+	"\vconnections\x18\x01 \x03(\v2%.sentinez.dmz.dataplane.v1.ConnectionR\vconnections\"\x1a\n" +
+	"\x18TrackConnectionsResponse\"\xcf\x01\n" +
+	"\n" +
+	"Connection\x12\x1b\n" +
+	"\tclient_ip\x18\x01 \x01(\fR\bclientIp\x12\x1f\n" +
+	"\vclient_port\x18\x02 \x01(\rR\n" +
+	"clientPort\x12E\n" +
+	"\bprotocol\x18\x03 \x01(\x0e2).sentinez.types.net.transport.v1.ProtocolR\bprotocol\x12\x1f\n" +
+	"\vresource_id\x18\x04 \x01(\tR\n" +
+	"resourceId\x12\x1b\n" +
+	"\ttenant_id\x18\x05 \x01(\tR\btenantId\"\x7f\n" +
+	"\x0eBlockIPRequest\x12\x12\n" +
+	"\x04cidr\x18\x01 \x01(\tR\x04cidr\x127\n" +
+	"\x10duration_seconds\x18\x02 \x01(\x03B\f\xbaH\t\"\a\x18\x80\xe7\x84\x0f(\x00R\x0fdurationSeconds\x12 \n" +
+	"\x06reason\x18\x03 \x01(\tB\b\xbaH\x05r\x03(\x80\x02R\x06reason\"\x11\n" +
+	"\x0fBlockIPResponse\"&\n" +
+	"\x10UnblockIPRequest\x12\x12\n" +
+	"\x04cidr\x18\x01 \x01(\tR\x04cidr\"\x13\n" +
+	"\x11UnblockIPResponse\"\x17\n" +
+	"\x15ListBlockedIPsRequest\"V\n" +
+	"\x16ListBlockedIPsResponse\x12<\n" +
+	"\x06blocks\x18\x01 \x03(\v2$.sentinez.dmz.dataplane.v1.BlockedIPR\x06blocks\"\xe6\x01\n" +
+	"\tBlockedIP\x12\x12\n" +
+	"\x04cidr\x18\x01 \x01(\tR\x04cidr\x12A\n" +
+	"\x05cause\x18\x02 \x01(\x0e2+.sentinez.types.net.transport.v1.BlockCauseR\x05cause\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x0e\n" +
+	"\x02by\x18\x04 \x01(\tR\x02by\x12\x14\n" +
+	"\x05since\x18\x05 \x01(\x03R\x05since\x12\x14\n" +
+	"\x05until\x18\x06 \x01(\x03R\x05until\x12\x18\n" +
+	"\apackets\x18\a \x01(\x03R\apackets\x12\x14\n" +
+	"\x05bytes\x18\b \x01(\x03R\x05bytes2\xde\x04\n" +
 	"\x10DataPlaneService\x12e\n" +
-	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01B\x86\x01\x8a\xb2\x194\n" +
+	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12\x86\x01\n" +
+	"\x10TrackConnections\x122.sentinez.dmz.dataplane.v1.TrackConnectionsRequest\x1a3.sentinez.dmz.dataplane.v1.TrackConnectionsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03(\x01\x12i\n" +
+	"\aBlockIP\x12).sentinez.dmz.dataplane.v1.BlockIPRequest\x1a*.sentinez.dmz.dataplane.v1.BlockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12o\n" +
+	"\tUnblockIP\x12+.sentinez.dmz.dataplane.v1.UnblockIPRequest\x1a,.sentinez.dmz.dataplane.v1.UnblockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12~\n" +
+	"\x0eListBlockedIPs\x120.sentinez.dmz.dataplane.v1.ListBlockedIPsRequest\x1a1.sentinez.dmz.dataplane.v1.ListBlockedIPsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02B\x86\x01\x8a\xb2\x194\n" +
 	"\x15SENTINEZ // DATAPLANE\x10\x01\x1a\x19sentinez.dmz.dataplane.v1ZLgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepbb\x06proto3"
 
 var (
@@ -140,19 +698,43 @@ func file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescGZIP() []byte {
 	return file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescData
 }
 
-var file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_sentinez_dmz_dataplane_v1_dataplane_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_sentinez_dmz_dataplane_v1_dataplane_proto_goTypes = []any{
-	(*StatusRequest)(nil),  // 0: sentinez.dmz.dataplane.v1.StatusRequest
-	(*StatusResponse)(nil), // 1: sentinez.dmz.dataplane.v1.StatusResponse
+	(*StatusRequest)(nil),            // 0: sentinez.dmz.dataplane.v1.StatusRequest
+	(*StatusResponse)(nil),           // 1: sentinez.dmz.dataplane.v1.StatusResponse
+	(*TrackConnectionsRequest)(nil),  // 2: sentinez.dmz.dataplane.v1.TrackConnectionsRequest
+	(*TrackConnectionsResponse)(nil), // 3: sentinez.dmz.dataplane.v1.TrackConnectionsResponse
+	(*Connection)(nil),               // 4: sentinez.dmz.dataplane.v1.Connection
+	(*BlockIPRequest)(nil),           // 5: sentinez.dmz.dataplane.v1.BlockIPRequest
+	(*BlockIPResponse)(nil),          // 6: sentinez.dmz.dataplane.v1.BlockIPResponse
+	(*UnblockIPRequest)(nil),         // 7: sentinez.dmz.dataplane.v1.UnblockIPRequest
+	(*UnblockIPResponse)(nil),        // 8: sentinez.dmz.dataplane.v1.UnblockIPResponse
+	(*ListBlockedIPsRequest)(nil),    // 9: sentinez.dmz.dataplane.v1.ListBlockedIPsRequest
+	(*ListBlockedIPsResponse)(nil),   // 10: sentinez.dmz.dataplane.v1.ListBlockedIPsResponse
+	(*BlockedIP)(nil),                // 11: sentinez.dmz.dataplane.v1.BlockedIP
+	(v1.Protocol)(0),                 // 12: sentinez.types.net.transport.v1.Protocol
+	(v1.BlockCause)(0),               // 13: sentinez.types.net.transport.v1.BlockCause
 }
 var file_sentinez_dmz_dataplane_v1_dataplane_proto_depIdxs = []int32{
-	0, // 0: sentinez.dmz.dataplane.v1.DataPlaneService.Status:input_type -> sentinez.dmz.dataplane.v1.StatusRequest
-	1, // 1: sentinez.dmz.dataplane.v1.DataPlaneService.Status:output_type -> sentinez.dmz.dataplane.v1.StatusResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4,  // 0: sentinez.dmz.dataplane.v1.TrackConnectionsRequest.connections:type_name -> sentinez.dmz.dataplane.v1.Connection
+	12, // 1: sentinez.dmz.dataplane.v1.Connection.protocol:type_name -> sentinez.types.net.transport.v1.Protocol
+	11, // 2: sentinez.dmz.dataplane.v1.ListBlockedIPsResponse.blocks:type_name -> sentinez.dmz.dataplane.v1.BlockedIP
+	13, // 3: sentinez.dmz.dataplane.v1.BlockedIP.cause:type_name -> sentinez.types.net.transport.v1.BlockCause
+	0,  // 4: sentinez.dmz.dataplane.v1.DataPlaneService.Status:input_type -> sentinez.dmz.dataplane.v1.StatusRequest
+	2,  // 5: sentinez.dmz.dataplane.v1.DataPlaneService.TrackConnections:input_type -> sentinez.dmz.dataplane.v1.TrackConnectionsRequest
+	5,  // 6: sentinez.dmz.dataplane.v1.DataPlaneService.BlockIP:input_type -> sentinez.dmz.dataplane.v1.BlockIPRequest
+	7,  // 7: sentinez.dmz.dataplane.v1.DataPlaneService.UnblockIP:input_type -> sentinez.dmz.dataplane.v1.UnblockIPRequest
+	9,  // 8: sentinez.dmz.dataplane.v1.DataPlaneService.ListBlockedIPs:input_type -> sentinez.dmz.dataplane.v1.ListBlockedIPsRequest
+	1,  // 9: sentinez.dmz.dataplane.v1.DataPlaneService.Status:output_type -> sentinez.dmz.dataplane.v1.StatusResponse
+	3,  // 10: sentinez.dmz.dataplane.v1.DataPlaneService.TrackConnections:output_type -> sentinez.dmz.dataplane.v1.TrackConnectionsResponse
+	6,  // 11: sentinez.dmz.dataplane.v1.DataPlaneService.BlockIP:output_type -> sentinez.dmz.dataplane.v1.BlockIPResponse
+	8,  // 12: sentinez.dmz.dataplane.v1.DataPlaneService.UnblockIP:output_type -> sentinez.dmz.dataplane.v1.UnblockIPResponse
+	10, // 13: sentinez.dmz.dataplane.v1.DataPlaneService.ListBlockedIPs:output_type -> sentinez.dmz.dataplane.v1.ListBlockedIPsResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_dmz_dataplane_v1_dataplane_proto_init() }
@@ -166,7 +748,7 @@ func file_sentinez_dmz_dataplane_v1_dataplane_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc), len(file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

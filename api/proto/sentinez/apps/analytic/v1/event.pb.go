@@ -62,6 +62,9 @@ const (
 	EventKind_EVENT_KIND_CDNRULE EventKind = 7
 	// Visitors admitted by or queued in a waiting room; keyed by the outcome.
 	EventKind_EVENT_KIND_WAITINGROOM EventKind = 8
+	// What the connections of a resource carried, counted by the dataplane
+	// every few seconds: charted only.
+	EventKind_EVENT_KIND_BANDWIDTH EventKind = 9
 )
 
 // Enum value maps for EventKind.
@@ -76,6 +79,7 @@ var (
 		6: "EVENT_KIND_TRAFFICRULE",
 		7: "EVENT_KIND_CDNRULE",
 		8: "EVENT_KIND_WAITINGROOM",
+		9: "EVENT_KIND_BANDWIDTH",
 	}
 	EventKind_value = map[string]int32{
 		"EVENT_KIND_UNSPECIFIED":  0,
@@ -87,6 +91,7 @@ var (
 		"EVENT_KIND_TRAFFICRULE":  6,
 		"EVENT_KIND_CDNRULE":      7,
 		"EVENT_KIND_WAITINGROOM":  8,
+		"EVENT_KIND_BANDWIDTH":    9,
 	}
 )
 
@@ -3169,7 +3174,7 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x0ewithout_tenant\x18\t \x01(\bR\rwithoutTenant\"w\n" +
 	"\x1cGetAuditLogTopValuesResponse\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12A\n" +
-	"\x06fields\x18\x02 \x03(\v2).sentinez.apps.analytic.v1.FieldTopValuesR\x06fields*\x80\x02\n" +
+	"\x06fields\x18\x02 \x03(\v2).sentinez.apps.analytic.v1.FieldTopValuesR\x06fields*\x9a\x02\n" +
 	"\tEventKind\x12\x1a\n" +
 	"\x16EVENT_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17EVENT_KIND_HTTP_INGRESS\x10\x01\x12\x1a\n" +
@@ -3179,7 +3184,8 @@ const file_sentinez_apps_analytic_v1_event_proto_rawDesc = "" +
 	"\x15EVENT_KIND_SECRULESET\x10\x05\x12\x1a\n" +
 	"\x16EVENT_KIND_TRAFFICRULE\x10\x06\x12\x16\n" +
 	"\x12EVENT_KIND_CDNRULE\x10\a\x12\x1a\n" +
-	"\x16EVENT_KIND_WAITINGROOM\x10\bBMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
+	"\x16EVENT_KIND_WAITINGROOM\x10\b\x12\x18\n" +
+	"\x14EVENT_KIND_BANDWIDTH\x10\tBMZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
 
 var (
 	file_sentinez_apps_analytic_v1_event_proto_rawDescOnce sync.Once

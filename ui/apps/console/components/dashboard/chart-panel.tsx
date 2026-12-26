@@ -51,6 +51,16 @@ interface Props {
   syncId?: string;
   /** The lines drawn together, instead of the query of the panel */
   series?: readonly ChartLine[];
+  /** What is drawn when the chart has only zeros */
+  fallback?: ChartFallback;
+}
+
+/** The lines drawn instead of those of a panel, and what each are made of */
+export interface ChartFallback {
+  lines: readonly (readonly ChartQuery[])[];
+  /** Told beside the title: the source of the panel, and that of lines */
+  source: string;
+  insteadSource: string;
 }
 
 /** A panel of a dashboard: its title and chart, loaded once on screen */
@@ -68,6 +78,7 @@ export function ChartPanel({
   fitBars = false,
   syncId,
   series,
+  fallback,
 }: Props) {
   const t = useTranslations('Dashboard');
   const labels = useChartLabels();
@@ -97,10 +108,14 @@ export function ChartPanel({
     resourceId,
     asked,
     seen && (!fitted || width > 0),
+    fallback?.lines,
   );
   const resp = data?.resp;
   const drawn = useMemo(() => (resp && transform ? transform(resp) : resp), [resp, transform]);
   const title = panel.title || (panel.query ? labels.query(panel.query) : t('untitled'));
+
+  const isStat = panel.type === ChartType.CHART_TYPE_STAT;
+  const source = data && fallback && (data.fellBack ? fallback.insteadSource : fallback.source);
 
   return (
     <Card ref={ref} className={cn('min-w-0 gap-2 p-4', className)}>
@@ -118,11 +133,14 @@ export function ChartPanel({
             loading && data && 'animate-spin opacity-100 delay-300',
           )}
         />
+        {source && !isStat && (
+          <span className="shrink-0 text-xs text-muted-foreground">{source}</span>
+        )}
         {actions}
       </div>
       <div
         ref={frame}
-        className={cn(panelHeightClassOf(panel), chartClassName)}
+        className={cn('relative', panelHeightClassOf(panel), chartClassName)}
         aria-busy={loading}
       >
         {failure ? (
@@ -146,6 +164,12 @@ export function ChartPanel({
               />
             )}
           </ChartFrame>
+        )}
+        {/* A small panel has no room beside its title */}
+        {source && isStat && (
+          <p className="absolute inset-x-0 bottom-0 truncate text-center text-xs text-muted-foreground">
+            {source}
+          </p>
         )}
       </div>
       {!failure && drawn && footer?.(drawn)}

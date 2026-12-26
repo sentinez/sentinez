@@ -834,6 +834,7 @@ bảng event analytic.
 | `sentinez.event.http.waitingroom` | `deliveryrulepb.WaitingRoomEvent` (một event cho mỗi khách được cho vào bằng vé mới, `ADMITTED`, và mỗi trang chờ đã trả, `QUEUED` kèm vị trí, từ stage `waitingroom`) | `analytic.waitingrooms.events` | `waitingroomeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (mỗi request một event, từ handler `logging`) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (mỗi request được proxy tới upstream origin một event, từ handler `logging`) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
+| `sentinez.event.network.bandwidth` | `transportpb.BandwidthEvent` (mỗi resource, giao thức và 10 giây có traffic một event, từ [dataplane](05-dataplane-ebpf.md)) | `analytic.bandwidth.events` | `bandwidtheventsrepo.New` |
 
 Luồng xử lý một batch:
 
@@ -1266,6 +1267,7 @@ Sink decode vào các message được tái sử dụng
 | `pools/cdnrule` | `deliveryrulepb.CDNRuleEvent` | CDN rule |
 | `pools/waitingroom` | `deliveryrulepb.WaitingRoomEvent` | phòng chờ |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
+| `pools/bandwidth` | `transportpb.BandwidthEvent` | băng thông |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 
 Mỗi package có `Pool()`, `Acquire()`, `Release(obj)`, dựa trên pool mà

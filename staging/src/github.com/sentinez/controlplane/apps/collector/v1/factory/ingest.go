@@ -23,6 +23,7 @@ import (
 
 	"github.com/sentinez/controlplane/apps/collector/v1/ingest"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
+	bandwidtheventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/bandwidthevents"
 	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
@@ -109,6 +110,8 @@ var _sinks = []struct {
 		into(httpingresseventrepo.New, ingest.NewHttpIngressEventSink)},
 	{topic.EventHTTPEgress,
 		into(httpegresseventsrepo.New, ingest.NewHttpEgressEventSink)},
+	{topic.EventNetworkBandwidth,
+		into(bandwidtheventsrepo.New, ingest.NewBandwidthEventSink)},
 	{topic.EventActivityAuditLog,
 		into(auditlogsrepo.New, ingest.NewAuditLogSink)},
 }

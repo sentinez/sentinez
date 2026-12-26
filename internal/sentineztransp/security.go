@@ -15,35 +15,211 @@
 package sentineztransp
 
 import (
-	"encoding/binary"
+	"errors"
 	"fmt"
-	"net"
+	"net/netip"
+	"time"
 
+	"github.com/cilium/ebpf"
 	sentinezbpf "github.com/sentinez/bpf/sentinez"
+	"github.com/sentinez/defense/szlimiter"
+	"golang.org/x/sys/unix"
 )
 
-// BlockCIDR adds cidr to the XDP blocklist. The key ip is kept in network
-// byte order in memory, as XDP looks it up with the raw saddr.
-func (ctx *Context) BlockCIDR(cidr string) error {
-	_, ipNet, err := net.ParseCIDR(cidr)
+// FloodLimits what a source, an IPv4 address or an IPv6 /64, may send to the
+// edge in a second; past it every packet of it is dropped for Ban. 0: no
+// limit.
+type FloodLimits struct {
+	Packets     uint32
+	Connections uint32 // a TCP SYN, or a QUIC Initial
+	Ban         time.Duration
+}
+
+// BanCause the limit a source went past.
+type BanCause uint32
+
+// The causes: enum ban_cause of sz_security.h.
+const (
+	BanPackets BanCause = iota + 1
+	BanConnections
+)
+
+// Ban is a source dropped for a flood.
+type Ban struct {
+	Source netip.Prefix
+	Cause  BanCause
+	// Id tells a ban of the source from the next one.
+	Id           uint64
+	Since, Until time.Time
+	// Expired its packets are let in again.
+	Expired bool
+	// Dropped since the ban.
+	Dropped Counter
+}
+
+// Block drops the packets of network, until Unblock. The caller blocks a
+// network once: again, its counter restarts.
+func (ctx *Context) Block(network netip.Prefix) error {
+	key := prefixKeyOf(network)
+
+	err := ctx.obj.Blocklist.Put(&key, &sentinezbpf.SzCounter{})
 	if err != nil {
-		return fmt.Errorf("sentineztransp: %w", err)
-	}
-
-	ip4 := ipNet.IP.To4()
-	if ip4 == nil {
-		return fmt.Errorf("sentineztransp: %s: %w", cidr, errNotIPv4)
-	}
-
-	ones, _ := ipNet.Mask.Size()
-	key := sentinezbpf.SzIpLpmKey{
-		Prefixlen: uint32(ones),
-		Ip:        binary.NativeEndian.Uint32(ip4),
-	}
-
-	if err := ctx.obj.Blocklist.Put(key, uint8(1)); err != nil {
-		return fmt.Errorf("sentineztransp: block %s: %w", cidr, err)
+		return fmt.Errorf("sentineztransp: block %s: %w", network, err)
 	}
 
 	return nil
+}
+
+// Unblock lifts the Block of network, and returns what it dropped: none when
+// there is no such Block.
+func (ctx *Context) Unblock(network netip.Prefix) (Counter, error) {
+	var (
+		key   = prefixKeyOf(network)
+		value sentinezbpf.SzCounter
+	)
+
+	// a wider Block is looked up when network has none, but not deleted
+	err := ctx.obj.Blocklist.Lookup(&key, &value)
+	if err == nil {
+		err = ctx.obj.Blocklist.Delete(&key)
+	}
+
+	if errors.Is(err, ebpf.ErrKeyNotExist) {
+		return Counter{}, nil
+	}
+
+	if err != nil {
+		return Counter{}, fmt.Errorf("sentineztransp: unblock %s: %w",
+			network, err)
+	}
+
+	return Counter{Packets: value.Packets, Bytes: value.Bytes}, nil
+}
+
+// Allow never drops the packets of network, whatever blocks it.
+func (ctx *Context) Allow(network netip.Prefix) error {
+	key := prefixKeyOf(network)
+
+	if err := ctx.obj.Allowlist.Put(&key, uint8(1)); err != nil {
+		return fmt.Errorf("sentineztransp: allow %s: %w", network, err)
+	}
+
+	return nil
+}
+
+// Blocks calls visit with the networks of Block and what was dropped of
+// each.
+func (ctx *Context) Blocks(visit func(netip.Prefix, Counter)) error {
+	var (
+		key   sentinezbpf.SzPrefixKey
+		value sentinezbpf.SzCounter
+	)
+
+	entries := ctx.obj.Blocklist.Iterate()
+	for entries.Next(&key, &value) {
+		visit(networkOf(key), Counter{
+			Packets: value.Packets, Bytes: value.Bytes})
+	}
+
+	if err := entries.Err(); err != nil {
+		return fmt.Errorf("sentineztransp: blocks: %w", err)
+	}
+
+	return nil
+}
+
+// Bans calls visit with the sources dropped for a flood, those expired
+// included until Unban. One may come twice.
+func (ctx *Context) Bans(visit func(Ban)) error {
+	if ctx.flood.Packets == 0 && ctx.flood.Connections == 0 {
+		return nil
+	}
+
+	now, err := monotonic()
+	if err != nil {
+		return err
+	}
+
+	err = eachBatch(ctx.obj.Bans,
+		func(key sentinezbpf.SzSourceKey, value sentinezbpf.SzBan) {
+			visit(ctx.banOf(key, value, now))
+		})
+	if err != nil {
+		return fmt.Errorf("sentineztransp: bans: %w", err)
+	}
+
+	return nil
+}
+
+func (ctx *Context) banOf(key sentinezbpf.SzSourceKey,
+	value sentinezbpf.SzBan, now uint64) Ban {
+	return Ban{
+		Source:  SourceOf(netip.AddrFrom16(key.Addr)),
+		Cause:   BanCause(value.Cause),
+		Id:      value.Since,
+		Since:   ctx.epoch.Add(time.Duration(value.Since)),
+		Until:   ctx.epoch.Add(time.Duration(value.Until)),
+		Expired: value.Until <= now,
+		Dropped: Counter{Packets: value.Packets, Bytes: value.Bytes},
+	}
+}
+
+// Unban lets the packets of source, a Ban.Source, in again, and returns what
+// was dropped of it: none when it is not banned.
+func (ctx *Context) Unban(source netip.Prefix) (Counter, error) {
+	var (
+		key   = sentinezbpf.SzSourceKey{Addr: source.Addr().As16()}
+		value sentinezbpf.SzBan
+	)
+
+	err := ctx.obj.Bans.LookupAndDelete(&key, &value)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return Counter{}, fmt.Errorf("sentineztransp: unban %s: %w",
+			source, err)
+	}
+
+	return Counter{Packets: value.Packets, Bytes: value.Bytes}, nil
+}
+
+// SourceOf the source addr is of, the one the FloodLimits count.
+func SourceOf(addr netip.Addr) netip.Prefix {
+	addr = szlimiter.ClientAddr(addr)
+
+	return netip.PrefixFrom(addr,
+		min(addr.BitLen(), szlimiter.IPv6PrefixBits))
+}
+
+// _mappedBits the bits before an IPv4 address in its IPv6 form, which the
+// keys have.
+const _mappedBits = 96
+
+func prefixKeyOf(network netip.Prefix) sentinezbpf.SzPrefixKey {
+	bits := network.Bits()
+	if network.Addr().Is4() {
+		bits += _mappedBits
+	}
+
+	return sentinezbpf.SzPrefixKey{
+		Prefixlen: uint32(bits),
+		Addr:      network.Masked().Addr().As16(),
+	}
+}
+
+func networkOf(key sentinezbpf.SzPrefixKey) netip.Prefix {
+	addr, bits := netip.AddrFrom16(key.Addr), int(key.Prefixlen)
+	if addr.Is4In6() && bits >= _mappedBits {
+		return netip.PrefixFrom(addr.Unmap(), bits-_mappedBits)
+	}
+
+	return netip.PrefixFrom(addr, bits)
+}
+
+// monotonic the clock of the programs (bpf_ktime_get_ns), in nanoseconds.
+func monotonic() (uint64, error) {
+	var ts unix.Timespec
+	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts); err != nil {
+		return 0, fmt.Errorf("sentineztransp: clock: %w", err)
+	}
+
+	return uint64(ts.Nano()), nil
 }

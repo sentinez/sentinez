@@ -70,11 +70,17 @@ func (l *QuicListener) Close() error {
 	return errors.Join(l.tr.Close(), l.tr.Conn.Close())
 }
 
+// _quicConnKey the key of the context of a QUIC connection, which ends with
+// it, in the contexts derived from it.
+type _quicConnKey struct{}
+
 // onQuicConnContext puts the Hello of the connection on its context. The
 // same context reaches tls.ClientHelloInfo.Context, where the handshake
 // fills it (ConnHello), and quic.Conn.Context, which http3 derives the
 // context of the requests from.
 func onQuicConnContext(
 	ctx context.Context, _ *quic.ClientInfo) (context.Context, error) {
+	ctx = context.WithValue(ctx, _quicConnKey{}, ctx)
+
 	return szcontext.WithHello(ctx, &szcontext.Hello{}), nil
 }

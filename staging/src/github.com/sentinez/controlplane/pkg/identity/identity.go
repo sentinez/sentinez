@@ -38,4 +38,6 @@ const (
 	CentralData = "sentinez.apps.centraldata"
 	// Edge is an edge; the edges of a cluster share it.
 	Edge = "sentinez.dmz.edge"
+	// Dataplane is the dataplane in front of an edge.
+	Dataplane = "sentinez.dmz.dataplane"
 )

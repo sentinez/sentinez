@@ -201,8 +201,13 @@ because later tests reuse the state that earlier ones create.
 
 | Id | Steps | Expected |
 |---|---|---|
-| DPL-01 | `sudo make -f hack/net/dev/Makefile setup && make sz.dataplane.run` | The XDP program attaches inside the `gateway` netns |
+| DPL-01 | `sudo make -f hack/net/dev/Makefile setup && make sz.dataplane.run` | The XDP and tcx programs attach inside the `gateway` netns |
 | DPL-02 | Traffic from the `client` netns through the edge | The edge sees the socket cookie as the TCP conn id |
+| DPL-03 | `sudo` run of the kernel tests ([5.7](05-dataplane-ebpf.md#57-tests)) | They pass, none is skipped |
+| DPL-04 | Edge and dataplane in the `gateway` netns, `SZ_DATAPLANE_URI` set and `SZ_DATAPLANE_EDGE_PORT` the port of the edge. From `client`, download a 100 MB file over HTTP/2, then over HTTP/3 | Within a minute the Ingress metrics page shows it under the label "Network traffic", a little over 100 MB each |
+| DPL-05 | Stop the dataplane, keep browsing | The edge serves as before and logs that it calls again |
+| DPL-06 | `SZ_DATAPLANE_BLOCKLIST` set to the address of `client`, then unset | No answer from the edge, and a `blocked` event in the log of the dataplane; then the edge answers |
+| DPL-07 | `SZ_DATAPLANE_FLOOD_CONNECTIONS=50`, then open connections in a loop from `client` | Within a second they time out, with a `blocked` event of cause `connections`; an `unblocked` one follows after `SZ_DATAPLANE_FLOOD_BLOCK` |
 
 ## 14.4 Exit criteria
 

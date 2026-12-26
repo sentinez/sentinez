@@ -25,6 +25,7 @@ import (
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
+	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
@@ -72,6 +73,9 @@ type Events struct {
 	TrafficRule  Reader[deliveryrulepb.TrafficRuleEvent]
 	CDNRule      Reader[deliveryrulepb.CDNRuleEvent]
 	WaitingRoom  Reader[deliveryrulepb.WaitingRoomEvent]
+	// Bandwidth what the connections of the resources carried: charted
+	// only.
+	Bandwidth Reader[transportpb.BandwidthEvent]
 	// AuditLog the audit logs of the control plane calls, listed by
 	// tenant: not an EventKind, whose reads are scoped by resource.
 	AuditLog Reader[observepb.AuditLog]
@@ -122,6 +126,7 @@ func (e *Events) kinds() []kindOf {
 		{analyticpb.EventKind_EVENT_KIND_TRAFFICRULE, e.TrafficRule},
 		{analyticpb.EventKind_EVENT_KIND_CDNRULE, e.CDNRule},
 		{analyticpb.EventKind_EVENT_KIND_WAITINGROOM, e.WaitingRoom},
+		{analyticpb.EventKind_EVENT_KIND_BANDWIDTH, e.Bandwidth},
 	}
 }
 

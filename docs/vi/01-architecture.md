@@ -18,7 +18,7 @@ cảnh báo chưa đảm bảo tương thích ngược trước v1.0.0.
                     Internet
                        │
              ┌─────────▼─────────┐
-             │  szdataplane (XDP)│  eBPF: đếm bandwidth / chặn IP (netns "gateway")
+             │  szdataplane (XDP)│  eBPF: bandwidth theo domain / chặn IP (netns "gateway")
              └─────────┬─────────┘
                        │
              ┌─────────▼─────────┐        Olric cluster (memberlist)
@@ -47,7 +47,7 @@ cảnh báo chưa đảm bảo tương thích ngược trước v1.0.0.
 | `szapiserver` | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway REST → gRPC handler của control plane, phục vụ Swagger UI. Đồng thời chạy các job định kỳ của `pkg/apps/cron` trên cùng các handler ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server, broadcast tin nhắn giữa các client |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | `edge.SentinezEdgeServer` | Edge proxy HTTPS (TLS 1.3, HTTP/2) chạy chain bảo mật |
-| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Gắn chương trình XDP vào `veth0`, mở gRPC server |
+| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Gắn các chương trình XDP và tcx vào `SZ_DATAPLANE_INTERFACE` (`veth0`), đếm băng thông của từng resource, phục vụ `DataPlaneService` cho edge |
 | `szgreeter/v1` | [cmd/szgreeter/v1/main.go](../../cmd/szgreeter/v1/main.go) | `greeter.Greeter` | Service gRPC mẫu (SayHello/Status) |
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Giữ các bảng được đồng bộ trong bộ nhớ, phục vụ edge (stream `Sync`) và publish thay đổi lên Olric ([7.6](07-controlplane.md#centraldata-đồng-bộ-các-bảng-xuống-edge)) |
 | `szmcp` | [cmd/szmcp/main.go](../../cmd/szmcp/main.go) | `mcp.Server` | MCP server: các tool của `integration/mcp` qua streamable HTTP tại `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |

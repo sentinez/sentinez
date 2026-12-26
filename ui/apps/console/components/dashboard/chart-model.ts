@@ -25,6 +25,7 @@ export const KINDS = [
   { key: 'trafficRule', value: EventKind.EVENT_KIND_TRAFFICRULE },
   { key: 'cdnRule', value: EventKind.EVENT_KIND_CDNRULE },
   { key: 'waitingRoom', value: EventKind.EVENT_KIND_WAITINGROOM },
+  { key: 'bandwidth', value: EventKind.EVENT_KIND_BANDWIDTH },
 ] as const;
 
 export const METRICS = [

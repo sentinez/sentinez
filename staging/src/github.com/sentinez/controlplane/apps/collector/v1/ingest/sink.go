@@ -22,6 +22,7 @@ import (
 
 	"github.com/sentinez/controlplane/pkg/pools"
 	auditlogpool "github.com/sentinez/controlplane/pkg/pools/auditlog"
+	bandwidthpool "github.com/sentinez/controlplane/pkg/pools/bandwidth"
 	cdnrulepool "github.com/sentinez/controlplane/pkg/pools/cdnrule"
 	httpegresspool "github.com/sentinez/controlplane/pkg/pools/httpegress"
 	httpingresspool "github.com/sentinez/controlplane/pkg/pools/httpingress"
@@ -33,6 +34,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
+	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -111,6 +113,15 @@ func NewHttpIngressEventSink(create CreateFn[httppb.IngressEvent]) Sink {
 func NewHttpEgressEventSink(create CreateFn[httppb.EgressEvent]) Sink {
 	return newSink(httpegresspool.Pool(), szprefix.Request, create,
 		func(e *httppb.EgressEvent, id string) { e.Id = id })
+}
+
+// NewBandwidthEventSink returns the sink of the transportpb.BandwidthEvent
+// records of the dataplanes, inserted by create.
+func NewBandwidthEventSink(
+	create CreateFn[transportpb.BandwidthEvent],
+) Sink {
+	return newSink(bandwidthpool.Pool(), szprefix.BandwidthEvent, create,
+		func(e *transportpb.BandwidthEvent, id string) { e.Id = id })
 }
 
 // NewAuditLogSink returns the sink of the observepb.AuditLog records of the

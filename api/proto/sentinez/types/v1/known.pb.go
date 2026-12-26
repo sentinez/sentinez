@@ -458,21 +458,25 @@ const (
 	LogType_LOG_TYPE_AUDIT        LogType = 7
 	LogType_LOG_TYPE_TRAFFICRULE  LogType = 8
 	LogType_LOG_TYPE_WAITINGROOM  LogType = 9
+	LogType_LOG_TYPE_BANDWIDTH    LogType = 10
+	LogType_LOG_TYPE_IPBLOCK      LogType = 11
 )
 
 // Enum value maps for LogType.
 var (
 	LogType_name = map[int32]string{
-		0: "LOG_TYPE_UNSPECIFIED",
-		1: "LOG_TYPE_HTTP_INGRESS",
-		2: "LOG_TYPE_SECRULESET",
-		3: "LOG_TYPE_SECRULE",
-		4: "LOG_TYPE_SECRATELIMIT",
-		5: "LOG_TYPE_CDNRULE",
-		6: "LOG_TYPE_HTTP_EGRESS",
-		7: "LOG_TYPE_AUDIT",
-		8: "LOG_TYPE_TRAFFICRULE",
-		9: "LOG_TYPE_WAITINGROOM",
+		0:  "LOG_TYPE_UNSPECIFIED",
+		1:  "LOG_TYPE_HTTP_INGRESS",
+		2:  "LOG_TYPE_SECRULESET",
+		3:  "LOG_TYPE_SECRULE",
+		4:  "LOG_TYPE_SECRATELIMIT",
+		5:  "LOG_TYPE_CDNRULE",
+		6:  "LOG_TYPE_HTTP_EGRESS",
+		7:  "LOG_TYPE_AUDIT",
+		8:  "LOG_TYPE_TRAFFICRULE",
+		9:  "LOG_TYPE_WAITINGROOM",
+		10: "LOG_TYPE_BANDWIDTH",
+		11: "LOG_TYPE_IPBLOCK",
 	}
 	LogType_value = map[string]int32{
 		"LOG_TYPE_UNSPECIFIED":  0,
@@ -485,6 +489,8 @@ var (
 		"LOG_TYPE_AUDIT":        7,
 		"LOG_TYPE_TRAFFICRULE":  8,
 		"LOG_TYPE_WAITINGROOM":  9,
+		"LOG_TYPE_BANDWIDTH":    10,
+		"LOG_TYPE_IPBLOCK":      11,
 	}
 )
 
@@ -897,7 +903,7 @@ const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\x10PLAN_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tPLAN_FREE\x10\x01\x12\x11\n" +
 	"\rPLAN_STANDARD\x10\x02\x12\f\n" +
-	"\bPLAN_PRO\x10\x03*\x80\x02\n" +
+	"\bPLAN_PRO\x10\x03*\xae\x02\n" +
 	"\aLogType\x12\x18\n" +
 	"\x14LOG_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15LOG_TYPE_HTTP_INGRESS\x10\x01\x12\x17\n" +
@@ -908,7 +914,10 @@ const file_sentinez_types_v1_known_proto_rawDesc = "" +
 	"\x14LOG_TYPE_HTTP_EGRESS\x10\x06\x12\x12\n" +
 	"\x0eLOG_TYPE_AUDIT\x10\a\x12\x18\n" +
 	"\x14LOG_TYPE_TRAFFICRULE\x10\b\x12\x18\n" +
-	"\x14LOG_TYPE_WAITINGROOM\x10\t*\xb3\x01\n" +
+	"\x14LOG_TYPE_WAITINGROOM\x10\t\x12\x16\n" +
+	"\x12LOG_TYPE_BANDWIDTH\x10\n" +
+	"\x12\x14\n" +
+	"\x10LOG_TYPE_IPBLOCK\x10\v*\xb3\x01\n" +
 	"\x06Errors\x12\x16\n" +
 	"\x12ERRORS_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15ERRORS_INTERNAL_ERROR\x10\x01\x12\x14\n" +

@@ -15,6 +15,7 @@
 package network
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/binary"
@@ -35,6 +36,21 @@ func ConnHello(chi *tls.ClientHelloInfo) *szcontext.Hello {
 	}
 
 	return szcontext.GetHello(chi.Context())
+}
+
+// OnHelloClose calls fn once the connection a TLS handshake runs on is
+// closed, or not at all when it is neither a StdConn nor of a QuicListener.
+func OnHelloClose(chi *tls.ClientHelloInfo, fn func()) {
+	if conn, ok := chi.Conn.(*StdConn); ok {
+		conn.OnClose(fn)
+		return
+	}
+
+	// the context of chi ends with the handshake, not with the connection
+	conn, ok := chi.Context().Value(_quicConnKey{}).(context.Context)
+	if ok {
+		context.AfterFunc(conn, fn)
+	}
 }
 
 // stdConnId returns the kernel socket cookie of a TCP conn as 16 hex

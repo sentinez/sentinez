@@ -78,6 +78,21 @@ func (t TLS) config() (*tls.Config, error) {
 	return sztls.Files(t).Config()
 }
 
+// ServerOptions the options of a server: the internal mTLS when t is
+// enabled, else none.
+func (t TLS) ServerOptions() ([]grpc.ServerOption, error) {
+	if !t.Enabled() {
+		return nil, nil
+	}
+
+	creds, err := t.ServerCredentials()
+	if err != nil {
+		return nil, err
+	}
+
+	return []grpc.ServerOption{grpc.Creds(creds)}, nil
+}
+
 // DialOptions the options of a client conn: the internal mTLS when t is
 // enabled, else plaintext.
 func (t TLS) DialOptions(serverName string) ([]grpc.DialOption, error) {

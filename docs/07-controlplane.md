@@ -852,6 +852,7 @@ batches, in the analytic event tables.
 | `sentinez.event.http.waitingroom` | `deliveryrulepb.WaitingRoomEvent` (one per visitor admitted with a new ticket, `ADMITTED`, and per waiting page served, `QUEUED` with its position, from the `waitingroom` stage) | `analytic.waitingrooms.events` | `waitingroomeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (one per request, from the `logging` handler) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (one per request proxied to its upstream origin, from the `logging` handler) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
+| `sentinez.event.network.bandwidth` | `transportpb.BandwidthEvent` (one per resource, protocol and 10 s with traffic, from the [dataplane](05-dataplane-ebpf.md)) | `analytic.bandwidth.events` | `bandwidtheventsrepo.New` |
 
 Flow of a batch:
 
@@ -1304,6 +1305,7 @@ The sinks decode into recycled messages
 | `pools/cdnrule` | `deliveryrulepb.CDNRuleEvent` | CDN rules |
 | `pools/waitingroom` | `deliveryrulepb.WaitingRoomEvent` | waiting rooms |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
+| `pools/bandwidth` | `transportpb.BandwidthEvent` | bandwidth |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 
 Each package exposes `Pool()`, `Acquire()`, `Release(obj)`, backed by the

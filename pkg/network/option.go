@@ -29,6 +29,7 @@ type Option struct {
 	onStdAccept func(conn net.Conn) error
 	passthrough PassthroughFunc
 	guard       szhttp.UpstreamGuard
+	onPassed    PassedFunc
 
 	tlsConf  *tls.Config
 	quicConf *quic.Config
@@ -54,6 +55,13 @@ func WithOnAccept(fn func(conn net.Conn) error) NetworkOption {
 func WithPassthrough(fn PassthroughFunc) NetworkOption {
 	return func(o *Option) {
 		o.passthrough = fn
+	}
+}
+
+// WithOnPassthrough calls fn with each connection passed through.
+func WithOnPassthrough(fn PassedFunc) NetworkOption {
+	return func(o *Option) {
+		o.onPassed = fn
 	}
 }
 
