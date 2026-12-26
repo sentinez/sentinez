@@ -391,21 +391,13 @@
     "updated": "Đã cập nhật vai trò",
     "updateFailed": "Cập nhật vai trò thất bại",
     "partnerAccess": "Quyền của đối tác",
-    "partnerAccessDescription": "Những gì tích hợp được làm. Thay đổi có hiệu lực từ lần gọi kế tiếp.",
+    "partnerAccessDescription": "Những gì tích hợp được làm, sắp theo thanh bên. Các tab chung một hàng dùng chung công tắc. Thay đổi có hiệu lực từ lần gọi kế tiếp.",
     "permissionRead": "Đọc",
     "permissionWrite": "Ghi",
-    "feature": {
-      "platTenant": "Tenant",
-      "platMember": "Thành viên",
-      "platResource": "Domain",
-      "platCertificate": "Chứng chỉ",
-      "secRule": "Luật bảo mật",
-      "dlvRule": "Luật phân phối",
-      "anaDashboard": "Dashboard",
-      "anaEvent": "Sự kiện và phân tích",
-      "anaAuditLog": "Nhật ký kiểm toán",
-      "commsNotification": "Thông báo"
-    }
+    "accessTenant": "Toàn tenant",
+    "accessDomain": "Từng tên miền",
+    "accessAlso": "Mở cả {pages}",
+    "accessHeader": "Thanh đầu trang"
   },
   "Setting": {
     "accountTitle": "Tài khoản",
