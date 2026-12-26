@@ -391,21 +391,13 @@
     "updated": "Roles updated",
     "updateFailed": "Failed to update roles",
     "partnerAccess": "Partner access",
-    "partnerAccessDescription": "What the integration may do. A change applies to its next call.",
+    "partnerAccessDescription": "What the integration may do, laid out as the sidebar. Tabs in one row share their switches. A change applies to its next call.",
     "permissionRead": "Read",
     "permissionWrite": "Write",
-    "feature": {
-      "platTenant": "Tenant",
-      "platMember": "Members",
-      "platResource": "Domains",
-      "platCertificate": "Certificates",
-      "secRule": "Security rules",
-      "dlvRule": "Delivery rules",
-      "anaDashboard": "Dashboards",
-      "anaEvent": "Events and analytics",
-      "anaAuditLog": "Audit log",
-      "commsNotification": "Notifications"
-    }
+    "accessTenant": "The whole tenant",
+    "accessDomain": "Each domain",
+    "accessAlso": "Also opens {pages}",
+    "accessHeader": "Header"
   },
   "Setting": {
     "accountTitle": "Account",
