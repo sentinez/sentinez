@@ -27,14 +27,21 @@ import (
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 )
 
-func Handler(ctx szhttp.Context) error {
+// New returns the handler of the WebSockets opened by the pages of origins.
+func New(origins []string) szhttp.RequestHandler {
+	return func(ctx szhttp.Context) error {
+		return handle(ctx, origins)
+	}
+}
+
+func handle(ctx szhttp.Context, origins []string) error {
 	hCtx, ok := ctx.Unwrap().(*httpx.Context)
 	if !ok {
 		szlog.Error("wshandlers.Handler: context protocol not supported")
 		return szerror.StatusInternalError
 	}
 
-	conn, err := hCtx.Upgrade()
+	conn, err := hCtx.Upgrade(origins)
 	if err != nil {
 		szlog.Errorf("wshandlers.Handler upgrade error: %v", err)
 		return err

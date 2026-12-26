@@ -15,6 +15,9 @@
 package wsz
 
 import (
+	"context"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -32,6 +35,8 @@ const (
 	_queuedMessages = 64
 	// _writeTimeout how long one message may take to reach a client.
 	_writeTimeout = 10 * time.Second
+	// _closeTimeout how long the close frame may take to reach a client.
+	_closeTimeout = time.Second
 )
 
 func NewManager() *Manager {
@@ -43,6 +48,8 @@ func NewManager() *Manager {
 type Manager struct {
 	mu      sync.RWMutex
 	clients map[*Client]struct{}
+	// closed is set by Shutdown: a client added after is closed at once.
+	closed bool
 }
 
 // Client a connection of a Manager, written by its own goroutine.
@@ -54,7 +61,10 @@ type Client struct {
 	// goroutine has returned.
 	stop     chan struct{}
 	stopOnce sync.Once
-	done     chan struct{}
+	// goingAway whether the client gets a close frame first, set before
+	// stop is closed.
+	goingAway bool
+	done      chan struct{}
 }
 
 // AddClient adds conn, whose client calls itself name. The caller reads
@@ -74,7 +84,12 @@ func (m *Manager) AddClient(name string, conn *websocket.Conn) *Client {
 
 	m.mu.Lock()
 	m.clients[c] = struct{}{}
+	closed := m.closed
 	m.mu.Unlock()
+
+	if closed {
+		c.leave()
+	}
 
 	szlog.Debugf("Manager.AddClient : client %s added", name)
 
@@ -94,6 +109,33 @@ func (m *Manager) RemoveClient(c *Client) {
 	<-c.done
 
 	szlog.Debugf("Manager.RemoveClient : client %s removed", c.name)
+}
+
+// Shutdown closes every client, those added after too, with a close frame,
+// and waits for their goroutines; once ctx is done, it cuts those left.
+func (m *Manager) Shutdown(ctx context.Context) error {
+	m.mu.Lock()
+	m.closed = true
+	clients := slices.Collect(maps.Keys(m.clients))
+	m.mu.Unlock()
+
+	for _, c := range clients {
+		c.leave()
+	}
+
+	// ends the writes in progress
+	stop := context.AfterFunc(ctx, func() {
+		for _, c := range clients {
+			_ = c.conn.Close()
+		}
+	})
+	defer stop()
+
+	for _, c := range clients {
+		<-c.done
+	}
+
+	return ctx.Err()
 }
 
 // Broadcast queues message, not to be changed after, for every client. It
@@ -119,6 +161,24 @@ func (c *Client) cut() {
 	c.stopOnce.Do(func() { close(c.stop) })
 }
 
+// leave is cut, the client told first that the server is going away.
+func (c *Client) leave() {
+	c.stopOnce.Do(func() {
+		c.goingAway = true
+		close(c.stop)
+	})
+}
+
+// sayGoingAway sends the close frame of leave.
+func (c *Client) sayGoingAway() {
+	err := c.conn.WriteControl(websocket.CloseMessage,
+		websocket.FormatCloseMessage(websocket.CloseGoingAway, ""),
+		time.Now().Add(_closeTimeout))
+	if err != nil {
+		szlog.Debugf("Manager: close client %s: %v", c.name, err)
+	}
+}
+
 // writeLoop the only writer of the connection, until c is cut or a write
 // fails.
 func (c *Client) writeLoop() {
@@ -128,6 +188,10 @@ func (c *Client) writeLoop() {
 	for {
 		select {
 		case <-c.stop:
+			if c.goingAway {
+				c.sayGoingAway()
+			}
+
 			return
 		case message := <-c.queue:
 			if err := c.write(message); err != nil {

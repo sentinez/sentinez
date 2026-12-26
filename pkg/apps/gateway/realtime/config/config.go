@@ -26,6 +26,7 @@ var _provider = appconfig.New(appconfig.Spec{
 	Keys: []settingpb.Sz{
 		settingpb.Sz_SZ_HOSTNAME,
 		settingpb.Sz_SZ_ADDRESS,
+		settingpb.Sz_SZ_CLIENT_ORIGIN,
 		settingpb.Sz_SZ_SECRET_KEY,
 		settingpb.Sz_SZ_OTLP_INTERNAL_URI,
 	},

@@ -29,7 +29,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const _readTimeout = 5 * time.Second
+const (
+	_readTimeout = 5 * time.Second
+	_origin      = "https://console.example.com"
+)
 
 // newServer serves Handler, and returns its websocket URL.
 func newServer(t *testing.T) string {
@@ -38,7 +41,7 @@ func newServer(t *testing.T) string {
 		func(w http.ResponseWriter, r *http.Request) {
 			ctx := httpx.NewContext(r, w, szhttp.TrustedProxies{})
 			defer func() { _ = ctx.Close() }()
-			_ = Handler(ctx)
+			_ = New([]string{_origin})(ctx)
 		}))
 	t.Cleanup(srv.Close)
 
@@ -150,4 +153,53 @@ func TestHandler_MessageTooLarge(t *testing.T) {
 	_, _, err := conn.ReadMessage()
 	assert.True(t, websocket.IsCloseError(err,
 		websocket.CloseMessageTooBig), "got %v", err)
+}
+
+type originTest struct {
+	name       string
+	giveHeader http.Header
+	wantStatus int
+}
+
+var _originTests = []originTest{
+	{
+		name:       "console",
+		giveHeader: http.Header{"Origin": {_origin}},
+		wantStatus: http.StatusSwitchingProtocols,
+	},
+	{
+		name:       "other site",
+		giveHeader: http.Header{"Origin": {"https://evil.example"}},
+		wantStatus: http.StatusForbidden,
+	},
+	{
+		name:       "opaque origin",
+		giveHeader: http.Header{"Origin": {"null"}},
+		wantStatus: http.StatusForbidden,
+	},
+	{
+		name:       "no origin",
+		wantStatus: http.StatusSwitchingProtocols,
+	},
+	{
+		name:       "no origin with cookies",
+		giveHeader: http.Header{"Cookie": {"session=1"}},
+		wantStatus: http.StatusForbidden,
+	},
+}
+
+func TestHandler_Origin(t *testing.T) {
+	url := newServer(t)
+	for _, tt := range _originTests {
+		t.Run(tt.name, func(t *testing.T) {
+			conn, resp, err := websocket.DefaultDialer.Dial(
+				url+"/ws?id=alice", tt.giveHeader)
+			if err == nil {
+				defer func() { _ = conn.Close() }()
+			}
+
+			require.NotNil(t, resp, "%v", err)
+			assert.Equal(t, tt.wantStatus, resp.StatusCode)
+		})
+	}
 }
