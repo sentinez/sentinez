@@ -111,8 +111,9 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
 - Handler chuyển header `Authorization` thành metadata rồi mở
   `ServerStreamNotification` qua `client.NewLocalComms`: một
   `grpcgateway.LocalConn` có `interceptor.LocalOptions()`, nên stream được
-  `AuthorizeStream` xác thực như một lời gọi qua mạng. Hiện chưa có
-  interceptor audit ([#433](https://github.com/sentinez/sentinez/issues/433)).
+  `AuthorizeStream` xác thực như một lời gọi qua mạng. Conn không có
+  interceptor audit: method này không bật `x_method.audit`, nên việc mở
+  stream không được ghi log.
   `Server.Shutdown` đóng conn này trước HTTP server: nếu không, một stream
   đang mở giữ kết nối bận tới hết hạn shutdown.
 - Handler chờ header của stream rồi mới trả lời: lời gọi bị từ chối thành
