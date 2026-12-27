@@ -14,6 +14,7 @@ import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import {
   BAR,
+  BAR_RADIUS,
   BAR_CURSOR,
   CHART_COLORS,
   CHART_MARGIN,
@@ -24,7 +25,6 @@ import {
   RESOURCE_CHART,
   VALUE_AXIS,
   X_AXIS,
-  barRadius,
   seriesConfig,
   TOOLTIP,
 } from '@/lib/chart';
@@ -85,7 +85,7 @@ export function RecapChart({ points, label, labelOf, format = compactNumber }: C
               />
             }
           />
-          <Bar {...BAR} dataKey="value" fill="var(--color-value)" radius={barRadius(true)} />
+          <Bar {...BAR} dataKey="value" fill="var(--color-value)" radius={BAR_RADIUS} />
           {compared && (
             <Line {...LINE} dataKey="previous" stroke="var(--color-previous)" dot={false} />
           )}

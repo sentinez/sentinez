@@ -98,16 +98,26 @@ export const matchesFilters = (r: SampleRecord, filters: string[]) =>
     return op === 'ne' ? !got.includes(want) : got.some((v) => COMPARE[op](v, want));
   });
 
-// Adds the records to the points of the histogram of buckets of millis,
-// one per bucket, resource and key, and returns the points
+const pointId = (time: number, resourceId: string, key: number) => `${time}|${resourceId}|${key}`;
+
+// The points of the histogram of the records in buckets of millis, one per
+// bucket, resource and key; as the API, one of total 0 at least per bucket and
+// resource of resourceIds
 export function countPoints(
-  points: Map<string, HistogramPoint>,
+  buckets: Date[],
+  resourceIds: string[],
   records: SampleRecord[],
   millis: number,
 ): HistogramPoint[] {
+  const points = new Map<string, HistogramPoint>();
+  for (const time of buckets) {
+    for (const resourceId of resourceIds) {
+      points.set(pointId(time.getTime(), resourceId, 0), { time, resourceId, key: 0, total: 0 });
+    }
+  }
   for (const r of records) {
     const start = Math.floor(r.time / millis) * millis;
-    const id = `${start}|${r.resourceId}|${r.key}`;
+    const id = pointId(start, r.resourceId, r.key);
     const point = points.get(id) ?? {
       time: new Date(start),
       resourceId: r.resourceId,

@@ -2,15 +2,7 @@
 
 import { useMemo } from 'react';
 import { useFormatter } from 'next-intl';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  XAxis,
-  YAxis,
-  type YAxisTickContentProps,
-} from 'recharts';
+import { Bar, BarChart, BarStack, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import { cn } from '@sentinez/ui/lib/utils';
@@ -22,21 +14,21 @@ import { CompactTooltipContent } from '@/components/chart-tooltip';
 import {
   BAR,
   BAR_CURSOR,
+  BAR_RADIUS,
   CHART_MARGIN,
   DIMMED_OPACITY,
   FILL_CLASS,
   GRID,
+  HISTOGRAM_BAR_GAP,
   LEGEND_CLASS,
   LEGEND_SWATCH,
   X_AXIS,
   Y_AXIS,
-  barRadius,
   seriesConfig,
   TOOLTIP,
 } from '@/lib/chart';
 import { useRangeDrag } from '@/components/range-drag';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
-import { PlotArea } from './sticky-explorer';
 import type { SeriesDef } from './types';
 
 // Bucket the events of the bucket starting at time (millis), per series
@@ -80,23 +72,6 @@ export function HistogramLegend({ data, series }: Pick<Props, 'data' | 'series'>
         </div>
       ))}
     </div>
-  );
-}
-
-/** A count of the axis; custom.css scales it by its middle as the chart shrinks */
-function CountTick({ x, y, fill, payload }: YAxisTickContentProps) {
-  return (
-    <text
-      x={x}
-      y={y}
-      dy="0.355em"
-      textAnchor="end"
-      fill={fill}
-      className="recharts-cartesian-axis-tick-value"
-      style={{ transformOrigin: `0 ${y}px` }}
-    >
-      {compactNumber(Number(payload.value))}
-    </text>
   );
 }
 
@@ -145,30 +120,32 @@ export function EventHistogram({
       <>
         <CartesianGrid {...GRID} />
         <XAxis {...X_AXIS} tickFormatter={tickOf} />
-        <YAxis {...Y_AXIS} tick={CountTick} />
+        {/* every count: recharts would drop some in a chart this low */}
+        <YAxis {...Y_AXIS} interval={0} tickFormatter={compactNumber} />
         <ChartTooltip
           {...TOOLTIP}
           cursor={BAR_CURSOR}
           content={<CompactTooltipContent config={config} labelFormatter={labelOf} />}
         />
-        {shown.map((s, i) => (
-          <Bar
-            key={s.id}
-            dataKey={s.id}
-            stackId="events"
-            fill={`var(--color-${s.id})`}
-            radius={barRadius(i === shown.length - 1)}
-            className="cursor-pointer"
-            {...BAR}
-          >
-            {data.map((d) => (
-              <Cell
-                key={d.time}
-                fillOpacity={selected === undefined || selected === d.time ? 1 : DIMMED_OPACITY}
-              />
-            ))}
-          </Bar>
-        ))}
+        {/* rounds the top of a bar, whichever series ends it */}
+        <BarStack radius={BAR_RADIUS}>
+          {shown.map((s) => (
+            <Bar
+              key={s.id}
+              dataKey={s.id}
+              fill={`var(--color-${s.id})`}
+              className="cursor-pointer"
+              {...BAR}
+            >
+              {data.map((d) => (
+                <Cell
+                  key={d.time}
+                  fillOpacity={selected === undefined || selected === d.time ? 1 : DIMMED_OPACITY}
+                />
+              ))}
+            </Bar>
+          ))}
+        </BarStack>
       </>
     );
   }, [data, series, selected, bucketMillis, resolution, format, config]);
@@ -176,9 +153,13 @@ export function EventHistogram({
   return (
     <ChartReveal kind="bar" className="h-full">
       <ChartContainer config={config} className={cn(FILL_CLASS, 'select-none')}>
-        <BarChart data={data} margin={CHART_MARGIN} {...drag.props}>
+        <BarChart
+          data={data}
+          margin={CHART_MARGIN}
+          barCategoryGap={HISTOGRAM_BAR_GAP}
+          {...drag.props}
+        >
           {content}
-          <PlotArea />
           {drag.layer}
         </BarChart>
       </ChartContainer>
