@@ -24,6 +24,7 @@ export function PageLayoutHeader({ children, title, subtitle }: PageLayoutHeader
 
   return (
     // under the bars of ConsoleSidebarInset, scrolled away with the page
+    // (StickyExplorer brings it back on the event log pages)
     <div
       className={cn(
         'flex w-full items-center gap-1 border-b px-1 md:px-2',

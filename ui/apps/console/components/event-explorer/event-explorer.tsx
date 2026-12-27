@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { PaginationState } from '@tanstack/react-table';
 
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
-import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
+import { PageLayout, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
 import { bucketMillisOf, type ApiOptions } from '@/lib/api/analytic';
@@ -15,7 +15,7 @@ import { EventHistogram, HistogramLegend, bucketsOf } from './event-histogram';
 import { DEFAULT_PAGE_SIZE, EventTable } from './event-table';
 import { EventQuery } from './event-query';
 import { REQUEST_FIELD, withCondition } from './query';
-import { ShrinkingChart, StickyHistogram } from './sticky-histogram';
+import { ShrinkingChart, StickyExplorer } from './sticky-explorer';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
 import { useSearchParams } from '@/lib/navigation';
@@ -253,21 +253,23 @@ export function EventExplorer<T>({
 
   return (
     <PageLayout>
-      <PageLayoutHeader title={config.title} subtitle={config.subtitle}>
-        <div className="flex min-w-0 max-w-full items-center gap-2">
-          {actions}
-          <TimeRangePicker value={range} onChange={pickRange} />
-          <RefreshButton
-            loading={loading || histogram.isLoading || topValues.isLoading}
-            onRefresh={refresh}
-          />
-        </div>
-      </PageLayoutHeader>
-
-      <PageLayoutContent size="full">
-        <StickyHistogram>
-          {/* overflow-visible: the tooltip is taller than the compact chart */}
-          <Card className="gap-2 overflow-visible py-2.5">
+      <StickyExplorer
+        header={
+          <PageLayoutHeader title={config.title} subtitle={config.subtitle}>
+            <div className="flex min-w-0 max-w-full items-center gap-2">
+              {actions}
+              <TimeRangePicker value={range} onChange={pickRange} />
+              <RefreshButton
+                loading={loading || histogram.isLoading || topValues.isLoading}
+                onRefresh={refresh}
+              />
+            </div>
+          </PageLayoutHeader>
+        }
+        histogram={
+          // A ghost card, the table below is the filled one; overflow-visible:
+          // the tooltip is taller than the compact chart
+          <Card className="gap-2 overflow-visible bg-transparent py-2.5 ring-0">
             <CardHeader className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 sm:px-4">
               <div className="flex shrink-0 items-baseline gap-2">
                 <CompactNumber value={hits} className="text-xl font-bold tabular-nums" />
@@ -321,36 +323,33 @@ export function EventExplorer<T>({
               }}
             />
           </Card>
-        </StickyHistogram>
-
-        {/* Sized by the content width (sidebar, zoom), not the viewport */}
+        }
+      >
         {/* Its skeletons are still: pulsing, they blink by the chart drawn above */}
-        <div className="@container **:data-[slot=skeleton]:animate-none">
-          <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-[14rem_minmax(0,1fr)]">
-            {/* as tall as the table beside it (the row), at least 24rem:
-                contain-size keeps the fields from stretching the row, they
-                scroll */}
-            <div className="hidden min-h-96 min-w-0 overflow-y-auto pr-1 contain-size @4xl:block">
-              <EventFields
-                fields={config.fields}
-                data={topValues.data}
-                loading={topValues.isLoading}
-                onFilter={addFilter}
-              />
-            </div>
-            <EventTable
-              config={config}
-              events={events}
-              loading={loading}
-              initial={page.data === null}
-              pagination={pagination}
-              onPaginationChange={setPagination}
-              hasNext={events.length >= pagination.pageSize}
-              onSelect={setSelected}
+        <div className="grid grid-cols-1 gap-6 **:data-[slot=skeleton]:animate-none @4xl:grid-cols-[14rem_minmax(0,1fr)]">
+          {/* The table scrolls with the page; the fields stay beside it,
+                stuck under the histogram, and scroll on their own in what is
+                left of the window */}
+          <div className="sticky-fields hidden min-w-0 self-start overflow-y-auto pr-1 @4xl:block">
+            <EventFields
+              fields={config.fields}
+              data={topValues.data}
+              loading={topValues.isLoading}
+              onFilter={addFilter}
             />
           </div>
+          <EventTable
+            config={config}
+            events={events}
+            loading={loading}
+            initial={page.data === null}
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            hasNext={events.length >= pagination.pageSize}
+            onSelect={setSelected}
+          />
         </div>
-      </PageLayoutContent>
+      </StickyExplorer>
 
       <EventDetail
         config={config}

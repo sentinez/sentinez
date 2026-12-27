@@ -2,7 +2,15 @@
 
 import { useMemo } from 'react';
 import { useFormatter } from 'next-intl';
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  XAxis,
+  YAxis,
+  type YAxisTickContentProps,
+} from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
 import { cn } from '@sentinez/ui/lib/utils';
@@ -28,7 +36,7 @@ import {
 } from '@/lib/chart';
 import { useRangeDrag } from '@/components/range-drag';
 import { DATE_TIME_ZONE, tickFormatOf } from '@/lib/time-range';
-import { PlotArea } from './sticky-histogram';
+import { PlotArea } from './sticky-explorer';
 import type { SeriesDef } from './types';
 
 // Bucket the events of the bucket starting at time (millis), per series
@@ -72,6 +80,23 @@ export function HistogramLegend({ data, series }: Pick<Props, 'data' | 'series'>
         </div>
       ))}
     </div>
+  );
+}
+
+/** A count of the axis; custom.css scales it by its middle as the chart shrinks */
+function CountTick({ x, y, fill, payload }: YAxisTickContentProps) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.355em"
+      textAnchor="end"
+      fill={fill}
+      className="recharts-cartesian-axis-tick-value"
+      style={{ transformOrigin: `0 ${y}px` }}
+    >
+      {compactNumber(Number(payload.value))}
+    </text>
   );
 }
 
@@ -120,7 +145,7 @@ export function EventHistogram({
       <>
         <CartesianGrid {...GRID} />
         <XAxis {...X_AXIS} tickFormatter={tickOf} />
-        <YAxis {...Y_AXIS} tickFormatter={compactNumber} />
+        <YAxis {...Y_AXIS} tick={CountTick} />
         <ChartTooltip
           {...TOOLTIP}
           cursor={BAR_CURSOR}

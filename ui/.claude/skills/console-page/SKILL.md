@@ -82,7 +82,8 @@ export default function Loading() {
   (spacing included: no `ml-2` on its items, no `py-4`).
 - The sticky top bar of the console (`PreviewHeader`) holds the sidebar trigger
   and the page search: a page never renders its own. `PageLayoutHeader`
-  scrolls with the page, one line high from `sm` (its text truncates).
+  scrolls with the page, one line high from `sm` (its text truncates); on the event log
+  pages `StickyExplorer` hides it on scroll down and brings it back on scroll up.
 - The page itself is laid out by `PageLayoutHeader` / `PageLayoutContent` only; a page
   never adds its own `mx-auto` or `items-center justify-center`. Inside a page, only
   small things centre in their own box (a table cell, a tooltip, an empty state).

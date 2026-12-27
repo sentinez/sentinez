@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Language from './language';
 import Theme from './theme';
+import { NavSearch } from './nav-search';
 import { Notifications } from './notifications';
 import { Separator } from '@sentinez/ui/components/separator';
 import { SidebarTrigger } from '@sentinez/ui/components/sidebar';
@@ -33,11 +34,12 @@ export default function PreviewHeader(props: PreviewHeaderProps) {
       </div>
       <Separator orientation="vertical" className="data-vertical:h-4 data-vertical:self-center" />
       {/* laid out on its own width (@container), not the window's: the
-          sidebars beside it take a part of the window. The brand and the
-          icons never shrink; the date and the welcome show only when they
-          fit, and truncate */}
+          sidebars beside it take a part of the window. The icons never
+          shrink, the search does on a phone; the date and the welcome show
+          only when they fit, and truncate */}
       <div className="@container flex min-w-0 flex-1 items-center justify-between gap-3 px-2">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <NavSearch className="max-w-64 min-w-0 flex-1" />
           {/* <span
             className="[font-family:'Phudu',sans-serif]
               font-bold

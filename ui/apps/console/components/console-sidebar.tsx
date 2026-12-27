@@ -31,7 +31,6 @@ import { DOMAIN_NAV, ROOT_NAV, withDomain } from '@/lib/nav';
 import { TeamSwitcher } from './team-switcher';
 import PreviewHeader from './preview-header';
 import PreviewFooter from './preview-footer';
-import { NavSearch } from './nav-search';
 import SidebarLoading from './sidebar-loading';
 import { TabLoading } from './tab-loading';
 import {
@@ -100,8 +99,7 @@ const tooltipOf = (children: string) => ({ children, className: _tooltipClass })
 
 /**
  * Two-level console sidebar: an icon rail with `navMain`, and a panel with the
- * children of the active item (one level of collapsible sub items), under the
- * search of every page (NavSearch, a command menu in a dialog, on Ctrl+K).
+ * children of the active item (one level of collapsible sub items).
  */
 export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: NavItem[] }) {
   const t = useTranslations('Nav');
@@ -243,10 +241,8 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
           <SidebarHeader
             className={cn(
               // under the border of the team block; the height (its bottom
-              // border included) lines that one up with PageLayoutHeader.
-              // Inside, a 16px title, 8px and the 32px search are centred
-              // between the two borders
-              'shrink-0 justify-center gap-2 border-b px-2 py-0 md:px-3',
+              // border included) lines that one up with PageLayoutHeader
+              'shrink-0 justify-center border-b px-2 py-0 md:px-3',
               PAGE_HEADER_HEIGHT,
             )}
           >
@@ -257,11 +253,6 @@ export function ConsoleSidebar({ navMain, ...props }: SidebarProps & { navMain: 
                 {activeItem && t(activeItem.titleKey)}
               </div>
             )}
-            <SidebarGroup className="p-0">
-              <SidebarGroupContent>
-                <NavSearch />
-              </SidebarGroupContent>
-            </SidebarGroup>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup className="px-0">
