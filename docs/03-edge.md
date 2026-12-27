@@ -647,6 +647,12 @@ passes the connection through; the dataplane counts the bytes
 ([5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource)). A connection of a
 setting without a resource id is not told.
 
+The bandwidth is counted by **connection id**: 64 random bits the edge draws
+when a connection opens, TCP or QUIC. It is not the Connection ID of the QUIC
+packets, and the client never sees it. The kernel only knows the address of a
+packet, so it counts by `ip:port`; the dataplane adds up the addresses of an
+id.
+
 ```mermaid
 flowchart TB
     tcp["TCP :443<br/>network.StdListener"]
@@ -661,13 +667,14 @@ flowchart TB
     passed --> origin["Tenant origin"]
     passed --> tracker
     term --> tracker["flowTracker<br/>open connections, own goroutine"]
-    tracker -- "TrackConnections:<br/>client ip:port, TCP or QUIC,<br/>resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant" --> dataplane["szdataplane"]
 ```
 
 **QUIC over UDP.** UDP has no connection the kernel knows of, and QUIC encrypts
 what it carries. Neither side needs more than it has: the kernel sees the
 addresses and the size of every datagram, the edge the name the client asks
-for. What they have in common is the address and port of the client:
+for. The address and port of the client is where they meet, and the edge says
+which connection it belongs to:
 
 ```mermaid
 sequenceDiagram
@@ -682,7 +689,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: a context that lives as long as the connection
     Q->>Q: configForClient: SNI → resource
-    Q-)D: TrackConnections: client ip:port, QUIC, resource, tenant
+    Q-)D: TrackConnections: id, client ip:port, QUIC, resource, tenant
     D->>K: add the key to flows, take what pending held
     loop while the connection is open
         C->>K: encrypted datagrams
@@ -692,6 +699,14 @@ sequenceDiagram
         K->>K: flows: add skb size + headers of each datagram
         K->>C: datagrams
     end
+    opt the client moves to another network
+        C->>K: datagrams from a new ip:port
+        K->>K: new key, not in flows: add to pending
+        K->>Q: datagram
+        Q->>Q: quic-go validates the address, RemoteAddr changes
+        Q-)D: TrackConnections: same id, new ip:port
+        D->>K: add the new key to flows, take what pending held
+    end
     Q->>Q: closed: the context ends, the edge forgets it
     Note over D: forgets the key after 3 min without a packet
 ```
@@ -699,7 +714,7 @@ sequenceDiagram
 - **Nothing is decrypted.** The eBPF programs read the IP and UDP headers only.
   The QUIC headers, acknowledgements, retransmissions and padding are part of
   the datagrams, so they are counted.
-- **One key, one resource.** A client socket keeps its port for the connection,
+- **One connection, one resource.** A client socket keeps its port for the connection,
   and a request for another host gets `421`, so every stream of the connection
   is of the same resource.
 - **Merged datagrams.** quic-go hands the kernel several datagrams at once
@@ -709,9 +724,15 @@ sequenceDiagram
 - **The end of the connection.** UDP has no FIN. The edge learns it from the context
   of the quic-go connection (`network.OnHelloClose`); the dataplane, told
   nothing of it, takes a key that carried nothing for 3 minutes for closed.
-- **Limit: connection migration.** The Connection ID is not read, so after the
-  client changes address or port its packets have a key nobody told, and count
-  for no resource. The connection itself goes on.
+- **Connection migration.** A client that changes network goes on with the
+  same connection from another address. Every 5 s, and when a connection
+  closes, the edge compares `quic.Conn.RemoteAddr` with the address it told
+  (`flowTracker.followMoves`), and tells the new one with the same id. What
+  came from it meanwhile is in `pending`, so it is counted. quic-go changes the
+  address only once it validated it: a forged one takes no bandwidth.
+- **Limits.** An address the client left between two looks is missed, and so is
+  what `pending` dropped, being full. The Connection ID of the packets is not
+  used: the ones to the client carry an ID the client chose, often empty.
 
 ### Upstream TLS (custom CA, mTLS)
 

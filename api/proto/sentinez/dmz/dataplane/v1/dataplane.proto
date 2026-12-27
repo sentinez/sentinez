@@ -86,6 +86,10 @@ message Connection {
   sentinez.types.net.transport.v1.Protocol protocol = 3;
   string resource_id = 4;
   string tenant_id = 5;
+  // connection_id is what the bandwidth is counted by, never 0: the edge
+  // draws it when the connection opens, and tells it again with the new
+  // address when the client of a QUIC connection moves to another network.
+  fixed64 connection_id = 6;
 }
 
 message BlockIPRequest {

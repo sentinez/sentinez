@@ -70,7 +70,7 @@ sequenceDiagram
     K->>K: chưa biết kết nối: cộng vào pending
     K->>E: gói tin
     Note over E: handshake (TCP, QUIC)<br/>hoặc passthrough
-    E-)D: TrackConnections: ip:port client, resource, tenant
+    E-)D: TrackConnections: id, ip:port client, resource, tenant
     D->>K: Track: thêm kết nối vào flows
     K-->>D: số pending đang giữ của nó
     loop khi kết nối còn mở
@@ -91,7 +91,9 @@ sequenceDiagram
 ```
 
 Một kết nối chỉ chở một resource (edge trả `421` cho host khác với host lúc
-handshake), nên chỉ cần báo một lần và không phải chia byte.
+handshake), nên không phải chia byte. Meter đếm theo connection id do edge cấp:
+client QUIC đổi mạng thì được báo lại với cùng id và địa chỉ mới
+([3.6](03-edge.md#băng-thông-của-các-kết-nối)).
 
 Số đếm là kích thước gói IP ở cả hai chiều: gồm header IP, TCP/UDP, TLS và gói
 gửi lại, không gồm header Ethernet. Gói được kernel gộp (GSO/GRO) tính đúng
@@ -105,7 +107,7 @@ known resource"):
 - HTTP không TLS, và các handshake edge từ chối;
 - client đứng sau proxy hoặc SNAT nằm giữa dataplane và edge: hai bên phải
   thấy cùng địa chỉ và cổng của client (DNAT thì không sao);
-- kết nối QUIC sau khi client đổi mạng (connection migration);
+- địa chỉ mà client QUIC đã rời đi trong vòng 5 giây, trước khi edge kịp báo;
 - edge không đặt `SZ_DATAPLANE_URI`, hoặc không có dataplane trên đường đi.
   Mỗi node edge cần dataplane của mình: node nào thiếu thì domain bị đếm thiếu
   phần của node đó.

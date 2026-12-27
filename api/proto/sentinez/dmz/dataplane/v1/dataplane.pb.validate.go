@@ -337,6 +337,8 @@ func (m *Connection) Validate() error {
 
 	// no validation rules for TenantId
 
+	// no validation rules for ConnectionId
+
 	return nil
 }
 

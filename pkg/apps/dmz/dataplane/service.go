@@ -156,7 +156,7 @@ func (s *service) track(connections []*dataplanepb.Connection) {
 	for _, c := range connections {
 		flow, err := flowOf(c)
 		if err == nil {
-			err = s.meter.track(flow, owner{
+			err = s.meter.track(c.GetConnectionId(), flow, owner{
 				resourceId: c.GetResourceId(),
 				tenantId:   c.GetTenantId(),
 			})
@@ -186,7 +186,7 @@ func flowOf(c *dataplanepb.Connection) (sentineztransp.Flow, error) {
 	port := c.GetClientPort()
 
 	if !ok || !known || port == 0 || port > math.MaxUint16 ||
-		c.GetResourceId() == "" {
+		c.GetResourceId() == "" || c.GetConnectionId() == 0 {
 		return sentineztransp.Flow{}, errInvalidConnection
 	}
 

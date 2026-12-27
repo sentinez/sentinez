@@ -105,6 +105,8 @@ web console at one version.
   dataplane the resource of its connections (HTTP/1.1, HTTP/2, HTTP/3 and
   passthrough), and an event per resource, protocol and 10 seconds goes to
   Kafka. It counts the IP packets, so it is higher than the HTTP bodies.
+  It is counted by an id the edge gives each connection, so a QUIC client
+  that moves to another network stays the same connection.
 - The TCP conn id is the kernel socket cookie.
 
 ### Control plane and gateway

@@ -122,11 +122,12 @@ func collect(t *testing.T, m *meter) map[usageKey]sentineztransp.Stats {
 
 func TestMeterSumsByResourceAndProtocol(t *testing.T) {
 	m, table, _ := newTestMeter()
-	for flow, o := range map[sentineztransp.Flow]owner{
-		_first: _shop, _second: _shop, _quic: _blog,
-	} {
-		require.NoError(t, m.track(flow, o))
-		table.carry(flow, 10, 100)
+	for id, give := range map[uint64]struct {
+		flow  sentineztransp.Flow
+		owner owner
+	}{1: {_first, _shop}, 2: {_second, _shop}, 3: {_quic, _blog}} {
+		require.NoError(t, m.track(id, give.flow, give.owner))
+		table.carry(give.flow, 10, 100)
 	}
 
 	assert.Equal(t, map[usageKey]sentineztransp.Stats{
@@ -140,8 +141,8 @@ func TestMeterSumsByResourceAndProtocol(t *testing.T) {
 func TestMeterCollectsEachByteOnce(t *testing.T) {
 	m, table, _ := newTestMeter()
 	table.carry(_first, 1, 2) // the handshake, before the edge tells of it
-	require.NoError(t, m.track(_first, _shop))
-	require.NoError(t, m.track(_first, _shop), "told again")
+	require.NoError(t, m.track(1, _first, _shop))
+	require.NoError(t, m.track(1, _first, _shop), "told again")
 	table.carry(_first, 10, 100)
 
 	key := usageKey{_shop, sentineztransp.TCP}
@@ -155,9 +156,9 @@ func TestMeterCollectsEachByteOnce(t *testing.T) {
 
 func TestMeterHandsOverReusedAddress(t *testing.T) {
 	m, table, _ := newTestMeter()
-	require.NoError(t, m.track(_first, _shop))
+	require.NoError(t, m.track(1, _first, _shop))
 	table.carry(_first, 10, 100)
-	require.NoError(t, m.track(_first, _blog))
+	require.NoError(t, m.track(2, _first, _blog))
 	table.carry(_first, 1, 2)
 
 	usage := collect(t, m)
@@ -170,8 +171,8 @@ func TestMeterHandsOverReusedAddress(t *testing.T) {
 
 func TestMeterForgetsIdleConnections(t *testing.T) {
 	m, table, c := newTestMeter()
-	require.NoError(t, m.track(_first, _shop))
-	require.NoError(t, m.track(_second, _shop))
+	require.NoError(t, m.track(1, _first, _shop))
+	require.NoError(t, m.track(2, _second, _shop))
 
 	c.at = c.at.Add(_idleAfter - time.Second)
 	table.carry(_second, 1, 1)
@@ -182,11 +183,44 @@ func TestMeterForgetsIdleConnections(t *testing.T) {
 	collect(t, m)
 	assert.NotContains(t, table.flows, _first)
 	assert.Contains(t, table.flows, _second)
+	assert.NotContains(t, m.conns, uint64(1))
+	assert.Contains(t, m.conns, uint64(2))
+}
+
+// A QUIC connection whose client moves to another network stays one
+// connection: what comes from both addresses, before and after the edge
+// tells the new one, is its own.
+func TestMeterFollowsMovedConnection(t *testing.T) {
+	m, table, c := newTestMeter()
+	moved := flowFrom("198.51.100.7:4000", sentineztransp.UDP)
+	key := usageKey{_shop, sentineztransp.UDP}
+
+	require.NoError(t, m.track(7, _quic, _shop))
+	table.carry(_quic, 10, 100)
+	table.carry(moved, 1, 2) // not told yet
+	require.NoError(t, m.track(7, moved, _shop))
+	table.carry(moved, 20, 200)
+	table.carry(_quic, 3, 0) // late
+
+	assert.Equal(t, map[usageKey]sentineztransp.Stats{
+		key: {BytesIn: 34, BytesOut: 302, PacketsIn: 4, PacketsOut: 4},
+	}, collect(t, m))
+	assert.Len(t, m.conns, 1)
+
+	c.at = c.at.Add(_idleAfter)
+	table.carry(moved, 5, 0)
+	assert.EqualValues(t, 5, collect(t, m)[key].BytesIn)
+	assert.NotContains(t, table.flows, _quic, "the old address")
+	assert.Contains(t, m.conns, uint64(7))
+
+	c.at = c.at.Add(_idleAfter)
+	collect(t, m)
+	assert.Empty(t, m.conns)
 }
 
 func TestMeterKeepsTrafficOfFailedCollect(t *testing.T) {
 	m, table, _ := newTestMeter()
-	require.NoError(t, m.track(_first, _shop))
+	require.NoError(t, m.track(1, _first, _shop))
 	table.carry(_first, 10, 100)
 
 	table.err = errors.New("no map")

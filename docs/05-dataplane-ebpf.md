@@ -71,7 +71,7 @@ sequenceDiagram
     K->>K: unknown connection: add to pending
     K->>E: packets
     Note over E: handshake (TCP, QUIC)<br/>or passthrough
-    E-)D: TrackConnections: client ip:port, resource, tenant
+    E-)D: TrackConnections: id, client ip:port, resource, tenant
     D->>K: Track: add the connection to flows
     K-->>D: what pending held of it
     loop while the connection is open
@@ -92,7 +92,10 @@ sequenceDiagram
 ```
 
 A connection carries one resource (the edge answers `421` to a host other
-than the one of the handshake), so it is told once and no byte is split.
+than the one of the handshake), so no byte is split. The meter counts by the
+connection id the edge gives it: a QUIC client that moves to another network is
+told again, with the same id and its new address
+([3.6](03-edge.md#bandwidth-of-the-connections)).
 
 What is counted is the size of the IP packets, both ways: IP, TCP/UDP and TLS
 headers and retransmissions included, the Ethernet header left out. A packet
@@ -107,7 +110,7 @@ of no known resource"):
 - plain HTTP, and the handshakes the edge refuses;
 - a client behind a proxy or a SNAT between the dataplane and the edge: both
   must see the same client address and port (a DNAT is fine);
-- a QUIC connection after the client changes network (connection migration);
+- an address a QUIC client left within 5 s, before the edge told it;
 - an edge without `SZ_DATAPLANE_URI`, or without a dataplane on its path. Each
   edge node needs its own: a domain is undercounted on the nodes without one.
 

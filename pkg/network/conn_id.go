@@ -47,9 +47,32 @@ func OnHelloClose(chi *tls.ClientHelloInfo, fn func()) {
 	}
 
 	// the context of chi ends with the handshake, not with the connection
-	conn, ok := chi.Context().Value(_quicConnKey{}).(context.Context)
+	q, ok := chi.Context().Value(_quicConnKey{}).(*quicConn)
 	if ok {
-		context.AfterFunc(conn, fn)
+		context.AfterFunc(q.ctx, fn)
+	}
+}
+
+// HelloRemoteAddr returns what tells the address of the client of a TLS
+// handshake, whenever it is called: the client of a QUIC connection may
+// move to another one (connection migration), told once quic-go validated
+// it.
+func HelloRemoteAddr(chi *tls.ClientHelloInfo) func() net.Addr {
+	if conn, ok := chi.Conn.(*StdConn); ok {
+		return conn.RemoteAddr
+	}
+
+	first := chi.Conn.RemoteAddr()
+	q, _ := chi.Context().Value(_quicConnKey{}).(*quicConn)
+
+	return func() net.Addr {
+		if q != nil {
+			if conn := q.conn.Load(); conn != nil {
+				return conn.RemoteAddr()
+			}
+		}
+
+		return first
 	}
 }
 

@@ -39,6 +39,12 @@ export interface Connection {
   protocol: Protocol;
   resourceId: string;
   tenantId: string;
+  /**
+   * connection_id is what the bandwidth is counted by, never 0: the edge
+   * draws it when the connection opens, and tells it again with the new
+   * address when the client of a QUIC connection moves to another network.
+   */
+  connectionId: number;
 }
 
 export interface BlockIPRequest {
@@ -326,7 +332,7 @@ export const TrackConnectionsResponse: MessageFns<TrackConnectionsResponse> = {
 };
 
 function createBaseConnection(): Connection {
-  return { clientIp: new Uint8Array(0), clientPort: 0, protocol: 0, resourceId: "", tenantId: "" };
+  return { clientIp: new Uint8Array(0), clientPort: 0, protocol: 0, resourceId: "", tenantId: "", connectionId: 0 };
 }
 
 export const Connection: MessageFns<Connection> = {
@@ -345,6 +351,9 @@ export const Connection: MessageFns<Connection> = {
     }
     if (message.tenantId !== "") {
       writer.uint32(42).string(message.tenantId);
+    }
+    if (message.connectionId !== 0) {
+      writer.uint32(49).fixed64(message.connectionId);
     }
     return writer;
   },
@@ -402,6 +411,14 @@ export const Connection: MessageFns<Connection> = {
             message.tenantId = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 49) {
+              break;
+            }
+
+            message.connectionId = longToNumber(reader.fixed64());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -437,6 +454,11 @@ export const Connection: MessageFns<Connection> = {
         : isSet(object.tenant_id)
         ? globalThis.String(object.tenant_id)
         : "",
+      connectionId: isSet(object.connectionId)
+        ? globalThis.Number(object.connectionId)
+        : isSet(object.connection_id)
+        ? globalThis.Number(object.connection_id)
+        : 0,
     };
   },
 
@@ -457,6 +479,9 @@ export const Connection: MessageFns<Connection> = {
     if (message.tenantId !== "") {
       obj.tenantId = message.tenantId;
     }
+    if (message.connectionId !== 0) {
+      obj.connectionId = Math.round(message.connectionId);
+    }
     return obj;
   },
 
@@ -470,6 +495,7 @@ export const Connection: MessageFns<Connection> = {
     message.protocol = object.protocol ?? 0;
     message.resourceId = object.resourceId ?? "";
     message.tenantId = object.tenantId ?? "";
+    message.connectionId = object.connectionId ?? 0;
     return message;
   },
 };

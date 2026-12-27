@@ -202,11 +202,15 @@ func (*TrackConnectionsResponse) Descriptor() ([]byte, []int) {
 type Connection struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// client_ip is the address of the peer, 4 or 16 bytes.
-	ClientIp      []byte      `protobuf:"bytes,1,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
-	ClientPort    uint32      `protobuf:"varint,2,opt,name=client_port,json=clientPort,proto3" json:"client_port,omitempty"`
-	Protocol      v1.Protocol `protobuf:"varint,3,opt,name=protocol,proto3,enum=sentinez.types.net.transport.v1.Protocol" json:"protocol,omitempty"`
-	ResourceId    string      `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
-	TenantId      string      `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	ClientIp   []byte      `protobuf:"bytes,1,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	ClientPort uint32      `protobuf:"varint,2,opt,name=client_port,json=clientPort,proto3" json:"client_port,omitempty"`
+	Protocol   v1.Protocol `protobuf:"varint,3,opt,name=protocol,proto3,enum=sentinez.types.net.transport.v1.Protocol" json:"protocol,omitempty"`
+	ResourceId string      `protobuf:"bytes,4,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId   string      `protobuf:"bytes,5,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	// connection_id is what the bandwidth is counted by, never 0: the edge
+	// draws it when the connection opens, and tells it again with the new
+	// address when the client of a QUIC connection moves to another network.
+	ConnectionId  uint64 `protobuf:"fixed64,6,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -274,6 +278,13 @@ func (x *Connection) GetTenantId() string {
 		return x.TenantId
 	}
 	return ""
+}
+
+func (x *Connection) GetConnectionId() uint64 {
+	if x != nil {
+		return x.ConnectionId
+	}
+	return 0
 }
 
 type BlockIPRequest struct {
@@ -648,7 +659,7 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\"b\n" +
 	"\x17TrackConnectionsRequest\x12G\n" +
 	"\vconnections\x18\x01 \x03(\v2%.sentinez.dmz.dataplane.v1.ConnectionR\vconnections\"\x1a\n" +
-	"\x18TrackConnectionsResponse\"\xcf\x01\n" +
+	"\x18TrackConnectionsResponse\"\xf4\x01\n" +
 	"\n" +
 	"Connection\x12\x1b\n" +
 	"\tclient_ip\x18\x01 \x01(\fR\bclientIp\x12\x1f\n" +
@@ -657,7 +668,8 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	"\bprotocol\x18\x03 \x01(\x0e2).sentinez.types.net.transport.v1.ProtocolR\bprotocol\x12\x1f\n" +
 	"\vresource_id\x18\x04 \x01(\tR\n" +
 	"resourceId\x12\x1b\n" +
-	"\ttenant_id\x18\x05 \x01(\tR\btenantId\"\x7f\n" +
+	"\ttenant_id\x18\x05 \x01(\tR\btenantId\x12#\n" +
+	"\rconnection_id\x18\x06 \x01(\x06R\fconnectionId\"\x7f\n" +
 	"\x0eBlockIPRequest\x12\x12\n" +
 	"\x04cidr\x18\x01 \x01(\tR\x04cidr\x127\n" +
 	"\x10duration_seconds\x18\x02 \x01(\x03B\f\xbaH\t\"\a\x18\x80\xe7\x84\x0f(\x00R\x0fdurationSeconds\x12 \n" +

@@ -245,6 +245,150 @@ func TestFlowTrackerTellsQUIC(t *testing.T) {
 		func() { _ = conn.CloseWithError(0, "") })
 }
 
+// quicPair a QUIC connection from a client to an edge telling tracker.
+func quicPair(t *testing.T, tracker *flowTracker) *quic.Conn {
+	t.Helper()
+
+	lis, err := network.QuicListen("127.0.0.1:0",
+		network.WithTLSConfig(tlsOf(t, tracker)))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = lis.Close() })
+
+	conn, err := transport(t).Dial(t.Context(), lis.Addr(),
+		clientTLS(http3.NextProtoH3), nil)
+	require.NoError(t, err)
+
+	server, err := lis.Accept(t.Context())
+	require.NoError(t, err)
+
+	// answers whatever comes, as an edge does
+	go func() {
+		for {
+			stream, err := server.AcceptStream(context.Background())
+			if err != nil {
+				return
+			}
+
+			_, _ = io.Copy(stream, stream)
+			_ = stream.Close()
+		}
+	}()
+
+	return conn
+}
+
+// transport a network of a client: a UDP socket of its own.
+func transport(t *testing.T) *quic.Transport {
+	t.Helper()
+
+	pc, err := net.ListenUDP("udp",
+		&net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	require.NoError(t, err)
+
+	tr := &quic.Transport{Conn: pc}
+	t.Cleanup(func() {
+		_ = tr.Close()
+		_ = pc.Close()
+	})
+
+	return tr
+}
+
+// echo sends a message on conn and waits for the answer.
+func echo(t *testing.T, conn *quic.Conn) {
+	t.Helper()
+
+	stream, err := conn.OpenStreamSync(t.Context())
+	require.NoError(t, err)
+	_, err = stream.Write([]byte("hello"))
+	require.NoError(t, err)
+	require.NoError(t, stream.Close())
+
+	_, err = io.ReadAll(stream)
+	require.NoError(t, err)
+}
+
+// move has conn go on from another network, whose port it returns.
+func move(t *testing.T, conn *quic.Conn) int {
+	t.Helper()
+
+	to := transport(t)
+	path, err := conn.AddPath(to)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithTimeout(t.Context(), _soon)
+	defer cancel()
+
+	require.NoError(t, path.Probe(ctx))
+	require.NoError(t, path.Switch())
+
+	return to.Conn.LocalAddr().(*net.UDPAddr).Port
+}
+
+// A client that moves to another network (connection migration) keeps the id
+// of its connection, told with the new address.
+func TestFlowTrackerFollowsMovedQUIC(t *testing.T) {
+	tests := []struct {
+		name string
+		// notice has the tracker look at the address
+		notice func(*flowTracker, *quic.Conn)
+	}{
+		{"while open", func(tracker *flowTracker, _ *quic.Conn) {
+			tracker.followMoves()
+		}},
+		{"when closed", func(_ *flowTracker, conn *quic.Conn) {
+			_ = conn.CloseWithError(0, "")
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &fakeDataplane{}
+			tracker := trackerOf(t, f)
+			conn := quicPair(t, tracker)
+			echo(t, conn)
+			tracker.followMoves()
+
+			port := move(t, conn)
+			require.Eventually(t, func() bool {
+				echo(t, conn)
+				return remotePort(tracker) == port
+			}, _soon, _tick)
+			tt.notice(tracker, conn)
+
+			require.Eventually(t, func() bool {
+				return len(f.told(0)) == 2
+			}, _soon, _tick)
+
+			assertMoved(t, f.told(0)[0], f.told(0)[1], port)
+		})
+	}
+}
+
+// assertMoved checks that second is the connection of first, from port.
+func assertMoved(t *testing.T, first, second *dataplanepb.Connection,
+	port int) {
+	t.Helper()
+
+	assert.NotZero(t, first.GetConnectionId())
+	assert.Equal(t, first.GetConnectionId(), second.GetConnectionId())
+	assert.Equal(t, first.GetResourceId(), second.GetResourceId())
+	assert.NotEqual(t, first.GetClientPort(), second.GetClientPort())
+	assert.EqualValues(t, port, second.GetClientPort())
+}
+
+// remotePort the current port of the client of the one open connection.
+func remotePort(tracker *flowTracker) int {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+
+	for c := range tracker.open {
+		return c.remote().(*net.UDPAddr).Port
+	}
+
+	return 0
+}
+
 func TestFlowTrackerTellsPassthrough(t *testing.T) {
 	f := &fakeDataplane{}
 	tracker := trackerOf(t, f)
@@ -279,10 +423,15 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 	assertTold(t, f, tracker, conn.LocalAddr(), func() { _ = conn.Close() })
 }
 
+// at a client that does not move from addr.
+func at(addr net.Addr) func() net.Addr {
+	return func() net.Addr { return addr }
+}
+
 // connect tells tracker a connection of port, and returns it.
-func connect(tracker *flowTracker, port int) *dataplanepb.Connection {
+func connect(tracker *flowTracker, port int) *openConn {
 	c := tracker.connection("shop",
-		&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port})
+		at(&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port}))
 	tracker.add(c)
 
 	return c
@@ -319,7 +468,7 @@ func TestFlowTrackerTellsAgain(t *testing.T) {
 // Without a dataplane the connections go on, and the backlog is bounded.
 func TestFlowTrackerBoundsBacklog(t *testing.T) {
 	tracker := &flowTracker{setting: settingOf,
-		open: make(map[*dataplanepb.Connection]struct{}),
+		open: make(map[*openConn]struct{}),
 		wake: make(chan struct{}, 1)}
 
 	for port := range _trackBacklog + 10 {
@@ -334,8 +483,8 @@ func TestFlowTrackerBoundsBacklog(t *testing.T) {
 func TestFlowTrackerSkipsNoResource(t *testing.T) {
 	tracker := &flowTracker{setting: settingOf}
 
-	assert.Nil(t, tracker.connection("local", &net.TCPAddr{Port: 1}))
-	assert.Nil(t, tracker.connection("shop", &net.UnixAddr{}))
+	assert.Nil(t, tracker.connection("local", at(&net.TCPAddr{Port: 1})))
+	assert.Nil(t, tracker.connection("shop", at(&net.UnixAddr{})))
 }
 
 func TestFlowTrackerOff(t *testing.T) {

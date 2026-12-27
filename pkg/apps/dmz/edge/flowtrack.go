@@ -19,8 +19,10 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"maps"
+	"math"
+	"math/rand/v2"
 	"net"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -36,6 +38,7 @@ import (
 	"github.com/sentinez/sentinez/pkg/network"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -44,13 +47,27 @@ const (
 	// _trackBacklog the connections waiting for the dataplane, past which
 	// all the open ones are told again instead.
 	_trackBacklog = 16 * _trackBatch
-	// _trackRetryMin and _trackRetryMax bound the wait before the dataplane
+	// _trackRetryFirst and _trackRetryMax bound the wait before the dataplane
 	// is called again.
-	_trackRetryMin = time.Second
-	_trackRetryMax = 30 * time.Second
+	_trackRetryFirst = time.Second
+	_trackRetryMax   = 30 * time.Second
+	// _trackMoves how often the clients that moved to another address are
+	// looked for. What they carry meanwhile is not lost: the dataplane
+	// keeps it aside (pending) until it is told.
+	_trackMoves = 5 * time.Second
 	// _trackPing notices a dataplane gone without closing the call.
 	_trackPing = 30 * time.Second
 )
+
+// openConn a connection to the edge.
+type openConn struct {
+	// told what the dataplane is told of it: replaced when the client
+	// moves, never changed, for it may be being sent
+	told *dataplanepb.Connection
+	// peer the address in told, remote gives the current one
+	peer   netip.AddrPort
+	remote func() net.Addr
+}
 
 // flowTracker tells the dataplane the resource of the connections of the
 // edge, which counts their bandwidth by it. It holds back no connection: it
@@ -62,8 +79,8 @@ type flowTracker struct {
 	mu sync.Mutex
 	// open the connections, told all at the start of each call: a dataplane
 	// that restarts forgot them
-	open map[*dataplanepb.Connection]struct{}
-	// fresh those of open not told yet; overflow when there were too many
+	open map[*openConn]struct{}
+	// fresh what is not told yet of them; overflow when it was too much
 	fresh    []*dataplanepb.Connection
 	overflow bool
 	// wake has a value when fresh or overflow changed
@@ -109,7 +126,7 @@ func startFlowTracker(client dataplanepb.DataPlaneServiceClient,
 	t := &flowTracker{
 		client:  client,
 		setting: setting,
-		open:    make(map[*dataplanepb.Connection]struct{}),
+		open:    make(map[*openConn]struct{}),
 		wake:    make(chan struct{}, 1),
 		cancel:  cancel,
 		done:    make(chan struct{}),
@@ -142,7 +159,7 @@ func (t *flowTracker) terminated(ns string, chi *tls.ClientHelloInfo) {
 		return
 	}
 
-	t.follow(ns, chi.Conn.RemoteAddr(), func(closed func()) {
+	t.follow(ns, network.HelloRemoteAddr(chi), func(closed func()) {
 		network.OnHelloClose(chi, closed)
 	})
 }
@@ -153,12 +170,12 @@ func (t *flowTracker) passed(ns string, conn *network.StdConn) {
 		return
 	}
 
-	t.follow(ns, conn.RemoteAddr(), conn.OnClose)
+	t.follow(ns, conn.RemoteAddr, conn.OnClose)
 }
 
 // follow tells the connection of remote, of namespace ns, until onClose calls
 // what it is given.
-func (t *flowTracker) follow(ns string, remote net.Addr,
+func (t *flowTracker) follow(ns string, remote func() net.Addr,
 	onClose func(closed func())) {
 	if c := t.connection(ns, remote); c != nil {
 		t.add(c)
@@ -166,10 +183,10 @@ func (t *flowTracker) follow(ns string, remote net.Addr,
 	}
 }
 
-// connection what the dataplane is told of a connection of remote, nil when
-// it is of no resource.
+// connection of remote as it opens, with the id its bandwidth is counted
+// by; nil when it is of no resource.
 func (t *flowTracker) connection(ns string,
-	remote net.Addr) *dataplanepb.Connection {
+	remote func() net.Addr) *openConn {
 	st, err := t.setting(ns)
 	if err != nil {
 		return nil
@@ -180,35 +197,44 @@ func (t *flowTracker) connection(ns string,
 		return nil
 	}
 
-	peer, ok := peerAddr(remote)
+	addr := remote()
+
+	peer, ok := peerAddr(addr)
 	if !ok {
 		return nil
 	}
 
 	protocol := transportpb.Protocol_PROTOCOL_TCP
-	if _, udp := remote.(*net.UDPAddr); udp {
+	if _, udp := addr.(*net.UDPAddr); udp {
 		protocol = transportpb.Protocol_PROTOCOL_QUIC
 	}
 
-	return &dataplanepb.Connection{
-		ClientIp:   peer.Addr().AsSlice(),
-		ClientPort: uint32(peer.Port()),
-		Protocol:   protocol,
-		ResourceId: resourceId,
-		TenantId:   st.GetMetadata().GetTenantId(),
-	}
+	return &openConn{peer: peer, remote: remote,
+		told: &dataplanepb.Connection{
+			ConnectionId: newConnectionId(),
+			ClientIp:     peer.Addr().AsSlice(),
+			ClientPort:   uint32(peer.Port()),
+			Protocol:     protocol,
+			ResourceId:   resourceId,
+			TenantId:     st.GetMetadata().GetTenantId(),
+		}}
 }
 
-func (t *flowTracker) add(c *dataplanepb.Connection) {
+func (t *flowTracker) add(c *openConn) {
 	t.mu.Lock()
-	t.open[c] = struct{}{}
+	defer t.mu.Unlock()
 
+	t.open[c] = struct{}{}
+	t.push(c.told)
+}
+
+// push has told sent to the dataplane; t.mu is held.
+func (t *flowTracker) push(told *dataplanepb.Connection) {
 	if len(t.fresh) < _trackBacklog {
-		t.fresh = append(t.fresh, c)
+		t.fresh = append(t.fresh, told)
 	} else {
 		t.overflow = true
 	}
-	t.mu.Unlock()
 
 	select {
 	case t.wake <- struct{}{}:
@@ -216,10 +242,50 @@ func (t *flowTracker) add(c *dataplanepb.Connection) {
 	}
 }
 
-func (t *flowTracker) remove(c *dataplanepb.Connection) {
+// followMoves tells the new address of the clients that moved.
+func (t *flowTracker) followMoves() {
 	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	for c := range t.open {
+		if c.move() {
+			t.push(c.told)
+		}
+	}
+}
+
+// move sets told to the current address of the client: whether it is a new
+// one. The id stays, so the bandwidth goes on with the same connection.
+func (c *openConn) move() bool {
+	peer, ok := peerAddr(c.remote())
+	if !ok || peer == c.peer {
+		return false
+	}
+
+	told := proto.CloneOf(c.told)
+	told.ClientIp = peer.Addr().AsSlice()
+	told.ClientPort = uint32(peer.Port())
+	c.peer, c.told = peer, told
+
+	return true
+}
+
+// newConnectionId draws the id of a connection, never 0. It is random
+// rather than a count: the edge may restart while the dataplane still knows
+// the connections of before.
+func newConnectionId() uint64 {
+	return rand.Uint64N(math.MaxUint64) + 1
+}
+
+// remove forgets c, closed. Its client may have moved just before.
+func (t *flowTracker) remove(c *openConn) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
 	delete(t.open, c)
-	t.mu.Unlock()
+	if c.move() {
+		t.push(c.told)
+	}
 }
 
 // take the connections to tell: the fresh ones, or all the open ones.
@@ -229,7 +295,11 @@ func (t *flowTracker) take(all bool) []*dataplanepb.Connection {
 
 	taken := t.fresh
 	if all || t.overflow {
-		taken = slices.Collect(maps.Keys(t.open))
+		taken = make([]*dataplanepb.Connection, 0, len(t.open))
+		for c := range t.open {
+			c.move()
+			taken = append(taken, c.told)
+		}
 	}
 
 	t.fresh = nil
@@ -242,7 +312,7 @@ func (t *flowTracker) take(all bool) []*dataplanepb.Connection {
 func (t *flowTracker) run(ctx context.Context) {
 	defer close(t.done)
 
-	retry := _trackRetryMin
+	retry := _trackRetryFirst
 	for {
 		start := time.Now()
 
@@ -253,7 +323,7 @@ func (t *flowTracker) run(ctx context.Context) {
 
 		// the call lasted: it is not failing in a row
 		if time.Since(start) > _trackRetryMax {
-			retry = _trackRetryMin
+			retry = _trackRetryFirst
 		}
 
 		szlog.Warnf("edge: dataplane: %v, retrying in %v", err, retry)
@@ -309,6 +379,9 @@ func (t *flowTracker) tell(ctx context.Context) error {
 func (t *flowTracker) sendAll(
 	stream dataplanepb.DataPlaneService_TrackConnectionsClient,
 	ended <-chan error) error {
+	moves := time.NewTicker(_trackMoves)
+	defer moves.Stop()
+
 	for all := true; ; all = false {
 		for batch := range slices.Chunk(t.take(all), _trackBatch) {
 			err := stream.Send(&dataplanepb.TrackConnectionsRequest{
@@ -321,6 +394,8 @@ func (t *flowTracker) sendAll(
 
 		select {
 		case <-t.wake:
+		case <-moves.C:
+			t.followMoves()
 		case err := <-ended:
 			return err
 		}

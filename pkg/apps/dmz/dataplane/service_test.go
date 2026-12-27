@@ -89,11 +89,14 @@ func connectionOf(resourceId string, port uint32) *dataplanepb.Connection {
 		// 16 bytes, as net.TCPAddr may have an IPv4
 		ClientIp: net.ParseIP("203.0.113.2"), ClientPort: port,
 		Protocol:   transportpb.Protocol_PROTOCOL_TCP,
-		ResourceId: resourceId, TenantId: "tnt_1",
+		ResourceId: resourceId, TenantId: "tnt_1", ConnectionId: 1,
 	}
 }
 
 func TestTrackConnections(t *testing.T) {
+	noId := connectionOf("rsc_shop", 1001)
+	noId.ConnectionId = 0
+
 	m, table, _ := newTestMeter()
 	addr := serve(t, m)
 	token, err := sztoken.ServiceTokenGenerator("edge-1", time.Hour)
@@ -104,6 +107,7 @@ func TestTrackConnections(t *testing.T) {
 		Connections: []*dataplanepb.Connection{
 			connectionOf("", 1000), // skipped
 			connectionOf("rsc_shop", 70000),
+			noId,
 			connectionOf("rsc_shop", 1000),
 		}}))
 	_, err = stream.CloseAndRecv()
@@ -111,7 +115,7 @@ func TestTrackConnections(t *testing.T) {
 
 	assert.Len(t, table.flows, 1)
 	assert.Contains(t, table.flows, _first)
-	assert.Equal(t, _shop, m.flows[_first].owner)
+	assert.Equal(t, _shop, m.flows[_first].conn.owner)
 }
 
 func TestTrackConnectionsRefusesOthers(t *testing.T) {
@@ -250,7 +254,7 @@ func (fakeCounters) Untracked() (sentineztransp.Counter, error) {
 
 func TestReporterReportsLastPeriodOnStop(t *testing.T) {
 	m, table, _ := newTestMeter()
-	require.NoError(t, m.track(_first, _shop))
+	require.NoError(t, m.track(1, _first, _shop))
 	table.carry(_first, 10, 100)
 
 	var out bytes.Buffer

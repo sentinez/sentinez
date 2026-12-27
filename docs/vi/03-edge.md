@@ -622,6 +622,11 @@ nối (passthrough); dataplane là bên đếm byte
 ([5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource)). Kết nối của
 setting không có resource id thì không được báo.
 
+Băng thông được tính theo **connection id**: 64 bit ngẫu nhiên do edge cấp khi
+kết nối mở, cả TCP lẫn QUIC. Đây không phải Connection ID trong gói QUIC, và
+client không bao giờ thấy nó. Kernel chỉ biết địa chỉ của gói tin nên đếm theo
+`ip:port`; dataplane cộng các địa chỉ của cùng một id lại.
+
 ```mermaid
 flowchart TB
     tcp["TCP :443<br/>network.StdListener"]
@@ -636,13 +641,13 @@ flowchart TB
     passed --> origin["Origin của tenant"]
     passed --> tracker
     term --> tracker["flowTracker<br/>các kết nối đang mở, goroutine riêng"]
-    tracker -- "TrackConnections:<br/>ip:port client, TCP hoặc QUIC,<br/>resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant" --> dataplane["szdataplane"]
 ```
 
 **QUIC trên UDP.** Với UDP, kernel không biết kết nối nào cả, còn QUIC mã hoá nội
 dung nó chở. Mỗi bên chỉ cần phần mình đã có: kernel thấy địa chỉ và kích thước
-của mọi datagram, edge thấy tên miền client yêu cầu. Điểm chung giữa hai bên là
-địa chỉ và cổng của client:
+của mọi datagram, edge thấy tên miền client yêu cầu. Hai bên gặp nhau ở địa
+chỉ và cổng của client, và edge cho biết địa chỉ đó thuộc kết nối nào:
 
 ```mermaid
 sequenceDiagram
@@ -657,7 +662,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: context sống cùng kết nối
     Q->>Q: configForClient: SNI → resource
-    Q-)D: TrackConnections: ip:port client, QUIC, resource, tenant
+    Q-)D: TrackConnections: id, ip:port client, QUIC, resource, tenant
     D->>K: thêm key vào flows, lấy số pending đang giữ
     loop khi kết nối còn mở
         C->>K: datagram đã mã hoá
@@ -667,13 +672,21 @@ sequenceDiagram
         K->>K: flows: cộng kích thước skb + header của từng datagram
         K->>C: các datagram
     end
+    opt client đổi mạng
+        C->>K: datagram từ ip:port mới
+        K->>K: key mới, chưa có trong flows: cộng vào pending
+        K->>Q: datagram
+        Q->>Q: quic-go xác thực địa chỉ, RemoteAddr thay đổi
+        Q-)D: TrackConnections: id cũ, ip:port mới
+        D->>K: thêm key mới vào flows, lấy số pending đang giữ
+    end
     Q->>Q: đóng: context kết thúc, edge quên kết nối
     Note over D: quên key sau 3 phút không có gói nào
 ```
 
 - **Không giải mã gì.** Chương trình eBPF chỉ đọc header IP và UDP. Header QUIC,
   ACK, dữ liệu gửi lại và padding đều nằm trong datagram nên được tính cả.
-- **Một key, một resource.** Socket của client giữ nguyên cổng trong suốt kết
+- **Một kết nối, một resource.** Socket của client giữ nguyên cổng trong suốt kết
   nối, và request tới host khác nhận `421`, nên mọi stream của kết nối đều
   thuộc cùng một resource.
 - **Datagram bị gộp.** quic-go giao cho kernel nhiều datagram một lúc (UDP GSO),
@@ -683,9 +696,15 @@ sequenceDiagram
 - **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
   quic-go (`network.OnHelloClose`); dataplane không được báo, nên coi key không
   có gói nào trong 3 phút là đã đóng.
-- **Giới hạn: connection migration.** Connection ID không được đọc, nên khi
-  client đổi địa chỉ hoặc cổng, gói tin mang một key chưa ai báo và không tính
-  vào resource nào. Bản thân kết nối vẫn chạy tiếp.
+- **Đổi mạng (connection migration).** Client đổi mạng vẫn dùng tiếp kết nối cũ
+  từ một địa chỉ khác. Cứ 5 giây, và khi kết nối đóng, edge so
+  `quic.Conn.RemoteAddr` với địa chỉ đã báo (`flowTracker.followMoves`), rồi báo
+  địa chỉ mới với cùng id. Phần đã đến từ địa chỉ mới trong lúc đó nằm trong
+  `pending` nên vẫn được tính. quic-go chỉ đổi địa chỉ sau khi đã xác thực:
+  địa chỉ giả mạo không được tính băng thông.
+- **Giới hạn.** Địa chỉ mà client đã rời đi giữa hai lần so thì bị bỏ sót, và
+  phần `pending` bỏ đi vì đầy cũng vậy. Connection ID trong gói tin không được
+  dùng: gói gửi tới client mang ID do client chọn, thường để trống.
 
 ### Upstream TLS (CA riêng, mTLS)
 
