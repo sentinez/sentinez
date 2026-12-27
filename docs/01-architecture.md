@@ -15,31 +15,48 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
 
 ## 1.2 Component diagram
 
-```
-                    Internet
-                       │
-             ┌─────────▼─────────┐
-             │  szdataplane (XDP)│  eBPF: bandwidth per domain / IP blocking (netns "gateway")
-             └─────────┬─────────┘
-                       │
-             ┌─────────▼─────────┐        Olric cluster (memberlist)
-             │   szedge (HTTPS)  │◄──────► shares edge Settings between nodes
-             │ HTTP/3+TCP, chain │
-             └─────────┬─────────┘
-                       │ reverse proxy
-                       ▼
-                 Tenant origin
+```mermaid
+flowchart TB
+    visitor([Visitor])
+    admin([Admin])
 
+    subgraph dmz["Edge (DMZ)"]
+        dataplane["szdataplane (eBPF)<br/>blocks IPs, counts bandwidth"]
+        edge["szedge<br/>HTTP/1.1, 2, 3, security chain"]
+        olric[("Olric cluster,<br/>embedded in the edges")]
+    end
+    origin["Tenant origin"]
 
-  Web console (Next.js) ──REST──► szapiserver (grpc-gateway, :8080)
-                                     │ in-process gRPC handlers
-                                     ├─ IAM        ─┐
-                                     ├─ Tenant      │  PostgreSQL
-                                     ├─ Security    ├─►(tables <env>_sentinez_*)
-                                     └─ Greeter    ─┘
-                    szrealtime (WebSocket /ws) — message broadcast
-                    Consul — service discovery (optional)
+    subgraph control["Control plane"]
+        console["Web console (Next.js)"]
+        api["szapiserver :8080<br/>IAM, Platform, Security, Delivery,<br/>Analytic, Comms, cron"]
+        central["szcentraldata"]
+        collector["szcollector"]
+    end
+    kafka[["Kafka"]]
+    db[("PostgreSQL + TimescaleDB")]
+
+    visitor ==> dataplane ==> edge ==> origin
+    edge -- "TrackConnections" --> dataplane
+    edge <-- "settings" --> olric
+    admin --> console -- "REST" --> api
+    api <--> db
+    db -- "row changes" --> central
+    central -- "changes" --> olric
+    central -- "Sync, all rows<br/>to the zone leader" --> edge
+    edge -- "HTTP events" --> kafka
+    dataplane -- "bandwidth" --> kafka
+    kafka --> collector --> db
 ```
+
+Thick arrows are the path of a request; the response takes it back.
+
+- Consul is left out of the diagram: service discovery, the lock of the zone
+  leader and `proxy.yaml`. An edge runs without it, standalone, on its local
+  `proxy.yaml`.
+- `szdataplane` is optional: without it the edge takes the requests directly.
+- `szrealtime` (WebSocket `/ws`, message broadcast), `szmcp` and `szgreeter`
+  run on their own.
 
 ## 1.3 Binaries (`cmd/`)
 
@@ -51,6 +68,7 @@ README warns that backward compatibility is not guaranteed before v1.0.0.
 | `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Attaches the XDP and tcx programs to `SZ_DATAPLANE_INTERFACE` (`veth0`), counts the bandwidth of each resource, serves `DataPlaneService` to the edge |
 | `szgreeter/v1` | [cmd/szgreeter/v1/main.go](../cmd/szgreeter/v1/main.go) | `greeter.Greeter` | Sample gRPC service (SayHello/Status) |
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Keeps the synced tables in memory, serves them to the edges (`Sync` stream) and publishes their changes on Olric ([7.6](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)) |
+| `szcollector/v1` | [cmd/szcollector/v1/main.go](../cmd/szcollector/v1/main.go) | `collector.Collector`, `ingest.Ingest` | Consumes the events of the edges and the dataplanes from Kafka and inserts them in the analytic tables ([7.6](07-controlplane.md#collector-edge-event-ingest)) |
 | `szmcp` | [cmd/szmcp/main.go](../cmd/szmcp/main.go) | `mcp.Server` | MCP server: the tools of `integration/mcp` over streamable HTTP at `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
 
 Every binary follows the same pattern:
@@ -158,10 +176,13 @@ Top-level directories:
    tenant (`authz.Authorizer`, see
    [07-controlplane.md](07-controlplane.md#72-authentication--authorization)).
 
-There is currently **no channel that pushes configuration from the control
-plane to the edge**: the edge reads `proxy.yaml` at startup; tenant/SecRule
-data in the DB only serves the console. See
-[12-known-issues.md](12-known-issues.md).
+The changes reach the edges through `szcentraldata`: it follows the tables of
+PostgreSQL, sends every row to the edge that leads its zone (`Sync`), then
+publishes each change on Olric; the leader shares the settings with the other
+edges (see
+[07-controlplane.md](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)).
+A standalone edge gets none of them: it reads `proxy.yaml` once at startup.
+See [12-known-issues.md](12-known-issues.md).
 
 ## 1.6 Main technologies
 
