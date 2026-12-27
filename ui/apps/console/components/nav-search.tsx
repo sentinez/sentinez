@@ -131,8 +131,8 @@ function NavSearchList({ onGo }: Readonly<{ onGo: () => void }>) {
 }
 
 /**
- * A box opening the search of NavSearchProvider, styled as a sidebar input:
- * its height, background and placeholder; Ctrl+K hinted.
+ * A box opening the search of NavSearchProvider, styled as an input: its
+ * height, background and placeholder; Ctrl+K hinted.
  */
 export function NavSearch({ className }: Readonly<{ className?: string }>) {
   const ts = useTranslations('Sidebar');

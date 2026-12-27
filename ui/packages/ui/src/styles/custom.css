@@ -25,24 +25,82 @@
 :root {
   --brand: #0504aa;
   --console-bar-height: 3.5rem;
-  --console-page-header-height: 5.5rem;
+  --console-page-header-height: 4rem;
 }
 
 .dark {
   --brand: oklch(0.72 0.15 268);
 }
 
-/* The chart of StickyHistogram (components/event-explorer in apps/console),
-   shorter by --shrink (px, without a unit: the scale divides it). It is never
-   drawn again as it shrinks, and its text keeps its size: it slides up in its
-   box, its time axis staying at the bottom, and what is in the plot is scaled
-   down to the time axis. --plot-height and --plot-bottom are set by PlotArea.
-   The margin takes what the chart loses, so the page keeps its height: the
-   events move with the scroll only, and never scroll it back */
-.sticky-histogram {
+/* StickyExplorer (components/event-explorer in apps/console).
+   --header-height and --around-chart (the histogram card without its chart) are
+   set by the component, as data-compact, data-header-hidden, and data-turning
+   while one changes. Then each part that moves has its own transition, never a
+   variable they inherit: at each frame it would compute the style of all that
+   is under it again */
+.sticky-explorer {
+  --header-height: var(--console-page-header-height);
+  --around-chart: 6.5rem;
   --histogram-height: calc(var(--spacing) * 48);
+  /* What the compact chart loses: px, without a unit (--shrink) */
+  --compact-shrink: 96;
+  /* At most TURN_MILLIS of the component */
+  --turn: 250ms cubic-bezier(0.33, 1, 0.68, 1);
+  /* The events move up as the chart gets shorter: the browser would scroll the
+     page back to hold them */
+  overflow-anchor: none;
+}
+
+/* The bottom of the header, under the top bar once hidden; on those that use it,
+   not on the explorer: a change would compute the style of the events again */
+.sticky-explorer :is(.sticky-header, .sticky-histogram, .sticky-fields) {
+  --header-bottom: calc(var(--console-bar-height) + var(--header-height));
+}
+
+.sticky-explorer[data-header-hidden] :is(.sticky-header, .sticky-histogram, .sticky-fields) {
+  --header-bottom: var(--console-bar-height);
+}
+
+/* In any window: it is only there while the page scrolls up */
+.sticky-header {
+  position: sticky;
+  top: calc(var(--header-bottom) - var(--header-height));
+}
+
+/* The chart is shorter by --shrink (px, without a unit: the scale divides it).
+   It is never drawn again as it shrinks, and its text keeps its size: it slides
+   up in its box, its time axis staying at the bottom, and what is in the plot
+   is scaled down to the time axis. --plot-height and --plot-bottom are set by
+   PlotArea */
+.sticky-histogram {
+  /* What is behind it (before:) is placed by it when it does not stick too */
+  position: relative;
   --shrink: 0;
-  margin-bottom: calc(var(--shrink) * 1px);
+}
+
+/* Under the compact histogram: 2rem, the gaps over it and the fields */
+.sticky-fields {
+  --fields-top: calc(
+    var(--header-bottom) + var(--around-chart) + var(--histogram-height) - var(--compact-shrink) *
+      1px + 2rem
+  );
+  max-height: max(20rem, 100dvh - var(--fields-top) - 1rem);
+}
+
+@media (min-height: 36rem) {
+  .sticky-histogram {
+    position: sticky;
+    top: calc(var(--header-bottom) + 0.5rem);
+  }
+
+  .sticky-explorer[data-compact] .sticky-histogram {
+    --shrink: var(--compact-shrink);
+  }
+
+  .sticky-fields {
+    position: sticky;
+    top: var(--fields-top);
+  }
 }
 
 /* Cut at its top only, which the chart slides over */
@@ -82,14 +140,32 @@
   scale: 1 var(--plot-scale);
 }
 
-/* The counts move with the grid, their text scaled back */
+/* The counts move with the grid, their text scaled back, each by its own y
+   (CountTick): Safari misplaces them by their fill-box */
 .histogram-chart .recharts-yAxis-tick-labels text {
-  transform-box: fill-box;
-  transform-origin: center;
   scale: 1 calc(1 / var(--plot-scale));
 }
 
 /* The tooltip and the times of a drag stay under the top of the box */
 .histogram-chart :is(.recharts-tooltip-wrapper, .range-drag-times) {
   translate: 0 calc(var(--shrink) * 1px);
+}
+
+/* What the variables above move, as the explorer turns */
+@media (prefers-reduced-motion: no-preference) {
+  .sticky-explorer[data-turning]
+    :is(
+      .sticky-header,
+      .sticky-histogram,
+      .sticky-fields,
+      .histogram-frame,
+      .histogram-chart,
+      .histogram-chart svg.recharts-surface > g,
+      .histogram-chart g:has(> .recharts-bar),
+      .histogram-chart .recharts-yAxis-tick-labels,
+      .histogram-chart .recharts-yAxis-tick-labels text
+    ) {
+    transition: var(--turn);
+    transition-property: top, height, max-height, translate, scale;
+  }
 }

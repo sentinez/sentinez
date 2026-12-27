@@ -11,6 +11,7 @@ import {
   type PaginationState,
   type VisibilityState,
 } from '@tanstack/react-table';
+import { Card } from '@sentinez/ui/components/card';
 import {
   TableBody,
   TableCell,
@@ -144,7 +145,7 @@ export function EventTable<T>({
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div ref={frame} className="overflow-x-auto rounded-md border">
+      <Card ref={frame} className="block overflow-x-auto py-0">
         <FixedTable table={table}>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -192,7 +193,7 @@ export function EventTable<T>({
             )}
           </TableBody>
         </FixedTable>
-      </div>
+      </Card>
 
       <TablePagination table={table} hasNext={!loading && hasNext} pageSizes={PAGE_SIZES} />
     </div>
