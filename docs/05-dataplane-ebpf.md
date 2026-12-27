@@ -18,21 +18,77 @@ sums the bandwidth of each resource (domain).
 
 It needs Linux 6.6 or later (tcx) and root.
 
+Thick arrows are the packets of the clients, thin ones what the programs and
+services tell each other:
+
+```mermaid
+flowchart TB
+    client([Client])
+    admin([Admin])
+    subgraph node["Edge node"]
+        subgraph kernel["Kernel, eBPF"]
+            xdp["XDP sz_main<br/>drops the blocked"]
+            tin["tcx sz_ingress<br/>counts bytes in"]
+            tout["tcx sz_egress<br/>counts bytes out"]
+            blocks[("blocklist, allowlist<br/>bans, rates")]
+            flows[("flows, pending")]
+        end
+        edge["szedge"]
+        subgraph dp["szdataplane"]
+            firewall["firewall"]
+            meter["meter + reporter"]
+        end
+    end
+    collector["szcollector"]
+    db[("analytic.bandwidth.events")]
+    charts["Bandwidth charts"]
+    logs["System logs"]
+
+    client ==> xdp ==> tin ==> edge
+    edge ==> tout ==> client
+    xdp <--> blocks
+    tin --> flows
+    tout --> flows
+    blocks <--> firewall
+    flows <--> meter
+    edge -- "TrackConnections" --> meter
+    admin -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
+    firewall -- "LOG_TYPE_IPBLOCK" --> logs
+    meter -- "Kafka, every 10 s" --> collector --> db --> charts
+```
+
 ## 5.1 Bandwidth of a resource
 
-```
-packet ─► XDP sz_main: blocked? dropped and counted apart (5.2)
-       ─► tcx sz_ingress / sz_egress: bytes of its connection
-            in `flows`  → added there
-            else        → added to `pending`
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant K as Kernel (tcx, maps)
+    participant E as szedge
+    participant D as szdataplane
+    participant A as Kafka, szcollector
 
-edge, at the handshake (TCP, QUIC) or when it passes a connection through
-       ─► DataPlaneService.TrackConnections: client ip:port → resource, tenant
-            the dataplane adds it to `flows`, with what `pending` held
-
-every 10 s ─► what each flow grew by, summed per resource and protocol
-       ─► Kafka sentinez.event.network.bandwidth ─► szcollector
-       ─► analytic.bandwidth.events ─► QueryChart (EVENT_KIND_BANDWIDTH)
+    C->>K: handshake
+    K->>K: unknown connection: add to pending
+    K->>E: packets
+    Note over E: handshake (TCP, QUIC)<br/>or passthrough
+    E-)D: TrackConnections: client ip:port, resource, tenant
+    D->>K: Track: add the connection to flows
+    K-->>D: what pending held of it
+    loop while the connection is open
+        C->>K: packets
+        K->>K: add the bytes to flows
+        K->>E: packets
+        E->>K: response packets
+        K->>K: add the bytes to flows
+        K->>C: response packets
+    end
+    loop every 10 s
+        D->>K: read flows
+        K-->>D: bytes and packets of each connection
+        D->>D: sum the growth per resource and protocol
+        D-)A: sentinez.event.network.bandwidth
+    end
+    Note over A: analytic.bandwidth.events<br/>QueryChart<br/>EVENT_KIND_BANDWIDTH
 ```
 
 A connection carries one resource (the edge answers `421` to a host other
@@ -65,6 +121,27 @@ lost.
 
 XDP drops a packet before the kernel handles it, so a flood costs little: about
 0.1 µs per packet. A dropped source reaches no port of the interface.
+
+What `sz_main` decides for each packet:
+
+```mermaid
+flowchart TD
+    packet([Packet]) --> ip{{"IPv4 or IPv6?"}}
+    ip -- "no" --> pass(["XDP_PASS"])
+    ip -- "yes" --> allow{{"Source in allowlist?"}}
+    allow -- "yes" --> pass
+    allow -- "no" --> block{{"Source in blocklist?"}}
+    block -- "yes" --> drop(["XDP_DROP, counted"])
+    block -- "no" --> limits{{"A flood limit set?"}}
+    limits -- "no" --> pass
+    limits -- "yes" --> banned{{"Source in bans, not expired?"}}
+    banned -- "yes" --> drop
+    banned -- "no" --> port{{"TCP or UDP to edge_port?"}}
+    port -- "no" --> pass
+    port -- "yes" --> over{{"Past a limit this second?<br/>(rates)"}}
+    over -- "no" --> pass
+    over -- "yes" --> ban["Add the source to bans<br/>for SZ_DATAPLANE_FLOOD_BLOCK"] --> drop
+```
 
 | Block | Made by | Lasts |
 |---|---|---|

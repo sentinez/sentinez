@@ -17,21 +17,77 @@ nối tới edge; từ đó dataplane cộng ra băng thông của từng resour
 
 Cần Linux 6.6 trở lên (tcx) và quyền root.
 
+Mũi tên đậm là gói tin của client, mũi tên mảnh là dữ liệu các chương trình và
+service trao đổi với nhau:
+
+```mermaid
+flowchart TB
+    client([Client])
+    admin([Admin])
+    subgraph node["Node edge"]
+        subgraph kernel["Kernel, eBPF"]
+            xdp["XDP sz_main<br/>bỏ gói bị chặn"]
+            tin["tcx sz_ingress<br/>đếm byte vào"]
+            tout["tcx sz_egress<br/>đếm byte ra"]
+            blocks[("blocklist, allowlist<br/>bans, rates")]
+            flows[("flows, pending")]
+        end
+        edge["szedge"]
+        subgraph dp["szdataplane"]
+            firewall["firewall"]
+            meter["meter + reporter"]
+        end
+    end
+    collector["szcollector"]
+    db[("analytic.bandwidth.events")]
+    charts["Biểu đồ băng thông"]
+    logs["Log hệ thống"]
+
+    client ==> xdp ==> tin ==> edge
+    edge ==> tout ==> client
+    xdp <--> blocks
+    tin --> flows
+    tout --> flows
+    blocks <--> firewall
+    flows <--> meter
+    edge -- "TrackConnections" --> meter
+    admin -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
+    firewall -- "LOG_TYPE_IPBLOCK" --> logs
+    meter -- "Kafka, mỗi 10 giây" --> collector --> db --> charts
+```
+
 ## 5.1 Băng thông của một resource
 
-```
-gói tin ─► XDP sz_main: bị chặn? bỏ gói và đếm riêng (5.2)
-        ─► tcx sz_ingress / sz_egress: byte của kết nối
-             có trong `flows` → cộng vào đó
-             chưa có          → cộng vào `pending`
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant K as Kernel (tcx, map)
+    participant E as szedge
+    participant D as szdataplane
+    participant A as Kafka, szcollector
 
-edge, lúc handshake (TCP, QUIC) hoặc khi chuyển tiếp nguyên kết nối (passthrough)
-        ─► DataPlaneService.TrackConnections: ip:port client → resource, tenant
-             dataplane thêm vào `flows`, kèm số `pending` đang giữ
-
-mỗi 10 giây ─► phần tăng của từng kết nối, cộng theo resource và giao thức
-        ─► Kafka sentinez.event.network.bandwidth ─► szcollector
-        ─► analytic.bandwidth.events ─► QueryChart (EVENT_KIND_BANDWIDTH)
+    C->>K: handshake
+    K->>K: chưa biết kết nối: cộng vào pending
+    K->>E: gói tin
+    Note over E: handshake (TCP, QUIC)<br/>hoặc passthrough
+    E-)D: TrackConnections: ip:port client, resource, tenant
+    D->>K: Track: thêm kết nối vào flows
+    K-->>D: số pending đang giữ của nó
+    loop khi kết nối còn mở
+        C->>K: gói tin
+        K->>K: cộng byte vào flows
+        K->>E: gói tin
+        E->>K: gói tin trả lời
+        K->>K: cộng byte vào flows
+        K->>C: gói tin trả lời
+    end
+    loop mỗi 10 giây
+        D->>K: đọc flows
+        K-->>D: byte và gói của từng kết nối
+        D->>D: cộng phần tăng theo resource và giao thức
+        D-)A: sentinez.event.network.bandwidth
+    end
+    Note over A: analytic.bandwidth.events<br/>QueryChart<br/>EVENT_KIND_BANDWIDTH
 ```
 
 Một kết nối chỉ chở một resource (edge trả `421` cho host khác với host lúc
@@ -63,6 +119,27 @@ tiếp được. Phần đi qua trong lúc dataplane tắt thì mất.
 
 XDP bỏ gói tin trước khi kernel xử lý, nên chịu flood rất rẻ: khoảng 0,1 µs mỗi
 gói. Nguồn bị chặn không tới được cổng nào của interface.
+
+Cách `sz_main` quyết định với từng gói tin:
+
+```mermaid
+flowchart TD
+    packet([Gói tin]) --> ip{{"IPv4 hoặc IPv6?"}}
+    ip -- "không" --> pass(["XDP_PASS"])
+    ip -- "có" --> allow{{"Nguồn trong allowlist?"}}
+    allow -- "có" --> pass
+    allow -- "không" --> block{{"Nguồn trong blocklist?"}}
+    block -- "có" --> drop(["XDP_DROP, có đếm"])
+    block -- "không" --> limits{{"Có đặt ngưỡng flood?"}}
+    limits -- "không" --> pass
+    limits -- "có" --> banned{{"Nguồn trong bans, còn hạn?"}}
+    banned -- "có" --> drop
+    banned -- "không" --> port{{"TCP hoặc UDP tới edge_port?"}}
+    port -- "không" --> pass
+    port -- "có" --> over{{"Vượt ngưỡng trong giây này?<br/>(rates)"}}
+    over -- "không" --> pass
+    over -- "có" --> ban["Thêm nguồn vào bans<br/>trong SZ_DATAPLANE_FLOOD_BLOCK"] --> drop
+```
 
 | Loại chặn | Do ai tạo | Kéo dài |
 |---|---|---|
