@@ -26,11 +26,9 @@ import (
 )
 
 const (
-	// _size what a download carries, long enough to move in the middle.
-	_size = 40 << 20
 	// _flush how long the last bytes may take to be in an event: the period
-	// of the dataplane is 10s.
-	_flush = 12 * time.Second
+	// of the dataplane is 10s, and the edge may be told late of a move.
+	_flush = 20 * time.Second
 	_poll  = 200 * time.Millisecond
 )
 
@@ -92,6 +90,9 @@ func (l eventLog) sum(protocol string) (traffic, error) {
 type check struct {
 	name     string
 	protocol string
+	// lossy the network of the client loses packets: what went by the
+	// dataplane is what the wire tells, more than what the client got
+	lossy bool
 	// slack how many bytes both counts may differ by, each way
 	slack int64
 	// headers of each packet, that carry does not count
@@ -102,32 +103,43 @@ type check struct {
 	carry func() (traffic, error)
 }
 
-// checkAll runs every check, one after the other: the events tell no
-// connection from another.
-func checkAll(log eventLog) error {
-	restarted := restartedSession{path: _ipv4}
-
-	checks := []check{
+// checks to run, one after the other: the events tell no connection from
+// another. Those with a slack are the last of their protocol, for what they
+// leave would be in the next.
+func checks(restarted *restartedSession) []check {
+	return []check{
 		{name: "quic, one network", protocol: "quic", carry: _ipv4.stay},
 		{name: "quic, moves, stays open", protocol: "quic",
 			carry: _ipv4.moveTwice},
 		{name: "quic, moves, closes at once", protocol: "quic",
 			carry: _ipv4.moveAndClose},
-		// what goes between the start of the dataplane and the first
-		// count of the client: a few pings
-		{name: "quic, moves, dataplane restarts", protocol: "quic",
-			slack: 2000, prepare: restarted.open, carry: restarted.carry},
 		{name: "quic, ipv6, moves, stays open", protocol: "quic",
 			carry: _ipv6.moveTwice},
 		{name: "quic, ipv6, moves, closes at once", protocol: "quic",
 			carry: _ipv6.moveAndClose},
-		// IPv4, TCP and its timestamps; the SYN has more options
-		{name: "tcp, http/2", protocol: "tcp", headers: 20 + 20 + 12,
-			slack: 200, carry: overTCP},
+		{name: "quic, lossy, moves, stays open", protocol: "quic",
+			lossy: true, carry: _lossy.moveTwice},
+		// what goes between the start of the dataplane and the first
+		// count of the client: a few pings
+		{name: "quic, moves, dataplane restarts", protocol: "quic",
+			slack: 2000, prepare: restarted.open, carry: restarted.carry},
+		{name: "tcp, lossy, http/2", protocol: "tcp",
+			headers: _tcpHeaders, lossy: true, carry: _lossy.overTCP},
+		{name: "tcp, http/2", protocol: "tcp", headers: _tcpHeaders,
+			slack: _tcpSlack, carry: _ipv4.overTCP},
 	}
+}
 
+const (
+	// _tcpHeaders IPv4, TCP and its timestamps.
+	_tcpHeaders = 20 + 20 + 12
+	// _tcpSlack the options of a SYN, that has more.
+	_tcpSlack = 200
+)
+
+func checkAll(log eventLog) error {
 	var errs []error
-	for _, c := range checks {
+	for _, c := range checks(&restartedSession{path: _ipv4}) {
 		if err := c.run(log); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", c.name, err))
 		}
@@ -148,7 +160,12 @@ func (c check) run(log eventLog) error {
 		return err
 	}
 
-	want, err := c.carry()
+	carry := c.carryClean
+	if c.lossy {
+		carry = c.carryLossy
+	}
+
+	want, err := carry()
 	if err != nil {
 		return err
 	}
@@ -158,8 +175,7 @@ func (c check) run(log eventLog) error {
 		return err
 	}
 
-	fmt.Printf("%-34s client %9d in %9d out, dataplane %+d in %+d out\n",
-		c.name, want.BytesIn, want.BytesOut, in, out)
+	fmt.Printf("%-34s dataplane %+d in %+d out\n", "", in, out)
 
 	if !c.matches(in, out) {
 		return fmt.Errorf("the dataplane counted %+d bytes in, %+d out",
@@ -169,11 +185,71 @@ func (c check) run(log eventLog) error {
 	return nil
 }
 
+// expected returns what the dataplane has to count, from what it did.
+type expected func(got traffic) (traffic, error)
+
+// carryClean expects what the client counted, and the headers it does not.
+func (c check) carryClean() (expected, error) {
+	client, err := c.carry()
+	fmt.Printf("%-34s client %d in %d out\n", c.name, client.BytesIn,
+		client.BytesOut)
+
+	return func(got traffic) (traffic, error) {
+		return client.withHeaders(c.headers, got), nil
+	}, err
+}
+
+// carryLossy expects what the wire counted.
+func (c check) carryLossy() (expected, error) {
+	before, err := readWire(c.protocol)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = setNetwork("lossy"); err != nil {
+		return nil, err
+	}
+
+	client, err := c.carry()
+	if err = errors.Join(err, setNetwork("clean")); err != nil {
+		return nil, err
+	}
+
+	wire := func(traffic) (traffic, error) {
+		now, err := readWire(c.protocol)
+		return now.plus(before, -1), err
+	}
+
+	seen, err := wire(traffic{})
+	if err != nil {
+		return nil, err
+	}
+
+	lost := seen.BytesOut - client.withHeaders(c.headers, seen).BytesOut
+	fmt.Printf("%-34s wire %d in %d out, %d of them lost\n", c.name,
+		seen.BytesIn, seen.BytesOut, lost)
+
+	// 2% of them, give or take
+	if lost < seen.BytesOut/200 {
+		return nil, errors.New("the network lost next to nothing")
+	}
+
+	return wire, nil
+}
+
+// withHeaders adds the headers of the packets of all to t.
+func (t traffic) withHeaders(headers int64, all traffic) traffic {
+	t.BytesIn += headers * all.PacketsIn
+	t.BytesOut += headers * all.PacketsOut
+
+	return t
+}
+
 // compare returns how many bytes more than want the dataplane counted since
 // before, as soon as they match, else after _flush. What it would count too
 // much later is in the next check.
-func (c check) compare(log eventLog, before, want traffic) (in, out int64,
-	err error) {
+func (c check) compare(log eventLog, before traffic, want expected) (
+	in, out int64, err error) {
 	for end := time.Now().Add(_flush); ; time.Sleep(_poll) {
 		after, err := log.sum(c.protocol)
 		if err != nil {
@@ -181,8 +257,14 @@ func (c check) compare(log eventLog, before, want traffic) (in, out int64,
 		}
 
 		got := after.plus(before, -1)
-		in = got.BytesIn - c.headers*got.PacketsIn - want.BytesIn
-		out = got.BytesOut - c.headers*got.PacketsOut - want.BytesOut
+
+		wanted, err := want(got)
+		if err != nil {
+			return 0, 0, err
+		}
+
+		in = got.BytesIn - wanted.BytesIn
+		out = got.BytesOut - wanted.BytesOut
 
 		if c.matches(in, out) || time.Now().After(end) {
 			return in, out, nil
@@ -194,16 +276,28 @@ func (c check) matches(in, out int64) bool {
 	return max(in, -in, out, -out) <= c.slack
 }
 
+// setNetwork makes the network of the client lossy, or clean.
+func setNetwork(state string) error {
+	return script("network.sh", state)
+}
+
 // restartDataplane returns once the new one runs and the edge, which calls
 // again after 1, 2 then 4 seconds, told it the open connections.
 func restartDataplane() error {
-	out, err := exec.Command("/bin/sh", "/app/dataplane.sh",
-		"restart").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("restart: %w: %s", err, out)
+	if err := script("dataplane.sh", "restart"); err != nil {
+		return err
 	}
 
 	time.Sleep(9 * time.Second)
+
+	return nil
+}
+
+func script(name, arg string) error {
+	out, err := exec.Command("/bin/sh", "/app/"+name, arg).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%s %s: %w: %s", name, arg, err, out)
+	}
 
 	return nil
 }

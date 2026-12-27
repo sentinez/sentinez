@@ -16,13 +16,15 @@
 
 # The init of the guest of hack/vm/run.sh:
 #
-#   client                      gateway                          the guest
-#   c0 203.0.113.2         <--> veth0 203.0.113.1  (XDP, tcx)
-#      198.51.100.2             edge :443, dataplane
-#      2001:db8:1::2            2001:db8:1::1
-#      2001:db8:2::2
-#      driver client            up0 192.168.100.2           <--> origin0
-#                                                       driver origin :8080
+#   client                router              gateway
+#   c0 203.0.113.2   <--> r0 .1, ::1
+#      198.51.100.2       r1 192.0.2.254 <--> veth0 192.0.2.1  (XDP, tcx)
+#      2001:db8:1::2         2001:db8::fe           2001:db8::1
+#      2001:db8:2::2      driver wire         edge :443, dataplane
+#      driver client                          up0 192.168.100.2
+#
+# up0 leads to origin0 of the guest itself, with the driver origin :8080.
+# network.sh makes the links of the client lose packets.
 
 /bin/busybox --install -s /bin
 export PATH=/bin
@@ -33,7 +35,9 @@ mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev
 mount -t tmpfs run /run
 hostname vm
-[ -f /veth.ko ] && insmod /veth.ko
+for module in /modules/*.ko; do
+  [ -f "$module" ] && insmod "$module"
+done
 # no datagram dropped at the socket: the client could not count it
 sysctl -q -w net.core.rmem_max=16777216 net.core.wmem_max=16777216
 
@@ -71,21 +75,25 @@ if [ $status != 0 ] || grep -q '^--- SKIP' /tmp/kernel.log; then
   finish FAIL
 fi
 
-$ip netns add client
-$ip netns add gateway
-$ip link add c0 netns client type veth peer name veth0 netns gateway
+for ns in client router gateway; do
+  $ip netns add $ns
+  $ip -n $ns link set lo up
+done
+$ip link add c0 netns client type veth peer name r0 netns router
+$ip link add r1 netns router type veth peer name veth0 netns gateway
 $ip link add origin0 type veth peer name up0 netns gateway
 $ip addr add 192.168.100.1/24 dev origin0
 $ip link set origin0 up
 
-for addr in "gateway veth0 203.0.113.1/24" "gateway veth0 198.51.100.1/24" \
-  "gateway veth0 2001:db8:1::1/64" "gateway veth0 2001:db8:2::1/64" \
-  "gateway up0 192.168.100.2/24" \
-  "client c0 203.0.113.2/24" "client c0 198.51.100.2/24" \
-  "client c0 2001:db8:1::2/64" "client c0 2001:db8:2::2/64"; do
+for addr in "client c0 203.0.113.2/24" "client c0 198.51.100.2/24" \
+  "client c0 2001:db8:1::2/64" "client c0 2001:db8:2::2/64" \
+  "router r0 203.0.113.1/24" "router r0 198.51.100.1/24" \
+  "router r0 2001:db8:1::1/64" "router r0 2001:db8:2::1/64" \
+  "router r1 192.0.2.254/24" "router r1 2001:db8::fe/64" \
+  "gateway veth0 192.0.2.1/24" "gateway veth0 2001:db8::1/64" \
+  "gateway up0 192.168.100.2/24"; do
   # shellcheck disable=SC2086 # split on purpose
   set -- $addr
-  $ip -n "$1" link set lo up
   # nodad: an IPv6 address is of use at once
   case "$3" in
     *:*) $ip -n "$1" addr add "$3" dev "$2" nodad ;;
@@ -94,6 +102,14 @@ for addr in "gateway veth0 203.0.113.1/24" "gateway veth0 198.51.100.1/24" \
   $ip -n "$1" link set "$2" up
 done
 
+$ip netns exec router sysctl -q -w net.ipv4.ip_forward=1 \
+  net.ipv6.conf.all.forwarding=1
+$ip -n client route add default via 203.0.113.1
+$ip -n client route add default via 2001:db8:1::1
+$ip -n gateway route add default via 192.0.2.254
+$ip -n gateway route add default via 2001:db8::fe
+
+$ip netns exec router /app/driver wire r1 &
 /app/driver origin 192.168.100.1:8080 &
 sh /app/dataplane.sh start
 wait_for /tmp/dataplane.log "running on"

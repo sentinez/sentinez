@@ -31,7 +31,7 @@ func (n networks) stay() (traffic, error) {
 		return traffic{}, err
 	}
 
-	if err := download(s.http, nil); err != nil {
+	if err := s.download(s.http, nil); err != nil {
 		return traffic{}, err
 	}
 
@@ -46,7 +46,7 @@ func (n networks) moveTwice() (traffic, error) {
 	}
 
 	for _, ip := range []string{n.other, n.home} {
-		err := download(s.http, func() error { return s.move(ip) })
+		err := s.download(s.http, func() error { return s.move(ip) })
 		if err != nil {
 			return traffic{}, err
 		}
@@ -54,7 +54,7 @@ func (n networks) moveTwice() (traffic, error) {
 		time.Sleep(_looked)
 	}
 
-	if err := download(s.http, nil); err != nil {
+	if err := s.download(s.http, nil); err != nil {
 		return traffic{}, err
 	}
 
@@ -68,7 +68,7 @@ func (n networks) moveAndClose() (traffic, error) {
 		return traffic{}, err
 	}
 
-	err = download(s.http, func() error { return s.move(n.other) })
+	err = s.download(s.http, func() error { return s.move(n.other) })
 	if err != nil {
 		return traffic{}, err
 	}
@@ -90,7 +90,7 @@ func (r *restartedSession) open() error {
 
 	r.session = s
 
-	err = download(s.http, func() error { return s.move(s.other) })
+	err = s.download(s.http, func() error { return s.move(s.other) })
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func (r *restartedSession) open() error {
 // carry returns what the connection carried since the restart.
 func (r *restartedSession) carry() (traffic, error) {
 	before := r.traffic()
-	if err := download(r.http, nil); err != nil {
+	if err := r.download(r.http, nil); err != nil {
 		return traffic{}, err
 	}
 
@@ -112,18 +112,18 @@ func (r *restartedSession) carry() (traffic, error) {
 
 // overTCP downloads over HTTP/2: the client only sees what TCP carries, not
 // the packets.
-func overTCP() (traffic, error) {
+func (n networks) overTCP() (traffic, error) {
 	var count counters
 	tr := &http.Transport{
 		TLSClientConfig: tlsConfig(), ForceAttemptHTTP2: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn,
 			error) {
-			conn, err := new(net.Dialer).DialContext(ctx, "tcp4", _ipv4.edge)
+			conn, err := new(net.Dialer).DialContext(ctx, "tcp4", n.edge)
 			return &tcpSocket{Conn: conn, count: &count}, err
 		},
 	}
 
-	if err := download(tr, nil); err != nil {
+	if err := n.download(tr, nil); err != nil {
 		return traffic{}, err
 	}
 

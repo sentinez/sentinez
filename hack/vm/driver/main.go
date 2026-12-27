@@ -13,9 +13,11 @@
 // limitations under the License.
 
 // Command driver is both ends of the traffic of hack/vm/run.sh: the origin,
-// and a client that checks the dataplane counted what it carried.
+// a client that checks the dataplane counted what it carried, and a counter
+// of the packets in between.
 //
 //	driver origin <address>
+//	driver wire <interface>
 //	driver client <log of the dataplane>
 package main
 
@@ -37,12 +39,14 @@ func main() {
 
 func run(args []string) error {
 	if len(args) != 2 {
-		return errors.New("usage: driver origin|client <arg>")
+		return errors.New("usage: driver origin|wire|client <arg>")
 	}
 
 	switch args[0] {
 	case "origin":
 		return serveOrigin(args[1])
+	case "wire":
+		return serveWire(args[1])
 	case "client":
 		return checkAll(eventLog(args[1]))
 	default:

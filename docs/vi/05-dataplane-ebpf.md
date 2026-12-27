@@ -318,13 +318,13 @@ một lượt truyền TCP qua loopback với số liệu của chính kernel (`
 ### Trong VM, không cần root
 
 ```sh
-make test.vm    # hack/vm/run.sh, một đến hai phút
+make test.vm    # hack/vm/run.sh, hai đến ba phút
 ```
 
 Lệnh này khởi động một VM bằng kernel của máy, chạy các test kernel trong đó, rồi
-chạy edge và dataplane thật giữa hai network namespace. Client tải dữ liệu qua
-edge và tự đếm gói tin của mình; nếu dataplane đếm ra số byte khác thì lần chạy
-bị tính là lỗi:
+chạy edge và dataplane thật, có một router đứng giữa chúng và client, mỗi bên một
+network namespace. Client tải dữ liệu qua edge và tự đếm gói tin của mình; nếu
+dataplane đếm ra số byte khác thì lần chạy bị tính là lỗi:
 
 | Kiểm tra | Kết quả mong đợi |
 |---|---|
@@ -332,9 +332,14 @@ bị tính là lỗi:
 | HTTP/3 qua IPv4 và IPv6, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
 | HTTP/3, dataplane khởi động lại sau khi client đổi mạng | Khớp, trừ vài gói ping |
 | HTTP/2 | Bằng dữ liệu TCP cộng header của từng gói |
+| HTTP/3 có client đổi mạng, và HTTP/2, trên mạng mất 2% số gói mỗi chiều và trễ 5 ms | Khớp từng byte với các gói thấy được ngay cạnh dataplane |
+
+Trên mạng mất gói, client nhận ít hơn lượng edge đã gửi, nên dataplane được so với
+một bộ đếm gói trên router, ở đoạn nối với dataplane. Các gói gửi lại cũng được
+tính, vì chúng có dùng băng thông.
 
 Cần có `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
 `zstd` và `openssl`, 2,5 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
 được kernel trong `/boot`, như trên Ubuntu, gói kernel được tải về một lần vào
-`~/.cache/sentinez-vm`. Chưa kiểm tra mạng bị mất gói, Kafka và các bước sau
-đó. CI không chạy lệnh này.
+`~/.cache/sentinez-vm`. Mạng mất gói cần module `sch_netem` của kernel đó. Chưa
+kiểm tra Kafka và các bước sau đó. CI không chạy lệnh này.

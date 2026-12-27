@@ -38,13 +38,18 @@ type networks struct {
 	edge, home, other string
 	// headers the bytes of the IP and UDP headers of a datagram
 	headers int
+	// size of a download, long enough to move in the middle
+	size int64
 }
 
 var (
-	_ipv4 = networks{edge: "203.0.113.1:443", home: "203.0.113.2",
-		other: "198.51.100.2", headers: 20 + 8}
-	_ipv6 = networks{edge: "[2001:db8:1::1]:443", home: "2001:db8:1::2",
-		other: "2001:db8:2::2", headers: 40 + 8}
+	_ipv4 = networks{edge: "192.0.2.1:443", home: "203.0.113.2",
+		other: "198.51.100.2", headers: 20 + 8, size: 40 << 20}
+	_ipv6 = networks{edge: "[2001:db8::1]:443", home: "2001:db8:1::2",
+		other: "2001:db8:2::2", headers: 40 + 8, size: 40 << 20}
+	// _lossy is _ipv4 for the checks of a lossy network, a slow one
+	_lossy = networks{edge: _ipv4.edge, home: _ipv4.home,
+		other: _ipv4.other, headers: _ipv4.headers, size: 4 << 20}
 )
 
 func tlsConfig() *tls.Config {
@@ -192,11 +197,12 @@ func (s *session) close() (traffic, error) {
 	return s.traffic(), err
 }
 
-// download gets _size bytes with tr, and calls halfway, unless nil, in the
+// download gets n.size bytes with tr, and calls halfway, unless nil, in the
 // middle.
-func download(tr http.RoundTripper, halfway func() error) error {
+func (n networks) download(tr http.RoundTripper,
+	halfway func() error) error {
 	req, err := http.NewRequest(http.MethodGet,
-		"https://shop.test/bytes?n="+strconv.Itoa(_size), nil)
+		"https://shop.test/bytes?n="+strconv.FormatInt(n.size, 10), nil)
 	if err != nil {
 		return err
 	}
@@ -215,7 +221,7 @@ func download(tr http.RoundTripper, halfway func() error) error {
 		return fmt.Errorf("edge: %s", resp.Status)
 	}
 
-	if _, err = io.CopyN(io.Discard, resp.Body, _size/2); err != nil {
+	if _, err = io.CopyN(io.Discard, resp.Body, n.size/2); err != nil {
 		return err
 	}
 
@@ -225,7 +231,7 @@ func download(tr http.RoundTripper, halfway func() error) error {
 		}
 	}
 
-	_, err = io.CopyN(io.Discard, resp.Body, _size/2)
+	_, err = io.CopyN(io.Discard, resp.Body, n.size/2)
 
 	return err
 }

@@ -21,8 +21,9 @@
 #
 # It runs the kernel tests of internal/sentineztransp, then downloads through
 # the edge (hack/vm/driver) and compares what the client counted with what the
-# dataplane did, also when the client moves to another network. Exits with 1
-# when one differs. Takes a minute or two, 2.5 GB of memory and no network
+# dataplane did, also when the client moves to another network. On a network
+# that loses packets, it is compared with those seen next to the dataplane.
+# Exits with 1 when one differs. Takes two or three minutes, 2.5 GB of memory and no network
 # but to fetch the kernel.
 #
 # Needs Linux on amd64 with /dev/kvm, qemu-system-x86_64, a static busybox
@@ -40,7 +41,7 @@ root="$(cd "$here/../.." && pwd)"
 release="${SZ_VM_RELEASE:-$(uname -r)}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/sentinez-vm"
 
-for tool in qemu-system-x86_64 busybox ip cpio zstd openssl go; do
+for tool in qemu-system-x86_64 busybox ip tc cpio zstd openssl go; do
   command -v "$tool" > /dev/null || { echo "vm: $tool not found" >&2; exit 1; }
 done
 [ -w /dev/kvm ] || { echo "vm: /dev/kvm is not writable" >&2; exit 1; }
@@ -81,24 +82,35 @@ build() {
     && go build -o "$work/szservicetoken" ./cmd/szservicetoken)
 }
 
-# add_system copies busybox, ip with its libraries, and veth.
-add_system() {
-  local lib veth
-  cp "$(command -v busybox)" "$guest/bin/busybox"
-  ln -s busybox "$guest/bin/sh"
-  cp "$(command -v ip)" "$guest/sbin/ip"
-  for lib in $(ldd "$(command -v ip)" | grep -o '/[^ ]*'); do
+# add_program copies program $1 of the host and its libraries.
+add_program() {
+  local lib path
+  path="$(command -v "$1")"
+  cp -L "$path" "$guest/sbin/$1"
+  for lib in $(ldd "$path" | grep -o '/[^ ]*'); do
     mkdir -p "$guest$(dirname "$lib")"
     cp -L "$lib" "$guest$lib"
   done
+}
 
-  # none when it is built in
-  veth="$(find "/lib/modules/$release/kernel/drivers/net" -name 'veth.ko*')"
-  case "$veth" in
-    *.zst) zstd -qdc "$veth" > "$guest/veth.ko" ;;
-    *.xz) xz -dc "$veth" > "$guest/veth.ko" ;;
-    *.ko) cp "$veth" "$guest/veth.ko" ;;
+# add_module copies kernel module $1; none when it is built in.
+add_module() {
+  local module
+  module="$(find "/lib/modules/$release/kernel" -name "$1.ko*")"
+  case "$module" in
+    *.zst) zstd -qdc "$module" > "$guest/modules/$1.ko" ;;
+    *.xz) xz -dc "$module" > "$guest/modules/$1.ko" ;;
+    *.ko) cp "$module" "$guest/modules/$1.ko" ;;
   esac
+}
+
+add_system() {
+  cp "$(command -v busybox)" "$guest/bin/busybox"
+  ln -s busybox "$guest/bin/sh"
+  add_program ip
+  add_program tc
+  add_module veth
+  add_module sch_netem
 }
 
 # add_config writes the settings of both services, with a key and a
@@ -123,11 +135,11 @@ SZ_ZONE=SGN
 SZ_DATAPLANE_URI=http://127.0.0.1:9001
 SZ_SERVICE_TOKEN=$token
 ENV
-  cp "$here/proxy.yaml" "$here/dataplane.sh" "$guest/app/"
+  cp "$here/proxy.yaml" "$here/dataplane.sh" "$here/network.sh" "$guest/app/"
   install -m 755 "$here/init.sh" "$guest/init"
 }
 
-mkdir -p "$guest"/{app,bin,sbin,dev,proc,run,sys,tmp}
+mkdir -p "$guest"/{app,bin,sbin,dev,modules,proc,run,sys,tmp}
 kernel="$(find_kernel)"
 build
 add_system
