@@ -34,7 +34,7 @@ case "$1" in
       $tc -n router qdisc replace dev r0 root $netem
     }
     # splits the merged datagrams (GSO) after tcx saw them, so that they are
-    # lost, and counted by the driver wire, one by one
+    # lost one by one
     $ip -n gateway link set veth0 gso_max_segs 1
     ;;
   clean)

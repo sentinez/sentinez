@@ -41,7 +41,8 @@ type wireCount struct {
 	Missed uint32 `json:"missed"`
 }
 
-// wire counts the packets of the edge on an interface, as tcpdump sees them.
+// wire counts the packets of the edge on an interface, the merged ones (GSO) as
+// those they are split in.
 type wire struct {
 	fd        int
 	quic, tcp counters
@@ -57,7 +58,7 @@ func serveWire(name string) error {
 	all := binary.BigEndian.Uint16(
 		binary.NativeEndian.AppendUint16(nil, unix.ETH_P_ALL))
 
-	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_DGRAM, int(all))
+	fd, err := unix.Socket(unix.AF_PACKET, unix.SOCK_RAW, int(all))
 	if err != nil {
 		return fmt.Errorf("packet socket: %w", err)
 	}
@@ -65,6 +66,7 @@ func serveWire(name string) error {
 	err = errors.Join(
 		unix.SetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_RCVBUFFORCE,
 			_wireBuffer),
+		unix.SetsockoptInt(fd, unix.SOL_PACKET, unix.PACKET_VNET_HDR, 1),
 		unix.Bind(fd, &unix.SockaddrLinklayer{
 			Protocol: all, Ifindex: iface.Index}))
 	if err != nil {
@@ -100,38 +102,69 @@ func (w *wire) read() error {
 	}
 }
 
-// count adds packet, an IP one, when it is from or to the edge.
+// The headers in front of an IP packet: the one of virtio, that tells how a
+// merged packet is split, then Ethernet.
+const (
+	_virtioHeader = 10
+	_etherHeader  = 14
+)
+
+// count adds packet, with the headers above, when it is one from or to the
+// edge.
 func (w *wire) count(packet []byte) {
-	if len(packet) < 40 {
+	if len(packet) < _virtioHeader+_etherHeader+40 {
 		return
 	}
 
-	var (
-		size, header int
-		protocol     byte
-	)
+	segment := int(binary.NativeEndian.Uint16(packet[4:]))
+	packet = packet[_virtioHeader+_etherHeader:]
 
-	switch packet[0] >> 4 {
-	case 4:
-		size = int(binary.BigEndian.Uint16(packet[2:]))
-		header, protocol = int(packet[0]&0xf)*4, packet[9]
-	case 6:
-		size = 40 + int(binary.BigEndian.Uint16(packet[4:]))
-		header, protocol = 40, packet[6]
-	}
+	size, header, protocol := readIP(packet)
 
 	to := map[byte]*counters{
 		unix.IPPROTO_UDP: &w.quic, unix.IPPROTO_TCP: &w.tcp}[protocol]
-	if to == nil || len(packet) < header+4 {
+	if to == nil || len(packet) < header+20 {
 		return
 	}
 
-	switch uint16(_edgePort) {
-	case binary.BigEndian.Uint16(packet[header+2:]):
-		to.sent(size, 0)
-	case binary.BigEndian.Uint16(packet[header:]):
-		to.received(size, 0)
+	headers := header + 8
+	if protocol == unix.IPPROTO_TCP {
+		headers = header + int(packet[header+12]>>4)*4
 	}
+
+	add := to.received
+	if binary.BigEndian.Uint16(packet[header+2:]) == _edgePort {
+		add = to.sent
+	} else if binary.BigEndian.Uint16(packet[header:]) != _edgePort {
+		return
+	}
+
+	addSegments(add, size-headers, headers, segment)
+}
+
+// readIP returns the size of an IP packet, that of its IP header, and what it
+// carries.
+func readIP(packet []byte) (size, header int, protocol byte) {
+	switch packet[0] >> 4 {
+	case 4:
+		return int(binary.BigEndian.Uint16(packet[2:])),
+			int(packet[0]&0xf) * 4, packet[9]
+	case 6:
+		return 40 + int(binary.BigEndian.Uint16(packet[4:])), 40, packet[6]
+	default:
+		return 0, 0, 0
+	}
+}
+
+// addSegments adds the packets that carry payload, segment bytes each, or all
+// of it in one when segment is 0.
+func addSegments(add func(n, headers int), payload, headers, segment int) {
+	for segment > 0 && payload > segment {
+		add(segment, headers)
+		payload -= segment
+	}
+
+	add(payload, headers)
 }
 
 func (w *wire) serve(lis net.Listener) error {

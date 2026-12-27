@@ -18,6 +18,7 @@
 //
 //	driver origin <address>
 //	driver wire <interface>
+//	driver charts <log of the dataplane>
 //	driver client <log of the dataplane>
 package main
 
@@ -39,7 +40,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) != 2 {
-		return errors.New("usage: driver origin|wire|client <arg>")
+		return errors.New("usage: driver origin|wire|client|charts <arg>")
 	}
 
 	switch args[0] {
@@ -49,6 +50,8 @@ func run(args []string) error {
 		return serveWire(args[1])
 	case "client":
 		return checkAll(eventLog(args[1]))
+	case "charts":
+		return checkCharts(eventLog(args[1]))
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}

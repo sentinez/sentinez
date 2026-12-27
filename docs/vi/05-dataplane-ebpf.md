@@ -318,7 +318,7 @@ một lượt truyền TCP qua loopback với số liệu của chính kernel (`
 ### Trong VM, không cần root
 
 ```sh
-make test.vm    # hack/vm/run.sh, hai đến ba phút
+make test.vm    # hack/vm/run.sh, ba đến bốn phút
 ```
 
 Lệnh này khởi động một VM bằng kernel của máy, chạy các test kernel trong đó, rồi
@@ -330,16 +330,24 @@ dataplane đếm ra số byte khác thì lần chạy bị tính là lỗi:
 |---|---|
 | HTTP/3 từ một mạng | Khớp từng byte |
 | HTTP/3 qua IPv4 và IPv6, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
-| HTTP/3, dataplane khởi động lại sau khi client đổi mạng | Khớp, trừ vài gói ping |
-| HTTP/2 | Bằng dữ liệu TCP cộng header của từng gói |
+| HTTP/3 qua IPv4 và IPv6, dataplane khởi động lại sau khi client đổi mạng | Phần đi qua sau khi khởi động lại khớp, trừ vài gói ping |
+| HTTP/2 qua IPv4 và IPv6 | Khớp từng byte với các gói thấy được ngay cạnh dataplane |
 | HTTP/3 có client đổi mạng, và HTTP/2, trên mạng mất 2% số gói mỗi chiều và trễ 5 ms | Khớp từng byte với các gói thấy được ngay cạnh dataplane |
+| Biểu đồ của console, sau khi mọi thứ chạy xong | Khớp từng byte với toàn bộ event của dataplane |
 
-Trên mạng mất gói, client nhận ít hơn lượng edge đã gửi, nên dataplane được so với
-một bộ đếm gói trên router, ở đoạn nối với dataplane. Các gói gửi lại cũng được
-tính, vì chúng có dùng băng thông.
+Trên mạng mất gói, client nhận ít hơn lượng edge đã gửi, và với TCP client không
+thấy các gói gửi lại, nên dataplane được so với một bộ đếm gói trên router, ở đoạn
+nối với dataplane. Các gói gửi lại cũng được tính, vì chúng có dùng băng thông.
+
+Biểu đồ đi qua đúng đường thật: Kafka, `szcollector`, Timescale, rồi
+`POST /analytic/chart/query` của `szapiserver`, đăng nhập bằng tài khoản admin.
+Kafka và Timescale chạy trong VM từ các image của
+`deploy/docker/docker-compose.yaml`.
 
 Cần có `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
-`zstd` và `openssl`, 2,5 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
+`zstd`, `openssl`, `squashfs-tools` và `docker` (chỉ để đọc image), 4 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
 được kernel trong `/boot`, như trên Ubuntu, gói kernel được tải về một lần vào
-`~/.cache/sentinez-vm`. Mạng mất gói cần module `sch_netem` của kernel đó. Chưa
-kiểm tra Kafka và các bước sau đó. CI không chạy lệnh này.
+`~/.cache/sentinez-vm`. Mạng mất gói cần module `sch_netem` của kernel đó. Đĩa của
+hai image cũng được giữ ở đó, khoảng 550 MB. Chưa kiểm tra trình duyệt thật, và
+phần đi qua giữa lúc client đổi mạng với lúc dataplane khởi động lại vài giây sau
+đó. CI không chạy lệnh này.

@@ -76,6 +76,16 @@ func (n networks) moveAndClose() (traffic, error) {
 	return s.close()
 }
 
+// restarts returns the check that the dataplane, restarted, goes on counting
+// a connection of n that moved. The slack is what goes between its start and
+// the first count of the client: a few pings.
+func (n networks) restarts(name string) check {
+	r := &restartedSession{path: n}
+
+	return check{name: name, protocol: "quic", slack: 2000,
+		prepare: r.open, carry: r.carry}
+}
+
 // restartedSession is a connection that moved, then outlives the dataplane.
 type restartedSession struct {
 	path networks
@@ -110,6 +120,12 @@ func (r *restartedSession) carry() (traffic, error) {
 	return all.plus(before, -1), err
 }
 
+// tcpHeaders the bytes of the IP and TCP headers of a segment, with its
+// timestamps.
+func (n networks) tcpHeaders() int64 {
+	return int64(n.headers - 8 + 20 + 12)
+}
+
 // overTCP downloads over HTTP/2: the client only sees what TCP carries, not
 // the packets.
 func (n networks) overTCP() (traffic, error) {
@@ -118,7 +134,7 @@ func (n networks) overTCP() (traffic, error) {
 		TLSClientConfig: tlsConfig(), ForceAttemptHTTP2: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn,
 			error) {
-			conn, err := new(net.Dialer).DialContext(ctx, "tcp4", n.edge)
+			conn, err := new(net.Dialer).DialContext(ctx, "tcp", n.edge)
 			return &tcpSocket{Conn: conn, count: &count}, err
 		},
 	}

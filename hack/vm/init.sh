@@ -24,7 +24,9 @@
 #      driver client                          up0 192.168.100.2
 #
 # up0 leads to origin0 of the guest itself, with the driver origin :8080.
-# network.sh makes the links of the client lose packets.
+# network.sh makes the links of the client lose packets. The guest itself also
+# has what draws the charts, see charts.sh: Kafka, Timescale, the collector and
+# the apiserver.
 
 /bin/busybox --install -s /bin
 export PATH=/bin
@@ -33,6 +35,7 @@ ip=/sbin/ip # the one of busybox has no netns
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev
+ln -s /proc/self/fd /dev/fd
 mount -t tmpfs run /run
 hostname vm
 for module in /modules/*.ko; do
@@ -48,6 +51,10 @@ finish() {
     grep -v "network: bandwidth" /tmp/dataplane.log | tail -n 30
     echo "--- edge"
     tail -n 30 /tmp/edge.log
+    for log in kafka timescale collector apiserver charts; do
+      echo "--- $log"
+      tail -n 15 /tmp/$log.log
+    done
   fi
   echo "vm: $1"
   poweroff -f
@@ -55,7 +62,7 @@ finish() {
 
 # wait_for waits until file $1 has $2.
 wait_for() {
-  for _ in $(seq 30); do
+  for _ in $(seq 60); do
     grep -q "$2" "$1" 2> /dev/null && return
     sleep 1
   done
@@ -110,7 +117,11 @@ $ip -n gateway route add default via 192.0.2.254
 $ip -n gateway route add default via 2001:db8::fe
 
 $ip netns exec router /app/driver wire r1 &
+sh /app/charts.sh kafka &
+sh /app/charts.sh charts > /tmp/charts.log 2>&1 &
+charts=$!
 /app/driver origin 192.168.100.1:8080 &
+wait_for /tmp/kafka.log "Kafka Server started"
 sh /app/dataplane.sh start
 wait_for /tmp/dataplane.log "running on"
 $ip netns exec gateway /app/edge --env_file=/app/edge.env \
@@ -119,7 +130,8 @@ $ip netns exec gateway /app/edge --env_file=/app/edge.env \
 wait_for /tmp/edge.log "running on"
 
 echo "vm: edge and dataplane"
-if $ip netns exec client /app/driver client /tmp/dataplane.log 2>&1; then
+if $ip netns exec client /app/driver client /tmp/dataplane.log 2>&1 \
+  && wait $charts && /app/driver charts /tmp/dataplane.log 2>&1; then
   finish PASS
 fi
 finish FAIL

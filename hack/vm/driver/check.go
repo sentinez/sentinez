@@ -49,8 +49,8 @@ func (t traffic) plus(o traffic, sign int64) traffic {
 	}
 }
 
-// eventLog the path of the log of the dataplane, which has its events when
-// there is no Kafka.
+// eventLog the path of the log of the dataplane, which has the events it
+// sends to Kafka.
 type eventLog string
 
 // sum of the events of protocol so far.
@@ -90,8 +90,10 @@ func (l eventLog) sum(protocol string) (traffic, error) {
 type check struct {
 	name     string
 	protocol string
-	// lossy the network of the client loses packets: what went by the
-	// dataplane is what the wire tells, more than what the client got
+	// wire compares with what went by the dataplane, more than what the
+	// client counts: that of TCP does not see the packets sent again
+	wire bool
+	// lossy the network of the client loses packets, for a check of wire
 	lossy bool
 	// slack how many bytes both counts may differ by, each way
 	slack int64
@@ -106,7 +108,7 @@ type check struct {
 // checks to run, one after the other: the events tell no connection from
 // another. Those with a slack are the last of their protocol, for what they
 // leave would be in the next.
-func checks(restarted *restartedSession) []check {
+func checks() []check {
 	return []check{
 		{name: "quic, one network", protocol: "quic", carry: _ipv4.stay},
 		{name: "quic, moves, stays open", protocol: "quic",
@@ -118,28 +120,24 @@ func checks(restarted *restartedSession) []check {
 		{name: "quic, ipv6, moves, closes at once", protocol: "quic",
 			carry: _ipv6.moveAndClose},
 		{name: "quic, lossy, moves, stays open", protocol: "quic",
-			lossy: true, carry: _lossy.moveTwice},
-		// what goes between the start of the dataplane and the first
-		// count of the client: a few pings
-		{name: "quic, moves, dataplane restarts", protocol: "quic",
-			slack: 2000, prepare: restarted.open, carry: restarted.carry},
+			wire: true, lossy: true, carry: _lossy.moveTwice},
+		_ipv4.restarts("quic, moves, dataplane restarts"),
+		_ipv6.restarts("quic, ipv6, dataplane restarts"),
 		{name: "tcp, lossy, http/2", protocol: "tcp",
-			headers: _tcpHeaders, lossy: true, carry: _lossy.overTCP},
-		{name: "tcp, http/2", protocol: "tcp", headers: _tcpHeaders,
-			slack: _tcpSlack, carry: _ipv4.overTCP},
+			headers: _lossy.tcpHeaders(), wire: true, lossy: true,
+			carry: _lossy.overTCP},
+		{name: "tcp, http/2", protocol: "tcp",
+			headers: _ipv4.tcpHeaders(), wire: true,
+			carry: _ipv4.overTCP},
+		{name: "tcp, ipv6, http/2", protocol: "tcp",
+			headers: _ipv6.tcpHeaders(), wire: true,
+			carry: _ipv6.overTCP},
 	}
 }
 
-const (
-	// _tcpHeaders IPv4, TCP and its timestamps.
-	_tcpHeaders = 20 + 20 + 12
-	// _tcpSlack the options of a SYN, that has more.
-	_tcpSlack = 200
-)
-
 func checkAll(log eventLog) error {
 	var errs []error
-	for _, c := range checks(&restartedSession{path: _ipv4}) {
+	for _, c := range checks() {
 		if err := c.run(log); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", c.name, err))
 		}
@@ -160,9 +158,9 @@ func (c check) run(log eventLog) error {
 		return err
 	}
 
-	carry := c.carryClean
-	if c.lossy {
-		carry = c.carryLossy
+	carry := c.carryClient
+	if c.wire {
+		carry = c.carryWire
 	}
 
 	want, err := carry()
@@ -185,56 +183,69 @@ func (c check) run(log eventLog) error {
 	return nil
 }
 
-// expected returns what the dataplane has to count, from what it did.
-type expected func(got traffic) (traffic, error)
+// expected returns what the dataplane has to count.
+type expected func() (traffic, error)
 
-// carryClean expects what the client counted, and the headers it does not.
-func (c check) carryClean() (expected, error) {
+// carryClient expects what the client counted.
+func (c check) carryClient() (expected, error) {
 	client, err := c.carry()
 	fmt.Printf("%-34s client %d in %d out\n", c.name, client.BytesIn,
 		client.BytesOut)
 
-	return func(got traffic) (traffic, error) {
-		return client.withHeaders(c.headers, got), nil
-	}, err
+	return func() (traffic, error) { return client, nil }, err
 }
 
-// carryLossy expects what the wire counted.
-func (c check) carryLossy() (expected, error) {
+// carryWire expects what the wire counted.
+func (c check) carryWire() (expected, error) {
 	before, err := readWire(c.protocol)
 	if err != nil {
 		return nil, err
 	}
 
-	if err = setNetwork("lossy"); err != nil {
-		return nil, err
-	}
-
-	client, err := c.carry()
-	if err = errors.Join(err, setNetwork("clean")); err != nil {
-		return nil, err
-	}
-
-	wire := func(traffic) (traffic, error) {
-		now, err := readWire(c.protocol)
-		return now.plus(before, -1), err
-	}
-
-	seen, err := wire(traffic{})
+	client, err := c.carryOver()
 	if err != nil {
 		return nil, err
 	}
 
-	lost := seen.BytesOut - client.withHeaders(c.headers, seen).BytesOut
-	fmt.Printf("%-34s wire %d in %d out, %d of them lost\n", c.name,
-		seen.BytesIn, seen.BytesOut, lost)
+	wire := func() (traffic, error) {
+		now, err := readWire(c.protocol)
+		return now.plus(before, -1), err
+	}
 
-	// 2% of them, give or take
-	if lost < seen.BytesOut/200 {
+	seen, err := wire()
+	if err != nil {
+		return nil, err
+	}
+
+	more := seen.BytesOut - client.withHeaders(c.headers, seen).BytesOut
+	fmt.Printf("%-34s wire %d in %d out, %d more than the client got\n",
+		c.name, seen.BytesIn, seen.BytesOut, more)
+
+	// 2% of them are lost, give or take
+	if c.lossy && more < seen.BytesOut/200 {
 		return nil, errors.New("the network lost next to nothing")
 	}
 
+	if more < 0 {
+		return nil, errors.New("the wire has less than the client")
+	}
+
 	return wire, nil
+}
+
+// carryOver carries over the network c is about.
+func (c check) carryOver() (traffic, error) {
+	if !c.lossy {
+		return c.carry()
+	}
+
+	if err := setNetwork("lossy"); err != nil {
+		return traffic{}, err
+	}
+
+	client, err := c.carry()
+
+	return client, errors.Join(err, setNetwork("clean"))
 }
 
 // withHeaders adds the headers of the packets of all to t.
@@ -258,7 +269,7 @@ func (c check) compare(log eventLog, before traffic, want expected) (
 
 		got := after.plus(before, -1)
 
-		wanted, err := want(got)
+		wanted, err := want()
 		if err != nil {
 			return 0, 0, err
 		}

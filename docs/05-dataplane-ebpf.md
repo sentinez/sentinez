@@ -323,7 +323,7 @@ TCP transfer over the loopback with what the kernel says of it (`TCP_INFO`).
 ### In a VM, without root
 
 ```sh
-make test.vm    # hack/vm/run.sh, two to three minutes
+make test.vm    # hack/vm/run.sh, three to four minutes
 ```
 
 It boots a VM on a kernel of the host and runs the kernel tests in it, then the
@@ -335,16 +335,24 @@ packets; the run fails when the dataplane counted another number of bytes:
 |---|---|
 | HTTP/3 from one network | Equal to the byte |
 | HTTP/3 over IPv4 and IPv6, the client moves to another address halfway, stays open or closes at once | Equal to the byte |
-| HTTP/3, the dataplane restarts after the client moved | Equal, but for a few pings |
-| HTTP/2 | The TCP payload and the headers of each packet |
+| HTTP/3 over IPv4 and IPv6, the dataplane restarts after the client moved | What goes after the restart is equal, but for a few pings |
+| HTTP/2 over IPv4 and IPv6 | Equal to the byte to the packets seen next to the dataplane |
 | HTTP/3 with a client that moves, and HTTP/2, on a network that loses 2% of the packets each way and takes 5 ms | Equal to the byte to the packets seen next to the dataplane |
+| The charts of the console, once all of it is done | Equal to the byte to all the events of the dataplane |
 
-On the lossy network the client gets less than the edge sent, so the dataplane is
-compared with a packet counter on the router, on its link to the dataplane. The
-packets sent again count too: they did use the bandwidth.
+On the lossy network the client gets less than the edge sent, and over TCP it does
+not see the packets sent again, so the dataplane is compared with a packet counter
+on the router, on its link to the dataplane. The packets sent again count too:
+they did use the bandwidth.
+
+The charts are those of the real path: Kafka, `szcollector`, Timescale, then
+`POST /analytic/chart/query` of `szapiserver`, signed in as the admin. Kafka and
+Timescale run in the VM from the images of `deploy/docker/docker-compose.yaml`.
 
 It needs `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
-`zstd` and `openssl`, 2.5 GB of memory, and Linux 6.6 or later on amd64. When
-only root reads the kernel in `/boot`, as on Ubuntu, its package is downloaded
-once, into `~/.cache/sentinez-vm`. The lossy network needs the `sch_netem` module
-of that kernel. It does not cover Kafka and what follows. CI does not run it.
+`zstd`, `openssl`, `squashfs-tools` and `docker` (only to read the images), 4 GB
+of memory, and Linux 6.6 or later on amd64. When only root reads the kernel in
+`/boot`, as on Ubuntu, its package is downloaded once, into `~/.cache/sentinez-vm`. The lossy network needs the `sch_netem` module
+of that kernel. The disks of both images are kept there too, some 550 MB. It does
+not cover a real browser, nor what goes between a move of a client and a restart
+of the dataplane a few seconds later. CI does not run it.
