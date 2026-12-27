@@ -22,6 +22,12 @@ export async function listChartSources(
   );
 }
 
+/**
+ * The charts a page asks for at once: the API computes few at a time, and those
+ * waiting for their turn may time out
+ */
+export const MAX_RUNNING_CHARTS = 4;
+
 // POST /analytic/chart/query
 export async function queryChart(
   req: Partial<QueryChartRequest>,

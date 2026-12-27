@@ -11,7 +11,7 @@ import type {
   HistogramInterval,
   HistogramResolution,
 } from '@sentinez/proto/sentinez/types/v1/known';
-import { queryChart } from '@/lib/api/analytic';
+import { MAX_RUNNING_CHARTS, queryChart } from '@/lib/api/analytic';
 import { mapLimited } from '@/lib/concurrency';
 import { withMinLoading } from '@/lib/delays';
 import { addGroups, addSeries, volumeOf } from './chart-series';
@@ -56,10 +56,6 @@ const EMPTY: QueryChartResponse = {
 
 // The groups of a query without a limit, as the API has it
 const DEFAULT_LIMIT = 5;
-
-// The queries of a chart running at once: the API computes few charts at a
-// time, and those waiting for their turn may time out
-const MAX_RUNNING = 4;
 
 /** A line of a chart: its queries, the values of them all added up */
 export type ChartLine = { name: string; queries: readonly ChartQuery[] };
@@ -142,7 +138,7 @@ export function useChart(
       interval,
     };
     const answersTo = async (lines: ChartQuery[][]) => {
-      const resps = await mapLimited(lines.flat(), MAX_RUNNING, (query) =>
+      const resps = await mapLimited(lines.flat(), MAX_RUNNING_CHARTS, (query) =>
         queryChart({ ...window, query }, { signal: controller.signal }),
       );
       let end = 0;

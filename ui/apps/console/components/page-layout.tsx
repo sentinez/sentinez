@@ -3,13 +3,19 @@
 import { Button } from '@sentinez/ui/components/button';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { ReactNode } from 'react';
+import { ReactNode, useRef } from 'react';
 import { cn } from '@sentinez/ui/lib/utils';
 import { PAGE_LAYOUT_HEADER_HEIGHT } from '@/lib/layout-bars';
 import { useRouter } from '@/lib/navigation';
+import { useTurningHeader } from '@/hooks/use-turning-header';
 
+/**
+ * A page: its header, stuck to the top as the page scrolls up, over its
+ * content. isolate: the header is over the content, not over TabLoading; flex-1:
+ * it sticks down to the end of the screen on a short page.
+ */
 export function PageLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <>{children}</>;
+  return <div className="page-layout isolate flex min-w-0 flex-1 flex-col">{children}</div>;
 }
 
 export interface PageLayoutHeaderProps {
@@ -21,13 +27,16 @@ export interface PageLayoutHeaderProps {
 export function PageLayoutHeader({ children, title, subtitle }: PageLayoutHeaderProps) {
   const router = useRouter();
   const t = useTranslations('Common');
+  const head = useRef<HTMLDivElement>(null);
+  useTurningHeader(head);
 
   return (
-    // under the bars of ConsoleSidebarInset, scrolled away with the page
-    // (StickyExplorer brings it back on the event log pages)
+    // under the bars of ConsoleSidebarInset: hidden as the page scrolls down,
+    // back as it scrolls up; z-11: over what sticks in the content (z-10)
     <div
+      ref={head}
       className={cn(
-        'flex w-full items-center gap-1 border-b px-1 md:px-2',
+        'page-header z-11 flex w-full items-center gap-1 border-b bg-background px-1 md:px-2',
         PAGE_LAYOUT_HEADER_HEIGHT,
       )}
     >
@@ -49,7 +58,7 @@ export function PageLayoutHeader({ children, title, subtitle }: PageLayoutHeader
         </div>
 
         {children && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             {children}
           </div>
         )}

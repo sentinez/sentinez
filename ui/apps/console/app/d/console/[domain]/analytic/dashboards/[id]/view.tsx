@@ -16,14 +16,13 @@ import { DashboardGrid } from '@/components/dashboard/dashboard-grid';
 import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { PanelEditor } from '@/components/dashboard/panel-editor';
 import { useChartRange } from '@/components/dashboard/use-chart-range';
-import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
 import {
   PageLayout,
   PageLayoutContent,
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { RefreshButton } from '@/components/refresh-button';
+import { RangeControls } from '@/components/range-controls';
 import { useApi } from '@/hooks/use-api';
 import { useResourceId } from '@/hooks/use-resource-id';
 import { getDashboard, listChartSources, updateDashboard } from '@/lib/api/analytic';
@@ -124,6 +123,7 @@ export default function View({ id }: { id: string }) {
   return (
     <PageLayout>
       <PageLayoutHeader title={shown.name} subtitle={shown.description || t('subtitle')}>
+        <RangeControls range={range} pickRange={pickRange} refresh={refresh} />
         {draft ? (
           <>
             <Button disabled={saving} onClick={handleSave}>
@@ -134,46 +134,41 @@ export default function View({ id }: { id: string }) {
             </Button>
           </>
         ) : (
+          // The icons only on a narrow screen: they leave room for the title
           <>
             <Button variant="outline" onClick={() => setExporting(true)}>
               <DownloadIcon />
-              {t('exportJson')}
+              <span className="max-lg:sr-only">{t('exportJson')}</span>
             </Button>
             <Button variant="outline" onClick={() => setDraft(draftOf(dashboard))}>
               <PencilIcon />
-              {t('edit')}
+              <span className="max-lg:sr-only">{t('edit')}</span>
             </Button>
           </>
         )}
       </PageLayoutHeader>
       <PageLayoutContent size="full">
         <div className="w-full">
-          <PageLayoutToolbar className="flex-wrap">
-            {draft && (
-              <>
-                <Input
-                  value={draft.name}
-                  maxLength={120}
-                  aria-label={t('name')}
-                  className="sm:max-w-xs"
-                  onChange={(e) => patch({ name: e.target.value })}
-                />
-                <Button
-                  variant="outline"
-                  className="max-sm:flex-1"
-                  disabled={full || !catalog}
-                  onClick={addChart}
-                >
-                  <PlusIcon />
-                  {t('addChart')}
-                </Button>
-              </>
-            )}
-            <div className="ml-auto flex min-w-0 items-center gap-2">
-              <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton onRefresh={refresh} />
-            </div>
-          </PageLayoutToolbar>
+          {draft && (
+            <PageLayoutToolbar className="flex-wrap">
+              <Input
+                value={draft.name}
+                maxLength={120}
+                aria-label={t('name')}
+                className="sm:max-w-xs"
+                onChange={(e) => patch({ name: e.target.value })}
+              />
+              <Button
+                variant="outline"
+                className="max-sm:flex-1"
+                disabled={full || !catalog}
+                onClick={addChart}
+              >
+                <PlusIcon />
+                {t('addChart')}
+              </Button>
+            </PageLayoutToolbar>
+          )}
           {shown.panels.length > 0 && (
             <p
               className={cn(

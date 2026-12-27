@@ -31,7 +31,8 @@ import {
 } from '@/lib/api/analytic';
 import { RESOURCE_CHART } from '@/lib/chart';
 import { CompactNumber } from '@/components/compact-number';
-import { HOUR_FORMAT, ResourceVisitorChart, bucketOf } from './chart';
+import { HOUR_FORMAT } from '@/components/sparkline';
+import { ResourceVisitorChart, bucketOf } from './chart';
 
 // The client ips listed in the top visitors card
 const TOP_VISITORS = 10;

@@ -10,6 +10,11 @@
     "consoleDescription": "Sentinez Console"
   },
   "Common": {
+    "activity24h": "Hoạt động (24h)",
+    "matches": "Lượt khớp",
+    "noActivity": "Chưa có lượt khớp",
+    "activityFailed": "Không tải được",
+    "viewLogs": "Xem log",
     "save": "Lưu",
     "saving": "Đang lưu...",
     "cancel": "Hủy",

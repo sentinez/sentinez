@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@sentinez/ui/components/table';
+import { cn } from '@sentinez/ui/lib/utils';
 import { FixedTable, columnMinWidth } from '@/components/fixed-table';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { TablePagination } from '@/components/table-pagination';
@@ -31,6 +32,10 @@ import type { RequestRef, TableConfig } from './types';
 
 const PAGE_SIZES = [20, 50, 100];
 export const DEFAULT_PAGE_SIZE = 20;
+
+// A row, and that of the skeleton: the same height
+const ROW_CLASS = 'h-[34px]';
+const CELL_CLASS = 'py-1.5';
 
 // The columns that always show: the time, the link to the request, and
 // the auto-width ones (the path)
@@ -140,12 +145,16 @@ export function EventTable<T>({
     // unknown: the API has no total
     pageCount: -1,
     state: { pagination, columnVisibility },
-    onPaginationChange,
+    onPaginationChange: (updater) => {
+      onPaginationChange(updater);
+      // The controls are under the rows: back to the first one
+      frame.current?.scrollIntoView({ block: 'start', inline: 'nearest' });
+    },
   });
 
   return (
     <div className="flex min-w-0 flex-col">
-      <Card ref={frame} className="block overflow-x-auto py-0">
+      <Card ref={frame} className="sticky-events block overflow-x-auto py-0">
         <FixedTable table={table}>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -167,18 +176,22 @@ export function EventTable<T>({
           </TableHeader>
           <TableBody aria-busy={loading} className={dimmed(loading && !initial)}>
             {initial ? (
-              <TableSkeletonRows table={table} />
+              <TableSkeletonRows
+                table={table}
+                rowClassName={ROW_CLASS}
+                cellClassName={CELL_CLASS}
+              />
             ) : table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
                   tabIndex={0}
-                  className="cursor-pointer"
+                  className={cn('cursor-pointer', ROW_CLASS)}
                   onClick={() => onSelect(row.original)}
                   onKeyDown={(e) => e.key === 'Enter' && onSelect(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-1.5">
+                    <TableCell key={cell.id} className={CELL_CLASS}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

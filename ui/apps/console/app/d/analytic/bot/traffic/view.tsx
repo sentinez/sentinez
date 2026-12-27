@@ -4,15 +4,14 @@ import { useTranslations } from 'next-intl';
 
 import { useChartRange } from '@/components/dashboard/use-chart-range';
 import { EmptyBox } from '@/components/empty-box';
-import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
 import {
   PageLayout,
   PageLayoutContent,
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
+import { RangeControls } from '@/components/range-controls';
 import { Pager } from '@/components/pager';
-import { RefreshButton } from '@/components/refresh-button';
 import {
   BotSearchInput,
   DomainSelect,
@@ -40,16 +39,14 @@ export default function View() {
 
   return (
     <PageLayout>
-      <PageLayoutHeader title={t('title')} subtitle={t('subtitle')} />
+      <PageLayoutHeader title={t('title')} subtitle={t('subtitle')}>
+        <RangeControls range={range} pickRange={pickRange} refresh={refresh} />
+      </PageLayoutHeader>
       <PageLayoutContent size="full">
         <div className="w-full">
           <PageLayoutToolbar className="flex-wrap">
             <BotSearchInput value={bots.search} onChange={bots.onSearch} />
             <DomainSelect resources={resources} domain={domain} onChange={setDomain} />
-            <div className="ml-auto flex min-w-0 items-center gap-2">
-              <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton onRefresh={refresh} />
-            </div>
           </PageLayoutToolbar>
           <DomainsLimited shown={resources.length} total={domains.total} />
           {empty && <EmptyBox>{empty}</EmptyBox>}

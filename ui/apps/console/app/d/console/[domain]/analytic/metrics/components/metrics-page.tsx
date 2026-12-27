@@ -7,14 +7,8 @@ import { ChartPanel } from '@/components/dashboard/chart-panel';
 import { byStatusClass } from '@/components/dashboard/chart-series';
 import { widthClassOf } from '@/components/dashboard/chart-model';
 import { useChartRange } from '@/components/dashboard/use-chart-range';
-import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
-import {
-  PageLayout,
-  PageLayoutContent,
-  PageLayoutHeader,
-  PageLayoutToolbar,
-} from '@/components/page-layout';
-import { RefreshButton } from '@/components/refresh-button';
+import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
+import { RangeControls } from '@/components/range-controls';
 import { useResourceId } from '@/hooks/use-resource-id';
 import type { Card, MessageKey } from './cards';
 import { PeakCard } from './peak-card';
@@ -87,21 +81,15 @@ export function MetricsPage({ title, subtitle, stats, panels }: Props) {
 
   return (
     <PageLayout>
-      <PageLayoutHeader title={t(title)} subtitle={t(subtitle)} />
+      <PageLayoutHeader title={t(title)} subtitle={t(subtitle)}>
+        <RangeControls range={range} pickRange={pickRange} refresh={refresh} />
+      </PageLayoutHeader>
       <PageLayoutContent size="full">
-        <div className="w-full">
-          <PageLayoutToolbar>
-            <div className="ml-auto flex min-w-0 items-center gap-2">
-              <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton onRefresh={refresh} />
-            </div>
-          </PageLayoutToolbar>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-6">
-              {stats.map((item) => cardOf(item, true))}
-            </div>
-            {panels.map((item) => cardOf(item))}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-6">
+            {stats.map((item) => cardOf(item, true))}
           </div>
+          {panels.map((item) => cardOf(item))}
         </div>
       </PageLayoutContent>
     </PageLayout>

@@ -21,6 +21,7 @@ export const PAGE_SIZE_OPTIONS = [10, 20, 50];
  * API gets a 1-based `page.index`. While `enabled` is false nothing is fetched
  * and the list stays loading (e.g. a filter the request needs is not known yet).
  * `refreshing`: the page shown is loaded again, its items may stay meanwhile.
+ * `reloadKey` changes with each `refresh`, for what is loaded beside the list.
  * `loading` lasts at least MIN_LOADING_MILLIS per fetch; a failure ends it at once.
  */
 export function usePagedList<T>(
@@ -75,5 +76,15 @@ export function usePagedList<T>(
   // The items are those of the page being loaded again, not of another one
   const refreshing = loading && shown?.fetchPage === fetchPage && shown.pagination === pagination;
 
-  return { items, total, loading, refreshing, pagination, setPagination, pageCount, refresh };
+  return {
+    items,
+    total,
+    loading,
+    refreshing,
+    pagination,
+    setPagination,
+    pageCount,
+    refresh,
+    reloadKey,
+  };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { RULE_EVENTS } from '@/components/event-explorer/rule-events';
 import { RuleListView } from '@/components/rule-list-view';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { deleteSecRule, listSecRules, type Pages } from '@/lib/api/security';
@@ -30,6 +31,7 @@ export default function View() {
       path="sec-rule"
       list={list}
       remove={remove}
+      events={RULE_EVENTS.secRule}
       actionOf={actionOf}
     />
   );

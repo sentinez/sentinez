@@ -18,14 +18,13 @@ import { byStatusClass } from '@/components/dashboard/chart-series';
 import type { ChartRange } from '@/components/dashboard/use-chart';
 import { useChartRange } from '@/components/dashboard/use-chart-range';
 import { EmptyBox } from '@/components/empty-box';
-import { TimeRangePicker } from '@/components/event-explorer/time-range-picker';
 import {
   PageLayout,
   PageLayoutContent,
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { RefreshButton } from '@/components/refresh-button';
+import { RangeControls } from '@/components/range-controls';
 import { useApi } from '@/hooks/use-api';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { getBot } from '@/lib/api/security';
@@ -80,8 +79,9 @@ export default function View({ id }: { id: string }) {
         title={bot?.name || t('title')}
         subtitle={bot?.provider || t('detailSubtitle')}
       >
+        <RangeControls range={range} pickRange={pickRange} refresh={refresh} />
         {bot && (
-          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+          <Button variant="outline" onClick={() => setOpen(true)}>
             {superAdmin ? <PencilIcon /> : <InfoIcon />}
             {superAdmin ? t('editTitle') : t('details')}
           </Button>
@@ -95,10 +95,6 @@ export default function View({ id }: { id: string }) {
               domain={domains.domain}
               onChange={domains.setDomain}
             />
-            <div className="ml-auto flex min-w-0 items-center gap-2">
-              <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton onRefresh={refresh} />
-            </div>
           </PageLayoutToolbar>
           <DomainsLimited shown={domains.resources.length} total={domains.total} />
           {domains.resources.length === 0 ? (
