@@ -292,10 +292,23 @@ centraldata logs an error about it, and works.
 
 `hack/net/dev/Makefile` (included from the root Makefile):
 
-```
- netns "client"                 netns "gateway"                    host
- veth-client 203.0.113.2/24 ◄──► veth0 203.0.113.1/24  (XDP, tcx)
-                                 dmz-uplink 192.168.100.2/24 ◄──► host-uplink 192.168.100.1/24 ──NAT──► Internet
+```mermaid
+flowchart LR
+    subgraph client["netns client"]
+        vc["veth-client<br/>203.0.113.2/24"]
+    end
+    subgraph gateway["netns gateway"]
+        v0["veth0<br/>203.0.113.1/24<br/>XDP, tcx"]
+        app["szedge, szdataplane"]
+        up["dmz-uplink<br/>192.168.100.2/24"]
+        v0 <--> app <--> up
+    end
+    subgraph host["host"]
+        hu["host-uplink<br/>192.168.100.1/24"]
+    end
+    vc <-- "veth" --> v0
+    up <-- "veth" --> hu
+    hu -- "NAT" --> net(["Internet"])
 ```
 
 | Target | Effect |

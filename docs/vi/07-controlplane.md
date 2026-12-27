@@ -304,16 +304,24 @@ account và user nằm ở `service/service.go`, các luồng WebAuthn ở
 
 ### Mô hình dữ liệu: một user, mỗi phương thức đăng nhập một account
 
-```
-User (iam.users)                 Account (iam.accounts)
-┌──────────────────────┐         ┌────────────────────────────────────┐
-│ id                   │◄────────┤ user_id                            │
-│ email  (danh tính)   │   1 : N │ provider = LOCAL   username,       │
-│ full_name            │         │                    password_hash   │
-│ site                 │         ├────────────────────────────────────┤
-└──────────────────────┘         │ provider = PASSKEY credentials[],  │
-                                 │                    provider_user_id│
-                                 └────────────────────────────────────┘
+```mermaid
+erDiagram
+    USER["User (iam.users)"] {
+        string id PK
+        string email "danh tính"
+        string full_name
+        int site
+    }
+    ACCOUNT["Account (iam.accounts)"] {
+        string id PK
+        string user_id FK
+        int provider "LOCAL, PASSKEY"
+        string username "LOCAL"
+        string password_hash "LOCAL"
+        string[] credentials "PASSKEY"
+        string provider_user_id "PASSKEY"
+    }
+    USER ||--o{ ACCOUNT : "mỗi cách đăng nhập một account"
 ```
 
 - **User** là danh tính: `iam.users` (`id, email, full_name,
@@ -672,12 +680,12 @@ nên không nhận mask.
 `platform.cacertificates`) trong go-memdb, và edge leader
 của mỗi zone đi theo nó thay cho các edge khác:
 
-```
-postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub──► edge leader
-                                         ▲                              │
-                                         └──── Sync (gRPC stream) ◄─────┤ khi được bầu
-                                                                        ▼
-                                        mọi edge ◄── SyncMap sentinez.dmz.edge.central
+```mermaid
+flowchart LR
+    pg[("postgres")] -- "trigger: pg_notify(id)" --> cd["szcentraldata<br/>go-memdb"]
+    cd -- "Olric pub/sub:<br/>từng thay đổi" --> leader["Edge leader<br/>của một zone"]
+    cd -- "Sync, gRPC stream:<br/>mọi row, khi được bầu" --> leader
+    leader -- "SyncMap<br/>sentinez.dmz.edge.central" --> edges["Mọi edge"]
 ```
 
 - **Phát hiện thay đổi.** Khi khởi động, `postgres.NewNotifying` tạo từng
@@ -900,12 +908,19 @@ không được nén.
 Các repo event được viết trên một port, không phải trên TimescaleDB, để một
 database khác có thể giữ event:
 
-```text
-eventreader / eventsql / chartquery / topvalues / eventhist   logic
-        │  eventstore: Engine, Source, Dialect, Views, Part, ViewDef
-        ▼
-eventstore/timescale     adapter: hypertable, continuous aggregate, SQL của PostgreSQL
-eventstore/engines       Open(conf): chọn adapter theo SZ_ANALYTIC_ENGINE
+```mermaid
+flowchart TB
+    subgraph logic["Logic, không gắn với database nào"]
+        r["eventreader, eventsql<br/>chartquery, topvalues, eventhist"]
+    end
+    port{{"eventstore, port<br/>Engine, Source, Dialect<br/>Views, Part, ViewDef"}}
+    ts["eventstore/timescale, adapter<br/>hypertable, continuous aggregate,<br/>SQL của PostgreSQL"]
+    open["eventstore/engines<br/>Open(conf)"]
+    db[("TimescaleDB")]
+    r --> port
+    ts -. "hiện thực" .-> port
+    open -- "chọn theo SZ_ANALYTIC_ENGINE" --> ts
+    ts --> db
 ```
 
 - `eventstore.Engine` mở `Source` của một `dbx.TimeSeries` (bảng của nó, được

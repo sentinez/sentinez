@@ -77,14 +77,15 @@ for their handlers; later streams fail with `Unavailable`.
 
 ### HTTP request pipeline
 
-```
-http.Server.Handler = extendHeader( Logging( CORS( httpMux ) ) )
-httpMux:
-  /api/      → OpenAPI JSON (api/docs/v1, embedded)
-  /swagger   → 301 /swagger/
-  /swagger/  → Swagger UI (api/docs/swagger, embedded); *.json → 307 /api/...
-  GET /comms/notifications/stream → notification SSE (sse.go)
-  /          → grpc-gateway runtime.ServeMux
+```mermaid
+flowchart TB
+    req([Request]) --> mid["extendHeader → Logging → BodyLimit → CORS<br/>→ Injection (but /security, /delivery)"] --> mux{{"httpMux"}}
+    mux -- "/api/" --> spec["OpenAPI JSON<br/>api/docs/v1, embedded"]
+    mux -- "/, /swagger" --> redirect["301 /swagger/"]
+    mux -- "/swagger/" --> ui["Swagger UI<br/>api/docs/swagger, embedded"]
+    ui -- "*.json: 307" --> spec
+    mux -- "GET /comms/notifications/stream" --> sse["Notification SSE<br/>sse.go"]
+    mux -- "the rest" --> gw["grpc-gateway<br/>runtime.ServeMux"]
 ```
 
 - `Logging`: reads the whole body (so it can be logged on error), calls the
