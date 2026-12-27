@@ -21,40 +21,44 @@ Mã nguồn liên quan:
 
 ## 3.1 Khởi động
 
+```mermaid
+flowchart LR
+    run["main: run()<br/>runner.Run(ctx, apps...)"]
+    run --> edgeApp["server.SentinezEdge"]
+    run --> grpcApp["server.GRPC"]
+    run --> pprof["server.Pprof<br/>SZ_PPROF_ADDRESS<br/>tắt khi không đặt"]
+    edgeApp -- "Inject" --> create["leader.New<br/>edge.NewSentinezEdgeServer"]
+    edgeApp -- "Serve" --> start["server.Start"]
+    edgeApp -- "Serve" --> lead["server.Lead<br/>leader theo zone, xem 3.8"]
+    grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC trên<br/>defaults.EdgeAddress"]
 ```
-main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.SentinezEdge
- │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
- │   ├─ Serve(server.Start)
- │   └─ Serve(server.Lead)     // leader theo zone, xem 3.8
- ├─ server.GRPC
- │   ├─ Inject(edge.NewSentinezEdgeService)
- │   └─ Serve(service.Start)   // gRPC trên defaults.EdgeAddress
- └─ server.Pprof                // SZ_PPROF_ADDRESS, tắt khi không đặt
 
-edge.NewSentinezEdgeServer(conf)
- ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml
- ├─ memory.New(conf)                        // singleton; cluster.NewCluster + SyncMap setting
- ├─ newFlowTracker(conf, ...)               // báo kết nối cho dataplane, nil khi không có SZ_DATAPLANE_URI
- └─ switch conf.Flag.Engine                 // --engine
-     hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
-     quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
-     std, khác → engine.Standard(conf)     → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
+```mermaid
+flowchart TB
+    create(["edge.NewSentinezEdgeServer(conf)"])
+    create --> load["edgeyaml.LoadSetting<br/>setting thô của proxy.yaml"]
+    load --> mem["memory.New, singleton<br/>cluster, SyncMap setting"]
+    mem --> exporter["sdklog.New<br/>exporter của event"]
+    exporter --> flows["newFlowTracker<br/>báo kết nối cho dataplane<br/>nil khi không có SZ_DATAPLANE_URI"]
+    flows --> engine{{"--engine"}}
+    engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
+    engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
+    engine -- "std, khác" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
+```
 
-SentinezEdgeServer.Start()
- ├─ initialize()
- │   ├─ mem.Sync(ctx, server, setting)  // 30s: đợi Olric, nạp setting của cluster,
- │   │                                  // chia sẻ setting này; mỗi thay đổi dựng lại route,
- │   │                                  // reverse proxy, CDN, SecRule, limiter, WAF
- │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello, flows.terminated), MinVersion: TLS1.3, Certificates}
- ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough),
- │       WithOnPassthrough(s.passed))             // TCP, xem 3.6 (TLS mode)
- ├─ network.QuicListen(cùng addr, WithTLSConfig)    // UDP
- └─ server.ListenAndServe(addr,
-        WithCertificate(cert, key), WithTLSConfig(tlsConf),
-        WithStdListener(tcp), WithQuicListener(udp), + options (OnStdConnect))
+```mermaid
+flowchart TB
+    start(["SentinezEdgeServer.Start()"])
+    start --> sync["memstore.Sync, tối đa 30 s<br/>đợi Olric<br/>nạp setting của cluster<br/>chia sẻ setting này"]
+    sync -. "mỗi thay đổi" .-> rebuild["Dựng lại<br/>route, reverse proxy, CDN<br/>SecRule, limiter, WAF"]
+    sync --> chain["sentinezhttp.NewHandler<br/>chain middleware (3.4)<br/>Server.Handle"]
+    chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
+    proxies --> tls["newTLSConfig<br/>tối thiểu TLS 1.3, certificate<br/>configForClient<br/>flows.terminated"]
+    tls --> tcp["TCP: network.StdListen<br/>passthrough: xem 3.6"]
+    tls --> udp["UDP: network.QuicListen<br/>cùng địa chỉ"]
+    tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>mặc định 0.0.0.0:443"]
+    udp --> serve
 ```
 
 Certificate được nạp vào `tls.Config` **trước** khi tạo listener: `QuicListen`

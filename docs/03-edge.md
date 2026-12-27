@@ -21,40 +21,44 @@ Relevant source:
 
 ## 3.1 Startup
 
+```mermaid
+flowchart LR
+    run["main: run()<br/>runner.Run(ctx, apps...)"]
+    run --> edgeApp["server.SentinezEdge"]
+    run --> grpcApp["server.GRPC"]
+    run --> pprof["server.Pprof<br/>SZ_PPROF_ADDRESS<br/>off when unset"]
+    edgeApp -- "Inject" --> create["leader.New<br/>edge.NewSentinezEdgeServer"]
+    edgeApp -- "Serve" --> start["server.Start"]
+    edgeApp -- "Serve" --> lead["server.Lead<br/>zone leader, see 3.8"]
+    grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC on<br/>defaults.EdgeAddress"]
 ```
-main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.SentinezEdge
- │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
- │   ├─ Serve(server.Start)
- │   └─ Serve(server.Lead)     // zone leader, see 3.8
- ├─ server.GRPC
- │   ├─ Inject(edge.NewSentinezEdgeService)
- │   └─ Serve(service.Start)   // gRPC on defaults.EdgeAddress
- └─ server.Pprof                // SZ_PPROF_ADDRESS, off when unset
 
-edge.NewSentinezEdgeServer(conf)
- ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml
- ├─ memory.New(conf)                       // singleton; cluster.NewCluster + settings SyncMap
- ├─ newFlowTracker(conf, ...)               // tells the dataplane the connections, nil without SZ_DATAPLANE_URI
- └─ switch conf.Flag.Engine                 // --engine
-     hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
-     quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
-     std, other → engine.Standard(conf)    → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
+```mermaid
+flowchart TB
+    create(["edge.NewSentinezEdgeServer(conf)"])
+    create --> load["edgeyaml.LoadSetting<br/>raw setting of proxy.yaml"]
+    load --> mem["memory.New, singleton<br/>cluster, SyncMap of the settings"]
+    mem --> exporter["sdklog.New<br/>exporter of the events"]
+    exporter --> flows["newFlowTracker<br/>tells the dataplane the connections<br/>nil without SZ_DATAPLANE_URI"]
+    flows --> engine{{"--engine"}}
+    engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
+    engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
+    engine -- "std, other" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
+```
 
-SentinezEdgeServer.Start()
- ├─ initialize()
- │   ├─ mem.Sync(ctx, server, setting)  // 30s: wait for Olric, load the cluster's settings,
- │   │                                  // share this one; each change rebuilds routes,
- │   │                                  // reverse proxies, CDN, SecRule, limiter, WAF
- │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello, flows.terminated), MinVersion: TLS1.3, Certificates}
- ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough),
- │       WithOnPassthrough(s.passed))             // TCP, see 3.6 (TLS modes)
- ├─ network.QuicListen(same addr, WithTLSConfig)    // UDP
- └─ server.ListenAndServe(addr,
-        WithCertificate(cert, key), WithTLSConfig(tlsConf),
-        WithStdListener(tcp), WithQuicListener(udp), + options (OnStdConnect))
+```mermaid
+flowchart TB
+    start(["SentinezEdgeServer.Start()"])
+    start --> sync["memstore.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
+    sync -. "each change" .-> rebuild["Rebuilds<br/>routes, reverse proxies, CDN<br/>SecRule, limiter, WAF"]
+    sync --> chain["sentinezhttp.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
+    chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
+    proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>flows.terminated"]
+    tls --> tcp["TCP: network.StdListen<br/>passthrough: see 3.6"]
+    tls --> udp["UDP: network.QuicListen<br/>same address"]
+    tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>default 0.0.0.0:443"]
+    udp --> serve
 ```
 
 The certificate is loaded into the `tls.Config` **before** the listeners are

@@ -12,13 +12,16 @@ Sentinéz có hai cơ chế lọc request độc lập:
 Định nghĩa trong
 [types/security/v1/rule.proto](../../api/proto/sentinez/types/security/v1/rule.proto):
 
-```
-Expression
- └─ or_condition: []AndCondition        // OR giữa các phần tử
-      ├─ rules: []Rule                   // AND giữa các rule
-      │    └─ condition: Condition{source, key, operator, value}
-      ├─ or_condition: []AndCondition    // lồng nhau: AND(rules) && OR(con)
-      └─ and_condition: []AndCondition   // AND(từng phần tử), mỗi phần tử có nhóm riêng
+```mermaid
+flowchart TB
+    expr["Expression"]
+    expr -- "or_condition[]:<br/>một nhóm khớp (OR)" --> group["AndCondition<br/>khớp khi cả ba phần dưới khớp"]
+    group --> rules["rules[]<br/>mọi rule khớp (AND)"]
+    group --> or["or_condition[]<br/>một nhóm khớp (OR)"]
+    group --> and["and_condition[]<br/>mọi nhóm khớp (AND)"]
+    rules --> cond["Rule.condition<br/>source, key, operator, value"]
+    or -. "lồng nhau" .-> group
+    and -. "lồng nhau" .-> group
 ```
 
 Ngữ nghĩa ([defense/szrule/rule_expr.go](../../staging/src/github.com/sentinez/defense/szrule/rule_expr.go)):
