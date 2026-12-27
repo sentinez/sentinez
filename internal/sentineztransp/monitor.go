@@ -124,6 +124,40 @@ func (ctx *Context) Flows(visit func(Flow, Stats)) error {
 	return nil
 }
 
+// Pending calls visit with the Stats of the flows that are not tracked, what
+// Track would return of them. A flow may come twice.
+func (ctx *Context) Pending(visit func(Flow, Stats)) error {
+	err := eachBatch(ctx.obj.Pending,
+		func(key sentinezbpf.SzFlowKey, value sentinezbpf.SzFlowStats) {
+			visit(flowOf(key), statsOf(value))
+		})
+	if err != nil {
+		return fmt.Errorf("sentineztransp: pending: %w", err)
+	}
+
+	return nil
+}
+
+// Resume has flow start with stats, what Pending told of it in another
+// Context. Call it before Attach: it replaces what flow carried since.
+func (ctx *Context) Resume(flow Flow, stats Stats) error {
+	key := keyOf(flow)
+	value := sentinezbpf.SzFlowStats{
+		BytesIn: stats.BytesIn, BytesOut: stats.BytesOut,
+		PacketsIn: stats.PacketsIn, PacketsOut: stats.PacketsOut,
+	}
+
+	if err := ctx.obj.Pending.Put(&key, &value); err != nil {
+		return fmt.Errorf("sentineztransp: resume %s: %w",
+			flow.Client, err)
+	}
+
+	ctx.resumed.Packets += stats.PacketsIn + stats.PacketsOut
+	ctx.resumed.Bytes += stats.BytesIn + stats.BytesOut
+
+	return nil
+}
+
 // eachBatch calls visit with the entries of a hash map, read by batches. One
 // may come twice when the map changes meanwhile.
 func eachBatch[K, V any](m *ebpf.Map, visit func(K, V)) error {
@@ -156,9 +190,13 @@ func (ctx *Context) Dropped() (Counter, error) {
 }
 
 // Untracked the packets between the clients and the edge seen while their
-// flow was not tracked, those Track returned included.
+// flow was not tracked, those Track returned and those of Resume included.
 func (ctx *Context) Untracked() (Counter, error) {
-	return ctx.counter(_counterUntracked)
+	total, err := ctx.counter(_counterUntracked)
+	total.Packets += ctx.resumed.Packets
+	total.Bytes += ctx.resumed.Bytes
+
+	return total, err
 }
 
 // The indexes of the counters map: enum counter_index of sz_helper.h.

@@ -187,6 +187,34 @@ func testCounts(t *testing.T, flow Flow, in, out []byte, header uint64) {
 	assert.Empty(t, flowsOf(t, ctx))
 }
 
+// What a Context has of a flow no edge told goes on in the next one.
+func TestKernelResumesPending(t *testing.T) {
+	const client, edge = "[2001:db8::2]:1000", "[2001:db8::1]:8443"
+
+	flow := Flow{Client: netip.MustParseAddrPort(client), Proto: UDP}
+	in := frame(client, edge, UDP, 100)
+	size := uint64(len(in) - 14)
+
+	first := loaded(t)
+	run(t, first.obj.SzIngress, in)
+
+	second := loaded(t)
+	require.NoError(t, first.Pending(func(f Flow, s Stats) {
+		assert.Equal(t, flow, f)
+		assert.NoError(t, second.Resume(f, s))
+	}))
+
+	run(t, second.obj.SzIngress, in)
+
+	untracked, err := second.Untracked()
+	require.NoError(t, err)
+	assert.Equal(t, Counter{Packets: 2, Bytes: 2 * size}, untracked)
+
+	before, err := second.Track(flow)
+	require.NoError(t, err)
+	assert.Equal(t, Stats{BytesIn: 2 * size, PacketsIn: 2}, before)
+}
+
 func TestKernelLeavesOutOtherPackets(t *testing.T) {
 	const client, edge = "203.0.113.2:51234", "203.0.113.1:8443"
 

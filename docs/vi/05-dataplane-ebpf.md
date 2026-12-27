@@ -115,7 +115,12 @@ known resource"):
 Edge không phụ thuộc vào dataplane: việc báo kết nối chạy ở goroutine riêng,
 không kết nối nào phải chờ. Khi mất cuộc gọi, edge gọi lại (chờ tăng dần từ 1 s
 đến 30 s) và báo lại mọi kết nối đang mở, nên dataplane khởi động lại vẫn đếm
-tiếp được. Phần đi qua trong lúc dataplane tắt thì mất.
+tiếp được. Khi dừng, dataplane ghi phần `pending` đang giữ vào
+`/run/sentinez/dataplane-<interface>.json`; lần chạy sau bắt đầu từ số đó nếu file
+chưa quá 3 phút, rồi edge báo phần đó là của ai, kể cả khi client vừa đổi mạng.
+Phần bị mất là những gì đi qua trong lúc dataplane tắt, và nếu nó bị giết
+(`SIGKILL`, crash) thì cả phần chưa vào event nào. Khi chạy trong container, hãy
+để `/run/sentinez` trên một volume.
 
 ## 5.2 Chặn IP
 
@@ -240,6 +245,7 @@ các method chỉ dùng được trong tiến trình dataplane:
 
 | Method | Mô tả |
 |---|---|
+| `Pending(visit)`, `Resume(flow, stats)` | Đọc `pending`, và nạp lại cho lần chạy sau của dataplane |
 | `Track(flow) (Stats, error)` | Thêm kết nối vào `flows` và trả về số `pending` đang giữ của nó |
 | `Lookup(flow)`, `Flows(visit)` | `Stats` của một kết nối, của tất cả |
 | `Untrack(flow) error` | Bỏ kết nối |
@@ -330,7 +336,7 @@ dataplane đếm ra số byte khác thì lần chạy bị tính là lỗi:
 |---|---|
 | HTTP/3 từ một mạng | Khớp từng byte |
 | HTTP/3 qua IPv4 và IPv6, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
-| HTTP/3 qua IPv4 và IPv6, dataplane khởi động lại sau khi client đổi mạng | Phần đi qua sau khi khởi động lại khớp, trừ vài gói ping |
+| HTTP/3 qua IPv4 và IPv6, dataplane khởi động lại sau khi client đổi mạng | Khớp, trừ vài gói ping trong lúc dataplane tắt |
 | HTTP/2 qua IPv4 và IPv6 | Khớp từng byte với các gói thấy được ngay cạnh dataplane |
 | HTTP/3 có client đổi mạng, và HTTP/2, trên mạng mất 2% số gói mỗi chiều và trễ 5 ms | Khớp từng byte với các gói thấy được ngay cạnh dataplane |
 | Biểu đồ của console, sau khi mọi thứ chạy xong | Khớp từng byte với toàn bộ event của dataplane |
@@ -348,6 +354,5 @@ Cần có `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`
 `zstd`, `openssl`, `squashfs-tools` và `docker` (chỉ để đọc image), 4 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
 được kernel trong `/boot`, như trên Ubuntu, gói kernel được tải về một lần vào
 `~/.cache/sentinez-vm`. Mạng mất gói cần module `sch_netem` của kernel đó. Đĩa của
-hai image cũng được giữ ở đó, khoảng 550 MB. Chưa kiểm tra trình duyệt thật, và
-phần đi qua giữa lúc client đổi mạng với lúc dataplane khởi động lại vài giây sau
-đó. CI không chạy lệnh này.
+hai image cũng được giữ ở đó, khoảng 550 MB. Chưa kiểm tra trình duyệt thật.
+CI không chạy lệnh này.

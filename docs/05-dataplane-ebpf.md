@@ -117,8 +117,12 @@ of no known resource"):
 The edge does not depend on the dataplane: it tells the connections from a
 goroutine of its own, so none waits. When the call breaks it calls again
 (backoff from 1 s to 30 s) and tells all its open connections, so a dataplane
-that restarts goes on counting them. What went through while it was down is
-lost.
+that restarts goes on counting them. A dataplane that stops leaves what
+`pending` holds in `/run/sentinez/dataplane-<interface>.json`, and the next one
+starts with it when it is less than 3 minutes old: the edge then tells it whose
+it is, also when the client moved just before. Lost are what went through while
+it was down, and, when it was killed (`SIGKILL`, a crash), what no event had yet.
+In a container, keep `/run/sentinez` on a volume.
 
 ## 5.2 Blocking IPs
 
@@ -244,6 +248,7 @@ maps are not pinned, so its methods only work in the dataplane process:
 
 | Method | Description |
 |---|---|
+| `Pending(visit)`, `Resume(flow, stats)` | Reads `pending`, and fills that of the next dataplane with it |
 | `Track(flow) (Stats, error)` | Adds the connection to `flows` and returns what `pending` held of it |
 | `Lookup(flow)`, `Flows(visit)` | The `Stats` of one connection, of all |
 | `Untrack(flow) error` | Removes it |
@@ -335,7 +340,7 @@ packets; the run fails when the dataplane counted another number of bytes:
 |---|---|
 | HTTP/3 from one network | Equal to the byte |
 | HTTP/3 over IPv4 and IPv6, the client moves to another address halfway, stays open or closes at once | Equal to the byte |
-| HTTP/3 over IPv4 and IPv6, the dataplane restarts after the client moved | What goes after the restart is equal, but for a few pings |
+| HTTP/3 over IPv4 and IPv6, the dataplane restarts after the client moved | Equal, but for a few pings while it is down |
 | HTTP/2 over IPv4 and IPv6 | Equal to the byte to the packets seen next to the dataplane |
 | HTTP/3 with a client that moves, and HTTP/2, on a network that loses 2% of the packets each way and takes 5 ms | Equal to the byte to the packets seen next to the dataplane |
 | The charts of the console, once all of it is done | Equal to the byte to all the events of the dataplane |
@@ -354,5 +359,4 @@ It needs `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
 of memory, and Linux 6.6 or later on amd64. When only root reads the kernel in
 `/boot`, as on Ubuntu, its package is downloaded once, into `~/.cache/sentinez-vm`. The lossy network needs the `sch_netem` module
 of that kernel. The disks of both images are kept there too, some 550 MB. It does
-not cover a real browser, nor what goes between a move of a client and a restart
-of the dataplane a few seconds later. CI does not run it.
+not cover a real browser. CI does not run it.

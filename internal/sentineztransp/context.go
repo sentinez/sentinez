@@ -35,6 +35,8 @@ type Context struct {
 	flood FloodLimits
 	// epoch the time the clock of the programs started at
 	epoch time.Time
+	// resumed what Resume added to the pending flows
+	resumed Counter
 }
 
 // Options what the programs are loaded with.

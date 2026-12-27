@@ -288,17 +288,26 @@ func (t *flowTracker) remove(c *openConn) {
 	}
 }
 
-// take the connections to tell: the fresh ones, or all the open ones.
+// take the connections to tell: the fresh ones, with all the open ones when
+// all or when there were too many.
 func (t *flowTracker) take(all bool) []*dataplanepb.Connection {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	taken := t.fresh
 	if all || t.overflow {
-		taken = make([]*dataplanepb.Connection, 0, len(t.open))
+		// the fresh ones too: those closed meanwhile are not open anymore
+		fresh := make(map[*dataplanepb.Connection]struct{}, len(taken))
+		for _, told := range taken {
+			fresh[told] = struct{}{}
+		}
+
 		for c := range t.open {
 			c.move()
-			taken = append(taken, c.told)
+
+			if _, ok := fresh[c.told]; !ok {
+				taken = append(taken, c.told)
+			}
 		}
 	}
 
@@ -306,6 +315,18 @@ func (t *flowTracker) take(all bool) []*dataplanepb.Connection {
 	t.overflow = false
 
 	return taken
+}
+
+// putBack has taken told in the next call: this one broke. Too many are left
+// out, but for the open ones, all told then.
+func (t *flowTracker) putBack(taken []*dataplanepb.Connection) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	if len(taken)+len(t.fresh) <= _trackBacklog {
+		// first: a client may have moved again since
+		t.fresh = append(taken, t.fresh...)
+	}
 }
 
 // run calls the dataplane, again when the call breaks, until ctx ends.
@@ -383,11 +404,13 @@ func (t *flowTracker) sendAll(
 	defer moves.Stop()
 
 	for all := true; ; all = false {
-		for batch := range slices.Chunk(t.take(all), _trackBatch) {
+		taken := t.take(all)
+		for batch := range slices.Chunk(taken, _trackBatch) {
 			err := stream.Send(&dataplanepb.TrackConnectionsRequest{
 				Connections: batch,
 			})
 			if err != nil {
+				t.putBack(taken)
 				return nil
 			}
 		}

@@ -99,11 +99,12 @@ type check struct {
 	slack int64
 	// headers of each packet, that carry does not count
 	headers int64
-	// prepare, unless nil, runs before anything is counted
-	prepare func() error
 	// carry makes the traffic and returns what the client counted
 	carry func() (traffic, error)
 }
+
+// _restartSlack what goes while no dataplane runs: a few pings.
+const _restartSlack = 2000
 
 // checks to run, one after the other: the events tell no connection from
 // another. Those with a slack are the last of their protocol, for what they
@@ -121,8 +122,10 @@ func checks() []check {
 			carry: _ipv6.moveAndClose},
 		{name: "quic, lossy, moves, stays open", protocol: "quic",
 			wire: true, lossy: true, carry: _lossy.moveTwice},
-		_ipv4.restarts("quic, moves, dataplane restarts"),
-		_ipv6.restarts("quic, ipv6, dataplane restarts"),
+		{name: "quic, moves, dataplane restarts", protocol: "quic",
+			slack: _restartSlack, carry: _ipv4.restart},
+		{name: "quic, ipv6, dataplane restarts", protocol: "quic",
+			slack: _restartSlack, carry: _ipv6.restart},
 		{name: "tcp, lossy, http/2", protocol: "tcp",
 			headers: _lossy.tcpHeaders(), wire: true, lossy: true,
 			carry: _lossy.overTCP},
@@ -147,12 +150,6 @@ func checkAll(log eventLog) error {
 }
 
 func (c check) run(log eventLog) error {
-	if c.prepare != nil {
-		if err := c.prepare(); err != nil {
-			return err
-		}
-	}
-
 	before, err := log.sum(c.protocol)
 	if err != nil {
 		return err

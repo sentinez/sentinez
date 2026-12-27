@@ -465,6 +465,24 @@ func TestFlowTrackerTellsAgain(t *testing.T) {
 	assert.ElementsMatch(t, []uint32{2, 3}, ports)
 }
 
+// A connection that closes while the dataplane restarts is told all the same.
+func TestFlowTrackerTellsClosedMeanwhile(t *testing.T) {
+	tracker := &flowTracker{setting: settingOf,
+		open: make(map[*openConn]struct{}),
+		wake: make(chan struct{}, 1)}
+
+	closed := connect(tracker, 1)
+	open := connect(tracker, 2)
+
+	// the call breaks
+	tracker.putBack(tracker.take(true))
+	tracker.remove(closed)
+
+	assert.ElementsMatch(t,
+		[]*dataplanepb.Connection{closed.told, open.told},
+		tracker.take(true), "each once")
+}
+
 // Without a dataplane the connections go on, and the backlog is bounded.
 func TestFlowTrackerBoundsBacklog(t *testing.T) {
 	tracker := &flowTracker{setting: settingOf,

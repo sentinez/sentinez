@@ -76,48 +76,28 @@ func (n networks) moveAndClose() (traffic, error) {
 	return s.close()
 }
 
-// restarts returns the check that the dataplane, restarted, goes on counting
-// a connection of n that moved. The slack is what goes between its start and
-// the first count of the client: a few pings.
-func (n networks) restarts(name string) check {
-	r := &restartedSession{path: n}
-
-	return check{name: name, protocol: "quic", slack: 2000,
-		prepare: r.open, carry: r.carry}
-}
-
-// restartedSession is a connection that moved, then outlives the dataplane.
-type restartedSession struct {
-	path networks
-	*session
-}
-
-func (r *restartedSession) open() error {
-	s, err := r.path.dial()
+// restart has the dataplane restart just after the client moved, before the
+// edge tells it.
+func (n networks) restart() (traffic, error) {
+	s, err := n.dial()
 	if err != nil {
-		return err
-	}
-
-	r.session = s
-
-	err = s.download(s.http, func() error { return s.move(s.other) })
-	if err != nil {
-		return err
-	}
-
-	return restartDataplane()
-}
-
-// carry returns what the connection carried since the restart.
-func (r *restartedSession) carry() (traffic, error) {
-	before := r.traffic()
-	if err := r.download(r.http, nil); err != nil {
 		return traffic{}, err
 	}
 
-	all, err := r.close()
+	err = s.download(s.http, func() error { return s.move(n.other) })
+	if err != nil {
+		return traffic{}, err
+	}
 
-	return all.plus(before, -1), err
+	if err := restartDataplane(); err != nil {
+		return traffic{}, err
+	}
+
+	if err := s.download(s.http, nil); err != nil {
+		return traffic{}, err
+	}
+
+	return s.close()
 }
 
 // tcpHeaders the bytes of the IP and TCP headers of a segment, with its

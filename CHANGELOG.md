@@ -106,7 +106,8 @@ web console at one version.
   passthrough), and an event per resource, protocol and 10 seconds goes to
   Kafka. It counts the IP packets, so it is higher than the HTTP bodies.
   It is counted by an id the edge gives each connection, so a QUIC client
-  that moves to another network stays the same connection.
+  that moves to another network stays the same connection. A dataplane that
+  restarts goes on with what it had of the connections not told yet.
 - The TCP conn id is the kernel socket cookie.
 
 ### Control plane and gateway

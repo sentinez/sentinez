@@ -70,6 +70,7 @@ type Server struct {
 	mu       sync.Mutex
 	stopped  bool
 	transp   *sentineztransp.Context
+	handover handover
 	exporter *sdklog.Exporter
 	firewall *firewall
 	reporter *reporter
@@ -91,8 +92,9 @@ func (s *Server) Start() error {
 	)
 }
 
-// Stop ends the calls, exports the bandwidth of the last period, then
-// detaches and unloads the programs.
+// Stop ends the calls, exports the bandwidth of the last period, leaves what
+// is of no known resource yet to the next dataplane, then detaches and unloads
+// the programs.
 func (s *Server) Stop(ctx context.Context) error {
 	// an edge keeps its call open: there is no end of it to wait for
 	s.grpc.AsServer().Stop()
@@ -116,6 +118,10 @@ func (s *Server) Stop(ctx context.Context) error {
 	s.exporter = nil
 
 	if s.transp != nil {
+		if saveErr := s.handover.save(s.transp); saveErr != nil {
+			szlog.Errorf("dataplane: handover: %v", saveErr)
+		}
+
 		err = errors.Join(err, s.transp.Close())
 		s.transp = nil
 	}
@@ -134,7 +140,8 @@ func (s *Server) setup() error {
 	}
 
 	var err error
-	if s.transp, err = attach(s.conf); err != nil {
+	s.handover = handoverOf(interfaceOf(s.conf))
+	if s.transp, err = attach(s.conf, s.handover); err != nil {
 		return err
 	}
 
@@ -186,8 +193,16 @@ func startFirewall(conf *settingpb.Config, table blockTable,
 	return fw, nil
 }
 
-// attach the programs of conf to its interface.
-func attach(conf *settingpb.Config) (*sentineztransp.Context, error) {
+// interfaceOf the name of the interface of conf.
+func interfaceOf(conf *settingpb.Config) string {
+	return conf.GetDefault(settingpb.Sz_SZ_DATAPLANE_INTERFACE,
+		defaults.DataplaneInterface)
+}
+
+// attach the programs of conf to its interface, going on with what the
+// dataplane before left in left.
+func attach(conf *settingpb.Config,
+	left handover) (*sentineztransp.Context, error) {
 	opts, err := optionsOf(conf)
 	if err != nil {
 		return nil, err
@@ -198,8 +213,7 @@ func attach(conf *settingpb.Config) (*sentineztransp.Context, error) {
 		return nil, err
 	}
 
-	name := conf.GetDefault(settingpb.Sz_SZ_DATAPLANE_INTERFACE,
-		defaults.DataplaneInterface)
+	name := interfaceOf(conf)
 
 	iface, err := network.GetInterface(name)
 	if err != nil {
@@ -211,7 +225,7 @@ func attach(conf *settingpb.Config) (*sentineztransp.Context, error) {
 		return nil, err
 	}
 
-	if err := attachTo(transp, iface.Index, allowed); err != nil {
+	if err := attachTo(transp, iface.Index, allowed, left); err != nil {
 		return nil, errors.Join(err, transp.Close())
 	}
 
@@ -223,15 +237,39 @@ func attach(conf *settingpb.Config) (*sentineztransp.Context, error) {
 	return transp, nil
 }
 
+// resumeFrom adds what left has to table, before any packet is counted. It
+// failing loses that traffic only.
+func resumeFrom(left handover, table pendingTable) {
+	n, err := left.resume(table)
+	if err != nil {
+		szlog.Errorf("dataplane: handover: %v", err)
+	}
+
+	if n != 0 {
+		szlog.Infof("dataplane: goes on with the traffic of %d "+
+			"connections not told yet", n)
+	}
+}
+
 // attachTo attaches the programs of transp to the interface, which never drop
-// the packets of allowed.
+// the packets of allowed, once transp has the traffic of left.
 func attachTo(transp *sentineztransp.Context, ifIndex int,
-	allowed []netip.Prefix) error {
+	allowed []netip.Prefix, left handover) error {
+	resumeFrom(left, transp)
+
 	for _, network := range allowed {
 		if err := transp.Allow(network); err != nil {
 			return err
 		}
 	}
 
-	return transp.Attach(ifIndex)
+	if err := transp.Attach(ifIndex); err != nil {
+		return err
+	}
+
+	if err := left.drop(); err != nil {
+		szlog.Errorf("dataplane: handover: %v", err)
+	}
+
+	return nil
 }

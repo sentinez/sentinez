@@ -71,6 +71,21 @@ func (f *fakeTable) Flows(
 	return f.err
 }
 
+func (f *fakeTable) Pending(
+	visit func(sentineztransp.Flow, sentineztransp.Stats)) error {
+	for flow, stats := range f.pending {
+		visit(flow, stats)
+	}
+
+	return f.err
+}
+
+func (f *fakeTable) Resume(flow sentineztransp.Flow,
+	stats sentineztransp.Stats) error {
+	f.pending[flow] = stats
+	return f.err
+}
+
 // carry adds in and out bytes to flow, a packet each.
 func (f *fakeTable) carry(flow sentineztransp.Flow, in, out uint64) {
 	table := f.flows

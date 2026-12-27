@@ -108,10 +108,12 @@ func (r *reporter) run(ctx context.Context) {
 		case <-period.C:
 			r.report()
 		case <-loss.C:
-			r.logLoss()
+			r.logDropped()
+			r.logUntracked()
 		case <-ctx.Done():
 			r.report()
-			r.logLoss()
+			// what is untracked, the next dataplane goes on with
+			r.logDropped()
 
 			return
 		}
@@ -160,9 +162,8 @@ var _protocolNames = map[uint8]string{
 	sentineztransp.UDP: "quic",
 }
 
-// logLoss logs the traffic in no event since the last time: the packets the
-// firewall dropped, and those of the connections no edge told of.
-func (r *reporter) logLoss() {
+// logDropped logs what the firewall dropped since the last time.
+func (r *reporter) logDropped() {
 	dropped, err := r.counters.Dropped()
 	if err != nil {
 		szlog.Errorf("dataplane: %v", err)
@@ -174,7 +175,10 @@ func (r *reporter) logLoss() {
 	}
 
 	r.dropped = dropped.Bytes
+}
 
+// logUntracked logs the traffic of no known resource since the last time.
+func (r *reporter) logUntracked() {
 	untracked, err := r.counters.Untracked()
 	if err != nil {
 		szlog.Errorf("dataplane: %v", err)
