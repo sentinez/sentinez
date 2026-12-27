@@ -175,7 +175,8 @@ web console at one version.
 - A click on a series of a chart legend shows it alone; the groups of the
   sidebar (Metrics, Logs) fold, and stay folded across the pages.
 - Sign-in with a sample user when the backend is out of reach.
-- Public website app (`ui/apps/web`).
+- Public website app (`ui/apps/web`); its engineering pages draw the Mermaid
+  diagrams of the docs.
 - Index of YAML and Lua security rule packages (`ui/apps/recept`).
 
 ### Go modules
