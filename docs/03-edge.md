@@ -35,6 +35,7 @@ main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC)
 edge.NewSentinezEdgeServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml
  ├─ memory.New(conf)                       // singleton; cluster.NewCluster + settings SyncMap
+ ├─ newFlowTracker(conf, ...)               // tells the dataplane the connections, nil without SZ_DATAPLANE_URI
  └─ switch conf.Flag.Engine                 // --engine
      hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
@@ -46,9 +47,10 @@ SentinezEdgeServer.Start()
  │   │                                  // share this one; each change rebuilds routes,
  │   │                                  // reverse proxies, CDN, SecRule, limiter, WAF
  │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello), MinVersion: TLS1.3, Certificates}
+ ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello, flows.terminated), MinVersion: TLS1.3, Certificates}
  ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough))        // TCP, see 3.6 (TLS modes)
+ │       WithPassthrough(mem.Passthrough),
+ │       WithOnPassthrough(s.passed))             // TCP, see 3.6 (TLS modes)
  ├─ network.QuicListen(same addr, WithTLSConfig)    // UDP
  └─ server.ListenAndServe(addr,
         WithCertificate(cert, key), WithTLSConfig(tlsConf),
@@ -641,9 +643,75 @@ connection made before the switch to passthrough, gets `421` from
 
 With `SZ_DATAPLANE_URI` set, the edge tells its dataplane the resource of
 each connection, at the TLS or QUIC handshake (`configForClient`) or when it
-passes the connection through; the dataplane counts the bytes. A connection of
-a setting without a resource id is not told. See
-[5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource).
+passes the connection through; the dataplane counts the bytes
+([5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource)). A connection of a
+setting without a resource id is not told.
+
+```mermaid
+flowchart TB
+    tcp["TCP :443<br/>network.StdListener"]
+    udp["UDP :443<br/>network.QuicListener (quic-go)"]
+    tcp --> sni{{"Domain in PASSTHROUGH mode?<br/>(SNI)"}}
+    sni -- "yes" --> passed["passed<br/>SNI → namespace"]
+    sni -- "no" --> hello
+    udp --> hello["configForClient<br/>SNI → namespace"]
+    hello -- "accepted" --> term["flowTracker.terminated"]
+    hello -- "unknown or blocked" --> refused["Handshake refused,<br/>not told"]
+    hello -- "accepted" --> chain["TLS or QUIC handshake,<br/>middleware chain (3.4)"]
+    passed --> origin["Tenant origin"]
+    passed --> tracker
+    term --> tracker["flowTracker<br/>open connections, own goroutine"]
+    tracker -- "TrackConnections:<br/>client ip:port, TCP or QUIC,<br/>resource, tenant" --> dataplane["szdataplane"]
+```
+
+**QUIC over UDP.** UDP has no connection the kernel knows of, and QUIC encrypts
+what it carries. Neither side needs more than it has: the kernel sees the
+addresses and the size of every datagram, the edge the name the client asks
+for. What they have in common is the address and port of the client:
+
+```mermaid
+sequenceDiagram
+    participant C as Client (HTTP/3)
+    participant K as tcx, maps
+    participant Q as szedge (quic-go)
+    participant D as szdataplane
+
+    C->>K: UDP: Initial (ClientHello)
+    K->>K: key = client ip:port, UDP
+    K->>K: not in flows: add to pending
+    K->>Q: datagram
+    Q->>Q: ConnContext: a context that lives as long as the connection
+    Q->>Q: configForClient: SNI → resource
+    Q-)D: TrackConnections: client ip:port, QUIC, resource, tenant
+    D->>K: add the key to flows, take what pending held
+    loop while the connection is open
+        C->>K: encrypted datagrams
+        K->>K: flows: add the size of the IP packet
+        K->>Q: datagram
+        Q->>K: datagrams, merged by GSO
+        K->>K: flows: add skb size + headers of each datagram
+        K->>C: datagrams
+    end
+    Q->>Q: closed: the context ends, the edge forgets it
+    Note over D: forgets the key after 3 min without a packet
+```
+
+- **Nothing is decrypted.** The eBPF programs read the IP and UDP headers only.
+  The QUIC headers, acknowledgements, retransmissions and padding are part of
+  the datagrams, so they are counted.
+- **One key, one resource.** A client socket keeps its port for the connection,
+  and a request for another host gets `421`, so every stream of the connection
+  is of the same resource.
+- **Merged datagrams.** quic-go hands the kernel several datagrams at once
+  (UDP GSO), which tcx sees as one `skb` with one IP and one UDP header. The
+  program adds those of the others: `skb->len - 14 + (gso_segs - 1) × (IP +
+  UDP headers)`. GRO, on the way in, is counted the same way.
+- **The end of the connection.** UDP has no FIN. The edge learns it from the context
+  of the quic-go connection (`network.OnHelloClose`); the dataplane, told
+  nothing of it, takes a key that carried nothing for 3 minutes for closed.
+- **Limit: connection migration.** The Connection ID is not read, so after the
+  client changes address or port its packets have a key nobody told, and count
+  for no resource. The connection itself goes on.
 
 ### Upstream TLS (custom CA, mTLS)
 

@@ -35,6 +35,7 @@ main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC)
 edge.NewSentinezEdgeServer(conf)
  ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml
  ├─ memory.New(conf)                        // singleton; cluster.NewCluster + SyncMap setting
+ ├─ newFlowTracker(conf, ...)               // báo kết nối cho dataplane, nil khi không có SZ_DATAPLANE_URI
  └─ switch conf.Flag.Engine                 // --engine
      hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
      quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
@@ -46,9 +47,10 @@ SentinezEdgeServer.Start()
  │   │                                  // chia sẻ setting này; mỗi thay đổi dựng lại route,
  │   │                                  // reverse proxy, CDN, SecRule, limiter, WAF
  │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello), MinVersion: TLS1.3, Certificates}
+ ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello, flows.terminated), MinVersion: TLS1.3, Certificates}
  ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough))        // TCP, xem 3.6 (TLS mode)
+ │       WithPassthrough(mem.Passthrough),
+ │       WithOnPassthrough(s.passed))             // TCP, xem 3.6 (TLS mode)
  ├─ network.QuicListen(cùng addr, WithTLSConfig)    // UDP
  └─ server.ListenAndServe(addr,
         WithCertificate(cert, key), WithTLSConfig(tlsConf),
@@ -616,9 +618,74 @@ nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 
 Khi có `SZ_DATAPLANE_URI`, edge báo cho dataplane resource của từng kết nối,
 lúc handshake TLS hoặc QUIC (`configForClient`) hoặc khi chuyển tiếp nguyên kết
-nối (passthrough); dataplane là bên đếm byte. Kết nối của setting không có
-resource id thì không được báo. Xem
-[5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource).
+nối (passthrough); dataplane là bên đếm byte
+([5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource)). Kết nối của
+setting không có resource id thì không được báo.
+
+```mermaid
+flowchart TB
+    tcp["TCP :443<br/>network.StdListener"]
+    udp["UDP :443<br/>network.QuicListener (quic-go)"]
+    tcp --> sni{{"Domain ở chế độ PASSTHROUGH?<br/>(SNI)"}}
+    sni -- "có" --> passed["passed<br/>SNI → namespace"]
+    sni -- "không" --> hello
+    udp --> hello["configForClient<br/>SNI → namespace"]
+    hello -- "chấp nhận" --> term["flowTracker.terminated"]
+    hello -- "không biết hoặc bị chặn" --> refused["Từ chối handshake,<br/>không báo"]
+    hello -- "chấp nhận" --> chain["Handshake TLS hoặc QUIC,<br/>chain middleware (3.4)"]
+    passed --> origin["Origin của tenant"]
+    passed --> tracker
+    term --> tracker["flowTracker<br/>các kết nối đang mở, goroutine riêng"]
+    tracker -- "TrackConnections:<br/>ip:port client, TCP hoặc QUIC,<br/>resource, tenant" --> dataplane["szdataplane"]
+```
+
+**QUIC trên UDP.** Với UDP, kernel không biết kết nối nào cả, còn QUIC mã hoá nội
+dung nó chở. Mỗi bên chỉ cần phần mình đã có: kernel thấy địa chỉ và kích thước
+của mọi datagram, edge thấy tên miền client yêu cầu. Điểm chung giữa hai bên là
+địa chỉ và cổng của client:
+
+```mermaid
+sequenceDiagram
+    participant C as Client (HTTP/3)
+    participant K as tcx, map
+    participant Q as szedge (quic-go)
+    participant D as szdataplane
+
+    C->>K: UDP: Initial (ClientHello)
+    K->>K: key = ip:port client, UDP
+    K->>K: chưa có trong flows: cộng vào pending
+    K->>Q: datagram
+    Q->>Q: ConnContext: context sống cùng kết nối
+    Q->>Q: configForClient: SNI → resource
+    Q-)D: TrackConnections: ip:port client, QUIC, resource, tenant
+    D->>K: thêm key vào flows, lấy số pending đang giữ
+    loop khi kết nối còn mở
+        C->>K: datagram đã mã hoá
+        K->>K: flows: cộng kích thước gói IP
+        K->>Q: datagram
+        Q->>K: các datagram, gộp bằng GSO
+        K->>K: flows: cộng kích thước skb + header của từng datagram
+        K->>C: các datagram
+    end
+    Q->>Q: đóng: context kết thúc, edge quên kết nối
+    Note over D: quên key sau 3 phút không có gói nào
+```
+
+- **Không giải mã gì.** Chương trình eBPF chỉ đọc header IP và UDP. Header QUIC,
+  ACK, dữ liệu gửi lại và padding đều nằm trong datagram nên được tính cả.
+- **Một key, một resource.** Socket của client giữ nguyên cổng trong suốt kết
+  nối, và request tới host khác nhận `421`, nên mọi stream của kết nối đều
+  thuộc cùng một resource.
+- **Datagram bị gộp.** quic-go giao cho kernel nhiều datagram một lúc (UDP GSO),
+  và tcx thấy chúng là một `skb` chỉ có một header IP và một header UDP. Chương
+  trình cộng thêm header của các datagram còn lại: `skb->len - 14 +
+  (gso_segs - 1) × (header IP + UDP)`. GRO ở chiều vào cũng tính như vậy.
+- **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
+  quic-go (`network.OnHelloClose`); dataplane không được báo, nên coi key không
+  có gói nào trong 3 phút là đã đóng.
+- **Giới hạn: connection migration.** Connection ID không được đọc, nên khi
+  client đổi địa chỉ hoặc cổng, gói tin mang một key chưa ai báo và không tính
+  vào resource nào. Bản thân kết nối vẫn chạy tiếp.
 
 ### Upstream TLS (CA riêng, mTLS)
 
