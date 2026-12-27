@@ -10,6 +10,11 @@
     "consoleDescription": "Sentinez Console"
   },
   "Common": {
+    "activity24h": "Activity (24h)",
+    "matches": "Matches",
+    "noActivity": "No matches",
+    "activityFailed": "Failed to load",
+    "viewLogs": "View logs",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",

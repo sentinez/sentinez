@@ -2,7 +2,6 @@
 
 import { NameLink } from '@/components/hover-link';
 import {
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -12,13 +11,6 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table';
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@sentinez/ui/components/table';
 import {
   Dialog,
   DialogContent,
@@ -42,12 +34,14 @@ import { ChevronDown, MoreHorizontal, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { listSecRateLimits, type Pages, deleteSecRateLimit } from '@/lib/api/security';
 import BadgeStatus from '@/components/badge-status';
+import { RULE_EVENTS } from '@/components/event-explorer/rule-events';
 import { SecRateLimit } from '@sentinez/proto/sentinez/apps/security/v1/model';
 import { statusLabel } from '@/lib/type/security';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSkeletonRows } from '@/components/table-skeleton';
+import { activityColumn } from '@/components/rule-activity';
 import { RefreshButton } from '@/components/refresh-button';
 import { usePagedList } from '@/hooks/use-paged-list';
+import { useRuleActivity } from '@/hooks/use-rule-activity';
 import { useResourceId } from '@/hooks/use-resource-id';
 import {
   PageLayout,
@@ -55,7 +49,7 @@ import {
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { FixedTable } from '@/components/fixed-table';
+import { RuleTable } from '@/components/rule-table';
 import { useCallback, useMemo, useState } from 'react';
 
 type RateLimiterTranslator = ReturnType<typeof useTranslations<'RateLimiter'>>;
@@ -69,7 +63,7 @@ export const getColumns = (
   {
     id: 'name',
     accessorFn: (r) => r.name,
-    size: 220,
+    size: 200,
     meta: { label: t('name') },
     header: () => <div className="w-full">{t('name')}</div>,
     cell: ({ row }) => (
@@ -89,9 +83,10 @@ export const getColumns = (
       </div>
     ),
   },
+  activityColumn(tc, RULE_EVENTS.rateLimit),
   {
     id: 'limit',
-    size: 150,
+    size: 130,
     meta: { label: t('limit') },
     header: () => <div>{t('limit')}</div>,
     cell: ({ row }) => (
@@ -105,14 +100,14 @@ export const getColumns = (
   },
   {
     id: 'timeout',
-    size: 120,
+    size: 110,
     meta: { label: t('blockTimeout') },
     header: () => <div>{t('blockTimeout')}</div>,
     cell: ({ row }) => <div className="truncate tabular-nums">{row.original.timeout || '—'}</div>,
   },
   {
     accessorKey: 'status',
-    size: 120,
+    size: 110,
     meta: { label: t('status') },
     header: () => <div>{t('status')}</div>,
     cell: ({ row }) => {
@@ -126,7 +121,7 @@ export const getColumns = (
   },
   {
     accessorKey: 'priority',
-    size: 100,
+    size: 80,
     meta: { label: t('priority') },
     header: () => <div className="w-full text-right">{t('priority')}</div>,
     cell: ({ row }) => {
@@ -188,7 +183,10 @@ export default function View() {
     setPagination,
     pageCount,
     refresh,
+    reloadKey,
   } = usePagedList(fetchPage, t('loadFailed'), 10, !resourceLoading);
+
+  const activities = useRuleActivity(rules, RULE_EVENTS.rateLimit, resourceId, reloadKey);
 
   const handleDelete = async () => {
     const id = deleting?.id;
@@ -276,53 +274,7 @@ export default function View() {
               </DropdownMenuContent>
             </DropdownMenu>
           </PageLayoutToolbar>
-          <div className="overflow-hidden rounded-md">
-            <FixedTable table={table}>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="max-h-fit">
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead
-                          key={header.id}
-                          style={
-                            header.column.columnDef.size
-                              ? { width: header.column.columnDef.size }
-                              : undefined
-                          }
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody aria-busy={loading}>
-                {loading ? (
-                  <TableSkeletonRows table={table} />
-                ) : table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} className="max-h-fit">
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow className="max-h-fit">
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                      {tc('noResults')}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </FixedTable>
-          </div>
+          <RuleTable table={table} loading={loading} activities={activities} />
           <TablePagination table={table} total={total} />
         </div>
       </PageLayoutContent>

@@ -32,30 +32,35 @@
   --brand: oklch(0.72 0.15 268);
 }
 
-/* StickyExplorer (components/event-explorer in apps/console).
-   --header-height and --histogram-height (the card of the histogram) are set by
-   the component, as data-header-hidden, and data-turning while it changes. Then
-   each part that moves has its own transition, never a variable they inherit:
-   at each frame it would compute the style of all that is under it again */
-.sticky-explorer {
+/* PageLayout (components/page-layout.tsx in apps/console), its header, and
+   StickyExplorer (components/event-explorer), what sticks under it.
+   --header-height is set by useTurningHeader, as data-header-hidden, and
+   data-turning while it changes. Then each part that moves has its own
+   transition, never a variable they inherit: at each frame it would compute the
+   style of all that is under it again */
+.page-layout {
   --header-height: var(--console-page-header-height);
-  --histogram-height: 12.5rem;
-  /* At most TURN_MILLIS of the component */
+  /* At most TURN_MILLIS of the hook */
   --turn: 250ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
+/* The card of the histogram, set by StickyExplorer */
+.sticky-explorer {
+  --histogram-height: 12.5rem;
+}
+
 /* The bottom of the header, under the top bar once hidden; on those that use it,
-   not on the explorer: a change would compute the style of the events again */
-.sticky-explorer :is(.sticky-header, .sticky-histogram, .sticky-fields) {
+   not on the page: a change would compute the style of all of it again */
+.page-layout :is(.page-header, .sticky-histogram, .sticky-fields) {
   --header-bottom: calc(var(--console-bar-height) + var(--header-height));
 }
 
-.sticky-explorer[data-header-hidden] :is(.sticky-header, .sticky-histogram, .sticky-fields) {
+.page-layout[data-header-hidden] :is(.page-header, .sticky-histogram, .sticky-fields) {
   --header-bottom: var(--console-bar-height);
 }
 
 /* In any window: it is only there while the page scrolls up */
-.sticky-header {
+.page-header {
   position: sticky;
   top: calc(var(--header-bottom) - var(--header-height));
 }
@@ -71,7 +76,18 @@
   max-height: max(20rem, 100dvh - var(--fields-top) - 1rem);
 }
 
+/* Where a new page of events scrolls to: under what sticks over them, the header
+   included, which scrolling up brings back */
+.sticky-events {
+  --events-top: calc(var(--console-bar-height) + var(--header-height));
+  scroll-margin-top: calc(var(--events-top) + 0.5rem);
+}
+
 @media (min-height: 36rem) {
+  .sticky-events {
+    scroll-margin-top: calc(var(--events-top) + var(--histogram-height) + 2rem);
+  }
+
   .sticky-histogram {
     position: sticky;
     top: calc(var(--header-bottom) + 0.5rem);
@@ -83,9 +99,9 @@
   }
 }
 
-/* What the variables above move, as the explorer turns */
+/* What the variables above move, as the page turns */
 @media (prefers-reduced-motion: no-preference) {
-  .sticky-explorer[data-turning] :is(.sticky-header, .sticky-histogram, .sticky-fields) {
+  .page-layout[data-turning] :is(.page-header, .sticky-histogram, .sticky-fields) {
     transition: var(--turn);
     transition-property: top, max-height;
   }

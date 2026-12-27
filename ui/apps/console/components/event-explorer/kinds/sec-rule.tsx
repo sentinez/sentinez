@@ -13,6 +13,7 @@ import type { EventConfig, ListRequest } from '../types';
 import { useDomain } from '@/hooks/use-domain';
 import { RATE_LIMIT_ACTION_COLORS, SECRULE_ACTION_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
+import { RULE_EVENTS } from '../rule-events';
 
 // SecRuleKind the two tables of secpb.SecRuleEvent
 export type SecRuleKind = 'secRule' | 'rateLimit';
@@ -49,7 +50,7 @@ export function useSecRuleConfig(which: SecRuleKind): EventConfig<SecRuleEvent> 
       ...spec,
       title: t(`${which}.title`),
       subtitle: t(`${which}.subtitle`),
-      rulesField: 'matched_secrule_ids',
+      rulesField: RULE_EVENTS.secRule.field,
       idsOf: (e) => e.matchedSecruleIds,
       ruleHref: (id) => `/d/console/${domain}/security/${spec.rulePage}/${encodeURIComponent(id)}`,
       keyField: 'action',

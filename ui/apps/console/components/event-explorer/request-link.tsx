@@ -7,7 +7,8 @@ import { ArrowUpRight } from 'lucide-react';
 
 import { cn } from '@sentinez/ui/lib/utils';
 import { useDomain } from '@/hooks/use-domain';
-import type { RequestRef } from './types';
+import type { QuickRange } from '@/lib/time-range';
+import { filterParam, type FieldFilter, type RequestRef } from './types';
 
 // The query params of the ingress page opening a request (see the focus
 // of EventExplorer)
@@ -18,6 +19,26 @@ export const AT_PARAM = 'at';
 export function requestHref(domain: string, ref: RequestRef): string {
   const params = new URLSearchParams({ [REQUEST_PARAM]: ref.id, [AT_PARAM]: String(ref.time) });
   return `/d/console/${domain}/analytic/logs/ingress?${params}`;
+}
+
+// The query params of a log page opening it on a condition (filterParam) and a
+// quick range
+export const FILTER_PARAM = 'filter';
+export const RANGE_PARAM = 'range';
+
+// The log page of a kind of events of the domain, over range, on those filter
+// keeps
+export function eventsHref(
+  domain: string,
+  logs: string,
+  range: QuickRange,
+  filter?: FieldFilter,
+): string {
+  const params = new URLSearchParams({
+    [RANGE_PARAM]: range,
+    ...(filter && { [FILTER_PARAM]: filterParam(filter) }),
+  });
+  return `/d/console/${domain}/analytic/logs/${logs}?${params}`;
 }
 
 /**

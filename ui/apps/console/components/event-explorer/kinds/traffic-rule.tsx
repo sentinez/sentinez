@@ -13,6 +13,7 @@ import { TRAFFIC_ACTION_TYPE_BADGE_VARIANT } from '@/lib/type/security';
 import type { EventConfig, ListRequest } from '../types';
 import { TRAFFIC_ACTION_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
+import { RULE_EVENTS } from '../rule-events';
 
 const list = async (req: ListRequest, options?: ApiOptions) =>
   (await listTrafficRuleEvents(req, options)).events;
@@ -30,7 +31,7 @@ export function useTrafficRuleConfig(): EventConfig<TrafficRuleEvent> {
         subtitle: t('trafficRule.subtitle'),
         list,
         rulesColumn: 'trafficRules',
-        rulesField: 'matched_trafficrule_ids',
+        rulesField: RULE_EVENTS.trafficRule.field,
         idsOf: (e) => e.matchedTrafficruleIds,
         ruleHref: (id) => `/d/console/${domain}/delivery/traffic-rule/${encodeURIComponent(id)}`,
         keyField: 'action',

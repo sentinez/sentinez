@@ -2,7 +2,6 @@
 
 import { NameLink } from '@/components/hover-link';
 import {
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -12,13 +11,6 @@ import {
   type SortingState,
   type VisibilityState,
 } from '@tanstack/react-table';
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@sentinez/ui/components/table';
 import {
   Dialog,
   DialogContent,
@@ -46,9 +38,10 @@ import { Badge } from '@sentinez/ui/components/badge';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { statusLabel } from '@/lib/type/security';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSkeletonRows } from '@/components/table-skeleton';
 import { RefreshButton } from '@/components/refresh-button';
+import { activityColumn } from '@/components/rule-activity';
 import { usePagedList } from '@/hooks/use-paged-list';
+import { useRuleActivity, type RuleEvents } from '@/hooks/use-rule-activity';
 import { useResourceId } from '@/hooks/use-resource-id';
 import {
   PageLayout,
@@ -56,7 +49,7 @@ import {
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { FixedTable } from '@/components/fixed-table';
+import { RuleTable } from '@/components/rule-table';
 import { useCallback, useMemo, useState } from 'react';
 
 /** What the list shows of a rule */
@@ -83,13 +76,14 @@ function getColumns<R extends ListedRule>(
   t: RuleTranslator,
   tc: CommonTranslator,
   path: string,
+  events: RuleEvents,
   actionOf: ((rule: R) => ActionBadge) | undefined,
   onDelete: (rule: R) => void,
 ): ColumnDef<R>[] {
   const columns: (ColumnDef<R> | false)[] = [
     {
       accessorKey: 'name',
-      size: 220,
+      size: 200,
       meta: { label: t('name') },
       header: () => <div className="w-full">{t('name')}</div>,
       cell: ({ row }) => (
@@ -109,9 +103,10 @@ function getColumns<R extends ListedRule>(
         </div>
       ),
     },
+    activityColumn(tc, events),
     !!actionOf && {
       id: 'action',
-      size: 140,
+      size: 130,
       meta: { label: t('action') },
       header: () => <div>{t('action')}</div>,
       cell: ({ row }) => {
@@ -127,7 +122,7 @@ function getColumns<R extends ListedRule>(
     },
     {
       accessorKey: 'status',
-      size: 120,
+      size: 110,
       meta: { label: t('status') },
       header: () => <div>{t('status')}</div>,
       cell: ({ row }) => {
@@ -190,6 +185,8 @@ interface Props<R extends ListedRule> {
     signal: AbortSignal,
   ) => Promise<{ items: R[]; total: number }>;
   remove: (id: string) => Promise<unknown>;
+  /** The events of the rules, for their activity; stable, as actionOf */
+  events: RuleEvents;
   /**
    * The badge of the action of a rule, none for the rules without one;
    * stable (useCallback), as the columns are built from it
@@ -203,6 +200,7 @@ export function RuleListView<R extends ListedRule>({
   path,
   list,
   remove,
+  events,
   actionOf,
 }: Props<R>) {
   const t = useTranslations(namespace);
@@ -232,7 +230,10 @@ export function RuleListView<R extends ListedRule>({
     setPagination,
     pageCount,
     refresh,
+    reloadKey,
   } = usePagedList(fetchPage, t('loadFailed'), 10, !resourceLoading);
+
+  const activities = useRuleActivity(rules, events, resourceId, reloadKey);
 
   const handleDelete = async () => {
     const id = deleting?.id;
@@ -251,8 +252,8 @@ export function RuleListView<R extends ListedRule>({
   };
 
   const columns = useMemo(
-    () => getColumns<R>(t, tc, path, actionOf, setDeleting),
-    [t, tc, path, actionOf],
+    () => getColumns<R>(t, tc, path, events, actionOf, setDeleting),
+    [t, tc, path, events, actionOf],
   );
 
   const table = useReactTable<R>({
@@ -323,53 +324,7 @@ export function RuleListView<R extends ListedRule>({
               </DropdownMenuContent>
             </DropdownMenu>
           </PageLayoutToolbar>
-          <div className="overflow-hidden rounded-md">
-            <FixedTable table={table}>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="max-h-fit">
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead
-                          key={header.id}
-                          style={
-                            header.column.columnDef.size
-                              ? { width: header.column.columnDef.size }
-                              : undefined
-                          }
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody aria-busy={loading}>
-                {loading ? (
-                  <TableSkeletonRows table={table} />
-                ) : table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} className="max-h-fit">
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow className="max-h-fit">
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                      {tc('noResults')}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </FixedTable>
-          </div>
+          <RuleTable table={table} loading={loading} activities={activities} />
           <TablePagination table={table} total={total} />
         </div>
       </PageLayoutContent>

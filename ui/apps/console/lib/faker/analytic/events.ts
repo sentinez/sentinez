@@ -83,21 +83,22 @@ const SAMPLE_JA4S = [
   't13d190900_9dc949149365_97f8aa674fd9',
   't12d1209h2_d34a8e72043a_b39be8c56a14',
 ];
-const SAMPLE_SECRULE_IDS = ['srule_sample-block-admin', 'srule_sample-challenge-login'];
-const SAMPLE_RATELIMIT_ID = 'srule_sample-api-limit';
+// The rules of the sample lists (faker/security, faker/delivery), which show their activity
+const SAMPLE_SECRULE_IDS = ['sample-rule-4', 'sample-rule-5'];
+const SAMPLE_RATELIMIT_ID = 'sample-ratelimit-2';
 const SAMPLE_ADMIN_PATH = '/wp-admin.php';
 // The traffic rules the sample requests match
 const SAMPLE_TRAFFICRULE_IDS = {
-  redirect: 'trule_sample-redirect-moved',
-  route: 'trule_sample-route-api',
+  redirect: 'trule_old_docs',
+  route: 'trule_api_beta',
   header: 'trule_sample-cache-header',
 };
 // The CDN rules and the waiting room the sample requests match
 const SAMPLE_CDNRULE_IDS = {
-  assets: 'cdnr_sample-static-assets',
-  catalog: 'cdnr_sample-catalog',
+  assets: 'cdnr_static',
+  catalog: 'cdnr_proxy_yaml',
 };
-const SAMPLE_WAITINGROOM_ID = 'wroom_sample-flash-sale';
+const SAMPLE_WAITINGROOM_ID = 'wroom_proxy_yaml';
 // The anomaly score CRS adds per severity of a matched rule
 const SEVERITY_SCORE = { critical: 5, warning: 3, notice: 2 };
 // The CRS rules the sample requests match

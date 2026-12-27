@@ -14,6 +14,7 @@ import type { EventConfig, ListRequest } from '../types';
 import { OUTCOME_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 import { MonoCell, listOf, type LogsTranslator } from './shared';
+import { RULE_EVENTS } from '../rule-events';
 
 // The key of the Logs messages of each waiting room outcome
 const OUTCOME_KEYS: Partial<Record<WaitingRoomOutcome, 'admitted' | 'queued'>> = {
@@ -54,7 +55,7 @@ export function useWaitingRoomConfig(): EventConfig<WaitingRoomEvent> {
       subtitle: t('waitingRoom.subtitle'),
       list,
       rulesColumn: 'waitingRooms',
-      rulesField: 'matched_waitingroom_id',
+      rulesField: RULE_EVENTS.waitingRoom.field,
       idsOf: (e) => listOf(e.matchedWaitingroomId),
       ruleHref: (id) => `/d/console/${domain}/delivery/waiting-room/${encodeURIComponent(id)}`,
       keyField: 'outcome',

@@ -2,19 +2,11 @@
 
 import { NameLink } from '@/components/hover-link';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
   type VisibilityState,
 } from '@tanstack/react-table';
-import {
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@sentinez/ui/components/table';
 import {
   Dialog,
   DialogContent,
@@ -46,6 +38,7 @@ import { ChevronDown, MoreHorizontal, PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { listSecRulesets, type Pages, deleteSecRuleset } from '@/lib/api/security';
 import BadgeStatus from '@/components/badge-status';
+import { EventKind } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { SecRuleset } from '@sentinez/proto/sentinez/apps/security/v1/model';
 import { EngineMode } from '@sentinez/proto/sentinez/types/security/v1/ruleset_setting';
 import { Status } from '@sentinez/proto/sentinez/types/v1/known';
@@ -57,10 +50,11 @@ import {
   type RulesetSource,
 } from '@/lib/type/security';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSkeletonRows } from '@/components/table-skeleton';
+import { activityColumn } from '@/components/rule-activity';
 import { useDebounced } from '@/hooks/use-debounced';
 import { RefreshButton } from '@/components/refresh-button';
 import { usePagedList } from '@/hooks/use-paged-list';
+import { useRuleActivity, type RuleEvents } from '@/hooks/use-rule-activity';
 import { useResourceId } from '@/hooks/use-resource-id';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import {
@@ -69,12 +63,24 @@ import {
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { FixedTable } from '@/components/fixed-table';
+import { RuleTable } from '@/components/rule-table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type RulesetsTranslator = ReturnType<typeof useTranslations<'Rulesets'>>;
 type CommonTranslator = ReturnType<typeof useTranslations<'Common'>>;
 type SecurityOptions = ReturnType<typeof useSecurityOptions>;
+
+// An event names no ruleset: the edge runs one per resource, that of the lowest
+// id (CentralSink.security)
+const EVENTS: RuleEvents = {
+  kind: EventKind.EVENT_KIND_SECRULESET,
+  logs: 'sec-ruleset',
+  runningOf: async (resourceId, signal) => {
+    const page = { index: 1, size: 100, total: false };
+    const res = await listSecRulesets({ page, resourceIds: [resourceId] }, { signal });
+    return res.secrulesets.map((r) => r.id).sort()[0];
+  },
+};
 
 export const getColumns = (
   t: RulesetsTranslator,
@@ -85,7 +91,7 @@ export const getColumns = (
   {
     id: 'name',
     accessorFn: (r) => r.name,
-    size: 220,
+    size: 200,
     meta: { label: t('name') },
     header: () => <div className="w-full">{t('name')}</div>,
     cell: ({ row }) => (
@@ -105,10 +111,11 @@ export const getColumns = (
       </div>
     ),
   },
+  activityColumn(tc, EVENTS),
   {
     id: 'provider',
     accessorFn: (r) => sourceOf(r.setting?.provider, r.setting?.crs?.version),
-    size: 190,
+    size: 160,
     meta: { label: t('provider') },
     header: () => <div>{t('provider')}</div>,
     cell: ({ getValue }) => (
@@ -118,7 +125,7 @@ export const getColumns = (
   {
     id: 'mode',
     accessorFn: (r) => modeOf(r.setting),
-    size: 150,
+    size: 130,
     meta: { label: t('mode') },
     header: () => <div>{t('mode')}</div>,
     cell: ({ row }) => {
@@ -131,7 +138,7 @@ export const getColumns = (
   {
     id: 'status',
     accessorFn: (r) => r.setting?.status,
-    size: 120,
+    size: 110,
     meta: { label: t('status') },
     header: () => <div>{t('status')}</div>,
     cell: ({ row }) => {
@@ -212,12 +219,15 @@ export default function View() {
     setPagination,
     pageCount,
     refresh,
+    reloadKey,
   } = usePagedList(fetchPage, t('loadFailed'), 10, !resourceLoading);
 
   // A new filter starts again from the first page
   useEffect(() => {
     setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
   }, [nameQuery, mode, status, setPagination]);
+
+  const activities = useRuleActivity(rulesets, EVENTS, resourceId, reloadKey);
 
   const handleDelete = async () => {
     const id = deleting?.id;
@@ -333,53 +343,7 @@ export default function View() {
               </SelectContent>
             </Select>
           </PageLayoutToolbar>
-          <div className="overflow-hidden rounded-md">
-            <FixedTable table={table}>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id} className="max-h-fit">
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead
-                          key={header.id}
-                          style={
-                            header.column.columnDef.size
-                              ? { width: header.column.columnDef.size }
-                              : undefined
-                          }
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody aria-busy={searching}>
-                {searching ? (
-                  <TableSkeletonRows table={table} />
-                ) : table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} className="max-h-fit">
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow className="max-h-fit">
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                      {tc('noResults')}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </FixedTable>
-          </div>
+          <RuleTable table={table} loading={searching} activities={activities} />
           <TablePagination table={table} total={total} />
         </div>
       </PageLayoutContent>

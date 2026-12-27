@@ -10,7 +10,7 @@ import { compactNumber, peakOf } from '@/lib/number';
 import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
-import { Sparkline } from '@/components/sparkline';
+import { HOUR_FORMAT, Sparkline, SparklineTooltip } from '@/components/sparkline';
 import { CHART_COLORS, GRID, RESOURCE_CHART, SPARKLINE, seriesConfig, TOOLTIP } from '@/lib/chart';
 
 // VisitorBucket the unique visitors of the bucket starting at time (millis)
@@ -21,9 +21,6 @@ export const bucketOf = (p: HistogramPoint): VisitorBucket => ({
   time: p.time?.getTime() ?? 0,
   visitors: p.total,
 });
-
-// The start of an hourly bucket, as "14:00"
-export const HOUR_FORMAT = { hour: '2-digit', minute: '2-digit' } as const;
 
 // The visitors series: the line of the sparkline, the area of the resource
 // chart
@@ -50,36 +47,7 @@ function useBucketLabel() {
   };
 }
 
-// Sparkline of the unique visitors of a resource, oldest bucket first
-// The tooltip of the sparkline, on one line: the hour of the bucket (the
-// buckets are the last 24 hours, the hour is enough) and its visitors
-function SparklineTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: readonly { payload?: VisitorBucket }[];
-}) {
-  const t = useTranslations('Resource');
-  const format = useFormatter();
-  const bucket = payload?.[0]?.payload;
-  if (!active || !bucket) return null;
-  return (
-    <div
-      className={SPARKLINE.tooltipClassName}
-      style={{ width: SPARKLINE.tooltipWidth }}
-      aria-label={t('visitors')}
-    >
-      <span className="text-muted-foreground">
-        {format.dateTime(new Date(bucket.time), HOUR_FORMAT)}
-      </span>
-      <span className="truncate font-mono font-medium tabular-nums">
-        {compactNumber(bucket.visitors)}
-      </span>
-    </div>
-  );
-}
-
+// Sparkline of the unique visitors of a resource, oldest bucket first.
 // Drawn again only for other data: a list has many of them
 export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   data,
@@ -87,6 +55,7 @@ export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   data: VisitorBucket[];
 }) {
   const t = useTranslations('Domain');
+  const tr = useTranslations('Resource');
   const config = useVisitorConfig();
   if (data.length === 0) {
     return (
@@ -97,7 +66,12 @@ export const UniqueVisitorChart = memo(function UniqueVisitorChart({
   }
 
   return (
-    <Sparkline data={data} dataKey="visitors" config={config} tooltip={<SparklineTooltip />} />
+    <Sparkline
+      data={data}
+      dataKey="visitors"
+      config={config}
+      tooltip={<SparklineTooltip dataKey="visitors" label={tr('visitors')} />}
+    />
   );
 });
 

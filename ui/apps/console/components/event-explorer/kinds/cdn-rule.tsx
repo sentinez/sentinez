@@ -11,6 +11,7 @@ import type { EventConfig, ListRequest } from '../types';
 import { CACHE_STATUS_COLORS } from '../status';
 import { ruleEventConfig } from './rule';
 import { MonoCell, listOf, type LogsTranslator } from './shared';
+import { RULE_EVENTS } from '../rule-events';
 
 // The key of the Logs messages of each cache status
 const CACHE_STATUS_KEYS: Partial<Record<CacheStatus, 'hit' | 'miss' | 'bypass'>> = {
@@ -47,7 +48,7 @@ export function useCDNRuleConfig(): EventConfig<CDNRuleEvent> {
       subtitle: t('cdnRule.subtitle'),
       list,
       rulesColumn: 'cdnRules',
-      rulesField: 'matched_cdnrule_id',
+      rulesField: RULE_EVENTS.cdnRule.field,
       idsOf: (e) => listOf(e.matchedCdnruleId),
       ruleHref: (id) => `/d/console/${domain}/delivery/cdn/${encodeURIComponent(id)}`,
       keyField: 'cache_status',

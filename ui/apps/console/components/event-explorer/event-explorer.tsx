@@ -7,7 +7,7 @@ import type { PaginationState } from '@tanstack/react-table';
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
 import { ChartFrame } from '@/components/chart-frame';
 import { PageLayout, PageLayoutHeader } from '@/components/page-layout';
-import { RefreshButton } from '@/components/refresh-button';
+import { RangeControls } from '@/components/range-controls';
 import { useApi } from '@/hooks/use-api';
 import { bucketMillisOf, type ApiOptions } from '@/lib/api/analytic';
 import { EventDetail } from './event-detail';
@@ -18,18 +18,23 @@ import { EventQuery } from './event-query';
 import { REQUEST_FIELD, withCondition } from './query';
 import { StickyExplorer } from './sticky-explorer';
 import { RemovableBadge } from './removable-badge';
-import { AT_PARAM, REQUEST_PARAM } from './request-link';
+import { AT_PARAM, FILTER_PARAM, RANGE_PARAM, REQUEST_PARAM } from './request-link';
 import { useSearchParams } from '@/lib/navigation';
 import {
-  DEFAULT_QUICK_RANGE,
+  quickRangeOf,
   resolutionOf,
   timeZoneOf,
   windowOf,
   zoomOf,
   type TimeRange,
 } from '@/lib/time-range';
-import { TimeRangePicker } from './time-range-picker';
-import { filterParam, type EventConfig, type FieldDef, type FieldFilter } from './types';
+import {
+  filterParam,
+  parseFilter,
+  type EventConfig,
+  type FieldDef,
+  type FieldFilter,
+} from './types';
 import { CompactNumber } from '@/components/compact-number';
 
 const FIRST_PAGE: PaginationState = { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE };
@@ -87,7 +92,7 @@ export function EventExplorer<T>({
   const [range, setRange] = useState<TimeRange>(() =>
     focusAt
       ? { from: focusAt - AROUND_MILLIS, to: focusAt + AROUND_MILLIS }
-      : { quick: DEFAULT_QUICK_RANGE },
+      : { quick: quickRangeOf(params.get(RANGE_PARAM)) },
   );
   // When the range was picked or refreshed: a quick range ends then
   const [now, setNow] = useState(() => Date.now());
@@ -97,7 +102,13 @@ export function EventExplorer<T>({
   // The conditions of the query, which a click on a top value adds to: the
   // API applies them to the histogram, the list and the top values
   const [conditions, setConditions] = useState<FieldFilter[]>(() =>
-    focusId ? [{ field: REQUEST_FIELD, value: focusId }] : [],
+    focusId
+      ? [{ field: REQUEST_FIELD, value: focusId }]
+      : // a link to the events of a rule (eventsHref)
+        params
+          .getAll(FILTER_PARAM)
+          .map(parseFilter)
+          .filter((c) => config.fields.some((f) => f.name === c.field)),
   );
   // The event a click opened, null when closed; undefined until then, the
   // event of the request of a link opening
@@ -254,19 +265,17 @@ export function EventExplorer<T>({
 
   return (
     <PageLayout>
+      <PageLayoutHeader title={config.title} subtitle={config.subtitle}>
+        <RangeControls
+          range={range}
+          pickRange={pickRange}
+          refresh={refresh}
+          loading={loading || histogram.isLoading || topValues.isLoading}
+        >
+          {actions}
+        </RangeControls>
+      </PageLayoutHeader>
       <StickyExplorer
-        header={
-          <PageLayoutHeader title={config.title} subtitle={config.subtitle}>
-            <div className="flex min-w-0 max-w-full items-center gap-2">
-              {actions}
-              <TimeRangePicker value={range} onChange={pickRange} />
-              <RefreshButton
-                loading={loading || histogram.isLoading || topValues.isLoading}
-                onRefresh={refresh}
-              />
-            </div>
-          </PageLayoutHeader>
-        }
         histogram={
           // A ghost card, the table below is the filled one; overflow-visible:
           // the tooltip is taller than the chart

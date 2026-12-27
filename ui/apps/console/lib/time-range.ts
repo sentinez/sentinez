@@ -34,6 +34,10 @@ export type QuickRange = keyof typeof QUICK_RANGES;
 // The quick range the page opens on
 export const DEFAULT_QUICK_RANGE: QuickRange = 'last1h';
 
+/** The quick range of a name, e.g. of the URL, the default one when there is none */
+export const quickRangeOf = (name: string | null): QuickRange =>
+  name && Object.hasOwn(QUICK_RANGES, name) ? (name as QuickRange) : DEFAULT_QUICK_RANGE;
+
 // Window the bounds of a range at a time, to undefined when it ends now
 type Window = { from: number; to?: number };
 

@@ -44,7 +44,7 @@ import { listDashboards, type Pages, deleteDashboard } from '@/lib/api/analytic'
 import { Dashboard } from '@sentinez/proto/sentinez/apps/analytic/v1/model';
 import { ExportDialog } from '@/components/dashboard/export-dialog';
 import { TablePagination } from '@/components/table-pagination';
-import { TableSkeletonRows } from '@/components/table-skeleton';
+import { LIST_ROW_CLASS, TableSkeletonRows } from '@/components/table-skeleton';
 import { RefreshButton } from '@/components/refresh-button';
 import { usePagedList } from '@/hooks/use-paged-list';
 import { useResourceId } from '@/hooks/use-resource-id';
@@ -270,7 +270,7 @@ export default function View() {
                   <TableSkeletonRows table={table} />
                 ) : table.getRowModel().rows?.length ? (
                   table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} className="max-h-fit">
+                    <TableRow key={row.id} className={LIST_ROW_CLASS}>
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
