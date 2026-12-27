@@ -638,18 +638,12 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
 export function sampleHistogram(req: GetEventHistogramRequest): HistogramPoint[] {
   const { millis } = RESOLUTION_BUCKETS[req.resolution];
   const ids = req.resourceIds.length ? req.resourceIds : ['rsrc_sample'];
-  const points = new Map<string, HistogramPoint>();
-  for (const time of sampleBuckets(req.resolution, req.to)) {
-    for (const resourceId of ids) {
-      points.set(`${time.getTime()}|${resourceId}|0`, { time, resourceId, key: 0, total: 0 });
-    }
-  }
   // The events of the requests and filters only, as the API counts them
   const requests = sampleIngressWindow(req.resolution, ids, req.to).filter(
     ofRequests(req.requestIds, (e) => e.id),
   );
   const records = sampleRecordsOf(req.kind, requests).filter((r) => matchesFilters(r, req.filters));
-  return countPoints(points, records, millis);
+  return countPoints(sampleBuckets(req.resolution, req.to), ids, records, millis);
 }
 
 // The sample top values, the way the API counts them: the hour before `to`

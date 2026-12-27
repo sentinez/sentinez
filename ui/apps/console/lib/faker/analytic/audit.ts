@@ -239,7 +239,7 @@ export function sampleHistogram(req: GetAuditLogHistogramRequest): HistogramPoin
   const from = buckets[0]?.getTime() ?? 0;
   const to = from + buckets.length * millis;
   const logs = filterSample({ ...req, from: new Date(from), to: new Date(to) });
-  return countPoints(new Map(), logs.map(recordOf), millis);
+  return countPoints(buckets, [''], logs.map(recordOf), millis);
 }
 
 // The top values of the samples, as the API counts them

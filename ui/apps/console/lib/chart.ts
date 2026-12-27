@@ -205,6 +205,9 @@ export const areaOpacity = (stacked: boolean) => (stacked ? 0.3 : 0.1);
 export const DOTTED_POINTS = 2;
 
 export const BAR = { isAnimationActive: false } as const satisfies Partial<BarProps>;
+// The gap on each side of a bar of the histogram of the logs, of the width of
+// its bucket: about 2px between the bars of an hour, a bar a minute
+export const HISTOGRAM_BAR_GAP = '6%';
 
 // A chart of horizontal bars, one per group, the greatest first: the names
 // of the groups on the left, cut past RANK_NAME_CHARS; the value of each at
@@ -232,8 +235,9 @@ export const RANK_BAR = {
 } as const satisfies Partial<BarProps>;
 export const RANK_LABEL_CLASS = 'fill-foreground text-[10px] font-medium tabular-nums';
 
-// The corners of a bar: rounded at the top of its stack
-export const barRadius = (top: boolean): BarProps['radius'] => (top ? [2, 2, 0, 0] : 0);
+// The corners of a bar: rounded at its top. That of a BarStack when it is
+// stacked, not of its series: any of them may be the top one of a bucket
+export const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
 
 // The gap between the bars of a stack: the background of the card
 export const STACK_GAP = {

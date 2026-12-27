@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { usePlotArea } from 'recharts';
 
-import { ChartFrame } from '@/components/chart-frame';
 import { PageLayoutContent } from '@/components/page-layout';
 
 // How far (px) the page scrolls the other way before it counts as a turn: more
@@ -13,40 +11,13 @@ const TURN = 10;
 const TURN_MILLIS = 300;
 const HIDDEN = 'data-header-hidden';
 
-/** Tells the styles of ShrinkingChart (custom.css) where the plot is; in the chart */
-export function PlotArea() {
-  const mark = useRef<SVGGElement>(null);
-  const plot = usePlotArea();
-  const height = plot?.height;
-  const bottom = plot && plot.y + plot.height;
-
-  useEffect(() => {
-    const style = mark.current?.ownerSVGElement?.style;
-    if (!style || !height || !bottom) return;
-    style.setProperty('--plot-height', String(height));
-    style.setProperty('--plot-bottom', `${bottom}px`);
-  }, [height, bottom]);
-
-  return <g ref={mark} />;
-}
-
-/** The box of the chart in a StickyExplorer; no chart while it loads */
-export function ShrinkingChart({ children }: { children?: ReactNode }) {
-  return (
-    <ChartFrame className="histogram-frame">
-      {children && <div className="histogram-chart">{children}</div>}
-    </ChartFrame>
-  );
-}
-
 /**
  * The header of a page, the histogram with its query, and the events under
- * them. The histogram stays in sight, whole at the top of the page and compact
- * as soon as it is scrolled. Scrolling down hides the header, scrolling up,
- * wherever the page is, brings it back. Only attributes and variables are set,
- * on the element, the rest is in custom.css: nothing renders as the page
- * scrolls. Only the header sticks in a window too low to show events beside
- * the histogram.
+ * them. The histogram stays in sight. Scrolling down hides the header,
+ * scrolling up, wherever the page is, brings it back. Only attributes and
+ * variables are set, on the element, the rest is in custom.css: nothing renders
+ * as the page scrolls. Only the header sticks in a window too low to show
+ * events beside the histogram.
  */
 export function StickyExplorer({
   header,
@@ -70,11 +41,11 @@ export function StickyExplorer({
     // The furthest the page scrolls
     let end = Infinity;
     let turning: ReturnType<typeof setTimeout> | undefined;
-    // Sets a state of the page, moving to it (data-turning)
-    const set = (name: string, on: boolean) => {
-      if (page.hasAttribute(name) === on) return;
+    // Hides the header or brings it back, moving to it (data-turning)
+    const hide = (on: boolean) => {
+      if (page.hasAttribute(HIDDEN) === on) return;
       page.toggleAttribute('data-turning', true);
-      page.toggleAttribute(name, on);
+      page.toggleAttribute(HIDDEN, on);
       clearTimeout(turning);
       turning = setTimeout(() => page.removeAttribute('data-turning'), TURN_MILLIS);
     };
@@ -84,10 +55,9 @@ export function StickyExplorer({
       const hidden = page.hasAttribute(HIDDEN);
       if (hidden ? y > turn : y < turn) turn = y;
       else if (Math.abs(y - turn) > TURN) {
-        set(HIDDEN, !hidden);
+        hide(!hidden);
         turn = y;
       }
-      set('data-compact', y >= 1);
     };
     // Written when it changes only: the events under the page inherit it
     const written = new Map<string, number>();
@@ -99,16 +69,12 @@ export function StickyExplorer({
     // After a layout, never as the page scrolls: it reads the layout
     const measure = () => {
       end = document.documentElement.scrollHeight - window.innerHeight;
-      const header = top.offsetHeight;
-      // The same whatever the height of the chart is at now
-      const chart = card.querySelector('.histogram-frame')?.getBoundingClientRect().height ?? 0;
-      const around = Math.round(card.getBoundingClientRect().height - chart);
-      write('--header-height', header);
-      write('--around-chart', around);
+      write('--header-height', top.offsetHeight);
+      write('--histogram-height', card.offsetHeight);
     };
     // The keyboard reaches the controls of a hidden header
     const show = () => {
-      set(HIDDEN, false);
+      hide(false);
       turn = window.scrollY;
       update();
     };
@@ -130,7 +96,7 @@ export function StickyExplorer({
   }, []);
 
   return (
-    <div ref={root} className="sticky-explorer flex min-w-0 flex-col gap-4">
+    <div ref={root} className="sticky-explorer flex min-w-0 flex-col">
       {/* over the histogram, which passes under it at the end of the page */}
       <div ref={head} className="sticky-header z-11 bg-background">
         {header}

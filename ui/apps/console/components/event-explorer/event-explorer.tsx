@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { PaginationState } from '@tanstack/react-table';
 
 import { Card, CardContent, CardHeader } from '@sentinez/ui/components/card';
+import { ChartFrame } from '@/components/chart-frame';
 import { PageLayout, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
@@ -15,7 +16,7 @@ import { EventHistogram, HistogramLegend, bucketsOf } from './event-histogram';
 import { DEFAULT_PAGE_SIZE, EventTable } from './event-table';
 import { EventQuery } from './event-query';
 import { REQUEST_FIELD, withCondition } from './query';
-import { ShrinkingChart, StickyExplorer } from './sticky-explorer';
+import { StickyExplorer } from './sticky-explorer';
 import { RemovableBadge } from './removable-badge';
 import { AT_PARAM, REQUEST_PARAM } from './request-link';
 import { useSearchParams } from '@/lib/navigation';
@@ -56,8 +57,8 @@ const AROUND_MILLIS = 30 * 1000;
  * time range, the histogram of the events per series, the top values of
  * their fields (counted by the API over the range), the query filtering
  * them all and the page of events, each opened in a detail sheet. A click on a bar
- * narrows the list and the top values to its bucket. The histogram, shorter,
- * and the query stay in sight while the events scroll.
+ * narrows the list and the top values to its bucket. The histogram and the
+ * query stay in sight while the events scroll.
  */
 export function EventExplorer<T>({
   config,
@@ -268,7 +269,7 @@ export function EventExplorer<T>({
         }
         histogram={
           // A ghost card, the table below is the filled one; overflow-visible:
-          // the tooltip is taller than the compact chart
+          // the tooltip is taller than the chart
           <Card className="gap-2 overflow-visible bg-transparent py-2.5 ring-0">
             <CardHeader className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 sm:px-4">
               <div className="flex shrink-0 items-baseline gap-2">
@@ -297,7 +298,7 @@ export function EventExplorer<T>({
             </CardHeader>
             <CardContent className="px-2 sm:px-4">
               {/* A refetch keeps the chart as it is: the refresh button spins */}
-              <ShrinkingChart>
+              <ChartFrame className="h-24">
                 {histogram.data && (
                   <EventHistogram
                     data={buckets}
@@ -309,7 +310,7 @@ export function EventExplorer<T>({
                     onSelectRange={(from, to) => pickRange(zoomOf(resolution, from, to, loaded))}
                   />
                 )}
-              </ShrinkingChart>
+              </ChartFrame>
             </CardContent>
             <EventQuery
               fields={queryFields}

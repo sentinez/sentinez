@@ -7,6 +7,7 @@ import {
   AreaChart,
   Bar,
   BarChart,
+  BarStack,
   CartesianGrid,
   Cell,
   LabelList,
@@ -49,6 +50,7 @@ import {
   AREA,
   BAR,
   BAR_CURSOR,
+  BAR_RADIUS,
   CHART_MARGIN,
   DOTTED_POINTS,
   FILL_CLASS,
@@ -68,7 +70,6 @@ import {
   VALUE_AXIS,
   X_AXIS,
   areaOpacity,
-  barRadius,
   seriesConfig,
   TOOLTIP,
 } from '@/lib/chart';
@@ -354,6 +355,20 @@ function TimeChart({
   const sync = syncId ? { syncId, syncMethod } : undefined;
   const props = { data, margin: CHART_MARGIN, ...sync, ...drag.props };
   const dot = data.length <= DOTTED_POINTS;
+  // A bar of a single series rounds itself, without the clip of a BarStack
+  const stackBars = stacked && shown.length > 1;
+  const bars =
+    isBar &&
+    shown.map((s) => (
+      <Bar
+        key={s.id}
+        dataKey={s.id}
+        fill={s.color}
+        radius={stackBars ? 0 : BAR_RADIUS}
+        {...BAR}
+        {...(stackBars ? STACK_GAP : undefined)}
+      />
+    ));
 
   return (
     <ChartReveal kind={isBar ? 'bar' : 'line'} className="h-full w-full">
@@ -361,17 +376,7 @@ function TimeChart({
         {isBar ? (
           <BarChart {...props}>
             {frame}
-            {shown.map((s, i) => (
-              <Bar
-                key={s.id}
-                dataKey={s.id}
-                stackId={stackId}
-                fill={s.color}
-                radius={barRadius(!stacked || i === shown.length - 1)}
-                {...BAR}
-                {...(stacked && shown.length > 1 ? STACK_GAP : undefined)}
-              />
-            ))}
+            {stackBars ? <BarStack radius={BAR_RADIUS}>{bars}</BarStack> : bars}
             {drag.layer}
           </BarChart>
         ) : isArea ? (
