@@ -169,6 +169,7 @@ func DefaultTopics() map[typepb.LogType]sztopic.Topic {
 		typepb.LogType_LOG_TYPE_CDNRULE:      sztopic.EventHTTPCDNRule,
 		typepb.LogType_LOG_TYPE_TRAFFICRULE:  sztopic.EventHTTPTrafficRule,
 		typepb.LogType_LOG_TYPE_WAITINGROOM:  sztopic.EventHTTPWaitingRoom,
+		typepb.LogType_LOG_TYPE_BANDWIDTH:    sztopic.EventNetworkBandwidth,
 	}
 }
 

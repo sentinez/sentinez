@@ -15,6 +15,7 @@
 package network
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/binary"
@@ -35,6 +36,57 @@ func ConnHello(chi *tls.ClientHelloInfo) *szcontext.Hello {
 	}
 
 	return szcontext.GetHello(chi.Context())
+}
+
+// ClientConn is the connection of a client, TCP or QUIC.
+type ClientConn interface {
+	// RemoteAddr the current address of the client: the one of a QUIC
+	// connection may move to another (connection migration), told once
+	// quic-go validated it.
+	RemoteAddr() net.Addr
+	// OnClose calls fn once the connection is closed.
+	OnClose(fn func())
+}
+
+var (
+	_ ClientConn = (*StdConn)(nil)
+	_ ClientConn = (*handshakeConn)(nil)
+)
+
+// HelloConn returns the connection a TLS handshake runs on. One that is
+// neither a StdConn nor of a QuicListener never calls its OnClose.
+func HelloConn(chi *tls.ClientHelloInfo) ClientConn {
+	if conn, ok := chi.Conn.(*StdConn); ok {
+		return conn
+	}
+
+	return &handshakeConn{
+		first: chi.Conn.RemoteAddr(),
+		quic:  quicConnOf(chi.Context()),
+	}
+}
+
+// handshakeConn is a connection whose handshake is not on a StdConn.
+type handshakeConn struct {
+	// first the address the handshake began from
+	first net.Addr
+	quic  *quicConn // nil when not of a QuicListener
+}
+
+func (c *handshakeConn) RemoteAddr() net.Addr {
+	if c.quic != nil {
+		if conn := c.quic.conn.Load(); conn != nil {
+			return conn.RemoteAddr()
+		}
+	}
+
+	return c.first
+}
+
+func (c *handshakeConn) OnClose(fn func()) {
+	if c.quic != nil {
+		context.AfterFunc(c.quic.ctx, fn)
+	}
 }
 
 // stdConnId returns the kernel socket cookie of a TCP conn as 16 hex

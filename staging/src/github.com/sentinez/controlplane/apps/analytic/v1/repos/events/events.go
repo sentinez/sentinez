@@ -22,6 +22,7 @@ import (
 
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
+	bandwidtheventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/bandwidthevents"
 	cdnruleeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
 	httpegresseventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	httpingresseventrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
@@ -57,6 +58,11 @@ func New(ctx context.Context,
 
 	if err = newRules(ctx, engine, events); err != nil {
 		return nil, err
+	}
+
+	events.Bandwidth, err = bandwidtheventsrepo.New(ctx, engine)
+	if err != nil {
+		return nil, fmt.Errorf("bandwidth: %w", err)
 	}
 
 	events.AuditLog, err = auditlogsrepo.New(ctx, engine)

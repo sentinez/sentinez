@@ -21,38 +21,44 @@ Relevant source:
 
 ## 3.1 Startup
 
+```mermaid
+flowchart LR
+    run["main: run()<br/>runner.Run(ctx, apps...)"]
+    run --> edgeApp["server.SentinezEdge"]
+    run --> grpcApp["server.GRPC"]
+    run --> pprof["server.Pprof<br/>SZ_PPROF_ADDRESS<br/>off when unset"]
+    edgeApp -- "Inject" --> create["leader.New<br/>edge.NewSentinezEdgeServer"]
+    edgeApp -- "Serve" --> start["server.Start"]
+    edgeApp -- "Serve" --> lead["server.Lead<br/>zone leader, see 3.8"]
+    grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC on<br/>defaults.EdgeAddress"]
 ```
-main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.SentinezEdge
- │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
- │   ├─ Serve(server.Start)
- │   └─ Serve(server.Lead)     // zone leader, see 3.8
- ├─ server.GRPC
- │   ├─ Inject(edge.NewSentinezEdgeService)
- │   └─ Serve(service.Start)   // gRPC on defaults.EdgeAddress
- └─ server.Pprof                // SZ_PPROF_ADDRESS, off when unset
 
-edge.NewSentinezEdgeServer(conf)
- ├─ edgeyaml.LoadSetting(conf)              // raw setting of proxy.yaml
- ├─ memory.New(conf)                       // singleton; cluster.NewCluster + settings SyncMap
- └─ switch conf.Flag.Engine                 // --engine
-     hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
-     quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
-     std, other → engine.Standard(conf)    → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
+```mermaid
+flowchart TB
+    create(["edge.NewSentinezEdgeServer(conf)"])
+    create --> load["edgeyaml.LoadSetting<br/>raw setting of proxy.yaml"]
+    load --> mem["memory.New, singleton<br/>cluster, SyncMap of the settings"]
+    mem --> exporter["sdklog.New<br/>exporter of the events"]
+    exporter --> flows["newFlowTracker<br/>tells the dataplane the connections<br/>nil without SZ_DATAPLANE_URI"]
+    flows --> engine{{"--engine"}}
+    engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
+    engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
+    engine -- "std, other" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
+```
 
-SentinezEdgeServer.Start()
- ├─ initialize()
- │   ├─ mem.Sync(ctx, server, setting)  // 30s: wait for Olric, load the cluster's settings,
- │   │                                  // share this one; each change rebuilds routes,
- │   │                                  // reverse proxies, CDN, SecRule, limiter, WAF
- │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello), MinVersion: TLS1.3, Certificates}
- ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough))        // TCP, see 3.6 (TLS modes)
- ├─ network.QuicListen(same addr, WithTLSConfig)    // UDP
- └─ server.ListenAndServe(addr,
-        WithCertificate(cert, key), WithTLSConfig(tlsConf),
-        WithStdListener(tcp), WithQuicListener(udp), + options (OnStdConnect))
+```mermaid
+flowchart TB
+    start(["SentinezEdgeServer.Start()"])
+    start --> sync["memstore.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
+    sync -. "each change" .-> rebuild["Rebuilds<br/>routes, reverse proxies, CDN<br/>SecRule, limiter, WAF"]
+    sync --> chain["sentinezhttp.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
+    chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
+    proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>flows.terminated"]
+    tls --> tcp["TCP: network.StdListen<br/>passthrough: see 3.6"]
+    tls --> udp["UDP: network.QuicListen<br/>same address"]
+    tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>default 0.0.0.0:443"]
+    udp --> serve
 ```
 
 The certificate is loaded into the `tls.Config` **before** the listeners are
@@ -636,6 +642,101 @@ edge refuses to terminate such a domain: its QUIC handshake fails with
 `unrecognized_name`, a request coalesced from another domain, or on a
 connection made before the switch to passthrough, gets `421` from
 `domain`.
+
+### Bandwidth of the connections
+
+With `SZ_DATAPLANE_URI` set, the edge tells its dataplane the resource of
+each connection, at the TLS or QUIC handshake (`configForClient`) or when it
+passes the connection through; the dataplane counts the bytes
+([5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource)). A connection of a
+setting without a resource id is not told.
+
+The bandwidth is counted by **connection id**: 64 random bits the edge draws
+when a connection opens, TCP or QUIC. It is not the Connection ID of the QUIC
+packets, and the client never sees it. The kernel only knows the address of a
+packet, so it counts by `ip:port`; the dataplane adds up the addresses of an
+id.
+
+```mermaid
+flowchart TB
+    tcp["TCP :443<br/>network.StdListener"]
+    udp["UDP :443<br/>network.QuicListener (quic-go)"]
+    tcp --> sni{{"Domain in PASSTHROUGH mode?<br/>(SNI)"}}
+    sni -- "yes" --> passed["passed<br/>SNI → namespace"]
+    sni -- "no" --> hello
+    udp --> hello["configForClient<br/>SNI → namespace"]
+    hello -- "accepted" --> term["flowTracker.terminated"]
+    hello -- "unknown or blocked" --> refused["Handshake refused,<br/>not told"]
+    hello -- "accepted" --> chain["TLS or QUIC handshake,<br/>middleware chain (3.4)"]
+    passed --> origin["Tenant origin"]
+    passed --> tracker
+    term --> tracker["flowTracker<br/>open connections, own goroutine"]
+    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant" --> dataplane["szdataplane"]
+```
+
+**QUIC over UDP.** UDP has no connection the kernel knows of, and QUIC encrypts
+what it carries. Neither side needs more than it has: the kernel sees the
+addresses and the size of every datagram, the edge the name the client asks
+for. The address and port of the client is where they meet, and the edge says
+which connection it belongs to:
+
+```mermaid
+sequenceDiagram
+    participant C as Client (HTTP/3)
+    participant K as tcx, maps
+    participant Q as szedge (quic-go)
+    participant D as szdataplane
+
+    C->>K: UDP: Initial (ClientHello)
+    K->>K: key = client ip:port, UDP
+    K->>K: not in flows: add to pending
+    K->>Q: datagram
+    Q->>Q: ConnContext: a context that lives as long as the connection
+    Q->>Q: configForClient: SNI → resource
+    Q-)D: TrackConnections: id, client ip:port, QUIC, resource, tenant
+    D->>K: add the key to flows, take what pending held
+    loop while the connection is open
+        C->>K: encrypted datagrams
+        K->>K: flows: add the size of the IP packet
+        K->>Q: datagram
+        Q->>K: datagrams, merged by GSO
+        K->>K: flows: add skb size + headers of each datagram
+        K->>C: datagrams
+    end
+    opt the client moves to another network
+        C->>K: datagrams from a new ip:port
+        K->>K: new key, not in flows: add to pending
+        K->>Q: datagram
+        Q->>Q: quic-go validates the address, RemoteAddr changes
+        Q-)D: TrackConnections: same id, new ip:port
+        D->>K: add the new key to flows, take what pending held
+    end
+    Q->>Q: closed: the context ends, the edge forgets it
+    Note over D: forgets the key after 3 min without a packet
+```
+
+- **Nothing is decrypted.** The eBPF programs read the IP and UDP headers only.
+  The QUIC headers, acknowledgements, retransmissions and padding are part of
+  the datagrams, so they are counted.
+- **One connection, one resource.** A client socket keeps its port for the connection,
+  and a request for another host gets `421`, so every stream of the connection
+  is of the same resource.
+- **Merged datagrams.** quic-go hands the kernel several datagrams at once
+  (UDP GSO), which tcx sees as one `skb` with one IP and one UDP header. The
+  program adds those of the others: `skb->len - 14 + (gso_segs - 1) × (IP +
+  UDP headers)`. GRO, on the way in, is counted the same way.
+- **The end of the connection.** UDP has no FIN. The edge learns it from the context
+  of the quic-go connection (`network.HelloConn`); the dataplane, told
+  nothing of it, takes a key that carried nothing for 3 minutes for closed.
+- **Connection migration.** A client that changes network goes on with the
+  same connection from another address. Every 5 s, and when a connection
+  closes, the edge compares `quic.Conn.RemoteAddr` with the address it told
+  (`flowTracker.followMoves`), and tells the new one with the same id. What
+  came from it meanwhile is in `pending`, so it is counted. quic-go changes the
+  address only once it validated it: a forged one takes no bandwidth.
+- **Limits.** An address the client left between two looks is missed, and so is
+  what `pending` dropped, being full. The Connection ID of the packets is not
+  used: the ones to the client carry an ID the client chose, often empty.
 
 ### Upstream TLS (custom CA, mTLS)
 

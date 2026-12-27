@@ -16,6 +16,7 @@ package network
 
 import (
 	"net"
+	"sync/atomic"
 
 	"github.com/sentinez/core/szcontext"
 )
@@ -36,6 +37,14 @@ type StdConn struct {
 	pending []byte
 	// hello what the TLS handshake of the conn found.
 	hello szcontext.Hello
+
+	// onClose what Close calls, once.
+	onClose atomic.Pointer[func()]
+}
+
+// OnClose calls fn, instead of the one before, when the conn is closed.
+func (c *StdConn) OnClose(fn func()) {
+	c.onClose.Store(&fn)
 }
 
 // Hello what the TLS handshake of the conn found, filled by the handshake
@@ -64,6 +73,10 @@ func (c *StdConn) CloseWrite() error {
 func (c *StdConn) Close() error {
 	if c == nil || c.Conn == nil {
 		return nil
+	}
+
+	if fn := c.onClose.Swap(nil); fn != nil {
+		(*fn)()
 	}
 
 	return c.Conn.Close()

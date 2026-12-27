@@ -71,19 +71,12 @@ func NewService(conf *settingpb.Config, publisher centraldatasvc.Publisher,
 // serverOptions returns opts, then the TLS credentials when enabled.
 func serverOptions(conf *settingpb.Config,
 	opts []grpc.ServerOption) ([]grpc.ServerOption, error) {
-	opts = slices.Clone(opts)
-
-	tls := connection.TLSFromConfig(conf)
-	if !tls.Enabled() {
-		return opts, nil
-	}
-
-	creds, err := tls.ServerCredentials()
+	secure, err := connection.TLSFromConfig(conf).ServerOptions()
 	if err != nil {
 		return nil, err
 	}
 
-	return append(opts, grpc.Creds(creds)), nil
+	return slices.Concat(opts, secure), nil
 }
 
 // StartSync loads the tables from postgres and keeps them in sync until

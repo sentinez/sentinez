@@ -33,7 +33,7 @@ var _all = []prefix.Prefix{
 	prefix.WaitingRoomRule, prefix.Bot,
 	prefix.Activity, prefix.Dashboard, prefix.Recap,
 	prefix.SecRuleEvent, prefix.SecRulesetEvent, prefix.TrafficRuleEvent,
-	prefix.CDNRuleEvent, prefix.WaitingRoomEvent,
+	prefix.CDNRuleEvent, prefix.WaitingRoomEvent, prefix.BandwidthEvent,
 	prefix.Team, prefix.Role, prefix.Invitation, prefix.Session,
 	prefix.APIKey, prefix.AccessToken, prefix.SSOConnection,
 	prefix.Project, prefix.Environment, prefix.Region, prefix.Tag,

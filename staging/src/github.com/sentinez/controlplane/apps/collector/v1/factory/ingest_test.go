@@ -33,6 +33,6 @@ func TestSinksTopics(t *testing.T) {
 		topic.EventHTTPSecRuleset, topic.EventHTTPTrafficRule,
 		topic.EventHTTPCDNRule, topic.EventHTTPWaitingRoom,
 		topic.EventHTTPIngress, topic.EventHTTPEgress,
-		topic.EventActivityAuditLog,
+		topic.EventNetworkBandwidth, topic.EventActivityAuditLog,
 	}, topics)
 }

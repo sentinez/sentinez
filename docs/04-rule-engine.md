@@ -12,13 +12,16 @@ Sentinéz has two independent request-filtering mechanisms:
 Defined in
 [types/security/v1/rule.proto](../api/proto/sentinez/types/security/v1/rule.proto):
 
-```
-Expression
- └─ or_condition: []AndCondition        // OR across entries
-      ├─ rules: []Rule                   // AND across rules
-      │    └─ condition: Condition{source, key, operator, value}
-      ├─ or_condition: []AndCondition    // nested: AND(rules) && OR(children)
-      └─ and_condition: []AndCondition   // AND(each), every one with its own groups
+```mermaid
+flowchart TB
+    expr["Expression"]
+    expr -- "or_condition[]:<br/>one group matches (OR)" --> group["AndCondition<br/>matches when the three below do"]
+    group --> rules["rules[]<br/>every rule matches (AND)"]
+    group --> or["or_condition[]<br/>one group matches (OR)"]
+    group --> and["and_condition[]<br/>every group matches (AND)"]
+    rules --> cond["Rule.condition<br/>source, key, operator, value"]
+    or -. "nested" .-> group
+    and -. "nested" .-> group
 ```
 
 Semantics ([defense/szrule/rule_expr.go](../staging/src/github.com/sentinez/defense/szrule/rule_expr.go)):

@@ -23,6 +23,7 @@ import (
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	"google.golang.org/grpc"
 )
 
@@ -62,19 +63,42 @@ func NewCentralData(tls connection.TLS, token string,
 func DialCentralData(addr string, tls connection.TLS, token string,
 ) (centraldatapb.CentralDataServiceClient, *grpc.ClientConn, error) {
 
-	opts, err := tls.DialOptions(identity.CentralData)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	opts = append(opts, connection.WithBearer(token, tls.Enabled()))
-
-	conn, err := connection.ConnWith(addr, opts...)
+	conn, err := dialService(addr, identity.CentralData, tls, token)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	return centraldatapb.NewCentralDataServiceClient(conn), conn, nil
+}
+
+// DialDataPlane returns the client of the dataplane at addr, and the
+// connection to close; tls and token are those of NewCentralData. The
+// server certificate is verified against identity.Dataplane.
+func DialDataPlane(addr string, tls connection.TLS, token string,
+	opts ...grpc.DialOption,
+) (dataplanepb.DataPlaneServiceClient, *grpc.ClientConn, error) {
+
+	conn, err := dialService(addr, identity.Dataplane, tls, token, opts...)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return dataplanepb.NewDataPlaneServiceClient(conn), conn, nil
+}
+
+// dialService connects to the service serverName at addr, with a service
+// token.
+func dialService(addr, serverName string, tls connection.TLS, token string,
+	extra ...grpc.DialOption) (*grpc.ClientConn, error) {
+
+	opts, err := tls.DialOptions(serverName)
+	if err != nil {
+		return nil, err
+	}
+
+	opts = append(opts, connection.WithBearer(token, tls.Enabled()))
+
+	return connection.ConnWith(addr, append(opts, extra...)...)
 }
 
 // NewLocalIAM returns a client of hdl over a grpcgateway.LocalConn.

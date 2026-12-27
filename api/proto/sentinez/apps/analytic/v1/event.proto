@@ -46,6 +46,9 @@ enum EventKind {
   EVENT_KIND_CDNRULE = 7;
   // Visitors admitted by or queued in a waiting room; keyed by the outcome.
   EVENT_KIND_WAITINGROOM = 8;
+  // What the connections of a resource carried, counted by the dataplane
+  // every few seconds: charted only.
+  EVENT_KIND_BANDWIDTH = 9;
 }
 
 // EventSelection selects the events of a kind: those of any of the

@@ -18,19 +18,30 @@
 
 #include <linux/bpf.h>
 #include <bpf/bpf_helpers.h>
+#include <stdbool.h>
 
 #include "sz_security.h"
 #include "sz_monitor.h"
 
+// sz_main drops the packets of the blocklist, and of the sources that flood
+// the edge, before the kernel handles them.
 SEC("xdp")
 int sz_main(struct xdp_md *ctx)
 {
-    enum xdp_action action = bandwidth_handler(ctx);
-    if (action != XDP_PASS) {
-        return action;
-    }
-
     return security_rule_handler(ctx);
+}
+
+// sz_ingress and sz_egress count the bytes of the connections to the edge.
+SEC("tcx/ingress")
+int sz_ingress(struct __sk_buff *skb)
+{
+    return bandwidth_handler(skb, true);
+}
+
+SEC("tcx/egress")
+int sz_egress(struct __sk_buff *skb)
+{
+    return bandwidth_handler(skb, false);
 }
 
 char LICENSE[] SEC("license") = "GPL";

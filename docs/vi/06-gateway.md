@@ -78,14 +78,15 @@ kết thúc mà chưa gửi header). Request của stream được validate khi 
 
 ### Request pipeline HTTP
 
-```
-http.Server.Handler = extendHeader( Logging( CORS( httpMux ) ) )
-httpMux:
-  /api/      → OpenAPI JSON (api/docs/v1, embed)
-  /swagger   → 301 /swagger/
-  /swagger/  → Swagger UI (api/docs/swagger, embed); *.json → 307 /api/...
-  GET /comms/notifications/stream → SSE thông báo (sse.go)
-  /          → grpc-gateway runtime.ServeMux
+```mermaid
+flowchart TB
+    req([Request]) --> mid["extendHeader → Logging → BodyLimit → CORS<br/>→ Injection (trừ /security, /delivery)"] --> mux{{"httpMux"}}
+    mux -- "/api/" --> spec["OpenAPI JSON<br/>api/docs/v1, embed"]
+    mux -- "/, /swagger" --> redirect["301 /swagger/"]
+    mux -- "/swagger/" --> ui["Swagger UI<br/>api/docs/swagger, embed"]
+    ui -- "*.json: 307" --> spec
+    mux -- "GET /comms/notifications/stream" --> sse["SSE thông báo<br/>sse.go"]
+    mux -- "còn lại" --> gw["grpc-gateway<br/>runtime.ServeMux"]
 ```
 
 - `Logging`: đọc toàn bộ body (để log khi lỗi), gọi handler, log debug nếu

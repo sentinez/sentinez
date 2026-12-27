@@ -75,6 +75,13 @@ export function MetricsPage({ title, subtitle, stats, panels }: Props) {
         className={inRow ? undefined : widthClassOf(item.panel.width)}
         transform={item.panel.query?.groupBy === 'status' ? byStatusClass : undefined}
         series={lineSets.get(item.title)}
+        fallback={
+          item.fallback && {
+            lines: item.fallback,
+            source: t('sourceNetwork'),
+            insteadSource: t('sourceHttp'),
+          }
+        }
       />
     );
 

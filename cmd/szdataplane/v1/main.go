@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane"
 	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane/config"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 
 func main() {
@@ -40,10 +41,10 @@ func run() error {
 }
 
 func app(c *szrunner.Context[dataplane.Server]) {
-	c.Inject(dataplane.New)
+	c.Inject(interceptor.ServiceOptions, dataplane.New)
 
 	c.Serve(func(_ context.Context, server *dataplane.Server) error {
-		return server.Start(dataplane.VETH0)
+		return server.Start()
 	})
 
 	c.OnStop(func(ctx context.Context, server *dataplane.Server) error {

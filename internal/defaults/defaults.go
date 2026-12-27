@@ -25,13 +25,19 @@ const (
 	OlricPort         = 3320
 	// EdgeAddress the gRPC service of the edge, on loopback: it has no
 	// auth nor TLS
-	EdgeAddress        = "127.0.0.1:8443"
-	APIServerAddress   = "0.0.0.0:9000"
-	RealtimeAddress    = "0.0.0.0:7778"
-	DataplaneAddress   = "0.0.0.0:9001"
-	GreeterAddress     = "0.0.0.0:9001"
-	CollectorAddress   = "0.0.0.0:9002"
-	CentralDataAddress = "0.0.0.0:9003"
+	EdgeAddress      = "127.0.0.1:8443"
+	APIServerAddress = "0.0.0.0:9000"
+	RealtimeAddress  = "0.0.0.0:7778"
+	DataplaneAddress = "0.0.0.0:9001"
+	// DataplaneInterface the interface the dataplane attaches to.
+	DataplaneInterface = "veth0"
+	// DataplaneEdgePort the port of HTTPSAddress.
+	DataplaneEdgePort = "443"
+	// DataplaneFloodBlock the seconds a flooding IP is blocked for.
+	DataplaneFloodBlock = "60"
+	GreeterAddress      = "0.0.0.0:9001"
+	CollectorAddress    = "0.0.0.0:9002"
+	CentralDataAddress  = "0.0.0.0:9003"
 	// MCPAddress the MCP server, on loopback: it has no auth yet
 	MCPAddress = "127.0.0.1:9004"
 )

@@ -94,8 +94,21 @@ web console at one version.
 
 ### Dataplane (`szdataplane`)
 
-- XDP/eBPF program with a BPF map API. The TCP conn id is the kernel socket
-  cookie.
+- eBPF programs (XDP and tcx, Linux 6.6 or later): they drop the blocked IPs
+  and count the bytes of each connection to the edge, both ways.
+- IP blocking in XDP, IPv4 and IPv6: `SZ_DATAPLANE_BLOCKLIST`, the admin RPCs
+  `BlockIP`, `UnblockIP` and `ListBlockedIPs`, and the IPs that send too many
+  packets or open too many connections a second (off by default). The
+  `SZ_DATAPLANE_ALLOWLIST` is never dropped. Each block is logged when it
+  begins, drops packets and ends.
+- Bandwidth of each resource: with `SZ_DATAPLANE_URI`, the edge tells the
+  dataplane the resource of its connections (HTTP/1.1, HTTP/2, HTTP/3 and
+  passthrough), and an event per resource, protocol and 10 seconds goes to
+  Kafka. It counts the IP packets, so it is higher than the HTTP bodies.
+  It is counted by an id the edge gives each connection, so a QUIC client
+  that moves to another network stays the same connection. A dataplane that
+  restarts goes on with what it had of the connections not told yet.
+- The TCP conn id is the kernel socket cookie.
 
 ### Control plane and gateway
 
@@ -151,7 +164,8 @@ web console at one version.
 - Analytic log explorer: zoomable histograms (hours, then minutes, then
   seconds), top values and an activity page.
 - Ingress metrics page (`analytic/metrics/ingress`): requests and their
-  peak rate, bandwidth, status and duration percentiles over time, in
+  peak rate, bandwidth (from the dataplane, else the HTTP bodies: a label
+  says which), status and duration percentiles over time, in
   buckets narrower than the logs (5 minutes over 24 hours) so a short peak
   stands out, and the slowest and heaviest paths.
 - Metrics pages for the egress and for the events of each security and
@@ -161,7 +175,8 @@ web console at one version.
 - A click on a series of a chart legend shows it alone; the groups of the
   sidebar (Metrics, Logs) fold, and stay folded across the pages.
 - Sign-in with a sample user when the backend is out of reach.
-- Public website app (`ui/apps/web`).
+- Public website app (`ui/apps/web`); its engineering pages draw the Mermaid
+  diagrams of the docs.
 - Index of YAML and Lua security rule packages (`ui/apps/recept`).
 
 ### Go modules

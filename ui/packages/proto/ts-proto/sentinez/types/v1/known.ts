@@ -421,6 +421,8 @@ export enum LogType {
   LOG_TYPE_AUDIT = 7,
   LOG_TYPE_TRAFFICRULE = 8,
   LOG_TYPE_WAITINGROOM = 9,
+  LOG_TYPE_BANDWIDTH = 10,
+  LOG_TYPE_IPBLOCK = 11,
   UNRECOGNIZED = -1,
 }
 
@@ -456,6 +458,12 @@ export function logTypeFromJSON(object: any): LogType {
     case 9:
     case "LOG_TYPE_WAITINGROOM":
       return LogType.LOG_TYPE_WAITINGROOM;
+    case 10:
+    case "LOG_TYPE_BANDWIDTH":
+      return LogType.LOG_TYPE_BANDWIDTH;
+    case 11:
+    case "LOG_TYPE_IPBLOCK":
+      return LogType.LOG_TYPE_IPBLOCK;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -485,6 +493,10 @@ export function logTypeToJSON(object: LogType): string {
       return "LOG_TYPE_TRAFFICRULE";
     case LogType.LOG_TYPE_WAITINGROOM:
       return "LOG_TYPE_WAITINGROOM";
+    case LogType.LOG_TYPE_BANDWIDTH:
+      return "LOG_TYPE_BANDWIDTH";
+    case LogType.LOG_TYPE_IPBLOCK:
+      return "LOG_TYPE_IPBLOCK";
     case LogType.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

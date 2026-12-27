@@ -21,38 +21,44 @@ Mã nguồn liên quan:
 
 ## 3.1 Khởi động
 
+```mermaid
+flowchart LR
+    run["main: run()<br/>runner.Run(ctx, apps...)"]
+    run --> edgeApp["server.SentinezEdge"]
+    run --> grpcApp["server.GRPC"]
+    run --> pprof["server.Pprof<br/>SZ_PPROF_ADDRESS<br/>tắt khi không đặt"]
+    edgeApp -- "Inject" --> create["leader.New<br/>edge.NewSentinezEdgeServer"]
+    edgeApp -- "Serve" --> start["server.Start"]
+    edgeApp -- "Serve" --> lead["server.Lead<br/>leader theo zone, xem 3.8"]
+    grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC trên<br/>defaults.EdgeAddress"]
 ```
-main: run() → runner.Run(ctx, NewApp(server.SentinezEdge), NewApp(server.GRPC), NewApp(server.Pprof))
- ├─ server.SentinezEdge
- │   ├─ Inject(edge.NewSentinezEdgeServer, leader.New)
- │   ├─ Serve(server.Start)
- │   └─ Serve(server.Lead)     // leader theo zone, xem 3.8
- ├─ server.GRPC
- │   ├─ Inject(edge.NewSentinezEdgeService)
- │   └─ Serve(service.Start)   // gRPC trên defaults.EdgeAddress
- └─ server.Pprof                // SZ_PPROF_ADDRESS, tắt khi không đặt
 
-edge.NewSentinezEdgeServer(conf)
- ├─ edgeyaml.LoadSetting(conf)              // setting thô của proxy.yaml
- ├─ memory.New(conf)                        // singleton; cluster.NewCluster + SyncMap setting
- └─ switch conf.Flag.Engine                 // --engine
-     hertz → engine.Hertz(conf)            → httphz.NewServer + WithOnStdConnect(OnHertzConnect)
-     quic  → engine.Quic(conf)             → quichttpx.NewServer + WithOnStdConnect(OnStandardConnect)
-     std, khác → engine.Standard(conf)     → stdhttpx.NewServer + WithOnStdConnect(OnStandardConnect)
+```mermaid
+flowchart TB
+    create(["edge.NewSentinezEdgeServer(conf)"])
+    create --> load["edgeyaml.LoadSetting<br/>setting thô của proxy.yaml"]
+    load --> mem["memory.New, singleton<br/>cluster, SyncMap setting"]
+    mem --> exporter["sdklog.New<br/>exporter của event"]
+    exporter --> flows["newFlowTracker<br/>báo kết nối cho dataplane<br/>nil khi không có SZ_DATAPLANE_URI"]
+    flows --> engine{{"--engine"}}
+    engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
+    engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
+    engine -- "std, khác" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
+```
 
-SentinezEdgeServer.Start()
- ├─ initialize()
- │   ├─ mem.Sync(ctx, server, setting)  // 30s: đợi Olric, nạp setting của cluster,
- │   │                                  // chia sẻ setting này; mỗi thay đổi dựng lại route,
- │   │                                  // reverse proxy, CDN, SecRule, limiter, WAF
- │   └─ server.Handle(http.Init(conf, mem).Handle)
- ├─ newTLSConfig(cert, key)  → {GetConfigForClient: configForClient (transport.RememberHello), MinVersion: TLS1.3, Certificates}
- ├─ network.StdListen(SZ_ADDRESS | 0.0.0.0:443,
- │       WithPassthrough(mem.Passthrough))        // TCP, xem 3.6 (TLS mode)
- ├─ network.QuicListen(cùng addr, WithTLSConfig)    // UDP
- └─ server.ListenAndServe(addr,
-        WithCertificate(cert, key), WithTLSConfig(tlsConf),
-        WithStdListener(tcp), WithQuicListener(udp), + options (OnStdConnect))
+```mermaid
+flowchart TB
+    start(["SentinezEdgeServer.Start()"])
+    start --> sync["memstore.Sync, tối đa 30 s<br/>đợi Olric<br/>nạp setting của cluster<br/>chia sẻ setting này"]
+    sync -. "mỗi thay đổi" .-> rebuild["Dựng lại<br/>route, reverse proxy, CDN<br/>SecRule, limiter, WAF"]
+    sync --> chain["sentinezhttp.NewHandler<br/>chain middleware (3.4)<br/>Server.Handle"]
+    chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
+    proxies --> tls["newTLSConfig<br/>tối thiểu TLS 1.3, certificate<br/>configForClient<br/>flows.terminated"]
+    tls --> tcp["TCP: network.StdListen<br/>passthrough: xem 3.6"]
+    tls --> udp["UDP: network.QuicListen<br/>cùng địa chỉ"]
+    tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>mặc định 0.0.0.0:443"]
+    udp --> serve
 ```
 
 Certificate được nạp vào `tls.Config` **trước** khi tạo listener: `QuicListen`
@@ -611,6 +617,98 @@ request; chỉ TCP (handshake QUIC thất bại, client quay về TCP); cổng 4
 định. Edge không terminate domain đó: handshake QUIC của nó lỗi
 `unrecognized_name`, request dùng chung kết nối từ domain khác, hoặc trên kết
 nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
+
+### Băng thông của các kết nối
+
+Khi có `SZ_DATAPLANE_URI`, edge báo cho dataplane resource của từng kết nối,
+lúc handshake TLS hoặc QUIC (`configForClient`) hoặc khi chuyển tiếp nguyên kết
+nối (passthrough); dataplane là bên đếm byte
+([5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource)). Kết nối của
+setting không có resource id thì không được báo.
+
+Băng thông được tính theo **connection id**: 64 bit ngẫu nhiên do edge cấp khi
+kết nối mở, cả TCP lẫn QUIC. Đây không phải Connection ID trong gói QUIC, và
+client không bao giờ thấy nó. Kernel chỉ biết địa chỉ của gói tin nên đếm theo
+`ip:port`; dataplane cộng các địa chỉ của cùng một id lại.
+
+```mermaid
+flowchart TB
+    tcp["TCP :443<br/>network.StdListener"]
+    udp["UDP :443<br/>network.QuicListener (quic-go)"]
+    tcp --> sni{{"Domain ở chế độ PASSTHROUGH?<br/>(SNI)"}}
+    sni -- "có" --> passed["passed<br/>SNI → namespace"]
+    sni -- "không" --> hello
+    udp --> hello["configForClient<br/>SNI → namespace"]
+    hello -- "chấp nhận" --> term["flowTracker.terminated"]
+    hello -- "không biết hoặc bị chặn" --> refused["Từ chối handshake,<br/>không báo"]
+    hello -- "chấp nhận" --> chain["Handshake TLS hoặc QUIC,<br/>chain middleware (3.4)"]
+    passed --> origin["Origin của tenant"]
+    passed --> tracker
+    term --> tracker["flowTracker<br/>các kết nối đang mở, goroutine riêng"]
+    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant" --> dataplane["szdataplane"]
+```
+
+**QUIC trên UDP.** Với UDP, kernel không biết kết nối nào cả, còn QUIC mã hoá nội
+dung nó chở. Mỗi bên chỉ cần phần mình đã có: kernel thấy địa chỉ và kích thước
+của mọi datagram, edge thấy tên miền client yêu cầu. Hai bên gặp nhau ở địa
+chỉ và cổng của client, và edge cho biết địa chỉ đó thuộc kết nối nào:
+
+```mermaid
+sequenceDiagram
+    participant C as Client (HTTP/3)
+    participant K as tcx, map
+    participant Q as szedge (quic-go)
+    participant D as szdataplane
+
+    C->>K: UDP: Initial (ClientHello)
+    K->>K: key = ip:port client, UDP
+    K->>K: chưa có trong flows: cộng vào pending
+    K->>Q: datagram
+    Q->>Q: ConnContext: context sống cùng kết nối
+    Q->>Q: configForClient: SNI → resource
+    Q-)D: TrackConnections: id, ip:port client, QUIC, resource, tenant
+    D->>K: thêm key vào flows, lấy số pending đang giữ
+    loop khi kết nối còn mở
+        C->>K: datagram đã mã hoá
+        K->>K: flows: cộng kích thước gói IP
+        K->>Q: datagram
+        Q->>K: các datagram, gộp bằng GSO
+        K->>K: flows: cộng kích thước skb + header của từng datagram
+        K->>C: các datagram
+    end
+    opt client đổi mạng
+        C->>K: datagram từ ip:port mới
+        K->>K: key mới, chưa có trong flows: cộng vào pending
+        K->>Q: datagram
+        Q->>Q: quic-go xác thực địa chỉ, RemoteAddr thay đổi
+        Q-)D: TrackConnections: id cũ, ip:port mới
+        D->>K: thêm key mới vào flows, lấy số pending đang giữ
+    end
+    Q->>Q: đóng: context kết thúc, edge quên kết nối
+    Note over D: quên key sau 3 phút không có gói nào
+```
+
+- **Không giải mã gì.** Chương trình eBPF chỉ đọc header IP và UDP. Header QUIC,
+  ACK, dữ liệu gửi lại và padding đều nằm trong datagram nên được tính cả.
+- **Một kết nối, một resource.** Socket của client giữ nguyên cổng trong suốt kết
+  nối, và request tới host khác nhận `421`, nên mọi stream của kết nối đều
+  thuộc cùng một resource.
+- **Datagram bị gộp.** quic-go giao cho kernel nhiều datagram một lúc (UDP GSO),
+  và tcx thấy chúng là một `skb` chỉ có một header IP và một header UDP. Chương
+  trình cộng thêm header của các datagram còn lại: `skb->len - 14 +
+  (gso_segs - 1) × (header IP + UDP)`. GRO ở chiều vào cũng tính như vậy.
+- **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
+  quic-go (`network.HelloConn`); dataplane không được báo, nên coi key không
+  có gói nào trong 3 phút là đã đóng.
+- **Đổi mạng (connection migration).** Client đổi mạng vẫn dùng tiếp kết nối cũ
+  từ một địa chỉ khác. Cứ 5 giây, và khi kết nối đóng, edge so
+  `quic.Conn.RemoteAddr` với địa chỉ đã báo (`flowTracker.followMoves`), rồi báo
+  địa chỉ mới với cùng id. Phần đã đến từ địa chỉ mới trong lúc đó nằm trong
+  `pending` nên vẫn được tính. quic-go chỉ đổi địa chỉ sau khi đã xác thực:
+  địa chỉ giả mạo không được tính băng thông.
+- **Giới hạn.** Địa chỉ mà client đã rời đi giữa hai lần so thì bị bỏ sót, và
+  phần `pending` bỏ đi vì đầy cũng vậy. Connection ID trong gói tin không được
+  dùng: gói gửi tới client mang ID do client chọn, thường để trống.
 
 ### Upstream TLS (CA riêng, mTLS)
 

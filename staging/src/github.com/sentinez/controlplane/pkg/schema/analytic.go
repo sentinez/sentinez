@@ -23,6 +23,7 @@ import (
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
+	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
@@ -359,6 +360,36 @@ func AnalyticHttpEgressEvent() dbx.Schema {
 			{Column: httppb.EgressEvent_Timestamp, Method: dbx.BTree},
 			resourceTime(httppb.EgressEvent_ResourceId,
 				httppb.EgressEvent_Timestamp),
+		},
+	}
+}
+
+// AnalyticBandwidthEvent the schema of the sztable.AnalyticBandwidthEvent
+// table: the transportpb.BandwidthEvent records of the
+// topic.EventNetworkBandwidth topic, one per resource, protocol and period
+// of a dataplane.
+func AnalyticBandwidthEvent() dbx.Schema {
+	return dbx.Schema{
+		Table: sztable.AnalyticBandwidthEvent,
+		Columns: []dbx.Column{
+			{Name: transportpb.BandwidthEvent_Id, Type: dbx.Text},
+			{Name: transportpb.BandwidthEvent_ResourceId, Type: dbx.Text},
+			{Name: transportpb.BandwidthEvent_TenantId, Type: dbx.Text},
+			{Name: transportpb.BandwidthEvent_Node, Type: dbx.Text},
+			{Name: transportpb.BandwidthEvent_Protocol, Type: dbx.Text},
+			{Name: transportpb.BandwidthEvent_BytesIn, Type: dbx.Int8},
+			{Name: transportpb.BandwidthEvent_BytesOut, Type: dbx.Int8},
+			{Name: transportpb.BandwidthEvent_PacketsIn, Type: dbx.Int8},
+			{Name: transportpb.BandwidthEvent_PacketsOut, Type: dbx.Int8},
+			{Name: transportpb.BandwidthEvent_Timestamp, Type: dbx.Int8},
+		},
+		Indexes: []dbx.Index{
+			{
+				Column: transportpb.BandwidthEvent_Timestamp,
+				Method: dbx.BTree,
+			},
+			resourceTime(transportpb.BandwidthEvent_ResourceId,
+				transportpb.BandwidthEvent_Timestamp),
 		},
 	}
 }

@@ -14,7 +14,7 @@ import type {
 import { queryChart } from '@/lib/api/analytic';
 import { mapLimited } from '@/lib/concurrency';
 import { withMinLoading } from '@/lib/delays';
-import { addGroups, addSeries } from './chart-series';
+import { addGroups, addSeries, volumeOf } from './chart-series';
 
 // ChartRange the time range of the charts of a page; its key changes when
 // they are loaded again
@@ -43,6 +43,8 @@ type LoadedChart = {
   timeSeries: boolean;
   resolution: HistogramResolution;
   resp: QueryChartResponse;
+  /** Whether it is that of the fallback */
+  fellBack: boolean;
 };
 
 const EMPTY: QueryChartResponse = {
@@ -86,6 +88,9 @@ function merged(lines: QueryChartResponse[][], query: ChartQuery): QueryChartRes
   };
 }
 
+const isEmpty = (resps: QueryChartResponse[][]) =>
+  resps.flat().every((r) => r.series.every((s) => volumeOf(s) === 0));
+
 /**
  * The chart of a query over a range, over time or not, its failure kept: a dashboard shows it
  * in the panel, not as a toast. Nothing is loaded while `enabled` is false;
@@ -93,6 +98,8 @@ function merged(lines: QueryChartResponse[][], query: ChartQuery): QueryChartRes
  * shape (over time or not). Several lines, of a query or more each, are drawn
  * together (merged).
  * The events are those of a resource, or of several together.
+ * The lines of a fallback are drawn instead when the first ones have only
+ * zeros, unless theirs do too.
  */
 export function useChart(
   lines: readonly (readonly ChartQuery[])[],
@@ -100,12 +107,14 @@ export function useChart(
   resourceId: string | readonly string[],
   range: ChartRange,
   enabled: boolean,
+  fallback?: readonly (readonly ChartQuery[])[],
 ) {
   const [data, setData] = useState<LoadedChart | null>(null);
   const [failure, setFailure] = useState<ChartFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const queryKey = JSON.stringify(lines);
+  const fallbackKey = JSON.stringify(fallback ?? []);
   const resourceKey = [resourceId].flat().join();
   const { from, to, resolution, interval, key } = range;
   const shown = data?.timeSeries === timeSeries ? data : null;
@@ -119,6 +128,7 @@ export function useChart(
     if (!enabled || !resourceKey || !queryKey) return;
     const controller = new AbortController();
     const asked = JSON.parse(queryKey) as ChartQuery[][];
+    const instead = JSON.parse(fallbackKey) as ChartQuery[][];
     const shownQuery = asked[0]?.[0];
     if (!shownQuery) return;
     setLoading(true);
@@ -131,18 +141,30 @@ export function useChart(
       resolution,
       interval,
     };
-    const request = mapLimited(asked.flat(), MAX_RUNNING, (query) =>
-      queryChart({ ...window, query }, { signal: controller.signal }),
-    ).then((resps) => {
+    const answersTo = async (lines: ChartQuery[][]) => {
+      const resps = await mapLimited(lines.flat(), MAX_RUNNING, (query) =>
+        queryChart({ ...window, query }, { signal: controller.signal }),
+      );
       let end = 0;
-      const lines = asked.map((line) => resps.slice(end, (end += line.length)));
-      return merged(lines, shownQuery);
-    });
+      return lines.map((line) => resps.slice(end, (end += line.length)));
+    };
+    const load = async () => {
+      const answers = await answersTo(asked);
+      const insteadQuery = instead[0]?.[0];
+      if (insteadQuery && isEmpty(answers)) {
+        const others = await answersTo(instead);
+        if (!isEmpty(others)) {
+          return { query: insteadQuery, resp: merged(others, insteadQuery), fellBack: true };
+        }
+      }
+      return { query: shownQuery, resp: merged(answers, shownQuery), fellBack: false };
+    };
+    const request = load();
     // Without a chart to keep, the placeholder stands in, not for an instant
     (kept.current ? request : withMinLoading(request))
-      .then((resp) => {
+      .then((loaded) => {
         if (controller.signal.aborted) return;
-        setData({ query: shownQuery, timeSeries, resolution, resp });
+        setData({ ...loaded, timeSeries, resolution });
       })
       .catch((err: unknown) => {
         if (axios.isCancel(err) || controller.signal.aborted) return;
@@ -156,7 +178,19 @@ export function useChart(
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [queryKey, timeSeries, resourceKey, from, to, resolution, interval, key, attempt, enabled]);
+  }, [
+    queryKey,
+    fallbackKey,
+    timeSeries,
+    resourceKey,
+    from,
+    to,
+    resolution,
+    interval,
+    key,
+    attempt,
+    enabled,
+  ]);
 
   return { data: shown, failure, loading, retry: () => setAttempt((n) => n + 1) };
 }

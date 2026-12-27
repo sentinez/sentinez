@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sync/atomic"
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
@@ -70,11 +71,46 @@ func (l *QuicListener) Close() error {
 	return errors.Join(l.tr.Close(), l.tr.Conn.Close())
 }
 
+// Accept returns the next connection whose handshake is done.
+func (l *QuicListener) Accept(ctx context.Context) (*quic.Conn, error) {
+	conn, err := l.QUICListener.Accept(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if q := quicConnOf(conn.Context()); q != nil {
+		q.conn.Store(conn)
+	}
+
+	return conn, nil
+}
+
+// _quicConnKey the key of the quicConn of a QUIC connection, in the contexts
+// derived from the one of the connection.
+type _quicConnKey struct{}
+
+// quicConn what a TLS handshake may know of its QUIC connection.
+type quicConn struct {
+	// ctx ends with the connection, unlike the one of its handshake
+	ctx context.Context
+	// conn is nil until the connection is accepted, its handshake done
+	conn atomic.Pointer[quic.Conn]
+}
+
+// quicConnOf the quicConn of ctx, nil when it has none.
+func quicConnOf(ctx context.Context) *quicConn {
+	q, _ := ctx.Value(_quicConnKey{}).(*quicConn)
+
+	return q
+}
+
 // onQuicConnContext puts the Hello of the connection on its context. The
 // same context reaches tls.ClientHelloInfo.Context, where the handshake
 // fills it (ConnHello), and quic.Conn.Context, which http3 derives the
 // context of the requests from.
 func onQuicConnContext(
 	ctx context.Context, _ *quic.ClientInfo) (context.Context, error) {
+	ctx = context.WithValue(ctx, _quicConnKey{}, &quicConn{ctx: ctx})
+
 	return szcontext.WithHello(ctx, &szcontext.Hello{}), nil
 }

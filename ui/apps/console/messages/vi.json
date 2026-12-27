@@ -1255,7 +1255,11 @@
       "domain": "Tên miền",
       "query": "Query",
       "requestId": "Request ID",
-      "headers": "Header đã đặt"
+      "headers": "Header đã đặt",
+      "bytesIn": "Byte vào",
+      "bytesOut": "Byte ra",
+      "packetsIn": "Gói tin vào",
+      "packetsOut": "Gói tin ra"
     },
     "detail": {
       "queries": "Tham số query",
@@ -1355,7 +1359,8 @@
       "ruleset": "Bộ quy tắc",
       "trafficRule": "Quy tắc lưu lượng",
       "cdnRule": "Quy tắc CDN",
-      "waitingRoom": "Phòng chờ"
+      "waitingRoom": "Phòng chờ",
+      "bandwidth": "Băng thông"
     },
     "metricName": {
       "count": "Số lượng",
@@ -1430,7 +1435,8 @@
       "ruleset": "Các request mà bộ quy tắc (OWASP CRS, managed) kiểm tra và khớp.",
       "trafficRule": "Các request khớp một quy tắc lưu lượng.",
       "cdnRule": "Các request GET khớp một quy tắc CDN, kèm cách cache trả lời.",
-      "waitingRoom": "Khách được phòng chờ cho vào bằng vé mới, hoặc xếp hàng."
+      "waitingRoom": "Khách được phòng chờ cho vào bằng vé mới, hoặc xếp hàng.",
+      "bandwidth": "Số byte và gói tin mà các kết nối đã truyền, do dataplane đếm."
     },
     "metricHint": {
       "count": "Số sự kiện.",
@@ -1805,6 +1811,8 @@
     "peakRequests": "Request đỉnh",
     "perSecond": "{value} req/s",
     "perMinute": "{value} req/min",
-    "peakAt": "lúc {time}"
+    "peakAt": "lúc {time}",
+    "sourceNetwork": "Lưu lượng mạng",
+    "sourceHttp": "Chỉ body HTTP"
   }
 }

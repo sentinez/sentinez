@@ -26,6 +26,7 @@ import (
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
+	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
@@ -101,6 +102,7 @@ func tableColumnsTests() []scannedColumnsTest {
 		},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
+		{"bandwidth", AnalyticBandwidthEvent(), _bandwidthColumns},
 		{"audit logs", AnalyticAuditLogsEvent(), observepb.AuditLogColumns()},
 	}
 }
@@ -113,6 +115,7 @@ var (
 	_roomEventColumns    = deliveryrulepb.WaitingRoomEventColumns()
 	_ingressEventColumns = httppb.IngressEventColumns()
 	_egressEventColumns  = httppb.EgressEventColumns()
+	_bandwidthColumns    = transportpb.BandwidthEventColumns()
 )
 
 // eventIndexTest a table of events and the column of its time.
@@ -144,6 +147,7 @@ func TestEventResourceTimeIndex(t *testing.T) {
 		{"waiting room", AnalyticWaitingRoomsEvent(), "matched_time"},
 		{"ingress", AnalyticHttpIngressEvent(), "timestamp"},
 		{"egress", AnalyticHttpEgressEvent(), "timestamp"},
+		{"bandwidth", AnalyticBandwidthEvent(), "timestamp"},
 		{"audit logs", AnalyticAuditLogsEvent(), "timestamp"},
 	}
 

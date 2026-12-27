@@ -19,12 +19,23 @@ const { panel, stat, lines, peak } = cardsOf(EventKind.EVENT_KIND_HTTP_INGRESS);
 
 const DURATION = 'duration_micros';
 
+// What the dataplane counted on the network and, where there is none, the
+// bodies the edge served
+const WIRE_OUT = {
+  kind: EventKind.EVENT_KIND_BANDWIDTH,
+  metric: SUM,
+  field: 'bytes_out',
+};
+const WIRE_IN = { ...WIRE_OUT, field: 'bytes_in' };
+const BODY_OUT = { metric: SUM, field: 'response_bytes' };
+const BODY_IN = { metric: SUM, field: 'request_bytes' };
+
 // The numbers, in one row
 const STATS: Card[] = [
   stat('requests', 2, { metric: COUNT }),
   peak('peakRequests', 2),
-  stat('bandwidthOut', 2, { metric: SUM, field: 'response_bytes' }),
-  stat('bandwidthIn', 2, { metric: SUM, field: 'request_bytes' }),
+  stat('bandwidthOut', 2, WIRE_OUT, BODY_OUT),
+  stat('bandwidthIn', 2, WIRE_IN, BODY_IN),
   stat('p95Duration', 2, { metric: P95, field: DURATION }),
   stat('p99Duration', 2, { metric: P99, field: DURATION }),
 ];
@@ -41,10 +52,15 @@ const PANELS: Card[] = [
     metric: COUNT,
     groupBy: 'method',
   }),
-  lines('bandwidth', 6, [
-    ['bytesOut', { metric: SUM, field: 'response_bytes' }],
-    ['bytesIn', { metric: SUM, field: 'request_bytes' }],
-  ]),
+  lines(
+    'bandwidth',
+    6,
+    [
+      ['bytesOut', WIRE_OUT],
+      ['bytesIn', WIRE_IN],
+    ],
+    [BODY_OUT, BODY_IN],
+  ),
   lines('duration', 6, [
     ['p50', { metric: P50, field: DURATION }],
     ['p95', { metric: P95, field: DURATION }],

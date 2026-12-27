@@ -33,7 +33,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DataPlaneService_Status_FullMethodName = "/sentinez.dmz.dataplane.v1.DataPlaneService/Status"
+	DataPlaneService_Status_FullMethodName           = "/sentinez.dmz.dataplane.v1.DataPlaneService/Status"
+	DataPlaneService_TrackConnections_FullMethodName = "/sentinez.dmz.dataplane.v1.DataPlaneService/TrackConnections"
+	DataPlaneService_BlockIP_FullMethodName          = "/sentinez.dmz.dataplane.v1.DataPlaneService/BlockIP"
+	DataPlaneService_UnblockIP_FullMethodName        = "/sentinez.dmz.dataplane.v1.DataPlaneService/UnblockIP"
+	DataPlaneService_ListBlockedIPs_FullMethodName   = "/sentinez.dmz.dataplane.v1.DataPlaneService/ListBlockedIPs"
 )
 
 // DataPlaneServiceClient is the client API for DataPlaneService service.
@@ -41,6 +45,19 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DataPlaneServiceClient interface {
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
+	// TrackConnections tells the dataplane the resource of the connections of
+	// an edge, as they open: it counts their bytes for it. An edge keeps one
+	// call open, and starts it with its open connections; an invalid one is
+	// skipped.
+	TrackConnections(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[TrackConnectionsRequest, TrackConnectionsResponse], error)
+	// BlockIP drops every packet of a network, before the kernel handles it.
+	// Blocked already, it takes the new duration and reason. It is forgotten
+	// when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+	BlockIP(ctx context.Context, in *BlockIPRequest, opts ...grpc.CallOption) (*BlockIPResponse, error)
+	// UnblockIP lifts a block, of BlockIP or of a flood.
+	UnblockIP(ctx context.Context, in *UnblockIPRequest, opts ...grpc.CallOption) (*UnblockIPResponse, error)
+	// ListBlockedIPs lists the blocks, the latest first.
+	ListBlockedIPs(ctx context.Context, in *ListBlockedIPsRequest, opts ...grpc.CallOption) (*ListBlockedIPsResponse, error)
 }
 
 type dataPlaneServiceClient struct {
@@ -61,11 +78,67 @@ func (c *dataPlaneServiceClient) Status(ctx context.Context, in *StatusRequest, 
 	return out, nil
 }
 
+func (c *dataPlaneServiceClient) TrackConnections(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[TrackConnectionsRequest, TrackConnectionsResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &DataPlaneService_ServiceDesc.Streams[0], DataPlaneService_TrackConnections_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[TrackConnectionsRequest, TrackConnectionsResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataPlaneService_TrackConnectionsClient = grpc.ClientStreamingClient[TrackConnectionsRequest, TrackConnectionsResponse]
+
+func (c *dataPlaneServiceClient) BlockIP(ctx context.Context, in *BlockIPRequest, opts ...grpc.CallOption) (*BlockIPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BlockIPResponse)
+	err := c.cc.Invoke(ctx, DataPlaneService_BlockIP_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dataPlaneServiceClient) UnblockIP(ctx context.Context, in *UnblockIPRequest, opts ...grpc.CallOption) (*UnblockIPResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnblockIPResponse)
+	err := c.cc.Invoke(ctx, DataPlaneService_UnblockIP_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dataPlaneServiceClient) ListBlockedIPs(ctx context.Context, in *ListBlockedIPsRequest, opts ...grpc.CallOption) (*ListBlockedIPsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBlockedIPsResponse)
+	err := c.cc.Invoke(ctx, DataPlaneService_ListBlockedIPs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DataPlaneServiceServer is the server API for DataPlaneService service.
 // All implementations should embed UnimplementedDataPlaneServiceServer
 // for forward compatibility.
 type DataPlaneServiceServer interface {
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
+	// TrackConnections tells the dataplane the resource of the connections of
+	// an edge, as they open: it counts their bytes for it. An edge keeps one
+	// call open, and starts it with its open connections; an invalid one is
+	// skipped.
+	TrackConnections(grpc.ClientStreamingServer[TrackConnectionsRequest, TrackConnectionsResponse]) error
+	// BlockIP drops every packet of a network, before the kernel handles it.
+	// Blocked already, it takes the new duration and reason. It is forgotten
+	// when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+	BlockIP(context.Context, *BlockIPRequest) (*BlockIPResponse, error)
+	// UnblockIP lifts a block, of BlockIP or of a flood.
+	UnblockIP(context.Context, *UnblockIPRequest) (*UnblockIPResponse, error)
+	// ListBlockedIPs lists the blocks, the latest first.
+	ListBlockedIPs(context.Context, *ListBlockedIPsRequest) (*ListBlockedIPsResponse, error)
 }
 
 // UnimplementedDataPlaneServiceServer should be embedded to have
@@ -77,6 +150,18 @@ type UnimplementedDataPlaneServiceServer struct{}
 
 func (UnimplementedDataPlaneServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
+}
+func (UnimplementedDataPlaneServiceServer) TrackConnections(grpc.ClientStreamingServer[TrackConnectionsRequest, TrackConnectionsResponse]) error {
+	return status.Error(codes.Unimplemented, "method TrackConnections not implemented")
+}
+func (UnimplementedDataPlaneServiceServer) BlockIP(context.Context, *BlockIPRequest) (*BlockIPResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BlockIP not implemented")
+}
+func (UnimplementedDataPlaneServiceServer) UnblockIP(context.Context, *UnblockIPRequest) (*UnblockIPResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnblockIP not implemented")
+}
+func (UnimplementedDataPlaneServiceServer) ListBlockedIPs(context.Context, *ListBlockedIPsRequest) (*ListBlockedIPsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBlockedIPs not implemented")
 }
 func (UnimplementedDataPlaneServiceServer) testEmbeddedByValue() {}
 
@@ -116,6 +201,67 @@ func _DataPlaneService_Status_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DataPlaneService_TrackConnections_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(DataPlaneServiceServer).TrackConnections(&grpc.GenericServerStream[TrackConnectionsRequest, TrackConnectionsResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataPlaneService_TrackConnectionsServer = grpc.ClientStreamingServer[TrackConnectionsRequest, TrackConnectionsResponse]
+
+func _DataPlaneService_BlockIP_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BlockIPRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DataPlaneServiceServer).BlockIP(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DataPlaneService_BlockIP_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DataPlaneServiceServer).BlockIP(ctx, req.(*BlockIPRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DataPlaneService_UnblockIP_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnblockIPRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DataPlaneServiceServer).UnblockIP(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DataPlaneService_UnblockIP_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DataPlaneServiceServer).UnblockIP(ctx, req.(*UnblockIPRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DataPlaneService_ListBlockedIPs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBlockedIPsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DataPlaneServiceServer).ListBlockedIPs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DataPlaneService_ListBlockedIPs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DataPlaneServiceServer).ListBlockedIPs(ctx, req.(*ListBlockedIPsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DataPlaneService_ServiceDesc is the grpc.ServiceDesc for DataPlaneService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -127,7 +273,25 @@ var DataPlaneService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "Status",
 			Handler:    _DataPlaneService_Status_Handler,
 		},
+		{
+			MethodName: "BlockIP",
+			Handler:    _DataPlaneService_BlockIP_Handler,
+		},
+		{
+			MethodName: "UnblockIP",
+			Handler:    _DataPlaneService_UnblockIP_Handler,
+		},
+		{
+			MethodName: "ListBlockedIPs",
+			Handler:    _DataPlaneService_ListBlockedIPs_Handler,
+		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "TrackConnections",
+			Handler:       _DataPlaneService_TrackConnections_Handler,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "sentinez/dmz/dataplane/v1/dataplane.proto",
 }

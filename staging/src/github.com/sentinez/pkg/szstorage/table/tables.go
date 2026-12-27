@@ -50,6 +50,7 @@ const (
 	AnalyticTrafficRulesEvent  dbx.Table = "analytic.trafficrules.events"
 	AnalyticCDNRulesEvent      dbx.Table = "analytic.cdnrules.events"
 	AnalyticWaitingRoomsEvent  dbx.Table = "analytic.waitingrooms.events"
+	AnalyticBandwidthEvent     dbx.Table = "analytic.bandwidth.events"
 )
 
 const (

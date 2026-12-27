@@ -31,7 +31,6 @@ Every entry listed here so far is fixed.
   reads the status.
 - [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` is an empty
   package; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` are declared but unused.
-- [#402](https://github.com/sentinez/sentinez/issues/402) `DataPlaneService` has no handler.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The other way works: the account
   settings page of the console adds a passkey (`PasskeyLink()`).

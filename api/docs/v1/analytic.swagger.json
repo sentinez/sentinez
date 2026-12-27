@@ -779,7 +779,7 @@
         "parameters": [
           {
             "name": "kind",
-            "description": " - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome.",
+            "description": " - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome.\n - EVENT_KIND_BANDWIDTH: What the connections of a resource carried, counted by the dataplane\nevery few seconds: charted only.",
             "in": "query",
             "required": false,
             "type": "string",
@@ -792,7 +792,8 @@
               "EVENT_KIND_SECRULESET",
               "EVENT_KIND_TRAFFICRULE",
               "EVENT_KIND_CDNRULE",
-              "EVENT_KIND_WAITINGROOM"
+              "EVENT_KIND_WAITINGROOM",
+              "EVENT_KIND_BANDWIDTH"
             ],
             "default": "EVENT_KIND_UNSPECIFIED"
           },
@@ -1425,7 +1426,7 @@
         "parameters": [
           {
             "name": "kind",
-            "description": " - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome.",
+            "description": " - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome.\n - EVENT_KIND_BANDWIDTH: What the connections of a resource carried, counted by the dataplane\nevery few seconds: charted only.",
             "in": "query",
             "required": false,
             "type": "string",
@@ -1438,7 +1439,8 @@
               "EVENT_KIND_SECRULESET",
               "EVENT_KIND_TRAFFICRULE",
               "EVENT_KIND_CDNRULE",
-              "EVENT_KIND_WAITINGROOM"
+              "EVENT_KIND_WAITINGROOM",
+              "EVENT_KIND_BANDWIDTH"
             ],
             "default": "EVENT_KIND_UNSPECIFIED"
           },
@@ -2533,10 +2535,11 @@
         "EVENT_KIND_SECRULESET",
         "EVENT_KIND_TRAFFICRULE",
         "EVENT_KIND_CDNRULE",
-        "EVENT_KIND_WAITINGROOM"
+        "EVENT_KIND_WAITINGROOM",
+        "EVENT_KIND_BANDWIDTH"
       ],
       "default": "EVENT_KIND_UNSPECIFIED",
-      "description": "EventKind the table of the events a histogram counts.\n\n - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome."
+      "description": "EventKind the table of the events a histogram counts.\n\n - EVENT_KIND_HTTP_INGRESS: Requests received by the edge; keyed by the http status.\n - EVENT_KIND_HTTP_EGRESS: Requests proxied to the origins; keyed by the status of the origin.\n - EVENT_KIND_SECRULE: Matched SecRules; keyed by the action.\n - EVENT_KIND_SECRATELIMIT: Exceeded rate limiters; keyed by the action.\n - EVENT_KIND_SECRULESET: Matched ruleset rules; keyed by the behavior.\n - EVENT_KIND_TRAFFICRULE: Requests matched by traffic rules; keyed by the action.\n - EVENT_KIND_CDNRULE: GET requests matched by CDN rules; keyed by the cache status.\n - EVENT_KIND_WAITINGROOM: Visitors admitted by or queued in a waiting room; keyed by the outcome.\n - EVENT_KIND_BANDWIDTH: What the connections of a resource carried, counted by the dataplane\nevery few seconds: charted only."
     },
     "v1EventSelection": {
       "type": "object",

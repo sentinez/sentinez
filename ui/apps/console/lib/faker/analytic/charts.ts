@@ -93,6 +93,16 @@ export const SAMPLE_CHART_SOURCES: ChartSource[] = [
     'outcome',
     ...RULE_REQUEST,
   ]),
+  sourceOf(
+    EventKind.EVENT_KIND_BANDWIDTH,
+    ['protocol'],
+    [
+      measure('bytes_in', ChartUnit.CHART_UNIT_BYTES),
+      measure('bytes_out', ChartUnit.CHART_UNIT_BYTES),
+      measure('packets_in'),
+      measure('packets_out'),
+    ],
+  ),
 ];
 
 // ---- The charts of the sample events, computed as the API does ----

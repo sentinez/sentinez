@@ -50,6 +50,10 @@ type helloKey [_helloKeySize]byte
 // in order of preference; false when the edge terminates its TLS.
 type PassthroughFunc func(serverName string) ([]string, bool)
 
+// PassedFunc is told each connection forwarded untouched, and the server name
+// (SNI) of its client hello.
+type PassedFunc func(serverName string, conn *StdConn)
+
 // errHelloRead stops the handshake run only to read the client hello.
 var errHelloRead = errors.New("client hello read")
 
@@ -60,6 +64,7 @@ type sniRouter struct {
 	lis     net.Listener
 	resolve PassthroughFunc
 	guard   szhttp.UpstreamGuard
+	passed  PassedFunc // may be nil
 	conns   chan *StdConn
 
 	ctx     context.Context
@@ -74,13 +79,13 @@ type sniRouter struct {
 	hellos map[helloKey]struct{}
 }
 
-func newSNIRouter(lis net.Listener, resolve PassthroughFunc,
-	guard szhttp.UpstreamGuard) *sniRouter {
+func newSNIRouter(lis net.Listener, opt Option) *sniRouter {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &sniRouter{
 		lis:     lis,
-		resolve: resolve,
-		guard:   guard,
+		resolve: opt.passthrough,
+		guard:   opt.guard,
+		passed:  opt.onPassed,
 		conns:   make(chan *StdConn),
 		ctx:     ctx,
 		cancel:  cancel,
@@ -201,6 +206,10 @@ func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
 		_ = conn.Close()
 
 		return
+	}
+
+	if r.passed != nil {
+		r.passed(name, conn)
 	}
 
 	r.hold(up)

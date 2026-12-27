@@ -309,16 +309,24 @@ and user logic in `service/service.go`, the WebAuthn flows in
 
 ### Data model: one user, one account per login method
 
-```
-User (iam.users)                 Account (iam.accounts)
-┌──────────────────────┐         ┌────────────────────────────────────┐
-│ id                   │◄────────┤ user_id                            │
-│ email  (identity)    │   1 : N │ provider = LOCAL   username,       │
-│ full_name            │         │                    password_hash   │
-│ site                 │         ├────────────────────────────────────┤
-└──────────────────────┘         │ provider = PASSKEY credentials[],  │
-                                 │                    provider_user_id│
-                                 └────────────────────────────────────┘
+```mermaid
+erDiagram
+    USER["User (iam.users)"] {
+        string id PK
+        string email "the identity"
+        string full_name
+        int site
+    }
+    ACCOUNT["Account (iam.accounts)"] {
+        string id PK
+        string user_id FK
+        int provider "LOCAL, PASSKEY"
+        string username "LOCAL"
+        string password_hash "LOCAL"
+        string[] credentials "PASSKEY"
+        string provider_user_id "PASSKEY"
+    }
+    USER ||--o{ ACCOUNT : "one per login method"
 ```
 
 - A **User** is the identity: `iam.users` (`id, email, full_name,
@@ -684,12 +692,12 @@ field (`roles`, `full_name`) and take no mask.
 `platform.cacertificates`) in go-memdb, and the leader
 edge of each zone follows it for the others:
 
-```
-postgres ──trigger: pg_notify(id)──► centraldata ──Olric pub/sub──► leader edge
-                                         ▲                              │
-                                         └──── Sync (gRPC stream) ◄─────┤ when elected
-                                                                        ▼
-                                      every edge ◄── SyncMap sentinez.dmz.edge.central
+```mermaid
+flowchart LR
+    pg[("postgres")] -- "trigger: pg_notify(id)" --> cd["szcentraldata<br/>go-memdb"]
+    cd -- "Olric pub/sub:<br/>each change" --> leader["Leader edge<br/>of a zone"]
+    cd -- "Sync, gRPC stream:<br/>all the rows, when elected" --> leader
+    leader -- "SyncMap<br/>sentinez.dmz.edge.central" --> edges["Every edge"]
 ```
 
 - **Detecting the changes.** On start, `postgres.NewNotifying` creates each
@@ -852,6 +860,7 @@ batches, in the analytic event tables.
 | `sentinez.event.http.waitingroom` | `deliveryrulepb.WaitingRoomEvent` (one per visitor admitted with a new ticket, `ADMITTED`, and per waiting page served, `QUEUED` with its position, from the `waitingroom` stage) | `analytic.waitingrooms.events` | `waitingroomeventsrepo.New` |
 | `sentinez.event.http.ingress` | `httppb.IngressEvent` (one per request, from the `logging` handler) | `analytic.httpingress.events` | `httpingresseventrepo.New` |
 | `sentinez.event.http.egress` | `httppb.EgressEvent` (one per request proxied to its upstream origin, from the `logging` handler) | `analytic.httpegress.events` | `httpegresseventsrepo.New` |
+| `sentinez.event.network.bandwidth` | `transportpb.BandwidthEvent` (one per resource, protocol and 10 s with traffic, from the [dataplane](05-dataplane-ebpf.md)) | `analytic.bandwidth.events` | `bandwidtheventsrepo.New` |
 
 Flow of a batch:
 
@@ -920,12 +929,19 @@ Their views are not compressed.
 The repos of the events are written on a port, not on TimescaleDB, so that
 another database can hold the events:
 
-```text
-eventreader / eventsql / chartquery / topvalues / eventhist   logic
-        │  eventstore: Engine, Source, Dialect, Views, Part, ViewDef
-        ▼
-eventstore/timescale     the adapter: hypertables, continuous aggregates, SQL of PostgreSQL
-eventstore/engines       Open(conf): picks the adapter by SZ_ANALYTIC_ENGINE
+```mermaid
+flowchart TB
+    subgraph logic["Logic, without a database"]
+        r["eventreader, eventsql<br/>chartquery, topvalues, eventhist"]
+    end
+    port{{"eventstore, the port<br/>Engine, Source, Dialect<br/>Views, Part, ViewDef"}}
+    ts["eventstore/timescale, the adapter<br/>hypertables, continuous aggregates,<br/>SQL of PostgreSQL"]
+    open["eventstore/engines<br/>Open(conf)"]
+    db[("TimescaleDB")]
+    r --> port
+    ts -. "implements" .-> port
+    open -- "picks by SZ_ANALYTIC_ENGINE" --> ts
+    ts --> db
 ```
 
 - `eventstore.Engine` opens the `Source` of a `dbx.TimeSeries` (its table,
@@ -1304,6 +1320,7 @@ The sinks decode into recycled messages
 | `pools/cdnrule` | `deliveryrulepb.CDNRuleEvent` | CDN rules |
 | `pools/waitingroom` | `deliveryrulepb.WaitingRoomEvent` | waiting rooms |
 | `pools/httpingress` | `httppb.IngressEvent` | ingress |
+| `pools/bandwidth` | `transportpb.BandwidthEvent` | bandwidth |
 | `pools/httpegress` | `httppb.EgressEvent` | egress |
 
 Each package exposes `Pool()`, `Acquire()`, `Release(obj)`, backed by the

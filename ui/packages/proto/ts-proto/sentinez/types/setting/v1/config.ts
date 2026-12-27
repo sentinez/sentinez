@@ -169,6 +169,37 @@ export enum Sz {
    * and multicast addresses are always refused; unset: only them
    */
   SZ_UPSTREAM_DENY = 38,
+  /**
+   * SZ_DATAPLANE_URI - dataplane in front of the edge, http(s)://host:port: the edge tells it
+   * the resource of its connections; unset: their bandwidth is not counted
+   */
+  SZ_DATAPLANE_URI = 39,
+  /** SZ_DATAPLANE_INTERFACE - network interface the dataplane attaches to; unset: veth0 */
+  SZ_DATAPLANE_INTERFACE = 40,
+  /** SZ_DATAPLANE_EDGE_PORT - port the edge behind the dataplane serves, TCP and UDP; unset: 443 */
+  SZ_DATAPLANE_EDGE_PORT = 41,
+  /**
+   * SZ_DATAPLANE_BLOCKLIST - networks the dataplane always drops the packets of, comma-separated
+   * CIDRs or IPs; unset: none but those blocked while it runs
+   */
+  SZ_DATAPLANE_BLOCKLIST = 42,
+  /**
+   * SZ_DATAPLANE_ALLOWLIST - networks the dataplane never drops, over any block, comma-separated
+   * CIDRs or IPs: load balancers, monitoring, the operators; unset: none
+   */
+  SZ_DATAPLANE_ALLOWLIST = 43,
+  /**
+   * SZ_DATAPLANE_FLOOD_PACKETS - most packets an IP (a /64 in IPv6) sends the edge in a second before it
+   * is blocked for a while; unset or 0: no limit
+   */
+  SZ_DATAPLANE_FLOOD_PACKETS = 44,
+  /**
+   * SZ_DATAPLANE_FLOOD_CONNECTIONS - most connections (TCP SYN, QUIC Initial) an IP opens to the edge in a
+   * second before it is blocked for a while; unset or 0: no limit
+   */
+  SZ_DATAPLANE_FLOOD_CONNECTIONS = 45,
+  /** SZ_DATAPLANE_FLOOD_BLOCK - seconds an IP past these limits is blocked for, 1 to 86400; unset: 60 */
+  SZ_DATAPLANE_FLOOD_BLOCK = 46,
   UNRECOGNIZED = -1,
 }
 
@@ -291,6 +322,30 @@ export function szFromJSON(object: any): Sz {
     case 38:
     case "SZ_UPSTREAM_DENY":
       return Sz.SZ_UPSTREAM_DENY;
+    case 39:
+    case "SZ_DATAPLANE_URI":
+      return Sz.SZ_DATAPLANE_URI;
+    case 40:
+    case "SZ_DATAPLANE_INTERFACE":
+      return Sz.SZ_DATAPLANE_INTERFACE;
+    case 41:
+    case "SZ_DATAPLANE_EDGE_PORT":
+      return Sz.SZ_DATAPLANE_EDGE_PORT;
+    case 42:
+    case "SZ_DATAPLANE_BLOCKLIST":
+      return Sz.SZ_DATAPLANE_BLOCKLIST;
+    case 43:
+    case "SZ_DATAPLANE_ALLOWLIST":
+      return Sz.SZ_DATAPLANE_ALLOWLIST;
+    case 44:
+    case "SZ_DATAPLANE_FLOOD_PACKETS":
+      return Sz.SZ_DATAPLANE_FLOOD_PACKETS;
+    case 45:
+    case "SZ_DATAPLANE_FLOOD_CONNECTIONS":
+      return Sz.SZ_DATAPLANE_FLOOD_CONNECTIONS;
+    case 46:
+    case "SZ_DATAPLANE_FLOOD_BLOCK":
+      return Sz.SZ_DATAPLANE_FLOOD_BLOCK;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -378,6 +433,22 @@ export function szToJSON(object: Sz): string {
       return "SZ_ANALYTIC_CACHE_SIZE";
     case Sz.SZ_UPSTREAM_DENY:
       return "SZ_UPSTREAM_DENY";
+    case Sz.SZ_DATAPLANE_URI:
+      return "SZ_DATAPLANE_URI";
+    case Sz.SZ_DATAPLANE_INTERFACE:
+      return "SZ_DATAPLANE_INTERFACE";
+    case Sz.SZ_DATAPLANE_EDGE_PORT:
+      return "SZ_DATAPLANE_EDGE_PORT";
+    case Sz.SZ_DATAPLANE_BLOCKLIST:
+      return "SZ_DATAPLANE_BLOCKLIST";
+    case Sz.SZ_DATAPLANE_ALLOWLIST:
+      return "SZ_DATAPLANE_ALLOWLIST";
+    case Sz.SZ_DATAPLANE_FLOOD_PACKETS:
+      return "SZ_DATAPLANE_FLOOD_PACKETS";
+    case Sz.SZ_DATAPLANE_FLOOD_CONNECTIONS:
+      return "SZ_DATAPLANE_FLOOD_CONNECTIONS";
+    case Sz.SZ_DATAPLANE_FLOOD_BLOCK:
+      return "SZ_DATAPLANE_FLOOD_BLOCK";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

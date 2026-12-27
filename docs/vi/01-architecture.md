@@ -14,31 +14,48 @@ cảnh báo chưa đảm bảo tương thích ngược trước v1.0.0.
 
 ## 1.2 Sơ đồ thành phần
 
-```
-                    Internet
-                       │
-             ┌─────────▼─────────┐
-             │  szdataplane (XDP)│  eBPF: đếm bandwidth / chặn IP (netns "gateway")
-             └─────────┬─────────┘
-                       │
-             ┌─────────▼─────────┐        Olric cluster (memberlist)
-             │   szedge (HTTPS)  │◄──────► chia sẻ edge Setting giữa các node
-             │ HTTP/3+TCP, chain │
-             └─────────┬─────────┘
-                       │ reverse proxy
-                       ▼
-                 Origin của tenant
+```mermaid
+flowchart TB
+    visitor([Người truy cập])
+    admin([Admin])
 
+    subgraph dmz["Edge (DMZ)"]
+        dataplane["szdataplane (eBPF)<br/>chặn IP, đếm băng thông"]
+        edge["szedge<br/>HTTP/1.1, 2, 3, chain bảo mật"]
+        olric[("Cụm Olric,<br/>nhúng trong các edge")]
+    end
+    origin["Origin của tenant"]
 
-  Web console (Next.js) ──REST──► szapiserver (grpc-gateway, :8080)
-                                     │ in-process gRPC handler
-                                     ├─ IAM        ─┐
-                                     ├─ Tenant      │  PostgreSQL
-                                     ├─ Security    ├─►(bảng <env>_sentinez_*)
-                                     └─ Greeter    ─┘
-                    szrealtime (WebSocket /ws) — broadcast tin nhắn
-                    Consul — service discovery (tuỳ chọn)
+    subgraph control["Control plane"]
+        console["Web console (Next.js)"]
+        api["szapiserver :8080<br/>IAM, Platform, Security, Delivery,<br/>Analytic, Comms, cron"]
+        central["szcentraldata"]
+        collector["szcollector"]
+    end
+    kafka[["Kafka"]]
+    db[("PostgreSQL + TimescaleDB")]
+
+    visitor ==> dataplane ==> edge ==> origin
+    edge -- "TrackConnections" --> dataplane
+    edge <-- "setting" --> olric
+    admin --> console -- "REST" --> api
+    api <--> db
+    db -- "thay đổi của các dòng" --> central
+    central -- "thay đổi" --> olric
+    central -- "Sync, mọi dòng<br/>tới leader của zone" --> edge
+    edge -- "event HTTP" --> kafka
+    dataplane -- "băng thông" --> kafka
+    kafka --> collector --> db
 ```
+
+Mũi tên đậm là đường đi của một request; response đi ngược lại theo đường đó.
+
+- Sơ đồ không vẽ Consul: service discovery, khoá bầu leader của zone và
+  `proxy.yaml`. Edge vẫn chạy được khi không có Consul (standalone), với
+  `proxy.yaml` trên máy.
+- `szdataplane` là tuỳ chọn: không có nó thì edge nhận request trực tiếp.
+- `szrealtime` (WebSocket `/ws`, broadcast tin nhắn), `szmcp` và `szgreeter`
+  chạy độc lập.
 
 ## 1.3 Các binary (`cmd/`)
 
@@ -47,9 +64,10 @@ cảnh báo chưa đảm bảo tương thích ngược trước v1.0.0.
 | `szapiserver` | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | `apiserver.Server`, `cron.Server` | HTTP gateway REST → gRPC handler của control plane, phục vụ Swagger UI. Đồng thời chạy các job định kỳ của `pkg/apps/cron` trên cùng các handler ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szrealtime` | [cmd/szrealtime/main.go](../../cmd/szrealtime/main.go) | `realtime.Realtime` | WebSocket server, broadcast tin nhắn giữa các client |
 | `szedge/v1` | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | `edge.SentinezEdgeServer` | Edge proxy HTTPS (TLS 1.3, HTTP/2) chạy chain bảo mật |
-| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Gắn chương trình XDP vào `veth0`, mở gRPC server |
+| `szdataplane/v1` | [cmd/szdataplane/v1/main.go](../../cmd/szdataplane/v1/main.go) | `dataplane.Server` | Gắn các chương trình XDP và tcx vào `SZ_DATAPLANE_INTERFACE` (`veth0`), đếm băng thông của từng resource, phục vụ `DataPlaneService` cho edge |
 | `szgreeter/v1` | [cmd/szgreeter/v1/main.go](../../cmd/szgreeter/v1/main.go) | `greeter.Greeter` | Service gRPC mẫu (SayHello/Status) |
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Giữ các bảng được đồng bộ trong bộ nhớ, phục vụ edge (stream `Sync`) và publish thay đổi lên Olric ([7.6](07-controlplane.md#centraldata-đồng-bộ-các-bảng-xuống-edge)) |
+| `szcollector/v1` | [cmd/szcollector/v1/main.go](../../cmd/szcollector/v1/main.go) | `collector.Collector`, `ingest.Ingest` | Đọc event của các edge và dataplane từ Kafka rồi ghi vào các bảng analytic ([7.6](07-controlplane.md#collector-thu-nạp-event-của-edge)) |
 | `szmcp` | [cmd/szmcp/main.go](../../cmd/szmcp/main.go) | `mcp.Server` | MCP server: các tool của `integration/mcp` qua streamable HTTP tại `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
 
 Mọi binary đều theo một khuôn:
@@ -156,9 +174,12 @@ Thư mục cấp root:
    kiểm tra vai trò của người gọi trong tenant (`authz.Authorizer`, xem
    [07-controlplane.md](07-controlplane.md#72-xác-thực--phân-quyền)).
 
-Hiện tại **chưa có kênh đẩy cấu hình từ control plane xuống edge**: edge đọc
-`proxy.yaml` lúc khởi động; dữ liệu tenant/SecRule trong DB chỉ phục vụ
-console. Xem [12-known-issues.md](12-known-issues.md).
+Thay đổi tới edge qua `szcentraldata`: nó theo dõi các bảng của PostgreSQL, gửi
+mọi dòng cho edge đang làm leader của zone (`Sync`), rồi publish từng thay đổi
+lên Olric; leader chia sẻ setting cho các edge còn lại (xem
+[07-controlplane.md](07-controlplane.md#centraldata-đồng-bộ-các-bảng-xuống-edge)).
+Edge standalone không nhận được các thay đổi này: nó chỉ đọc `proxy.yaml` một
+lần lúc khởi động. Xem [12-known-issues.md](12-known-issues.md).
 
 ## 1.6 Công nghệ chính
 

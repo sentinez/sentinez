@@ -28,6 +28,20 @@ var _provider = appconfig.New(appconfig.Spec{
 		settingpb.Sz_SZ_ADDRESS,
 		settingpb.Sz_SZ_SECRET_KEY,
 		settingpb.Sz_SZ_OTLP_INTERNAL_URI,
+		settingpb.Sz_SZ_DATAPLANE_INTERFACE,
+		settingpb.Sz_SZ_DATAPLANE_EDGE_PORT,
+		settingpb.Sz_SZ_DATAPLANE_BLOCKLIST,
+		settingpb.Sz_SZ_DATAPLANE_ALLOWLIST,
+		settingpb.Sz_SZ_DATAPLANE_FLOOD_PACKETS,
+		settingpb.Sz_SZ_DATAPLANE_FLOOD_CONNECTIONS,
+		settingpb.Sz_SZ_DATAPLANE_FLOOD_BLOCK,
+		// where the bandwidth of the resources goes
+		settingpb.Sz_SZ_KAFKA_URI,
+		// the edges, told by their service token
+		settingpb.Sz_SZ_SERVICE_KEY,
+		settingpb.Sz_SZ_TLS_CA,
+		settingpb.Sz_SZ_TLS_CERT,
+		settingpb.Sz_SZ_TLS_KEY,
 	},
 })
 
