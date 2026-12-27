@@ -32,9 +32,6 @@ const (
 	// of the dataplane is 10s.
 	_flush = 12 * time.Second
 	_poll  = 200 * time.Millisecond
-
-	_home  = "203.0.113.2"
-	_other = "198.51.100.2"
 )
 
 // traffic the IP packets of a client, in from it and out to it.
@@ -108,18 +105,22 @@ type check struct {
 // checkAll runs every check, one after the other: the events tell no
 // connection from another.
 func checkAll(log eventLog) error {
-	var restarted restartedSession
+	restarted := restartedSession{path: _ipv4}
 
 	checks := []check{
-		{name: "quic, one network", protocol: "quic", carry: stay},
+		{name: "quic, one network", protocol: "quic", carry: _ipv4.stay},
 		{name: "quic, moves, stays open", protocol: "quic",
-			carry: moveTwice},
+			carry: _ipv4.moveTwice},
 		{name: "quic, moves, closes at once", protocol: "quic",
-			carry: moveAndClose},
+			carry: _ipv4.moveAndClose},
 		// what goes between the start of the dataplane and the first
 		// count of the client: a few pings
 		{name: "quic, moves, dataplane restarts", protocol: "quic",
 			slack: 2000, prepare: restarted.open, carry: restarted.carry},
+		{name: "quic, ipv6, moves, stays open", protocol: "quic",
+			carry: _ipv6.moveTwice},
+		{name: "quic, ipv6, moves, closes at once", protocol: "quic",
+			carry: _ipv6.moveAndClose},
 		// IPv4, TCP and its timestamps; the SYN has more options
 		{name: "tcp, http/2", protocol: "tcp", headers: 20 + 20 + 12,
 			slack: 200, carry: overTCP},
@@ -157,7 +158,7 @@ func (c check) run(log eventLog) error {
 		return err
 	}
 
-	fmt.Printf("%-32s client %9d in %9d out, dataplane %+d in %+d out\n",
+	fmt.Printf("%-34s client %9d in %9d out, dataplane %+d in %+d out\n",
 		c.name, want.BytesIn, want.BytesOut, in, out)
 
 	if !c.matches(in, out) {

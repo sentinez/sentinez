@@ -29,12 +29,22 @@ import (
 	"github.com/quic-go/quic-go/http3"
 )
 
-const (
-	_edge = "203.0.113.1:443"
-	// _udpHeaders those of IPv4 and UDP.
-	_udpHeaders = 20 + 8
-	// _settle lets the last packets of a closed connection come.
-	_settle = time.Second
+// _settle lets the last packets of a closed connection come.
+const _settle = time.Second
+
+// networks are where a client reaches the edge from: home, then other once
+// it moved.
+type networks struct {
+	edge, home, other string
+	// headers the bytes of the IP and UDP headers of a datagram
+	headers int
+}
+
+var (
+	_ipv4 = networks{edge: "203.0.113.1:443", home: "203.0.113.2",
+		other: "198.51.100.2", headers: 20 + 8}
+	_ipv6 = networks{edge: "[2001:db8:1::1]:443", home: "2001:db8:1::2",
+		other: "2001:db8:2::2", headers: 40 + 8}
 )
 
 func tlsConfig() *tls.Config {
@@ -64,23 +74,24 @@ func (c *counters) traffic() traffic {
 // so that each datagram goes through it alone, not merged.
 type udpSocket struct {
 	net.PacketConn
-	udp *net.UDPConn
+	udp     *net.UDPConn
+	headers int
 	counters
 }
 
-func listenUDP(ip string) (*udpSocket, error) {
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.ParseIP(ip)})
+func (n networks) listen(ip string) (*udpSocket, error) {
+	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP(ip)})
 	if err != nil {
 		return nil, err
 	}
 
-	return &udpSocket{PacketConn: conn, udp: conn}, nil
+	return &udpSocket{PacketConn: conn, udp: conn, headers: n.headers}, nil
 }
 
 func (s *udpSocket) ReadFrom(b []byte) (int, net.Addr, error) {
 	n, addr, err := s.PacketConn.ReadFrom(b)
 	if err == nil {
-		s.received(n, _udpHeaders)
+		s.received(n, s.headers)
 	}
 
 	return n, addr, err
@@ -89,7 +100,7 @@ func (s *udpSocket) ReadFrom(b []byte) (int, net.Addr, error) {
 func (s *udpSocket) WriteTo(b []byte, addr net.Addr) (int, error) {
 	n, err := s.PacketConn.WriteTo(b, addr)
 	if err == nil {
-		s.sent(n, _udpHeaders)
+		s.sent(n, s.headers)
 	}
 
 	return n, err
@@ -106,23 +117,24 @@ func (s *udpSocket) SetWriteBuffer(n int) error {
 // session is one QUIC connection to the edge, from the networks its client
 // went through.
 type session struct {
+	networks
 	http    *http3.Transport
 	conn    *quic.Conn
 	sockets []*udpSocket
 }
 
-func dial() (*session, error) {
-	socket, err := listenUDP(_home)
+func (n networks) dial() (*session, error) {
+	socket, err := n.listen(n.home)
 	if err != nil {
 		return nil, err
 	}
 
-	edge, err := net.ResolveUDPAddr("udp4", _edge)
+	edge, err := net.ResolveUDPAddr("udp", n.edge)
 	if err != nil {
 		return nil, err
 	}
 
-	s := &session{sockets: []*udpSocket{socket}}
+	s := &session{networks: n, sockets: []*udpSocket{socket}}
 	tr := &quic.Transport{Conn: socket}
 	s.http = &http3.Transport{
 		TLSClientConfig: tlsConfig(),
@@ -140,7 +152,7 @@ func dial() (*session, error) {
 
 // move goes on from ip: a connection migration.
 func (s *session) move(ip string) error {
-	socket, err := listenUDP(ip)
+	socket, err := s.listen(ip)
 	if err != nil {
 		return err
 	}

@@ -19,6 +19,8 @@
 #   client                      gateway                          the guest
 #   c0 203.0.113.2         <--> veth0 203.0.113.1  (XDP, tcx)
 #      198.51.100.2             edge :443, dataplane
+#      2001:db8:1::2            2001:db8:1::1
+#      2001:db8:2::2
 #      driver client            up0 192.168.100.2           <--> origin0
 #                                                       driver origin :8080
 
@@ -76,13 +78,19 @@ $ip link add origin0 type veth peer name up0 netns gateway
 $ip addr add 192.168.100.1/24 dev origin0
 $ip link set origin0 up
 
-for addr in "gateway veth0 203.0.113.1" "gateway veth0 198.51.100.1" \
-  "gateway up0 192.168.100.2" "client c0 203.0.113.2" \
-  "client c0 198.51.100.2"; do
+for addr in "gateway veth0 203.0.113.1/24" "gateway veth0 198.51.100.1/24" \
+  "gateway veth0 2001:db8:1::1/64" "gateway veth0 2001:db8:2::1/64" \
+  "gateway up0 192.168.100.2/24" \
+  "client c0 203.0.113.2/24" "client c0 198.51.100.2/24" \
+  "client c0 2001:db8:1::2/64" "client c0 2001:db8:2::2/64"; do
   # shellcheck disable=SC2086 # split on purpose
   set -- $addr
   $ip -n "$1" link set lo up
-  $ip -n "$1" addr add "$3/24" dev "$2"
+  # nodad: an IPv6 address is of use at once
+  case "$3" in
+    *:*) $ip -n "$1" addr add "$3" dev "$2" nodad ;;
+    *) $ip -n "$1" addr add "$3" dev "$2" ;;
+  esac
   $ip -n "$1" link set "$2" up
 done
 

@@ -25,8 +25,8 @@ import (
 const _looked = 7 * time.Second
 
 // stay downloads from one network.
-func stay() (traffic, error) {
-	s, err := dial()
+func (n networks) stay() (traffic, error) {
+	s, err := n.dial()
 	if err != nil {
 		return traffic{}, err
 	}
@@ -39,13 +39,13 @@ func stay() (traffic, error) {
 }
 
 // moveTwice moves in the middle of two downloads, and goes on after each.
-func moveTwice() (traffic, error) {
-	s, err := dial()
+func (n networks) moveTwice() (traffic, error) {
+	s, err := n.dial()
 	if err != nil {
 		return traffic{}, err
 	}
 
-	for _, ip := range []string{_other, _home} {
+	for _, ip := range []string{n.other, n.home} {
 		err := download(s.http, func() error { return s.move(ip) })
 		if err != nil {
 			return traffic{}, err
@@ -62,13 +62,13 @@ func moveTwice() (traffic, error) {
 }
 
 // moveAndClose closes before the edge looks at the address again.
-func moveAndClose() (traffic, error) {
-	s, err := dial()
+func (n networks) moveAndClose() (traffic, error) {
+	s, err := n.dial()
 	if err != nil {
 		return traffic{}, err
 	}
 
-	err = download(s.http, func() error { return s.move(_other) })
+	err = download(s.http, func() error { return s.move(n.other) })
 	if err != nil {
 		return traffic{}, err
 	}
@@ -77,17 +77,20 @@ func moveAndClose() (traffic, error) {
 }
 
 // restartedSession is a connection that moved, then outlives the dataplane.
-type restartedSession struct{ *session }
+type restartedSession struct {
+	path networks
+	*session
+}
 
 func (r *restartedSession) open() error {
-	s, err := dial()
+	s, err := r.path.dial()
 	if err != nil {
 		return err
 	}
 
 	r.session = s
 
-	err = download(s.http, func() error { return s.move(_other) })
+	err = download(s.http, func() error { return s.move(s.other) })
 	if err != nil {
 		return err
 	}
@@ -115,7 +118,7 @@ func overTCP() (traffic, error) {
 		TLSClientConfig: tlsConfig(), ForceAttemptHTTP2: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn,
 			error) {
-			conn, err := new(net.Dialer).DialContext(ctx, "tcp4", _edge)
+			conn, err := new(net.Dialer).DialContext(ctx, "tcp4", _ipv4.edge)
 			return &tcpSocket{Conn: conn, count: &count}, err
 		},
 	}

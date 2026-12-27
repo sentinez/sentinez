@@ -329,12 +329,12 @@ bị tính là lỗi:
 | Kiểm tra | Kết quả mong đợi |
 |---|---|
 | HTTP/3 từ một mạng | Khớp từng byte |
-| HTTP/3, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
+| HTTP/3 qua IPv4 và IPv6, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
 | HTTP/3, dataplane khởi động lại sau khi client đổi mạng | Khớp, trừ vài gói ping |
 | HTTP/2 | Bằng dữ liệu TCP cộng header của từng gói |
 
 Cần có `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
 `zstd` và `openssl`, 2,5 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
 được kernel trong `/boot`, như trên Ubuntu, gói kernel được tải về một lần vào
-`~/.cache/sentinez-vm`. Chưa kiểm tra IPv6, mạng bị mất gói, Kafka và các bước
-sau đó. CI không chạy lệnh này.
+`~/.cache/sentinez-vm`. Chưa kiểm tra mạng bị mất gói, Kafka và các bước sau
+đó. CI không chạy lệnh này.

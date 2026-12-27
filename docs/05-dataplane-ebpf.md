@@ -334,12 +334,12 @@ counted another number of bytes:
 | Check | Expected |
 |---|---|
 | HTTP/3 from one network | Equal to the byte |
-| HTTP/3, the client moves to another address halfway, stays open or closes at once | Equal to the byte |
+| HTTP/3 over IPv4 and IPv6, the client moves to another address halfway, stays open or closes at once | Equal to the byte |
 | HTTP/3, the dataplane restarts after the client moved | Equal, but for a few pings |
 | HTTP/2 | The TCP payload and the headers of each packet |
 
 It needs `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
 `zstd` and `openssl`, 2.5 GB of memory, and Linux 6.6 or later on amd64. When
 only root reads the kernel in `/boot`, as on Ubuntu, its package is downloaded
-once, into `~/.cache/sentinez-vm`. It does not cover IPv6, a lossy network, nor
-Kafka and what follows. CI does not run it.
+once, into `~/.cache/sentinez-vm`. It does not cover a lossy network, nor Kafka
+and what follows. CI does not run it.
