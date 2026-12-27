@@ -319,3 +319,27 @@ sudo /tmp/transp.test -test.v
 
 They run the programs on crafted packets (`BPF_PROG_TEST_RUN`), and compare a
 TCP transfer over the loopback with what the kernel says of it (`TCP_INFO`).
+
+### In a VM, without root
+
+```sh
+make test.vm    # hack/vm/run.sh, a minute or two
+```
+
+It boots a VM on a kernel of the host and runs the kernel tests in it, then the
+real edge and dataplane between two network namespaces. A client downloads
+through the edge and counts its own packets; the run fails when the dataplane
+counted another number of bytes:
+
+| Check | Expected |
+|---|---|
+| HTTP/3 from one network | Equal to the byte |
+| HTTP/3, the client moves to another address halfway, stays open or closes at once | Equal to the byte |
+| HTTP/3, the dataplane restarts after the client moved | Equal, but for a few pings |
+| HTTP/2 | The TCP payload and the headers of each packet |
+
+It needs `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
+`zstd` and `openssl`, 2.5 GB of memory, and Linux 6.6 or later on amd64. When
+only root reads the kernel in `/boot`, as on Ubuntu, its package is downloaded
+once, into `~/.cache/sentinez-vm`. It does not cover IPv6, a lossy network, nor
+Kafka and what follows. CI does not run it.

@@ -48,6 +48,7 @@ make sz.<svc>.image.build    # docker image (apiserver, edge, greeter, centralda
 make compose.up / compose.down
 make consul.proxy.put        # put cmd/szedge/v1/proxy.yaml at Consul key sentinez/proxy.yaml (szapiserver imports it at startup)
 make test.cover              # go test ./... -cover in every module (hack/gotest.sh)
+make test.vm                 # kernel tests, then the real edge and dataplane, in a VM (hack/vm; needs KVM)
 make bench                   # edge request path benchmarks -> README table (hack/bench.sh, BENCH_COUNT)
 make lint                    # golangci-lint in every module of hack/gomodules.sh, plus buf lint
 make lint.core | lint.defense | lint.pkg | lint.controlplane | lint.proto

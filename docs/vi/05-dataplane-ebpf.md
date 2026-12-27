@@ -314,3 +314,27 @@ sudo /tmp/transp.test -test.v
 
 Chúng chạy chương trình trên các gói tin dựng sẵn (`BPF_PROG_TEST_RUN`), và so
 một lượt truyền TCP qua loopback với số liệu của chính kernel (`TCP_INFO`).
+
+### Trong VM, không cần root
+
+```sh
+make test.vm    # hack/vm/run.sh, một đến hai phút
+```
+
+Lệnh này khởi động một VM bằng kernel của máy, chạy các test kernel trong đó, rồi
+chạy edge và dataplane thật giữa hai network namespace. Client tải dữ liệu qua
+edge và tự đếm gói tin của mình; nếu dataplane đếm ra số byte khác thì lần chạy
+bị tính là lỗi:
+
+| Kiểm tra | Kết quả mong đợi |
+|---|---|
+| HTTP/3 từ một mạng | Khớp từng byte |
+| HTTP/3, client đổi sang địa chỉ khác giữa chừng, vẫn mở hoặc đóng ngay | Khớp từng byte |
+| HTTP/3, dataplane khởi động lại sau khi client đổi mạng | Khớp, trừ vài gói ping |
+| HTTP/2 | Bằng dữ liệu TCP cộng header của từng gói |
+
+Cần có `/dev/kvm`, `qemu-system-x86_64`, `busybox-static`, `iproute2`, `cpio`,
+`zstd` và `openssl`, 2,5 GB RAM, và Linux 6.6 trở lên trên amd64. Nếu chỉ root đọc
+được kernel trong `/boot`, như trên Ubuntu, gói kernel được tải về một lần vào
+`~/.cache/sentinez-vm`. Chưa kiểm tra IPv6, mạng bị mất gói, Kafka và các bước
+sau đó. CI không chạy lệnh này.
