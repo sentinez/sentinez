@@ -38,6 +38,9 @@ const (
 	_charted = 40 * time.Second
 )
 
+// _protocols the BandwidthEvent.protocol values.
+var _protocols = []string{"quic", "tcp"}
+
 // chartValues the bandwidth in the charts, by protocol.
 type chartValues map[string]*traffic
 
@@ -68,7 +71,7 @@ func checkCharts(log eventLog) error {
 			continue
 		}
 
-		for _, protocol := range []string{"quic", "tcp"} {
+		for _, protocol := range _protocols {
 			fmt.Printf("%-34s dataplane %+v\n%-34s charts    %+v\n",
 				"charts, "+protocol, *want.of(protocol), "",
 				*got.of(protocol))
@@ -84,7 +87,7 @@ func checkCharts(log eventLog) error {
 
 // equal tells if a and b are the same, and have both protocols.
 func equal(a, b chartValues) bool {
-	return !slices.ContainsFunc([]string{"quic", "tcp"},
+	return !slices.ContainsFunc(_protocols,
 		func(protocol string) bool {
 			return *a.of(protocol) != *b.of(protocol) ||
 				a.of(protocol).BytesOut == 0
@@ -102,7 +105,7 @@ func (v chartValues) of(protocol string) *traffic {
 
 func (l eventLog) byProtocol() (chartValues, error) {
 	values := chartValues{}
-	for _, protocol := range []string{"quic", "tcp"} {
+	for _, protocol := range _protocols {
 		sum, err := l.sum(protocol)
 		if err != nil {
 			return nil, err

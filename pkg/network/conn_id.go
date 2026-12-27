@@ -38,41 +38,54 @@ func ConnHello(chi *tls.ClientHelloInfo) *szcontext.Hello {
 	return szcontext.GetHello(chi.Context())
 }
 
-// OnHelloClose calls fn once the connection a TLS handshake runs on is
-// closed, or not at all when it is neither a StdConn nor of a QuicListener.
-func OnHelloClose(chi *tls.ClientHelloInfo, fn func()) {
+// ClientConn is the connection of a client, TCP or QUIC.
+type ClientConn interface {
+	// RemoteAddr the current address of the client: the one of a QUIC
+	// connection may move to another (connection migration), told once
+	// quic-go validated it.
+	RemoteAddr() net.Addr
+	// OnClose calls fn once the connection is closed.
+	OnClose(fn func())
+}
+
+var (
+	_ ClientConn = (*StdConn)(nil)
+	_ ClientConn = (*handshakeConn)(nil)
+)
+
+// HelloConn returns the connection a TLS handshake runs on. One that is
+// neither a StdConn nor of a QuicListener never calls its OnClose.
+func HelloConn(chi *tls.ClientHelloInfo) ClientConn {
 	if conn, ok := chi.Conn.(*StdConn); ok {
-		conn.OnClose(fn)
-		return
+		return conn
 	}
 
-	// the context of chi ends with the handshake, not with the connection
-	q, ok := chi.Context().Value(_quicConnKey{}).(*quicConn)
-	if ok {
-		context.AfterFunc(q.ctx, fn)
+	return &handshakeConn{
+		first: chi.Conn.RemoteAddr(),
+		quic:  quicConnOf(chi.Context()),
 	}
 }
 
-// HelloRemoteAddr returns what tells the address of the client of a TLS
-// handshake, whenever it is called: the client of a QUIC connection may
-// move to another one (connection migration), told once quic-go validated
-// it.
-func HelloRemoteAddr(chi *tls.ClientHelloInfo) func() net.Addr {
-	if conn, ok := chi.Conn.(*StdConn); ok {
-		return conn.RemoteAddr
+// handshakeConn is a connection whose handshake is not on a StdConn.
+type handshakeConn struct {
+	// first the address the handshake began from
+	first net.Addr
+	quic  *quicConn // nil when not of a QuicListener
+}
+
+func (c *handshakeConn) RemoteAddr() net.Addr {
+	if c.quic != nil {
+		if conn := c.quic.conn.Load(); conn != nil {
+			return conn.RemoteAddr()
+		}
 	}
 
-	first := chi.Conn.RemoteAddr()
-	q, _ := chi.Context().Value(_quicConnKey{}).(*quicConn)
+	return c.first
+}
 
-	return func() net.Addr {
-		if q != nil {
-			if conn := q.conn.Load(); conn != nil {
-				return conn.RemoteAddr()
-			}
-		}
-
-		return first
+func (c *handshakeConn) OnClose(fn func()) {
+	if c.quic != nil {
+		context.AfterFunc(c.quic.ctx, fn)
 	}
 }
 

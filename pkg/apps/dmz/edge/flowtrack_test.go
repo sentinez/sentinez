@@ -383,7 +383,7 @@ func remotePort(tracker *flowTracker) int {
 	defer tracker.mu.Unlock()
 
 	for c := range tracker.open {
-		return c.remote().(*net.UDPAddr).Port
+		return c.conn.RemoteAddr().(*net.UDPAddr).Port
 	}
 
 	return 0
@@ -423,15 +423,16 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 	assertTold(t, f, tracker, conn.LocalAddr(), func() { _ = conn.Close() })
 }
 
-// at a client that does not move from addr.
-func at(addr net.Addr) func() net.Addr {
-	return func() net.Addr { return addr }
-}
+// fixedConn is a connection whose client does not move, and never closes.
+type fixedConn struct{ addr net.Addr }
+
+func (c fixedConn) RemoteAddr() net.Addr { return c.addr }
+func (fixedConn) OnClose(func())         {}
 
 // connect tells tracker a connection of port, and returns it.
 func connect(tracker *flowTracker, port int) *openConn {
 	c := tracker.connection("shop",
-		at(&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port}))
+		fixedConn{&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port}})
 	tracker.add(c)
 
 	return c
@@ -501,8 +502,9 @@ func TestFlowTrackerBoundsBacklog(t *testing.T) {
 func TestFlowTrackerSkipsNoResource(t *testing.T) {
 	tracker := &flowTracker{setting: settingOf}
 
-	assert.Nil(t, tracker.connection("local", at(&net.TCPAddr{Port: 1})))
-	assert.Nil(t, tracker.connection("shop", at(&net.UnixAddr{})))
+	assert.Nil(t, tracker.connection("local",
+		fixedConn{&net.TCPAddr{Port: 1}}))
+	assert.Nil(t, tracker.connection("shop", fixedConn{&net.UnixAddr{}}))
 }
 
 func TestFlowTrackerOff(t *testing.T) {

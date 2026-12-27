@@ -24,6 +24,7 @@
 # Kafka and Timescale run from the disks run.sh made of their images.
 
 set -e
+. /app/wait.sh
 
 # in_image runs a command in the image of disk /dev/$1, mounted at /images/$2;
 # what it writes stays in memory.
@@ -42,16 +43,6 @@ in_image() {
   mkdir -p "$root/dev/shm"
   mount -t tmpfs shm "$root/dev/shm"
   exec chroot "$root" "$@"
-}
-
-# wait_log waits until file $1 has $2, $3 seconds at most.
-wait_log() {
-  for _ in $(seq "$3"); do
-    grep -q "$2" "$1" 2> /dev/null && return
-    sleep 1
-  done
-  echo "no \"$2\" in $1" >&2
-  return 1
 }
 
 kafka() {

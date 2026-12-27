@@ -186,7 +186,8 @@ SZ_CLIENT_ORIGIN=http://localhost:3000
 SZ_ADMIN_USERNAME=admin
 SZ_ADMIN_PASSWORD=adminadmin
 ENV
-  cp "$here"/{proxy.yaml,charts.sh,dataplane.sh,network.sh} "$guest/app/"
+  cp "$here"/{proxy.yaml,charts.sh,dataplane.sh,network.sh,wait.sh} \
+    "$guest/app/"
   install -m 755 "$here/init.sh" "$guest/init"
 }
 

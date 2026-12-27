@@ -694,7 +694,7 @@ sequenceDiagram
   trình cộng thêm header của các datagram còn lại: `skb->len - 14 +
   (gso_segs - 1) × (header IP + UDP)`. GRO ở chiều vào cũng tính như vậy.
 - **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
-  quic-go (`network.OnHelloClose`); dataplane không được báo, nên coi key không
+  quic-go (`network.HelloConn`); dataplane không được báo, nên coi key không
   có gói nào trong 3 phút là đã đóng.
 - **Đổi mạng (connection migration).** Client đổi mạng vẫn dùng tiếp kết nối cũ
   từ một địa chỉ khác. Cứ 5 giây, và khi kết nối đóng, edge so

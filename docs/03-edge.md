@@ -722,7 +722,7 @@ sequenceDiagram
   program adds those of the others: `skb->len - 14 + (gso_segs - 1) × (IP +
   UDP headers)`. GRO, on the way in, is counted the same way.
 - **The end of the connection.** UDP has no FIN. The edge learns it from the context
-  of the quic-go connection (`network.OnHelloClose`); the dataplane, told
+  of the quic-go connection (`network.HelloConn`); the dataplane, told
   nothing of it, takes a key that carried nothing for 3 minutes for closed.
 - **Connection migration.** A client that changes network goes on with the
   same connection from another address. Every 5 s, and when a connection

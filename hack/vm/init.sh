@@ -44,6 +44,8 @@ done
 # no datagram dropped at the socket: the client could not count it
 sysctl -q -w net.core.rmem_max=16777216 net.core.wmem_max=16777216
 
+. /app/wait.sh
+
 # finish prints the verdict run.sh reads, and stops the guest.
 finish() {
   if [ "$1" != PASS ]; then
@@ -60,14 +62,9 @@ finish() {
   poweroff -f
 }
 
-# wait_for waits until file $1 has $2.
+# wait_for waits until file $1 has $2, or fails.
 wait_for() {
-  for _ in $(seq 60); do
-    grep -q "$2" "$1" 2> /dev/null && return
-    sleep 1
-  done
-  echo "vm: no \"$2\" in $1"
-  finish FAIL
+  wait_log "$1" "$2" 60 || finish FAIL
 }
 
 $ip link set lo up

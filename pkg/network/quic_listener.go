@@ -78,7 +78,7 @@ func (l *QuicListener) Accept(ctx context.Context) (*quic.Conn, error) {
 		return nil, err
 	}
 
-	if q, ok := conn.Context().Value(_quicConnKey{}).(*quicConn); ok {
+	if q := quicConnOf(conn.Context()); q != nil {
 		q.conn.Store(conn)
 	}
 
@@ -91,10 +91,17 @@ type _quicConnKey struct{}
 
 // quicConn what a TLS handshake may know of its QUIC connection.
 type quicConn struct {
-	// ctx ends with the connection
+	// ctx ends with the connection, unlike the one of its handshake
 	ctx context.Context
 	// conn is nil until the connection is accepted, its handshake done
 	conn atomic.Pointer[quic.Conn]
+}
+
+// quicConnOf the quicConn of ctx, nil when it has none.
+func quicConnOf(ctx context.Context) *quicConn {
+	q, _ := ctx.Value(_quicConnKey{}).(*quicConn)
+
+	return q
 }
 
 // onQuicConnContext puts the Hello of the connection on its context. The

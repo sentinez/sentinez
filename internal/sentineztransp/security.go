@@ -93,7 +93,7 @@ func (ctx *Context) Unblock(network netip.Prefix) (Counter, error) {
 			network, err)
 	}
 
-	return Counter{Packets: value.Packets, Bytes: value.Bytes}, nil
+	return counterOf(value), nil
 }
 
 // Allow never drops the packets of network, whatever blocks it.
@@ -117,8 +117,7 @@ func (ctx *Context) Blocks(visit func(netip.Prefix, Counter)) error {
 
 	entries := ctx.obj.Blocklist.Iterate()
 	for entries.Next(&key, &value) {
-		visit(networkOf(key), Counter{
-			Packets: value.Packets, Bytes: value.Bytes})
+		visit(networkOf(key), counterOf(value))
 	}
 
 	if err := entries.Err(); err != nil {
@@ -160,7 +159,7 @@ func (ctx *Context) banOf(key sentinezbpf.SzSourceKey,
 		Since:   ctx.epoch.Add(time.Duration(value.Since)),
 		Until:   ctx.epoch.Add(time.Duration(value.Until)),
 		Expired: value.Until <= now,
-		Dropped: Counter{Packets: value.Packets, Bytes: value.Bytes},
+		Dropped: droppedOf(value),
 	}
 }
 
@@ -178,7 +177,16 @@ func (ctx *Context) Unban(source netip.Prefix) (Counter, error) {
 			source, err)
 	}
 
-	return Counter{Packets: value.Packets, Bytes: value.Bytes}, nil
+	return droppedOf(value), nil
+}
+
+func counterOf(c sentinezbpf.SzCounter) Counter {
+	return Counter{Packets: c.Packets, Bytes: c.Bytes}
+}
+
+// droppedOf what was dropped of a source since its ban.
+func droppedOf(b sentinezbpf.SzBan) Counter {
+	return Counter{Packets: b.Packets, Bytes: b.Bytes}
 }
 
 // SourceOf the source addr is of, the one the FloodLimits count.

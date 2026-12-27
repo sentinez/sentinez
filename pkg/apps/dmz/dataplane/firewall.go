@@ -18,6 +18,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"iter"
 	"net/netip"
 	"slices"
 	"strings"
@@ -239,10 +240,8 @@ func (f *firewall) list() ([]block, error) {
 	}
 
 	blocks := make([]block, 0, len(f.manual)+len(f.floods))
-	for _, held := range []map[netip.Prefix]*block{f.manual, f.floods} {
-		for _, b := range held {
-			blocks = append(blocks, *b)
-		}
+	for b := range f.all() {
+		blocks = append(blocks, *b)
 	}
 
 	slices.SortFunc(blocks, func(a, b block) int {
@@ -251,6 +250,19 @@ func (f *firewall) list() ([]block, error) {
 	})
 
 	return blocks, nil
+}
+
+// all the blocks, manual and of floods; f.mu is held.
+func (f *firewall) all() iter.Seq[*block] {
+	return func(yield func(*block) bool) {
+		for _, held := range []map[netip.Prefix]*block{f.manual, f.floods} {
+			for _, b := range held {
+				if !yield(b) {
+					return
+				}
+			}
+		}
+	}
 }
 
 // sweep ends the manual blocks past their time, and logs the floods that
@@ -293,19 +305,16 @@ func (f *firewall) lift(b *block) error {
 	return nil
 }
 
-// refresh reads the blocks and the floods of the table.
+// refresh reads what the manual blocks dropped, and the floods of the table.
 func (f *firewall) refresh() error {
-	return errors.Join(f.refreshManual(), f.refreshFloods())
-}
-
-// refreshManual reads what the manual blocks dropped.
-func (f *firewall) refreshManual() error {
-	return f.table.Blocks(func(network netip.Prefix,
+	err := f.table.Blocks(func(network netip.Prefix,
 		dropped sentineztransp.Counter) {
 		if b, ok := f.manual[network]; ok {
 			b.dropped = dropped
 		}
 	})
+
+	return errors.Join(err, f.refreshFloods())
 }
 
 // refreshFloods reads the floods of the table: those that began, and ended.
@@ -397,8 +406,7 @@ func (f *firewall) logDrops() error {
 		if i < _maxBlockLogs {
 			// it may be one whose blocked event was left out
 			b.silent = false
-			f.logBlock(_actionDropped, b,
-				b.unlogged())
+			f.logBlock(_actionDropped, b, b.unlogged())
 		}
 
 		b.logged = b.dropped
@@ -410,11 +418,9 @@ func (f *firewall) logDrops() error {
 // active the blocks that dropped packets since the last dropped event.
 func (f *firewall) active() []*block {
 	var active []*block
-	for _, held := range []map[netip.Prefix]*block{f.manual, f.floods} {
-		for _, b := range held {
-			if b.dropped != b.logged {
-				active = append(active, b)
-			}
+	for b := range f.all() {
+		if b.dropped != b.logged {
+			active = append(active, b)
 		}
 	}
 

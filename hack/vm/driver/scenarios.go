@@ -24,80 +24,69 @@ import (
 // _looked is longer than the edge takes to see that a client moved (5s).
 const _looked = 7 * time.Second
 
-// stay downloads from one network.
-func (n networks) stay() (traffic, error) {
+// over runs steps on a connection from the home network, then closes it.
+func (n networks) over(steps func(*session) error) (traffic, error) {
 	s, err := n.dial()
 	if err != nil {
 		return traffic{}, err
 	}
 
-	if err := s.download(s.http, nil); err != nil {
+	if err := steps(s); err != nil {
 		return traffic{}, err
 	}
 
 	return s.close()
+}
+
+// fetch downloads, without moving.
+func (s *session) fetch() error {
+	return s.download(s.http, nil)
+}
+
+// moveTo moves to ip in the middle of a download.
+func (s *session) moveTo(ip string) error {
+	return s.download(s.http, func() error { return s.move(ip) })
+}
+
+// stay downloads from one network.
+func (n networks) stay() (traffic, error) {
+	return n.over((*session).fetch)
 }
 
 // moveTwice moves in the middle of two downloads, and goes on after each.
 func (n networks) moveTwice() (traffic, error) {
-	s, err := n.dial()
-	if err != nil {
-		return traffic{}, err
-	}
+	return n.over(func(s *session) error {
+		for _, ip := range []string{n.other, n.home} {
+			if err := s.moveTo(ip); err != nil {
+				return err
+			}
 
-	for _, ip := range []string{n.other, n.home} {
-		err := s.download(s.http, func() error { return s.move(ip) })
-		if err != nil {
-			return traffic{}, err
+			time.Sleep(_looked)
 		}
 
-		time.Sleep(_looked)
-	}
-
-	if err := s.download(s.http, nil); err != nil {
-		return traffic{}, err
-	}
-
-	return s.close()
+		return s.fetch()
+	})
 }
 
 // moveAndClose closes before the edge looks at the address again.
 func (n networks) moveAndClose() (traffic, error) {
-	s, err := n.dial()
-	if err != nil {
-		return traffic{}, err
-	}
-
-	err = s.download(s.http, func() error { return s.move(n.other) })
-	if err != nil {
-		return traffic{}, err
-	}
-
-	return s.close()
+	return n.over(func(s *session) error { return s.moveTo(n.other) })
 }
 
 // restart has the dataplane restart just after the client moved, before the
 // edge tells it.
 func (n networks) restart() (traffic, error) {
-	s, err := n.dial()
-	if err != nil {
-		return traffic{}, err
-	}
+	return n.over(func(s *session) error {
+		if err := s.moveTo(n.other); err != nil {
+			return err
+		}
 
-	err = s.download(s.http, func() error { return s.move(n.other) })
-	if err != nil {
-		return traffic{}, err
-	}
+		if err := restartDataplane(); err != nil {
+			return err
+		}
 
-	if err := restartDataplane(); err != nil {
-		return traffic{}, err
-	}
-
-	if err := s.download(s.http, nil); err != nil {
-		return traffic{}, err
-	}
-
-	return s.close()
+		return s.fetch()
+	})
 }
 
 // tcpHeaders the bytes of the IP and TCP headers of a segment, with its

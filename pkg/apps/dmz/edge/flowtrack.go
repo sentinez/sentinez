@@ -64,9 +64,9 @@ type openConn struct {
 	// told what the dataplane is told of it: replaced when the client
 	// moves, never changed, for it may be being sent
 	told *dataplanepb.Connection
-	// peer the address in told, remote gives the current one
-	peer   netip.AddrPort
-	remote func() net.Addr
+	// peer the address in told, conn has the current one
+	peer netip.AddrPort
+	conn network.ClientConn
 }
 
 // flowTracker tells the dataplane the resource of the connections of the
@@ -159,9 +159,7 @@ func (t *flowTracker) terminated(ns string, chi *tls.ClientHelloInfo) {
 		return
 	}
 
-	t.follow(ns, network.HelloRemoteAddr(chi), func(closed func()) {
-		network.OnHelloClose(chi, closed)
-	})
+	t.follow(ns, network.HelloConn(chi))
 }
 
 // passed tells conn, of namespace ns, forwarded untouched.
@@ -170,23 +168,21 @@ func (t *flowTracker) passed(ns string, conn *network.StdConn) {
 		return
 	}
 
-	t.follow(ns, conn.RemoteAddr, conn.OnClose)
+	t.follow(ns, conn)
 }
 
-// follow tells the connection of remote, of namespace ns, until onClose calls
-// what it is given.
-func (t *flowTracker) follow(ns string, remote func() net.Addr,
-	onClose func(closed func())) {
-	if c := t.connection(ns, remote); c != nil {
+// follow tells conn, of namespace ns, until it closes.
+func (t *flowTracker) follow(ns string, conn network.ClientConn) {
+	if c := t.connection(ns, conn); c != nil {
 		t.add(c)
-		onClose(func() { t.remove(c) })
+		conn.OnClose(func() { t.remove(c) })
 	}
 }
 
-// connection of remote as it opens, with the id its bandwidth is counted
+// connection of conn as it opens, with the id its bandwidth is counted
 // by; nil when it is of no resource.
 func (t *flowTracker) connection(ns string,
-	remote func() net.Addr) *openConn {
+	conn network.ClientConn) *openConn {
 	st, err := t.setting(ns)
 	if err != nil {
 		return nil
@@ -197,7 +193,7 @@ func (t *flowTracker) connection(ns string,
 		return nil
 	}
 
-	addr := remote()
+	addr := conn.RemoteAddr()
 
 	peer, ok := peerAddr(addr)
 	if !ok {
@@ -209,7 +205,7 @@ func (t *flowTracker) connection(ns string,
 		protocol = transportpb.Protocol_PROTOCOL_QUIC
 	}
 
-	return &openConn{peer: peer, remote: remote,
+	return &openConn{peer: peer, conn: conn,
 		told: &dataplanepb.Connection{
 			ConnectionId: newConnectionId(),
 			ClientIp:     peer.Addr().AsSlice(),
@@ -257,7 +253,7 @@ func (t *flowTracker) followMoves() {
 // move sets told to the current address of the client: whether it is a new
 // one. The id stays, so the bandwidth goes on with the same connection.
 func (c *openConn) move() bool {
-	peer, ok := peerAddr(c.remote())
+	peer, ok := peerAddr(c.conn.RemoteAddr())
 	if !ok || peer == c.peer {
 		return false
 	}
