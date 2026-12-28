@@ -1,3 +1,2 @@
-export * from './domain-card';
+export * from './domain-columns';
 export * from './resource-fields';
-export * from './use-page-visitors';

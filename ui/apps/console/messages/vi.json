@@ -262,7 +262,9 @@
       "Sẵn sàng khi bạn cần.",
       "Cùng giữ an toàn cho edge."
     ],
-    "recent": "Gần đây"
+    "recent": "Gần đây",
+    "recentDomains": "Tên miền vừa mở",
+    "domains": "Tên miền"
   },
   "Sidebar": {
     "search": "Tìm kiếm...",
@@ -459,6 +461,9 @@
   "Domain": {
     "title": "Tên miền",
     "subtitle": "Quản lý các tên miền tài nguyên đang hoạt động",
+    "domain": "Tên miền",
+    "name": "Tên",
+    "status": "Trạng thái",
     "uniqueVisitor": "Khách truy cập duy nhất",
     "noVisitorData": "Chưa có dữ liệu",
     "plan": "Gói",

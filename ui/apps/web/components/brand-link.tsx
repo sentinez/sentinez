@@ -1,11 +1,18 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 
 import { SentinezLogo } from '@sentinez/ui/core/sentinez-logo';
 
+import { filmLevels } from '@/components/prologue/film-sound';
 import { homeHref, type Lang } from '@/lib/lang';
 
 // How far to scroll until the mark is alone
@@ -19,11 +26,14 @@ const GAP_PX = 6;
  * The mark and SENTINÉZ in Phudu, a link to the home page. On scroll the name
  * shrinks into the mark and fades out, as the mark grows; the children, after
  * the name, stay and end up beside the mark. The name gives up its room on the
- * way, so a parent that centers the link keeps what is left centered. With
- * reduced motion all stay as they are at the top.
+ * way, so a parent that centers the link keeps what is left centered. The mark
+ * turns into music bars while the film plays aloud. With reduced motion all stay
+ * as they are at the top.
  */
 export function BrandLink({ lang, children }: { lang: Lang; children?: ReactNode }) {
+  const markRef = useRef<HTMLSpanElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
+  const [sounding, setSounding] = useState(false);
   const reducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
 
@@ -41,14 +51,28 @@ export function BrandLink({ lang, children }: { lang: Lang; children?: ReactNode
     (p) => -p * ((nameRef.current?.offsetWidth ?? 0) + GAP_PX),
   );
 
+  // at every frame: straight to the style, React only hears of start and stop
+  useMotionValueEvent(filmLevels, 'change', (levels) => {
+    setSounding(levels !== null);
+    levels?.forEach((level, i) => {
+      markRef.current?.style.setProperty(`--sz-level-${i}`, level.toFixed(3));
+    });
+  });
+
   return (
     <Link
       href={homeHref(lang)}
       className="sz-logo-trigger flex items-center text-(--brand)"
       style={{ gap: GAP_PX }}
     >
-      <motion.span style={{ width: markSize, height: markSize }} className="shrink-0">
-        <SentinezLogo full fill="currentColor" label="" className="size-full" />
+      <motion.span ref={markRef} style={{ width: markSize, height: markSize }} className="shrink-0">
+        <SentinezLogo
+          full
+          fill="currentColor"
+          label=""
+          animate={sounding ? 'level' : 'hover'}
+          className="size-full"
+        />
       </motion.span>
       <motion.span
         ref={nameRef}

@@ -5,3 +5,5 @@ export const SENTINEZ_USER_KEY = 'sentinez.ui.user';
 export const SENTINEZ_TENANT_KEY = 'sentinez.ui.tenantId';
 // The console pages last opened, per tenant: `<key>.<tenantId>`
 export const SENTINEZ_RECENT_PAGES_KEY = 'sentinez.ui.recentPages';
+// The resource ids of the domains last opened, per tenant: `<key>.<tenantId>`
+export const SENTINEZ_RECENT_DOMAINS_KEY = 'sentinez.ui.recentDomains';

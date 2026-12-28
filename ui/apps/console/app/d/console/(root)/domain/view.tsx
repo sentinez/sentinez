@@ -1,38 +1,58 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  useReactTable,
+  type ColumnFiltersState,
+  type VisibilityState,
+} from '@tanstack/react-table';
 import { useTranslations } from 'next-intl';
-import { PlusIcon } from 'lucide-react';
+import { ChevronDown, PlusIcon } from 'lucide-react';
 
+import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { Button } from '@sentinez/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@sentinez/ui/components/dropdown-menu';
 import { Input } from '@sentinez/ui/components/input';
-import { CardGrid } from '@/components/card-grid';
-import { EmptyBox } from '@/components/empty-box';
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@sentinez/ui/components/table';
+import { usePageVisitors } from '@/app/d/console/components/use-page-visitors';
+import { FixedTable } from '@/components/fixed-table';
 import {
   PageLayout,
   PageLayoutContent,
   PageLayoutHeader,
   PageLayoutToolbar,
 } from '@/components/page-layout';
-import { Pager } from '@/components/pager';
 import { RefreshButton } from '@/components/refresh-button';
+import { TablePagination } from '@/components/table-pagination';
+import { LIST_ROW_CLASS, TableSkeletonRows } from '@/components/table-skeleton';
 import { usePagedList } from '@/hooks/use-paged-list';
 import { useTenantId } from '@/hooks/use-tenant-id';
+import { useTlsModes } from '@/hooks/use-tls-modes';
 import type { Pages } from '@/lib/api/pages';
 import { listResources } from '@/lib/api/platform';
-import { resourceKey } from '@/lib/nav';
 import { Link } from '@/lib/navigation';
-import { DomainCard, DomainCardSkeleton, usePageVisitors } from './components';
-
-// Fills the rows of the grid at one, two and three columns
-const PAGE_SIZE = 24;
-const SKELETONS = 6;
+import { VisitorsContext, getColumns } from './components';
 
 /** The domains of the tenant */
 export default function View() {
   const t = useTranslations('Domain');
   const tc = useTranslations('Common');
-  const [filter, setFilter] = useState('');
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [tenantId] = useTenantId();
 
   const fetchPage = useCallback(
@@ -43,23 +63,39 @@ export default function View() {
     },
     [tenantId],
   );
-  const { items, total, loading, refreshing, pagination, setPagination, refresh } = usePagedList(
-    fetchPage,
-    t('loadFailed'),
-    PAGE_SIZE,
-    // Wait for the selected tenant: it is unknown while rendering on the server
-    tenantId !== '',
-  );
+  const { items, total, loading, refreshing, pagination, setPagination, pageCount, refresh } =
+    usePagedList(
+      fetchPage,
+      t('loadFailed'),
+      10,
+      // Wait for the selected tenant: it is unknown while rendering on the server
+      tenantId !== '',
+    );
   // The histogram needs the ids of the page, so it loads after the list: the
-  // cards show first and their charts fill in when it comes.
+  // rows show first and their charts fill in when it comes.
   const visitors = usePageVisitors(items);
-
-  // The API has no search: the filter is of the page shown
-  const text = filter.trim().toLowerCase();
-  const shown = items.filter((r) =>
-    [resourceKey(r), r.name].some((name) => name.toLowerCase().includes(text)),
-  );
+  // The rows stay while their page is loaded again
   const pending = loading && !refreshing;
+
+  const { labelOf } = useTlsModes();
+  const columns = useMemo(() => getColumns(t, labelOf), [t, labelOf]);
+
+  const table = useReactTable<Resource>({
+    data: items,
+    columns,
+    getRowId: (r) => r.id,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    manualPagination: true,
+    pageCount,
+    onPaginationChange: setPagination,
+    onColumnFiltersChange: setColumnFilters,
+    onColumnVisibilityChange: setColumnVisibility,
+    state: { columnFilters, columnVisibility, pagination },
+  });
+  // The API has no search: the filter is of the page shown
+  const filter = (table.getColumn('domain')?.getFilterValue() as string) ?? '';
+  const { rows } = table.getRowModel();
 
   return (
     <PageLayout>
@@ -79,28 +115,81 @@ export default function View() {
               placeholder={tc('filterNames')}
               aria-label={tc('filterNames')}
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => table.getColumn('domain')?.setFilterValue(e.target.value)}
               className="max-w-xs"
             />
             <RefreshButton loading={loading} onRefresh={refresh} />
-          </PageLayoutToolbar>
-          {!pending && shown.length === 0 ? (
-            <EmptyBox>{text ? tc('noResults') : t('empty')}</EmptyBox>
-          ) : (
-            <CardGrid busy={loading}>
-              {pending
-                ? Array.from({ length: SKELETONS }, (_, i) => <DomainCardSkeleton key={i} />)
-                : shown.map((r) => (
-                    <DomainCard key={r.id} resource={r} visitors={visitors?.get(r.id)} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="ml-auto">
+                  {tc('columns')} <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {table
+                  .getAllColumns()
+                  .filter((column) => column.getCanHide())
+                  .map((column) => (
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                    >
+                      {column.columnDef.meta?.label ?? column.id}
+                    </DropdownMenuCheckboxItem>
                   ))}
-            </CardGrid>
-          )}
-          <Pager
-            className="py-4"
-            {...pagination}
-            total={total}
-            onPageChange={(pageIndex) => setPagination((p) => ({ ...p, pageIndex }))}
-          />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </PageLayoutToolbar>
+          <div className="overflow-hidden rounded-md">
+            <VisitorsContext value={visitors}>
+              <FixedTable table={table}>
+                <TableHeader>
+                  {table.getHeaderGroups().map((group) => (
+                    <TableRow key={group.id}>
+                      {group.headers.map((header) => (
+                        <TableHead
+                          key={header.id}
+                          style={
+                            header.column.columnDef.size
+                              ? { width: header.column.columnDef.size }
+                              : undefined
+                          }
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody aria-busy={loading}>
+                  {pending ? (
+                    <TableSkeletonRows table={table} />
+                  ) : rows.length ? (
+                    rows.map((row) => (
+                      <TableRow key={row.id} className={LIST_ROW_CLASS}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={table.getVisibleLeafColumns().length}
+                        className="h-24 text-center"
+                      >
+                        {filter ? tc('noResults') : t('empty')}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </FixedTable>
+            </VisitorsContext>
+          </div>
+          <TablePagination table={table} total={total} />
         </div>
       </PageLayoutContent>
     </PageLayout>

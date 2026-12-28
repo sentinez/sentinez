@@ -12,3 +12,13 @@ export function storageSubscriber(event: string) {
     };
   };
 }
+
+/** The list of strings stored as JSON; empty when there is none, or no list */
+export function parseStringList(raw: string | null): string[] {
+  try {
+    const values: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(values) ? values.filter((v) => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}

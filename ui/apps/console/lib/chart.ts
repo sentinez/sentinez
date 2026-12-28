@@ -108,8 +108,6 @@ export const SPARKLINE = {
   className: 'aspect-auto h-10 w-full',
   // the box of the chart, and of its "no data" text: the chart height
   boxClassName: 'flex h-10 w-full items-center',
-  // the frame of the chart: the same box
-  frameClassName: 'h-10 w-full',
   initialDimension: { width: SPARKLINE_WIDTH, height: 40 },
   margin: { top: 4, bottom: 4, left: 2, right: 2 },
   curve: CURVE,

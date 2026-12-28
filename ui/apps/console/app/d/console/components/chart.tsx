@@ -3,10 +3,12 @@
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { ChartContainer, ChartTooltip } from '@sentinez/ui/components/chart';
+import { cn } from '@sentinez/ui/lib/utils';
 import type { HistogramPoint } from '@sentinez/proto/sentinez/apps/analytic/v1/event';
 import { useFormatter, useTranslations } from 'next-intl';
 import { memo, useMemo } from 'react';
 import { compactNumber, peakOf } from '@/lib/number';
+import { ChartFrame } from '@/components/chart-frame';
 import { ChartReveal } from '@/components/chart-reveal';
 import { CompactTooltipContent } from '@/components/chart-tooltip';
 import { CompactNumber } from '@/components/compact-number';
@@ -47,19 +49,17 @@ function useBucketLabel() {
   };
 }
 
-// Sparkline of the unique visitors of a resource, oldest bucket first.
-// Drawn again only for other data: a list has many of them
-export const UniqueVisitorChart = memo(function UniqueVisitorChart({
-  data,
-}: {
-  data: VisitorBucket[];
-}) {
+// As tall as the menu button of a table row (LIST_ROW_CLASS), which it does not
+// grow
+const VISITORS_HEIGHT = 'h-8';
+
+function VisitorsLine({ data }: { data: VisitorBucket[] }) {
   const t = useTranslations('Domain');
   const tr = useTranslations('Resource');
   const config = useVisitorConfig();
   if (data.length === 0) {
     return (
-      <div className={`${SPARKLINE.boxClassName} text-xs text-muted-foreground`}>
+      <div className={cn(SPARKLINE.boxClassName, VISITORS_HEIGHT, 'text-xs text-muted-foreground')}>
         {t('noVisitorData')}
       </div>
     );
@@ -69,9 +69,23 @@ export const UniqueVisitorChart = memo(function UniqueVisitorChart({
     <Sparkline
       data={data}
       dataKey="visitors"
+      className={VISITORS_HEIGHT}
       config={config}
       tooltip={<SparklineTooltip dataKey="visitors" label={tr('visitors')} />}
     />
+  );
+}
+
+// Sparkline of the unique visitors of a resource, oldest bucket first; its
+// place while data is undefined, as they load. Drawn again only for other data:
+// a list has many of them
+export const UniqueVisitorChart = memo(function UniqueVisitorChart({
+  data,
+}: {
+  data?: VisitorBucket[];
+}) {
+  return (
+    <ChartFrame className={VISITORS_HEIGHT}>{data && <VisitorsLine data={data} />}</ChartFrame>
   );
 });
 

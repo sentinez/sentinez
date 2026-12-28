@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import type { Resource } from '@sentinez/proto/sentinez/apps/platform/v1/model';
 import { useApi } from '@/hooks/use-api';
+import { useRecordRecentDomain } from '@/hooks/use-recent-domains';
 import { getResourceByDomain } from '@/lib/api/platform';
 
 type ResourceState = {
@@ -29,6 +30,8 @@ export function ResourceProvider({ domain, children }: { domain: string; childre
   const { data, isLoading, error, refresh } = useApi(getResourceByDomain, {
     resourceDomain: decodeURIComponent(domain),
   });
+
+  useRecordRecentDomain(data?.resource);
 
   const value = useMemo<ResourceState>(
     () => ({
