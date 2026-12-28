@@ -1,5 +1,3 @@
-import { Roboto, Roboto_Mono } from 'next/font/google';
-
 import '@sentinez/ui/globals.css';
 import '@sentinez/ui/custom.css';
 
@@ -11,13 +9,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import LoadingEffect from '@/components/loading-effect';
 import { SessionRedirect } from '@/components/session-redirect';
 import { cn } from "@sentinez/ui/lib/utils";
-
-const roboto = Roboto({subsets:['latin'],variable:'--font-sans'});
-
-const fontMono = Roboto_Mono({
-  subsets: ['latin', 'vietnamese'],
-  variable: '--font-mono',
-});
+import { fontMono, roboto } from './fonts';
 
 // Lay the page out on the width of the device, whatever its pixel density; the
 // user can still pinch-zoom

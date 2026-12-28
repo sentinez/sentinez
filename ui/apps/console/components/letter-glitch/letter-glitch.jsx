@@ -36,7 +36,6 @@ uniform vec3 uBase;
 uniform float uBaseOpacity;
 uniform vec3 uColors[8];
 uniform float uEdge;
-uniform float uCenter;
 uniform vec2 uPointer;
 uniform float uRadius;
 uniform float uPresence;
@@ -85,11 +84,6 @@ void main() {
       if (uEdge > 0.0) {
         vec2 edge = min(center, uResolution - center) / uEdge;
         mask = smoother(edge.x) * smoother(edge.y);
-      }
-      if (uCenter > 0.0) {
-        vec2 room = max(abs(center - uResolution * 0.5) - uResolution * vec2(0.3, 0.24), 0.0);
-        float soft = min(uResolution.x, uResolution.y) * 0.24;
-        mask *= 1.0 - uCenter * (1.0 - smoother(length(room) / soft));
       }
       float seed = hash(vec2(cell) + 17.0);
       float rest = state.g * uBaseOpacity * (0.8 + 0.2 * sin(uTime * (0.5 + 1.2 * seed) + seed * 40.0));
@@ -171,7 +165,6 @@ const LetterGlitch = ({
   clickEffect = 'tear',
   flow = 0.5,
   edgeFade = 0,
-  centerFade = 0,
   intro = true,
   lightMode = false,
   backgroundColor,
@@ -201,7 +194,6 @@ const LetterGlitch = ({
     clickEffect,
     flow: clamp(flow, 0, 1),
     edgeFade: clamp(edgeFade, 0, 0.5),
-    centerFade: clamp(centerFade, 0, 1),
     intro,
     backgroundColor,
     dpr
@@ -794,7 +786,6 @@ const LetterGlitch = ({
       gl.uniform1f(u.uBaseOpacity, s.baseOpacity);
       gl.uniform3fv(u.uColors, palette);
       gl.uniform1f(u.uEdge, s.edgeFade * Math.min(canvas.width, canvas.height));
-      gl.uniform1f(u.uCenter, s.centerFade);
       gl.uniform2f(u.uPointer, pointer.sx, pointer.sy);
       gl.uniform1f(u.uRadius, Math.max(1, s.cursorRadius * view.ratio));
       gl.uniform1f(u.uPresence, pointer.presence);

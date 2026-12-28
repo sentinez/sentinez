@@ -19,3 +19,10 @@ export function homeHref(lang: Lang): string {
 export function docHref(lang: Lang, slug: string): string {
   return `/engineering/${lang}${slug ? `/${slug}` : ''}`;
 }
+
+/** The language of a route: /vi and /engineering/vi/... are in Vietnamese */
+export function langOfPath(pathname: string): Lang {
+  const [first = '', second = ''] = pathname.split('/').filter(Boolean);
+  const lang = first === 'engineering' ? second : first;
+  return isLang(lang) ? lang : 'en';
+}

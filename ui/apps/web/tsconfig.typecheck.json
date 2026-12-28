@@ -1,0 +1,11 @@
+{
+  // tsconfig.json without .next, which next dev rewrites while it runs and
+  // always puts back in its include; next-env.d.ts imports from it too, so its
+  // types are named here
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "react", "react-dom", "next", "next/image-types/global"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
+  "exclude": ["node_modules", ".next", "next-env.d.ts"]
+}

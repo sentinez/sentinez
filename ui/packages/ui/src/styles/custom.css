@@ -18,6 +18,15 @@
   animation: gradient 3s ease infinite;
 }
 
+/* The buttons show a hand: Tailwind leaves buttons the arrow, and
+   button.tsx stays stock. By its class, not data-slot, which a trigger around
+   the button (asChild) replaces; in base, so that a cursor-* class wins */
+@layer base {
+  .group\/button {
+    cursor: pointer;
+  }
+}
+
 /* The heights of the console bars (lib/layout-bars.ts in apps/console): the
    page column and the domain sidebar share them, so their borders line up.
    The brand blue of the SENTINÉZ wordmark (text-(--brand)), lighter on a dark

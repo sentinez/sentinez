@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type Hls from 'hls.js';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 
+import { useHlsVideo } from '@sentinez/ui/hooks/use-hls-video';
 import { listenTo, type FilmSound } from '@/components/prologue/film-sound';
 import type { Lang } from '@/lib/lang';
 
@@ -14,6 +14,9 @@ const BASE = `${process.env.NEXT_PUBLIC_CDN_URL ?? ''}/videos/prologue/v1`;
 
 // The height of the bar that stays above the film (SiteHeader, h-20)
 const HEADER_PX = 80;
+
+// A short buffer: who leaves early has not paid for the whole film
+const PLAYER = { maxBufferLength: 8, maxMaxBufferLength: 8 };
 
 const BUTTON =
   'flex size-10 cursor-pointer items-center justify-center rounded-lg bg-black/70 text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-white';
@@ -46,15 +49,13 @@ const TEXT = {
 export function Prologue({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   const frameRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsRef = useRef<Hls | null>(null);
-  const loadedRef = useRef(false);
   const soundRef = useRef<FilmSound | null>(null);
-  // the viewer stopped it, or it ended: scrolling back does not restart it
-  const heldRef = useRef(false);
-  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const reducedMotion = useReducedMotion();
+  const { videoRef, hlsRef, playing, toggle, hold, videoProps } = useHlsVideo(
+    `${BASE}/${lang}/master.m3u8`,
+    PLAYER,
+  );
 
   // from the top of the page until the film reaches the bar of the page
   const { scrollY } = useScroll();
@@ -69,79 +70,13 @@ export function Prologue({ lang }: { lang: Lang }) {
   );
   const buttonShift = useTransform(grow, (g) => `translateX(calc(var(--page-margin) * ${g - 1}))`);
 
-  const unload = () => {
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
-    loadedRef.current = false;
-  };
-
-  // back to the poster; the button tries again
-  const reset = () => {
-    unload();
-    heldRef.current = true;
-    setPlaying(false);
-  };
-
-  const load = async (video: HTMLVideoElement) => {
-    loadedRef.current = true;
-    const src = `${BASE}/${lang}/master.m3u8`;
-    const { default: HlsPlayer } = await import('hls.js/light');
-    // unmounted meanwhile
-    if (!video.isConnected) return;
-    if (!HlsPlayer.isSupported()) {
-      // iOS Safari plays HLS by itself
-      video.src = src;
-      return;
-    }
-    // a short buffer: who leaves early has not paid for the whole film
-    const hls = new HlsPlayer({
-      capLevelToPlayerSize: true,
-      maxBufferLength: 8,
-      maxMaxBufferLength: 8,
-    });
-    hls.on(HlsPlayer.Events.ERROR, (_, data) => {
-      if (data.fatal) reset();
-    });
-    hls.loadSource(src);
-    hls.attachMedia(video);
-    hlsRef.current = hls;
-  };
-
-  const play = async () => {
-    const video = videoRef.current;
-    if (!video) return;
-    try {
-      if (!loadedRef.current) await load(video);
-      if (video.isConnected && !heldRef.current) await video.play();
-    } catch (err) {
-      // a play() cut short by a pause, or refused by the browser, leaves the
-      // button to the viewer
-      if (!(err instanceof DOMException)) reset();
-    }
-  };
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (reducedMotion) heldRef.current = true;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) video.pause();
-        else if (!heldRef.current) void play();
-      },
-      { threshold: 0.35 },
-    );
-    observer.observe(video);
-    return () => {
-      observer.disconnect();
-      unload();
+  useEffect(
+    () => () => {
       soundRef.current?.close();
       soundRef.current = null;
-    };
-    // play and unload read refs, and the language, which another page changes;
-    // reducedMotion is right from the first run
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -150,13 +85,7 @@ export function Prologue({ lang }: { lang: Lang }) {
     if (!video || !hlsRef.current || !playing || muted || reducedMotion) return;
     soundRef.current ??= listenTo(video);
     return soundRef.current.follow();
-  }, [playing, muted, reducedMotion]);
-
-  const toggle = () => {
-    heldRef.current = playing;
-    if (playing) videoRef.current?.pause();
-    else void play();
-  };
+  }, [videoRef, hlsRef, playing, muted, reducedMotion]);
 
   return (
     <div ref={frameRef} className="relative mb-16 md:mb-24">
@@ -166,23 +95,13 @@ export function Prologue({ lang }: { lang: Lang }) {
         className="h-[max(min(90svh,56.25vw),41.8vw)] w-full bg-black"
       >
         <video
-          ref={videoRef}
+          {...videoProps}
           aria-label={t.film}
           className="size-full object-cover"
           poster={`${BASE}/poster.webp`}
-          preload="none"
           muted={muted}
-          playsInline
-          disablePictureInPicture
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => {
-            heldRef.current = true;
-          }}
-          onError={() => {
-            // native HLS only: hls.js reports its own
-            if (!hlsRef.current) reset();
-          }}
+          // scrolling back does not restart it
+          onEnded={hold}
         />
       </motion.div>
       <motion.div

@@ -1,21 +1,9 @@
-import { Roboto, Roboto_Mono } from 'next/font/google';
-
 import '@sentinez/ui/globals.css';
 import '@sentinez/ui/custom.css';
 
 import { Providers } from '@/components/providers';
 import { siteMetadata } from '@/lib/metadata';
-
-// the fonts of the console
-const fontSans = Roboto({
-  subsets: ['latin', 'vietnamese'],
-  variable: '--font-sans',
-});
-
-const fontMono = Roboto_Mono({
-  subsets: ['latin', 'vietnamese'],
-  variable: '--font-mono',
-});
+import { fontMono, fontSans } from './fonts';
 
 export const metadata = siteMetadata('en');
 

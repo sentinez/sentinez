@@ -299,7 +299,8 @@
     "unexpected": "An unexpected error occurred."
   },
   "Auth": {
-    "tagline": "INTELLIGENT SECURITY FOR THE MODERN WEB.",
+    "playVideo": "Play video",
+    "pauseVideo": "Pause video",
     "email": "Email",
     "password": "Password",
     "login": "Login",

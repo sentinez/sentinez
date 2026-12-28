@@ -20,7 +20,6 @@ export type LetterGlitchProps = HTMLAttributes<HTMLDivElement> & {
   cursorRadius?: number;
   clickEffect?: 'tear' | 'burst' | 'none';
   edgeFade?: number;
-  centerFade?: number;
   intro?: boolean;
   /** Dark ink defaults, for light backgrounds. */
   lightMode?: boolean;

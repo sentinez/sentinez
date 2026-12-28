@@ -9,11 +9,10 @@
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json"
   },
   "dependencies": {
     "@sentinez/ui": "workspace:*",
-    "hls.js": "^1.7.5",
     "lucide-react": "^0.475.0",
     "mermaid": "^11.17.2",
     "motion": "^13.3.0",
