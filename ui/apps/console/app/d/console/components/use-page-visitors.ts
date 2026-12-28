@@ -28,13 +28,13 @@ async function visitorsOf(
     }
   } catch (err) {
     if (axios.isCancel(err) || signal.aborted) throw err;
-    console.warn('[domain] unique visitors failed:', err);
+    console.warn('[visitors] unique visitors failed:', err);
   }
   return visitors;
 }
 
 /**
- * The visitors of the resources of a page, by resource id; a resource has none
+ * The visitors of the resources listed by a page, by resource id; a resource has none
  * until its histogram is in. Those before stay while the page is refreshed.
  */
 export function usePageVisitors(resources: Resource[]) {

@@ -262,7 +262,9 @@
       "Ready when you are.",
       "Let's keep the edge safe."
     ],
-    "recent": "Recent"
+    "recent": "Recent",
+    "recentDomains": "Recently opened domains",
+    "domains": "Domains"
   },
   "Sidebar": {
     "search": "Search...",
@@ -459,6 +461,9 @@
   "Domain": {
     "title": "Domains",
     "subtitle": "Manage active resource domains",
+    "domain": "Domain",
+    "name": "Name",
+    "status": "Status",
     "uniqueVisitor": "Unique Visitor",
     "noVisitorData": "No data",
     "plan": "Plan",
