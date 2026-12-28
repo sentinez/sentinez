@@ -14,6 +14,25 @@ export interface ErrorPageText {
   code: string;
 }
 
+/**
+ * In the languages of the apps. Not in the messages of the console: an error of
+ * its root layout, which gives them, shows these too
+ */
+export const ERROR_PAGE_TEXT: Record<'en' | 'vi', ErrorPageText> = {
+  en: {
+    title: 'Something went wrong!',
+    retry: 'Try again',
+    backHome: 'Back to home',
+    code: 'Error code',
+  },
+  vi: {
+    title: 'Đã xảy ra lỗi!',
+    retry: 'Thử lại',
+    backHome: 'Về trang chủ',
+    code: 'Mã lỗi',
+  },
+};
+
 interface ErrorPageProps {
   text: ErrorPageText;
   /** What was thrown: anything, not always an Error */
