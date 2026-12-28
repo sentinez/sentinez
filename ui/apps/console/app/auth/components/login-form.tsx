@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
+import { USE_SAMPLE } from '@/lib/api/fallback';
 import { Login } from '@/lib/api/iam/auth';
 import { useRouter } from '@/lib/navigation';
 import { toast } from '@/lib/toast';
@@ -20,12 +21,15 @@ import {
   IconInput,
 } from './auth-form';
 
+// With sample responses, the form starts filled: signing in takes one click
+const INITIAL_CREDENTIAL = USE_SAMPLE ? 'admin' : '';
+
 export function LoginForm() {
   const t = useTranslations('Auth');
   const te = useTranslations('Errors');
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(INITIAL_CREDENTIAL);
+  const [password, setPassword] = useState(INITIAL_CREDENTIAL);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
