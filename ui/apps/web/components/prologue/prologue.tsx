@@ -5,6 +5,7 @@ import type Hls from 'hls.js';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 
+import { listenTo, type FilmSound } from '@/components/prologue/film-sound';
 import type { Lang } from '@/lib/lang';
 
 // The HLS files are static: a CDN can serve them from its own origin. A new
@@ -39,7 +40,8 @@ const TEXT = {
  * the sound on, as browsers only autoplay a muted video: it plays while in
  * view, until the viewer pauses it or it ends, and widens on scroll from the
  * page's margins (`--page-margin`) to its edges. With reduced motion only the
- * button starts it. The player and the video load on the first play.
+ * button starts it. The player and the video load on the first play. With the
+ * sound on, the mark of the header moves to it (`filmLevels`).
  */
 export function Prologue({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
@@ -47,6 +49,7 @@ export function Prologue({ lang }: { lang: Lang }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const loadedRef = useRef(false);
+  const soundRef = useRef<FilmSound | null>(null);
   // the viewer stopped it, or it ended: scrolling back does not restart it
   const heldRef = useRef(false);
   const [playing, setPlaying] = useState(false);
@@ -132,11 +135,22 @@ export function Prologue({ lang }: { lang: Lang }) {
     return () => {
       observer.disconnect();
       unload();
+      soundRef.current?.close();
+      soundRef.current = null;
     };
     // play and unload read refs, and the language, which another page changes;
     // reducedMotion is right from the first run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    // no hls.js, no levels: the browser may play another origin by itself, and
+    // listening to that would silence it
+    if (!video || !hlsRef.current || !playing || muted || reducedMotion) return;
+    soundRef.current ??= listenTo(video);
+    return soundRef.current.follow();
+  }, [playing, muted, reducedMotion]);
 
   const toggle = () => {
     heldRef.current = playing;
