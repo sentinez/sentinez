@@ -43,7 +43,7 @@ const DomainCard = memo(function DomainCard({ resource, visitors }: CardProps) {
           <span className="truncate text-xs text-muted-foreground">{resource.name}</span>
         )}
       </div>
-      <div className="w-24 shrink-0" title={t('uniqueVisitor')}>
+      <div className="w-24 shrink-0 max-md:hidden" title={t('uniqueVisitor')}>
         <UniqueVisitorChart data={visitors} />
       </div>
       <BadgeStatus status={status} value={status} />

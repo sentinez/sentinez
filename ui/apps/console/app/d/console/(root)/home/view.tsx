@@ -29,8 +29,9 @@ export default function View() {
   }, [greetings.length]);
 
   return (
-    // a little above the middle, as the eye expects
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-[15vh]">
+    // as much room above as below on a phone, where the lists fill the page;
+    // else a little above the middle, as the eye expects
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8 md:pb-[15vh]">
       <h1
         className={cn(
           'text-center text-2xl font-semibold tracking-tight transition-opacity sm:text-3xl',
