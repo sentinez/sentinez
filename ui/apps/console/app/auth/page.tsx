@@ -1,12 +1,5 @@
-'use client';
-
-import View from './components/view';
-import { LoginForm } from './components/login-form';
+import { LoginForm } from '@/app/auth/components/login-form';
 
 export default function Page() {
-  return (
-    <View>
-      <LoginForm />
-    </View>
-  );
+  return <LoginForm />;
 }

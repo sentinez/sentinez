@@ -299,7 +299,8 @@
     "unexpected": "Đã xảy ra lỗi không mong muốn."
   },
   "Auth": {
-    "tagline": "BẢO MẬT THÔNG MINH CHO WEB HIỆN ĐẠI.",
+    "playVideo": "Phát video",
+    "pauseVideo": "Tạm dừng video",
     "email": "Email",
     "password": "Mật khẩu",
     "login": "Đăng nhập",

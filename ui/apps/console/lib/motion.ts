@@ -1,14 +1,5 @@
 import type { MotionProps } from 'motion/react';
 
-// Props of the rotating language word under the title (auth page): the old
-// word leaves upwards, the next comes up from below.
-export const LANG_SWAP = {
-  initial: { y: 25, opacity: 0 },
-  animate: { y: 0, opacity: 1 },
-  exit: { y: -25, opacity: 0 },
-  transition: { duration: 0.4, ease: 'easeInOut' },
-} satisfies MotionProps;
-
 // Splash (components/loading-effect), in seconds: the logo slides in, then
 // the name, then the holiday greeting. The beat must end before SPLASH_MILLIS
 // (lib/delays), the greeting before the longer SPLASH_HOLIDAY_MILLIS, with a
