@@ -46,9 +46,7 @@ type Comms struct {
 	hub           *Hub
 	notifications commsrepos.INotification
 	authz         *authz.Authorizer
-	// listen tells of the notifications the other processes store, nil for
-	// none: see Run.
-	listen commsrepos.Listen
+	listen        commsrepos.Listen
 	// scopeInterval is _scopeInterval, shorter in the tests.
 	scopeInterval time.Duration
 }
@@ -56,25 +54,17 @@ type Comms struct {
 var _ commspb.CommsServiceServer = (*Comms)(nil)
 
 // New creates the comms handler of the stored notifications; az
-// limits what a caller lists to its tenants.
-func New(notifications commsrepos.INotification,
-	az *authz.Authorizer) *Comms {
+// limits what a caller lists to its tenants, and listen tells Run of the
+// notifications the other processes store, nil for none.
+func New(notifications commsrepos.INotification, az *authz.Authorizer,
+	listen commsrepos.Listen) *Comms {
 	return &Comms{
 		hub:           NewHub(),
 		notifications: notifications,
 		authz:         az,
+		listen:        listen,
 		scopeInterval: _scopeInterval,
 	}
-}
-
-// NewListening is New whose Run also streams the notifications the other
-// processes store, which listen tells of.
-func NewListening(notifications commsrepos.INotification,
-	az *authz.Authorizer, listen commsrepos.Listen) *Comms {
-	c := New(notifications, az)
-	c.listen = listen
-
-	return c
 }
 
 // Notify stores the notification, its id generated, then sends it to the

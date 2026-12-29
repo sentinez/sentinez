@@ -53,7 +53,7 @@ func comms(t *testing.T) *commshdl.Comms {
 	az := authz.New(membermock.NewMockIMember(t),
 		resourcemock.NewMockIResource(t))
 
-	return commshdl.New(notifications, az)
+	return commshdl.New(notifications, az, nil)
 }
 
 // clients the Clients New makes of handlers h.

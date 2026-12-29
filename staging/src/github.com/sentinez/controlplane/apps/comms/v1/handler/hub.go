@@ -39,9 +39,9 @@ type Hub struct {
 	subs map[chan *commspb.Notification]filter
 
 	// published the ids of the last notifications; order holds them too, the
-	// oldest at next once it is full.
+	// oldest at next.
 	published map[string]struct{}
-	order     []string
+	order     [_published]string
 	next      int
 }
 
@@ -81,13 +81,8 @@ func (h *Hub) remember(id string) bool {
 		return false
 	}
 
-	h.published[id] = struct{}{}
-	if len(h.order) < _published {
-		h.order = append(h.order, id)
-		return true
-	}
-
 	delete(h.published, h.order[h.next])
+	h.published[id] = struct{}{}
 	h.order[h.next] = id
 	h.next = (h.next + 1) % _published
 

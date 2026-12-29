@@ -63,7 +63,7 @@ func running(t *testing.T, listen commsrepos.Listen,
 	t.Helper()
 
 	repo := notificationmock.NewMockINotification(t)
-	h := NewListening(repo, nil, listen)
+	h := New(repo, nil, listen)
 	got, unsubscribe := h.hub.Subscribe(tenantFilter())
 	t.Cleanup(unsubscribe)
 

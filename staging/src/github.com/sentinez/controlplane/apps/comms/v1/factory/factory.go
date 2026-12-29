@@ -59,5 +59,5 @@ func NewDefaultHandler(ctx context.Context,
 		return nil, fmt.Errorf("notification listener: %w", err)
 	}
 
-	return commshdl.NewListening(notifications, az, listen), nil
+	return commshdl.New(notifications, az, listen), nil
 }

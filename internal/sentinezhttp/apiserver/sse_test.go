@@ -90,7 +90,7 @@ func handler(t *testing.T, tenantIds ...string) *commshdl.Comms {
 
 	az := authz.New(memberRepo, resourcemock.NewMockIResource(t))
 
-	return commshdl.New(notifications, az)
+	return commshdl.New(notifications, az, nil)
 }
 
 // signedIn signs every stream in as user_1, as the authorization

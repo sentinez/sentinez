@@ -99,7 +99,7 @@ func openStream(t *testing.T, m *memberships,
 	t.Helper()
 
 	h := New(notificationmock.NewMockINotification(t),
-		authz.New(m, resourcemock.NewMockIResource(t)))
+		authz.New(m, resourcemock.NewMockIResource(t)), nil)
 	h.scopeInterval = time.Millisecond
 
 	ctx, cancel := context.WithCancel(streaming(t))

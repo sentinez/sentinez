@@ -36,24 +36,23 @@ func (n *Notifications) Unread(ctx context.Context, userId string,
 	return unread, err
 }
 
-// unreadQuery both times are set by the database: they compare whatever the
-// clocks of the processes.
+// unreadQuery bounds the rows of each tenant by the time of its read, which
+// the index of the table serves. Both times are set by the database: they
+// compare whatever the clocks of the processes.
 func (n *Notifications) unreadQuery(userId string,
 	tenantIds []string) sqlb.SelectStmt {
-	join := fmt.Sprintf("%s AS r ON r.%s = n.%s AND r.%s = ?",
-		n.reads.Table(), commspb.NotificationRead_TenantId,
-		commspb.Notification_TenantId, commspb.NotificationRead_UserId)
-	since := fmt.Sprintf("n.%s > r.%s",
-		n.storage.CreatedAt(), n.reads.UpdatedAt())
+	unread := fmt.Sprintf("(%s = ? AND %s > COALESCE("+
+		"(SELECT %s FROM %s WHERE %s = ?), '0001-01-01'))",
+		commspb.Notification_TenantId, n.storage.CreatedAt(),
+		n.reads.UpdatedAt(), n.reads.Table(), commspb.NotificationRead_Id)
 
-	return sqlb.Select("COUNT(*)").
-		From(n.storage.Table().String()+" AS n").
-		LeftJoin(join, userId).
-		Where(sqlb.Eq{"n." + commspb.Notification_TenantId: tenantIds}).
-		Where(sqlb.Or{
-			sqlb.Eq{"r." + commspb.NotificationRead_Id: nil},
-			sqlb.Expr(since),
-		})
+	conds := make(sqlb.Or, 0, len(tenantIds))
+	for _, tenantId := range tenantIds {
+		conds = append(conds,
+			sqlb.Expr(unread, tenantId, readId(userId, tenantId)))
+	}
+
+	return sqlb.CountBuilder(n.storage).Where(conds)
 }
 
 // MarkRead implements INotification.
@@ -75,7 +74,7 @@ func (n *Notifications) MarkRead(ctx context.Context, userId string,
 }
 
 // readId the id of the row of userId and tenantId, the same at every read:
-// it is what the upsert conflicts on.
+// it is what the upsert conflicts on, and Unread looks up.
 func readId(userId, tenantId string) string {
-	return prefix.NotificationRead.String() + "_" + userId + "_" + tenantId
+	return prefix.NotificationRead.Key() + userId + "_" + tenantId
 }

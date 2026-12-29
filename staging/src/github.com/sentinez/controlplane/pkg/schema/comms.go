@@ -22,7 +22,7 @@ import (
 
 // CommsNotifications the schema of the
 // table.CommsNotifications table: listed per tenant, the newest
-// first.
+// first, and across tenants by the processes that catch up.
 func CommsNotifications() dbx.Schema {
 	return dbx.Schema{
 		Table:     table.CommsNotifications,
@@ -35,18 +35,24 @@ func CommsNotifications() dbx.Schema {
 			{Name: commspb.Notification_EventMessage, Type: dbx.Text},
 			{Name: commspb.Notification_TenantId, Type: dbx.Text},
 		},
-		Indexes: []dbx.Index{{
-			Columns: []string{
-				commspb.Notification_TenantId,
-				commspb.Notification_MetadataCreatedAt,
+		Indexes: []dbx.Index{
+			{
+				Columns: []string{
+					commspb.Notification_TenantId,
+					commspb.Notification_MetadataCreatedAt,
+				},
+				Method: dbx.BTree,
 			},
-			Method: dbx.BTree,
-		}},
+			{
+				Column: commspb.Notification_MetadataCreatedAt,
+				Method: dbx.BTree,
+			},
+		},
 	}
 }
 
 // CommsNotificationReads the schema of the table.CommsNotificationReads
-// table: one row per user and tenant. Kept out of All: the read states stay
+// table: one row per user and tenant, its id made of both. Kept out of All: the read states stay
 // in the api server.
 func CommsNotificationReads() dbx.Schema {
 	return dbx.Schema{
@@ -58,13 +64,5 @@ func CommsNotificationReads() dbx.Schema {
 			{Name: commspb.NotificationRead_UserId, Type: dbx.Text},
 			{Name: commspb.NotificationRead_TenantId, Type: dbx.Text},
 		},
-		Indexes: []dbx.Index{{
-			Columns: []string{
-				commspb.NotificationRead_UserId,
-				commspb.NotificationRead_TenantId,
-			},
-			Method: dbx.BTree,
-			Unique: true,
-		}},
 	}
 }

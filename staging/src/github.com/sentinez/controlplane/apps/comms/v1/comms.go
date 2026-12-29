@@ -17,6 +17,7 @@ package comms
 
 import (
 	"context"
+	"sync"
 
 	commsfac "github.com/sentinez/controlplane/apps/comms/v1/factory"
 	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
@@ -62,15 +63,11 @@ func (c *Comms) Start(opts ...szgrpc.ServerOption) error {
 	)
 
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		_ = c.handler.Run(ctx) // nil once ctx is done
-	}()
-	defer func() {
-		cancel()
-		<-done
-	}()
+
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = c.handler.Run(ctx) }) // nil once ctx is done
+	defer wg.Wait()
+	defer cancel()
 
 	return c.Serve(c.conf, opts...)
 }

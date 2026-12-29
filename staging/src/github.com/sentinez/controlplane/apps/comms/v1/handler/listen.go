@@ -56,7 +56,11 @@ func (c *Comms) Run(ctx context.Context) error {
 		}
 
 		szlog.Warnf("comms: listen: %v, again in %s", err, wait)
-		sleep(ctx, wait)
+
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
 	}
 
 	return nil
@@ -121,15 +125,5 @@ func (c *Comms) publishStored(ctx context.Context, id string) {
 		c.hub.Publish(n)
 	case !szerror.IsNotFound(err):
 		szlog.Warnf("comms: notification %s not streamed: %v", id, err)
-	}
-}
-
-func sleep(ctx context.Context, d time.Duration) {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-
-	select {
-	case <-ctx.Done():
-	case <-timer.C:
 	}
 }

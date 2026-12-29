@@ -62,7 +62,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     setUnread(0);
     wasRead.current = false;
     // pushed while the list loads: the server counted those it lists
-    const pushedIds: string[] = [];
+    let pushedIds: string[] | null = [];
 
     // the stored ones; one pushed meanwhile is kept once
     listNotifications(
@@ -71,21 +71,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     )
       .then((resp) => {
         setNotifications((pushed) => merge(pushed, resp.notifications));
+        const pushedMeanwhile = pushedIds ?? [];
         if (wasRead.current) return;
         const listed = new Set(resp.notifications.map((n) => n.id));
-        setUnread(resp.unread + pushedIds.filter((id) => !listed.has(id)).length);
+        setUnread(resp.unread + pushedMeanwhile.filter((id) => !listed.has(id)).length);
       })
       .catch((err: unknown) => {
         // the drawer shows what it has; the bell must not toast on every page
         if (!axios.isCancel(err)) console.warn('[notifications] list failed:', err);
       })
       .finally(() => {
+        pushedIds = null;
         if (!signal.aborted) setIsLoading(false);
       });
 
     // the pushed ones, of this tenant only (the server narrows the stream)
     void follow(tenantId, signal, (n) => {
-      pushedIds.push(n.id);
+      pushedIds?.push(n.id);
       setNotifications((list) => merge([n], list));
       setUnread((count) => count + 1);
     });
@@ -94,7 +96,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [tenantId]);
 
   const markRead = useCallback(() => {
-    if (!tenantId || (!isLoading && unread === 0)) return;
+    if (!tenantId || (unread === 0 && (!isLoading || wasRead.current))) return;
     wasRead.current = true;
     setUnread(0);
     markNotificationsRead({ tenantIds: [tenantId] }).catch((err: unknown) => {

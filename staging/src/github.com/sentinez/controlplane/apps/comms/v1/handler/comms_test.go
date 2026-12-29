@@ -53,7 +53,7 @@ func handlerOf(t *testing.T, tenantIds ...string,
 	notifications := notificationmock.NewMockINotification(t)
 	az := authz.New(memberRepo, resourcemock.NewMockIResource(t))
 
-	return New(notifications, az), notifications
+	return New(notifications, az, nil), notifications
 }
 
 func portal(t *testing.T) context.Context {
