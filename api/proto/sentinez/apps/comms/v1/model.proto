@@ -42,3 +42,21 @@ message Notification {
     }
   ];
 }
+
+// NotificationRead tells when a user last read the notifications of a
+// tenant: metadata.updated_at. Those created since are unread, and all of
+// them for a user without one.
+message NotificationRead {
+  option (sentinez.types.v1.x_message) = {
+    database_model: true
+    scanner: true
+  };
+  sentinez.types.v1.Metadata metadata = 1 [(sentinez.types.v1.x_field).flatten = true];
+
+  // id is made of the user and the tenant, which have one row.
+  string id = 2 [(buf.validate.field).string.prefix = "ntfr_"];
+
+  string user_id = 3;
+
+  string tenant_id = 4;
+}

@@ -113,7 +113,8 @@ var _matrix = map[string]map[string]string{
 	},
 	"comms": {
 		"READ ASSOCIATE COMMS_NOTIFICATION": `
-			ListNotifications ServerStreamNotification
+			ListNotifications MarkNotificationsRead
+			ServerStreamNotification
 		`,
 	},
 	"iam": {

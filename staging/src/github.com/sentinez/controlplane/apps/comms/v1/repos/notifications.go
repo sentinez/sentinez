@@ -30,4 +30,22 @@ type INotification interface {
 	Delete(ctx context.Context, id string) error
 
 	List(ctx context.Context, req *commspb.ListNotificationsRequest) (*commspb.ListNotificationsResponse, error)
+
+	// Unread counts the notifications of tenantIds created since userId last
+	// marked them read, all of them when it never did.
+	Unread(ctx context.Context, userId string, tenantIds []string) (int64, error)
+	// MarkRead marks read for userId the notifications of tenantIds created
+	// so far.
+	MarkRead(ctx context.Context, userId string, tenantIds []string) error
 }
+
+// Subscription receives the notifications stored by any process.
+type Subscription interface {
+	// Next blocks until a notification is stored, and returns its id; an
+	// error means the subscription is over, and some may have been missed.
+	Next(ctx context.Context) (string, error)
+	Close(ctx context.Context) error
+}
+
+// Listen opens a Subscription.
+type Listen func(ctx context.Context) (Subscription, error)

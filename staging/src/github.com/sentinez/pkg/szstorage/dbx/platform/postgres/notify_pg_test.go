@@ -17,6 +17,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -88,4 +89,37 @@ func TestNotifyChangeLive(t *testing.T) {
 		{Table: "sz_live_notify", Op: "UPDATE", Id: "a"},
 		{Table: "sz_live_notify", Op: "DELETE", Id: "a"},
 	}, got)
+}
+
+// TestNotifyChangeLiveTogether: the processes that start together all
+// replace the function and the trigger.
+func TestNotifyChangeLiveTogether(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	liveConn(ctx, t)
+
+	const processes = 8
+	errs := make(chan error, processes)
+	for range processes {
+		go func() {
+			conn, err := pgx.Connect(ctx, os.Getenv("SZ_TEST_PG_URI"))
+			if err != nil {
+				errs <- err
+				return
+			}
+			defer func() { _ = conn.Close(ctx) }()
+
+			for range 20 {
+				err = errors.Join(err, NotifyChange(ctx,
+					platformOf(conn).Conn(), "sz_live_notify",
+					"sz_live_changes"))
+			}
+			errs <- err
+		}()
+	}
+
+	for range processes {
+		assert.NoError(t, <-errs)
+	}
 }

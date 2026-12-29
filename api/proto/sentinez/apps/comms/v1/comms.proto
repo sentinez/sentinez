@@ -121,6 +121,27 @@ service CommsService {
       feature: FEATURE_COMMS_NOTIFICATION
     };
   }
+
+  // MarkNotificationsRead marks read, for the caller alone, every
+  // notification stored so far of its tenants.
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (MarkNotificationsReadResponse) {
+    option (google.api.http) = {
+      post: "/comms/notifications/read"
+      body: "*"
+    };
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_PORTAL]
+      permission: PERMISSION_READ
+      roles: [
+        ROLE_SUPER_ADMIN,
+        ROLE_ADMIN,
+        ROLE_LEADER,
+        ROLE_MEMBER,
+        ROLE_ASSOCIATE
+      ]
+      feature: FEATURE_COMMS_NOTIFICATION
+    };
+  }
 }
 
 message NotifyRequest {
@@ -150,7 +171,19 @@ message ListNotificationsRequest {
 message ListNotificationsResponse {
   repeated Notification notifications = 1;
   int64 total = 2;
+  // unread counts the notifications of the tenants listed that are newer
+  // than the last MarkNotificationsRead of the caller, whatever the page and
+  // the ids; 0 for the admin site, which has no read state.
+  int64 unread = 3;
 }
+
+message MarkNotificationsReadRequest {
+  // tenant_ids of the notifications, any of them; none means every tenant of
+  // the caller.
+  repeated string tenant_ids = 1 [(sentinez.types.v1.x_field).audit.tenant_id = true];
+}
+
+message MarkNotificationsReadResponse {}
 
 message ServerStreamNotificationRequest {
   // tenant_id of the notifications, any of them; none means every tenant

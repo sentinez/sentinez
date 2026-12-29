@@ -1345,17 +1345,27 @@ stores the notifications of the tenants and pushes them to the console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Table `comms.notifications`: `commspb.Notification` (`Metadata` flattened, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flattened to `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` always returns the newest first, paged or not. `Create` sets the id and both times, so the returned notification carries them |
 | `handler.Hub` | In-memory fan-out: each subscriber has a tenant filter and a buffer of 16; a full subscriber loses notifications rather than block `Publish` |
-| `Notify` (gRPC only, no REST route, `SITE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)); a service on the network would reach another hub ([#429](https://github.com/sentinez/sentinez/issues/429)) |
-| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant |
+| `Notify` (gRPC only, no REST route, `SITE_SERVICE` only) | `NotifyRequest{tenant_id, event}`, both required (`tenant_id` prefixed `tnt_`), checked by protovalidate, else `InvalidArgument`. Stores a `Notification{tenant_id, event}`, then publishes it to the hub and returns it; nothing is pushed when the store fails. A user token gets `PermissionDenied`, no token `Unauthenticated`. Called by the cron jobs of the apiserver process ([Cron](#cron-periodic-jobs)) |
+| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: the tenants of the caller, `tenant_ids` among them when set; a caller of no tenant gets an empty list without a query; the admin plane sees every tenant. `unread` counts those the caller has not read, 0 for the admin site |
+| `MarkNotificationsRead` (`POST /comms/notifications/read`, PORTAL) | Marks read, for the caller alone, the notifications stored so far of its tenants, of `tenant_ids` among them when set |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribes to the hub with the tenants of the caller (`authz.TenantIds`, narrowed to `tenant_ids`), read again every minute (`_scopeInterval`), the stream ending when they cannot be; sends its headers once subscribed, then each matching notification. A caller of no tenant keeps an idle stream. The apiserver relays it as SSE ([6.1](06-gateway.md#notification-stream-sse)) |
 
 The handler and its hub live in the apiserver process, built once by
 `controlplane.NewHandlers` and shared by the REST routes, the SSE stream
-(`useNotifications` of `initialize.go`) and the cron jobs: with several
-replicas, a notification reaches only the
-streams of the process that stored it
-([#429](https://github.com/sentinez/sentinez/issues/429)). The read state is
-not stored ([#431](https://github.com/sentinez/sentinez/issues/431)).
+(`useNotifications` of `initialize.go`) and the cron jobs.
+
+**Several replicas.** The table `comms.notifications` notifies the postgres
+channel `sentinez_notifications` of its new rows (`repos/postgres`, a trigger).
+`Comms.Run`, which `szapiserver` serves through `Handlers.Run`, listens to it
+in every process, reads the notifications of the others and publishes them to
+its own hub; the hub remembers the last 1024 ids to publish each once. When
+the subscription is lost, `Run` opens another one (after 1s, doubling up to
+30s) and publishes those missed among the 50 latest. So a service that calls
+`Notify` on any process reaches every stream.
+
+**Read state.** `comms.notification_reads` holds one row per user and tenant,
+its update time being that of the last `MarkNotificationsRead`: the
+notifications created since are unread, all of them for a user without a row.
 
 ### Cron: periodic jobs
 

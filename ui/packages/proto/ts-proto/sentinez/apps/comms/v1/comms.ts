@@ -35,6 +35,23 @@ export interface ListNotificationsRequest {
 export interface ListNotificationsResponse {
   notifications: Notification1[];
   total: number;
+  /**
+   * unread counts the notifications of the tenants listed that are newer
+   * than the last MarkNotificationsRead of the caller, whatever the page and
+   * the ids; 0 for the admin site, which has no read state.
+   */
+  unread: number;
+}
+
+export interface MarkNotificationsReadRequest {
+  /**
+   * tenant_ids of the notifications, any of them; none means every tenant of
+   * the caller.
+   */
+  tenantIds: string[];
+}
+
+export interface MarkNotificationsReadResponse {
 }
 
 export interface ServerStreamNotificationRequest {
@@ -331,7 +348,7 @@ export const ListNotificationsRequest: MessageFns<ListNotificationsRequest> = {
 };
 
 function createBaseListNotificationsResponse(): ListNotificationsResponse {
-  return { notifications: [], total: 0 };
+  return { notifications: [], total: 0, unread: 0 };
 }
 
 export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = {
@@ -341,6 +358,9 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
     }
     if (message.total !== 0) {
       writer.uint32(16).int64(message.total);
+    }
+    if (message.unread !== 0) {
+      writer.uint32(24).int64(message.unread);
     }
     return writer;
   },
@@ -374,6 +394,14 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
             message.total = longToNumber(reader.int64());
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.unread = longToNumber(reader.int64());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -392,6 +420,7 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
         ? object.notifications.map((e: any) => Notification1.fromJSON(e))
         : [],
       total: isSet(object.total) ? globalThis.Number(object.total) : 0,
+      unread: isSet(object.unread) ? globalThis.Number(object.unread) : 0,
     };
   },
 
@@ -403,6 +432,9 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
     if (message.total !== 0) {
       obj.total = Math.round(message.total);
     }
+    if (message.unread !== 0) {
+      obj.unread = Math.round(message.unread);
+    }
     return obj;
   },
 
@@ -413,6 +445,132 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
     const message = createBaseListNotificationsResponse();
     message.notifications = object.notifications?.map((e) => Notification1.fromPartial(e)) || [];
     message.total = object.total ?? 0;
+    message.unread = object.unread ?? 0;
+    return message;
+  },
+};
+
+function createBaseMarkNotificationsReadRequest(): MarkNotificationsReadRequest {
+  return { tenantIds: [] };
+}
+
+export const MarkNotificationsReadRequest: MessageFns<MarkNotificationsReadRequest> = {
+  encode(message: MarkNotificationsReadRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.tenantIds) {
+      writer.uint32(10).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkNotificationsReadRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkNotificationsReadRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.tenantIds.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MarkNotificationsReadRequest {
+    return {
+      tenantIds: globalThis.Array.isArray(object?.tenantIds)
+        ? object.tenantIds.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.tenant_ids)
+        ? object.tenant_ids.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: MarkNotificationsReadRequest): unknown {
+    const obj: any = {};
+    if (message.tenantIds?.length) {
+      obj.tenantIds = message.tenantIds;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MarkNotificationsReadRequest>, I>>(base?: I): MarkNotificationsReadRequest {
+    return MarkNotificationsReadRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MarkNotificationsReadRequest>, I>>(object: I): MarkNotificationsReadRequest {
+    const message = createBaseMarkNotificationsReadRequest();
+    message.tenantIds = object.tenantIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseMarkNotificationsReadResponse(): MarkNotificationsReadResponse {
+  return {};
+}
+
+export const MarkNotificationsReadResponse: MessageFns<MarkNotificationsReadResponse> = {
+  encode(_: MarkNotificationsReadResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MarkNotificationsReadResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMarkNotificationsReadResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): MarkNotificationsReadResponse {
+    return {};
+  },
+
+  toJSON(_: MarkNotificationsReadResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MarkNotificationsReadResponse>, I>>(base?: I): MarkNotificationsReadResponse {
+    return MarkNotificationsReadResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MarkNotificationsReadResponse>, I>>(_: I): MarkNotificationsReadResponse {
+    const message = createBaseMarkNotificationsReadResponse();
     return message;
   },
 };

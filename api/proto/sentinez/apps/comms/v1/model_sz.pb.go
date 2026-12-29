@@ -20,6 +20,14 @@ const (
 	Notification_TenantId          = "tenant_id"
 )
 
+const (
+	NotificationRead_MetadataCreatedAt = "metadata_created_at"
+	NotificationRead_MetadataUpdatedAt = "metadata_updated_at"
+	NotificationRead_Id                = "id"
+	NotificationRead_UserId            = "user_id"
+	NotificationRead_TenantId          = "tenant_id"
+)
+
 // NotificationColumns returns the columns of Notification, in the order ScanOneNotification scans them.
 func NotificationColumns() []string {
 	return []string{
@@ -86,6 +94,74 @@ func ScanNotification[R interface {
 	var ms []*Notification
 	for rows.Next() {
 		m, err := ScanOneNotification(rows)
+		if err != nil {
+			return nil, err
+		}
+		ms = append(ms, m)
+	}
+	return ms, rows.Err()
+}
+
+// NotificationReadColumns returns the columns of NotificationRead, in the order ScanOneNotificationRead scans them.
+func NotificationReadColumns() []string {
+	return []string{
+		NotificationRead_MetadataCreatedAt,
+		NotificationRead_MetadataUpdatedAt,
+		NotificationRead_Id,
+		NotificationRead_UserId,
+		NotificationRead_TenantId,
+	}
+}
+
+// NotificationReadValues returns the values of m, in the order of NotificationReadColumns.
+func NotificationReadValues(m *NotificationRead) ([]any, error) {
+	var colMetadataCreatedAt any
+	if v := m.GetMetadata().GetCreatedAt(); v != nil {
+		colMetadataCreatedAt = v.AsTime()
+	}
+	var colMetadataUpdatedAt any
+	if v := m.GetMetadata().GetUpdatedAt(); v != nil {
+		colMetadataUpdatedAt = v.AsTime()
+	}
+	return []any{
+		colMetadataCreatedAt,
+		colMetadataUpdatedAt,
+		m.GetId(),
+		m.GetUserId(),
+		m.GetTenantId(),
+	}, nil
+}
+
+// ScanOneNotificationRead scans row, holding the columns of NotificationReadColumns, into a NotificationRead.
+func ScanOneNotificationRead[R interface{ Scan(dest ...any) error }](row R) (*NotificationRead, error) {
+	m := &NotificationRead{Metadata: &v1.Metadata{}}
+	var (
+		colMetadataCreatedAt time.Time
+		colMetadataUpdatedAt time.Time
+	)
+	if err := row.Scan(
+		&colMetadataCreatedAt,
+		&colMetadataUpdatedAt,
+		&m.Id,
+		&m.UserId,
+		&m.TenantId,
+	); err != nil {
+		return nil, err
+	}
+	m.Metadata.CreatedAt = timestamppb.New(colMetadataCreatedAt)
+	m.Metadata.UpdatedAt = timestamppb.New(colMetadataUpdatedAt)
+	return m, nil
+}
+
+// ScanNotificationRead scans each row of rows with ScanOneNotificationRead.
+func ScanNotificationRead[R interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}](rows R) ([]*NotificationRead, error) {
+	var ms []*NotificationRead
+	for rows.Next() {
+		m, err := ScanOneNotificationRead(rows)
 		if err != nil {
 			return nil, err
 		}

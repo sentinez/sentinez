@@ -95,6 +95,12 @@ func CreateNotifyFunction(function string) string {
 	`, function)
 }
 
+// LockTransaction makes the transactions that lock name run one at a time,
+// each until it ends.
+func LockTransaction(name string) string {
+	return fmt.Sprintf(`SELECT pg_advisory_xact_lock(hashtext('%s'))`, name)
+}
+
 // DropTrigger drops trigger of table, if it exists.
 func DropTrigger(trigger, table string) string {
 	return fmt.Sprintf(`DROP TRIGGER IF EXISTS %s ON %s`, trigger, table)

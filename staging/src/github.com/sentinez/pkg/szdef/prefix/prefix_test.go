@@ -49,7 +49,8 @@ var _all = []prefix.Prefix{
 	prefix.Invoice, prefix.Payment, prefix.UsageRecord,
 	prefix.Credit,
 	prefix.Event, prefix.Job, prefix.JobRun, prefix.Webhook,
-	prefix.Notification, prefix.Alert, prefix.Incident,
+	prefix.Notification, prefix.NotificationRead,
+	prefix.Alert, prefix.Incident,
 	prefix.AuditLog, prefix.Request, prefix.Ticket,
 }
 

@@ -85,3 +85,20 @@ func GetCommsServiceListNotifications() *v1.XMethod {
 		},
 	}
 }
+
+func GetCommsServiceMarkNotificationsRead() *v1.XMethod {
+	return &v1.XMethod{
+		Permission: v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+			v1.Role_ROLE_ADMIN,
+			v1.Role_ROLE_LEADER,
+			v1.Role_ROLE_MEMBER,
+			v1.Role_ROLE_ASSOCIATE,
+		},
+		Feature: v1.Feature_FEATURE_COMMS_NOTIFICATION,
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
+		},
+	}
+}

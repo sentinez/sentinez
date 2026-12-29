@@ -15,11 +15,21 @@
 package commshdl
 
 import (
+	"strconv"
 	"testing"
 
+	"github.com/sentinez/pkg/szdef/prefix"
+	"github.com/sentinez/pkg/szrand"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"github.com/stretchr/testify/assert"
 )
+
+// notificationOf a new notification of tenantId, its id unique as those
+// stored: the hub publishes an id once.
+func notificationOf(tenantId string) *commspb.Notification {
+	return &commspb.Notification{Id: szrand.NewUUID(prefix.Notification),
+		TenantId: tenantId}
+}
 
 func TestHubPublishesToMatchingSubscribers(t *testing.T) {
 	hub := NewHub()
@@ -28,7 +38,7 @@ func TestHubPublishesToMatchingSubscribers(t *testing.T) {
 	b, unsubscribeB := hub.Subscribe(tenantFilter("tnt_b"))
 	defer unsubscribeB()
 
-	n := &commspb.Notification{TenantId: "tnt_a"}
+	n := notificationOf("tnt_a")
 	hub.Publish(n)
 
 	assert.Equal(t, n, <-a)
@@ -42,7 +52,7 @@ func TestHubDropsForFullSubscriber(t *testing.T) {
 
 	// never blocks, even past the buffer
 	for range _subscriberBuffer + 1 {
-		hub.Publish(&commspb.Notification{})
+		hub.Publish(notificationOf("tnt_a"))
 	}
 
 	assert.Len(t, ch, _subscriberBuffer)
@@ -53,7 +63,33 @@ func TestHubUnsubscribe(t *testing.T) {
 	ch, unsubscribe := hub.Subscribe(tenantFilter())
 	unsubscribe()
 
-	hub.Publish(&commspb.Notification{})
+	hub.Publish(notificationOf("tnt_a"))
 
 	assert.Empty(t, ch)
+}
+
+func TestHubPublishesOnce(t *testing.T) {
+	hub := NewHub()
+	ch, unsubscribe := hub.Subscribe(tenantFilter())
+	defer unsubscribe()
+
+	n := notificationOf("tnt_a")
+	hub.Publish(n)
+	hub.Publish(n)
+
+	assert.True(t, hub.Published(n.GetId()))
+	assert.Len(t, ch, 1)
+}
+
+func TestHubForgetsTheOldest(t *testing.T) {
+	hub := NewHub()
+	for i := range _published + 2 {
+		hub.Skip(strconv.Itoa(i))
+	}
+
+	assert.False(t, hub.Published("0"))
+	assert.False(t, hub.Published("1"))
+	assert.True(t, hub.Published("2"))
+	assert.True(t, hub.Published(strconv.Itoa(_published+1)))
+	assert.Len(t, hub.published, _published)
 }

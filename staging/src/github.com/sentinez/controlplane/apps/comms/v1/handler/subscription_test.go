@@ -130,7 +130,7 @@ func openStream(t *testing.T, m *memberships,
 // receives tells whether stream gets a notification of tenantId published
 // now.
 func receives(h *Comms, stream *fakeStream, tenantId string) bool {
-	h.hub.Publish(&commspb.Notification{TenantId: tenantId})
+	h.hub.Publish(notificationOf(tenantId))
 
 	select {
 	case got := <-stream.sent:

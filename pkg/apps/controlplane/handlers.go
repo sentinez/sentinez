@@ -47,8 +47,8 @@ import (
 
 // Handlers the handlers of the control plane services, built once per
 // process: the apiserver serves them, the cron jobs call them. The
-// comms one keeps the streams of its notifications in memory, so
-// a second one would not reach the console.
+// comms one keeps the streams of its notifications in memory: Run feeds
+// them those the other processes store.
 type Handlers struct {
 	Analytic analyticpb.AnalyticServiceServer
 	Comms    commspb.CommsServiceServer
@@ -62,6 +62,19 @@ type Handlers struct {
 	// what the caller may do; without it only the methods that need no
 	// role are open.
 	Roles interceptor.RoleChecker
+
+	// run is the background work of the handlers, nil for none.
+	run func(ctx context.Context) error
+}
+
+// Run does the background work of the handlers until ctx is done.
+func (h *Handlers) Run(ctx context.Context) error {
+	if h.run == nil {
+		<-ctx.Done()
+		return nil
+	}
+
+	return h.run(ctx)
 }
 
 // NewHandlers builds the handlers of conf, once the proxy.yaml of its
@@ -103,10 +116,12 @@ func (h *Handlers) addDefaults(ctx context.Context,
 		return err
 	}
 
-	h.Comms, err = commsfac.NewDefaultHandler(ctx, conf)
+	comms, err := commsfac.NewDefaultHandler(ctx, conf)
 	if err != nil {
 		return err
 	}
+
+	h.Comms, h.run = comms, comms.Run
 
 	h.IAM, err = iamfac.NewDefaultHandler(ctx, conf)
 

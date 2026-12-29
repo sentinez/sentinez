@@ -41,3 +41,15 @@ const SAMPLE_NOTIFICATIONS: Notification[] = [
 ];
 
 export const notificationStore = new SampleStore(SAMPLE_NOTIFICATIONS);
+
+// The read state of the sample user, until a reload
+let sampleRead = false;
+
+export function markSampleRead() {
+  sampleRead = true;
+}
+
+/** How many of list the sample user has not read */
+export function sampleUnread(list: Notification[]): number {
+  return sampleRead ? 0 : list.length;
+}

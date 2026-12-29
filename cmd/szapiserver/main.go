@@ -83,6 +83,10 @@ func app(
 			return server.Start(ctx)
 		})
 
+		c.Serve(func(ctx context.Context, _ *apiserver.Server) error {
+			return handlers.Run(ctx)
+		})
+
 		c.OnStop(func(ctx context.Context, server *apiserver.Server) error {
 			return server.Shutdown(ctx)
 		})

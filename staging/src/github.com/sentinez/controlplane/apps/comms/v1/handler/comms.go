@@ -23,6 +23,7 @@ import (
 
 	commsrepos "github.com/sentinez/controlplane/apps/comms/v1/repos"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/pkg/szlog"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"google.golang.org/grpc"
@@ -45,6 +46,9 @@ type Comms struct {
 	hub           *Hub
 	notifications commsrepos.INotification
 	authz         *authz.Authorizer
+	// listen tells of the notifications the other processes store, nil for
+	// none: see Run.
+	listen commsrepos.Listen
 	// scopeInterval is _scopeInterval, shorter in the tests.
 	scopeInterval time.Duration
 }
@@ -63,8 +67,19 @@ func New(notifications commsrepos.INotification,
 	}
 }
 
+// NewListening is New whose Run also streams the notifications the other
+// processes store, which listen tells of.
+func NewListening(notifications commsrepos.INotification,
+	az *authz.Authorizer, listen commsrepos.Listen) *Comms {
+	c := New(notifications, az)
+	c.listen = listen
+
+	return c
+}
+
 // Notify stores the notification, its id generated, then sends it to the
-// open streams of the callers of its tenant. It is not sent when it cannot
+// open streams of the callers of its tenant, those of the other processes
+// through their Run. It is not sent when it cannot
 // be stored. Its tenant is required by the validation of the request,
 // which the server and the in-process conns run.
 func (c *Comms) Notify(ctx context.Context,
@@ -157,8 +172,8 @@ func (c *Comms) follow(ctx context.Context, sub *subscription,
 }
 
 // ListNotifications lists the notifications of the tenants of the caller,
-// of those of tenant_ids among them when set; the admin site
-// lists those of any tenant.
+// of those of tenant_ids among them when set, and counts those it has not
+// read; the admin site lists those of any tenant, and has no read state.
 func (c *Comms) ListNotifications(ctx context.Context,
 	req *commspb.ListNotificationsRequest,
 ) (*commspb.ListNotificationsResponse, error) {
@@ -167,5 +182,45 @@ func (c *Comms) ListNotifications(ctx context.Context,
 		return &commspb.ListNotificationsResponse{}, err
 	}
 
-	return c.notifications.List(ctx, req)
+	resp, err := c.notifications.List(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if auth.IsAdmin() {
+		return resp, nil
+	}
+
+	resp.Unread, err = c.notifications.Unread(ctx, auth.GetUserId(),
+		req.GetTenantIds())
+
+	return resp, err
+}
+
+// MarkNotificationsRead marks read, for the caller, the notifications stored
+// so far of its tenants, of those of tenant_ids among them when set.
+func (c *Comms) MarkNotificationsRead(ctx context.Context,
+	req *commspb.MarkNotificationsReadRequest,
+) (*commspb.MarkNotificationsReadResponse, error) {
+	req, ok, err := authz.ScopedTenants(ctx, c.authz, req)
+	if err != nil || !ok {
+		return &commspb.MarkNotificationsReadResponse{}, err
+	}
+
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	err = c.notifications.MarkRead(ctx, auth.GetUserId(), req.GetTenantIds())
+	if err != nil {
+		return nil, err
+	}
+
+	return &commspb.MarkNotificationsReadResponse{}, nil
 }

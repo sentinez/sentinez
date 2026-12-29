@@ -100,6 +100,10 @@ func tableColumnsTests() []scannedColumnsTest {
 			"notifications", CommsNotifications(),
 			commspb.NotificationColumns(),
 		},
+		{
+			"notification reads", CommsNotificationReads(),
+			commspb.NotificationReadColumns(),
+		},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
 		{"bandwidth", AnalyticBandwidthEvent(), _bandwidthColumns},

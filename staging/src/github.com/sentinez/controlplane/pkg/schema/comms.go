@@ -44,3 +44,27 @@ func CommsNotifications() dbx.Schema {
 		}},
 	}
 }
+
+// CommsNotificationReads the schema of the table.CommsNotificationReads
+// table: one row per user and tenant. Kept out of All: the read states stay
+// in the api server.
+func CommsNotificationReads() dbx.Schema {
+	return dbx.Schema{
+		Table:     table.CommsNotificationReads,
+		CreatedAt: commspb.NotificationRead_MetadataCreatedAt,
+		UpdatedAt: commspb.NotificationRead_MetadataUpdatedAt,
+		Columns: []dbx.Column{
+			{Name: commspb.NotificationRead_Id, Type: dbx.Text},
+			{Name: commspb.NotificationRead_UserId, Type: dbx.Text},
+			{Name: commspb.NotificationRead_TenantId, Type: dbx.Text},
+		},
+		Indexes: []dbx.Index{{
+			Columns: []string{
+				commspb.NotificationRead_UserId,
+				commspb.NotificationRead_TenantId,
+			},
+			Method: dbx.BTree,
+			Unique: true,
+		}},
+	}
+}

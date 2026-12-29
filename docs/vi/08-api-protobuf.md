@@ -175,6 +175,7 @@ header `Authorization: Bearer <JWT>`.
 | GET | `/comms/say` | `CommsService.SayHello` | ignore |
 | GET | `/comms/status` | `CommsService.Status` | ignore |
 | GET | `/comms/notifications` | `CommsService.ListNotifications` | PORTAL, ADMIN |
+| POST | `/comms/notifications/read` | `CommsService.MarkNotificationsRead` | PORTAL |
 | GET | `/comms/notifications/stream` | `CommsService.ServerStreamNotification`, dạng SSE (không qua grpc-gateway, xem [6.1](06-gateway.md#stream-thông-báo-sse)) | PORTAL, ADMIN |
 
 "Quyền khai báo" là option trong proto; interceptor `authz.Unary` thực thi nó và từ chối RPC không khai báo gì (xem

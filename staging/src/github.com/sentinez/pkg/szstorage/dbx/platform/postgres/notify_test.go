@@ -48,6 +48,8 @@ func TestNotifyChange(t *testing.T) {
 		"security_secrules", "sz_changes")
 
 	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(client.sql,
+		"SELECT pg_advisory_xact_lock("), client.sql)
 	assert.Contains(t, client.sql, "CREATE OR REPLACE FUNCTION "+
 		NotifyFunction+"() RETURNS trigger")
 	assert.Contains(t, client.sql, "$$ BEGIN PERFORM pg_notify(TG_ARGV[0],")
