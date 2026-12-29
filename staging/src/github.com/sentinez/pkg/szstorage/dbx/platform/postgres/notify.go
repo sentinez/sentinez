@@ -77,6 +77,9 @@ func notifyStmts(tableName dbx.Table, channel Channel) []string {
 	trigger := strings.ReplaceAll(table, ".", "_") + "_notify"
 
 	return []string{
+		// processes that start together would fail replacing the function,
+		// "tuple concurrently updated"
+		query.LockTransaction(NotifyFunction),
 		query.CreateNotifyFunction(NotifyFunction),
 		query.DropTrigger(trigger, table),
 		query.CreateNotifyTrigger(query.NotifyTrigger{

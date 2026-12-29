@@ -175,6 +175,7 @@ Base URL: the apiserver address (`:8080` in `.env.example`). Auth: header
 | GET | `/comms/say` | `CommsService.SayHello` | ignore |
 | GET | `/comms/status` | `CommsService.Status` | ignore |
 | GET | `/comms/notifications` | `CommsService.ListNotifications` | PORTAL, ADMIN |
+| POST | `/comms/notifications/read` | `CommsService.MarkNotificationsRead` | PORTAL |
 | GET | `/comms/notifications/stream` | `CommsService.ServerStreamNotification`, as SSE (not grpc-gateway, see [6.1](06-gateway.md#notification-stream-sse)) | PORTAL, ADMIN |
 
 "Declared permission" is the option in the proto; the `authz.Unary`

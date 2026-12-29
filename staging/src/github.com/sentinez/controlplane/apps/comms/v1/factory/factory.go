@@ -21,13 +21,16 @@ import (
 
 	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
 	notificationrepo "github.com/sentinez/controlplane/apps/comms/v1/repos/notifications"
+	pgrepo "github.com/sentinez/controlplane/apps/comms/v1/repos/postgres"
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
+	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
 // NewDefaultHandler returns the comms handler of the setting; its
-// Notify stores a notification and pushes it to the open streams.
+// Notify stores a notification and pushes it to the open streams, and its
+// Run, which the caller must run, pushes those the other processes store.
 func NewDefaultHandler(ctx context.Context,
 	conf *settingpb.Config) (*commshdl.Comms, error) {
 	p, err := engines.Open(conf)
@@ -45,5 +48,16 @@ func NewDefaultHandler(ctx context.Context,
 		return nil, err
 	}
 
-	return commshdl.New(notifications, az), nil
+	db, ok := p.(*postgres.Platform)
+	if !ok {
+		return nil, fmt.Errorf("notifications: unsupported platform %s",
+			p.Name())
+	}
+
+	listen, err := pgrepo.Open(ctx, db)
+	if err != nil {
+		return nil, fmt.Errorf("notification listener: %w", err)
+	}
+
+	return commshdl.New(notifications, az, listen), nil
 }

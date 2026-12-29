@@ -18,6 +18,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/sentinez/pkg/szdef/prefix"
+	"github.com/sentinez/pkg/szrand"
 	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
@@ -49,4 +51,40 @@ func TestLiveCreateReturnsStoredRow(t *testing.T) {
 	assert.NotZero(t, created.GetMetadata().GetCreatedAt().AsTime())
 	assert.True(t, proto.Equal(got, created), "got %v, created %v",
 		got, created)
+}
+
+// TestLiveUnread follows the read state of a user of two tenants.
+func TestLiveUnread(t *testing.T) {
+	ctx := context.Background()
+	repo, err := New(ctx, postgres.New(dbxtest.LiveConfig(t)))
+	require.NoError(t, err)
+
+	user := szrand.NewUUID(prefix.User)
+	a, b := szrand.NewUUID(prefix.Tenant), szrand.NewUUID(prefix.Tenant)
+	notify := func(tenantId string) {
+		n, err := repo.Create(ctx, &pb.Notification{TenantId: tenantId})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = repo.Delete(ctx, n.GetId()) })
+	}
+	unread := func(userId string, tenantIds ...string) int64 {
+		got, err := repo.Unread(ctx, userId, tenantIds)
+		require.NoError(t, err)
+		return got
+	}
+
+	notify(a)
+	notify(a)
+	notify(b)
+	assert.EqualValues(t, 3, unread(user, a, b), "never read")
+
+	require.NoError(t, repo.MarkRead(ctx, user, []string{a}))
+	assert.EqualValues(t, 0, unread(user, a))
+	assert.EqualValues(t, 1, unread(user, a, b), "the other tenant")
+	assert.EqualValues(t, 2, unread("usr_other", a), "the other user")
+
+	notify(a)
+	assert.EqualValues(t, 1, unread(user, a), "stored since")
+
+	require.NoError(t, repo.MarkRead(ctx, user, []string{a, b}))
+	assert.EqualValues(t, 0, unread(user, a, b), "read again")
 }

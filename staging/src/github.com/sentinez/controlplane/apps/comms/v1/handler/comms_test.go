@@ -53,7 +53,7 @@ func handlerOf(t *testing.T, tenantIds ...string,
 	notifications := notificationmock.NewMockINotification(t)
 	az := authz.New(memberRepo, resourcemock.NewMockIResource(t))
 
-	return New(notifications, az), notifications
+	return New(notifications, az, nil), notifications
 }
 
 func portal(t *testing.T) context.Context {
@@ -80,10 +80,13 @@ func tenantsOf(tenantIds ...string) any {
 
 func TestListNotificationsOfCallerTenants(t *testing.T) {
 	h, notifications := handlerOf(t, "tnt_a", "tnt_b")
-	want := &commspb.ListNotificationsResponse{Total: 2}
+	want := &commspb.ListNotificationsResponse{Total: 2, Unread: 3}
 	notifications.EXPECT().
 		List(mock.Anything, tenantsOf("tnt_a", "tnt_b")).
-		Return(want, nil)
+		Return(&commspb.ListNotificationsResponse{Total: 2}, nil)
+	notifications.EXPECT().
+		Unread(mock.Anything, "user_1", []string{"tnt_a", "tnt_b"}).
+		Return(3, nil)
 
 	got, err := h.ListNotifications(
 		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
@@ -98,6 +101,8 @@ func TestListNotificationsNarrowsRequestedTenants(t *testing.T) {
 	notifications.EXPECT().
 		List(mock.Anything, tenantsOf("tnt_a")).
 		Return(&commspb.ListNotificationsResponse{}, nil)
+	notifications.EXPECT().
+		Unread(mock.Anything, "user_1", []string{"tnt_a"}).Return(0, nil)
 
 	_, err := h.ListNotifications(
 		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
@@ -127,6 +132,50 @@ func TestListNotificationsWithoutCallerFails(t *testing.T) {
 		&commspb.ListNotificationsRequest{})
 
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
+}
+
+func TestListNotificationsOfAdminHasNoReadState(t *testing.T) {
+	// the repo mock fails the test if Unread is called
+	h, notifications := handlerOf(t)
+	notifications.EXPECT().List(mock.Anything, mock.Anything).
+		Return(&commspb.ListNotificationsResponse{Total: 2}, nil)
+
+	got, err := h.ListNotifications(admin(t),
+		&commspb.ListNotificationsRequest{})
+
+	require.NoError(t, err)
+	assert.Zero(t, got.GetUnread())
+}
+
+// marking is portal marking its notifications read.
+func marking(t *testing.T) context.Context {
+	t.Helper()
+
+	return authz.WithMethod(portal(t),
+		commspb.GetCommsServiceMarkNotificationsRead())
+}
+
+func TestMarkNotificationsReadOfCallerTenants(t *testing.T) {
+	h, notifications := handlerOf(t, "tnt_a")
+	notifications.EXPECT().
+		MarkRead(mock.Anything, "user_1", []string{"tnt_a"}).Return(nil)
+
+	_, err := h.MarkNotificationsRead(marking(t),
+		&commspb.MarkNotificationsReadRequest{
+			TenantIds: []string{"tnt_a", "tnt_other"},
+		})
+
+	require.NoError(t, err)
+}
+
+func TestMarkNotificationsReadWithoutTenant(t *testing.T) {
+	// the repo mock fails the test if MarkRead is called
+	h, _ := handlerOf(t)
+
+	_, err := h.MarkNotificationsRead(marking(t),
+		&commspb.MarkNotificationsReadRequest{})
+
+	require.NoError(t, err)
 }
 
 func notifyOf(tenantId string) *commspb.NotifyRequest {
@@ -212,8 +261,7 @@ func TestSubscribe(t *testing.T) {
 			defer sub.close()
 
 			for tenantId, want := range tt.wantReceived {
-				h.hub.Publish(
-					&commspb.Notification{TenantId: tenantId})
+				h.hub.Publish(notificationOf(tenantId))
 				assert.Equal(t, want, len(sub.notifications) == 1,
 					tenantId)
 				drain(sub.notifications)

@@ -17,8 +17,10 @@ package comms
 
 import (
 	"context"
+	"sync"
 
 	commsfac "github.com/sentinez/controlplane/apps/comms/v1/factory"
+	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
 	"github.com/sentinez/core/szgrpc"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -28,7 +30,7 @@ import (
 // Comms implements CommsServiceServer.
 type Comms struct {
 	*szgrpc.Server
-	handler commspb.CommsServiceServer
+	handler *commshdl.Comms
 	conf    *settingpb.Config
 }
 
@@ -59,6 +61,13 @@ func (c *Comms) Start(opts ...szgrpc.ServerOption) error {
 	opts = append(
 		[]szgrpc.ServerOption{szgrpc.WithDiscorvery(true)}, opts...,
 	)
+
+	ctx, cancel := context.WithCancel(context.Background())
+
+	var wg sync.WaitGroup
+	wg.Go(func() { _ = c.handler.Run(ctx) }) // nil once ctx is done
+	defer wg.Wait()
+	defer cancel()
 
 	return c.Serve(c.conf, opts...)
 }

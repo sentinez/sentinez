@@ -287,6 +287,8 @@ func (m *ListNotificationsResponse) Validate() error {
 
 	// no validation rules for Total
 
+	// no validation rules for Unread
+
 	return nil
 }
 
@@ -345,6 +347,142 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListNotificationsResponseValidationError{}
+
+// Validate checks the field values on MarkNotificationsReadRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *MarkNotificationsReadRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// MarkNotificationsReadRequestValidationError is the validation error returned
+// by MarkNotificationsReadRequest.Validate if the designated constraints
+// aren't met.
+type MarkNotificationsReadRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e MarkNotificationsReadRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e MarkNotificationsReadRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e MarkNotificationsReadRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e MarkNotificationsReadRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e MarkNotificationsReadRequestValidationError) ErrorName() string {
+	return "MarkNotificationsReadRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e MarkNotificationsReadRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sMarkNotificationsReadRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = MarkNotificationsReadRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = MarkNotificationsReadRequestValidationError{}
+
+// Validate checks the field values on MarkNotificationsReadResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *MarkNotificationsReadResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// MarkNotificationsReadResponseValidationError is the validation error
+// returned by MarkNotificationsReadResponse.Validate if the designated
+// constraints aren't met.
+type MarkNotificationsReadResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e MarkNotificationsReadResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e MarkNotificationsReadResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e MarkNotificationsReadResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e MarkNotificationsReadResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e MarkNotificationsReadResponseValidationError) ErrorName() string {
+	return "MarkNotificationsReadResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e MarkNotificationsReadResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sMarkNotificationsReadResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = MarkNotificationsReadResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = MarkNotificationsReadResponseValidationError{}
 
 // Validate checks the field values on ServerStreamNotificationRequest with the
 // rules defined in the proto definition for this message. If any rules are

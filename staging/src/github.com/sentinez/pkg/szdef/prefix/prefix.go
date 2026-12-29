@@ -139,14 +139,15 @@ const (
 	Credit       Prefix = "crdt"  // credit / voucher
 
 	// ── Operations & system ──
-	Event        Prefix = "evt"   // event
-	Job          Prefix = "job"   // background job
-	JobRun       Prefix = "run"   // job run
-	Webhook      Prefix = "whk"   // webhook endpoint
-	Notification Prefix = "ntf"   // notification
-	Alert        Prefix = "alert" // alert
-	Incident     Prefix = "inc"   // incident
-	AuditLog     Prefix = "aud"   // audit log entry
-	Request      Prefix = "req"   // request id (tracing)
-	Ticket       Prefix = "tkt"   // support ticket
+	Event            Prefix = "evt"   // event
+	Job              Prefix = "job"   // background job
+	JobRun           Prefix = "run"   // job run
+	Webhook          Prefix = "whk"   // webhook endpoint
+	Notification     Prefix = "ntf"   // notification
+	NotificationRead Prefix = "ntfr"  // read state of notifications
+	Alert            Prefix = "alert" // alert
+	Incident         Prefix = "inc"   // incident
+	AuditLog         Prefix = "aud"   // audit log entry
+	Request          Prefix = "req"   // request id (tracing)
+	Ticket           Prefix = "tkt"   // support ticket
 )

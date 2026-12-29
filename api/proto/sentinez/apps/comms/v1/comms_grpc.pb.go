@@ -38,6 +38,7 @@ const (
 	CommsService_ServerStreamNotification_FullMethodName = "/sentinez.apps.comms.v1.CommsService/ServerStreamNotification"
 	CommsService_Notify_FullMethodName                   = "/sentinez.apps.comms.v1.CommsService/Notify"
 	CommsService_ListNotifications_FullMethodName        = "/sentinez.apps.comms.v1.CommsService/ListNotifications"
+	CommsService_MarkNotificationsRead_FullMethodName    = "/sentinez.apps.comms.v1.CommsService/MarkNotificationsRead"
 )
 
 // CommsServiceClient is the client API for CommsService service.
@@ -60,6 +61,9 @@ type CommsServiceClient interface {
 	// ListNotifications lists the stored notifications of the tenants of the
 	// caller, the newest first.
 	ListNotifications(ctx context.Context, in *ListNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
+	// MarkNotificationsRead marks read, for the caller alone, every
+	// notification stored so far of its tenants.
+	MarkNotificationsRead(ctx context.Context, in *MarkNotificationsReadRequest, opts ...grpc.CallOption) (*MarkNotificationsReadResponse, error)
 }
 
 type commsServiceClient struct {
@@ -129,6 +133,16 @@ func (c *commsServiceClient) ListNotifications(ctx context.Context, in *ListNoti
 	return out, nil
 }
 
+func (c *commsServiceClient) MarkNotificationsRead(ctx context.Context, in *MarkNotificationsReadRequest, opts ...grpc.CallOption) (*MarkNotificationsReadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MarkNotificationsReadResponse)
+	err := c.cc.Invoke(ctx, CommsService_MarkNotificationsRead_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CommsServiceServer is the server API for CommsService service.
 // All implementations should embed UnimplementedCommsServiceServer
 // for forward compatibility.
@@ -149,6 +163,9 @@ type CommsServiceServer interface {
 	// ListNotifications lists the stored notifications of the tenants of the
 	// caller, the newest first.
 	ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error)
+	// MarkNotificationsRead marks read, for the caller alone, every
+	// notification stored so far of its tenants.
+	MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error)
 }
 
 // UnimplementedCommsServiceServer should be embedded to have
@@ -172,6 +189,9 @@ func (UnimplementedCommsServiceServer) Notify(context.Context, *NotifyRequest) (
 }
 func (UnimplementedCommsServiceServer) ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListNotifications not implemented")
+}
+func (UnimplementedCommsServiceServer) MarkNotificationsRead(context.Context, *MarkNotificationsReadRequest) (*MarkNotificationsReadResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MarkNotificationsRead not implemented")
 }
 func (UnimplementedCommsServiceServer) testEmbeddedByValue() {}
 
@@ -276,6 +296,24 @@ func _CommsService_ListNotifications_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CommsService_MarkNotificationsRead_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkNotificationsReadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CommsServiceServer).MarkNotificationsRead(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CommsService_MarkNotificationsRead_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CommsServiceServer).MarkNotificationsRead(ctx, req.(*MarkNotificationsReadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CommsService_ServiceDesc is the grpc.ServiceDesc for CommsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -298,6 +336,10 @@ var CommsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListNotifications",
 			Handler:    _CommsService_ListNotifications_Handler,
+		},
+		{
+			MethodName: "MarkNotificationsRead",
+			Handler:    _CommsService_MarkNotificationsRead_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

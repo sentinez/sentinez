@@ -96,10 +96,8 @@ func tableColumnsTests() []scannedColumnsTest {
 		{"activities", AnalyticActivities(), analyticpb.ActivityColumns()},
 		{"dashboards", AnalyticDashboards(), analyticpb.DashboardColumns()},
 		{"recaps", AnalyticRecaps(), analyticpb.RecapColumns()},
-		{
-			"notifications", CommsNotifications(),
-			commspb.NotificationColumns(),
-		},
+		{"notifications", CommsNotifications(), _notificationColumns},
+		{"reads", CommsNotificationReads(), _notificationReadColumns},
 		{"ingress evt", AnalyticHttpIngressEvent(), _ingressEventColumns},
 		{"egress evt", AnalyticHttpEgressEvent(), _egressEventColumns},
 		{"bandwidth", AnalyticBandwidthEvent(), _bandwidthColumns},
@@ -116,6 +114,9 @@ var (
 	_ingressEventColumns = httppb.IngressEventColumns()
 	_egressEventColumns  = httppb.EgressEventColumns()
 	_bandwidthColumns    = transportpb.BandwidthEventColumns()
+
+	_notificationColumns     = commspb.NotificationColumns()
+	_notificationReadColumns = commspb.NotificationReadColumns()
 )
 
 // eventIndexTest a table of events and the column of its time.

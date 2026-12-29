@@ -86,6 +86,39 @@
         ]
       }
     },
+    "/comms/notifications/read": {
+      "post": {
+        "summary": "MarkNotificationsRead marks read, for the caller alone, every\nnotification stored so far of its tenants.",
+        "operationId": "CommsService_MarkNotificationsRead",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1MarkNotificationsReadResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1MarkNotificationsReadRequest"
+            }
+          }
+        ],
+        "tags": [
+          "CommsService"
+        ]
+      }
+    },
     "/comms/say": {
       "get": {
         "summary": "Example method",
@@ -236,8 +269,28 @@
         "total": {
           "type": "string",
           "format": "int64"
+        },
+        "unread": {
+          "type": "string",
+          "format": "int64",
+          "description": "unread counts the notifications of the tenants listed that are newer\nthan the last MarkNotificationsRead of the caller, whatever the page and\nthe ids; 0 for the admin site, which has no read state."
         }
       }
+    },
+    "v1MarkNotificationsReadRequest": {
+      "type": "object",
+      "properties": {
+        "tenantIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "tenant_ids of the notifications, any of them; none means every tenant of\nthe caller."
+        }
+      }
+    },
+    "v1MarkNotificationsReadResponse": {
+      "type": "object"
     },
     "v1Metadata": {
       "type": "object",

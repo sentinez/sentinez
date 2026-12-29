@@ -2,10 +2,23 @@
 
 import type { Notification } from '@sentinez/proto/sentinez/apps/comms/v1/model';
 import axios from 'axios';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { StreamError, listNotifications, streamNotifications } from '@/lib/api/comms';
+import {
+  StreamError,
+  listNotifications,
+  markNotificationsRead,
+  streamNotifications,
+} from '@/lib/api/comms';
 import { sleep } from '@/lib/delays';
 
 // The notifications kept: the latest page, then those streamed since
@@ -17,8 +30,9 @@ const RETRY_MAX_MILLIS = 30_000;
 interface NotificationFeed {
   notifications: Notification[];
   isLoading: boolean;
-  /** The notifications pushed since markRead */
+  /** Those the user has not read, on any device: the count of the server, then those pushed */
   unread: number;
+  /** Marks every notification of the tenant read, on the server too */
   markRead: () => void;
 }
 
@@ -35,6 +49,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [unread, setUnread] = useState(0);
+  // whether markRead ran since the tenant was selected: a count listed
+  // before it is stale
+  const wasRead = useRef(false);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -43,23 +60,34 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setNotifications([]);
     setUnread(0);
+    wasRead.current = false;
+    // pushed while the list loads: the server counted those it lists
+    let pushedIds: string[] | null = [];
 
     // the stored ones; one pushed meanwhile is kept once
     listNotifications(
       { tenantIds: [tenantId], page: { index: 1, size: KEPT, total: false } },
       { signal },
     )
-      .then((resp) => setNotifications((pushed) => merge(pushed, resp.notifications)))
+      .then((resp) => {
+        setNotifications((pushed) => merge(pushed, resp.notifications));
+        const pushedMeanwhile = pushedIds ?? [];
+        if (wasRead.current) return;
+        const listed = new Set(resp.notifications.map((n) => n.id));
+        setUnread(resp.unread + pushedMeanwhile.filter((id) => !listed.has(id)).length);
+      })
       .catch((err: unknown) => {
         // the drawer shows what it has; the bell must not toast on every page
         if (!axios.isCancel(err)) console.warn('[notifications] list failed:', err);
       })
       .finally(() => {
+        pushedIds = null;
         if (!signal.aborted) setIsLoading(false);
       });
 
     // the pushed ones, of this tenant only (the server narrows the stream)
     void follow(tenantId, signal, (n) => {
+      pushedIds?.push(n.id);
       setNotifications((list) => merge([n], list));
       setUnread((count) => count + 1);
     });
@@ -67,7 +95,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [tenantId]);
 
-  const markRead = useCallback(() => setUnread(0), []);
+  const markRead = useCallback(() => {
+    if (!tenantId || (unread === 0 && (!isLoading || wasRead.current))) return;
+    wasRead.current = true;
+    setUnread(0);
+    markNotificationsRead({ tenantIds: [tenantId] }).catch((err: unknown) => {
+      // unread again at the next load; not worth a toast
+      console.warn('[notifications] mark read failed:', err);
+    });
+  }, [tenantId, isLoading, unread]);
 
   return (
     <NotificationsContext.Provider value={{ notifications, isLoading, unread, markRead }}>

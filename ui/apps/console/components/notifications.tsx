@@ -40,8 +40,8 @@ const _icons: Partial<Record<NotiType, NotificationIcon>> = {
 
 /**
  * The notifications of the selected tenant: a bell icon, badged with those
- * pushed since the drawer was last opened, opening them in a drawer from
- * the right (from the bottom on a phone).
+ * the user has not read, opening them in a drawer from the right (from the
+ * bottom on a phone).
  */
 export function Notifications() {
   const t = useTranslations('Sidebar');
@@ -51,7 +51,8 @@ export function Notifications() {
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
-    if (next) markRead();
+    // on close too: those pushed while it was open were seen
+    markRead();
   };
 
   return (

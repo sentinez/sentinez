@@ -54,7 +54,8 @@ const (
 )
 
 const (
-	CommsNotifications dbx.Table = "comms.notifications"
+	CommsNotifications     dbx.Table = "comms.notifications"
+	CommsNotificationReads dbx.Table = "comms.notification_reads"
 )
 
 const (

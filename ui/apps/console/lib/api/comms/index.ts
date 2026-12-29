@@ -2,6 +2,8 @@ import { Notification } from '@sentinez/proto/sentinez/apps/comms/v1/model';
 import {
   ListNotificationsRequest,
   ListNotificationsResponse,
+  MarkNotificationsReadRequest,
+  MarkNotificationsReadResponse,
 } from '@sentinez/proto/sentinez/apps/comms/v1/comms';
 import axios from 'axios';
 
@@ -9,7 +11,7 @@ import { API_BASE_PATH, authorization } from '@/lib/api/base';
 import type { ApiOptions } from '@/lib/api/options';
 import { fallbackOf } from '@/lib/api/fallback';
 import { paginate, toQuery } from '@/lib/api/pages';
-import { notificationStore } from '@/lib/faker/comms';
+import { markSampleRead, notificationStore, sampleUnread } from '@/lib/faker/comms';
 import { byIds, byTenants } from '@/lib/faker/store';
 
 export type { ApiOptions };
@@ -23,7 +25,11 @@ export async function listNotifications(
 ): Promise<ListNotificationsResponse> {
   return withFallback('listNotifications', () => {
     const list = byTenants(byIds(notificationStore.all(), req.ids), req.tenantIds);
-    return { notifications: paginate(list, req.page), total: list.length };
+    return {
+      notifications: paginate(list, req.page),
+      total: list.length,
+      unread: sampleUnread(list),
+    };
   })(async () => {
     const resp = await axios.get(`${API_BASE_PATH}/comms/notifications`, {
       params: toQuery(ListNotificationsRequest.toJSON(ListNotificationsRequest.fromPartial(req))),
@@ -32,6 +38,25 @@ export async function listNotifications(
       signal: options?.signal,
     });
     return ListNotificationsResponse.fromJSON(resp.data ?? {});
+  });
+}
+
+// POST /comms/notifications/read: marks read, for the signed-in user, the
+// notifications stored so far of its tenants (of req.tenantIds when set)
+export async function markNotificationsRead(
+  req: Partial<MarkNotificationsReadRequest> = {},
+  options?: ApiOptions,
+): Promise<MarkNotificationsReadResponse> {
+  return withFallback('markNotificationsRead', () => {
+    markSampleRead();
+    return {};
+  })(async () => {
+    const resp = await axios.post(
+      `${API_BASE_PATH}/comms/notifications/read`,
+      MarkNotificationsReadRequest.toJSON(MarkNotificationsReadRequest.fromPartial(req)),
+      { signal: options?.signal },
+    );
+    return MarkNotificationsReadResponse.fromJSON(resp.data ?? {});
   });
 }
 

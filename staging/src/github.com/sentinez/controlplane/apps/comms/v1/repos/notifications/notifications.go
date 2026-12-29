@@ -29,13 +29,14 @@ import (
 
 var _ commsrepos.INotification = (*Notifications)(nil)
 
-// Notifications is the INotification of the
-// table.CommsNotifications table.
+// Notifications is the INotification of the table.CommsNotifications and
+// table.CommsNotificationReads tables.
 type Notifications struct {
 	storage dbx.Database[commspb.Notification]
+	reads   dbx.Database[commspb.NotificationRead]
 }
 
-// New opens the notification table, created when missing.
+// New opens the notification tables, created when missing.
 func New(ctx context.Context,
 	p dbx.Platform) (commsrepos.INotification, error) {
 	storage, err := sqlb.Open[commspb.Notification](
@@ -47,7 +48,16 @@ func New(ctx context.Context,
 		return nil, err
 	}
 
-	return &Notifications{storage: storage}, nil
+	reads, err := sqlb.Open[commspb.NotificationRead](
+		ctx,
+		p,
+		schema.CommsNotificationReads(),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Notifications{storage: storage, reads: reads}, nil
 }
 
 // listCondition is the WHERE condition of the filters of the request, all

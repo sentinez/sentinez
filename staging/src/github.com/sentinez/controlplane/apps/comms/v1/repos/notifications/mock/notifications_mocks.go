@@ -7,7 +7,7 @@ package notificationrepo
 import (
 	"context"
 
-	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
+	"github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -304,6 +304,141 @@ func (_c *MockINotification_List_Call) Return(listNotificationsResponse *commspb
 }
 
 func (_c *MockINotification_List_Call) RunAndReturn(run func(ctx context.Context, req *commspb.ListNotificationsRequest) (*commspb.ListNotificationsResponse, error)) *MockINotification_List_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// MarkRead provides a mock function for the type MockINotification
+func (_mock *MockINotification) MarkRead(ctx context.Context, userId string, tenantIds []string) error {
+	ret := _mock.Called(ctx, userId, tenantIds)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MarkRead")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) error); ok {
+		r0 = returnFunc(ctx, userId, tenantIds)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockINotification_MarkRead_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MarkRead'
+type MockINotification_MarkRead_Call struct {
+	*mock.Call
+}
+
+// MarkRead is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userId string
+//   - tenantIds []string
+func (_e *MockINotification_Expecter) MarkRead(ctx any, userId any, tenantIds any) *MockINotification_MarkRead_Call {
+	return &MockINotification_MarkRead_Call{Call: _e.mock.On("MarkRead", ctx, userId, tenantIds)}
+}
+
+func (_c *MockINotification_MarkRead_Call) Run(run func(ctx context.Context, userId string, tenantIds []string)) *MockINotification_MarkRead_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockINotification_MarkRead_Call) Return(err error) *MockINotification_MarkRead_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockINotification_MarkRead_Call) RunAndReturn(run func(ctx context.Context, userId string, tenantIds []string) error) *MockINotification_MarkRead_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Unread provides a mock function for the type MockINotification
+func (_mock *MockINotification) Unread(ctx context.Context, userId string, tenantIds []string) (int64, error) {
+	ret := _mock.Called(ctx, userId, tenantIds)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Unread")
+	}
+
+	var r0 int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) (int64, error)); ok {
+		return returnFunc(ctx, userId, tenantIds)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) int64); ok {
+		r0 = returnFunc(ctx, userId, tenantIds)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []string) error); ok {
+		r1 = returnFunc(ctx, userId, tenantIds)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockINotification_Unread_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unread'
+type MockINotification_Unread_Call struct {
+	*mock.Call
+}
+
+// Unread is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userId string
+//   - tenantIds []string
+func (_e *MockINotification_Expecter) Unread(ctx any, userId any, tenantIds any) *MockINotification_Unread_Call {
+	return &MockINotification_Unread_Call{Call: _e.mock.On("Unread", ctx, userId, tenantIds)}
+}
+
+func (_c *MockINotification_Unread_Call) Run(run func(ctx context.Context, userId string, tenantIds []string)) *MockINotification_Unread_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockINotification_Unread_Call) Return(n int64, err error) *MockINotification_Unread_Call {
+	_c.Call.Return(n, err)
+	return _c
+}
+
+func (_c *MockINotification_Unread_Call) RunAndReturn(run func(ctx context.Context, userId string, tenantIds []string) (int64, error)) *MockINotification_Unread_Call {
 	_c.Call.Return(run)
 	return _c
 }

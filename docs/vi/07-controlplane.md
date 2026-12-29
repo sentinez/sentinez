@@ -1307,17 +1307,27 @@ lưu thông báo của các tenant và đẩy chúng xuống console.
 |---|---|
 | `repos/notifications` (`notificationrepo.INotification`) | Bảng `comms.notifications`: `commspb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
 | `handler.Hub` | Phát tán trong bộ nhớ: mỗi subscriber có bộ lọc tenant và bộ đệm 16; subscriber đầy thì mất thông báo chứ không chặn `Publish` |
-| `Notify` (chỉ gRPC, không có route REST, chỉ `SITE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)); một service qua mạng sẽ tới một hub khác ([#429](https://github.com/sentinez/sentinez/issues/429)) |
+| `Notify` (chỉ gRPC, không có route REST, chỉ `SITE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)) |
 | `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
+| `MarkNotificationsRead` (`POST /comms/notifications/read`, PORTAL) | Đánh dấu đã đọc, chỉ cho người gọi, các thông báo đã lưu tới lúc đó của các tenant của họ, trong `tenant_ids` nếu có. `ListNotifications` trả số chưa đọc trong `unread`, bằng 0 với site admin |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribe hub với các tenant của người gọi (`authz.TenantIds`, thu hẹp theo `tenant_ids`), đọc lại mỗi phút (`_scopeInterval`), không đọc được thì stream kết thúc; gửi header khi đã subscribe, rồi từng thông báo khớp. Người không thuộc tenant nào giữ một stream rảnh. Apiserver chuyển nó thành SSE ([6.1](06-gateway.md#stream-thông-báo-sse)) |
 
-Handler và hub của nó sống trong tiến trình apiserver, do
-`controlplane.NewHandlers` dựng một lần và dùng chung cho các route REST,
-stream SSE (`useNotifications` của `initialize.go`) và các job cron: chạy
-nhiều replica thì thông báo chỉ tới các stream
-của tiến trình đã lưu nó
-([#429](https://github.com/sentinez/sentinez/issues/429)). Trạng thái đã đọc
-chưa được lưu ([#431](https://github.com/sentinez/sentinez/issues/431)).
+Handler và hub nằm trong tiến trình apiserver, được
+`controlplane.NewHandlers` dựng một lần và dùng chung cho route REST, stream
+SSE (`useNotifications` của `initialize.go`) và các job cron.
+
+**Nhiều replica.** Bảng `comms.notifications` báo các dòng mới lên channel
+postgres `sentinez_notifications` (`repos/postgres`, bằng trigger).
+`Comms.Run`, được `szapiserver` chạy qua `Handlers.Run`, lắng nghe channel này
+ở mọi tiến trình, đọc thông báo của các tiến trình khác rồi publish lên hub của
+mình; hub nhớ 1024 id gần nhất để mỗi thông báo chỉ publish một lần. Khi mất
+subscription, `Run` mở lại (sau 1s, gấp đôi dần tới 30s) và publish những cái
+bị lỡ trong 50 thông báo mới nhất. Nhờ vậy service gọi `Notify` ở tiến trình
+nào cũng tới được mọi stream.
+
+**Trạng thái đã đọc.** `comms.notification_reads` giữ một dòng cho mỗi cặp user
+và tenant, thời điểm cập nhật là lần `MarkNotificationsRead` gần nhất: thông
+báo tạo sau đó là chưa đọc, user chưa có dòng nào thì tất cả là chưa đọc.
 
 ### Cron: job định kỳ
 
