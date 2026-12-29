@@ -1365,10 +1365,10 @@ platform, as a second app of `szapiserver` on the same
 
 | Part | Role |
 |---|---|
-| `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` refuses a job without name, without `Run` or with an interval ≤ 0. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
+| `Job{Name, Interval, Schedule, Location, Run}` | `Run(ctx, cp *controlplane.Clients) error`, every `Interval` or at the times of `Schedule` ([below](#cron-schedules)). `New` refuses a job without name, without `Run`, with both or neither of `Interval` and `Schedule`, with a negative interval or with a schedule that does not parse. A failed run is logged (`cron: <name>: <err>`), the next one still happens |
 | `Jobs()` ([jobs.go](../pkg/apps/cron/jobs.go)) | The jobs `szapiserver` runs: add a job here. Today `recap` ([recap.go](../pkg/apps/cron/recap.go)): every hour, it calls `GenerateRecaps` page by page and notifies the tenants of their new [recap](#analytic-recaps), unless the month had no request |
 | `New(h, jobs...)` | Opens `h.Local(interceptor.LocalOptions(h.Roles)...)`: the RPC clients of the six services over one in-process conn, with the recovery, validation and authorization interceptors of the network |
-| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs every job at once (the first runs are concurrent), then on its interval (`cron.Start`) until ctx is done; waits for the runs in flight, then closes the conn |
+| `Server.Run(ctx)` | Sets the caller to the service `cron` (`headers.WithService`), runs the jobs, concurrently, until ctx is done: one on an interval at once, then every interval (`cron.Start`), one on a schedule at its times only (`cron.StartSchedule`); waits for the runs in flight, then closes the conn |
 
 A job calls the control plane only through `cp`, as the service `cron`, so
 only the methods whose `x_method` lists `SITE_SERVICE` (today
@@ -1392,6 +1392,27 @@ cron.Job{
     },
 }
 ```
+
+#### Cron: schedules
+
+```go
+cron.Job{
+    Name:     "daily-report",
+    Schedule: "0 2 * * *", // minute hour day-of-month month day-of-week
+    Location: time.UTC,    // optional, the default
+    Run:      runReport,
+}
+```
+
+- `Schedule` is a cron expression of 5 fields, or a descriptor (`@hourly`,
+  `@daily`, `@weekly`, `@monthly`), parsed by `robfig/cron/v3`. `@every`, a
+  `TZ=` prefix and a date that never comes (February 30) are refused.
+- A scheduled job does not run at startup, and keeps its times across
+  restarts. Those missed while the process was down are not caught up; those
+  that come while a run is in flight are skipped.
+- In a `Location` whose clocks change, a time they skip does not run that day
+  and one they repeat runs twice.
+- Every replica of `szapiserver` runs every job: `Run` must bear it.
 
 The calls of the jobs do not go through the audit interceptor, which sits on
 the REST registrars only.

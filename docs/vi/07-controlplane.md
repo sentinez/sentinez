@@ -1327,10 +1327,10 @@ nền tảng, là app thứ hai của `szapiserver`, trên cùng
 
 | Thành phần | Vai trò |
 |---|---|
-| `Job{Name, Interval, Run}` | `Run(ctx, cp *controlplane.Clients) error`; `New` từ chối job không có tên, không có `Run` hoặc interval ≤ 0. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
+| `Job{Name, Interval, Schedule, Location, Run}` | `Run(ctx, cp *controlplane.Clients) error`, chạy mỗi `Interval` hoặc vào các giờ của `Schedule` ([bên dưới](#cron-lịch-chạy)). `New` từ chối job không có tên, không có `Run`, có cả hai hoặc không có cái nào trong `Interval` và `Schedule`, interval âm, hoặc schedule không parse được. Lần chạy lỗi được log (`cron: <name>: <err>`), lần sau vẫn chạy |
 | `Jobs()` ([jobs.go](../../pkg/apps/cron/jobs.go)) | Các job `szapiserver` chạy: thêm job ở đây. Hiện có `recap` ([recap.go](../../pkg/apps/cron/recap.go)): mỗi giờ gọi `GenerateRecaps` theo từng trang và báo cho tenant có [recap](#analytic-recap) mới, trừ khi tháng đó không có request |
 | `New(h, jobs...)` | Mở `h.Local(interceptor.LocalOptions(h.Roles)...)`: client RPC của sáu service trên một conn in-process, với các interceptor recovery, validation và phân quyền như trên mạng |
-| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy mọi job ngay (các lần đầu chạy song song), rồi theo interval (`cron.Start`) đến khi ctx kết thúc; chờ các lần chạy dở, rồi đóng conn |
+| `Server.Run(ctx)` | Đặt người gọi là service `cron` (`headers.WithService`), chạy các job song song đến khi ctx kết thúc: job theo interval chạy ngay rồi lặp mỗi interval (`cron.Start`), job theo schedule chỉ chạy đúng giờ của nó (`cron.StartSchedule`); chờ các lần chạy dở, rồi đóng conn |
 
 Job chỉ gọi control plane qua `cp`, với tư cách service `cron`, nên chỉ gọi
 được các method có `x_method` liệt kê `SITE_SERVICE` (hiện là
@@ -1354,6 +1354,27 @@ cron.Job{
     },
 }
 ```
+
+#### Cron: lịch chạy
+
+```go
+cron.Job{
+    Name:     "daily-report",
+    Schedule: "0 2 * * *", // phút giờ ngày-trong-tháng tháng thứ
+    Location: time.UTC,    // không bắt buộc, là mặc định
+    Run:      runReport,
+}
+```
+
+- `Schedule` là biểu thức cron 5 trường, hoặc một descriptor (`@hourly`,
+  `@daily`, `@weekly`, `@monthly`), do `robfig/cron/v3` parse. `@every`, tiền
+  tố `TZ=` và ngày không bao giờ tới (30 tháng 2) bị từ chối.
+- Job theo schedule không chạy lúc khởi động, và giữ nguyên giờ qua các lần
+  restart. Giờ bị lỡ khi tiến trình tắt không được chạy bù; giờ rơi vào lúc
+  lần trước còn đang chạy thì bỏ qua.
+- Với `Location` có đổi giờ, giờ bị nhảy qua thì hôm đó không chạy, giờ bị
+  lặp lại thì chạy hai lần.
+- Mỗi replica của `szapiserver` đều chạy mọi job: `Run` phải chịu được điều đó.
 
 Các lần gọi của job không đi qua interceptor audit, vốn chỉ nằm trên các
 registrar REST.

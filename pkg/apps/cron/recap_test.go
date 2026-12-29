@@ -207,6 +207,7 @@ func TestGenerateRecapsRefusesUsers(t *testing.T) {
 
 func TestJobsAreValid(t *testing.T) {
 	for _, j := range Jobs() {
-		assert.NoError(t, j.validate(), j.Name)
+		_, err := newTask(j)
+		assert.NoError(t, err, j.Name)
 	}
 }
