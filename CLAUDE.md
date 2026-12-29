@@ -9,8 +9,8 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | Path | Purpose |
 |---|---|
 | `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server) |
-| `internal/` | Root-only code: `sentinezhttp` (edge engines, chain `handlers`, `memory` stores; `apiserver`), `sentinezgrpc` (gRPC service of the edge), `sentineztransp` (eBPF side), `defaults` |
-| `pkg/` | Root shared packages: service wiring (`apps/`), `registrar`, `network`, `pools`, `protocol`, `cluster` |
+| `internal/` | Root-only code: `szstd`, one folder per layer: `http` (package `szstdhttp`: edge engines, chain `handlers`, `memory` stores; `apiserver`), `grpc` (`szstdgrpc`: gRPC service of the edge), `transport` (`szstdtransport`: eBPF side); `centralsync` (keeps the edge equal to the tables of centraldata), `defaults` |
+| `pkg/` | Root shared packages: service wiring (`apps/<name>`, one per service `cmd/sz<name>`, plus `apps/{controlplane,cron}`), `registrar`, `network`, `pools`, `protocol`, `cluster` |
 | `pkg/scale` | Enterprise features (package `scale`): private nested repo checked out over the public stubs, see below |
 | `api/` | Module of the protobuf sources (`proto/sentinez/`) and generated code and docs |
 | `staging/src/github.com/sentinez/` | Separately-versioned modules (published to their own repos): |
@@ -22,7 +22,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | ↳ `bpf` | eBPF programs (cilium/ebpf) |
 | ↳ `contrib/httphz` | HTTP helpers |
 | ↳ `tools` | Code gen / rule parser tooling, and `cmd/szservicetoken` (signs the service token of an edge with `SZ_SERVICE_KEY`) |
-| ↳ `integration` | Integrations with external protocols, imported by no other module, only by the root `cmd/szmcp` and `cmd/szctl`: `mcp` (the Sentinez MCP server: `New` serves the tools of `mcp/tools`, each a `szmcp.Handler`, for now `Hello`; served by `pkg/apps/integration/mcp` for `cmd/szmcp`); `ctl` (the commands of `szctl`: `New` returns the cobra root of `cmd/szctl`, which manages the settings of the edges through `SentinezEdgeService`, see [docs/16-szctl.md](docs/16-szctl.md)) |
+| ↳ `integration` | Integrations with external protocols, imported by no other module, only by the root `cmd/szmcp` and `cmd/szctl`: `mcp` (the Sentinez MCP server: `New` serves the tools of `mcp/tools`, each a `szmcp.Handler`, for now `Hello`; served by `pkg/apps/mcp` for `cmd/szmcp`); `ctl` (the commands of `szctl`: `New` returns the cobra root of `cmd/szctl`, which manages the settings of the edges through `SentinezEdgeService`, see [docs/16-szctl.md](docs/16-szctl.md)) |
 | `ui/` | pnpm + turbo workspace: `apps/{console,web,template,recept}` (recept: Astro index, pkg.go.dev-like, of the YAML / Lua security rule packages of `apps/recept/pkg`, see its README), `packages/{ui,proto,eslint-config,tsconfig}` |
 | `deploy/` | caddy, nginx, docker, monitoring configs, `ruleroot` (CRS rules), `hosts` (the local domain names, for /etc/hosts) |
 | `_submodules/` | git submodules: coreruleset, googleapis, grpc-gateway, opentelemetry-proto, protovalidate (`git submodule update --init --recursive`) |
@@ -30,7 +30,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 
 Per-package detail: [docs/agents/layout.md](docs/agents/layout.md).
 
-Naming: binaries live in `cmd/sz<name>`; `dmz` = edge/dataplane. WAF rules are `SecRule` (never `RuleBased`); rate limits and CRS rulesets are `SecRateLimit`/`SecRuleset`. Identifiers, tables, topics and routes of these: [docs/agents/naming.md](docs/agents/naming.md). Read [docs/agents/delivery.md](docs/agents/delivery.md) before touching CDN, waiting room or traffic rules, or chart measures.
+Naming: binaries live in `cmd/sz<name>`; `dmz` = edge/dataplane, in the protos and host names only. WAF rules are `SecRule` (never `RuleBased`); rate limits and CRS rulesets are `SecRateLimit`/`SecRuleset`. Identifiers, tables, topics and routes of these: [docs/agents/naming.md](docs/agents/naming.md). Read [docs/agents/delivery.md](docs/agents/delivery.md) before touching CDN, waiting room or traffic rules, or chart measures.
 
 ## Commands
 

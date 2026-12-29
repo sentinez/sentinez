@@ -1,7 +1,7 @@
 services:
-  sentinez.controlplane.greeter.v1:
-    container_name: sentinez.controlplane.greeter.v1
-    hostname: sentinez.controlplane.greeter.v1
+  sentinez.apps.greeter:
+    container_name: sentinez.apps.greeter
+    hostname: sentinez.apps.greeter
     image: sentinez/greeter:latest
     networks:
       - sentinez-network

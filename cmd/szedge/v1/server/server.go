@@ -18,7 +18,7 @@ import (
 	"context"
 
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/sentinez/pkg/apps/dmz/edge"
+	"github.com/sentinez/sentinez/pkg/apps/edge"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 )
 

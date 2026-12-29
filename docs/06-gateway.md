@@ -9,9 +9,9 @@
 | [pkg/apps/apiserver/apiserver.go](../pkg/apps/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/apiserver/initialize.go](../pkg/apps/apiserver/initialize.go) | Middleware, Swagger, service registration |
 | [pkg/registrar/v1/](../pkg/registrar/v1/) | Registrars for Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
-| [internal/sentinezhttp/apiserver/](../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/sentinezhttp/apiserver/swagger.go](../internal/sentinezhttp/apiserver/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../internal/sentinezhttp/apiserver/sse.go) | Relays `CommsService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
+| [internal/szstd/http/apiserver/](../internal/szstd/http/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [internal/szstd/http/apiserver/swagger.go](../internal/szstd/http/apiserver/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
+| [internal/szstd/http/apiserver/sse.go](../internal/szstd/http/apiserver/sse.go) | Relays `CommsService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
 | [core/szgrpc/grpcgateway/](../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Initialization

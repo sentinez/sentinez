@@ -10,9 +10,9 @@ hiệu lực mà không cần restart, và không mất khi restart.
 | [cmd/szctl](../../cmd/szctl/main.go) | Binary |
 | [pkg/szdef/proxyconfig](../../staging/src/github.com/sentinez/pkg/szdef/proxyconfig/) | Đọc và ghi YAML của một setting |
 | [edge.proto](../../api/proto/sentinez/dmz/edge/v1/edge.proto) | Các RPC của `SentinezEdgeService` |
-| [internal/sentinezgrpc/api.go](../../internal/sentinezgrpc/api.go) | Phần hiện thực của chúng |
+| [internal/szstd/grpc/api.go](../../internal/szstd/grpc/api.go) | Phần hiện thực của chúng |
 | [pkg/settingstore](../../pkg/settingstore/) | Nơi lưu setting |
-| [memory/managed.go](../../internal/sentinezhttp/memory/managed.go) | Cách các edge nạp chúng |
+| [memory/managed.go](../../internal/szstd/http/memory/managed.go) | Cách các edge nạp chúng |
 
 ## 16.1 Bắt đầu nhanh
 

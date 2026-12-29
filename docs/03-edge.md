@@ -8,11 +8,11 @@ Relevant source:
 | Path | Role |
 |---|---|
 | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point; pprof on `SZ_PPROF_ADDRESS`, off when unset |
-| [pkg/apps/dmz/edge/](../pkg/apps/dmz/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, YAML loading |
-| [internal/sentinezhttp/engine.go](../internal/sentinezhttp/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
-| [internal/sentinezhttp/handlers/](../internal/sentinezhttp/handlers/) | Middleware chain plugins |
-| [internal/sentinezhttp/transport_*.go](../internal/sentinezhttp/) | TLS (JA4) and OnConnect hooks |
-| [internal/sentinezhttp/memory/](../internal/sentinezhttp/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
+| [pkg/apps/edge/](../pkg/apps/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, YAML loading |
+| [internal/szstd/http/engine.go](../internal/szstd/http/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
+| [internal/szstd/http/handlers/](../internal/szstd/http/handlers/) | Middleware chain plugins |
+| [internal/szstd/http/transport_*.go](../internal/szstd/http/) | TLS (JA4) and OnConnect hooks |
+| [internal/szstd/http/memory/](../internal/szstd/http/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
 | [pkg/cluster/](../pkg/cluster/) | Embedded Olric + `SyncMap[T]` (memory synced between edges) |
 | [pkg/cluster/leader/](../pkg/cluster/leader/) | Zone leader election (Consul session lock) |
 | [contrib/httphz](../staging/src/github.com/sentinez/contrib/httphz/) | Hertz server + `szhttp.Context` + reverse proxy |
@@ -52,7 +52,7 @@ flowchart TB
     start(["SentinezEdgeServer.Start()"])
     start --> sync["memstore.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
     sync -. "each change" .-> rebuild["Rebuilds<br/>routes, reverse proxies, CDN<br/>SecRule, limiter, WAF"]
-    sync --> chain["sentinezhttp.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
+    sync --> chain["szstdhttp.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
     chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
     proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>flows.terminated"]
     tls --> tcp["TCP: network.StdListen<br/>passthrough: see 3.6"]
@@ -137,7 +137,7 @@ lives:
   (DTLS). For a `"udp"` handshake `RememberHello` passes `ja4plus` a copy of the
   `ClientHelloInfo` whose conn reports `"quic"`, so it writes `q` as the JA4
   spec requires. The edge serves no DTLS.
-- Test: [transport_quic_test.go](../internal/sentinezhttp/transport_quic_test.go)
+- Test: [transport_quic_test.go](../internal/szstd/http/transport_quic_test.go)
   runs a real QUIC handshake and checks the `q13…` fingerprint, the SNI and
   the removal after close.
 
@@ -240,15 +240,15 @@ the rate limiter and a static asset cost 0 to 18 allocations.
 
 ## 3.4 Middleware chain
 
-Built in [internal/sentinezhttp/handlers/handlers.go](../internal/sentinezhttp/handlers/handlers.go) with
+Built in [internal/szstd/http/handlers/handlers.go](../internal/szstd/http/handlers/handlers.go) with
 `chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)`, where
 `wrap` is `Stage` around the Lua hooks of the stage (see below). Each
 plugin implements `chains.Plugin` (`ID()`, `Handle(ctx, next)`) and, when it
 needs dependencies, `Provision(*envhandlers.Env)`: the
-[Env](../internal/sentinezhttp/envhandlers/envhandlers.go) resolves the options once and hands out
+[Env](../internal/szstd/http/envhandlers/envhandlers.go) resolves the options once and hands out
 the sub-stores of `memory.Memory`, the secret key and event loggers
 (`Env.Logger(kind)`), so plugins take no constructor arguments. Every plugin
-is wrapped by `wrapStage` ([internal/sentinezhttp/handlers/stage.go](../internal/sentinezhttp/handlers/stage.go)), which tags errors with the plugin `ID()`
+is wrapped by `wrapStage` ([internal/szstd/http/handlers/stage.go](../internal/szstd/http/handlers/stage.go)), which tags errors with the plugin `ID()`
 (`sztracer.StageError{Stage, Elapsed, Err}`) and logs them once, at the
 stage that produced them; the stage names are exported constants (e.g.
 `secure.SecRuleId`). A panic of a plugin is recovered by its stage too: logged once with the stage and the stack, then answered with a `500` page, so the outer plugins (e.g. `logging`) still record the request; `http.ErrAbortHandler`, the reverse proxy aborting a response, is panicked again for the server. The edge closes the chain (`Chain.Close`) on shutdown.
@@ -257,7 +257,7 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted). An event keeps 8 KiB of a value (path, query, user agent, one header), then `[truncated]`, and 32 KiB of headers, whose last line is then `[truncated]: <n> bytes`; the rule events cut theirs the same way |
-| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/dmz/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
+| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+escaped path+query+Accept-Encoding`, plus what the traffic rules and the scripts make of the request; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, store `memory/rooms`, queue `pkg/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
@@ -269,10 +269,10 @@ stage that produced them; the stage names are exported constants (e.g.
 
 The stages after `domain` also run the Lua hooks of the namespace: the wrap
 of the chain is `wrapStage(id, hooks.wrap(id, h))`, with `hooks` of
-[internal/sentinezhttp/handlers/hook.go](../internal/sentinezhttp/handlers/hook.go); both wraps are
+[internal/szstd/http/handlers/hook.go](../internal/szstd/http/handlers/hook.go); both wraps are
 private to the package `handlers`. A script of the
 setting (`scripting.scripts`, compiled into
-[internal/sentinezhttp/memory/scripts](../internal/sentinezhttp/memory/scripts/)) hooks a global
+[internal/szstd/http/memory/scripts](../internal/szstd/http/memory/scripts/)) hooks a global
 function before or after a stage with `---@stage http.request/<stage>` or
 `http.response/<stage>`, by the names `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset`, `trafficrule` and `router`. A before hook may answer
@@ -326,11 +326,11 @@ sequenceDiagram
 | Layer | Where | Role |
 |---|---|---|
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`delivery.waitingRooms`) or the rows of the delivery service (`delivery.waitingroomrules`, set by the central sink); `normalize.NormalizeEdgeSetting` fills 5m and 10s, and the id a room of `proxy.yaml` lacks, derived from its name so that a reload keeps its queue |
-| Build | [memory/rooms.go](../internal/sentinezhttp/memory/rooms.go) | `buildRooms`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
-| Store | [memory/rooms](../internal/sentinezhttp/memory/rooms/) | The `Room`s of a namespace in their order; `Match` returns the first whose expr matches the request. `Swap` on a reload keeps the queue and the HMAC key of the room of the same id and only calls `SetLimits`, so the line survives a setting change; a room gone, inactive, or `unload` deletes it |
+| Build | [memory/rooms.go](../internal/szstd/http/memory/rooms.go) | `buildRooms`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
+| Store | [memory/rooms](../internal/szstd/http/memory/rooms/) | The `Room`s of a namespace in their order; `Match` returns the first whose expr matches the request. `Swap` on a reload keeps the queue and the HMAC key of the room of the same id and only calls `SetLimits`, so the line survives a setting change; a room gone, inactive, or `unload` deletes it |
 | Queue | [pkg/szruntime/queue](../staging/src/github.com/sentinez/pkg/szruntime/queue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
 | Ticket | cookie `sz-room-<room id>` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
-| Stage | [handlers/delivery](../internal/sentinezhttp/handlers/delivery/room.go) | No matching room: `next`, one map lookup and the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
+| Stage | [handlers/delivery](../internal/szstd/http/handlers/delivery/room.go) | No matching room: `next`, one map lookup and the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
 | Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script of the page | Polls `HEAD` every `refreshInterval`: a `503` with `X-Queue-Position` updates the position, anything else reloads the page. Without JavaScript a `<noscript>` meta refresh reloads it. A canvas mini-game (the CC0 gopher sprite of egonelbre/gophers) keeps the visitor company, its best score in `localStorage` |
 
@@ -356,7 +356,7 @@ upstream once before the reload.
 
 The YAML file has a root key `setting`; it is converted to JSON and then
 `protojson.Unmarshal`-ed into `edgepb.Setting`
-([pkg/apps/dmz/edge/yaml/config.go](../pkg/apps/dmz/edge/yaml/config.go)).
+([pkg/apps/edge/yaml/config.go](../pkg/apps/edge/yaml/config.go)).
 Field names therefore follow the proto's **JSON camelCase** and enums are
 written as strings. Full example:
 [cmd/szedge/v1/proxy.yaml](../cmd/szedge/v1/proxy.yaml).
@@ -520,7 +520,7 @@ Notes:
 
 ## 3.6 Routing
 
-[internal/sentinezhttp/memory/routes/routes.go](../internal/sentinezhttp/memory/routes/routes.go):
+[internal/szstd/http/memory/routes/routes.go](../internal/szstd/http/memory/routes/routes.go):
 
 - `Store(server)`: copies locations, skips (with a warning) those without
   `proxyPass`, filters valid headers, sets the default `proxyRewrite`, and
@@ -546,7 +546,7 @@ Examples:
 | `/api` | — | `/apix` | not matched by `/api` |
 
 Each load builds the proxies of a namespace (`Memory.buildProxies`,
-[internal/sentinezhttp/memory/proxies.go](../internal/sentinezhttp/memory/proxies.go)), one per
+[internal/szstd/http/memory/proxies.go](../internal/szstd/http/memory/proxies.go)), one per
 `upstream.server` and protocol (a server behind an HTTP and an HTTPS
 location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`, swapped in
 place of the previous ones with the other stores. `opts.TLS` is the
@@ -555,7 +555,7 @@ bounds the connections to the upstream, the idle ones kept included: the
 `max_conns` of the upstream (the first one of its server and protocol), else
 `SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
 every namespace dialing that target with that bound (`proxyPool`,
-[internal/sentinezhttp/memory/proxy_pool.go](../internal/sentinezhttp/memory/proxy_pool.go)), so its
+[internal/szstd/http/memory/proxy_pool.go](../internal/szstd/http/memory/proxy_pool.go)), so its
 connection pool lives across loads; one with TLS belongs to its
 namespace. The bound is per proxy: the namespaces of different bounds, or
 with their own TLS, each open up to theirs to the same origin. A shared
@@ -740,7 +740,7 @@ sequenceDiagram
 
 ### Upstream TLS (custom CA, mTLS)
 
-`Memory.upstreamTLS` ([internal/sentinezhttp/memory/upstream_tls.go](../internal/sentinezhttp/memory/upstream_tls.go))
+`Memory.upstreamTLS` ([internal/szstd/http/memory/upstream_tls.go](../internal/szstd/http/memory/upstream_tls.go))
 builds the `tls.Config` the namespace dials its HTTPS upstreams with, from
 `ingress.tls`:
 
@@ -887,7 +887,7 @@ The hot-path stores (routes, reverse proxies, CDN, SecRule, limiter, WAF)
 hold compiled values that cannot cross the network (`coraza.WAF`, proxies
 with their transports, limiters with their counters). So the edges sync
 the **source**, the raw `edgepb.Setting`, and each node compiles its own
-stores from it ([internal/sentinezhttp/memory/sync.go](../internal/sentinezhttp/memory/sync.go)):
+stores from it ([internal/szstd/http/memory/sync.go](../internal/szstd/http/memory/sync.go)):
 
 - `Memory` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
   `metadata.tenant_id`, the id of the `proxy.yaml`. A setting without one is
@@ -1058,16 +1058,16 @@ reads it, `info` by default), which shows the sync:
 
 ## 3.9 SentinezEdgeService gRPC
 
-`edgepb.SentinezEdgeService` ([internal/sentinezgrpc/api.go](../internal/sentinezgrpc/api.go),
-package `sentinezhttp`) manages the settings the edge serves: `ListSettings`,
+`edgepb.SentinezEdgeService` ([internal/szstd/grpc/api.go](../internal/szstd/grpc/api.go),
+package `szstdgrpc`) manages the settings the edge serves: `ListSettings`,
 `GetSetting`, `PutSetting` and `DeleteSetting`, beside `Status`. `szctl` is its
 client; how a setting is stored, checked and handed to the edges is in
 [16-szctl.md](16-szctl.md). It is packaged as `edge.SentinezEdgeService`
-([pkg/apps/dmz/edge/sentinez_edge_service.go](../pkg/apps/dmz/edge/sentinez_edge_service.go)),
+([pkg/apps/edge/sentinez_edge_service.go](../pkg/apps/edge/sentinez_edge_service.go)),
 and `main` starts it as the `server.GRPC` app on `SZ_EDGE_GRPC_ADDRESS`,
 `127.0.0.1:8443` by default. With `SZ_TLS_*` it requires the internal mTLS and
 the certificate of `szctl`
-([authorize.go](../pkg/apps/dmz/edge/authorize.go)); without them it only
+([authorize.go](../pkg/apps/edge/authorize.go)); without them it only
 listens on loopback.
 
 ## 3.10 Choosing the engine

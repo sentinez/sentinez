@@ -3,55 +3,58 @@ internal
 
 Private code of the root module (it cannot be imported from outside
 github.com/sentinez/sentinez). The service wiring that uses it is in
-pkg/apps/{controlplane,dmz/{edge,dataplane},apiserver}; the docs
+pkg/apps/{apiserver,edge,dataplane,controlplane}; the docs
 are in docs/03-edge.md, docs/05-dataplane-ebpf.md and docs/06-gateway.md.
 
-sentinezhttp/        the HTTP side of the edge and of the API server
-  apiserver/         net/http side of szapiserver (imports nothing of
-                     the edge): serves the OpenAPI JSON and Swagger UI,
-                     and the notification stream as server-sent events;
-                     middleware Logging, CORS, BodyLimit, Injection
-                     (SQLi/XSS), Scope
-  engine.go          HTTP engine constructors, chosen by --engine
-                     (Quic, Hertz, Standard)
-  handler.go         NewHandler builds the edge handler from the chain
-                     (options in pkg/option: level, exporter, secret key)
-  transport_*.go     TLS (JA4 fingerprint) and OnConnect hooks
-  econtext/          Extra: the edge ContextExtra of a request, kept in
-                     the X slot of szhttp.Context; SetUpstreamHeader
+szstd/               one folder per layer; the packages are szstdhttp,
+                     szstdgrpc and szstdtransport
 
-  handlers/          the edge HTTP chain, one plugin per package
-    handlers.go      New builds the chain; plugins() lists the plugins in
-                     request order: trace, logging, domain, cdn, limiter,
-                     waiting room, static, SecRule, SecRuleset, router
-                     (linked by core/szhttp/chains.Build)
-    tracing logging routing contents room
-    secure           domain, SecRateLimit, SecRule and SecRuleset plugins
-    stage.go         wraps a plugin with the stage error and timing
-    hook.go          runs the Lua hooks of a domain around each stage
+  http/                the HTTP side of the edge and of the API server
+    apiserver/         net/http side of szapiserver (imports nothing of
+                       the edge): serves the OpenAPI JSON and Swagger UI,
+                       and the notification stream as server-sent events;
+                       middleware Logging, CORS, BodyLimit, Injection
+                       (SQLi/XSS), Scope
+    engine.go          HTTP engine constructors, chosen by --engine
+                       (Quic, Hertz, Standard)
+    handler.go         NewHandler builds the edge handler from the chain
+                       (options in pkg/option: level, exporter, secret key)
+    transport_*.go     TLS (JA4 fingerprint) and OnConnect hooks
+    econtext/          Extra: the edge ContextExtra of a request, kept in
+                       the X slot of szhttp.Context; SetUpstreamHeader
 
-  memory/            per-namespace runtime state of the edge (MemStore)
-    memory.go        the store: routes, upstreams, rules, limiters, WAF,
-                     CDN, certificates, scripts
-    sync.go          settings shared by the edge nodes (Olric maps)
-    central.go       the settings built from the tables of centraldata
-    terminates.go passthrough.go
-                     TLS modes, upstream TLS and passthrough
-    secrules secratelimits secrulesets cdnrules cdncache routes
-    upstream certificates scripts settings blocklist
-                     one package per kind of state
+    handlers/          the edge HTTP chain, one plugin per package
+      handlers.go      New builds the chain; plugins() lists the plugins in
+                       request order: trace, logging, domain, cdn, limiter,
+                       waiting room, static, SecRule, SecRuleset, router
+                       (linked by core/szhttp/chains.Build)
+      tracing logging routing contents room
+      secure           domain, SecRateLimit, SecRule and SecRuleset plugins
+      stage.go         wraps a plugin with the stage error and timing
+      hook.go          runs the Lua hooks of a domain around each stage
 
-  envhandlers/       Env: what the chain plugins provision themselves
-                     from (memory, options, shared GeoIP databases)
+    memory/            per-namespace runtime state of the edge (MemStore)
+      memory.go        the store: routes, upstreams, rules, limiters, WAF,
+                       CDN, certificates, scripts
+      sync.go          settings shared by the edge nodes (Olric maps)
+      central.go       the settings built from the tables of centraldata
+      terminates.go passthrough.go
+                       TLS modes, upstream TLS and passthrough
+      secrules secratelimits secrulesets cdnrules cdncache routes
+      upstream certificates scripts settings blocklist
+                       one package per kind of state
 
-sentinezgrpc/        the gRPC service of the edge (SentinezEdgeService), which
-                     szctl manages its settings through; served by
-                     pkg/apps/dmz/edge.SentinezEdgeService
+    envhandlers/       Env: what the chain plugins provision themselves
+                       from (memory, options, shared GeoIP databases)
 
-sentineztransp/      the eBPF side of the dataplane: Context loads the
-                     objects, attaches XDP and drives the maps (context,
-                     security, monitor); served by
-                     pkg/apps/dmz/dataplane.Server
+  grpc/                the gRPC service of the edge (SentinezEdgeService), which
+                       szctl manages its settings through; served by
+                       pkg/apps/edge.SentinezEdgeService
+
+  transport/           the eBPF side of the dataplane: Context loads the
+                       objects, attaches XDP and drives the maps (context,
+                       security, monitor); served by
+                       pkg/apps/dataplane.Server
 
 centralsync/         keeps the edge equal to the tables centraldata syncs:
                      loads them with the Sync stream, then follows the

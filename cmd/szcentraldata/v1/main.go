@@ -25,8 +25,8 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	centraldatapub "github.com/sentinez/sentinez/pkg/apps/controlplane/centraldata"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/centraldata/config"
+	centraldatapub "github.com/sentinez/sentinez/pkg/apps/centraldata"
+	"github.com/sentinez/sentinez/pkg/apps/centraldata/config"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 

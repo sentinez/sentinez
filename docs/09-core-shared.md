@@ -198,7 +198,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | Package | Contents |
 |---|---|
 | `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta`; its `appconfig.Spec` declares the flags of the service and the default of `--env_file` |
-| `pkg/apps/integration/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
+| `pkg/apps/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: the client location (country, city, ASN) of the logs that ask for it, from the MaxMind GeoLite2 `.mmdb` files of `fsys` (those the enterprise build compiles in, `scale.GeoIP`); without them the lookups are no-ops |
 | `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that puts the `szcontext.Hello` of each connection on its context; `ConnHello(chi)` finds the one of a handshake), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)` (TCP, then HTTP/3 once the upstream advertises it), `GetInterface` |
 | `pkg/network/httpx` | `szhttp.Context` and `ReverseProxy` implemented with `net/http`, shared by both servers below |

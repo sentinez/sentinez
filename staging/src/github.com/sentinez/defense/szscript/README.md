@@ -44,7 +44,7 @@ end
   e.g. with a body too long to check in time.
 
 The stages, in the order of the edge chain
-(`internal/sentinezhttp/handlers/handlers.go`):
+(`internal/szstd/http/handlers/handlers.go`):
 
 | Stage (plugin id) | Plugin |
 |---|---|

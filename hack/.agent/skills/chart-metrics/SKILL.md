@@ -10,7 +10,7 @@ min, max, and percentiles when it has buckets. It goes through one pipeline,
 and every hop has to know it:
 
 ```
-edge handler       sets the field on the pooled event   (internal/sentinezhttp/handlers/...)
+edge handler       sets the field on the pooled event   (internal/szstd/http/handlers/...)
 proto              field of the event                   (api/proto/sentinez/types/...)
   kafka            unchanged
 collector table    column of the hypertable             (controlplane/pkg/schema/analytic.go)

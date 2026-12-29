@@ -27,16 +27,21 @@ Mẫu chung: stage `golang:1.27.1-alpine` (CGO tắt, `go mod tidy`, `go build
 
 | Service | Image | Port | Ghi chú |
 |---|---|---|---|
-| `sentinez.postgres` | `postgres:16` | 5432 | user/pass `root/root`, DB `sentinez`, volume `.volume/postgres` |
-| `sentinez.consul` | `hashicorp/consul` | 8500, 8600/udp | `agent -dev` |
-| `sentinez.apps.apiserver` | `sentinez/apiserver` | 8080 | `env_file: cmd/szapiserver/.env`, ghi đè `SZ_POSTGRES_URI` |
-| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3) | `env_file: cmd/szedge/v1/.env` |
+| `sentinez.timescale` | `timescale/timescaledb:latest-pg16` | 5432 | `env_file: timescale.env`, volume `.volume/timescale` |
+| `sentinez.consul` | `hashicorp/consul` | 8500, 8600/udp | Một server, KV lưu trong volume `.volume/consul` |
+| `sentinez.kafka` | `apache/kafka:3.9.0` | 9094 (client trên host) | KRaft, một node; `sentinez.kafka-perms` chuẩn bị volume và `sentinez.kafka-init` tạo topic, xong thì thoát |
+| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3) | `env_file: cmd/szedge/v1/.env`, rồi `edge.env`; edge đơn lẻ |
+| `sentinez.apps.collector` | `sentinez/collector` | 9002 | `env_file: cmd/szcollector/v1/.env`, rồi `collector.env` |
+| `sentinez.apps.centraldata` | `sentinez/centraldata` | 9003 | `env_file: cmd/szcentraldata/v1/.env`, rồi `centraldata.env`; khởi động sau các edge của `cluster/` |
 
-Redis, TimescaleDB, NATS có sẵn nhưng đang comment. Ngoài ra còn
-`deploy/docker/{cluster,mesh}/docker-compose.yaml` cho các kịch bản nhiều node.
-`cluster/` chạy hai edge (`sentinez.dmz.edge.01`/`02`) join Olric của nhau qua
-cổng 7777 trong zone `SGN`, cùng một `sentinez.consul` ở dev mode để bầu
-leader theo zone ([3.8](03-edge.md#bầu-leader-theo-zone)).
+Postgres, Redis, NATS và `sentinez.apps.apiserver` có sẵn nhưng đang comment.
+Ngoài ra:
+
+- `cluster/` chạy ba edge (`sentinez.dmz.edge.01`/`02`/`03`) trong zone `HAN`,
+  gossip qua cổng 7777, cùng hai Consul server nữa
+  (`sentinez.consul.02`/`03`) để bầu leader theo zone
+  ([3.8](03-edge.md#bầu-leader-theo-zone)): `make compose.edge.up`.
+- `mesh/` chạy greeter (`sentinez.apps.greeter`), `telemetry/` chạy Kafka UI.
 
 ## 11.3 Các cấu hình khác trong `deploy/`
 

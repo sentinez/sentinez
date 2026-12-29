@@ -193,7 +193,7 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | Gói | Nội dung |
 |---|---|
 | `pkg/apps/**/config` | `Config()` singleton: parse flag + nạp env + gắn `XMeta`; `appconfig.Spec` khai báo flag của service và giá trị mặc định của `--env_file` |
-| `pkg/apps/integration/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
+| `pkg/apps/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: vị trí client (quốc gia, thành phố, ASN) cho các log cần, từ các file MaxMind GeoLite2 `.mmdb` của `fsys` (bản enterprise biên dịch sẵn, `scale.GeoIP`); không có file thì tra cứu không làm gì |
 | `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` gắn `szcontext.Hello` của mỗi kết nối vào context của nó; `ConnHello(chi)` tìm `Hello` của một handshake), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)` (TCP, rồi HTTP/3 khi upstream quảng bá), `GetInterface` |
 | `pkg/network/httpx` | Cài đặt `szhttp.Context` và `ReverseProxy` bằng `net/http`, dùng chung cho hai server bên dưới |

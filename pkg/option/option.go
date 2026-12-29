@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package option holds the functional options shared by the edge chain
-// handler and its chain nodes in internal/sentinezhttp/handlers.
+// handler and its chain nodes in internal/szstd/http/handlers.
 package option
 
 import (

@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
+	"github.com/sentinez/sentinez/internal/szstd/http/econtext"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"

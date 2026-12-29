@@ -133,8 +133,8 @@ Top-level directories:
 | Directory | Contents |
 |---|---|
 | `cmd/` | Per-service entry points, Dockerfiles, `.env.example`, `proxy.yaml` |
-| `internal/` | Root-module private code: `sentinezhttp` (edge HTTP side; `sentinezhttp/apiserver`: routes and middleware of the API server), `sentinezgrpc` (gRPC service of the edge), `sentineztransp` (eBPF side of the dataplane), `centralsync`, `defaults` |
-| `pkg/` | Service wiring (`apps/{apiserver,realtime,controlplane,cron,dmz,integration}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Root-module private code: `szstd/http` (edge HTTP side; `szstd/http/apiserver`: routes and middleware of the API server), `szstd/grpc` (gRPC service of the edge), `szstd/transport` (eBPF side of the dataplane), `centralsync`, `defaults` |
+| `pkg/` | Service wiring (`apps/{apiserver,realtime,edge,dataplane,centraldata,collector,greeter,mcp,controlplane,cron}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
 | `api/` | Protos, generated code, gRPC clients, embedded OpenAPI/Swagger |
 | `staging/` | Separately published modules |
 | `ui/` | pnpm + turbo workspace (Next.js console, web, shared packages) |

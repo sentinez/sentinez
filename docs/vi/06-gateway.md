@@ -9,9 +9,9 @@
 | [pkg/apps/apiserver/apiserver.go](../../pkg/apps/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/apiserver/initialize.go](../../pkg/apps/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
 | [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
-| [internal/sentinezhttp/apiserver/](../../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/sentinezhttp/apiserver/swagger.go](../../internal/sentinezhttp/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../../internal/sentinezhttp/apiserver/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
+| [internal/szstd/http/apiserver/](../../internal/szstd/http/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [internal/szstd/http/apiserver/swagger.go](../../internal/szstd/http/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
+| [internal/szstd/http/apiserver/sse.go](../../internal/szstd/http/apiserver/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
 | [core/szgrpc/grpcgateway/](../../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Khởi tạo

@@ -10,9 +10,9 @@ gRPC. A change applies without a restart and survives one.
 | [cmd/szctl](../cmd/szctl/main.go) | The binary |
 | [pkg/szdef/proxyconfig](../staging/src/github.com/sentinez/pkg/szdef/proxyconfig/) | Reads and writes the YAML of a setting |
 | [edge.proto](../api/proto/sentinez/dmz/edge/v1/edge.proto) | The RPCs of `SentinezEdgeService` |
-| [internal/sentinezgrpc/api.go](../internal/sentinezgrpc/api.go) | Their implementation |
+| [internal/szstd/grpc/api.go](../internal/szstd/grpc/api.go) | Their implementation |
 | [pkg/settingstore](../pkg/settingstore/) | Where the settings are stored |
-| [memory/managed.go](../internal/sentinezhttp/memory/managed.go) | How the edges load them |
+| [memory/managed.go](../internal/szstd/http/memory/managed.go) | How the edges load them |
 
 ## 16.1 Quick start
 

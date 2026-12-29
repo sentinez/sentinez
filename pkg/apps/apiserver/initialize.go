@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/sentinezhttp/apiserver"
+	"github.com/sentinez/sentinez/internal/szstd/http/apiserver"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/sentinez/sentinez/pkg/registrar/v1"
 )

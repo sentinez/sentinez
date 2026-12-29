@@ -307,7 +307,7 @@ make fmt.proto             # buf format -w
 
 Existing tests cover: `defense/szlimiter`, `defense/szrule`, `defense/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service with mocks),
-`pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/dmz/edge`,
+`pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/edge`,
 `pkg/apps/apiserver`.
 
 Lint rules (`.golangci.yaml`): `lll` 80 columns (tab = 4), `funlen` 35 lines,

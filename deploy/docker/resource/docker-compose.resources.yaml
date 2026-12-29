@@ -9,7 +9,7 @@ services:
           cpus: '0.5'
           memory: 256M
 
-  sentinez.controlplane.greeter.v1:
+  sentinez.apps.greeter:
     deploy:
       resources:
         limits:

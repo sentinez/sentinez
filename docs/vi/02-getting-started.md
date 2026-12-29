@@ -304,7 +304,7 @@ make fmt.proto             # buf format -w
 
 Test hiện có tập trung ở: `defense/szlimiter`, `defense/szrule`, `defense/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service với mock),
-`pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/dmz/edge`,
+`pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/edge`,
 `pkg/apps/apiserver`.
 
 Quy tắc lint (`.golangci.yaml`): `lll` 80 cột (tab = 4), `funlen` 35 dòng,

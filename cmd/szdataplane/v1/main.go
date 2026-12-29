@@ -20,8 +20,8 @@ import (
 	"github.com/sentinez/core/szrunner"
 	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane"
-	"github.com/sentinez/sentinez/pkg/apps/dmz/dataplane/config"
+	"github.com/sentinez/sentinez/pkg/apps/dataplane"
+	"github.com/sentinez/sentinez/pkg/apps/dataplane/config"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 
