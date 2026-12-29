@@ -71,6 +71,12 @@ web console at one version.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including
   passthrough.
+- `szctl` manages the settings of the resources of an edge, or of a cluster,
+  over gRPC without a restart: whole settings as `proxy.yaml`, or one rule.
+  They are kept in Consul, or beside `proxy.yaml` without it, and win over
+  `proxy.yaml`; the resources of the console are read-only.
+  `SZ_EDGE_GRPC_ADDRESS` opens the service off loopback, with the internal
+  mTLS only.
 - The domain is validated in the TLS handshake: a server name with no
   terminated setting (unknown, none, or passthrough) fails with
   `unrecognized_name` before any request is read.

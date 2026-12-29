@@ -188,7 +188,7 @@ export interface Resource {
 export interface Location {
   /** @gotags: yaml:"location" */
   location: string;
-  /** @gotags: yaml:"proxyRewrite" */
+  /** What location is rewritten to; empty: location, unchanged. */
   proxyRewrite: string;
   /** @gotags: yaml:"proxyPass" */
   proxyPass: Upstream[];

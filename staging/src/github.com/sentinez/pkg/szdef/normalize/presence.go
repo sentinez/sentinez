@@ -39,12 +39,20 @@ func migrateCrsKeys(crs *secpb.Crs) {
 }
 
 func migrateKeys(groups []*secpb.AndCondition) {
+	eachCondition(groups, migrateKey)
+}
+
+// eachCondition calls fn on the conditions of groups, in their order.
+func eachCondition(groups []*secpb.AndCondition,
+	fn func(*secpb.Condition)) {
 	for _, g := range groups {
 		for _, r := range g.GetRules() {
-			migrateKey(r.GetCondition())
+			if r.GetCondition() != nil {
+				fn(r.GetCondition())
+			}
 		}
 
-		migrateKeys(g.GetOrCondition())
-		migrateKeys(g.GetAndCondition())
+		eachCondition(g.GetOrCondition(), fn)
+		eachCondition(g.GetAndCondition(), fn)
 	}
 }

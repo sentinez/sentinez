@@ -40,4 +40,6 @@ const (
 	Edge = "sentinez.dmz.edge"
 	// Dataplane is the dataplane in front of an edge.
 	Dataplane = "sentinez.dmz.dataplane"
+	// Ctl is szctl, which manages the settings of the edges.
+	Ctl = "sentinez.szctl"
 )

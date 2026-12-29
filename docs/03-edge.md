@@ -31,7 +31,7 @@ flowchart LR
     edgeApp -- "Serve" --> start["server.Start"]
     edgeApp -- "Serve" --> lead["server.Lead<br/>zone leader, see 3.8"]
     grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
-    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC on<br/>defaults.EdgeAddress"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC on<br/>SZ_EDGE_GRPC_ADDRESS"]
 ```
 
 ```mermaid
@@ -1058,14 +1058,17 @@ reads it, `info` by default), which shows the sync:
 
 ## 3.9 SentinezEdgeService gRPC
 
-`edgepb.SentinezEdgeService` only has `Status`, which returns `OK`
-([internal/sentinezhttp/api.go](../internal/sentinezhttp/api.go), package `sentinezhttp`).
-It is packaged as `edge.SentinezEdgeService`
+`edgepb.SentinezEdgeService` ([internal/sentinezhttp/api.go](../internal/sentinezhttp/api.go),
+package `sentinezhttp`) manages the settings the edge serves: `ListSettings`,
+`GetSetting`, `PutSetting` and `DeleteSetting`, beside `Status`. `szctl` is its
+client; how a setting is stored, checked and handed to the edges is in
+[16-szctl.md](16-szctl.md). It is packaged as `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-and `main` starts it as the `server.GRPC` app on `defaults.EdgeAddress`,
-`127.0.0.1:8443`: it has no auth nor TLS, so only the host reaches it. The
-`EvalRuleset` RPC (replaying a request against a CRS setting) was removed
-together with `szcrs.Evaluate`.
+and `main` starts it as the `server.GRPC` app on `SZ_EDGE_GRPC_ADDRESS`,
+`127.0.0.1:8443` by default. With `SZ_TLS_*` it requires the internal mTLS and
+the certificate of `szctl`
+([authorize.go](../pkg/apps/dmz/edge/authorize.go)); without them it only
+listens on loopback.
 
 ## 3.10 Choosing the engine
 

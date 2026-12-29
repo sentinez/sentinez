@@ -150,6 +150,10 @@ enum Sz {
   SZ_DATAPLANE_FLOOD_CONNECTIONS = 45;
   // seconds an IP past these limits is blocked for, 1 to 86400; unset: 60
   SZ_DATAPLANE_FLOOD_BLOCK = 46;
+  // listen address of the gRPC service of the edge, which szctl manages its
+  // settings through, host:port; unset: 127.0.0.1:8443. Off loopback it
+  // requires the internal mTLS (SZ_TLS_*)
+  SZ_EDGE_GRPC_ADDRESS = 47;
 }
 
 message Config {

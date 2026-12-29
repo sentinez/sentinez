@@ -35,3 +35,35 @@ func GetSentinezEdgeServiceStatus() *v1.XMethod {
 		NoRole: true,
 	}
 }
+
+func GetSentinezEdgeServiceListSettings() *v1.XMethod {
+	return &v1.XMethod{
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}
+
+func GetSentinezEdgeServiceGetSetting() *v1.XMethod {
+	return &v1.XMethod{
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}
+
+func GetSentinezEdgeServicePutSetting() *v1.XMethod {
+	return &v1.XMethod{
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}
+
+func GetSentinezEdgeServiceDeleteSetting() *v1.XMethod {
+	return &v1.XMethod{
+		Site: []v1.Site{
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}

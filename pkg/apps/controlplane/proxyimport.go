@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/sentinez/pkg/szdef/normalize"
+	"github.com/sentinez/pkg/szdef/proxyconfig"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznet/consul"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -29,7 +30,6 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	edgeyaml "github.com/sentinez/sentinez/pkg/apps/dmz/edge/yaml"
 )
 
 var errNoResource = errors.New("proxy.yaml has no ingress.resource")
@@ -103,7 +103,7 @@ func importProxy(ctx context.Context, conf *settingpb.Config,
 // delivery service.
 func storeProxy(ctx context.Context, data []byte, imp importers) error {
 
-	setting, err := edgeyaml.Parse(data)
+	setting, err := proxyconfig.Parse(data)
 	if err != nil {
 		return err
 	}

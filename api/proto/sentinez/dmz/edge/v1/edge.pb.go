@@ -21,9 +21,11 @@
 package edgepb
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -35,6 +37,128 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// SettingSource where the setting of a resource comes from: the higher one
+// is served.
+type SettingSource int32
+
+const (
+	SettingSource_SETTING_SOURCE_UNSPECIFIED SettingSource = 0
+	// proxy.yaml, of this edge or of another one of the cluster.
+	SettingSource_SETTING_SOURCE_FILE SettingSource = 1
+	// PutSetting.
+	SettingSource_SETTING_SOURCE_CTL SettingSource = 2
+	// The database, through centraldata: read-only here.
+	SettingSource_SETTING_SOURCE_CENTRALDATA SettingSource = 3
+)
+
+// Enum value maps for SettingSource.
+var (
+	SettingSource_name = map[int32]string{
+		0: "SETTING_SOURCE_UNSPECIFIED",
+		1: "SETTING_SOURCE_FILE",
+		2: "SETTING_SOURCE_CTL",
+		3: "SETTING_SOURCE_CENTRALDATA",
+	}
+	SettingSource_value = map[string]int32{
+		"SETTING_SOURCE_UNSPECIFIED": 0,
+		"SETTING_SOURCE_FILE":        1,
+		"SETTING_SOURCE_CTL":         2,
+		"SETTING_SOURCE_CENTRALDATA": 3,
+	}
+)
+
+func (x SettingSource) Enum() *SettingSource {
+	p := new(SettingSource)
+	*p = x
+	return p
+}
+
+func (x SettingSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SettingSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_dmz_edge_v1_edge_proto_enumTypes[0].Descriptor()
+}
+
+func (SettingSource) Type() protoreflect.EnumType {
+	return &file_sentinez_dmz_edge_v1_edge_proto_enumTypes[0]
+}
+
+func (x SettingSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SettingSource.Descriptor instead.
+func (SettingSource) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{0}
+}
+
+// SettingState what an edge does with a setting.
+type SettingState int32
+
+const (
+	SettingState_SETTING_STATE_UNSPECIFIED SettingState = 0
+	// The edge serves it.
+	SettingState_SETTING_STATE_LOADED SettingState = 1
+	// Another resource holds its namespace or its domain: loaded once they
+	// are released.
+	SettingState_SETTING_STATE_WAITING SettingState = 2
+	// It failed to load: the edge keeps the one it served before, if any.
+	SettingState_SETTING_STATE_REJECTED SettingState = 3
+	// A higher source holds its namespace.
+	SettingState_SETTING_STATE_SHADOWED SettingState = 4
+	// Stored, but this edge did not receive it yet.
+	SettingState_SETTING_STATE_PENDING SettingState = 5
+)
+
+// Enum value maps for SettingState.
+var (
+	SettingState_name = map[int32]string{
+		0: "SETTING_STATE_UNSPECIFIED",
+		1: "SETTING_STATE_LOADED",
+		2: "SETTING_STATE_WAITING",
+		3: "SETTING_STATE_REJECTED",
+		4: "SETTING_STATE_SHADOWED",
+		5: "SETTING_STATE_PENDING",
+	}
+	SettingState_value = map[string]int32{
+		"SETTING_STATE_UNSPECIFIED": 0,
+		"SETTING_STATE_LOADED":      1,
+		"SETTING_STATE_WAITING":     2,
+		"SETTING_STATE_REJECTED":    3,
+		"SETTING_STATE_SHADOWED":    4,
+		"SETTING_STATE_PENDING":     5,
+	}
+)
+
+func (x SettingState) Enum() *SettingState {
+	p := new(SettingState)
+	*p = x
+	return p
+}
+
+func (x SettingState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SettingState) Descriptor() protoreflect.EnumDescriptor {
+	return file_sentinez_dmz_edge_v1_edge_proto_enumTypes[1].Descriptor()
+}
+
+func (SettingState) Type() protoreflect.EnumType {
+	return &file_sentinez_dmz_edge_v1_edge_proto_enumTypes[1]
+}
+
+func (x SettingState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SettingState.Descriptor instead.
+func (SettingState) EnumDescriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{1}
+}
 
 type StatusRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -73,8 +197,16 @@ func (*StatusRequest) Descriptor() ([]byte, []int) {
 }
 
 type StatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Msg           string                 `protobuf:"bytes,1,opt,name=msg,proto3" json:"msg,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Msg   string                 `protobuf:"bytes,1,opt,name=msg,proto3" json:"msg,omitempty"`
+	// The node of the edge in its cluster.
+	Node string `protobuf:"bytes,2,opt,name=node,proto3" json:"node,omitempty"`
+	// SZ_ZONE.
+	Zone string `protobuf:"bytes,3,opt,name=zone,proto3" json:"zone,omitempty"`
+	// Whether the edge joins the others of a cluster.
+	Clustered bool `protobuf:"varint,4,opt,name=clustered,proto3" json:"clustered,omitempty"`
+	// Whether the edge loaded the settings of its cluster.
+	Ready         bool `protobuf:"varint,5,opt,name=ready,proto3" json:"ready,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,16 +248,701 @@ func (x *StatusResponse) GetMsg() string {
 	return ""
 }
 
+func (x *StatusResponse) GetNode() string {
+	if x != nil {
+		return x.Node
+	}
+	return ""
+}
+
+func (x *StatusResponse) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *StatusResponse) GetClustered() bool {
+	if x != nil {
+		return x.Clustered
+	}
+	return false
+}
+
+func (x *StatusResponse) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
+// ManagedSetting a setting PutSetting stored.
+type ManagedSetting struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Setting *Setting               `protobuf:"bytes,1,opt,name=setting,proto3" json:"setting,omitempty"`
+	// Grows with each write of the setting; 0 for one szctl does not manage.
+	Revision  uint64                 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// The certificate name of the client that wrote it.
+	UpdatedBy     string `protobuf:"bytes,4,opt,name=updated_by,json=updatedBy,proto3" json:"updated_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ManagedSetting) Reset() {
+	*x = ManagedSetting{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ManagedSetting) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ManagedSetting) ProtoMessage() {}
+
+func (x *ManagedSetting) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ManagedSetting.ProtoReflect.Descriptor instead.
+func (*ManagedSetting) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ManagedSetting) GetSetting() *Setting {
+	if x != nil {
+		return x.Setting
+	}
+	return nil
+}
+
+func (x *ManagedSetting) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *ManagedSetting) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *ManagedSetting) GetUpdatedBy() string {
+	if x != nil {
+		return x.UpdatedBy
+	}
+	return ""
+}
+
+// SettingSummary a setting without its content, as the edge asked sees it.
+type SettingSummary struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ResourceId string                 `protobuf:"bytes,1,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	TenantId   string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Name       string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Namespace  string                 `protobuf:"bytes,4,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Domain     string                 `protobuf:"bytes,5,opt,name=domain,proto3" json:"domain,omitempty"`
+	Source     SettingSource          `protobuf:"varint,6,opt,name=source,proto3,enum=sentinez.dmz.edge.v1.SettingSource" json:"source,omitempty"`
+	State      SettingState           `protobuf:"varint,7,opt,name=state,proto3,enum=sentinez.dmz.edge.v1.SettingState" json:"state,omitempty"`
+	// Why the setting is not loaded.
+	Error string `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
+	// The revision this edge received, of a setting of szctl.
+	Revision      uint64                 `protobuf:"varint,9,opt,name=revision,proto3" json:"revision,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	UpdatedBy     string                 `protobuf:"bytes,11,opt,name=updated_by,json=updatedBy,proto3" json:"updated_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingSummary) Reset() {
+	*x = SettingSummary{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingSummary) ProtoMessage() {}
+
+func (x *SettingSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingSummary.ProtoReflect.Descriptor instead.
+func (*SettingSummary) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SettingSummary) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetSource() SettingSource {
+	if x != nil {
+		return x.Source
+	}
+	return SettingSource_SETTING_SOURCE_UNSPECIFIED
+}
+
+func (x *SettingSummary) GetState() SettingState {
+	if x != nil {
+		return x.State
+	}
+	return SettingState_SETTING_STATE_UNSPECIFIED
+}
+
+func (x *SettingSummary) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *SettingSummary) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *SettingSummary) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *SettingSummary) GetUpdatedBy() string {
+	if x != nil {
+		return x.UpdatedBy
+	}
+	return ""
+}
+
+type ListSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only the settings of this tenant; empty: of all.
+	TenantId      string `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSettingsRequest) Reset() {
+	*x = ListSettingsRequest{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSettingsRequest) ProtoMessage() {}
+
+func (x *ListSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSettingsRequest.ProtoReflect.Descriptor instead.
+func (*ListSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListSettingsRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+type ListSettingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      []*SettingSummary      `protobuf:"bytes,1,rep,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSettingsResponse) Reset() {
+	*x = ListSettingsResponse{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSettingsResponse) ProtoMessage() {}
+
+func (x *ListSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSettingsResponse.ProtoReflect.Descriptor instead.
+func (*ListSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListSettingsResponse) GetSettings() []*SettingSummary {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type GetSettingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id, the namespace or the domain of the resource.
+	Resource      string `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettingRequest) Reset() {
+	*x = GetSettingRequest{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettingRequest) ProtoMessage() {}
+
+func (x *GetSettingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettingRequest.ProtoReflect.Descriptor instead.
+func (*GetSettingRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetSettingRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+type GetSettingResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Managed *ManagedSetting        `protobuf:"bytes,1,opt,name=managed,proto3" json:"managed,omitempty"`
+	// How the edge asked sees it.
+	Summary       *SettingSummary `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettingResponse) Reset() {
+	*x = GetSettingResponse{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettingResponse) ProtoMessage() {}
+
+func (x *GetSettingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettingResponse.ProtoReflect.Descriptor instead.
+func (*GetSettingResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetSettingResponse) GetManaged() *ManagedSetting {
+	if x != nil {
+		return x.Managed
+	}
+	return nil
+}
+
+func (x *GetSettingResponse) GetSummary() *SettingSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+type PutSettingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Validated once the edge filled the ids and the defaults it lacks.
+	Setting *Setting `protobuf:"bytes,1,opt,name=setting,proto3" json:"setting,omitempty"`
+	// The revision the setting was read at, 0 to create it.
+	ExpectedRevision uint64 `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	// Checks the setting and stores nothing.
+	DryRun        bool `protobuf:"varint,3,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutSettingRequest) Reset() {
+	*x = PutSettingRequest{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutSettingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutSettingRequest) ProtoMessage() {}
+
+func (x *PutSettingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutSettingRequest.ProtoReflect.Descriptor instead.
+func (*PutSettingRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *PutSettingRequest) GetSetting() *Setting {
+	if x != nil {
+		return x.Setting
+	}
+	return nil
+}
+
+func (x *PutSettingRequest) GetExpectedRevision() uint64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *PutSettingRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type PutSettingResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The setting as stored, or as it would be.
+	Managed *ManagedSetting `protobuf:"bytes,1,opt,name=managed,proto3" json:"managed,omitempty"`
+	// The setting is the stored one: nothing was written.
+	Unchanged     bool `protobuf:"varint,2,opt,name=unchanged,proto3" json:"unchanged,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutSettingResponse) Reset() {
+	*x = PutSettingResponse{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutSettingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutSettingResponse) ProtoMessage() {}
+
+func (x *PutSettingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutSettingResponse.ProtoReflect.Descriptor instead.
+func (*PutSettingResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PutSettingResponse) GetManaged() *ManagedSetting {
+	if x != nil {
+		return x.Managed
+	}
+	return nil
+}
+
+func (x *PutSettingResponse) GetUnchanged() bool {
+	if x != nil {
+		return x.Unchanged
+	}
+	return false
+}
+
+type DeleteSettingRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ResourceId       string                 `protobuf:"bytes,1,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	ExpectedRevision uint64                 `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *DeleteSettingRequest) Reset() {
+	*x = DeleteSettingRequest{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSettingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSettingRequest) ProtoMessage() {}
+
+func (x *DeleteSettingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSettingRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSettingRequest) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteSettingRequest) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *DeleteSettingRequest) GetExpectedRevision() uint64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+type DeleteSettingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSettingResponse) Reset() {
+	*x = DeleteSettingResponse{}
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSettingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSettingResponse) ProtoMessage() {}
+
+func (x *DeleteSettingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_sentinez_dmz_edge_v1_edge_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSettingResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSettingResponse) Descriptor() ([]byte, []int) {
+	return file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP(), []int{11}
+}
+
 var File_sentinez_dmz_edge_v1_edge_proto protoreflect.FileDescriptor
 
 const file_sentinez_dmz_edge_v1_edge_proto_rawDesc = "" +
 	"\n" +
-	"\x1fsentinez/dmz/edge/v1/edge.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
-	"\rStatusRequest\"\"\n" +
+	"\x1fsentinez/dmz/edge/v1/edge.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
+	"\rStatusRequest\"~\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg2r\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg\x12\x12\n" +
+	"\x04node\x18\x02 \x01(\tR\x04node\x12\x12\n" +
+	"\x04zone\x18\x03 \x01(\tR\x04zone\x12\x1c\n" +
+	"\tclustered\x18\x04 \x01(\bR\tclustered\x12\x14\n" +
+	"\x05ready\x18\x05 \x01(\bR\x05ready\"\xbf\x01\n" +
+	"\x0eManagedSetting\x127\n" +
+	"\asetting\x18\x01 \x01(\v2\x1d.sentinez.dmz.edge.v1.SettingR\asetting\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x04R\brevision\x129\n" +
+	"\n" +
+	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_by\x18\x04 \x01(\tR\tupdatedBy\"\x9b\x03\n" +
+	"\x0eSettingSummary\x12\x1f\n" +
+	"\vresource_id\x18\x01 \x01(\tR\n" +
+	"resourceId\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1c\n" +
+	"\tnamespace\x18\x04 \x01(\tR\tnamespace\x12\x16\n" +
+	"\x06domain\x18\x05 \x01(\tR\x06domain\x12;\n" +
+	"\x06source\x18\x06 \x01(\x0e2#.sentinez.dmz.edge.v1.SettingSourceR\x06source\x128\n" +
+	"\x05state\x18\a \x01(\x0e2\".sentinez.dmz.edge.v1.SettingStateR\x05state\x12\x14\n" +
+	"\x05error\x18\b \x01(\tR\x05error\x12\x1a\n" +
+	"\brevision\x18\t \x01(\x04R\brevision\x129\n" +
+	"\n" +
+	"updated_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_by\x18\v \x01(\tR\tupdatedBy\"<\n" +
+	"\x13ListSettingsRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\btenantId\"X\n" +
+	"\x14ListSettingsResponse\x12@\n" +
+	"\bsettings\x18\x01 \x03(\v2$.sentinez.dmz.edge.v1.SettingSummaryR\bsettings\";\n" +
+	"\x11GetSettingRequest\x12&\n" +
+	"\bresource\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\xfd\x01R\bresource\"\x94\x01\n" +
+	"\x12GetSettingResponse\x12>\n" +
+	"\amanaged\x18\x01 \x01(\v2$.sentinez.dmz.edge.v1.ManagedSettingR\amanaged\x12>\n" +
+	"\asummary\x18\x02 \x01(\v2$.sentinez.dmz.edge.v1.SettingSummaryR\asummary\"\x9a\x01\n" +
+	"\x11PutSettingRequest\x12?\n" +
+	"\asetting\x18\x01 \x01(\v2\x1d.sentinez.dmz.edge.v1.SettingB\x06\xbaH\x03\xd8\x01\x03R\asetting\x12+\n" +
+	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\x12\x17\n" +
+	"\adry_run\x18\x03 \x01(\bR\x06dryRun\"r\n" +
+	"\x12PutSettingResponse\x12>\n" +
+	"\amanaged\x18\x01 \x01(\v2$.sentinez.dmz.edge.v1.ManagedSettingR\amanaged\x12\x1c\n" +
+	"\tunchanged\x18\x02 \x01(\bR\tunchanged\"\x83\x01\n" +
+	"\x14DeleteSettingRequest\x12>\n" +
+	"\vresource_id\x18\x01 \x01(\tB\x1d\xbaH\x1ar\x182\x16^[A-Za-z0-9_-]{1,128}$R\n" +
+	"resourceId\x12+\n" +
+	"\x11expected_revision\x18\x02 \x01(\x04R\x10expectedRevision\"\x17\n" +
+	"\x15DeleteSettingResponse*\x80\x01\n" +
+	"\rSettingSource\x12\x1e\n" +
+	"\x1aSETTING_SOURCE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13SETTING_SOURCE_FILE\x10\x01\x12\x16\n" +
+	"\x12SETTING_SOURCE_CTL\x10\x02\x12\x1e\n" +
+	"\x1aSETTING_SOURCE_CENTRALDATA\x10\x03*\xb5\x01\n" +
+	"\fSettingState\x12\x1d\n" +
+	"\x19SETTING_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14SETTING_STATE_LOADED\x10\x01\x12\x19\n" +
+	"\x15SETTING_STATE_WAITING\x10\x02\x12\x1a\n" +
+	"\x16SETTING_STATE_REJECTED\x10\x03\x12\x1a\n" +
+	"\x16SETTING_STATE_SHADOWED\x10\x04\x12\x19\n" +
+	"\x15SETTING_STATE_PENDING\x10\x052\xa9\x04\n" +
 	"\x13SentinezEdgeService\x12[\n" +
-	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01Br\x8a\xb2\x19*\n" +
+	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12n\n" +
+	"\fListSettings\x12).sentinez.dmz.edge.v1.ListSettingsRequest\x1a*.sentinez.dmz.edge.v1.ListSettingsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12h\n" +
+	"\n" +
+	"GetSetting\x12'.sentinez.dmz.edge.v1.GetSettingRequest\x1a(.sentinez.dmz.edge.v1.GetSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12h\n" +
+	"\n" +
+	"PutSetting\x12'.sentinez.dmz.edge.v1.PutSettingRequest\x1a(.sentinez.dmz.edge.v1.PutSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12q\n" +
+	"\rDeleteSetting\x12*.sentinez.dmz.edge.v1.DeleteSettingRequest\x1a+.sentinez.dmz.edge.v1.DeleteSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02Br\x8a\xb2\x19*\n" +
 	"\x10SENTINEZ // EDGE\x10\x01\x1a\x14sentinez.dmz.edge.v1ZBgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepbb\x06proto3"
 
 var (
@@ -140,19 +957,52 @@ func file_sentinez_dmz_edge_v1_edge_proto_rawDescGZIP() []byte {
 	return file_sentinez_dmz_edge_v1_edge_proto_rawDescData
 }
 
-var file_sentinez_dmz_edge_v1_edge_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_sentinez_dmz_edge_v1_edge_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_sentinez_dmz_edge_v1_edge_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_sentinez_dmz_edge_v1_edge_proto_goTypes = []any{
-	(*StatusRequest)(nil),  // 0: sentinez.dmz.edge.v1.StatusRequest
-	(*StatusResponse)(nil), // 1: sentinez.dmz.edge.v1.StatusResponse
+	(SettingSource)(0),            // 0: sentinez.dmz.edge.v1.SettingSource
+	(SettingState)(0),             // 1: sentinez.dmz.edge.v1.SettingState
+	(*StatusRequest)(nil),         // 2: sentinez.dmz.edge.v1.StatusRequest
+	(*StatusResponse)(nil),        // 3: sentinez.dmz.edge.v1.StatusResponse
+	(*ManagedSetting)(nil),        // 4: sentinez.dmz.edge.v1.ManagedSetting
+	(*SettingSummary)(nil),        // 5: sentinez.dmz.edge.v1.SettingSummary
+	(*ListSettingsRequest)(nil),   // 6: sentinez.dmz.edge.v1.ListSettingsRequest
+	(*ListSettingsResponse)(nil),  // 7: sentinez.dmz.edge.v1.ListSettingsResponse
+	(*GetSettingRequest)(nil),     // 8: sentinez.dmz.edge.v1.GetSettingRequest
+	(*GetSettingResponse)(nil),    // 9: sentinez.dmz.edge.v1.GetSettingResponse
+	(*PutSettingRequest)(nil),     // 10: sentinez.dmz.edge.v1.PutSettingRequest
+	(*PutSettingResponse)(nil),    // 11: sentinez.dmz.edge.v1.PutSettingResponse
+	(*DeleteSettingRequest)(nil),  // 12: sentinez.dmz.edge.v1.DeleteSettingRequest
+	(*DeleteSettingResponse)(nil), // 13: sentinez.dmz.edge.v1.DeleteSettingResponse
+	(*Setting)(nil),               // 14: sentinez.dmz.edge.v1.Setting
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
 }
 var file_sentinez_dmz_edge_v1_edge_proto_depIdxs = []int32{
-	0, // 0: sentinez.dmz.edge.v1.SentinezEdgeService.Status:input_type -> sentinez.dmz.edge.v1.StatusRequest
-	1, // 1: sentinez.dmz.edge.v1.SentinezEdgeService.Status:output_type -> sentinez.dmz.edge.v1.StatusResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	14, // 0: sentinez.dmz.edge.v1.ManagedSetting.setting:type_name -> sentinez.dmz.edge.v1.Setting
+	15, // 1: sentinez.dmz.edge.v1.ManagedSetting.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: sentinez.dmz.edge.v1.SettingSummary.source:type_name -> sentinez.dmz.edge.v1.SettingSource
+	1,  // 3: sentinez.dmz.edge.v1.SettingSummary.state:type_name -> sentinez.dmz.edge.v1.SettingState
+	15, // 4: sentinez.dmz.edge.v1.SettingSummary.updated_at:type_name -> google.protobuf.Timestamp
+	5,  // 5: sentinez.dmz.edge.v1.ListSettingsResponse.settings:type_name -> sentinez.dmz.edge.v1.SettingSummary
+	4,  // 6: sentinez.dmz.edge.v1.GetSettingResponse.managed:type_name -> sentinez.dmz.edge.v1.ManagedSetting
+	5,  // 7: sentinez.dmz.edge.v1.GetSettingResponse.summary:type_name -> sentinez.dmz.edge.v1.SettingSummary
+	14, // 8: sentinez.dmz.edge.v1.PutSettingRequest.setting:type_name -> sentinez.dmz.edge.v1.Setting
+	4,  // 9: sentinez.dmz.edge.v1.PutSettingResponse.managed:type_name -> sentinez.dmz.edge.v1.ManagedSetting
+	2,  // 10: sentinez.dmz.edge.v1.SentinezEdgeService.Status:input_type -> sentinez.dmz.edge.v1.StatusRequest
+	6,  // 11: sentinez.dmz.edge.v1.SentinezEdgeService.ListSettings:input_type -> sentinez.dmz.edge.v1.ListSettingsRequest
+	8,  // 12: sentinez.dmz.edge.v1.SentinezEdgeService.GetSetting:input_type -> sentinez.dmz.edge.v1.GetSettingRequest
+	10, // 13: sentinez.dmz.edge.v1.SentinezEdgeService.PutSetting:input_type -> sentinez.dmz.edge.v1.PutSettingRequest
+	12, // 14: sentinez.dmz.edge.v1.SentinezEdgeService.DeleteSetting:input_type -> sentinez.dmz.edge.v1.DeleteSettingRequest
+	3,  // 15: sentinez.dmz.edge.v1.SentinezEdgeService.Status:output_type -> sentinez.dmz.edge.v1.StatusResponse
+	7,  // 16: sentinez.dmz.edge.v1.SentinezEdgeService.ListSettings:output_type -> sentinez.dmz.edge.v1.ListSettingsResponse
+	9,  // 17: sentinez.dmz.edge.v1.SentinezEdgeService.GetSetting:output_type -> sentinez.dmz.edge.v1.GetSettingResponse
+	11, // 18: sentinez.dmz.edge.v1.SentinezEdgeService.PutSetting:output_type -> sentinez.dmz.edge.v1.PutSettingResponse
+	13, // 19: sentinez.dmz.edge.v1.SentinezEdgeService.DeleteSetting:output_type -> sentinez.dmz.edge.v1.DeleteSettingResponse
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_dmz_edge_v1_edge_proto_init() }
@@ -160,18 +1010,20 @@ func file_sentinez_dmz_edge_v1_edge_proto_init() {
 	if File_sentinez_dmz_edge_v1_edge_proto != nil {
 		return
 	}
+	file_sentinez_dmz_edge_v1_setting_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_sentinez_dmz_edge_v1_edge_proto_rawDesc), len(file_sentinez_dmz_edge_v1_edge_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   2,
+			NumEnums:      2,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_sentinez_dmz_edge_v1_edge_proto_goTypes,
 		DependencyIndexes: file_sentinez_dmz_edge_v1_edge_proto_depIdxs,
+		EnumInfos:         file_sentinez_dmz_edge_v1_edge_proto_enumTypes,
 		MessageInfos:      file_sentinez_dmz_edge_v1_edge_proto_msgTypes,
 	}.Build()
 	File_sentinez_dmz_edge_v1_edge_proto = out.File

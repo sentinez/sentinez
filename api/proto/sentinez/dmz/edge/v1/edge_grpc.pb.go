@@ -33,14 +33,39 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SentinezEdgeService_Status_FullMethodName = "/sentinez.dmz.edge.v1.SentinezEdgeService/Status"
+	SentinezEdgeService_Status_FullMethodName        = "/sentinez.dmz.edge.v1.SentinezEdgeService/Status"
+	SentinezEdgeService_ListSettings_FullMethodName  = "/sentinez.dmz.edge.v1.SentinezEdgeService/ListSettings"
+	SentinezEdgeService_GetSetting_FullMethodName    = "/sentinez.dmz.edge.v1.SentinezEdgeService/GetSetting"
+	SentinezEdgeService_PutSetting_FullMethodName    = "/sentinez.dmz.edge.v1.SentinezEdgeService/PutSetting"
+	SentinezEdgeService_DeleteSetting_FullMethodName = "/sentinez.dmz.edge.v1.SentinezEdgeService/DeleteSetting"
 )
 
 // SentinezEdgeServiceClient is the client API for SentinezEdgeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// SentinezEdgeService is what szctl manages an edge through. The edge
+// authorizes it by the client certificate of szctl, not by a token: only
+// Status is open to the other certificates of the internal CA.
 type SentinezEdgeServiceClient interface {
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
+	// ListSettings lists the settings the edge knows, one per resource and
+	// source, by namespace.
+	ListSettings(ctx context.Context, in *ListSettingsRequest, opts ...grpc.CallOption) (*ListSettingsResponse, error)
+	// GetSetting returns the setting of a resource of the higher source: of
+	// centraldata, else of szctl, else of proxy.yaml. Its certificates are
+	// left out.
+	GetSetting(ctx context.Context, in *GetSettingRequest, opts ...grpc.CallOption) (*GetSettingResponse, error)
+	// PutSetting stores the setting of a resource, which every edge then
+	// loads in place of the one of proxy.yaml. It fails with
+	// INVALID_ARGUMENT when the setting would not load, FAILED_PRECONDITION
+	// when centraldata holds the resource, ALREADY_EXISTS when another
+	// resource holds its namespace or domain, and ABORTED when
+	// expected_revision is not the stored one.
+	PutSetting(ctx context.Context, in *PutSettingRequest, opts ...grpc.CallOption) (*PutSettingResponse, error)
+	// DeleteSetting deletes a setting PutSetting stored: the namespace goes
+	// back to the setting of proxy.yaml, if any.
+	DeleteSetting(ctx context.Context, in *DeleteSettingRequest, opts ...grpc.CallOption) (*DeleteSettingResponse, error)
 }
 
 type sentinezEdgeServiceClient struct {
@@ -61,11 +86,72 @@ func (c *sentinezEdgeServiceClient) Status(ctx context.Context, in *StatusReques
 	return out, nil
 }
 
+func (c *sentinezEdgeServiceClient) ListSettings(ctx context.Context, in *ListSettingsRequest, opts ...grpc.CallOption) (*ListSettingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSettingsResponse)
+	err := c.cc.Invoke(ctx, SentinezEdgeService_ListSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sentinezEdgeServiceClient) GetSetting(ctx context.Context, in *GetSettingRequest, opts ...grpc.CallOption) (*GetSettingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSettingResponse)
+	err := c.cc.Invoke(ctx, SentinezEdgeService_GetSetting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sentinezEdgeServiceClient) PutSetting(ctx context.Context, in *PutSettingRequest, opts ...grpc.CallOption) (*PutSettingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PutSettingResponse)
+	err := c.cc.Invoke(ctx, SentinezEdgeService_PutSetting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sentinezEdgeServiceClient) DeleteSetting(ctx context.Context, in *DeleteSettingRequest, opts ...grpc.CallOption) (*DeleteSettingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteSettingResponse)
+	err := c.cc.Invoke(ctx, SentinezEdgeService_DeleteSetting_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SentinezEdgeServiceServer is the server API for SentinezEdgeService service.
 // All implementations should embed UnimplementedSentinezEdgeServiceServer
 // for forward compatibility.
+//
+// SentinezEdgeService is what szctl manages an edge through. The edge
+// authorizes it by the client certificate of szctl, not by a token: only
+// Status is open to the other certificates of the internal CA.
 type SentinezEdgeServiceServer interface {
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
+	// ListSettings lists the settings the edge knows, one per resource and
+	// source, by namespace.
+	ListSettings(context.Context, *ListSettingsRequest) (*ListSettingsResponse, error)
+	// GetSetting returns the setting of a resource of the higher source: of
+	// centraldata, else of szctl, else of proxy.yaml. Its certificates are
+	// left out.
+	GetSetting(context.Context, *GetSettingRequest) (*GetSettingResponse, error)
+	// PutSetting stores the setting of a resource, which every edge then
+	// loads in place of the one of proxy.yaml. It fails with
+	// INVALID_ARGUMENT when the setting would not load, FAILED_PRECONDITION
+	// when centraldata holds the resource, ALREADY_EXISTS when another
+	// resource holds its namespace or domain, and ABORTED when
+	// expected_revision is not the stored one.
+	PutSetting(context.Context, *PutSettingRequest) (*PutSettingResponse, error)
+	// DeleteSetting deletes a setting PutSetting stored: the namespace goes
+	// back to the setting of proxy.yaml, if any.
+	DeleteSetting(context.Context, *DeleteSettingRequest) (*DeleteSettingResponse, error)
 }
 
 // UnimplementedSentinezEdgeServiceServer should be embedded to have
@@ -77,6 +163,18 @@ type UnimplementedSentinezEdgeServiceServer struct{}
 
 func (UnimplementedSentinezEdgeServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
+}
+func (UnimplementedSentinezEdgeServiceServer) ListSettings(context.Context, *ListSettingsRequest) (*ListSettingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSettings not implemented")
+}
+func (UnimplementedSentinezEdgeServiceServer) GetSetting(context.Context, *GetSettingRequest) (*GetSettingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSetting not implemented")
+}
+func (UnimplementedSentinezEdgeServiceServer) PutSetting(context.Context, *PutSettingRequest) (*PutSettingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PutSetting not implemented")
+}
+func (UnimplementedSentinezEdgeServiceServer) DeleteSetting(context.Context, *DeleteSettingRequest) (*DeleteSettingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteSetting not implemented")
 }
 func (UnimplementedSentinezEdgeServiceServer) testEmbeddedByValue() {}
 
@@ -116,6 +214,78 @@ func _SentinezEdgeService_Status_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SentinezEdgeService_ListSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SentinezEdgeServiceServer).ListSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SentinezEdgeService_ListSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SentinezEdgeServiceServer).ListSettings(ctx, req.(*ListSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SentinezEdgeService_GetSetting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSettingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SentinezEdgeServiceServer).GetSetting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SentinezEdgeService_GetSetting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SentinezEdgeServiceServer).GetSetting(ctx, req.(*GetSettingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SentinezEdgeService_PutSetting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PutSettingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SentinezEdgeServiceServer).PutSetting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SentinezEdgeService_PutSetting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SentinezEdgeServiceServer).PutSetting(ctx, req.(*PutSettingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SentinezEdgeService_DeleteSetting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteSettingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SentinezEdgeServiceServer).DeleteSetting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SentinezEdgeService_DeleteSetting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SentinezEdgeServiceServer).DeleteSetting(ctx, req.(*DeleteSettingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SentinezEdgeService_ServiceDesc is the grpc.ServiceDesc for SentinezEdgeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -126,6 +296,22 @@ var SentinezEdgeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Status",
 			Handler:    _SentinezEdgeService_Status_Handler,
+		},
+		{
+			MethodName: "ListSettings",
+			Handler:    _SentinezEdgeService_ListSettings_Handler,
+		},
+		{
+			MethodName: "GetSetting",
+			Handler:    _SentinezEdgeService_GetSetting_Handler,
+		},
+		{
+			MethodName: "PutSetting",
+			Handler:    _SentinezEdgeService_PutSetting_Handler,
+		},
+		{
+			MethodName: "DeleteSetting",
+			Handler:    _SentinezEdgeService_DeleteSetting_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

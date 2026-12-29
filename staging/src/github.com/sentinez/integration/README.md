@@ -9,8 +9,13 @@
 Integrations of Sentinez with external systems and protocols, such as the
 Model Context Protocol (MCP).
 
+| Package | Purpose |
+|---|---|
+| `mcp` | The Sentinez MCP server |
+| `ctl` | The commands of `szctl`, the CLI of the settings of an edge or a cluster, over gRPC |
+
 Each integration is a self-contained package that depends on the other
-Sentinez modules (`core`, `pkg`) and is never imported by them, so a
+Sentinez modules (`core`, `pkg`, `api`) and is never imported by them, so a
 service links only the integrations it uses.
 
 ## Install

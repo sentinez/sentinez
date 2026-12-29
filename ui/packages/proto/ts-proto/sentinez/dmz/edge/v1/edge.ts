@@ -6,14 +6,223 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import { Timestamp } from "../../../../google/protobuf/timestamp";
+import { Setting } from "./setting";
 
 export const protobufPackage = "sentinez.dmz.edge.v1";
+
+/**
+ * SettingSource where the setting of a resource comes from: the higher one
+ * is served.
+ */
+export enum SettingSource {
+  SETTING_SOURCE_UNSPECIFIED = 0,
+  /** SETTING_SOURCE_FILE - proxy.yaml, of this edge or of another one of the cluster. */
+  SETTING_SOURCE_FILE = 1,
+  /** SETTING_SOURCE_CTL - PutSetting. */
+  SETTING_SOURCE_CTL = 2,
+  /** SETTING_SOURCE_CENTRALDATA - The database, through centraldata: read-only here. */
+  SETTING_SOURCE_CENTRALDATA = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function settingSourceFromJSON(object: any): SettingSource {
+  switch (object) {
+    case 0:
+    case "SETTING_SOURCE_UNSPECIFIED":
+      return SettingSource.SETTING_SOURCE_UNSPECIFIED;
+    case 1:
+    case "SETTING_SOURCE_FILE":
+      return SettingSource.SETTING_SOURCE_FILE;
+    case 2:
+    case "SETTING_SOURCE_CTL":
+      return SettingSource.SETTING_SOURCE_CTL;
+    case 3:
+    case "SETTING_SOURCE_CENTRALDATA":
+      return SettingSource.SETTING_SOURCE_CENTRALDATA;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return SettingSource.UNRECOGNIZED;
+  }
+}
+
+export function settingSourceToJSON(object: SettingSource): string {
+  switch (object) {
+    case SettingSource.SETTING_SOURCE_UNSPECIFIED:
+      return "SETTING_SOURCE_UNSPECIFIED";
+    case SettingSource.SETTING_SOURCE_FILE:
+      return "SETTING_SOURCE_FILE";
+    case SettingSource.SETTING_SOURCE_CTL:
+      return "SETTING_SOURCE_CTL";
+    case SettingSource.SETTING_SOURCE_CENTRALDATA:
+      return "SETTING_SOURCE_CENTRALDATA";
+    case SettingSource.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** SettingState what an edge does with a setting. */
+export enum SettingState {
+  SETTING_STATE_UNSPECIFIED = 0,
+  /** SETTING_STATE_LOADED - The edge serves it. */
+  SETTING_STATE_LOADED = 1,
+  /**
+   * SETTING_STATE_WAITING - Another resource holds its namespace or its domain: loaded once they
+   * are released.
+   */
+  SETTING_STATE_WAITING = 2,
+  /** SETTING_STATE_REJECTED - It failed to load: the edge keeps the one it served before, if any. */
+  SETTING_STATE_REJECTED = 3,
+  /** SETTING_STATE_SHADOWED - A higher source holds its namespace. */
+  SETTING_STATE_SHADOWED = 4,
+  /** SETTING_STATE_PENDING - Stored, but this edge did not receive it yet. */
+  SETTING_STATE_PENDING = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function settingStateFromJSON(object: any): SettingState {
+  switch (object) {
+    case 0:
+    case "SETTING_STATE_UNSPECIFIED":
+      return SettingState.SETTING_STATE_UNSPECIFIED;
+    case 1:
+    case "SETTING_STATE_LOADED":
+      return SettingState.SETTING_STATE_LOADED;
+    case 2:
+    case "SETTING_STATE_WAITING":
+      return SettingState.SETTING_STATE_WAITING;
+    case 3:
+    case "SETTING_STATE_REJECTED":
+      return SettingState.SETTING_STATE_REJECTED;
+    case 4:
+    case "SETTING_STATE_SHADOWED":
+      return SettingState.SETTING_STATE_SHADOWED;
+    case 5:
+    case "SETTING_STATE_PENDING":
+      return SettingState.SETTING_STATE_PENDING;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return SettingState.UNRECOGNIZED;
+  }
+}
+
+export function settingStateToJSON(object: SettingState): string {
+  switch (object) {
+    case SettingState.SETTING_STATE_UNSPECIFIED:
+      return "SETTING_STATE_UNSPECIFIED";
+    case SettingState.SETTING_STATE_LOADED:
+      return "SETTING_STATE_LOADED";
+    case SettingState.SETTING_STATE_WAITING:
+      return "SETTING_STATE_WAITING";
+    case SettingState.SETTING_STATE_REJECTED:
+      return "SETTING_STATE_REJECTED";
+    case SettingState.SETTING_STATE_SHADOWED:
+      return "SETTING_STATE_SHADOWED";
+    case SettingState.SETTING_STATE_PENDING:
+      return "SETTING_STATE_PENDING";
+    case SettingState.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
 
 export interface StatusRequest {
 }
 
 export interface StatusResponse {
   msg: string;
+  /** The node of the edge in its cluster. */
+  node: string;
+  /** SZ_ZONE. */
+  zone: string;
+  /** Whether the edge joins the others of a cluster. */
+  clustered: boolean;
+  /** Whether the edge loaded the settings of its cluster. */
+  ready: boolean;
+}
+
+/** ManagedSetting a setting PutSetting stored. */
+export interface ManagedSetting {
+  setting?:
+    | Setting
+    | undefined;
+  /** Grows with each write of the setting; 0 for one szctl does not manage. */
+  revision: number;
+  updatedAt?:
+    | Date
+    | undefined;
+  /** The certificate name of the client that wrote it. */
+  updatedBy: string;
+}
+
+/** SettingSummary a setting without its content, as the edge asked sees it. */
+export interface SettingSummary {
+  resourceId: string;
+  tenantId: string;
+  name: string;
+  namespace: string;
+  domain: string;
+  source: SettingSource;
+  state: SettingState;
+  /** Why the setting is not loaded. */
+  error: string;
+  /** The revision this edge received, of a setting of szctl. */
+  revision: number;
+  updatedAt?: Date | undefined;
+  updatedBy: string;
+}
+
+export interface ListSettingsRequest {
+  /** Only the settings of this tenant; empty: of all. */
+  tenantId: string;
+}
+
+export interface ListSettingsResponse {
+  settings: SettingSummary[];
+}
+
+export interface GetSettingRequest {
+  /** The id, the namespace or the domain of the resource. */
+  resource: string;
+}
+
+export interface GetSettingResponse {
+  managed?:
+    | ManagedSetting
+    | undefined;
+  /** How the edge asked sees it. */
+  summary?: SettingSummary | undefined;
+}
+
+export interface PutSettingRequest {
+  /** Validated once the edge filled the ids and the defaults it lacks. */
+  setting?:
+    | Setting
+    | undefined;
+  /** The revision the setting was read at, 0 to create it. */
+  expectedRevision: number;
+  /** Checks the setting and stores nothing. */
+  dryRun: boolean;
+}
+
+export interface PutSettingResponse {
+  /** The setting as stored, or as it would be. */
+  managed?:
+    | ManagedSetting
+    | undefined;
+  /** The setting is the stored one: nothing was written. */
+  unchanged: boolean;
+}
+
+export interface DeleteSettingRequest {
+  resourceId: string;
+  expectedRevision: number;
+}
+
+export interface DeleteSettingResponse {
 }
 
 function createBaseStatusRequest(): StatusRequest {
@@ -69,13 +278,25 @@ export const StatusRequest: MessageFns<StatusRequest> = {
 };
 
 function createBaseStatusResponse(): StatusResponse {
-  return { msg: "" };
+  return { msg: "", node: "", zone: "", clustered: false, ready: false };
 }
 
 export const StatusResponse: MessageFns<StatusResponse> = {
   encode(message: StatusResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.msg !== "") {
       writer.uint32(10).string(message.msg);
+    }
+    if (message.node !== "") {
+      writer.uint32(18).string(message.node);
+    }
+    if (message.zone !== "") {
+      writer.uint32(26).string(message.zone);
+    }
+    if (message.clustered !== false) {
+      writer.uint32(32).bool(message.clustered);
+    }
+    if (message.ready !== false) {
+      writer.uint32(40).bool(message.ready);
     }
     return writer;
   },
@@ -101,6 +322,38 @@ export const StatusResponse: MessageFns<StatusResponse> = {
             message.msg = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.node = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.zone = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.clustered = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.ready = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -114,13 +367,31 @@ export const StatusResponse: MessageFns<StatusResponse> = {
   },
 
   fromJSON(object: any): StatusResponse {
-    return { msg: isSet(object.msg) ? globalThis.String(object.msg) : "" };
+    return {
+      msg: isSet(object.msg) ? globalThis.String(object.msg) : "",
+      node: isSet(object.node) ? globalThis.String(object.node) : "",
+      zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
+      clustered: isSet(object.clustered) ? globalThis.Boolean(object.clustered) : false,
+      ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
+    };
   },
 
   toJSON(message: StatusResponse): unknown {
     const obj: any = {};
     if (message.msg !== "") {
       obj.msg = message.msg;
+    }
+    if (message.node !== "") {
+      obj.node = message.node;
+    }
+    if (message.zone !== "") {
+      obj.zone = message.zone;
+    }
+    if (message.clustered !== false) {
+      obj.clustered = message.clustered;
+    }
+    if (message.ready !== false) {
+      obj.ready = message.ready;
     }
     return obj;
   },
@@ -131,6 +402,1037 @@ export const StatusResponse: MessageFns<StatusResponse> = {
   fromPartial<I extends Exact<DeepPartial<StatusResponse>, I>>(object: I): StatusResponse {
     const message = createBaseStatusResponse();
     message.msg = object.msg ?? "";
+    message.node = object.node ?? "";
+    message.zone = object.zone ?? "";
+    message.clustered = object.clustered ?? false;
+    message.ready = object.ready ?? false;
+    return message;
+  },
+};
+
+function createBaseManagedSetting(): ManagedSetting {
+  return { setting: undefined, revision: 0, updatedAt: undefined, updatedBy: "" };
+}
+
+export const ManagedSetting: MessageFns<ManagedSetting> = {
+  encode(message: ManagedSetting, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.setting !== undefined) {
+      Setting.encode(message.setting, writer.uint32(10).fork()).join();
+    }
+    if (message.revision !== 0) {
+      writer.uint32(16).uint64(message.revision);
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(26).fork()).join();
+    }
+    if (message.updatedBy !== "") {
+      writer.uint32(34).string(message.updatedBy);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ManagedSetting {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseManagedSetting();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.setting = Setting.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.revision = longToNumber(reader.uint64());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.updatedBy = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ManagedSetting {
+    return {
+      setting: isSet(object.setting) ? Setting.fromJSON(object.setting) : undefined,
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+      updatedBy: isSet(object.updatedBy)
+        ? globalThis.String(object.updatedBy)
+        : isSet(object.updated_by)
+        ? globalThis.String(object.updated_by)
+        : "",
+    };
+  },
+
+  toJSON(message: ManagedSetting): unknown {
+    const obj: any = {};
+    if (message.setting !== undefined) {
+      obj.setting = Setting.toJSON(message.setting);
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    if (message.updatedBy !== "") {
+      obj.updatedBy = message.updatedBy;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ManagedSetting>, I>>(base?: I): ManagedSetting {
+    return ManagedSetting.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ManagedSetting>, I>>(object: I): ManagedSetting {
+    const message = createBaseManagedSetting();
+    message.setting = (object.setting !== undefined && object.setting !== null)
+      ? Setting.fromPartial(object.setting)
+      : undefined;
+    message.revision = object.revision ?? 0;
+    message.updatedAt = object.updatedAt ?? undefined;
+    message.updatedBy = object.updatedBy ?? "";
+    return message;
+  },
+};
+
+function createBaseSettingSummary(): SettingSummary {
+  return {
+    resourceId: "",
+    tenantId: "",
+    name: "",
+    namespace: "",
+    domain: "",
+    source: 0,
+    state: 0,
+    error: "",
+    revision: 0,
+    updatedAt: undefined,
+    updatedBy: "",
+  };
+}
+
+export const SettingSummary: MessageFns<SettingSummary> = {
+  encode(message: SettingSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resourceId !== "") {
+      writer.uint32(10).string(message.resourceId);
+    }
+    if (message.tenantId !== "") {
+      writer.uint32(18).string(message.tenantId);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.namespace !== "") {
+      writer.uint32(34).string(message.namespace);
+    }
+    if (message.domain !== "") {
+      writer.uint32(42).string(message.domain);
+    }
+    if (message.source !== 0) {
+      writer.uint32(48).int32(message.source);
+    }
+    if (message.state !== 0) {
+      writer.uint32(56).int32(message.state);
+    }
+    if (message.error !== "") {
+      writer.uint32(66).string(message.error);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(72).uint64(message.revision);
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(82).fork()).join();
+    }
+    if (message.updatedBy !== "") {
+      writer.uint32(90).string(message.updatedBy);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SettingSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSettingSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.resourceId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.tenantId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.namespace = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.domain = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.source = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.state = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.error = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.revision = longToNumber(reader.uint64());
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.updatedBy = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SettingSummary {
+    return {
+      resourceId: isSet(object.resourceId)
+        ? globalThis.String(object.resourceId)
+        : isSet(object.resource_id)
+        ? globalThis.String(object.resource_id)
+        : "",
+      tenantId: isSet(object.tenantId)
+        ? globalThis.String(object.tenantId)
+        : isSet(object.tenant_id)
+        ? globalThis.String(object.tenant_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      namespace: isSet(object.namespace) ? globalThis.String(object.namespace) : "",
+      domain: isSet(object.domain) ? globalThis.String(object.domain) : "",
+      source: isSet(object.source) ? settingSourceFromJSON(object.source) : 0,
+      state: isSet(object.state) ? settingStateFromJSON(object.state) : 0,
+      error: isSet(object.error) ? globalThis.String(object.error) : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+      updatedBy: isSet(object.updatedBy)
+        ? globalThis.String(object.updatedBy)
+        : isSet(object.updated_by)
+        ? globalThis.String(object.updated_by)
+        : "",
+    };
+  },
+
+  toJSON(message: SettingSummary): unknown {
+    const obj: any = {};
+    if (message.resourceId !== "") {
+      obj.resourceId = message.resourceId;
+    }
+    if (message.tenantId !== "") {
+      obj.tenantId = message.tenantId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.namespace !== "") {
+      obj.namespace = message.namespace;
+    }
+    if (message.domain !== "") {
+      obj.domain = message.domain;
+    }
+    if (message.source !== 0) {
+      obj.source = settingSourceToJSON(message.source);
+    }
+    if (message.state !== 0) {
+      obj.state = settingStateToJSON(message.state);
+    }
+    if (message.error !== "") {
+      obj.error = message.error;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    if (message.updatedBy !== "") {
+      obj.updatedBy = message.updatedBy;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SettingSummary>, I>>(base?: I): SettingSummary {
+    return SettingSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SettingSummary>, I>>(object: I): SettingSummary {
+    const message = createBaseSettingSummary();
+    message.resourceId = object.resourceId ?? "";
+    message.tenantId = object.tenantId ?? "";
+    message.name = object.name ?? "";
+    message.namespace = object.namespace ?? "";
+    message.domain = object.domain ?? "";
+    message.source = object.source ?? 0;
+    message.state = object.state ?? 0;
+    message.error = object.error ?? "";
+    message.revision = object.revision ?? 0;
+    message.updatedAt = object.updatedAt ?? undefined;
+    message.updatedBy = object.updatedBy ?? "";
+    return message;
+  },
+};
+
+function createBaseListSettingsRequest(): ListSettingsRequest {
+  return { tenantId: "" };
+}
+
+export const ListSettingsRequest: MessageFns<ListSettingsRequest> = {
+  encode(message: ListSettingsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.tenantId !== "") {
+      writer.uint32(10).string(message.tenantId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSettingsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSettingsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.tenantId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSettingsRequest {
+    return {
+      tenantId: isSet(object.tenantId)
+        ? globalThis.String(object.tenantId)
+        : isSet(object.tenant_id)
+        ? globalThis.String(object.tenant_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ListSettingsRequest): unknown {
+    const obj: any = {};
+    if (message.tenantId !== "") {
+      obj.tenantId = message.tenantId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListSettingsRequest>, I>>(base?: I): ListSettingsRequest {
+    return ListSettingsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListSettingsRequest>, I>>(object: I): ListSettingsRequest {
+    const message = createBaseListSettingsRequest();
+    message.tenantId = object.tenantId ?? "";
+    return message;
+  },
+};
+
+function createBaseListSettingsResponse(): ListSettingsResponse {
+  return { settings: [] };
+}
+
+export const ListSettingsResponse: MessageFns<ListSettingsResponse> = {
+  encode(message: ListSettingsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.settings) {
+      SettingSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSettingsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSettingsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.settings.push(SettingSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSettingsResponse {
+    return {
+      settings: globalThis.Array.isArray(object?.settings)
+        ? object.settings.map((e: any) => SettingSummary.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListSettingsResponse): unknown {
+    const obj: any = {};
+    if (message.settings?.length) {
+      obj.settings = message.settings.map((e) => SettingSummary.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListSettingsResponse>, I>>(base?: I): ListSettingsResponse {
+    return ListSettingsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListSettingsResponse>, I>>(object: I): ListSettingsResponse {
+    const message = createBaseListSettingsResponse();
+    message.settings = object.settings?.map((e) => SettingSummary.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetSettingRequest(): GetSettingRequest {
+  return { resource: "" };
+}
+
+export const GetSettingRequest: MessageFns<GetSettingRequest> = {
+  encode(message: GetSettingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSettingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSettingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.resource = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSettingRequest {
+    return { resource: isSet(object.resource) ? globalThis.String(object.resource) : "" };
+  },
+
+  toJSON(message: GetSettingRequest): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetSettingRequest>, I>>(base?: I): GetSettingRequest {
+    return GetSettingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetSettingRequest>, I>>(object: I): GetSettingRequest {
+    const message = createBaseGetSettingRequest();
+    message.resource = object.resource ?? "";
+    return message;
+  },
+};
+
+function createBaseGetSettingResponse(): GetSettingResponse {
+  return { managed: undefined, summary: undefined };
+}
+
+export const GetSettingResponse: MessageFns<GetSettingResponse> = {
+  encode(message: GetSettingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.managed !== undefined) {
+      ManagedSetting.encode(message.managed, writer.uint32(10).fork()).join();
+    }
+    if (message.summary !== undefined) {
+      SettingSummary.encode(message.summary, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSettingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSettingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.managed = ManagedSetting.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.summary = SettingSummary.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetSettingResponse {
+    return {
+      managed: isSet(object.managed) ? ManagedSetting.fromJSON(object.managed) : undefined,
+      summary: isSet(object.summary) ? SettingSummary.fromJSON(object.summary) : undefined,
+    };
+  },
+
+  toJSON(message: GetSettingResponse): unknown {
+    const obj: any = {};
+    if (message.managed !== undefined) {
+      obj.managed = ManagedSetting.toJSON(message.managed);
+    }
+    if (message.summary !== undefined) {
+      obj.summary = SettingSummary.toJSON(message.summary);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetSettingResponse>, I>>(base?: I): GetSettingResponse {
+    return GetSettingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetSettingResponse>, I>>(object: I): GetSettingResponse {
+    const message = createBaseGetSettingResponse();
+    message.managed = (object.managed !== undefined && object.managed !== null)
+      ? ManagedSetting.fromPartial(object.managed)
+      : undefined;
+    message.summary = (object.summary !== undefined && object.summary !== null)
+      ? SettingSummary.fromPartial(object.summary)
+      : undefined;
+    return message;
+  },
+};
+
+function createBasePutSettingRequest(): PutSettingRequest {
+  return { setting: undefined, expectedRevision: 0, dryRun: false };
+}
+
+export const PutSettingRequest: MessageFns<PutSettingRequest> = {
+  encode(message: PutSettingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.setting !== undefined) {
+      Setting.encode(message.setting, writer.uint32(10).fork()).join();
+    }
+    if (message.expectedRevision !== 0) {
+      writer.uint32(16).uint64(message.expectedRevision);
+    }
+    if (message.dryRun !== false) {
+      writer.uint32(24).bool(message.dryRun);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PutSettingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePutSettingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.setting = Setting.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedRevision = longToNumber(reader.uint64());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.dryRun = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PutSettingRequest {
+    return {
+      setting: isSet(object.setting) ? Setting.fromJSON(object.setting) : undefined,
+      expectedRevision: isSet(object.expectedRevision)
+        ? globalThis.Number(object.expectedRevision)
+        : isSet(object.expected_revision)
+        ? globalThis.Number(object.expected_revision)
+        : 0,
+      dryRun: isSet(object.dryRun)
+        ? globalThis.Boolean(object.dryRun)
+        : isSet(object.dry_run)
+        ? globalThis.Boolean(object.dry_run)
+        : false,
+    };
+  },
+
+  toJSON(message: PutSettingRequest): unknown {
+    const obj: any = {};
+    if (message.setting !== undefined) {
+      obj.setting = Setting.toJSON(message.setting);
+    }
+    if (message.expectedRevision !== 0) {
+      obj.expectedRevision = Math.round(message.expectedRevision);
+    }
+    if (message.dryRun !== false) {
+      obj.dryRun = message.dryRun;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PutSettingRequest>, I>>(base?: I): PutSettingRequest {
+    return PutSettingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PutSettingRequest>, I>>(object: I): PutSettingRequest {
+    const message = createBasePutSettingRequest();
+    message.setting = (object.setting !== undefined && object.setting !== null)
+      ? Setting.fromPartial(object.setting)
+      : undefined;
+    message.expectedRevision = object.expectedRevision ?? 0;
+    message.dryRun = object.dryRun ?? false;
+    return message;
+  },
+};
+
+function createBasePutSettingResponse(): PutSettingResponse {
+  return { managed: undefined, unchanged: false };
+}
+
+export const PutSettingResponse: MessageFns<PutSettingResponse> = {
+  encode(message: PutSettingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.managed !== undefined) {
+      ManagedSetting.encode(message.managed, writer.uint32(10).fork()).join();
+    }
+    if (message.unchanged !== false) {
+      writer.uint32(16).bool(message.unchanged);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PutSettingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePutSettingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.managed = ManagedSetting.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.unchanged = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): PutSettingResponse {
+    return {
+      managed: isSet(object.managed) ? ManagedSetting.fromJSON(object.managed) : undefined,
+      unchanged: isSet(object.unchanged) ? globalThis.Boolean(object.unchanged) : false,
+    };
+  },
+
+  toJSON(message: PutSettingResponse): unknown {
+    const obj: any = {};
+    if (message.managed !== undefined) {
+      obj.managed = ManagedSetting.toJSON(message.managed);
+    }
+    if (message.unchanged !== false) {
+      obj.unchanged = message.unchanged;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PutSettingResponse>, I>>(base?: I): PutSettingResponse {
+    return PutSettingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PutSettingResponse>, I>>(object: I): PutSettingResponse {
+    const message = createBasePutSettingResponse();
+    message.managed = (object.managed !== undefined && object.managed !== null)
+      ? ManagedSetting.fromPartial(object.managed)
+      : undefined;
+    message.unchanged = object.unchanged ?? false;
+    return message;
+  },
+};
+
+function createBaseDeleteSettingRequest(): DeleteSettingRequest {
+  return { resourceId: "", expectedRevision: 0 };
+}
+
+export const DeleteSettingRequest: MessageFns<DeleteSettingRequest> = {
+  encode(message: DeleteSettingRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resourceId !== "") {
+      writer.uint32(10).string(message.resourceId);
+    }
+    if (message.expectedRevision !== 0) {
+      writer.uint32(16).uint64(message.expectedRevision);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteSettingRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteSettingRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.resourceId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.expectedRevision = longToNumber(reader.uint64());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteSettingRequest {
+    return {
+      resourceId: isSet(object.resourceId)
+        ? globalThis.String(object.resourceId)
+        : isSet(object.resource_id)
+        ? globalThis.String(object.resource_id)
+        : "",
+      expectedRevision: isSet(object.expectedRevision)
+        ? globalThis.Number(object.expectedRevision)
+        : isSet(object.expected_revision)
+        ? globalThis.Number(object.expected_revision)
+        : 0,
+    };
+  },
+
+  toJSON(message: DeleteSettingRequest): unknown {
+    const obj: any = {};
+    if (message.resourceId !== "") {
+      obj.resourceId = message.resourceId;
+    }
+    if (message.expectedRevision !== 0) {
+      obj.expectedRevision = Math.round(message.expectedRevision);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteSettingRequest>, I>>(base?: I): DeleteSettingRequest {
+    return DeleteSettingRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteSettingRequest>, I>>(object: I): DeleteSettingRequest {
+    const message = createBaseDeleteSettingRequest();
+    message.resourceId = object.resourceId ?? "";
+    message.expectedRevision = object.expectedRevision ?? 0;
+    return message;
+  },
+};
+
+function createBaseDeleteSettingResponse(): DeleteSettingResponse {
+  return {};
+}
+
+export const DeleteSettingResponse: MessageFns<DeleteSettingResponse> = {
+  encode(_: DeleteSettingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteSettingResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteSettingResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): DeleteSettingResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteSettingResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteSettingResponse>, I>>(base?: I): DeleteSettingResponse {
+    return DeleteSettingResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteSettingResponse>, I>>(_: I): DeleteSettingResponse {
+    const message = createBaseDeleteSettingResponse();
     return message;
   },
 };
@@ -146,6 +1448,39 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.trunc(date.getTime() / 1_000);
+  const nanos = (date.getTime() % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (t.seconds || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
+
+function longToNumber(int64: { toString(): string }): number {
+  const num = globalThis.Number(int64.toString());
+  if (num > globalThis.Number.MAX_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (num < globalThis.Number.MIN_SAFE_INTEGER) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return num;
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

@@ -23,8 +23,8 @@ const (
 	// edge in a cluster binds a private IP of the host
 	OlricLocalAddress = "127.0.0.1"
 	OlricPort         = 3320
-	// EdgeAddress the gRPC service of the edge, on loopback: it has no
-	// auth nor TLS
+	// EdgeAddress the gRPC service of the edge, on loopback: off it, it
+	// requires the internal mTLS (SZ_EDGE_GRPC_ADDRESS)
 	EdgeAddress      = "127.0.0.1:8443"
 	APIServerAddress = "0.0.0.0:9000"
 	RealtimeAddress  = "0.0.0.0:7778"

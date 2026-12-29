@@ -16,26 +16,22 @@ package edgeyaml
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/goccy/go-yaml"
+	"github.com/sentinez/pkg/szdef/proxyconfig"
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/sznet/consul"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"google.golang.org/protobuf/encoding/protojson"
 )
 
 // _consulTimeout bounds the read of the proxy config from Consul, which
 // runs before the edge starts.
 const _consulTimeout = 5 * time.Second
-
-var errMissingSetting = errors.New("missing 'setting' in configuration")
 
 type Config struct {
 	Setting *edgepb.Setting `yaml:"setting"`
@@ -66,7 +62,7 @@ func LoadSetting(appConf *settingpb.Config) (*edgepb.Setting, error) {
 		return nil, fmt.Errorf("read proxy config: %w", err)
 	}
 
-	return Parse(data)
+	return proxyconfig.Parse(data)
 }
 
 func readConsulProxy(uri, path string) ([]byte, error) {
@@ -97,35 +93,4 @@ func readProxy(getter rawGetter, path string) ([]byte, error) {
 	}
 
 	return data, nil
-}
-
-// Parse decodes the 'setting' block of a proxy config (proxy.yaml).
-func Parse(data []byte) (*edgepb.Setting, error) {
-	var raw map[string]any
-	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("parse proxy config: %w", err)
-	}
-
-	settingRaw, ok := raw["setting"]
-	if !ok {
-		return nil, errMissingSetting
-	}
-
-	szlog.Debugf("setting: %v", settingRaw)
-
-	settingJSON, err := json.Marshal(settingRaw)
-	if err != nil {
-		return nil, fmt.Errorf("encode setting: %w", err)
-	}
-
-	setting := &edgepb.Setting{}
-	unmarshaler := protojson.UnmarshalOptions{
-		DiscardUnknown: false,
-	}
-
-	if err := unmarshaler.Unmarshal(settingJSON, setting); err != nil {
-		return nil, fmt.Errorf("decode setting: %w", err)
-	}
-
-	return setting, nil
 }

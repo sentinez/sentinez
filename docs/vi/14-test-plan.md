@@ -145,6 +145,12 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CLS-01 | Hai edge có `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_CONSUL_URI` và cùng `SZ_ZONE` | Hai edge join với nhau. Một edge làm leader: key `sentinez/dmz/edge/zone/<zone>/status` được ghi |
 | CLS-02 | Dừng edge leader | Edge còn lại tiếp quản key status |
 | CLS-03 | Một setting có `tenantId` khác mặc định | Setting được đồng bộ giữa các edge. Setting dùng `tnt_default` thì không được đồng bộ (đúng thiết kế) |
+| CLS-04 | `szctl apply -f <file> --wait` qua một edge, `--endpoints` gồm mọi edge | Mọi edge phục vụ setting, không cần restart |
+| CLS-05 | Dừng leader rồi `szctl apply` lần nữa | Được lưu ngay, được phục vụ khi edge khác làm leader |
+| CLS-06 | Restart mọi edge | Setting của `szctl` được phục vụ từ request đầu tiên |
+| CLS-07 | `szctl apply` lên một resource của console | Bị từ chối; traffic của nó không đổi |
+| CLS-08 | `szctl` dùng chứng chỉ khác `sentinez.szctl` | `PermissionDenied`, trừ `status` |
+| CLS-09 | `szctl delete setting <resource>` khi `proxy.yaml` cũng có resource đó | Setting của file được phục vụ trở lại |
 
 ### API: control plane qua REST và console
 

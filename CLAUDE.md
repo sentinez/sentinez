@@ -22,7 +22,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | ↳ `bpf` | eBPF programs (cilium/ebpf) |
 | ↳ `contrib/httphz` | HTTP helpers |
 | ↳ `tools` | Code gen / rule parser tooling, and `cmd/szservicetoken` (signs the service token of an edge with `SZ_SERVICE_KEY`) |
-| ↳ `integration` | Integrations with external protocols, imported by no other module, only by the root `cmd/szmcp`: `mcp` (the Sentinez MCP server: `New` serves the tools of `mcp/tools`, each a `szmcp.Handler`, for now `Hello`; served by `pkg/apps/integration/mcp` for `cmd/szmcp`) |
+| ↳ `integration` | Integrations with external protocols, imported by no other module, only by the root `cmd/szmcp` and `cmd/szctl`: `mcp` (the Sentinez MCP server: `New` serves the tools of `mcp/tools`, each a `szmcp.Handler`, for now `Hello`; served by `pkg/apps/integration/mcp` for `cmd/szmcp`); `ctl` (the commands of `szctl`: `New` returns the cobra root of `cmd/szctl`, which manages the settings of the edges through `SentinezEdgeService`, see [docs/16-szctl.md](docs/16-szctl.md)) |
 | `ui/` | pnpm + turbo workspace: `apps/{console,web,template,recept}` (recept: Astro index, pkg.go.dev-like, of the YAML / Lua security rule packages of `apps/recept/pkg`, see its README), `packages/{ui,proto,eslint-config,tsconfig}` |
 | `deploy/` | caddy, nginx, docker, monitoring configs, `ruleroot` (CRS rules), `hosts` (the local domain names, for /etc/hosts) |
 | `_submodules/` | git submodules: coreruleset, googleapis, grpc-gateway, opentelemetry-proto, protovalidate (`git submodule update --init --recursive`) |
@@ -43,6 +43,7 @@ make sz.edge.standalone      # lone edge on proxy.yaml, no Consul/Kafka (v1/.env
 make sz.dataplane.run        # runs inside the `gateway` netns (sudo)
 make sz.greeter.run
 make sz.mcp.run              # MCP server, streamable HTTP at 127.0.0.1:9004/mcp
+make sz.ctl.build            # szctl, CLI of the edge settings (sz.ctl.cert: its mTLS cert)
 make sz.<svc>.build          # build only: apiserver, realtime, edge, dataplane, greeter, centraldata, collector
 make sz.<svc>.image.build    # docker image (apiserver, edge, greeter, centraldata, collector)
 make compose.up / compose.down

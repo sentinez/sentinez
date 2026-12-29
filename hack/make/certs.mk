@@ -9,5 +9,7 @@ SZ_INTERNAL_CERT_DIR ?= $(SZ_ROOT)/deploy/certs/internal
 # token (szservicetoken -name). The edges of a cluster share theirs.
 SZ_CENTRALDATA_CERT_NAME ?= sentinez.apps.centraldata
 SZ_EDGE_CERT_NAME ?= sentinez.dmz.edge
+# szctl, the only client the edges let change their settings
+SZ_CTL_CERT_NAME ?= sentinez.szctl
 # names centraldata is reached by besides its CN
 SZ_CENTRALDATA_SAN ?= localhost 127.0.0.1

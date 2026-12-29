@@ -25,6 +25,7 @@ import (
 	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/pkg/szsecurity/sign"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/centralsync"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
@@ -34,7 +35,8 @@ import (
 var errCentralConfig = errors.New("centraldata sync is not configured")
 
 // Lead campaigns for the leadership of the zone until ctx ends. The leader
-// keeps the zone Status in Consul and, when the edge holds a service token
+// keeps the zone Status in Consul, follows the settings of szctl and, when
+// the edge holds a service token
 // (SZ_SERVICE_TOKEN), follows centraldata for the whole cluster: it
 // writes the settings of the tables to the synced map every edge loads.
 func (s *SentinezEdgeServer) Lead(ctx context.Context) error {
@@ -43,12 +45,12 @@ func (s *SentinezEdgeServer) Lead(ctx context.Context) error {
 	}
 	defer s.leading.Done()
 
-	var follow leader.Task
+	tasks := []leader.Task{s.elector.PublishStatus(), s.followStore}
 	if s.conf.Get(settingpb.Sz_SZ_SERVICE_TOKEN) != "" {
-		follow = s.followCentralData
+		tasks = append(tasks, s.followCentralData)
 	}
 
-	return s.elector.Run(ctx, leader.All(s.elector.PublishStatus(), follow))
+	return s.elector.Run(ctx, leader.All(tasks...))
 }
 
 // beginLead counts a running Lead, unless the server is shutting down.
@@ -73,6 +75,23 @@ func (s *SentinezEdgeServer) endLead() {
 	s.leadMu.Unlock()
 
 	s.leading.Wait()
+}
+
+// followStore is the leader.Task that writes the settings of szctl to the
+// synced map every edge loads, as their store changes, until the term ends.
+func (s *SentinezEdgeServer) followStore(ctx context.Context,
+	_ leader.Term) error {
+	select {
+	case <-s.synced:
+	case <-ctx.Done():
+		return nil
+	}
+
+	s.memstore.Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
+		s.memstore.ReplaceManaged(ctx, all)
+	})
+
+	return nil
 }
 
 // followCentralData is the leader.Task that loads the tables of centraldata

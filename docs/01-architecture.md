@@ -70,6 +70,7 @@ Thick arrows are the path of a request; the response takes it back.
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Keeps the synced tables in memory, serves them to the edges (`Sync` stream) and publishes their changes on Olric ([7.6](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)) |
 | `szcollector/v1` | [cmd/szcollector/v1/main.go](../cmd/szcollector/v1/main.go) | `collector.Collector`, `ingest.Ingest` | Consumes the events of the edges and the dataplanes from Kafka and inserts them in the analytic tables ([7.6](07-controlplane.md#collector-edge-event-ingest)) |
 | `szmcp` | [cmd/szmcp/main.go](../cmd/szmcp/main.go) | `mcp.Server` | MCP server: the tools of `integration/mcp` over streamable HTTP at `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
+| `szctl` | [cmd/szctl/main.go](../cmd/szctl/main.go) | — | CLI that manages the settings of the edges over gRPC ([16](16-szctl.md)) |
 
 Every binary follows the same pattern:
 
