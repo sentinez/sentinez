@@ -167,6 +167,10 @@ const (
 	Sz_SZ_DATAPLANE_FLOOD_CONNECTIONS Sz = 45
 	// seconds an IP past these limits is blocked for, 1 to 86400; unset: 60
 	Sz_SZ_DATAPLANE_FLOOD_BLOCK Sz = 46
+	// listen address of the gRPC service of the edge, which szctl manages its
+	// settings through, host:port; unset: 127.0.0.1:8443. Off loopback it
+	// requires the internal mTLS (SZ_TLS_*)
+	Sz_SZ_EDGE_GRPC_ADDRESS Sz = 47
 )
 
 // Enum value maps for Sz.
@@ -219,6 +223,7 @@ var (
 		44: "SZ_DATAPLANE_FLOOD_PACKETS",
 		45: "SZ_DATAPLANE_FLOOD_CONNECTIONS",
 		46: "SZ_DATAPLANE_FLOOD_BLOCK",
+		47: "SZ_EDGE_GRPC_ADDRESS",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":                 0,
@@ -268,6 +273,7 @@ var (
 		"SZ_DATAPLANE_FLOOD_PACKETS":     44,
 		"SZ_DATAPLANE_FLOOD_CONNECTIONS": 45,
 		"SZ_DATAPLANE_FLOOD_BLOCK":       46,
+		"SZ_EDGE_GRPC_ADDRESS":           47,
 	}
 )
 
@@ -369,7 +375,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xa3\b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xbd\b\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -420,7 +426,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x16SZ_DATAPLANE_ALLOWLIST\x10+\x12\x1e\n" +
 	"\x1aSZ_DATAPLANE_FLOOD_PACKETS\x10,\x12\"\n" +
 	"\x1eSZ_DATAPLANE_FLOOD_CONNECTIONS\x10-\x12\x1c\n" +
-	"\x18SZ_DATAPLANE_FLOOD_BLOCK\x10.BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x18SZ_DATAPLANE_FLOOD_BLOCK\x10.\x12\x18\n" +
+	"\x14SZ_EDGE_GRPC_ADDRESS\x10/BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

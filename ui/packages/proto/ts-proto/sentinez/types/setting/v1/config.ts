@@ -200,6 +200,12 @@ export enum Sz {
   SZ_DATAPLANE_FLOOD_CONNECTIONS = 45,
   /** SZ_DATAPLANE_FLOOD_BLOCK - seconds an IP past these limits is blocked for, 1 to 86400; unset: 60 */
   SZ_DATAPLANE_FLOOD_BLOCK = 46,
+  /**
+   * SZ_EDGE_GRPC_ADDRESS - listen address of the gRPC service of the edge, which szctl manages its
+   * settings through, host:port; unset: 127.0.0.1:8443. Off loopback it
+   * requires the internal mTLS (SZ_TLS_*)
+   */
+  SZ_EDGE_GRPC_ADDRESS = 47,
   UNRECOGNIZED = -1,
 }
 
@@ -346,6 +352,9 @@ export function szFromJSON(object: any): Sz {
     case 46:
     case "SZ_DATAPLANE_FLOOD_BLOCK":
       return Sz.SZ_DATAPLANE_FLOOD_BLOCK;
+    case 47:
+    case "SZ_EDGE_GRPC_ADDRESS":
+      return Sz.SZ_EDGE_GRPC_ADDRESS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -449,6 +458,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_DATAPLANE_FLOOD_CONNECTIONS";
     case Sz.SZ_DATAPLANE_FLOOD_BLOCK:
       return "SZ_DATAPLANE_FLOOD_BLOCK";
+    case Sz.SZ_EDGE_GRPC_ADDRESS:
+      return "SZ_EDGE_GRPC_ADDRESS";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

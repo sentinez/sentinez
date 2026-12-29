@@ -61,6 +61,7 @@ type stores struct {
 // keeps the setting it runs, or is not served if it runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
 	m.waiting.drop(id)
+	m.failures.Delete(id)
 
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	normalize.NormalizeEdgeSetting(st)
@@ -86,40 +87,50 @@ func (m *Memory) load(id string, s *edgepb.Setting) {
 // it cannot: neither is set, the domain is under SZ_EDGE_DOMAIN, or
 // another resource holds one of them; st then waits for it (loadWaiting).
 func (m *Memory) claim(id, ns string, st *edgepb.Setting) bool {
-	domain := st.GetIngress().GetResource().GetDomain()
-	if ns == "" {
-		szlog.Errorf("edge: setting of %s has no ingress.resource."+
-			"namespace or domain, not loaded", id)
-
-		return false
-	}
-
-	// a setting without a namespace is keyed by its domain: under the
-	// internal domain, it only serves a name no namespace holds
-	if domain != ns && m.hosts.internal(domain) {
-		szlog.Errorf("edge: domain %q of %s is under the internal domain, "+
-			"not loaded", domain, id)
+	res := st.GetIngress().GetResource()
+	if err := m.checkNames(res); err != nil {
+		m.fail(id, err.Error())
 
 		return false
 	}
 
 	if owner, ok := m.owners.claim(ns, id); !ok {
-		szlog.Errorf("edge: namespace %q of %s is held by %s",
-			ns, id, owner)
+		m.outheld(id, ns, owner)
 		m.waiting.add(id, st)
 
 		return false
 	}
 
+	domain := res.GetDomain()
 	if holder, ok := m.claimDomain(domain, ns); !ok {
-		szlog.Errorf("edge: domain %q of %s is held by namespace %q",
-			domain, id, holder)
+		m.fail(id, fmt.Sprintf("domain %q is held by namespace %q",
+			domain, holder))
 		m.waiting.add(id, st)
 
 		return false
 	}
 
 	return true
+}
+
+// outheld tells that owner holds the namespace ns of the setting of id: as
+// it should, for one of a higher source.
+func (m *Memory) outheld(id, ns, owner string) {
+	if source := m.sourceOf(owner, ns); source > m.sourceOf(id, ns) {
+		szlog.Infof("edge: %s is served from %s, not from the setting of %q",
+			ns, sourceName(source), id)
+
+		return
+	}
+
+	m.fail(id, fmt.Sprintf("namespace %q is held by %s", ns, owner))
+}
+
+// fail logs reason, why the setting of owner id is not loaded, and keeps it
+// for Catalog.
+func (m *Memory) fail(id, reason string) {
+	m.failures.Store(id, reason)
+	szlog.Errorf("edge: setting of %q not loaded: %s", id, reason)
 }
 
 // keepDomain releases the custom domain of st, a setting of ns not
@@ -251,6 +262,8 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 // loaded: the namespace keeps the setting it runs, if any, else it is not
 // served.
 func (m *Memory) rejectLoad(id, ns string, err error) {
+	m.failures.Store(id, err.Error())
+
 	if _, errPrev := m.setting.Load(ns); errPrev == nil {
 		szlog.Errorf("edge: setting of %s for %q rejected, the previous "+
 			"one stays: %v", id, ns, err)

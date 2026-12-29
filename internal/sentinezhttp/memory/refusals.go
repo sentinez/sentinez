@@ -65,6 +65,12 @@ func (r *refusals) gate(apply applyFunc) applyFunc {
 	}
 }
 
+// ownedId the id in the synced map of the setting owner holds a namespace
+// with.
+func ownedId(owner string) string {
+	return strings.TrimPrefix(owner, _ctlOwner)
+}
+
 // current the setting of resource id in force, given s, the one the map
 // holds: s, or the one in force when s was refused, nil for none.
 func (r *refusals) current(id string, s *edgepb.Setting) *edgepb.Setting {

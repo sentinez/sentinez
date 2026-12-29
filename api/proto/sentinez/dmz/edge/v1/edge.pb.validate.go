@@ -108,6 +108,14 @@ func (m *StatusResponse) Validate() error {
 
 	// no validation rules for Msg
 
+	// no validation rules for Node
+
+	// no validation rules for Zone
+
+	// no validation rules for Clustered
+
+	// no validation rules for Ready
+
 	return nil
 }
 
@@ -164,3 +172,792 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = StatusResponseValidationError{}
+
+// Validate checks the field values on ManagedSetting with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *ManagedSetting) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetSetting()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ManagedSettingValidationError{
+				field:  "Setting",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Revision
+
+	if v, ok := interface{}(m.GetUpdatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ManagedSettingValidationError{
+				field:  "UpdatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for UpdatedBy
+
+	return nil
+}
+
+// ManagedSettingValidationError is the validation error returned by
+// ManagedSetting.Validate if the designated constraints aren't met.
+type ManagedSettingValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ManagedSettingValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ManagedSettingValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ManagedSettingValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ManagedSettingValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ManagedSettingValidationError) ErrorName() string { return "ManagedSettingValidationError" }
+
+// Error satisfies the builtin error interface
+func (e ManagedSettingValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sManagedSetting.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ManagedSettingValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ManagedSettingValidationError{}
+
+// Validate checks the field values on SettingSummary with the rules defined in
+// the proto definition for this message. If any rules are violated, an error
+// is returned.
+func (m *SettingSummary) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for ResourceId
+
+	// no validation rules for TenantId
+
+	// no validation rules for Name
+
+	// no validation rules for Namespace
+
+	// no validation rules for Domain
+
+	// no validation rules for Source
+
+	// no validation rules for State
+
+	// no validation rules for Error
+
+	// no validation rules for Revision
+
+	if v, ok := interface{}(m.GetUpdatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SettingSummaryValidationError{
+				field:  "UpdatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for UpdatedBy
+
+	return nil
+}
+
+// SettingSummaryValidationError is the validation error returned by
+// SettingSummary.Validate if the designated constraints aren't met.
+type SettingSummaryValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SettingSummaryValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SettingSummaryValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SettingSummaryValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SettingSummaryValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SettingSummaryValidationError) ErrorName() string { return "SettingSummaryValidationError" }
+
+// Error satisfies the builtin error interface
+func (e SettingSummaryValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSettingSummary.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SettingSummaryValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SettingSummaryValidationError{}
+
+// Validate checks the field values on ListSettingsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListSettingsRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for TenantId
+
+	return nil
+}
+
+// ListSettingsRequestValidationError is the validation error returned by
+// ListSettingsRequest.Validate if the designated constraints aren't met.
+type ListSettingsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSettingsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSettingsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSettingsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSettingsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSettingsRequestValidationError) ErrorName() string {
+	return "ListSettingsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSettingsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSettingsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSettingsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSettingsRequestValidationError{}
+
+// Validate checks the field values on ListSettingsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListSettingsResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetSettings() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListSettingsResponseValidationError{
+					field:  fmt.Sprintf("Settings[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListSettingsResponseValidationError is the validation error returned by
+// ListSettingsResponse.Validate if the designated constraints aren't met.
+type ListSettingsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListSettingsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListSettingsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListSettingsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListSettingsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListSettingsResponseValidationError) ErrorName() string {
+	return "ListSettingsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListSettingsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListSettingsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListSettingsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListSettingsResponseValidationError{}
+
+// Validate checks the field values on GetSettingRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *GetSettingRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Resource
+
+	return nil
+}
+
+// GetSettingRequestValidationError is the validation error returned by
+// GetSettingRequest.Validate if the designated constraints aren't met.
+type GetSettingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetSettingRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetSettingRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetSettingRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetSettingRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetSettingRequestValidationError) ErrorName() string {
+	return "GetSettingRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetSettingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetSettingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetSettingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetSettingRequestValidationError{}
+
+// Validate checks the field values on GetSettingResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *GetSettingResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetManaged()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetSettingResponseValidationError{
+				field:  "Managed",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if v, ok := interface{}(m.GetSummary()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetSettingResponseValidationError{
+				field:  "Summary",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	return nil
+}
+
+// GetSettingResponseValidationError is the validation error returned by
+// GetSettingResponse.Validate if the designated constraints aren't met.
+type GetSettingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetSettingResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetSettingResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetSettingResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetSettingResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetSettingResponseValidationError) ErrorName() string {
+	return "GetSettingResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetSettingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetSettingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetSettingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetSettingResponseValidationError{}
+
+// Validate checks the field values on PutSettingRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, an
+// error is returned.
+func (m *PutSettingRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetSetting()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PutSettingRequestValidationError{
+				field:  "Setting",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for ExpectedRevision
+
+	// no validation rules for DryRun
+
+	return nil
+}
+
+// PutSettingRequestValidationError is the validation error returned by
+// PutSettingRequest.Validate if the designated constraints aren't met.
+type PutSettingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PutSettingRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PutSettingRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PutSettingRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PutSettingRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PutSettingRequestValidationError) ErrorName() string {
+	return "PutSettingRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PutSettingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPutSettingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PutSettingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PutSettingRequestValidationError{}
+
+// Validate checks the field values on PutSettingResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *PutSettingResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	if v, ok := interface{}(m.GetManaged()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return PutSettingResponseValidationError{
+				field:  "Managed",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Unchanged
+
+	return nil
+}
+
+// PutSettingResponseValidationError is the validation error returned by
+// PutSettingResponse.Validate if the designated constraints aren't met.
+type PutSettingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PutSettingResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PutSettingResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PutSettingResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PutSettingResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PutSettingResponseValidationError) ErrorName() string {
+	return "PutSettingResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PutSettingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPutSettingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PutSettingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PutSettingResponseValidationError{}
+
+// Validate checks the field values on DeleteSettingRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteSettingRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for ResourceId
+
+	// no validation rules for ExpectedRevision
+
+	return nil
+}
+
+// DeleteSettingRequestValidationError is the validation error returned by
+// DeleteSettingRequest.Validate if the designated constraints aren't met.
+type DeleteSettingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteSettingRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteSettingRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteSettingRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteSettingRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteSettingRequestValidationError) ErrorName() string {
+	return "DeleteSettingRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteSettingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteSettingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteSettingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteSettingRequestValidationError{}
+
+// Validate checks the field values on DeleteSettingResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *DeleteSettingResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// DeleteSettingResponseValidationError is the validation error returned by
+// DeleteSettingResponse.Validate if the designated constraints aren't met.
+type DeleteSettingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteSettingResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteSettingResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteSettingResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteSettingResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteSettingResponseValidationError) ErrorName() string {
+	return "DeleteSettingResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteSettingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteSettingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteSettingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteSettingResponseValidationError{}

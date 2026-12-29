@@ -93,3 +93,6 @@ _audit
 /pkg/scale/*
 !/pkg/scale/pkg_import.go
 !/pkg/scale/*_oss.go
+
+# the settings szctl stores on an edge without Consul
+settings.d/

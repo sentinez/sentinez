@@ -20,6 +20,7 @@ import (
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/cdncache"
 	"github.com/sentinez/sentinez/pkg/cluster"
+	"github.com/sentinez/sentinez/pkg/settingstore"
 )
 
 // _localCDNCacheSize is the CDN cache of a local store: 64 MiB.
@@ -39,4 +40,22 @@ func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 	}
 
 	return m
+}
+
+// NewLocalStore is NewLocal with the settings of szctl kept in store, ready
+// to be managed: for the tests of the gRPC service.
+func NewLocalStore(maker szhttp.ReverseMaker,
+	store settingstore.Store) *Memory {
+	m := NewLocal(maker)
+	m.src.store = store
+	m.watch()
+	m.readyOnce.Do(func() { close(m.ready) })
+
+	return m
+}
+
+// LoadFile loads s as the setting of the proxy.yaml of this edge.
+func (m *Memory) LoadFile(s *edgepb.Setting) {
+	m.src.locals.Store(namespace(s), s)
+	m.loadLocal(s)
 }

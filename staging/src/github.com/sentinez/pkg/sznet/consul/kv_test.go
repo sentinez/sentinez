@@ -77,6 +77,11 @@ func (f *fakeKV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
+	if r.URL.Path == "/v1/txn" {
+		f.serveTxn(w, r)
+		return
+	}
+
 	key := strings.TrimPrefix(r.URL.Path, "/v1/kv/")
 	switch r.Method {
 	case http.MethodPut:
@@ -84,8 +89,12 @@ func (f *fakeKV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ok := f.put(key, body, r.URL.Query())
 		_, _ = w.Write([]byte(strconv.FormatBool(ok)))
 	case http.MethodDelete:
-		delete(f.data, key)
-		_, _ = w.Write([]byte("true"))
+		ok := f.matches(key, r.URL.Query())
+		if ok {
+			delete(f.data, key)
+			delete(f.index, key)
+		}
+		_, _ = w.Write([]byte(strconv.FormatBool(ok)))
 	default:
 		f.serveGet(w, key, r.URL.Query().Has("recurse"))
 	}
@@ -99,16 +108,25 @@ func (f *fakeKV) put(key string, body []byte, query url.Values) bool {
 			return false
 		}
 
-		cas, _ := strconv.ParseUint(query.Get("cas"), 10, 64)
-		if cas != f.index[key] {
+		if !f.matches(key, query) {
 			return false
 		}
 	}
 
+	f.store(key, body)
+	return true
+}
+
+// matches reports whether the ?cas= of query, if any, is the index of key.
+func (f *fakeKV) matches(key string, query url.Values) bool {
+	cas, _ := strconv.ParseUint(query.Get("cas"), 10, 64)
+	return !query.Has("cas") || cas == f.index[key]
+}
+
+func (f *fakeKV) store(key string, body []byte) {
 	f.last++
 	f.data[key] = body
 	f.index[key] = f.last
-	return true
 }
 
 func (f *fakeKV) serveGet(w http.ResponseWriter, key string, recurse bool) {

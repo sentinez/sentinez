@@ -215,7 +215,7 @@ func bindCertificate(ctx context.Context) error {
 		return nil
 	}
 
-	cn, ok := peerCommonName(ctx)
+	cn, ok := PeerCommonName(ctx)
 	if !ok || cn == auth.GetName() {
 		return nil
 	}
@@ -224,8 +224,9 @@ func bindCertificate(ctx context.Context) error {
 		"service token of %q on the certificate of %q", auth.GetName(), cn)
 }
 
-// peerCommonName the common name of the verified client certificate.
-func peerCommonName(ctx context.Context) (string, bool) {
+// PeerCommonName returns the common name of the verified client certificate
+// of the call; false on a connection without one.
+func PeerCommonName(ctx context.Context) (string, bool) {
 	p, ok := peer.FromContext(ctx)
 	if !ok {
 		return "", false

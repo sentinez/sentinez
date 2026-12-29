@@ -18,8 +18,8 @@ import (
 	"github.com/sentinez/core/szgrpc"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/sentinezhttp"
+	"github.com/sentinez/sentinez/internal/sentinezhttp/memory"
 )
 
 //
@@ -39,18 +39,39 @@ import (
 // across the entire edge system.
 //
 
-func NewSentinezEdgeService(conf *settingpb.Config) *SentinezEdgeService {
-	return &SentinezEdgeService{
-		Server:              szgrpc.New(),
-		SentinezEdgeService: sentinezhttp.NewService(),
-		conf:                conf,
+// NewSentinezEdgeService returns the gRPC service of the edge of conf, on the
+// store its HTTP server serves from. It fails on an address off loopback
+// without TLS.
+func NewSentinezEdgeService(conf *settingpb.Config,
+) (*SentinezEdgeService, error) {
+	addr, err := grpcAddress(conf)
+	if err != nil {
+		return nil, err
 	}
+
+	opts, err := serverOptions(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	mem, err := memory.New(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return &SentinezEdgeService{
+		Server:              szgrpc.New(opts...),
+		SentinezEdgeService: sentinezhttp.NewService(mem, conf, callerOf),
+		conf:                conf,
+		addr:                addr,
+	}, nil
 }
 
 type SentinezEdgeService struct {
 	*szgrpc.Server
 	*sentinezhttp.SentinezEdgeService
 	conf *settingpb.Config
+	addr string
 }
 
 func (e *SentinezEdgeService) Start() error {
@@ -58,6 +79,6 @@ func (e *SentinezEdgeService) Start() error {
 
 	return e.Serve(e.conf,
 		szgrpc.WithDiscorvery(false),
-		szgrpc.WithAddress(defaults.EdgeAddress),
+		szgrpc.WithAddress(e.addr),
 	)
 }

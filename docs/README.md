@@ -30,6 +30,7 @@ counterpart in [vi/](vi/)).
 | 13 | [Release](13-release.md) | Versions, the go.mod of the staged modules, the tagging order, the checklist |
 | 14 | [Release test plan](14-test-plan.md) | Automated gates (`make release.check`) and manual test cases |
 | 15 | [MCP server](15-mcp.md) | `szmcp`, `core/szmcp`, connecting Claude Code / VS Code / the MCP Inspector, adding a tool |
+| 16 | [Managing the edges](16-szctl.md) | `szctl`, the settings of the resources over gRPC, their sources and states, access |
 
 ## Reading conventions
 

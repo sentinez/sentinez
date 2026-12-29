@@ -16,6 +16,9 @@ syntax = "proto3";
 
 package sentinez.dmz.edge.v1;
 
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "sentinez/dmz/edge/v1/setting.proto";
 import "sentinez/types/v1/options.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
@@ -25,9 +28,49 @@ option (sentinez.types.v1.x_meta) = {
   service_key: "sentinez.dmz.edge.v1"
 };
 
+// SentinezEdgeService is what szctl manages an edge through. The edge
+// authorizes it by the client certificate of szctl, not by a token: only
+// Status is open to the other certificates of the internal CA.
 service SentinezEdgeService {
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (sentinez.types.v1.x_method) = {no_role: true};
+  }
+
+  // ListSettings lists the settings the edge knows, one per resource and
+  // source, by namespace.
+  rpc ListSettings(ListSettingsRequest) returns (ListSettingsResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
+
+  // GetSetting returns the setting of a resource of the higher source: of
+  // centraldata, else of szctl, else of proxy.yaml. Its certificates are
+  // left out.
+  rpc GetSetting(GetSettingRequest) returns (GetSettingResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
+
+  // PutSetting stores the setting of a resource, which every edge then
+  // loads in place of the one of proxy.yaml. It fails with
+  // INVALID_ARGUMENT when the setting would not load, FAILED_PRECONDITION
+  // when centraldata holds the resource, ALREADY_EXISTS when another
+  // resource holds its namespace or domain, and ABORTED when
+  // expected_revision is not the stored one.
+  rpc PutSetting(PutSettingRequest) returns (PutSettingResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
+  }
+
+  // DeleteSetting deletes a setting PutSetting stored: the namespace goes
+  // back to the setting of proxy.yaml, if any.
+  rpc DeleteSetting(DeleteSettingRequest) returns (DeleteSettingResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_ADMIN]
+    };
   }
 }
 
@@ -35,4 +78,113 @@ message StatusRequest {}
 
 message StatusResponse {
   string msg = 1;
+  // The node of the edge in its cluster.
+  string node = 2;
+  // SZ_ZONE.
+  string zone = 3;
+  // Whether the edge joins the others of a cluster.
+  bool clustered = 4;
+  // Whether the edge loaded the settings of its cluster.
+  bool ready = 5;
 }
+
+// SettingSource where the setting of a resource comes from: the higher one
+// is served.
+enum SettingSource {
+  SETTING_SOURCE_UNSPECIFIED = 0;
+  // proxy.yaml, of this edge or of another one of the cluster.
+  SETTING_SOURCE_FILE = 1;
+  // PutSetting.
+  SETTING_SOURCE_CTL = 2;
+  // The database, through centraldata: read-only here.
+  SETTING_SOURCE_CENTRALDATA = 3;
+}
+
+// SettingState what an edge does with a setting.
+enum SettingState {
+  SETTING_STATE_UNSPECIFIED = 0;
+  // The edge serves it.
+  SETTING_STATE_LOADED = 1;
+  // Another resource holds its namespace or its domain: loaded once they
+  // are released.
+  SETTING_STATE_WAITING = 2;
+  // It failed to load: the edge keeps the one it served before, if any.
+  SETTING_STATE_REJECTED = 3;
+  // A higher source holds its namespace.
+  SETTING_STATE_SHADOWED = 4;
+  // Stored, but this edge did not receive it yet.
+  SETTING_STATE_PENDING = 5;
+}
+
+// ManagedSetting a setting PutSetting stored.
+message ManagedSetting {
+  Setting setting = 1;
+  // Grows with each write of the setting; 0 for one szctl does not manage.
+  uint64 revision = 2;
+  google.protobuf.Timestamp updated_at = 3;
+  // The certificate name of the client that wrote it.
+  string updated_by = 4;
+}
+
+// SettingSummary a setting without its content, as the edge asked sees it.
+message SettingSummary {
+  string resource_id = 1;
+  string tenant_id = 2;
+  string name = 3;
+  string namespace = 4;
+  string domain = 5;
+  SettingSource source = 6;
+  SettingState state = 7;
+  // Why the setting is not loaded.
+  string error = 8;
+  // The revision this edge received, of a setting of szctl.
+  uint64 revision = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string updated_by = 11;
+}
+
+message ListSettingsRequest {
+  // Only the settings of this tenant; empty: of all.
+  string tenant_id = 1 [(buf.validate.field).string.max_len = 128];
+}
+
+message ListSettingsResponse {
+  repeated SettingSummary settings = 1;
+}
+
+message GetSettingRequest {
+  // The id, the namespace or the domain of the resource.
+  string resource = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 253
+  }];
+}
+
+message GetSettingResponse {
+  ManagedSetting managed = 1;
+  // How the edge asked sees it.
+  SettingSummary summary = 2;
+}
+
+message PutSettingRequest {
+  // Validated once the edge filled the ids and the defaults it lacks.
+  Setting setting = 1 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+  // The revision the setting was read at, 0 to create it.
+  uint64 expected_revision = 2;
+  // Checks the setting and stores nothing.
+  bool dry_run = 3;
+}
+
+message PutSettingResponse {
+  // The setting as stored, or as it would be.
+  ManagedSetting managed = 1;
+  // The setting is the stored one: nothing was written.
+  bool unchanged = 2;
+}
+
+message DeleteSettingRequest {
+  string resource_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,128}$"];
+  uint64 expected_revision = 2;
+}
+
+message DeleteSettingResponse {}

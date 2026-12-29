@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/defense/szrule"
+	"github.com/sentinez/pkg/szdef/proxyconfig"
 	"github.com/sentinez/pkg/sznet/consul"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
@@ -84,7 +85,7 @@ func TestParseShippedProxyAndGroups(t *testing.T) {
 	data, err := os.ReadFile("../../../../../cmd/szedge/v1/proxy.yaml")
 	require.NoError(t, err)
 
-	setting, err := Parse(data)
+	setting, err := proxyconfig.Parse(data)
 	require.NoError(t, err)
 
 	var expr *secpb.Expression

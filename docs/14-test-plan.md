@@ -146,6 +146,12 @@ because later tests reuse the state that earlier ones create.
 | CLS-01 | Two edges with `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_CONSUL_URI` and the same `SZ_ZONE` | They join. One is the leader: `sentinez/dmz/edge/zone/<zone>/status` is written |
 | CLS-02 | Stop the leader | The other edge takes over the status key |
 | CLS-03 | A setting with a non-default `tenantId` | It is synced between the edges. A setting with `tnt_default` is not (by design) |
+| CLS-04 | `szctl apply -f <file> --wait` through one edge, with every edge in `--endpoints` | Every edge serves the setting, without a restart |
+| CLS-05 | Stop the leader, then `szctl apply` again | Stored at once, served once another edge leads |
+| CLS-06 | Restart every edge | The settings of `szctl` are served from the first request |
+| CLS-07 | `szctl apply` on a resource of the console | Refused; its traffic does not change |
+| CLS-08 | `szctl` with a certificate other than `sentinez.szctl` | `PermissionDenied`, except `status` |
+| CLS-09 | `szctl delete setting <resource>` of one also in `proxy.yaml` | The setting of the file is served again |
 
 ### API: control plane through REST and the console
 

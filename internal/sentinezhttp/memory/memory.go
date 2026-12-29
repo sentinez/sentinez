@@ -38,6 +38,7 @@ import (
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/trafficrules"
 	"github.com/sentinez/sentinez/internal/sentinezhttp/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
+	"github.com/sentinez/sentinez/pkg/settingstore"
 )
 
 var (
@@ -69,7 +70,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
-	shared, cache, err := newShared(conf)
+	store, shared, cache, err := newStores(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -80,9 +81,23 @@ func New(conf *settingpb.Config) (*Memory, error) {
 
 	_store = newMemory(shared, sealer, maxConns, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
-	_store.proxy.guard = guard
+	_store.proxy.guard, _store.src.store = guard, store
 
 	return _store, nil
+}
+
+// newStores the store of the settings of szctl of conf, and what newShared
+// returns.
+func newStores(conf *settingpb.Config) (settingstore.Store,
+	*cluster.Cluster, cdncache.Store, error) {
+	store, err := settingstore.New(conf)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	shared, cache, err := newShared(conf)
+
+	return store, shared, cache, err
 }
 
 // newShared the cluster of conf, and the CDN cache store of conf, which
@@ -115,14 +130,9 @@ func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
 	owners := newClaims()
 
 	return &Memory{
-		src: sources{
-			synced:  newSettingSync(shared, _settingsMap),
-			central: newSettingSync(shared, _centralMap),
-			locals:  szsync.NewMap[string, *edgepb.Setting](),
-
-			syncedRefusals:  newRefusals("synced"),
-			centralRefusals: newRefusals("centraldata"),
-		},
+		src:      newSources(shared),
+		ready:    make(chan struct{}),
+		failures: szsync.NewMap[string, string](),
 		owners:   owners,
 		hosts:    newHosts(edgeDomain, owners),
 		setting:  settings.New(),
@@ -151,11 +161,16 @@ type Memory struct {
 	src   sources
 	proxy proxies
 	cert  certStore
+	// ready is closed once Sync loaded the settings of the cluster
+	ready     chan struct{}
+	readyOnce sync.Once
+	// failures why the setting of an owner is not loaded, until it is
+	failures *szsync.Map[string, string]
 	// owners the resource id holding each namespace
 	owners *claims
 	// waiting the settings refused on a namespace or domain still held
 	waiting *waiting
-	// applyMu orders the changes of the two synced maps: a waiting
+	// applyMu orders the changes of the synced maps: a waiting
 	// setting is not loaded over a newer one
 	applyMu sync.Mutex
 	// hosts the namespaces of the hosts the edge serves
@@ -186,13 +201,32 @@ type sources struct {
 	// central holds the settings built from centraldata, by resource id;
 	// the leader writes it through CentralSink (central.go)
 	central *settingSync
+	// managed holds the settings of szctl, by resource id; the leader
+	// writes it from store (managed.go)
+	managed *managedSync
+	store   settingstore.Store
 	// locals the settings of this edge's file that are not synced, by
 	// namespace: loaded back when centraldata releases the namespace
 	locals *szsync.Map[string, *edgepb.Setting]
-	// syncedRefusals and centralRefusals the settings of synced and
-	// central this edge does not understand (refusals.go)
+	// syncedRefusals, centralRefusals and managedRefusals the settings of
+	// synced, central and managed this edge does not understand
+	// (refusals.go)
 	syncedRefusals  *refusals
 	centralRefusals *refusals
+	managedRefusals *refusals
+}
+
+func newSources(shared *cluster.Cluster) sources {
+	return sources{
+		synced:  newSettingSync(shared, _settingsMap),
+		central: newSettingSync(shared, _centralMap),
+		managed: newManagedSync(shared),
+		locals:  szsync.NewMap[string, *edgepb.Setting](),
+
+		syncedRefusals:  newRefusals("synced"),
+		centralRefusals: newRefusals("centraldata"),
+		managedRefusals: newRefusals("szctl"),
+	}
 }
 
 // certStore the certificates of the custom domains and the key that
@@ -215,6 +249,10 @@ func (m *Memory) Shutdown(ctx context.Context) error {
 
 	if err := m.src.central.Close(); err != nil {
 		szlog.Warnf("edge: close centraldata sync: %v", err)
+	}
+
+	if err := m.src.managed.Close(); err != nil {
+		szlog.Warnf("edge: close szctl settings sync: %v", err)
 	}
 
 	// before the cluster: an Olric cache writes through its node

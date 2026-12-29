@@ -31,7 +31,7 @@ flowchart LR
     edgeApp -- "Serve" --> start["server.Start"]
     edgeApp -- "Serve" --> lead["server.Lead<br/>leader theo zone, xem 3.8"]
     grpcApp -- "Inject" --> svc["edge.NewSentinezEdgeService"]
-    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC trên<br/>defaults.EdgeAddress"]
+    grpcApp -- "Serve" --> grpc["service.Start<br/>gRPC trên<br/>SZ_EDGE_GRPC_ADDRESS"]
 ```
 
 ```mermaid
@@ -1021,14 +1021,16 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 
 ## 3.9 gRPC SentinezEdgeService
 
-`edgepb.SentinezEdgeService` chỉ còn `Status`, trả về `OK`
-([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go), package `sentinezhttp`).
-Nó được đóng gói trong `edge.SentinezEdgeService`
+`edgepb.SentinezEdgeService` ([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go),
+package `sentinezhttp`) quản lý các setting edge phục vụ: `ListSettings`,
+`GetSetting`, `PutSetting` và `DeleteSetting`, bên cạnh `Status`. Client của nó
+là `szctl`; cách một setting được lưu, kiểm tra và đưa tới các edge nằm ở
+[16-szctl.md](16-szctl.md). Nó được đóng gói trong `edge.SentinezEdgeService`
 ([pkg/apps/dmz/edge/sentinez_edge_service.go](../../pkg/apps/dmz/edge/sentinez_edge_service.go)),
-và `main` khởi chạy nó qua app `server.GRPC` trên `defaults.EdgeAddress`,
-`127.0.0.1:8443`: service này không có auth lẫn TLS nên chỉ máy đó gọi được. RPC
-`EvalRuleset` (chạy lại một request với một setting CRS) đã bị bỏ cùng
-`szcrs.Evaluate`.
+và `main` khởi chạy nó qua app `server.GRPC` trên `SZ_EDGE_GRPC_ADDRESS`, mặc
+định `127.0.0.1:8443`. Có `SZ_TLS_*` thì nó đòi mTLS nội bộ và chứng chỉ của
+`szctl` ([authorize.go](../../pkg/apps/dmz/edge/authorize.go)); không có thì nó
+chỉ nghe trên loopback.
 
 ## 3.10 Chọn engine
 

@@ -352,12 +352,13 @@ func (x *Resource) GetNamespace() string {
 }
 
 type Location struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Location        string                 `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty" yaml:"location"`                                                                                                                         // @gotags: yaml:"location"
-	ProxyRewrite    string                 `protobuf:"bytes,2,opt,name=proxy_rewrite,json=proxyRewrite,proto3" json:"proxy_rewrite,omitempty" yaml:"proxyRewrite"`                                                                                         // @gotags: yaml:"proxyRewrite"
-	ProxyPass       []*Upstream            `protobuf:"bytes,3,rep,name=proxy_pass,json=proxyPass,proto3" json:"proxy_pass,omitempty" yaml:"proxyPass"`                                                                                                     // @gotags: yaml:"proxyPass"
-	BalanceStrategy BalanceStrategy        `protobuf:"varint,4,opt,name=balance_strategy,json=balanceStrategy,proto3,enum=sentinez.dmz.edge.v1.BalanceStrategy" json:"balance_strategy,omitempty" yaml:"balanceStrategy"`                                  // @gotags: yaml:"balanceStrategy"
-	ProxySetHeaders map[string]string      `protobuf:"bytes,5,rep,name=proxy_set_headers,json=proxySetHeaders,proto3" json:"proxy_set_headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" yaml:"proxySetHeaders"` // @gotags: yaml:"proxySetHeaders"
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Location string                 `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty" yaml:"location"` // @gotags: yaml:"location"
+	// What location is rewritten to; empty: location, unchanged.
+	ProxyRewrite    string            `protobuf:"bytes,2,opt,name=proxy_rewrite,json=proxyRewrite,proto3" json:"proxy_rewrite,omitempty" yaml:"proxyRewrite"`                                                                                         // @gotags: yaml:"proxyRewrite"
+	ProxyPass       []*Upstream       `protobuf:"bytes,3,rep,name=proxy_pass,json=proxyPass,proto3" json:"proxy_pass,omitempty" yaml:"proxyPass"`                                                                                                     // @gotags: yaml:"proxyPass"
+	BalanceStrategy BalanceStrategy   `protobuf:"varint,4,opt,name=balance_strategy,json=balanceStrategy,proto3,enum=sentinez.dmz.edge.v1.BalanceStrategy" json:"balance_strategy,omitempty" yaml:"balanceStrategy"`                                  // @gotags: yaml:"balanceStrategy"
+	ProxySetHeaders map[string]string `protobuf:"bytes,5,rep,name=proxy_set_headers,json=proxySetHeaders,proto3" json:"proxy_set_headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" yaml:"proxySetHeaders"` // @gotags: yaml:"proxySetHeaders"
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -642,10 +643,10 @@ const file_sentinez_dmz_edge_v1_types_proto_rawDesc = "" +
 	"\tlocations\x18\x03 \x03(\v2\x1e.sentinez.dmz.edge.v1.LocationR\tlocations\x12b\n" +
 	"\x06domain\x18\x04 \x01(\tBJ\xbaHG\xd8\x01\x01rB2@^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$R\x06domain\x12B\n" +
 	"\btls_mode\x18\x05 \x01(\x0e2\x1d.sentinez.dmz.edge.v1.TlsModeB\b\xbaH\x05\x82\x01\x02\x10\x01R\atlsMode\x12L\n" +
-	"\tnamespace\x18\x06 \x01(\tB.\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$R\tnamespace\"\x9d\x03\n" +
+	"\tnamespace\x18\x06 \x01(\tB.\xbaH+\xd8\x01\x01r&2$^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$R\tnamespace\"\xa0\x03\n" +
 	"\bLocation\x12(\n" +
-	"\blocation\x18\x01 \x01(\tB\f\xbaH\tr\a2\x05^/.*$R\blocation\x121\n" +
-	"\rproxy_rewrite\x18\x02 \x01(\tB\f\xbaH\tr\a2\x05^/.*$R\fproxyRewrite\x12=\n" +
+	"\blocation\x18\x01 \x01(\tB\f\xbaH\tr\a2\x05^/.*$R\blocation\x124\n" +
+	"\rproxy_rewrite\x18\x02 \x01(\tB\x0f\xbaH\f\xd8\x01\x01r\a2\x05^/.*$R\fproxyRewrite\x12=\n" +
 	"\n" +
 	"proxy_pass\x18\x03 \x03(\v2\x1e.sentinez.dmz.edge.v1.UpstreamR\tproxyPass\x12P\n" +
 	"\x10balance_strategy\x18\x04 \x01(\x0e2%.sentinez.dmz.edge.v1.BalanceStrategyR\x0fbalanceStrategy\x12_\n" +

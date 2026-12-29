@@ -50,7 +50,8 @@ const _centralWriteTimeout = 30 * time.Second
 // the rows, and rebuilds the setting of every resource whose rows change
 // into the synced map of centraldata, which every edge loads
 // (Memory.applyCentral). Only the leader of the zone runs one. The setting
-// of the proxy.yaml for the namespace of a resource, if any, is the base
+// of szctl, else of the proxy.yaml, for the namespace of a resource, if
+// any, is the base
 // the rows are applied to, so what the tables do not hold (its ruleset)
 // stays.
 type CentralSink struct {
@@ -285,14 +286,15 @@ func served(status typepb.Status) bool {
 		status == typepb.Status_STATUS_UNSPECIFIED
 }
 
-// setting the setting of res: the one of the file for its namespace, if
-// any, with the resource, the certificates, the security and the traffic
+// setting the setting of res: the one of szctl or the file for its
+// namespace, if any, with the resource, the certificates, the security and
+// the traffic
 // rules of the rows. The setting loaded is no base: it is the last result
 // of this sink, or the one of the former holder of the namespace, and
 // would bring back the ruleset of a deleted row.
 func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
-	// none in the file: the setting is res alone
-	_, base := c.m.fileSetting(normalize.TenantNamespace(res))
+	// none below: the setting is res alone
+	_, base := c.m.lowerSetting(normalize.TenantNamespace(res))
 
 	st := normalize.EdgeSetting(res, base)
 	st.Ingress.Tls = c.tls(res.GetId())

@@ -17,10 +17,10 @@ package cluster
 import (
 	"encoding/base64"
 	"fmt"
-	"net"
 
 	"github.com/olric-data/olric/config"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/pkg/sznet"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -33,7 +33,7 @@ func secure(conf *config.Config, appConf *settingpb.Config) error {
 		Password: appConf.Get(settingpb.Sz_SZ_OLRIC_PASSWORD),
 	}
 
-	if conf.Authentication.Password == "" && !loopback(conf.BindAddr) {
+	if conf.Authentication.Password == "" && !sznet.IsLoopback(conf.BindAddr) {
 		szlog.Warnf("cluster: no SZ_OLRIC_PASSWORD: whoever reaches "+
 			"%s:%d reads and writes the dmaps", conf.BindAddr, conf.BindPort)
 	}
@@ -76,11 +76,4 @@ func gossipKey(appConf *settingpb.Config) ([]byte, error) {
 		return nil, fmt.Errorf("cluster: SZ_GOSSIP_KEY: %d bytes, "+
 			"want 16, 24 or 32", len(key))
 	}
-}
-
-// loopback reports whether host is a loopback IP.
-func loopback(host string) bool {
-	ip := net.ParseIP(host)
-
-	return ip != nil && ip.IsLoopback()
 }

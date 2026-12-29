@@ -46,6 +46,9 @@ x-edge-env: &edge-env
   # memberlist bind: 0.0.0.0 takes the private IP of the container
   SZ_DISCOVERY_ADDRESS: 0.0.0.0:7777
   SZ_ZONE: HAN
+  # the gRPC service szctl manages the settings through; SZ_TLS_* of
+  # ../edge.env require the certificate of szctl (make sz.ctl.cert)
+  SZ_EDGE_GRPC_ADDRESS: 0.0.0.0:8443
 
 services:
   sentinez.consul.02:
@@ -77,6 +80,7 @@ services:
     ports:
       - "7444:7443"
       - "7444:7443/udp"
+      - "127.0.0.1:8444:8443" # gRPC, for szctl
 
   sentinez.dmz.edge.02:
     <<: *edge
@@ -93,6 +97,7 @@ services:
     ports:
       - "7445:7443"
       - "7445:7443/udp"
+      - "127.0.0.1:8445:8443" # gRPC, for szctl
 
   sentinez.dmz.edge.03:
     <<: *edge
@@ -109,6 +114,7 @@ services:
     ports:
       - "7446:7443"
       - "7446:7443/udp"
+      - "127.0.0.1:8446:8443" # gRPC, for szctl
 
 networks:
   sentinez-network:

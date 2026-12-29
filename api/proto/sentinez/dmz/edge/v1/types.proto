@@ -1,4 +1,3 @@
-
 // Copyright 2026 Duc-Hung Ho.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -100,7 +99,9 @@ message Location {
     string: {pattern: "^/.*$"}
   }]; // @gotags: yaml:"location"
 
+  // What location is rewritten to; empty: location, unchanged.
   string proxy_rewrite = 2 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
     string: {pattern: "^/.*$"}
   }]; // @gotags: yaml:"proxyRewrite"
 

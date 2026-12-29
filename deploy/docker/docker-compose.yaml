@@ -94,7 +94,9 @@ services:
       # pprof: off unless SZ_PPROF_ADDRESS is set; in a container it takes
       # 0.0.0.0:6060, then publish it on the loopback of the host only
       # - "127.0.0.1:6060:6060"
-      # - "8443:8443" # gRPC connection
+      # gRPC, for szctl: off loopback, as here, SZ_EDGE_GRPC_ADDRESS
+      # requires SZ_TLS_*
+      # - "127.0.0.1:8443:8443"
     # public resolvers for the upstreams: the daemon's internal DNS is
     # unreachable off the VPN (container names still resolve via Docker)
     dns:

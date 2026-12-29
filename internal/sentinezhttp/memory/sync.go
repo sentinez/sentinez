@@ -64,9 +64,19 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 		return fmt.Errorf("centraldata: %w", err)
 	}
 
+	if err := m.src.managed.Start(ctx); err != nil {
+		return fmt.Errorf("szctl: %w", err)
+	}
+
+	// Consul down does not stop the edge: the leader loads them later
+	if err := m.Seed(ctx); err != nil {
+		szlog.Warnf("edge: settings of szctl: %v", err)
+	}
+
 	for _, s := range local {
 		m.share(ctx, s)
 	}
+	m.readyOnce.Do(func() { close(m.ready) })
 
 	return nil
 }
@@ -76,6 +86,7 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 func (m *Memory) watch() {
 	m.src.synced.OnChange(m.src.syncedRefusals.gate(m.applySetting))
 	m.src.central.OnChange(m.src.centralRefusals.gate(m.applyCentral))
+	m.watchManaged()
 }
 
 // share stores s in the synced map; the map skips a setting it holds
@@ -85,8 +96,7 @@ func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	if id == "" || id == defaults.TenantId {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", namespace(s))
-		m.src.locals.Store(namespace(s), s)
-		m.loadLocal(s)
+		m.LoadFile(s)
 
 		return
 	}
@@ -113,6 +123,7 @@ func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
 	defer m.loadWaiting()
 
 	m.waiting.drop(id)
+	m.failures.Delete(id)
 	m.unloadMoved(id, prev, next)
 
 	if next != nil {
@@ -134,6 +145,7 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	defer m.loadWaiting()
 
 	m.waiting.drop(id)
+	m.failures.Delete(id)
 	if ns := m.unloadMoved(id, prev, next); ns != "" {
 		m.restore(ns)
 	}
@@ -187,16 +199,26 @@ func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
 	return old
 }
 
-// restore loads the setting of the file that holds namespace ns, if any.
+// restore loads the setting centraldata, or szctl, left namespace ns to, if
+// any: the one of szctl, else of the file.
 func (m *Memory) restore(ns string) {
-	id, s := m.fileSetting(ns)
+	id, s := m.lowerSetting(ns)
 	if s == nil {
 		return
 	}
 
 	m.load(id, s)
-	szlog.Infof("edge: %s loaded back from the setting of the file %q",
-		ns, id)
+	szlog.Infof("edge: %s loaded back from the setting %q", ns, id)
+}
+
+// lowerSetting the setting under the one of centraldata for namespace ns,
+// and its owner: the one of szctl, else of the file; nil for none.
+func (m *Memory) lowerSetting(ns string) (string, *edgepb.Setting) {
+	if owner, s := m.managedSetting(ns); s != nil {
+		return owner, s
+	}
+
+	return m.fileSetting(ns)
 }
 
 // fileSetting the setting of the file that holds namespace ns and its id:
