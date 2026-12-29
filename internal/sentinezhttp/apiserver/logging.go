@@ -22,7 +22,7 @@ import (
 	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/pkg/szcolor"
 	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/sentinez/api/proto/sentinez/gateway/apiserver/v1"
+	"github.com/sentinez/sentinez/api/proto/sentinez/apps/apiserver/v1"
 	commonpb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
 )

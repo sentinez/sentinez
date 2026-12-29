@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 // Server-only upstream API (not exposed to the browser).
 const API_BASE_PATH = (
-  process.env.API_BASE_PATH || 'http://sentinez.gateway.apiserver:8080'
+  process.env.API_BASE_PATH || 'http://sentinez.apps.apiserver:8080'
 ).replace(/\/+$/, '');
 
 // With sample responses (lib/api/fallback), the proxy answers the calls of the

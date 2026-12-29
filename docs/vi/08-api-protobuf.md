@@ -11,12 +11,10 @@ api/proto/sentinez/
 ├── apps/<domain>/v1/        # domain service (REST qua grpc-gateway)
 │   ├── <domain>.proto       #   service + request/response
 │   └── model.proto          #   model DB (x_message.database_model)
+│                            #   apiserver, realtime: chỉ khai báo x_meta
 ├── dmz/
 │   ├── edge/v1/             # SentinezEdgeService, Setting (proxy.yaml), Context
 │   └── dataplane/v1/        # DataPlaneService
-├── gateway/
-│   ├── apiserver/v1/        # chỉ khai báo x_meta
-│   └── realtime/v1/         # chỉ khai báo x_meta
 ├── integration/
 │   └── mcp/v1/              # chỉ x_meta của szmcp
 └── types/                   # kiểu dùng chung

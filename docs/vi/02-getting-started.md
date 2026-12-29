@@ -46,8 +46,8 @@ bash hack/timescale-up.sh  # chỉ bật sentinez.timescale (TimescaleDB) và se
 ```sh
 cp cmd/szapiserver/.env.example cmd/szapiserver/.env   # chỉnh lại giá trị
 make sz.apiserver.run
-# REST:    http://sentinez.gateway.apiserver:8080/...
-# Swagger: http://sentinez.gateway.apiserver:8080/swagger/
+# REST:    http://sentinez.apps.apiserver:8080/...
+# Swagger: http://sentinez.apps.apiserver:8080/swagger/
 ```
 
 Khi khởi động, các repository tự tạo bảng (`CREATE TABLE IF NOT EXISTS` +
@@ -104,7 +104,7 @@ cd ui && pnpm install && pnpm dev   # turbo dev cho console/web
 ```
 
 Console gọi `/api`, server Next.js chuyển tiếp tới `API_BASE_PATH`
-(chỉ có ở server, mặc định `http://sentinez.gateway.apiserver:8080`).
+(chỉ có ở server, mặc định `http://sentinez.apps.apiserver:8080`).
 
 ## 2.3 Biến môi trường
 
@@ -305,7 +305,7 @@ make fmt.proto             # buf format -w
 Test hiện có tập trung ở: `defense/szlimiter`, `defense/szrule`, `defense/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service với mock),
 `pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/dmz/edge`,
-`pkg/apps/gateway/apiserver`.
+`pkg/apps/apiserver`.
 
 Quy tắc lint (`.golangci.yaml`): `lll` 80 cột (tab = 4), `funlen` 35 dòng,
 `errcheck`, `govet`, `misspell`, `revive`, `staticcheck`, `gofmt`,

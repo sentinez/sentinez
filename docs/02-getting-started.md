@@ -46,8 +46,8 @@ bash hack/timescale-up.sh  # start only sentinez.timescale (TimescaleDB) and sen
 ```sh
 cp cmd/szapiserver/.env.example cmd/szapiserver/.env   # then edit the values
 make sz.apiserver.run
-# REST:    http://sentinez.gateway.apiserver:8080/...
-# Swagger: http://sentinez.gateway.apiserver:8080/swagger/
+# REST:    http://sentinez.apps.apiserver:8080/...
+# Swagger: http://sentinez.apps.apiserver:8080/swagger/
 ```
 
 On startup the repositories create their own tables (`CREATE TABLE IF NOT
@@ -106,7 +106,7 @@ cd ui && pnpm install && pnpm dev   # turbo dev for console/web
 ```
 
 The console calls `/api`, which its Next.js server forwards to
-`API_BASE_PATH` (server-only, default `http://sentinez.gateway.apiserver:8080`).
+`API_BASE_PATH` (server-only, default `http://sentinez.apps.apiserver:8080`).
 
 ## 2.3 Environment variables
 
@@ -308,7 +308,7 @@ make fmt.proto             # buf format -w
 Existing tests cover: `defense/szlimiter`, `defense/szrule`, `defense/szmodsec/ruleparser`,
 `controlplane/iam` (handler, service with mocks),
 `pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/dmz/edge`,
-`pkg/apps/gateway/apiserver`.
+`pkg/apps/apiserver`.
 
 Lint rules (`.golangci.yaml`): `lll` 80 columns (tab = 4), `funlen` 35 lines,
 `errcheck`, `govet`, `misspell`, `revive`, `staticcheck`, `gofmt`,

@@ -17,7 +17,7 @@ starts where this one stopped. The ledger is `_audit/edge/PROGRESS.md`
    from the layout in [Ledger](#ledger).
    Done when you know the last commit and the next areas.
 2. **Diff.** `git log --oneline <last commit>..HEAD -- internal/sentinezhttp/handlers
-   internal/sentinezhttp/memory internal/sentinezhttp pkg/network pkg/apps/dmz pkg/challenge
+   internal/sentinezhttp/memory internal/sentinezhttp internal/sentinezgrpc pkg/network pkg/apps/dmz pkg/challenge
    staging/src/github.com/sentinez/{core,contrib/httphz}`. Every
    `done` file that changed goes back to `partial`, and the changed code is
    audited first.

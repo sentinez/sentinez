@@ -59,7 +59,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | INS-02 | Chạy apiserver khi không có `SZ_DATA_KEY` | Không khởi động được, log ghi rõ key bị thiếu |
 | INS-03 | Chạy apiserver với `SZ_CONSUL_URI` trỏ tới địa chỉ không có ai lắng nghe | Không khởi động được |
 | INS-04 | Chạy mọi service | Banner của mỗi service in version release (`core.Version`). Các bảng được tạo trong database mới |
-| INS-05 | Mở http://sentinez.gateway.apiserver:8080/swagger/ | Swagger UI liệt kê các service IAM, tenant, security và analytic |
+| INS-05 | Mở http://sentinez.apps.apiserver:8080/swagger/ | Swagger UI liệt kê các service IAM, tenant, security và analytic |
 | INS-06 | `make consul.proxy.put`, rồi khởi động lại apiserver và edge | Apiserver import file vào tenant `admin`. Edge đọc setting từ Consul |
 | INS-07 | Chạy edge với `SZ_KAFKA_URI=sentinez.kafka:9092` (thiếu scheme), rồi centraldata với `SZ_OLRIC_URI=sentinez.dmz.edge.01:3320` | Cả hai không khởi động được; log ghi rõ URI thiếu scheme |
 | INS-08 | Chạy một edge đơn lẻ không có `SZ_OLRIC_ADDRESS`, rồi `ss -ltn` | Olric chỉ listen trên `127.0.0.1:3320` |

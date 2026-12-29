@@ -9,7 +9,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | Path | Purpose |
 |---|---|
 | `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server) |
-| `internal/` | Root-only code: `sentinezhttp` (edge engines, chain `handlers`, `memory` stores; `apiserver`), `sentineztransp` (eBPF side), `defaults` |
+| `internal/` | Root-only code: `sentinezhttp` (edge engines, chain `handlers`, `memory` stores; `apiserver`), `sentinezgrpc` (gRPC service of the edge), `sentineztransp` (eBPF side), `defaults` |
 | `pkg/` | Root shared packages: service wiring (`apps/`), `registrar`, `network`, `pools`, `protocol`, `cluster` |
 | `pkg/scale` | Enterprise features (package `scale`): private nested repo checked out over the public stubs, see below |
 | `api/` | Module of the protobuf sources (`proto/sentinez/`) and generated code and docs |

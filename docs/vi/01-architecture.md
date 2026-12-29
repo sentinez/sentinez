@@ -132,8 +132,8 @@ Thư mục cấp root:
 | Thư mục | Nội dung |
 |---|---|
 | `cmd/` | Entry point từng service, Dockerfile, `.env.example`, `proxy.yaml` |
-| `internal/` | Code riêng của root module: `sentinezhttp` (phía HTTP của edge; `sentinezhttp/apiserver`: route và middleware của API server), `sentineztransp` (phía eBPF của dataplane), `centralsync`, `defaults` |
-| `pkg/` | Wiring service (`apps/{gateway,controlplane,cron,dmz,integration}`; `apps/cron`: job định kỳ của szapiserver; `apps/controlplane`: `Handlers` của control plane trong một tiến trình, dựng một lần, và client in-process `Handlers.Local`), tra cứu MaxMind (`mmdb`), mạng (`network`), object pool (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Code riêng của root module: `sentinezhttp` (phía HTTP của edge; `sentinezhttp/apiserver`: route và middleware của API server), `sentinezgrpc` (gRPC service của edge), `sentineztransp` (phía eBPF của dataplane), `centralsync`, `defaults` |
+| `pkg/` | Wiring service (`apps/{apiserver,realtime,controlplane,cron,dmz,integration}`; `apps/cron`: job định kỳ của szapiserver; `apps/controlplane`: `Handlers` của control plane trong một tiến trình, dựng một lần, và client in-process `Handlers.Local`), tra cứu MaxMind (`mmdb`), mạng (`network`), object pool (`pools`), `protocol`, `tracer`, `queue` |
 | `api/` | Proto, code sinh ra, client gRPC, OpenAPI/Swagger nhúng |
 | `staging/` | Các module phát hành riêng |
 | `ui/` | Workspace pnpm + turbo (console Next.js, web, package dùng chung) |

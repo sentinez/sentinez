@@ -1021,7 +1021,7 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 
 ## 3.9 gRPC SentinezEdgeService
 
-`edgepb.SentinezEdgeService` ([internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go),
+`edgepb.SentinezEdgeService` ([internal/sentinezgrpc/api.go](../../internal/sentinezgrpc/api.go),
 package `sentinezhttp`) quản lý các setting edge phục vụ: `ListSettings`,
 `GetSetting`, `PutSetting` và `DeleteSetting`, bên cạnh `Status`. Client của nó
 là `szctl`; cách một setting được lưu, kiểm tra và đưa tới các edge nằm ở

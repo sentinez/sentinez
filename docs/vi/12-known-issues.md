@@ -13,7 +13,7 @@ Mọi mục từng liệt kê ở đây đều đã được sửa.
 
 | # | Vị trí | Vấn đề |
 |---|---|---|
-| S34 ([#672](https://github.com/sentinez/sentinez/issues/672)) | [pkg/apps/gateway/realtime/handlers/realtime.go](../../pkg/apps/gateway/realtime/handlers/realtime.go) `handle` | Gateway WebSocket không xác thực client: ngoài trình duyệt, ai tới được cổng này đều đọc được mọi tin nhắn và gửi tin dưới tên bất kỳ |
+| S34 ([#672](https://github.com/sentinez/sentinez/issues/672)) | [pkg/apps/realtime/handlers/realtime.go](../../pkg/apps/realtime/handlers/realtime.go) `handle` | Gateway WebSocket không xác thực client: ngoài trình duyệt, ai tới được cổng này đều đọc được mọi tin nhắn và gửi tin dưới tên bất kỳ |
 
 ## 12.3 Chức năng chưa hoàn thiện
 

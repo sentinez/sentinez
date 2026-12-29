@@ -1058,7 +1058,7 @@ reads it, `info` by default), which shows the sync:
 
 ## 3.9 SentinezEdgeService gRPC
 
-`edgepb.SentinezEdgeService` ([internal/sentinezhttp/api.go](../internal/sentinezhttp/api.go),
+`edgepb.SentinezEdgeService` ([internal/sentinezgrpc/api.go](../internal/sentinezgrpc/api.go),
 package `sentinezhttp`) manages the settings the edge serves: `ListSettings`,
 `GetSetting`, `PutSetting` and `DeleteSetting`, beside `Status`. `szctl` is its
 client; how a setting is stored, checked and handed to the edges is in

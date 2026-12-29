@@ -23,10 +23,10 @@ import (
 	"github.com/sentinez/core/szrunner"
 	"github.com/sentinez/pkg/szdef/code"
 	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/sentinez/pkg/apps/apiserver"
+	"github.com/sentinez/sentinez/pkg/apps/apiserver/config"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 	"github.com/sentinez/sentinez/pkg/apps/cron"
-	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver"
-	"github.com/sentinez/sentinez/pkg/apps/gateway/apiserver/config"
 )
 
 // This is the sentinez apiserver application, it will automatically

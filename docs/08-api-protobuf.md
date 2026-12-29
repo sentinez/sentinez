@@ -11,12 +11,10 @@ api/proto/sentinez/
 ├── apps/<domain>/v1/        # domain services (REST via grpc-gateway)
 │   ├── <domain>.proto       #   service + request/response
 │   └── model.proto          #   DB model (x_message.database_model)
+│                            #   apiserver, realtime: x_meta only
 ├── dmz/
 │   ├── edge/v1/             # SentinezEdgeService, Setting (proxy.yaml), Context
 │   └── dataplane/v1/        # DataPlaneService
-├── gateway/
-│   ├── apiserver/v1/        # x_meta only
-│   └── realtime/v1/         # x_meta only
 ├── integration/
 │   └── mcp/v1/              # x_meta of szmcp only
 └── types/                   # shared types

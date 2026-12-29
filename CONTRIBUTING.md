@@ -36,7 +36,7 @@ This is a **multi-module monorepo**. The root [go.mod](go.mod) uses
 `replace` directives to wire in the other modules; there is no `go.work`.
 
 - `/api`: separate module, protobuf sources under `proto/sentinez/`
-  (`apps`, `dmz`, `gateway`, `types`) and generated code. Shared messages
+  (`apps`, `dmz`, `integration`, `types`) and generated code. Shared messages
   live under `types/` (`v1`, `setting`, `rule`, `secrule`, `ruleset`,
   `cdn`, `net`, `net/http`).
 - `/cmd`: service entrypoints (`szapiserver`, `szrealtime`, `szedge`,

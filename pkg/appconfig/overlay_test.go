@@ -50,7 +50,7 @@ var _overlayCases = []overlayCase{
 	},
 	{
 		name:      "the folder of another service is ignored",
-		giveKv:    kv{"sentinez.gateway.apiserver.v1/SZ_HOSTNAME": "x"},
+		giveKv:    kv{"sentinez.apps.apiserver.v1/SZ_HOSTNAME": "x"},
 		wantFound: kv{},
 	},
 	{

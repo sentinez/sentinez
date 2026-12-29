@@ -60,7 +60,7 @@ because later tests reuse the state that earlier ones create.
 | INS-02 | Start apiserver without `SZ_DATA_KEY` | It does not start, and the log names the missing key |
 | INS-03 | Start apiserver with `SZ_CONSUL_URI` set to an address nobody listens on | It does not start |
 | INS-04 | Start every service | Each banner shows the release version (`core.Version`). The tables are created in the new database |
-| INS-05 | Open http://sentinez.gateway.apiserver:8080/swagger/ | The Swagger UI lists the IAM, tenant, security and analytic services |
+| INS-05 | Open http://sentinez.apps.apiserver:8080/swagger/ | The Swagger UI lists the IAM, tenant, security and analytic services |
 | INS-06 | `make consul.proxy.put`, then restart apiserver and edge | The apiserver imports the file under the tenant `admin`. The edge reads its setting from Consul |
 | INS-07 | Start the edge with `SZ_KAFKA_URI=sentinez.kafka:9092` (no scheme), then centraldata with `SZ_OLRIC_URI=sentinez.dmz.edge.01:3320` | Neither starts; the log names the URI without a scheme |
 | INS-08 | Start a lone edge without `SZ_OLRIC_ADDRESS`, then `ss -ltn` | Olric listens on `127.0.0.1:3320` only |

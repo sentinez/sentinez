@@ -69,10 +69,10 @@ services:
   #     - "8222:8222"  # monitoring port
   #   # command: -js # Enable JetStream
 
-  # sentinez.gateway.apiserver:
+  # sentinez.apps.apiserver:
   #   image: sentinez/apiserver:latest
-  #   hostname: sentinez.gateway.apiserver
-  #   container_name: sentinez.gateway.apiserver
+  #   hostname: sentinez.apps.apiserver
+  #   container_name: sentinez.apps.apiserver
   #   restart: "no"
   #   ports:
   #     - "8080:8080"
