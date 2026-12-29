@@ -52,8 +52,8 @@ func CommsNotifications() dbx.Schema {
 }
 
 // CommsNotificationReads the schema of the table.CommsNotificationReads
-// table: one row per user and tenant, its id made of both. Kept out of All: the read states stay
-// in the api server.
+// table: one row per user and tenant, its id made of both. Kept out of All:
+// the read states stay in the api server.
 func CommsNotificationReads() dbx.Schema {
 	return dbx.Schema{
 		Table:     table.CommsNotificationReads,
