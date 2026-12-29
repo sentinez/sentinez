@@ -22,10 +22,6 @@ Every entry listed here so far is fixed.
   edge only through `szcentraldata`, which the zone leader of a clustered
   edge follows (Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Otherwise the
   edge reads `proxy.yaml` once at startup and never reloads it.
-- [#396](https://github.com/sentinez/sentinez/issues/396) [deploy/docker/docker-compose.yaml](../deploy/docker/docker-compose.yaml)
-  creates the event topics with 3 partitions and disables topic auto-create,
-  so the producer's `DefaultTopicPartitions` (6) never applies in that
-  setup.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.

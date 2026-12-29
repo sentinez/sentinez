@@ -49,7 +49,8 @@ const (
 )
 
 // DefaultTopicPartitions the partitions of the topics a producer creates,
-// also the most collector replicas sharing a topic.
+// also the most collector replicas sharing a topic. The kafka-init of
+// deploy/docker/docker-compose.yaml creates them with as many.
 const DefaultTopicPartitions = 6
 
 const (
