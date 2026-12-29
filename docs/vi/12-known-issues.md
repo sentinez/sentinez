@@ -21,10 +21,6 @@ Mọi mục từng liệt kê ở đây đều đã được sửa.
   đổi chỉ tới edge qua `szcentraldata`, do zone leader của edge chạy cluster
   theo dõi (cần Consul, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`). Ngoài trường hợp
   đó, edge chỉ đọc `proxy.yaml` một lần lúc khởi động và không reload.
-- [#396](https://github.com/sentinez/sentinez/issues/396) [deploy/docker/docker-compose.yaml](../../deploy/docker/docker-compose.yaml)
-  tạo các topic event với 3 partition và tắt tự tạo topic, nên
-  `DefaultTopicPartitions` (6) của producer không bao giờ có tác dụng trong
-  môi trường đó.
 - [#398](https://github.com/sentinez/sentinez/issues/398) Zone leader ghi zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) và theo dõi centraldata; chưa có
   gì đọc status.
