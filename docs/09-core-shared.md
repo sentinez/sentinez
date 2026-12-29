@@ -108,7 +108,7 @@ a module of their own (`github.com/sentinez/defense`) that requires
 | `szcodec/json` | `Marshal`/`Unmarshal` via `bytedance/sonic` |
 | `szcodec/protobuf` | Timestamp/Duration conversion, `Compare` for go-cmp, `Validate` |
 | `szcodec/protobuf/protox` | Binary `Marshal`/`Unmarshal`, `Struct(any)` → `structpb.Struct` |
-| `szruntime/cron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled; the scheduler of `pkg/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
+| `szruntime/cron` | `Start(ctx, interval, job)`: runs the job immediately, then on a ticker until ctx is cancelled. `StartSchedule(ctx, schedule, job)`: runs it at the times of a `Schedule` only, that of a cron expression from `Parse(spec, loc)`. The scheduler of `pkg/apps/cron` ([7.6](07-controlplane.md#cron-periodic-jobs)) |
 | `szcolor` | ANSI colors for console logs |
 | `szmsg/topic` | `Topic` type and the topic names of the edge traffic events (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `sznet/uri` | `Parse(s)` of the `SZ_*_URI` values, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: lowercased `Scheme`, `User`, `Hosts`, unescaped `Path`, `Query`. No scheme: `ErrNoScheme`. On a `URI`: `Want(schemes...)` (`*SchemeError` for any other scheme), `Secure(plain, secure)` tells TLS from the scheme, `Host()` the one host, `Require()` fails without a host (`ErrNoHost`). `ParsePort(s)` checks 1 to 65535. It exists because `net/url` takes one host only |

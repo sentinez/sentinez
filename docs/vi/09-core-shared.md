@@ -105,7 +105,7 @@ riêng (`github.com/sentinez/defense`) phụ thuộc vào `core`; bản thân
 | `szcodec/json` | `Marshal`/`Unmarshal` bằng `bytedance/sonic` |
 | `szcodec/protobuf` | Chuyển đổi Timestamp/Duration, `Compare` cho go-cmp, `Validate` |
 | `szcodec/protobuf/protox` | `Marshal`/`Unmarshal` nhị phân, `Struct(any)` → `structpb.Struct` |
-| `szruntime/cron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ; bộ lập lịch của `pkg/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
+| `szruntime/cron` | `Start(ctx, interval, job)`: chạy job ngay rồi lặp theo ticker đến khi ctx huỷ. `StartSchedule(ctx, schedule, job)`: chỉ chạy vào các giờ của một `Schedule`, lấy từ biểu thức cron bằng `Parse(spec, loc)`. Bộ lập lịch của `pkg/apps/cron` ([7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | `szcolor` | Màu ANSI cho log console |
 | `szmsg/topic` | Kiểu `Topic` và tên topic của event traffic edge (`EventHTTPIngress`, `EventHTTPEgress`, `EventHTTPSecRule`, ...) |
 | `sznet/uri` | `Parse(s)` cho giá trị của các biến `SZ_*_URI`, `scheme://[user[:password]@]host[:port][,host[:port]...][/path][?query]`: `Scheme` viết thường, `User`, `Hosts`, `Path` đã unescape, `Query`. Thiếu scheme: `ErrNoScheme`. Trên `URI`: `Want(schemes...)` (scheme khác: `*SchemeError`), `Secure(plain, secure)` cho biết scheme có TLS không, `Host()` trả về host duy nhất, `Require()` báo lỗi khi không có host (`ErrNoHost`). `ParsePort(s)` kiểm tra cổng từ 1 tới 65535. Cần package này vì `net/url` chỉ nhận một host |
