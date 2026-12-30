@@ -10,7 +10,6 @@ import (
 
 var metadata_comms = &v1.XMeta{
 	ServiceName: "SENTINEZ // COMMS",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.comms.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaComms() *v1.XMeta {
 
 func GetMetaCommsServiceName() string {
 	return metadata_comms.GetServiceName()
-}
-
-func GetMetaCommsServiceZone() v1.Zone {
-	return metadata_comms.GetServiceZone()
 }
 
 func GetMetaCommsServiceKey() string {

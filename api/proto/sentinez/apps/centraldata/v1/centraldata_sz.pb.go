@@ -10,7 +10,6 @@ import (
 
 var metadata_centraldata = &v1.XMeta{
 	ServiceName: "SENTINEZ // CENTRALDATA",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.centraldata.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaCentraldata() *v1.XMeta {
 
 func GetMetaCentraldataServiceName() string {
 	return metadata_centraldata.GetServiceName()
-}
-
-func GetMetaCentraldataServiceZone() v1.Zone {
-	return metadata_centraldata.GetServiceZone()
 }
 
 func GetMetaCentraldataServiceKey() string {

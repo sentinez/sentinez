@@ -830,8 +830,8 @@ const file_sentinez_apps_analytic_v1_analytic_proto_rawDesc = "" +
 	"ListRecaps\x12,.sentinez.apps.analytic.v1.ListRecapsRequest\x1a-.sentinez.apps.analytic.v1.ListRecapsResponse\")\x8a\xb5\x18\r\b\x010\x01:\x05\x01\x02\x03\x04\x05@\b\x82\xd3\xe4\x93\x02\x12\x12\x10/analytic/recaps\x12\x92\x01\n" +
 	"\bGetRecap\x12*.sentinez.apps.analytic.v1.GetRecapRequest\x1a+.sentinez.apps.analytic.v1.GetRecapResponse\"-\x8a\xb5\x18\r\b\x010\x01:\x05\x01\x02\x03\x04\x05@\b\x82\xd3\xe4\x93\x02\x16\x12\x14/analytic/recap/{id}\x12\xa5\x01\n" +
 	"\fGetYearRecap\x12..sentinez.apps.analytic.v1.GetYearRecapRequest\x1a/.sentinez.apps.analytic.v1.GetYearRecapResponse\"4\x8a\xb5\x18\r\b\x010\x01:\x05\x01\x02\x03\x04\x05@\b\x82\xd3\xe4\x93\x02\x1d\x12\x1b/analytic/recap/year/{year}\x12~\n" +
-	"\x0eGenerateRecaps\x120.sentinez.apps.analytic.v1.GenerateRecapsRequest\x1a1.sentinez.apps.analytic.v1.GenerateRecapsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03B\x85\x01\x8a\xb2\x194\n" +
-	"\x15SENTINEZ // ANALYTICS\x10\x02\x1a\x19sentinez.apps.analytic.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
+	"\x0eGenerateRecaps\x120.sentinez.apps.analytic.v1.GenerateRecapsRequest\x1a1.sentinez.apps.analytic.v1.GenerateRecapsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03B\x83\x01\x8a\xb2\x192\n" +
+	"\x15SENTINEZ // ANALYTICS\x1a\x19sentinez.apps.analytic.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1;analyticpbb\x06proto3"
 
 var (
 	file_sentinez_apps_analytic_v1_analytic_proto_rawDescOnce sync.Once

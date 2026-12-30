@@ -215,57 +215,6 @@ export function featureToJSON(object: Feature): string {
   }
 }
 
-export enum Zone {
-  ZONE_UNSPECIFIED = 0,
-  ZONE_DEMILITARIZED = 1,
-  ZONE_INTERNAL = 2,
-  ZONE_PRIVATE_API = 3,
-  ZONE_PUBLIC_API = 4,
-  UNRECOGNIZED = -1,
-}
-
-export function zoneFromJSON(object: any): Zone {
-  switch (object) {
-    case 0:
-    case "ZONE_UNSPECIFIED":
-      return Zone.ZONE_UNSPECIFIED;
-    case 1:
-    case "ZONE_DEMILITARIZED":
-      return Zone.ZONE_DEMILITARIZED;
-    case 2:
-    case "ZONE_INTERNAL":
-      return Zone.ZONE_INTERNAL;
-    case 3:
-    case "ZONE_PRIVATE_API":
-      return Zone.ZONE_PRIVATE_API;
-    case 4:
-    case "ZONE_PUBLIC_API":
-      return Zone.ZONE_PUBLIC_API;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return Zone.UNRECOGNIZED;
-  }
-}
-
-export function zoneToJSON(object: Zone): string {
-  switch (object) {
-    case Zone.ZONE_UNSPECIFIED:
-      return "ZONE_UNSPECIFIED";
-    case Zone.ZONE_DEMILITARIZED:
-      return "ZONE_DEMILITARIZED";
-    case Zone.ZONE_INTERNAL:
-      return "ZONE_INTERNAL";
-    case Zone.ZONE_PRIVATE_API:
-      return "ZONE_PRIVATE_API";
-    case Zone.ZONE_PUBLIC_API:
-      return "ZONE_PUBLIC_API";
-    case Zone.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 export enum Site {
   SITE_UNSPECIFIED = 0,
   SITE_PORTAL = 1,

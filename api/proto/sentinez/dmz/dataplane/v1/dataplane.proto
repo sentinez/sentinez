@@ -23,7 +23,6 @@ import "sentinez/types/v1/options.proto";
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepb";
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // DATAPLANE"
-  service_zone: ZONE_DEMILITARIZED
   service_key: "sentinez.dmz.dataplane.v1"
 };
 

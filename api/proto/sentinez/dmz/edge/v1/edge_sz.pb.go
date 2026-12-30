@@ -10,7 +10,6 @@ import (
 
 var metadata_edge = &v1.XMeta{
 	ServiceName: "SENTINEZ // EDGE",
-	ServiceZone: v1.Zone_ZONE_DEMILITARIZED,
 	ServiceKey:  "sentinez.dmz.edge.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaEdge() *v1.XMeta {
 
 func GetMetaEdgeServiceName() string {
 	return metadata_edge.GetServiceName()
-}
-
-func GetMetaEdgeServiceZone() v1.Zone {
-	return metadata_edge.GetServiceZone()
 }
 
 func GetMetaEdgeServiceKey() string {

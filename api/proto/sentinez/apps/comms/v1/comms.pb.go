@@ -657,15 +657,15 @@ const file_sentinez_apps_comms_v1_comms_proto_rawDesc = "" +
 	"\x11ListNotifications\x120.sentinez.apps.comms.v1.ListNotificationsRequest\x1a1.sentinez.apps.comms.v1.ListNotificationsResponse\"/\x8a\xb5\x18\x0f\x12\x02\x01\x020\x01:\x05\x01\x02\x03\x04\x05@\n" +
 	"\x82\xd3\xe4\x93\x02\x16\x12\x14/comms/notifications\x12\xbc\x01\n" +
 	"\x15MarkNotificationsRead\x124.sentinez.apps.comms.v1.MarkNotificationsReadRequest\x1a5.sentinez.apps.comms.v1.MarkNotificationsReadResponse\"6\x8a\xb5\x18\x0e\x12\x01\x010\x01:\x05\x01\x02\x03\x04\x05@\n" +
-	"\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/comms/notifications/readB\xde\x01\x92Ac\x12\x14\n" +
+	"\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/comms/notifications/readB\xdc\x01\x92Ac\x12\x14\n" +
 	"\rComms Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
 	"ApiKeyAuth\x12\x13\b\x02\x1a\rAuthorization \x02b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"ApiKeyAuth\x12\x00\x8a\xb2\x19-\n" +
-	"\x11SENTINEZ // COMMS\x10\x02\x1a\x16sentinez.apps.comms.v1ZEgithub.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1;commspbb\x06proto3"
+	"ApiKeyAuth\x12\x00\x8a\xb2\x19+\n" +
+	"\x11SENTINEZ // COMMS\x1a\x16sentinez.apps.comms.v1ZEgithub.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1;commspbb\x06proto3"
 
 var (
 	file_sentinez_apps_comms_v1_comms_proto_rawDescOnce sync.Once

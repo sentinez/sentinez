@@ -39,8 +39,8 @@ var File_sentinez_apps_apiserver_v1_apiserver_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_apiserver_v1_apiserver_proto_rawDesc = "" +
 	"\n" +
-	"*sentinez/apps/apiserver/v1/apiserver.proto\x12\x1asentinez.apps.apiserver.v1\x1a\x1fsentinez/types/v1/options.protoB\x86\x01\x8a\xb2\x195\n" +
-	"\x15SENTINEZ // APISERVER\x10\x03\x1a\x1asentinez.apps.apiserver.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/apiserver/v1;apiserverb\x06proto3"
+	"*sentinez/apps/apiserver/v1/apiserver.proto\x12\x1asentinez.apps.apiserver.v1\x1a\x1fsentinez/types/v1/options.protoB\x84\x01\x8a\xb2\x193\n" +
+	"\x15SENTINEZ // APISERVER\x1a\x1asentinez.apps.apiserver.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/apiserver/v1;apiserverb\x06proto3"
 
 var file_sentinez_apps_apiserver_v1_apiserver_proto_goTypes = []any{}
 var file_sentinez_apps_apiserver_v1_apiserver_proto_depIdxs = []int32{

@@ -1526,15 +1526,15 @@ const file_sentinez_apps_iam_v1_iam_proto_rawDesc = "" +
 	"\x15PasskeyRegisterVerify\x122.sentinez.apps.iam.v1.PasskeyRegisterVerifyRequest\x1a3.sentinez.apps.iam.v1.PasskeyRegisterVerifyResponse\"1\x8a\xb5\x18\x06\x18\x01 \x01(\x01\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/iam/passkey/register/verify\x12\xaa\x01\n" +
 	"\x14PasskeyLinkChallenge\x121.sentinez.apps.iam.v1.PasskeyLinkChallengeRequest\x1a2.sentinez.apps.iam.v1.PasskeyLinkChallengeResponse\"+\x8a\xb5\x18\x04\b\x01H\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/iam/passkey/link/challenge\x12\xac\x01\n" +
 	"\x15PasskeyLoginChallenge\x122.sentinez.apps.iam.v1.PasskeyLoginChallengeRequest\x1a3.sentinez.apps.iam.v1.PasskeyLoginChallengeResponse\"*\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/iam/passkey/login/challenge\x12\xa7\x01\n" +
-	"\x12PasskeyLoginVerify\x12/.sentinez.apps.iam.v1.PasskeyLoginVerifyRequest\x1a0.sentinez.apps.iam.v1.PasskeyLoginVerifyResponse\".\x8a\xb5\x18\x06\x18\x01 \x01(\x01\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/iam/passkey/login/verifyB\xd4\x01\x92Aa\x12\x12\n" +
+	"\x12PasskeyLoginVerify\x12/.sentinez.apps.iam.v1.PasskeyLoginVerifyRequest\x1a0.sentinez.apps.iam.v1.PasskeyLoginVerifyResponse\".\x8a\xb5\x18\x06\x18\x01 \x01(\x01\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/iam/passkey/login/verifyB\xd2\x01\x92Aa\x12\x12\n" +
 	"\vIAM Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
 	"ApiKeyAuth\x12\x13\b\x02\x1a\rAuthorization \x02b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"ApiKeyAuth\x12\x00\x8a\xb2\x19)\n" +
-	"\x0fSENTINEZ // IAM\x10\x02\x1a\x14sentinez.apps.iam.v1ZAgithub.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1;iampbb\x06proto3"
+	"ApiKeyAuth\x12\x00\x8a\xb2\x19'\n" +
+	"\x0fSENTINEZ // IAM\x1a\x14sentinez.apps.iam.v1ZAgithub.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1;iampbb\x06proto3"
 
 var (
 	file_sentinez_apps_iam_v1_iam_proto_rawDescOnce sync.Once

@@ -15,7 +15,7 @@ world that the next tools copy.
 | [integration/mcp/tools](../staging/src/github.com/sentinez/integration/mcp/tools/) | One file per tool, each a `szmcp.Handler` (`hello.go`) |
 | [pkg/apps/mcp](../pkg/apps/mcp/mcp.go) | `Server`: `NewServer(conf)` serves the handler at `mcp.Path` (`/mcp`) on the net/http server of `pkg/network/httpx/std`; any other path answers 404. `config/` and `flags/` as for the other services |
 | [cmd/szmcp](../cmd/szmcp/main.go) | The binary, on `szrunner` like the other services: `Serve` starts the server, `OnStop` shuts it down |
-| [api/proto/sentinez/integration/mcp/v1](../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` of the service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`, `ZONE_PRIVATE_API`) |
+| [api/proto/sentinez/integration/mcp/v1](../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` of the service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`) |
 
 The `integration` module is imported by no other module, only by the root
 `cmd/szmcp`.

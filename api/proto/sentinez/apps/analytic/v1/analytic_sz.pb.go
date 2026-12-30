@@ -10,7 +10,6 @@ import (
 
 var metadata_analytic = &v1.XMeta{
 	ServiceName: "SENTINEZ // ANALYTICS",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.analytic.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaAnalytic() *v1.XMeta {
 
 func GetMetaAnalyticServiceName() string {
 	return metadata_analytic.GetServiceName()
-}
-
-func GetMetaAnalyticServiceZone() v1.Zone {
-	return metadata_analytic.GetServiceZone()
 }
 
 func GetMetaAnalyticServiceKey() string {

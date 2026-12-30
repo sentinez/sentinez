@@ -79,8 +79,6 @@ func typeIdent(g *protogen.GeneratedFile, name string) string {
 func writeMetadata(g *protogen.GeneratedFile, name string, meta *typepb.XMeta) {
 	g.P("var metadata_", name, " = &", typeIdent(g, "XMeta"), "{")
 	g.P("	ServiceName: ", strconv.Quote(meta.GetServiceName()), ",")
-	g.P("	ServiceZone: ",
-		typeIdent(g, "Zone_"+meta.GetServiceZone().String()), ",")
 	g.P("	ServiceKey:  ", strconv.Quote(meta.GetServiceKey()), ",")
 	g.P("}")
 }
@@ -95,10 +93,6 @@ func writeMetaGetters(g *protogen.GeneratedFile, name string) {
 	g.P()
 	g.P("func GetMeta", name, "ServiceName() string {")
 	g.P("	return metadata_", strings.ToLower(name), ".GetServiceName()")
-	g.P("}")
-	g.P()
-	g.P("func GetMeta", name, "ServiceZone() ", typeIdent(g, "Zone"), " {")
-	g.P("	return metadata_", strings.ToLower(name), ".GetServiceZone()")
 	g.P("}")
 	g.P()
 	g.P("func GetMeta", name, "ServiceKey() string {")

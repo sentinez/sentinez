@@ -21,6 +21,5 @@ import "sentinez/types/v1/options.proto";
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/apiserver/v1;apiserver";
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // APISERVER"
-  service_zone: ZONE_PRIVATE_API
   service_key: "sentinez.apps.apiserver.v1"
 };

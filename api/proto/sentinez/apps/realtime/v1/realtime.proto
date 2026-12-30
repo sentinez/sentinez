@@ -21,6 +21,5 @@ import "sentinez/types/v1/options.proto";
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/realtime/v1;realtimepb";
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // REALTIME"
-  service_zone: ZONE_PRIVATE_API
   service_key: "sentinez.apps.realtime.v1"
 };

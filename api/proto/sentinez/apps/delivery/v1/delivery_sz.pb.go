@@ -10,7 +10,6 @@ import (
 
 var metadata_delivery = &v1.XMeta{
 	ServiceName: "SENTINEZ // DELIVERY",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.delivery.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaDelivery() *v1.XMeta {
 
 func GetMetaDeliveryServiceName() string {
 	return metadata_delivery.GetServiceName()
-}
-
-func GetMetaDeliveryServiceZone() v1.Zone {
-	return metadata_delivery.GetServiceZone()
 }
 
 func GetMetaDeliveryServiceKey() string {

@@ -10,7 +10,6 @@ import (
 
 var metadata_dataplane = &v1.XMeta{
 	ServiceName: "SENTINEZ // DATAPLANE",
-	ServiceZone: v1.Zone_ZONE_DEMILITARIZED,
 	ServiceKey:  "sentinez.dmz.dataplane.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaDataplane() *v1.XMeta {
 
 func GetMetaDataplaneServiceName() string {
 	return metadata_dataplane.GetServiceName()
-}
-
-func GetMetaDataplaneServiceZone() v1.Zone {
-	return metadata_dataplane.GetServiceZone()
 }
 
 func GetMetaDataplaneServiceKey() string {

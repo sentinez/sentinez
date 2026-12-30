@@ -39,8 +39,8 @@ var File_sentinez_apps_realtime_v1_realtime_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_realtime_v1_realtime_proto_rawDesc = "" +
 	"\n" +
-	"(sentinez/apps/realtime/v1/realtime.proto\x12\x19sentinez.apps.realtime.v1\x1a\x1fsentinez/types/v1/options.protoB\x84\x01\x8a\xb2\x193\n" +
-	"\x14SENTINEZ // REALTIME\x10\x03\x1a\x19sentinez.apps.realtime.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/realtime/v1;realtimepbb\x06proto3"
+	"(sentinez/apps/realtime/v1/realtime.proto\x12\x19sentinez.apps.realtime.v1\x1a\x1fsentinez/types/v1/options.protoB\x82\x01\x8a\xb2\x191\n" +
+	"\x14SENTINEZ // REALTIME\x1a\x19sentinez.apps.realtime.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/realtime/v1;realtimepbb\x06proto3"
 
 var file_sentinez_apps_realtime_v1_realtime_proto_goTypes = []any{}
 var file_sentinez_apps_realtime_v1_realtime_proto_depIdxs = []int32{

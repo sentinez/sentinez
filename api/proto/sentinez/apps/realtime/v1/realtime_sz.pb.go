@@ -10,7 +10,6 @@ import (
 
 var metadata_realtime = &v1.XMeta{
 	ServiceName: "SENTINEZ // REALTIME",
-	ServiceZone: v1.Zone_ZONE_PRIVATE_API,
 	ServiceKey:  "sentinez.apps.realtime.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaRealtime() *v1.XMeta {
 
 func GetMetaRealtimeServiceName() string {
 	return metadata_realtime.GetServiceName()
-}
-
-func GetMetaRealtimeServiceZone() v1.Zone {
-	return metadata_realtime.GetServiceZone()
 }
 
 func GetMetaRealtimeServiceKey() string {

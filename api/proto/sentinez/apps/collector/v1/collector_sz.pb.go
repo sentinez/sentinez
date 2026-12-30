@@ -10,7 +10,6 @@ import (
 
 var metadata_collector = &v1.XMeta{
 	ServiceName: "SENTINEZ // COLLECTOR",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.collector.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaCollector() *v1.XMeta {
 
 func GetMetaCollectorServiceName() string {
 	return metadata_collector.GetServiceName()
-}
-
-func GetMetaCollectorServiceZone() v1.Zone {
-	return metadata_collector.GetServiceZone()
 }
 
 func GetMetaCollectorServiceKey() string {

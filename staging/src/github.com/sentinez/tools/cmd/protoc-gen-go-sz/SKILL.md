@@ -17,18 +17,15 @@ Read `hack/.agent/skills/go-style-guide/SKILL.md` (Uber-based; 80 columns, 35-li
 ### 1. Service Metadata Accessors
 If a `.proto` file contains the `(sentinez.types.v1.x_meta)` file option, the plugin generates:
 - A private metadata struct.
-- Public getter functions to access service details (`ServiceName`, `ServiceZone`, `ServiceKey`).
+- Public getter functions to access service details (`ServiceName`, `ServiceKey`).
 
 **Example Protobuf:**
 ```protobuf
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // GREETER"
-  service_zone: ZONE_INTERNAL
   service_key:  "sentinez.apps.greeter.v1"
 };
 ```
-
-`service_zone` is the `sentinez.types.v1.Zone` enum: `ZONE_DEMILITARIZED`, `ZONE_INTERNAL`, `ZONE_PRIVATE_API`, `ZONE_PUBLIC_API` (`ZONE_UNSPECIFIED` = 0). The old `service_kind` / `Kind` field no longer exists.
 
 `<Name>` in the getters is the title-cased **proto file base name** (`greeter.proto` -> `Greeter`, `iam.proto` -> `Iam`), not the gRPC service name.
 
@@ -36,7 +33,6 @@ option (sentinez.types.v1.x_meta) = {
 ```go
 func GetMetaGreeter() *typepb.XMeta { ... } // returns a proto.Clone
 func GetMetaGreeterServiceName() string { ... }
-func GetMetaGreeterServiceZone() typepb.Zone { ... }
 func GetMetaGreeterServiceKey() string { ... }
 ```
 
@@ -111,7 +107,7 @@ Install the plugin so `protoc-gen-go-sz` is on `PATH` (`cd staging/src/github.co
 protoc --go-sz_out="$SENTINEZ_GEN_OUT" "$(pwd)"/*.proto
 ```
 
-It creates `<file>_sz.pb.go` next to the other generated files (e.g. `api/proto/sentinez/apps/iam/v1/iam_sz.pb.go`). Never edit it by hand. Generated files import `typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"`, which defines `XMeta`, `XMessage`, `XField`, `XMethod`, `Zone` and `Site` (`types/v1/options.proto`, `known.proto`).
+It creates `<file>_sz.pb.go` next to the other generated files (e.g. `api/proto/sentinez/apps/iam/v1/iam_sz.pb.go`). Never edit it by hand. Generated files import `typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"`, which defines `XMeta`, `XMessage`, `XField`, `XMethod` and `Site` (`types/v1/options.proto`, `known.proto`).
 
 ### 5. Method Metadata Accessors
 For methods annotated with `(sentinez.types.v1.x_method)`, the plugin generates a function returning the method metadata.

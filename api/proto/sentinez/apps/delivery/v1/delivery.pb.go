@@ -1653,15 +1653,15 @@ const file_sentinez_apps_delivery_v1_delivery_proto_rawDesc = "" +
 	"\x15UpdateWaitingRoomRule\x127.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.UpdateWaitingRoomRuleResponse\"9\x8a\xb5\x18\f \x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/delivery/waitingroomrule/{id}\x12\xc4\x01\n" +
 	"\x15DeleteWaitingRoomRule\x127.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleRequest\x1a8.sentinez.apps.delivery.v1.DeleteWaitingRoomRuleResponse\"8\x8a\xb5\x18\x0e \x01(\x010\x02:\x04\x01\x02\x03\x04@\x06\x82\xd3\xe4\x93\x02 *\x1e/delivery/waitingroomrule/{id}\x12\xbc\x01\n" +
 	"\x14ListWaitingRoomRules\x126.sentinez.apps.delivery.v1.ListWaitingRoomRulesRequest\x1a7.sentinez.apps.delivery.v1.ListWaitingRoomRulesResponse\"3\x8a\xb5\x18\r \x010\x01:\x05\x01\x02\x03\x04\x05@\x06\x82\xd3\xe4\x93\x02\x1c\x12\x1a/delivery/waitingroomrules\x12}\n" +
-	"\x06Status\x12(.sentinez.apps.delivery.v1.StatusRequest\x1a).sentinez.apps.delivery.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/delivery/statusB\xed\x01\x92Af\x12\x17\n" +
+	"\x06Status\x12(.sentinez.apps.delivery.v1.StatusRequest\x1a).sentinez.apps.delivery.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/delivery/statusB\xeb\x01\x92Af\x12\x17\n" +
 	"\x10Delivery Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
 	"ApiKeyAuth\x12\x13\b\x02\x1a\rAuthorization \x02b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"ApiKeyAuth\x12\x00\x8a\xb2\x193\n" +
-	"\x14SENTINEZ // DELIVERY\x10\x02\x1a\x19sentinez.apps.delivery.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1;deliverypbb\x06proto3"
+	"ApiKeyAuth\x12\x00\x8a\xb2\x191\n" +
+	"\x14SENTINEZ // DELIVERY\x1a\x19sentinez.apps.delivery.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1;deliverypbb\x06proto3"
 
 var (
 	file_sentinez_apps_delivery_v1_delivery_proto_rawDescOnce sync.Once

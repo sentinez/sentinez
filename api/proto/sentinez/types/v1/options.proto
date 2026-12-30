@@ -39,7 +39,7 @@ extend google.protobuf.FieldOptions {
 
 message XMeta {
   string service_name = 1;
-  Zone service_zone = 2;
+  reserved 2;
   string service_key = 3;
 }
 

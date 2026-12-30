@@ -10,7 +10,6 @@ import (
 
 var metadata_apiserver = &v1.XMeta{
 	ServiceName: "SENTINEZ // APISERVER",
-	ServiceZone: v1.Zone_ZONE_PRIVATE_API,
 	ServiceKey:  "sentinez.apps.apiserver.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaApiserver() *v1.XMeta {
 
 func GetMetaApiserverServiceName() string {
 	return metadata_apiserver.GetServiceName()
-}
-
-func GetMetaApiserverServiceZone() v1.Zone {
-	return metadata_apiserver.GetServiceZone()
 }
 
 func GetMetaApiserverServiceKey() string {
