@@ -15,10 +15,10 @@
 package apiserver
 
 import (
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
-	"github.com/sentinez/pkg/szmsg/platform/kafka"
-	"github.com/sentinez/pkg/szmsg/topic"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
+	"github.com/sentinez/common/szmsg/platform/kafka"
+	"github.com/sentinez/common/szmsg/topic"
 	apiserverpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/apiserver/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

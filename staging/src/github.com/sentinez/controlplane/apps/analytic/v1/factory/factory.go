@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
 	analytichdl "github.com/sentinez/controlplane/apps/analytic/v1/handler"
 	activitiesrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/activities"
 	dashboardsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/dashboards"
@@ -30,8 +32,6 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/partcache"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

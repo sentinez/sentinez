@@ -20,9 +20,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szruntime/cron"
 	"github.com/sentinez/core/szgrpc/client/discovery"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szruntime/cron"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sony/gobreaker"
 )

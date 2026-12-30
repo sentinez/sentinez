@@ -24,10 +24,10 @@ import (
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/gorilla/websocket"
 	hzws "github.com/hertz-contrib/websocket"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szlog"
 )
 
 // the prefixes of the targets wsURL maps to ws schemes

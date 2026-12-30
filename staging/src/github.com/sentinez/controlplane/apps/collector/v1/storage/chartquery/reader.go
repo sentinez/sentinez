@@ -19,10 +19,10 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szstorage/dbx"
 )
 
 var _ chart.Reader = (*Reader)(nil)

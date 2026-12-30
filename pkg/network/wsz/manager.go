@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 )
 
 const (

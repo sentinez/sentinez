@@ -15,8 +15,8 @@
 package chains
 
 import (
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
 )
 
 type ChainNode interface {

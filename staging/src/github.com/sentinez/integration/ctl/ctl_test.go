@@ -20,8 +20,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/common/szdef/proxyconfig"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
-	"github.com/sentinez/pkg/szdef/proxyconfig"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

@@ -27,10 +27,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	szuri "github.com/sentinez/common/sznet/uri"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/szlog"
-	szuri "github.com/sentinez/pkg/sznet/uri"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"

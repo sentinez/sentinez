@@ -21,8 +21,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sentinez/pkg/szdef/normalize"
-	"github.com/sentinez/pkg/szdef/proxyconfig"
+	"github.com/sentinez/common/szdef/normalize"
+	"github.com/sentinez/common/szdef/proxyconfig"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"

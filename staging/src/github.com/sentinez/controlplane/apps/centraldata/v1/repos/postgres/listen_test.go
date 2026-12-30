@@ -19,10 +19,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
+	sztable "github.com/sentinez/common/szstorage/table"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	sztable "github.com/sentinez/pkg/szstorage/table"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

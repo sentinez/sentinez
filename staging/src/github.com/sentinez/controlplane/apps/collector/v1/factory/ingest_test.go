@@ -17,7 +17,7 @@ package collectorfac
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szmsg/topic"
+	"github.com/sentinez/common/szmsg/topic"
 	"github.com/stretchr/testify/assert"
 )
 

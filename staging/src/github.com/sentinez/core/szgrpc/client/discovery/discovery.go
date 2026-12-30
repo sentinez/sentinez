@@ -24,8 +24,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sentinez/common/sznet/consul"
 	"github.com/sentinez/core/szgrpc/client/resolver"
-	"github.com/sentinez/pkg/sznet/consul"
 )
 
 var (

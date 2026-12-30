@@ -24,7 +24,7 @@ import (
 
 	"github.com/olric-data/olric"
 	"github.com/olric-data/olric/config"
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/sentinez/pkg/cluster/channel"
 )
 

@@ -11,17 +11,17 @@ description: Instructions for creating a database repository following the stand
 
 **DOMAIN DEFINITION:** The protobuf definitions for the domain live in the `api` module at `api/proto/sentinez/apps/<domain>/v1/` (`<domain>.proto` for the service and `model.proto` for models, e.g. `apps/iam/v1/iam.proto`). Review them to understand the service interface, endpoints, and models. Generated code (`*.<domain>pb.go`, `*_grpc.<domain>pb.go`, `*_sz.<domain>pb.go`, `*.<domain>pb.gw.go`, `*.<domain>pb.validate.go`) is produced by that directory's `generate.sh` / `cd api && buf generate`; never edit it by hand. Proto packages are imported as `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` with alias `<domain>pb`. The gRPC service name comes from the proto (e.g. `IdentityAccessManagementService`), so use the real generated names rather than `<Domain>Service` literally.
 
-When asked to create a new repository for a given protobuf model, you must follow the standard repository pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/iam/v1/repos/users/users.go`).
+When asked to create a new repository for a given protobuf model, you must follow the standard repository pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/apps/iam/v1/repos/users/users.go`).
 
 ## 1. File Structure and Package
 
 The interface goes in `apps/<domain>/v1/repos/<model_plural>.go` (package `<domain>repos`), which imports no database implementation (the helpers of `dbx` are fine), so the business logic can depend on it (`internal/arch` checks it). The repository that implements it goes in a package below, `repos/<model_plural>`.
 Use standard imports, especially:
 - Protobuf models from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1`
-- `github.com/sentinez/pkg/szstorage/table` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
-- `github.com/sentinez/pkg/szstorage/dbx` and `github.com/sentinez/pkg/szstorage/dbx/sqlb` for database interactions (conditions and builders included): a repo imports no platform nor squirrel
-- `github.com/sentinez/pkg/szdef/prefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
-- `github.com/sentinez/pkg/szrand` for ID generation (`szrand.NewUUID`)
+- `github.com/sentinez/common/szstorage/table` for table names (add the new table constant there) and `github.com/sentinez/controlplane/pkg/schema` for its `dbx.Schema`
+- `github.com/sentinez/common/szstorage/dbx` and `github.com/sentinez/common/szstorage/dbx/sqlb` for database interactions (conditions and builders included): a repo imports no platform nor squirrel
+- `github.com/sentinez/common/szdef/prefix` for ID prefixes (add the new entity's prefix there: a-z, 2 to 5 chars, unique)
+- `github.com/sentinez/common/szrand` for ID generation (`szrand.NewUUID`)
 
 ## 2. Define the Interface
 

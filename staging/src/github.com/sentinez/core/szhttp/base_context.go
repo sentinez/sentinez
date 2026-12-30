@@ -17,7 +17,7 @@ package szhttp
 import (
 	"cmp"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 )
 
 var _ RequestContext = (*BaseContext)(nil)

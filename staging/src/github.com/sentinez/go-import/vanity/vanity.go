@@ -273,7 +273,7 @@ func _defaultRepos() []Repo {
 		{"core", "Runtime framework: runner, HTTP/gRPC, flags, MCP."},
 		{"defense", "Security engines: rate limiter, ModSecurity " +
 			"(Coraza), rules, CRS, Lua scripts."},
-		{"pkg", "Utility libraries: logging, config, errors, " +
+		{"common", "Utility libraries: logging, config, errors, " +
 			"event queue, store, cron."},
 		{"controlplane", "Domain services: IAM, tenant, security, " +
 			"analytic, central data."},

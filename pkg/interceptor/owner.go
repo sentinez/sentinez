@@ -14,9 +14,9 @@
 package interceptor
 
 import (
+	"github.com/sentinez/common/szcodec/protobuf/protoaudit"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/controlplane/pkg/auditowner"
-	"github.com/sentinez/pkg/szcodec/protobuf/protoaudit"
-	"github.com/sentinez/pkg/szsync"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )

@@ -19,10 +19,10 @@ import (
 	"fmt"
 
 	"github.com/gorilla/websocket"
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szlog"
 	realtimemnt "github.com/sentinez/sentinez/pkg/apps/realtime/manager"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 )

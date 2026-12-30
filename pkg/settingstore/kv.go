@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/consul"
+	"github.com/sentinez/common/sznet/consul"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/protobuf/proto"
 )

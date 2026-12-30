@@ -23,8 +23,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
 )
 
 // _mapSink keeps the benchmarked maps alive.

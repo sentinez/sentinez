@@ -15,8 +15,8 @@
 package schema
 
 import (
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/table"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/table"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 )

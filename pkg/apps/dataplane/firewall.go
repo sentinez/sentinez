@@ -25,9 +25,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 )
 
 // _maxBlockLogs the most floods logged one by one between two logDrops, and
@@ -61,17 +61,17 @@ var (
 	errNotBlocked = errors.New("not blocked")
 )
 
-// blockTable drops the packets: a szstdtransport.Context. Unblock and Unban
+// blockTable drops the packets: a dmztransport.Context. Unblock and Unban
 // return what was dropped, none when the network was not blocked.
 type blockTable interface {
 	Block(network netip.Prefix) error
-	Unblock(network netip.Prefix) (szstdtransport.Counter, error)
-	Blocks(visit func(netip.Prefix, szstdtransport.Counter)) error
-	Bans(visit func(szstdtransport.Ban)) error
-	Unban(source netip.Prefix) (szstdtransport.Counter, error)
+	Unblock(network netip.Prefix) (dmztransport.Counter, error)
+	Blocks(visit func(netip.Prefix, dmztransport.Counter)) error
+	Bans(visit func(dmztransport.Ban)) error
+	Unban(source netip.Prefix) (dmztransport.Counter, error)
 }
 
-var _ blockTable = (*szstdtransport.Context)(nil)
+var _ blockTable = (*dmztransport.Context)(nil)
 
 // block is a network whose packets are dropped.
 type block struct {
@@ -81,13 +81,13 @@ type block struct {
 	reason, by string
 	since      time.Time
 	until      time.Time // zero: until it is lifted
-	dropped    szstdtransport.Counter
+	dropped    dmztransport.Counter
 
 	// logged what of dropped is in a dropped event
-	logged szstdtransport.Counter
+	logged dmztransport.Counter
 	// silent one of too many to log
 	silent bool
-	// banId the szstdtransport.Ban.Id of a flood
+	// banId the dmztransport.Ban.Id of a flood
 	banId uint64
 }
 
@@ -220,7 +220,7 @@ func (f *firewall) unblock(network netip.Prefix) error {
 	}
 
 	if network.IsSingleIP() {
-		network = szstdtransport.SourceOf(network.Addr())
+		network = dmztransport.SourceOf(network.Addr())
 	}
 
 	if b, ok := f.floods[network]; ok {
@@ -308,7 +308,7 @@ func (f *firewall) lift(b *block) error {
 // refresh reads what the manual blocks dropped, and the floods of the table.
 func (f *firewall) refresh() error {
 	err := f.table.Blocks(func(network netip.Prefix,
-		dropped szstdtransport.Counter) {
+		dropped dmztransport.Counter) {
 		if b, ok := f.manual[network]; ok {
 			b.dropped = dropped
 		}
@@ -319,8 +319,8 @@ func (f *firewall) refresh() error {
 
 // refreshFloods reads the floods of the table: those that began, and ended.
 func (f *firewall) refreshFloods() error {
-	bans := make(map[netip.Prefix]szstdtransport.Ban)
-	err := f.table.Bans(func(ban szstdtransport.Ban) {
+	bans := make(map[netip.Prefix]dmztransport.Ban)
+	err := f.table.Bans(func(ban dmztransport.Ban) {
 		bans[ban.Source] = ban
 	})
 	if err != nil {
@@ -332,16 +332,16 @@ func (f *firewall) refreshFloods() error {
 	return f.endFloods(bans)
 }
 
-// _floodCauses the BlockCause of a szstdtransport.BanCause.
-var _floodCauses = map[szstdtransport.BanCause]transportpb.BlockCause{
-	szstdtransport.BanPackets: transportpb.
+// _floodCauses the BlockCause of a dmztransport.BanCause.
+var _floodCauses = map[dmztransport.BanCause]transportpb.BlockCause{
+	dmztransport.BanPackets: transportpb.
 		BlockCause_BLOCK_CAUSE_PACKETS,
-	szstdtransport.BanConnections: transportpb.
+	dmztransport.BanConnections: transportpb.
 		BlockCause_BLOCK_CAUSE_CONNECTIONS,
 }
 
 // addFloods holds the bans, and logs the new ones.
-func (f *firewall) addFloods(bans map[netip.Prefix]szstdtransport.Ban) {
+func (f *firewall) addFloods(bans map[netip.Prefix]dmztransport.Ban) {
 	for source, ban := range bans {
 		b, ok := f.floods[source]
 		if ok && b.banId != ban.Id {
@@ -368,7 +368,7 @@ func (f *firewall) addFloods(bans map[netip.Prefix]szstdtransport.Ban) {
 // endFloods lifts the bans that expired, and forgets those the kernel made
 // room of for others.
 func (f *firewall) endFloods(
-	bans map[netip.Prefix]szstdtransport.Ban) error {
+	bans map[netip.Prefix]dmztransport.Ban) error {
 	var errs []error
 	for source, b := range f.floods {
 		if ban, ok := bans[source]; !ok || ban.Expired {
@@ -428,15 +428,15 @@ func (f *firewall) active() []*block {
 }
 
 // unlogged what was dropped since the last dropped event.
-func (b *block) unlogged() szstdtransport.Counter {
-	return szstdtransport.Counter{
+func (b *block) unlogged() dmztransport.Counter {
+	return dmztransport.Counter{
 		Packets: b.dropped.Packets - b.logged.Packets,
 		Bytes:   b.dropped.Bytes - b.logged.Bytes,
 	}
 }
 
 func (f *firewall) logBlock(action string, b *block,
-	dropped szstdtransport.Counter) {
+	dropped dmztransport.Counter) {
 	if b.silent {
 		return
 	}

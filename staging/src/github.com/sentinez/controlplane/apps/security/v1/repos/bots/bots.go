@@ -18,12 +18,12 @@ package bots
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szrand"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	securityrepos "github.com/sentinez/controlplane/apps/security/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 )

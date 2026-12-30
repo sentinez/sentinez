@@ -18,11 +18,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/sentinez/common/szerror"
 	domainroutemock "github.com/sentinez/controlplane/apps/platform/v1/repos/domainroutes/mock"
 	edgeclustermock "github.com/sentinez/controlplane/apps/platform/v1/repos/edgeclusters/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

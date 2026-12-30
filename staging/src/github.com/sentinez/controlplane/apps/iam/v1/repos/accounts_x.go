@@ -16,8 +16,8 @@ package iamrepos
 
 import (
 	"github.com/go-webauthn/webauthn/webauthn"
-	"github.com/sentinez/pkg/szcodec/json"
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szcodec/json"
+	"github.com/sentinez/common/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 )
 

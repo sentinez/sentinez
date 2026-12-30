@@ -18,9 +18,9 @@ package cdnrule
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szrand"
+	"github.com/sentinez/common/szsync"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 )
 

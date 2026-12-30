@@ -19,8 +19,8 @@ package connectiontest
 import (
 	"testing"
 
+	"github.com/sentinez/common/szsecurity/tls/tlstest"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/szsecurity/tls/tlstest"
 )
 
 // CA signs the certificates of a test.

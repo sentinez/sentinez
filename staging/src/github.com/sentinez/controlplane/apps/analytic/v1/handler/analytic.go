@@ -17,9 +17,9 @@ package analytichdl
 import (
 	"context"
 
+	"github.com/sentinez/common/szlog"
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szlog"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 

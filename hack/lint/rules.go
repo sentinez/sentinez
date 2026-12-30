@@ -29,7 +29,7 @@ const _cheapCall = `(^|\.)(Get[A-Z]\w*|RequestId|Unwrap|NetConn|Path)$|^(len|cap
 // debug level is off, so they must not call anything costly. Pass a value
 // whose String() builds the text, or use szlog.DebugFn.
 func lazyDebug(m dsl.Matcher) {
-	m.Import("github.com/sentinez/pkg/szlog")
+	m.Import("github.com/sentinez/common/szlog")
 
 	m.Match(
 		`szlog.Debugf($_, $*_, $f($*_), $*_)`,
@@ -43,8 +43,8 @@ func lazyDebug(m dsl.Matcher) {
 // colorOnlyInDebug: the color escape codes end up in the files and OTLP
 // that the other levels go to.
 func colorOnlyInDebug(m dsl.Matcher) {
-	m.Import("github.com/sentinez/pkg/szlog")
-	m.Import("github.com/sentinez/pkg/szcolor")
+	m.Import("github.com/sentinez/common/szlog")
+	m.Import("github.com/sentinez/common/szcolor")
 
 	m.Match(
 		`szlog.$lvl($*_, szcolor.$_.Add($*_), $*_)`,

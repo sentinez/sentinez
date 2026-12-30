@@ -19,7 +19,7 @@
 #
 #   hack/vm/run.sh        (make test.vm)
 #
-# It runs the kernel tests of internal/szstd/transport, then downloads through
+# It runs the kernel tests of internal/dmz/dmztransport, then downloads through
 # the edge (hack/vm/driver) and compares what the client counted with what the
 # dataplane did, also when the client moves to another network. On a network
 # that loses packets, it is compared with those seen next to the dataplane.
@@ -115,7 +115,7 @@ build() {
     ./cmd/szcollector/v1
   go build -trimpath -ldflags="-s -w" -o "$guest/app/apiserver" \
     ./cmd/szapiserver
-  go test -c -o "$guest/app/transp.test" ./internal/szstd/transport
+  go test -c -o "$guest/app/transp.test" ./internal/dmz/dmztransport
   (cd staging/src/github.com/sentinez/tools \
     && go build -o "$work/szservicetoken" ./cmd/szservicetoken)
 }

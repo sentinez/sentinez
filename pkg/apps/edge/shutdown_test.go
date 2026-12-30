@@ -22,14 +22,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	szstdhttp "github.com/sentinez/sentinez/internal/szstd/http"
-	"github.com/sentinez/sentinez/internal/szstd/http/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzhttp"
+	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -122,7 +122,7 @@ func TestShutdown_ExportsTheLastRequests(t *testing.T) {
 					typepb.LogType_LOG_TYPE_HTTP_INGRESS,
 					szlog.LevelInfo, exporter.Option())}
 			s := &SentinezEdgeServer{
-				engine:      szstdhttp.Engine{Server: server},
+				engine:      dmzhttp.Engine{Server: server},
 				memstore:    &memory.Memory{},
 				logExporter: exporter,
 			}

@@ -9,19 +9,19 @@
 | [pkg/apps/apiserver/apiserver.go](../../pkg/apps/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
 | [pkg/apps/apiserver/initialize.go](../../pkg/apps/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
 | [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
-| [internal/szstd/http/apiserver/](../../internal/szstd/http/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/szstd/http/apiserver/swagger.go](../../internal/szstd/http/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
-| [internal/szstd/http/apiserver/sse.go](../../internal/szstd/http/apiserver/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
+| [pkg/apps/apiserver/handlers/](../../pkg/apps/apiserver/handlers/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [pkg/apps/apiserver/handlers/swagger.go](../../pkg/apps/apiserver/handlers/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
+| [pkg/apps/apiserver/handlers/sse.go](../../pkg/apps/apiserver/handlers/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
 | [core/szgrpc/grpcgateway/](../../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Khởi tạo
 
 ```go
-srv.server.Use(apiserver.Logging)
-srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
-srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
-srv.server.Use(apiserver.Scope(
-    apiserver.Injection, "/analytic", "/comms",
+srv.server.Use(apiserverhdl.Logging)
+srv.server.Use(apiserverhdl.BodyLimit(apiserverhdl.MaxBodyBytes))
+srv.server.Use(apiserverhdl.CORS(passkey.ClientOrigins(conf)))
+srv.server.Use(apiserverhdl.Scope(
+    apiserverhdl.Injection, "/analytic", "/comms",
     "/greeter", "/iam", "/platform",
 ))
 apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())

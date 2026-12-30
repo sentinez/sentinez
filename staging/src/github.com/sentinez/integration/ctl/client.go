@@ -21,8 +21,8 @@ import (
 	"net"
 	"time"
 
+	"github.com/sentinez/common/sznet"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/sznet"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

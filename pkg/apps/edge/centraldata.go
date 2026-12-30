@@ -19,15 +19,15 @@ import (
 	"errors"
 	"io"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsecurity/sign"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/discovery"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/sign"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/centralsync"
+	"github.com/sentinez/sentinez/internal/dmz/dmzsync"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 )
 
@@ -129,7 +129,7 @@ func (s *SentinezEdgeServer) followCentralData(ctx context.Context,
 
 // newFollower the follower of the term of ctx.
 func (s *SentinezEdgeServer) newFollower(ctx context.Context,
-) (*centralsync.Follower, error) {
+) (*dmzsync.Follower, error) {
 	key, err := sign.ParseKey(s.conf.Get(settingpb.Sz_SZ_SYNC_KEY))
 	if err != nil {
 		return nil, errors.Join(errCentralConfig, err)
@@ -140,11 +140,11 @@ func (s *SentinezEdgeServer) newFollower(ctx context.Context,
 		return nil, errors.Join(errCentralConfig, errors.New("no cluster"))
 	}
 
-	source := centralsync.NewSource(cluster, s.dialCentralData)
+	source := dmzsync.NewSource(cluster, s.dialCentralData)
 
 	sink := s.memstore.CentralSinkOf(ctx)
 
-	return centralsync.New(source, sink, key, 0), nil
+	return dmzsync.New(source, sink, key, 0), nil
 }
 
 // dialCentralData finds centraldata in consul and connects to it with the

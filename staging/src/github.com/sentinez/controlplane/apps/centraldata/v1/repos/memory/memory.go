@@ -23,11 +23,11 @@ import (
 	"sync"
 
 	"github.com/hashicorp/go-memdb"
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szstorage/dbx"
+	dbxmem "github.com/sentinez/common/szstorage/dbx/platform/memdb"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	dbxmem "github.com/sentinez/pkg/szstorage/dbx/platform/memdb"
 )
 
 var _ centraldatarepos.Memory = (*Memory)(nil)

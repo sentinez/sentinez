@@ -23,9 +23,9 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

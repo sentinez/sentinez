@@ -26,15 +26,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"github.com/sentinez/sentinez/pkg/network"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"
@@ -69,7 +69,7 @@ type Server struct {
 	// nil until Start set them
 	mu       sync.Mutex
 	stopped  bool
-	transp   *szstdtransport.Context
+	transp   *dmztransport.Context
 	handover handover
 	exporter *sdklog.Exporter
 	firewall *firewall
@@ -202,7 +202,7 @@ func interfaceOf(conf *settingpb.Config) string {
 // attach the programs of conf to its interface, going on with what the
 // dataplane before left in left.
 func attach(conf *settingpb.Config,
-	left handover) (*szstdtransport.Context, error) {
+	left handover) (*dmztransport.Context, error) {
 	opts, err := optionsOf(conf)
 	if err != nil {
 		return nil, err
@@ -220,7 +220,7 @@ func attach(conf *settingpb.Config,
 		return nil, fmt.Errorf("dataplane: interface %s: %w", name, err)
 	}
 
-	transp, err := szstdtransport.NewContext(opts)
+	transp, err := dmztransport.NewContext(opts)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +253,7 @@ func resumeFrom(left handover, table pendingTable) {
 
 // attachTo attaches the programs of transp to the interface, which never drop
 // the packets of allowed, once transp has the traffic of left.
-func attachTo(transp *szstdtransport.Context, ifIndex int,
+func attachTo(transp *dmztransport.Context, ifIndex int,
 	allowed []netip.Prefix, left handover) error {
 	resumeFrom(left, transp)
 

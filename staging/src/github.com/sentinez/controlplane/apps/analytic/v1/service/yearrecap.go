@@ -20,7 +20,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/common/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 

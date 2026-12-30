@@ -19,9 +19,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers"
-	"github.com/sentinez/pkg/szlog"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"

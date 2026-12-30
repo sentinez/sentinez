@@ -20,50 +20,50 @@ import (
 	"testing"
 	"time"
 
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // fakeTable a flowTable the test carries traffic on.
 type fakeTable struct {
-	flows   map[szstdtransport.Flow]szstdtransport.Stats
-	pending map[szstdtransport.Flow]szstdtransport.Stats
+	flows   map[dmztransport.Flow]dmztransport.Stats
+	pending map[dmztransport.Flow]dmztransport.Stats
 	err     error
 }
 
 func newFakeTable() *fakeTable {
 	return &fakeTable{
-		flows:   make(map[szstdtransport.Flow]szstdtransport.Stats),
-		pending: make(map[szstdtransport.Flow]szstdtransport.Stats),
+		flows:   make(map[dmztransport.Flow]dmztransport.Stats),
+		pending: make(map[dmztransport.Flow]dmztransport.Stats),
 	}
 }
 
-func (f *fakeTable) Track(flow szstdtransport.Flow) (szstdtransport.Stats,
+func (f *fakeTable) Track(flow dmztransport.Flow) (dmztransport.Stats,
 	error) {
 	if f.err != nil {
-		return szstdtransport.Stats{}, f.err
+		return dmztransport.Stats{}, f.err
 	}
 
 	before := f.pending[flow]
 	delete(f.pending, flow)
-	f.flows[flow] = szstdtransport.Stats{}
+	f.flows[flow] = dmztransport.Stats{}
 
 	return before, nil
 }
 
-func (f *fakeTable) Lookup(flow szstdtransport.Flow) (szstdtransport.Stats,
+func (f *fakeTable) Lookup(flow dmztransport.Flow) (dmztransport.Stats,
 	error) {
 	return f.flows[flow], f.err
 }
 
-func (f *fakeTable) Untrack(flow szstdtransport.Flow) error {
+func (f *fakeTable) Untrack(flow dmztransport.Flow) error {
 	delete(f.flows, flow)
 	return f.err
 }
 
 func (f *fakeTable) Flows(
-	visit func(szstdtransport.Flow, szstdtransport.Stats)) error {
+	visit func(dmztransport.Flow, dmztransport.Stats)) error {
 	for flow, stats := range f.flows {
 		visit(flow, stats)
 	}
@@ -72,7 +72,7 @@ func (f *fakeTable) Flows(
 }
 
 func (f *fakeTable) Pending(
-	visit func(szstdtransport.Flow, szstdtransport.Stats)) error {
+	visit func(dmztransport.Flow, dmztransport.Stats)) error {
 	for flow, stats := range f.pending {
 		visit(flow, stats)
 	}
@@ -80,14 +80,14 @@ func (f *fakeTable) Pending(
 	return f.err
 }
 
-func (f *fakeTable) Resume(flow szstdtransport.Flow,
-	stats szstdtransport.Stats) error {
+func (f *fakeTable) Resume(flow dmztransport.Flow,
+	stats dmztransport.Stats) error {
 	f.pending[flow] = stats
 	return f.err
 }
 
 // carry adds in and out bytes to flow, a packet each.
-func (f *fakeTable) carry(flow szstdtransport.Flow, in, out uint64) {
+func (f *fakeTable) carry(flow dmztransport.Flow, in, out uint64) {
 	table := f.flows
 	if _, ok := table[flow]; !ok {
 		table = f.pending
@@ -110,13 +110,13 @@ var (
 	_shop = owner{resourceId: "rsc_shop", tenantId: "tnt_1"}
 	_blog = owner{resourceId: "rsc_blog", tenantId: "tnt_2"}
 
-	_first  = flowFrom("203.0.113.2:1000", szstdtransport.TCP)
-	_second = flowFrom("203.0.113.3:1000", szstdtransport.TCP)
-	_quic   = flowFrom("203.0.113.2:1000", szstdtransport.UDP)
+	_first  = flowFrom("203.0.113.2:1000", dmztransport.TCP)
+	_second = flowFrom("203.0.113.3:1000", dmztransport.TCP)
+	_quic   = flowFrom("203.0.113.2:1000", dmztransport.UDP)
 )
 
-func flowFrom(client string, proto uint8) szstdtransport.Flow {
-	return szstdtransport.Flow{
+func flowFrom(client string, proto uint8) dmztransport.Flow {
+	return dmztransport.Flow{
 		Client: netip.MustParseAddrPort(client), Proto: proto}
 }
 
@@ -126,7 +126,7 @@ func newTestMeter() (*meter, *fakeTable, *clock) {
 	return newMeter(table, c.now), table, c
 }
 
-func collect(t *testing.T, m *meter) map[usageKey]szstdtransport.Stats {
+func collect(t *testing.T, m *meter) map[usageKey]dmztransport.Stats {
 	t.Helper()
 
 	usage, err := m.collect()
@@ -138,17 +138,17 @@ func collect(t *testing.T, m *meter) map[usageKey]szstdtransport.Stats {
 func TestMeterSumsByResourceAndProtocol(t *testing.T) {
 	m, table, _ := newTestMeter()
 	for id, give := range map[uint64]struct {
-		flow  szstdtransport.Flow
+		flow  dmztransport.Flow
 		owner owner
 	}{1: {_first, _shop}, 2: {_second, _shop}, 3: {_quic, _blog}} {
 		require.NoError(t, m.track(id, give.flow, give.owner))
 		table.carry(give.flow, 10, 100)
 	}
 
-	assert.Equal(t, map[usageKey]szstdtransport.Stats{
-		{_shop, szstdtransport.TCP}: {BytesIn: 20, BytesOut: 200,
+	assert.Equal(t, map[usageKey]dmztransport.Stats{
+		{_shop, dmztransport.TCP}: {BytesIn: 20, BytesOut: 200,
 			PacketsIn: 2, PacketsOut: 2},
-		{_blog, szstdtransport.UDP}: {BytesIn: 10, BytesOut: 100,
+		{_blog, dmztransport.UDP}: {BytesIn: 10, BytesOut: 100,
 			PacketsIn: 1, PacketsOut: 1},
 	}, collect(t, m))
 }
@@ -160,7 +160,7 @@ func TestMeterCollectsEachByteOnce(t *testing.T) {
 	require.NoError(t, m.track(1, _first, _shop), "told again")
 	table.carry(_first, 10, 100)
 
-	key := usageKey{_shop, szstdtransport.TCP}
+	key := usageKey{_shop, dmztransport.TCP}
 	assert.EqualValues(t, 11, collect(t, m)[key].BytesIn)
 	assert.Empty(t, collect(t, m), "nothing since")
 	assert.EqualValues(t, 3, m.claimedBytes())
@@ -179,9 +179,9 @@ func TestMeterHandsOverReusedAddress(t *testing.T) {
 	usage := collect(t, m)
 
 	assert.EqualValues(t, 10,
-		usage[usageKey{_shop, szstdtransport.TCP}].BytesIn)
+		usage[usageKey{_shop, dmztransport.TCP}].BytesIn)
 	assert.EqualValues(t, 1,
-		usage[usageKey{_blog, szstdtransport.TCP}].BytesIn)
+		usage[usageKey{_blog, dmztransport.TCP}].BytesIn)
 }
 
 func TestMeterForgetsIdleConnections(t *testing.T) {
@@ -207,8 +207,8 @@ func TestMeterForgetsIdleConnections(t *testing.T) {
 // tells the new one, is its own.
 func TestMeterFollowsMovedConnection(t *testing.T) {
 	m, table, c := newTestMeter()
-	moved := flowFrom("198.51.100.7:4000", szstdtransport.UDP)
-	key := usageKey{_shop, szstdtransport.UDP}
+	moved := flowFrom("198.51.100.7:4000", dmztransport.UDP)
+	key := usageKey{_shop, dmztransport.UDP}
 
 	require.NoError(t, m.track(7, _quic, _shop))
 	table.carry(_quic, 10, 100)
@@ -217,7 +217,7 @@ func TestMeterFollowsMovedConnection(t *testing.T) {
 	table.carry(moved, 20, 200)
 	table.carry(_quic, 3, 0) // late
 
-	assert.Equal(t, map[usageKey]szstdtransport.Stats{
+	assert.Equal(t, map[usageKey]dmztransport.Stats{
 		key: {BytesIn: 34, BytesOut: 302, PacketsIn: 4, PacketsOut: 4},
 	}, collect(t, m))
 	assert.Len(t, m.conns, 1)
@@ -244,5 +244,5 @@ func TestMeterKeepsTrafficOfFailedCollect(t *testing.T) {
 
 	table.err = nil
 	assert.EqualValues(t, 10,
-		collect(t, m)[usageKey{_shop, szstdtransport.TCP}].BytesIn)
+		collect(t, m)[usageKey{_shop, dmztransport.TCP}].BytesIn)
 }

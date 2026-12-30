@@ -3,10 +3,10 @@ module github.com/sentinez/controlplane
 go 1.27.1
 
 replace (
+	github.com/sentinez/common => ../common
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
 	github.com/sentinez/defense => ../defense
-	github.com/sentinez/pkg => ../pkg
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
 
@@ -17,9 +17,9 @@ require (
 	github.com/hashicorp/go-memdb v1.3.5
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
+	github.com/sentinez/common v0.0.1
 	github.com/sentinez/core v0.0.1
 	github.com/sentinez/defense v0.0.1
-	github.com/sentinez/pkg v0.0.1
 	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 	github.com/twmb/franz-go v1.22.2

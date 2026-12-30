@@ -19,8 +19,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/passkey"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	realtimehdl "github.com/sentinez/sentinez/pkg/apps/realtime/handlers"

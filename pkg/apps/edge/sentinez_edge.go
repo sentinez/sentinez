@@ -27,15 +27,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	szstdhttp "github.com/sentinez/sentinez/internal/szstd/http"
-	"github.com/sentinez/sentinez/internal/szstd/http/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzhttp"
+	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
 	edgeyaml "github.com/sentinez/sentinez/pkg/apps/edge/yaml"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 	"github.com/sentinez/sentinez/pkg/network"
@@ -107,7 +107,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 type SentinezEdgeServer struct {
 	// engine the HTTP server of the flags and the maker of its reverse
 	// proxies; never changed, Shutdown may run without Start or beside it
-	engine      szstdhttp.Engine
+	engine      dmzhttp.Engine
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
 	memstore    *memory.Memory
@@ -366,7 +366,7 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 // configForClient fails the handshake of a name the edge does not
 // terminate with unrecognized_name, and the one of a client a limiter of
 // the namespace blocks (errBlocked), remembers the fingerprint and the
-// namespace of the others for their requests (szstdhttp.RememberHello),
+// namespace of the others for their requests (dmzhttp.RememberHello),
 // and resumes no session of a domain getCert has no certificate for: a
 // resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
@@ -390,7 +390,7 @@ func configForClient(conf *tls.Config, d tlsDomains,
 			return nil, errBlocked
 		}
 
-		szstdhttp.RememberHello(chi, ns)
+		dmzhttp.RememberHello(chi, ns)
 		if d.accepted != nil {
 			d.accepted(ns, chi)
 		}
@@ -413,17 +413,17 @@ func (d tlsDomains) isBlocked(ns string, chi *tls.ClientHelloInfo) bool {
 		d.blocked(ns, chi.Conn.RemoteAddr())
 }
 
-func newEngine(conf *settingpb.Config) szstdhttp.Engine {
+func newEngine(conf *settingpb.Config) dmzhttp.Engine {
 
 	// set engine for edge server
 	switch conf.GetFlag().GetEngine() {
 	case "hertz":
-		return szstdhttp.Hertz(conf)
+		return dmzhttp.Hertz(conf)
 	case "quic":
-		return szstdhttp.Quic(conf)
+		return dmzhttp.Quic(conf)
 	case "std":
-		return szstdhttp.Standard(conf)
+		return dmzhttp.Standard(conf)
 	default:
-		return szstdhttp.Standard(conf)
+		return dmzhttp.Standard(conf)
 	}
 }

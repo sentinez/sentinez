@@ -19,8 +19,8 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet/uri"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/sznet/uri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 )

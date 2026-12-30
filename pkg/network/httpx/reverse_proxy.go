@@ -20,9 +20,9 @@ import (
 	"net/http/httputil"
 	"net/url"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szlog"
 )
 
 func NewReverseProxy(

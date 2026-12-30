@@ -22,7 +22,7 @@ GO_MODULES=(
   api
   staging/src/github.com/sentinez/core
   staging/src/github.com/sentinez/defense
-  staging/src/github.com/sentinez/pkg
+  staging/src/github.com/sentinez/common
   staging/src/github.com/sentinez/controlplane
   staging/src/github.com/sentinez/contrib/pkg
   staging/src/github.com/sentinez/contrib/httphz

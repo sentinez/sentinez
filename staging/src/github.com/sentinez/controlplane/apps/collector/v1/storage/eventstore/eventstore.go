@@ -23,9 +23,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/query"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
+	"github.com/sentinez/common/szstorage/dbx/query"
 )
 
 // Engine a database holding the event tables.

@@ -17,7 +17,7 @@ package connection
 import (
 	"crypto/tls"
 
-	sztls "github.com/sentinez/pkg/szsecurity/tls"
+	sztls "github.com/sentinez/common/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"

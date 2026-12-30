@@ -19,9 +19,9 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/core/internal/render"
 	"github.com/sentinez/core/szbytestr"
-	"github.com/sentinez/pkg/szsync"
 )
 
 const (

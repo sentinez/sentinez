@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -37,14 +37,14 @@ func newTestHandover(t *testing.T) (handover, *clock) {
 // A client moves, the dataplane restarts, then only the edge tells it.
 func TestHandoverKeepsMovedClient(t *testing.T) {
 	h, _ := newTestHandover(t)
-	moved := flowFrom("[2001:db8::2]:2000", szstdtransport.UDP)
+	moved := flowFrom("[2001:db8::2]:2000", dmztransport.UDP)
 
 	m, table, _ := newTestMeter()
 	require.NoError(t, m.track(1, _quic, _shop))
 	table.carry(_quic, 10, 100)
 	table.carry(moved, 20, 200)
 
-	quic := usageKey{owner: _shop, proto: szstdtransport.UDP}
+	quic := usageKey{owner: _shop, proto: dmztransport.UDP}
 	assert.EqualValues(t, 100, collect(t, m)[quic].BytesOut)
 	require.NoError(t, h.save(table))
 
@@ -54,7 +54,7 @@ func TestHandoverKeepsMovedClient(t *testing.T) {
 	assert.Equal(t, 1, n)
 
 	require.NoError(t, m.track(1, moved, _shop))
-	assert.Equal(t, map[usageKey]szstdtransport.Stats{quic: {
+	assert.Equal(t, map[usageKey]dmztransport.Stats{quic: {
 		BytesIn: 20, BytesOut: 200, PacketsIn: 1, PacketsOut: 1,
 	}}, collect(t, m))
 }

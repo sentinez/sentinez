@@ -17,9 +17,9 @@ package schema
 import (
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	sztable "github.com/sentinez/common/szstorage/table"
 	"github.com/sentinez/controlplane/pkg/retention"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	sztable "github.com/sentinez/pkg/szstorage/table"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"

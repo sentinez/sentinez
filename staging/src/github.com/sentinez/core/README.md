@@ -82,7 +82,7 @@ func app(c *szrunner.Context[service.Server]) {
 
 ## Development
 
-Inside the Sentinez repository the module reaches `pkg`, `contrib/pkg`
+Inside the Sentinez repository the module reaches `common`, `contrib/pkg`
 and `api` through `replace` directives with relative paths.
 
 ```sh
@@ -93,5 +93,5 @@ golangci-lint run        # or `make lint.core` from the root
 
 ## Releases
 
-Tagged `vX.Y.Z` in `github.com/sentinez/core`, after `pkg` and before
+Tagged `vX.Y.Z` in `github.com/sentinez/core`, after `common` and before
 `defense`.

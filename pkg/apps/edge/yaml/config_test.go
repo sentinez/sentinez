@@ -21,9 +21,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sentinez/common/szdef/proxyconfig"
+	"github.com/sentinez/common/sznet/consul"
 	"github.com/sentinez/defense/szrule"
-	"github.com/sentinez/pkg/szdef/proxyconfig"
-	"github.com/sentinez/pkg/sznet/consul"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"

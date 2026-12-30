@@ -20,10 +20,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szlog"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	"github.com/sentinez/controlplane/pkg/retention"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szlog"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

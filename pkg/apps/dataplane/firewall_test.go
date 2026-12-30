@@ -24,30 +24,30 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // fakeBlocks a blockTable the test drops packets of.
 type fakeBlocks struct {
-	blocks map[netip.Prefix]szstdtransport.Counter
-	bans   map[netip.Prefix]szstdtransport.Ban
+	blocks map[netip.Prefix]dmztransport.Counter
+	bans   map[netip.Prefix]dmztransport.Ban
 	err    error
 }
 
 func (f *fakeBlocks) Block(p netip.Prefix) error {
 	if f.err == nil {
-		f.blocks[p] = szstdtransport.Counter{}
+		f.blocks[p] = dmztransport.Counter{}
 	}
 
 	return f.err
 }
 
-func (f *fakeBlocks) Unblock(p netip.Prefix) (szstdtransport.Counter, error) {
+func (f *fakeBlocks) Unblock(p netip.Prefix) (dmztransport.Counter, error) {
 	dropped := f.blocks[p]
 	delete(f.blocks, p)
 
@@ -55,7 +55,7 @@ func (f *fakeBlocks) Unblock(p netip.Prefix) (szstdtransport.Counter, error) {
 }
 
 func (f *fakeBlocks) Blocks(
-	visit func(netip.Prefix, szstdtransport.Counter)) error {
+	visit func(netip.Prefix, dmztransport.Counter)) error {
 	for p, c := range f.blocks {
 		visit(p, c)
 	}
@@ -63,7 +63,7 @@ func (f *fakeBlocks) Blocks(
 	return f.err
 }
 
-func (f *fakeBlocks) Bans(visit func(szstdtransport.Ban)) error {
+func (f *fakeBlocks) Bans(visit func(dmztransport.Ban)) error {
 	for _, b := range f.bans {
 		visit(b)
 	}
@@ -71,7 +71,7 @@ func (f *fakeBlocks) Bans(visit func(szstdtransport.Ban)) error {
 	return f.err
 }
 
-func (f *fakeBlocks) Unban(p netip.Prefix) (szstdtransport.Counter, error) {
+func (f *fakeBlocks) Unban(p netip.Prefix) (dmztransport.Counter, error) {
 	dropped := f.bans[p].Dropped
 	delete(f.bans, p)
 
@@ -82,10 +82,10 @@ func (f *fakeBlocks) Unban(p netip.Prefix) (szstdtransport.Counter, error) {
 func (f *fakeBlocks) ban(source string, id uint64, packets uint64,
 	now time.Time) netip.Prefix {
 	p := netip.MustParsePrefix(source)
-	f.bans[p] = szstdtransport.Ban{
-		Source: p, Cause: szstdtransport.BanPackets, Id: id,
+	f.bans[p] = dmztransport.Ban{
+		Source: p, Cause: dmztransport.BanPackets, Id: id,
 		Since: now, Until: now.Add(time.Minute),
-		Dropped: szstdtransport.Counter{Packets: packets, Bytes: packets * 60},
+		Dropped: dmztransport.Counter{Packets: packets, Bytes: packets * 60},
 	}
 
 	return p
@@ -102,8 +102,8 @@ type testFirewall struct {
 func newTestFirewall() testFirewall {
 	f := testFirewall{
 		table: &fakeBlocks{
-			blocks: make(map[netip.Prefix]szstdtransport.Counter),
-			bans:   make(map[netip.Prefix]szstdtransport.Ban),
+			blocks: make(map[netip.Prefix]dmztransport.Counter),
+			bans:   make(map[netip.Prefix]dmztransport.Ban),
 		},
 		clock: &clock{at: time.Unix(1000, 0)},
 		out:   &bytes.Buffer{},
@@ -154,12 +154,12 @@ func TestFirewallManualBlock(t *testing.T) {
 	assert.Equal(t, []string{"blocked 198.51.100.0/24 0"}, f.events(t))
 
 	// logged once per drop, not per sweep
-	f.table.blocks[network] = szstdtransport.Counter{Packets: 5, Bytes: 300}
+	f.table.blocks[network] = dmztransport.Counter{Packets: 5, Bytes: 300}
 	require.NoError(t, f.logDrops())
 	require.NoError(t, f.logDrops())
 	assert.Equal(t, []string{"dropped 198.51.100.0/24 5"}, f.events(t))
 
-	f.table.blocks[network] = szstdtransport.Counter{Packets: 7, Bytes: 420}
+	f.table.blocks[network] = dmztransport.Counter{Packets: 7, Bytes: 420}
 	require.NoError(t, f.logDrops())
 	assert.Equal(t, []string{"dropped 198.51.100.0/24 2"}, f.events(t))
 
@@ -177,7 +177,7 @@ func TestFirewallBlockAgainKeepsCount(t *testing.T) {
 	f := newTestFirewall()
 	network := netip.MustParsePrefix("198.51.100.2/32")
 	require.NoError(t, f.block(network, time.Minute, "", ""))
-	f.table.blocks[network] = szstdtransport.Counter{Packets: 5}
+	f.table.blocks[network] = dmztransport.Counter{Packets: 5}
 
 	// for good now
 	require.NoError(t, f.block(network, 0, "again", "admin"))
@@ -195,7 +195,7 @@ func TestFirewallLogsLastDropsOnStop(t *testing.T) {
 	f := newTestFirewall()
 	network := netip.MustParsePrefix("198.51.100.2/32")
 	require.NoError(t, f.block(network, 0, "", ""))
-	f.table.blocks[network] = szstdtransport.Counter{Packets: 5}
+	f.table.blocks[network] = dmztransport.Counter{Packets: 5}
 
 	f.start()
 	f.stop()
@@ -303,17 +303,17 @@ func TestOptionsOf(t *testing.T) {
 	tests := []struct {
 		name string
 		give map[settingpb.Sz]string
-		want szstdtransport.Options
+		want dmztransport.Options
 	}{
-		{"unset", nil, szstdtransport.Options{EdgePort: 443,
-			Flood: szstdtransport.FloodLimits{Ban: time.Minute}}},
+		{"unset", nil, dmztransport.Options{EdgePort: 443,
+			Flood: dmztransport.FloodLimits{Ban: time.Minute}}},
 		{"set", map[settingpb.Sz]string{
 			settingpb.Sz_SZ_DATAPLANE_EDGE_PORT:         "7443",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_PACKETS:     "50000",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_CONNECTIONS: "500",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_BLOCK:       "300",
-		}, szstdtransport.Options{EdgePort: 7443,
-			Flood: szstdtransport.FloodLimits{Packets: 50000,
+		}, dmztransport.Options{EdgePort: 7443,
+			Flood: dmztransport.FloodLimits{Packets: 50000,
 				Connections: 500, Ban: 5 * time.Minute}}},
 	}
 

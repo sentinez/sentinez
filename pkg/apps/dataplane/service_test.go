@@ -23,16 +23,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szconfig"
+	"github.com/sentinez/common/szlog"
+	sztoken "github.com/sentinez/common/szsecurity/token"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szlog"
-	sztoken "github.com/sentinez/pkg/szsecurity/token"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -244,12 +244,12 @@ func TestStopEndsOpenCalls(t *testing.T) {
 // fakeCounters no packet was lost.
 type fakeCounters struct{}
 
-func (fakeCounters) Dropped() (szstdtransport.Counter, error) {
-	return szstdtransport.Counter{}, nil
+func (fakeCounters) Dropped() (dmztransport.Counter, error) {
+	return dmztransport.Counter{}, nil
 }
 
-func (fakeCounters) Untracked() (szstdtransport.Counter, error) {
-	return szstdtransport.Counter{}, nil
+func (fakeCounters) Untracked() (dmztransport.Counter, error) {
+	return dmztransport.Counter{}, nil
 }
 
 func TestReporterReportsLastPeriodOnStop(t *testing.T) {

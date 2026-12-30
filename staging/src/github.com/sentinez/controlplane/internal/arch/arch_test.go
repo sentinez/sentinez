@@ -34,7 +34,7 @@ import (
 
 const _module = "github.com/sentinez/controlplane/"
 
-const _dbx = "github.com/sentinez/pkg/szstorage/dbx"
+const _dbx = "github.com/sentinez/common/szstorage/dbx"
 
 // _helpers the packages of dbx anyone may import, as they reach no database.
 // The others, those to come included, are implementations of it.
@@ -103,12 +103,13 @@ func depsOf(t *testing.T) map[string][]string {
 }
 
 // readSources reads the sources go list does, as go test caches the result
-// of a test until a file it read itself changes. The pkg module is beside
+// of a test until a file it read itself changes. The common module is beside
 // this one in the monorepo only.
 func readSources(t *testing.T) {
 	t.Helper()
 
-	for _, root := range []string{"../../apps", "../../pkg", "../../../pkg"} {
+	roots := []string{"../../apps", "../../pkg", "../../../common"}
+	for _, root := range roots {
 		err := filepath.WalkDir(root,
 			func(file string, d fs.DirEntry, err error) error {
 				if err != nil || d.IsDir() || path.Ext(file) != ".go" {

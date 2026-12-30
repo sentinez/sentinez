@@ -18,9 +18,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants/mock"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

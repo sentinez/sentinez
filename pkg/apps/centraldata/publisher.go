@@ -18,10 +18,10 @@ import (
 	"context"
 	"errors"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsecurity/sign"
+	"github.com/sentinez/common/szsecurity/tls"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/sign"
-	"github.com/sentinez/pkg/szsecurity/tls"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/cluster"

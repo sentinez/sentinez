@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 )
 
 // _idleAfter how long a connection carries nothing before it is taken for
@@ -27,15 +27,15 @@ import (
 const _idleAfter = 3 * time.Minute
 
 // flowTable counts the packets of the connections: a
-// szstdtransport.Context.
+// dmztransport.Context.
 type flowTable interface {
-	Track(flow szstdtransport.Flow) (szstdtransport.Stats, error)
-	Lookup(flow szstdtransport.Flow) (szstdtransport.Stats, error)
-	Untrack(flow szstdtransport.Flow) error
-	Flows(visit func(szstdtransport.Flow, szstdtransport.Stats)) error
+	Track(flow dmztransport.Flow) (dmztransport.Stats, error)
+	Lookup(flow dmztransport.Flow) (dmztransport.Stats, error)
+	Untrack(flow dmztransport.Flow) error
+	Flows(visit func(dmztransport.Flow, dmztransport.Stats)) error
 }
 
-var _ flowTable = (*szstdtransport.Context)(nil)
+var _ flowTable = (*dmztransport.Context)(nil)
 
 // owner is whose traffic a connection carries.
 type owner struct {
@@ -56,14 +56,14 @@ type conn struct {
 	// than one after a QUIC connection moved to another network
 	flows int
 	// usage what it carried since the last collect
-	usage szstdtransport.Stats
+	usage dmztransport.Stats
 }
 
 // tracked is an address of the client of a connection.
 type tracked struct {
 	conn *conn
 	// last what was summed of it already, seen when it last grew
-	last szstdtransport.Stats
+	last dmztransport.Stats
 	seen time.Time
 }
 
@@ -76,7 +76,7 @@ type meter struct {
 
 	mu    sync.Mutex
 	conns map[uint64]*conn
-	flows map[szstdtransport.Flow]*tracked
+	flows map[dmztransport.Flow]*tracked
 	// claimed the bytes counted before their connection was tracked
 	claimed uint64
 }
@@ -86,7 +86,7 @@ func newMeter(table flowTable, now func() time.Time) *meter {
 		table: table,
 		now:   now,
 		conns: make(map[uint64]*conn),
-		flows: make(map[szstdtransport.Flow]*tracked),
+		flows: make(map[dmztransport.Flow]*tracked),
 	}
 }
 
@@ -94,7 +94,7 @@ func newMeter(table flowTable, now func() time.Time) *meter {
 // with what it carried before it was tracked. A connection told with another
 // flow has moved: both count in it. The flow of a closed connection may come
 // back with another one: what it carried stays with the first.
-func (m *meter) track(id uint64, flow szstdtransport.Flow, o owner) error {
+func (m *meter) track(id uint64, flow dmztransport.Flow, o owner) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -113,7 +113,7 @@ func (m *meter) track(id uint64, flow szstdtransport.Flow, o owner) error {
 }
 
 // follow counts flow in c.
-func (m *meter) follow(c *conn, flow szstdtransport.Flow) error {
+func (m *meter) follow(c *conn, flow dmztransport.Flow) error {
 	if t, ok := m.flows[flow]; ok {
 		return m.handOver(flow, t, c)
 	}
@@ -132,7 +132,7 @@ func (m *meter) follow(c *conn, flow szstdtransport.Flow) error {
 }
 
 // handOver gives flow, tracked as t, to c.
-func (m *meter) handOver(flow szstdtransport.Flow, t *tracked,
+func (m *meter) handOver(flow dmztransport.Flow, t *tracked,
 	c *conn) error {
 	if t.conn == c {
 		return nil
@@ -154,12 +154,12 @@ func (m *meter) handOver(flow szstdtransport.Flow, t *tracked,
 // collect returns the traffic since the last collect, and forgets the
 // connections idle for _idleAfter. The traffic of a failed one is in the
 // next.
-func (m *meter) collect() (map[usageKey]szstdtransport.Stats, error) {
+func (m *meter) collect() (map[usageKey]dmztransport.Stats, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	err := m.table.Flows(func(flow szstdtransport.Flow,
-		stats szstdtransport.Stats) {
+	err := m.table.Flows(func(flow dmztransport.Flow,
+		stats dmztransport.Stats) {
 		if t, ok := m.flows[flow]; ok {
 			m.grow(t, stats)
 		}
@@ -174,12 +174,12 @@ func (m *meter) collect() (map[usageKey]szstdtransport.Stats, error) {
 }
 
 // sum takes the usage of the connections, and forgets those without a flow.
-func (m *meter) sum() map[usageKey]szstdtransport.Stats {
-	sums := make(map[usageKey]szstdtransport.Stats)
+func (m *meter) sum() map[usageKey]dmztransport.Stats {
+	sums := make(map[usageKey]dmztransport.Stats)
 	for id, c := range m.conns {
-		if c.usage != (szstdtransport.Stats{}) {
+		if c.usage != (dmztransport.Stats{}) {
 			sums[c.usageKey] = plus(sums[c.usageKey], c.usage)
-			c.usage = szstdtransport.Stats{}
+			c.usage = dmztransport.Stats{}
 		}
 
 		if c.flows == 0 {
@@ -219,7 +219,7 @@ func (m *meter) claimedBytes() uint64 {
 }
 
 // grow adds what t carried since t.last to its connection.
-func (m *meter) grow(t *tracked, stats szstdtransport.Stats) {
+func (m *meter) grow(t *tracked, stats dmztransport.Stats) {
 	if stats == t.last {
 		return
 	}
@@ -229,12 +229,12 @@ func (m *meter) grow(t *tracked, stats szstdtransport.Stats) {
 	t.seen = m.now()
 }
 
-func (c *conn) add(stats szstdtransport.Stats) {
+func (c *conn) add(stats dmztransport.Stats) {
 	c.usage = plus(c.usage, stats)
 }
 
-func plus(a, b szstdtransport.Stats) szstdtransport.Stats {
-	return szstdtransport.Stats{
+func plus(a, b dmztransport.Stats) dmztransport.Stats {
+	return dmztransport.Stats{
 		BytesIn:    a.BytesIn + b.BytesIn,
 		BytesOut:   a.BytesOut + b.BytesOut,
 		PacketsIn:  a.PacketsIn + b.PacketsIn,
@@ -243,8 +243,8 @@ func plus(a, b szstdtransport.Stats) szstdtransport.Stats {
 }
 
 // since what was counted between last and stats, which only grow.
-func since(stats, last szstdtransport.Stats) szstdtransport.Stats {
-	return szstdtransport.Stats{
+func since(stats, last dmztransport.Stats) dmztransport.Stats {
+	return dmztransport.Stats{
 		BytesIn:    stats.BytesIn - last.BytesIn,
 		BytesOut:   stats.BytesOut - last.BytesOut,
 		PacketsIn:  stats.PacketsIn - last.PacketsIn,

@@ -19,10 +19,10 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	platformrepos "github.com/sentinez/controlplane/apps/platform/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 )
 

@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/stretchr/testify/assert"

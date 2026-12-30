@@ -21,7 +21,7 @@ import (
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/sentinez/pkg/szsecurity/seal"
+	"github.com/sentinez/common/szsecurity/seal"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

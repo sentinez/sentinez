@@ -1,7 +1,24 @@
 pkg
-
 =======================================================================
 
-pkg/ is a collection of utility packages used by sentinez without being specific
-to sentinez itself. A package belongs here only if it could possibly be moved 
-out into its own repository in the future.
+Shared packages of the root module. The utility libraries that know
+nothing of the services are in the common module
+(staging/src/github.com/sentinez/common), not here.
+
+apps/                the wiring of each service of cmd/, one folder per
+                     service, plus controlplane and cron, which
+                     szapiserver runs; apiserver/handlers and
+                     realtime/handlers hold their HTTP handlers
+registrar/           registers the domain services on the API server
+appconfig/           the config of a service: flags, env, Consul
+interceptor/         the gRPC server interceptors
+network/             TCP and QUIC listeners, the net/http context (httpx),
+                     WebSocket (wsz)
+cluster/             embedded Olric, the synced maps, the zone leader
+settingstore/        the settings szctl manages, on Consul or in files
+option/              the options of the edge handler and of its chain
+pools/               the object pools of the edge
+challenge/           the proof-of-work challenge of the edge
+mmdb/                the client location of the logs (MaxMind)
+scale/               enterprise features: the public stubs, over which the
+                     private repository is checked out

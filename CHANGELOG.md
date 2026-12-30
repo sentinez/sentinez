@@ -188,7 +188,7 @@ web console at one version.
 ### Go modules
 
 These modules are published from `staging/` at 0.0.1: `core`, `defense`,
-`pkg`, `controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `bpf`
+`common`, `controlplane`, `contrib/pkg`, `contrib/httphz`, `tools`, `bpf`
 and `integration`.
 
 ### Known issues

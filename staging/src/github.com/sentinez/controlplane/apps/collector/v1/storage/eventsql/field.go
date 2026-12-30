@@ -19,9 +19,9 @@ import (
 	"strings"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx"
 )
 
 // Field a field of the events their top values count and a Match filters.

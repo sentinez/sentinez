@@ -10,7 +10,7 @@ nối tới edge; từ đó dataplane cộng ra băng thông của từng resour
 | [bpf/sentinez/sz_monitor.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_monitor.h) | Đếm byte của các kết nối |
 | [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) | Chặn các mạng, và các nguồn flood vào edge |
 | `bpf/sentinez/sz_bpfe{l,b}.{go,o}` | Code Go + object sinh bởi `bpf2go` |
-| [internal/szstd/transport/](../../internal/szstd/transport/) | `Context`: nạp object, gắn chúng, đọc ghi map |
+| [internal/dmz/dmztransport/](../../internal/dmz/dmztransport/) | `Context`: nạp object, gắn chúng, đọc ghi map |
 | [pkg/apps/dataplane/](../../pkg/apps/dataplane/) | `Server`, meter (byte theo resource), firewall (các lần chặn và log), reporter (event) và handler của `DataPlaneService` |
 | [pkg/apps/edge/flowtrack.go](../../pkg/apps/edge/flowtrack.go) | Phía edge: báo cho dataplane resource của từng kết nối |
 | [hack/net/dev/Makefile](../../hack/net/dev/Makefile) | Dựng network namespace để thử nghiệm |
@@ -238,7 +238,7 @@ Header libbpf/xdp-tools lấy từ submodule trong `bpf/_submodules`.
 
 ## 5.4 Phía Go
 
-`szstdtransport.NewContext(opts)` nạp object, `Attach(ifIndex)` gắn cả ba
+`dmztransport.NewContext(opts)` nạp object, `Attach(ifIndex)` gắn cả ba
 chương trình (đủ hoặc không gắn gì), `Close` gỡ và dỡ chúng. Package không giữ
 trạng thái global: `Context` thuộc về nơi tạo ra nó. Map không được pin, nên
 các method chỉ dùng được trong tiến trình dataplane:
@@ -327,7 +327,7 @@ của edge).
 Các test nạp chương trình vào kernel sẽ tự bỏ qua khi không có quyền root:
 
 ```sh
-go test -c -o /tmp/transp.test ./internal/szstd/transport
+go test -c -o /tmp/transp.test ./internal/dmz/dmztransport
 sudo /tmp/transp.test -test.v
 ```
 

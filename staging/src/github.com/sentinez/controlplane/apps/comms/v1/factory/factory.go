@@ -19,12 +19,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
 	notificationrepo "github.com/sentinez/controlplane/apps/comms/v1/repos/notifications"
 	pgrepo "github.com/sentinez/controlplane/apps/comms/v1/repos/postgres"
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

@@ -61,7 +61,7 @@ Các module trong `staging/src/github.com/sentinez/<name>` được đồng bộ
 
 - Danh sách đích:
   [staging/publishing/rules.yaml](../../staging/publishing/rules.yaml)
-  (`core`, `defense`, `pkg`, `tools`, `contrib`, `controlplane`, `bpf`,
+  (`core`, `defense`, `common`, `tools`, `contrib`, `controlplane`, `bpf`,
   `integration`, `go-import`) và nhánh
   (`staging`, `main`).
 - Workflow [ci_sync_repo.yaml](../../.github/workflows/ci_sync_repo.yaml) được

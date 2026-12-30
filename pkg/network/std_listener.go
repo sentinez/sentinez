@@ -17,7 +17,7 @@ package network
 import (
 	"net"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 )
 
 func StdListen(addr string, opts ...NetworkOption) (*StdListener, error) {

@@ -20,6 +20,7 @@ package controlplane
 import (
 	"context"
 
+	"github.com/sentinez/common/szlog"
 	analyticfac "github.com/sentinez/controlplane/apps/analytic/v1/factory"
 	commsfac "github.com/sentinez/controlplane/apps/comms/v1/factory"
 	deliveryfac "github.com/sentinez/controlplane/apps/delivery/v1/factory"
@@ -33,7 +34,6 @@ import (
 	securityfac "github.com/sentinez/controlplane/apps/security/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
-	"github.com/sentinez/pkg/szlog"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"

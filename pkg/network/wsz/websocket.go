@@ -19,9 +19,9 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsync"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/pkg/network/httpx"

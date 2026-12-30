@@ -17,9 +17,9 @@ package platformsvc
 import (
 	"testing"
 
+	"github.com/sentinez/common/szerror"
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	"github.com/sentinez/controlplane/pkg/auditchange"
-	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

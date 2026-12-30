@@ -18,11 +18,11 @@ import (
 	"testing"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szstorage/dbx"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

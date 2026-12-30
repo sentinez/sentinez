@@ -19,10 +19,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sentinez/common/szsecurity/perms"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	"github.com/sentinez/pkg/szsecurity/perms"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

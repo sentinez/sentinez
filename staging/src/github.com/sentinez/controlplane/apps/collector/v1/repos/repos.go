@@ -21,8 +21,8 @@ package collectorrepos
 import (
 	"context"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 

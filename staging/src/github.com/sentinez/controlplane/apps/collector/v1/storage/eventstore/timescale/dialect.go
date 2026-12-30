@@ -17,11 +17,11 @@ package timescale
 import (
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
+	dbxts "github.com/sentinez/common/szstorage/dbx/platform/timescale"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/query"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
 )
 
 var _ eventstore.Dialect = Dialect{}

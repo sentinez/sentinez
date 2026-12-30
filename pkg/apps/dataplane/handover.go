@@ -23,7 +23,7 @@ import (
 	"path/filepath"
 	"time"
 
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 )
 
 // _handoverDir where a dataplane that stops leaves what the next one goes on
@@ -31,13 +31,13 @@ import (
 const _handoverDir = "/run/sentinez"
 
 // pendingTable has what the connections carried that no edge told yet: a
-// szstdtransport.Context.
+// dmztransport.Context.
 type pendingTable interface {
-	Pending(visit func(szstdtransport.Flow, szstdtransport.Stats)) error
-	Resume(flow szstdtransport.Flow, stats szstdtransport.Stats) error
+	Pending(visit func(dmztransport.Flow, dmztransport.Stats)) error
+	Resume(flow dmztransport.Flow, stats dmztransport.Stats) error
 }
 
-var _ pendingTable = (*szstdtransport.Context)(nil)
+var _ pendingTable = (*dmztransport.Context)(nil)
 
 // handover is the file a dataplane leaves to the next one of its interface:
 // the traffic of the connections no edge told it yet, such as those whose
@@ -53,8 +53,8 @@ type handoverFile struct {
 }
 
 type handoverFlow struct {
-	Flow  szstdtransport.Flow  `json:"flow"`
-	Stats szstdtransport.Stats `json:"stats"`
+	Flow  dmztransport.Flow  `json:"flow"`
+	Stats dmztransport.Stats `json:"stats"`
 }
 
 func handoverOf(ifName string) handover {
@@ -64,10 +64,10 @@ func handoverOf(ifName string) handover {
 
 // save writes the pending traffic of table.
 func (h handover) save(table pendingTable) error {
-	flows := make(map[szstdtransport.Flow]szstdtransport.Stats)
+	flows := make(map[dmztransport.Flow]dmztransport.Stats)
 
-	err := table.Pending(func(flow szstdtransport.Flow,
-		stats szstdtransport.Stats) {
+	err := table.Pending(func(flow dmztransport.Flow,
+		stats dmztransport.Stats) {
 		flows[flow] = stats
 	})
 	if err != nil {

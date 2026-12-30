@@ -17,11 +17,11 @@ package analyticrepos
 import (
 	"context"
 
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"

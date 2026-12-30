@@ -21,6 +21,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szmsg/platform/kafka"
+	"github.com/sentinez/common/szmsg/topic"
+	"github.com/sentinez/common/szsecurity/tls"
 	"github.com/sentinez/controlplane/apps/collector/v1/ingest"
 	auditlogsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/auditlogs"
 	bandwidtheventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/bandwidthevents"
@@ -33,10 +37,6 @@ import (
 	waitingroomeventsrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/waitingroomevents"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/engines"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szmsg/platform/kafka"
-	"github.com/sentinez/pkg/szmsg/topic"
-	"github.com/sentinez/pkg/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

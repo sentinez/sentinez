@@ -163,7 +163,7 @@ services:
       - sentinez-network
 
   # Creates the event topics, then exits. Their partitions are
-  # DefaultTopicPartitions of pkg/szmsg/platform/kafka, what a producer
+  # DefaultTopicPartitions of common/szmsg/platform/kafka, what a producer
   # creates them with elsewhere: change both together. A topic that exists is
   # left as is.
   sentinez.kafka-init:

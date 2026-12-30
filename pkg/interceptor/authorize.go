@@ -19,10 +19,10 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
-	"github.com/sentinez/pkg/szerror"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"

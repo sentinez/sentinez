@@ -18,11 +18,11 @@ package main
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/apps/greeter/v1"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/apps/greeter/config"

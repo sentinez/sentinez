@@ -17,7 +17,7 @@ package platformhandler
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 )
 

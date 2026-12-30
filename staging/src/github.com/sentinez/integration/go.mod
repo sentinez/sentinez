@@ -3,9 +3,9 @@ module github.com/sentinez/integration
 go 1.27.1
 
 replace (
+	github.com/sentinez/common => ../common
 	github.com/sentinez/contrib/pkg => ../contrib/pkg
 	github.com/sentinez/core => ../core
-	github.com/sentinez/pkg => ../pkg
 	github.com/sentinez/sentinez/api => ../../../../../api
 )
 
@@ -13,8 +13,8 @@ require (
 	github.com/goccy/go-yaml v1.19.2
 	github.com/pmezard/go-difflib v1.0.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
+	github.com/sentinez/common v0.0.1
 	github.com/sentinez/core v0.0.1
-	github.com/sentinez/pkg v0.0.1
 	github.com/sentinez/sentinez/api v0.0.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10

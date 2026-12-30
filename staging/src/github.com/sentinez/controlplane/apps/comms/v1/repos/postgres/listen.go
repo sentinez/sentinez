@@ -21,9 +21,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
+	"github.com/sentinez/common/szstorage/table"
 	commsrepos "github.com/sentinez/controlplane/apps/comms/v1/repos"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	"github.com/sentinez/pkg/szstorage/table"
 )
 
 // Channel the postgres channel table.CommsNotifications notifies.

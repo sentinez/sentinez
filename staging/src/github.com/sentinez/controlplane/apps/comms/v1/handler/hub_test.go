@@ -18,8 +18,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szrand"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szrand"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"github.com/stretchr/testify/assert"
 )

@@ -18,15 +18,15 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
-	"github.com/sentinez/pkg/szrand"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
+	"github.com/sentinez/common/szrand"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 )
 
 const (
@@ -38,13 +38,13 @@ const (
 	_lossPeriod = time.Minute
 )
 
-// packetCounters the packets out of the events: a szstdtransport.Context.
+// packetCounters the packets out of the events: a dmztransport.Context.
 type packetCounters interface {
-	Dropped() (szstdtransport.Counter, error)
-	Untracked() (szstdtransport.Counter, error)
+	Dropped() (dmztransport.Counter, error)
+	Untracked() (dmztransport.Counter, error)
 }
 
-var _ packetCounters = (*szstdtransport.Context)(nil)
+var _ packetCounters = (*dmztransport.Context)(nil)
 
 // reporter exports the traffic a meter sums, a transportpb.BandwidthEvent
 // per resource, protocol and period.
@@ -140,7 +140,7 @@ func (r *reporter) report() {
 	}
 }
 
-func (r *reporter) eventOf(key usageKey, stats szstdtransport.Stats,
+func (r *reporter) eventOf(key usageKey, stats dmztransport.Stats,
 	from time.Time) *transportpb.BandwidthEvent {
 	return &transportpb.BandwidthEvent{
 		Id:         szrand.NewULID(prefix.BandwidthEvent),
@@ -158,8 +158,8 @@ func (r *reporter) eventOf(key usageKey, stats szstdtransport.Stats,
 
 // _protocolNames the BandwidthEvent.protocol of the protocol of a flow.
 var _protocolNames = map[uint8]string{
-	szstdtransport.TCP: "tcp",
-	szstdtransport.UDP: "quic",
+	dmztransport.TCP: "tcp",
+	dmztransport.UDP: "quic",
 }
 
 // logDropped logs what the firewall dropped since the last time.

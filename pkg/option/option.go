@@ -13,14 +13,14 @@
 // limitations under the License.
 
 // Package option holds the functional options shared by the edge chain
-// handler and its chain nodes in internal/szstd/http/handlers.
+// handler and its chain nodes in internal/dmz/dmzhttp/handlers.
 package option
 
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
 )
 
 // Options is the resolved configuration of a chain node.

@@ -96,12 +96,12 @@ Ghi chú:
 
 Runtime type: `types.security.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. Ở edge
-([internal/szstd/http/memory/secrules/secrule.go](../../internal/szstd/http/memory/secrules/secrule.go)):
+([internal/dmz/dmzhttp/memory/secrules/secrule.go](../../internal/dmz/dmzhttp/memory/secrules/secrule.go)):
 
 - Chỉ giữ rule `STATUS_ACTIVE`.
 - Sắp xếp **priority giảm dần**, ổn định (cùng priority giữ thứ tự khai báo).
 - Node `secrule`
-  ([internal/szstd/http/handlers/secure](../../internal/szstd/http/handlers/secure/action.go))
+  ([internal/dmz/dmzhttp/handlers/secure](../../internal/dmz/dmzhttp/handlers/secure/action.go))
   duyệt chuỗi theo thứ tự trên và giữ mọi rule khớp:
   - Action **kết thúc** dừng request; action mạnh nhất trong các rule khớp
     thắng, `BLOCK` > `CHALLENGE`, bằng nhau thì rule priority cao hơn thắng.
@@ -186,7 +186,7 @@ secrules:
 Edge không chạy Lua cho rule. Lúc nạp setting,
 [szrule/rulescript](../../staging/src/github.com/sentinez/defense/szrule/rulescript/rulescript.go)
 chuyển script thành `expr` + `action` nó khai báo
-([scripts.Rule](../../internal/szstd/http/memory/scripts/scripts.go)), rồi `szrule` đánh
+([scripts.Rule](../../internal/dmz/dmzhttp/memory/scripts/scripts.go)), rồi `szrule` đánh
 giá như mọi rule `expr` (priority, xếp hạng action terminal, event
 `secrule: matched`, liệt kê các điều kiện). Script phải ở dạng khai báo của
 `szscript.ParseMatch`: các nhánh `if <điều kiện> then return <action> end`
@@ -227,9 +227,9 @@ tên. Id có prefix `trule_` (`NormalizeEdgeSetting` cấp id cho rule của
 dòng. Traffic rule không chạy script.
 
 Node `trafficrule`
-([internal/szstd/http/handlers/delivery](../../internal/szstd/http/handlers/delivery/rule.go)),
+([internal/dmz/dmzhttp/handlers/delivery](../../internal/dmz/dmzhttp/handlers/delivery/rule.go)),
 sau `secruleset` và trước `router`, giữ các rule active
-([memory/trafficrules](../../internal/szstd/http/memory/trafficrules/trafficrules.go))
+([memory/trafficrules](../../internal/dmz/dmzhttp/memory/trafficrules/trafficrules.go))
 theo priority giảm dần như SecRule. `REDIRECT` khớp đầu tiên trả lời request;
 header và route của các rule khớp khác đều được áp dụng, rule priority cao
 hơn có lời cuối. Request khớp log một `TrafficRuleEvent`
@@ -257,12 +257,12 @@ delivery:
 `types.delivery.v1.CDN{rule: CDNRule}` nằm trong
 `setting.delivery.cdn`. Như SecRule, mỗi namespace giữ một **chuỗi** CDN
 rule
-([internal/szstd/http/memory/cdnrules](../../internal/szstd/http/memory/cdnrules/cdnrules.go)):
+([internal/dmz/dmzhttp/memory/cdnrules](../../internal/dmz/dmzhttp/memory/cdnrules/cdnrules.go)):
 chỉ rule `STATUS_ACTIVE`, sắp xếp **priority giảm dần**, ổn định (cùng
 priority giữ thứ tự khai báo). Node `caching` cache request khi có ít nhất một
 rule khớp, thử theo thứ tự đó. Đường dẫn hệ thống (`/.sentinez/`) không bao
 giờ được cache. Entry nằm trong store của `SZ_CDN_CACHE_URI`
-([internal/szstd/http/memory/cdncache](../../internal/szstd/http/memory/cdncache/cdncache.go)),
+([internal/dmz/dmzhttp/memory/cdncache](../../internal/dmz/dmzhttp/memory/cdncache/cdncache.go)),
 store nào cũng có giới hạn, để client không thể lấp đầy bộ nhớ của edge
 bằng mỗi query string một entry:
 

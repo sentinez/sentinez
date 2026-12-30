@@ -24,14 +24,14 @@ import (
 	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 )
 
 // _maxFloodBlock the most seconds of SZ_DATAPLANE_FLOOD_BLOCK, a day.
 const _maxFloodBlock = 24 * 60 * 60
 
 // optionsOf the edge port and the flood limits of conf.
-func optionsOf(conf *settingpb.Config) (szstdtransport.Options, error) {
+func optionsOf(conf *settingpb.Config) (dmztransport.Options, error) {
 	port, errPort := uintOf(conf, settingpb.Sz_SZ_DATAPLANE_EDGE_PORT,
 		defaults.DataplaneEdgePort, 1, 1<<16-1)
 	packets, errPackets := uintOf(conf,
@@ -41,9 +41,9 @@ func optionsOf(conf *settingpb.Config) (szstdtransport.Options, error) {
 	ban, errBan := uintOf(conf, settingpb.Sz_SZ_DATAPLANE_FLOOD_BLOCK,
 		defaults.DataplaneFloodBlock, 1, _maxFloodBlock)
 
-	return szstdtransport.Options{
+	return dmztransport.Options{
 		EdgePort: uint16(port),
-		Flood: szstdtransport.FloodLimits{
+		Flood: dmztransport.FloodLimits{
 			Packets:     uint32(packets),
 			Connections: uint32(connections),
 			Ban:         time.Duration(ban) * time.Second,

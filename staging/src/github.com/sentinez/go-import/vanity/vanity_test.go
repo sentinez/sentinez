@@ -35,9 +35,9 @@ func TestHandlerMeta(t *testing.T) {
 		},
 		{
 			name:     "nested package",
-			givePath: "/pkg/szlog?go-get=1",
-			wantImport: `content="go.sentinez.com/pkg git ` +
-				`https://github.com/sentinez/pkg"`,
+			givePath: "/common/szlog?go-get=1",
+			wantImport: `content="go.sentinez.com/common git ` +
+				`https://github.com/sentinez/common"`,
 		},
 		{
 			name:     "submodule in subdirectory",
@@ -71,8 +71,8 @@ func TestHandlerInfo(t *testing.T) {
 		},
 		{
 			name:     "repo page",
-			givePath: "/pkg/szlog",
-			wantText: "go get go.sentinez.com/pkg/szlog",
+			givePath: "/common/szlog",
+			wantText: "go get go.sentinez.com/common/szlog",
 		},
 		{
 			name:     "go-get other than 1",

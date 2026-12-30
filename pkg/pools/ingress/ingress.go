@@ -17,8 +17,8 @@ package ingress
 import (
 	"io"
 
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/contrib/pkg/bytesconv"
-	"github.com/sentinez/pkg/szsync"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	"github.com/sentinez/sentinez/pkg/mmdb"
 )

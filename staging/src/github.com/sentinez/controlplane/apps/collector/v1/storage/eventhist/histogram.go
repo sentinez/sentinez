@@ -23,9 +23,9 @@ import (
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 

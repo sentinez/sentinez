@@ -22,13 +22,13 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szlog"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
-	szstdtransport "github.com/sentinez/sentinez/internal/szstd/transport"
+	"github.com/sentinez/sentinez/internal/dmz/dmztransport"
 	"google.golang.org/grpc"
 )
 
@@ -176,21 +176,21 @@ func (s *service) track(connections []*dataplanepb.Connection) {
 
 // _protocols the protocol of the flow of a connection.
 var _protocols = map[transportpb.Protocol]uint8{
-	transportpb.Protocol_PROTOCOL_TCP:  szstdtransport.TCP,
-	transportpb.Protocol_PROTOCOL_QUIC: szstdtransport.UDP,
+	transportpb.Protocol_PROTOCOL_TCP:  dmztransport.TCP,
+	transportpb.Protocol_PROTOCOL_QUIC: dmztransport.UDP,
 }
 
-func flowOf(c *dataplanepb.Connection) (szstdtransport.Flow, error) {
+func flowOf(c *dataplanepb.Connection) (dmztransport.Flow, error) {
 	addr, ok := netip.AddrFromSlice(c.GetClientIp())
 	proto, known := _protocols[c.GetProtocol()]
 	port := c.GetClientPort()
 
 	if !ok || !known || port == 0 || port > math.MaxUint16 ||
 		c.GetResourceId() == "" || c.GetConnectionId() == 0 {
-		return szstdtransport.Flow{}, errInvalidConnection
+		return dmztransport.Flow{}, errInvalidConnection
 	}
 
-	return szstdtransport.Flow{
+	return dmztransport.Flow{
 		Client: netip.AddrPortFrom(addr.Unmap(), uint16(port)),
 		Proto:  proto,
 	}, nil

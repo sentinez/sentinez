@@ -9,15 +9,16 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 | Path | Purpose |
 |---|---|
 | `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server) |
-| `internal/` | Root-only code: `szstd`, one folder per layer: `http` (package `szstdhttp`: edge engines, chain `handlers`, `memory` stores; `apiserver`), `grpc` (`szstdgrpc`: gRPC service of the edge), `transport` (`szstdtransport`: eBPF side); `centralsync` (keeps the edge equal to the tables of centraldata), `defaults` |
-| `pkg/` | Root shared packages: service wiring (`apps/<name>`, one per service `cmd/sz<name>`, plus `apps/{controlplane,cron}`), `registrar`, `network`, `pools`, `protocol`, `cluster` |
+| `internal/` | Root-only code: `dmz`, `defaults` |
+| `internal/dmz` | One folder per layer, each package named as its folder: `dmzhttp` (edge engines, chain `handlers`, `memory` stores), `dmzgrpc` (gRPC service of the edge), `dmztransport` (eBPF side), `dmzsync` (keeps the edge equal to the tables of centraldata) |
+| `pkg/` | Root shared packages: service wiring (`apps/<name>`, one per service `cmd/sz<name>`, plus `apps/{controlplane,cron}`), `appconfig`, `registrar`, `interceptor`, `network`, `cluster`, `pools`, `option`, `challenge`, `mmdb`, `settingstore` |
 | `pkg/scale` | Enterprise features (package `scale`): private nested repo checked out over the public stubs, see below |
 | `api/` | Module of the protobuf sources (`proto/sentinez/`) and generated code and docs |
 | `staging/src/github.com/sentinez/` | Separately-versioned modules (published to their own repos): |
 | ↳ `core` | Runtime framework (`szrunner`, `szhttp`, `szgrpc`, `szmcp`, ...); imports no edge nor domain proto |
 | ↳ `defense` | Security engines (limiter, Coraza, rules, CRS, certs, PoW); `core` never imports it |
 | ↳ `defense/szscript` | Lua runtime of the edge |
-| ↳ `pkg` | Utility libs; only top-level folders are `sz`-prefixed (`szlog`, `szmsg/platform/kafka`, `szstorage/dbx`, ...) |
+| ↳ `common` | Utility libs; only top-level folders are `sz`-prefixed (`szlog`, `szmsg/platform/kafka`, `szstorage/dbx`, ...) |
 | ↳ `controlplane` | Domain services (`iam`, `platform`, `security`, `delivery`, `analytic`, `centraldata`, `comms`, `collector`, ...) |
 | ↳ `bpf` | eBPF programs (cilium/ebpf) |
 | ↳ `contrib/httphz` | HTTP helpers |
@@ -30,7 +31,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 
 Per-package detail: [docs/agents/layout.md](docs/agents/layout.md).
 
-Naming: binaries live in `cmd/sz<name>`; `dmz` = edge/dataplane, in the protos and host names only. WAF rules are `SecRule` (never `RuleBased`); rate limits and CRS rulesets are `SecRateLimit`/`SecRuleset`. Identifiers, tables, topics and routes of these: [docs/agents/naming.md](docs/agents/naming.md). Read [docs/agents/delivery.md](docs/agents/delivery.md) before touching CDN, waiting room or traffic rules, or chart measures.
+Naming: binaries live in `cmd/sz<name>`; `dmz` = edge/dataplane, in the protos, host names and `internal/dmz`. WAF rules are `SecRule` (never `RuleBased`); rate limits and CRS rulesets are `SecRateLimit`/`SecRuleset`. Identifiers, tables, topics and routes of these: [docs/agents/naming.md](docs/agents/naming.md). Read [docs/agents/delivery.md](docs/agents/delivery.md) before touching CDN, waiting room or traffic rules, or chart measures.
 
 ## Commands
 
@@ -52,9 +53,9 @@ make test.cover              # go test ./... -cover in every module (hack/gotest
 make test.vm                 # kernel tests, then the real edge and dataplane, in a VM (hack/vm; needs KVM)
 make bench                   # edge request path benchmarks -> README table (hack/bench.sh, BENCH_COUNT)
 make lint                    # golangci-lint in every module of hack/gomodules.sh, plus buf lint
-make lint.core | lint.defense | lint.pkg | lint.controlplane | lint.proto
+make lint.core | lint.defense | lint.common | lint.controlplane | lint.proto
 make nil                     # nilaway in the root (internal/, pkg/) and every staged module (hack/make/nil.mk)
-make nil.staging | nil.root | nil.core | nil.pkg | nil.controlplane | nil.defense | ...
+make nil.staging | nil.root | nil.core | nil.common | nil.controlplane | nil.defense | ...
 make fmt                     # fmt.go + fmt.proto
 make fmt.go                  # gofmt -w every tracked .go file (fmt.go.check: list, fail if any)
 make fmt.proto               # buf format
@@ -64,7 +65,7 @@ make sz.edge.build SCALE=1   # build with the enterprise tag (SZ_GOTAGS)
 
 The root [Makefile](Makefile) only holds `default` and `include`s: repo-wide targets live in `hack/make/{test,proto,lint,fmt,docker}.mk` (run from `$(SZ_ROOT)`, defined in the root Makefile), service targets in `cmd/sz<name>/Makefile`, `bufgen` in `api/Makefile`.
 
-Because modules are separate, `go test ./...` at the root does **not** cover `staging/` modules — `make test.cover` loops over them (module list in `hack/gomodules.sh`, shared with `hack/golint.sh` and CI); for one package run tests inside its module directory, e.g. `cd staging/src/github.com/sentinez/pkg && go test ./szlog/...`. After changing deps in a staged module, run `go mod tidy` in that module and the root (replace directives keep them in sync).
+Because modules are separate, `go test ./...` at the root does **not** cover `staging/` modules — `make test.cover` loops over them (module list in `hack/gomodules.sh`, shared with `hack/golint.sh` and CI); for one package run tests inside its module directory, e.g. `cd staging/src/github.com/sentinez/common && go test ./szlog/...`. After changing deps in a staged module, run `go mod tidy` in that module and the root (replace directives keep them in sync).
 
 Enterprise features live in a private repo whose URL is never committed (`SCALE_REPO`, from the env or the gitignored `hack/make/scale.local.mk`), checked out as `pkg/scale/` (a nested git repo, gitignored here) inside the root module, so it may import `internal/`. Its files are `//go:build enterprise`; each exported function has a public `pkg/scale/*_oss.go` stub (`//go:build !enterprise`), the only tracked files besides `pkg_import.go`. Add the stub with every new scale function, or the OSS build breaks, then `make scale.track` (git skips new files under the nested repo until they are in the index).
 
@@ -90,6 +91,6 @@ Full rules live in [hack/.agent/skills/go-style-guide/SKILL.md](hack/.agent/skil
 - Every Go file starts with the Apache 2.0 license header (`// Copyright 2026 Duc-Hung Ho.`).
 - Lint is golangci-lint per module; CI runs `hack/golint.sh` and `hack/protolint.sh`.
 - Services are bootstrapped through `core/szrunner`: `szrunner.New(conf, scope)` then `r.Run(ctx, szrunner.NewApp(setup)...)` from a `run() error` called by `main()` (only `main` exits), one isolated fx container per app (several apps per binary allowed, e.g. `szedge`). Blocking server loops go in `Context.Serve`, non-blocking setup in `OnStart`. `New` also initialises logging/OTLP.
-- Logging goes through `pkg/szlog` (zap). OTLP log export lives in `pkg/szlog/otlp.go` (`SetupOTLP`, `OTLPConfig`), wired from `core/szrunner/runner.go`.
+- Logging goes through `common/szlog` (zap). OTLP log export lives in `common/szlog/otlp.go` (`SetupOTLP`, `OTLPConfig`), wired from `core/szrunner/runner.go`.
 - Commit style: conventional commits (`chore:`, `refactor:`, `feat:`), PR number suffix on main.
 - CI (`.github/workflows`): `ci_lint`, `ci_test` (`hack/gotest.sh`, every module), `ci_sync_repo`.

@@ -17,11 +17,11 @@ package apiserver
 import (
 	"context"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/passkey"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/szstd/http/apiserver"
+	apiserverhdl "github.com/sentinez/sentinez/pkg/apps/apiserver/handlers"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/sentinez/sentinez/pkg/registrar/v1"
 )
@@ -44,7 +44,7 @@ func (srv *Server) Initialize(
 	srv.useMiddleware(conf)
 
 	// register all custom handlers to the server
-	apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
+	apiserverhdl.RegisterSwaggerRoutes(srv.server.HTTPMux())
 
 	srv.useNotifications()
 
@@ -82,20 +82,20 @@ func (srv *Server) useNotifications() {
 		interceptor.LocalOptions(srv.handlers.Roles)...)
 	srv.notifications = conn
 
-	apiserver.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)
+	apiserverhdl.RegisterServerSentEvents(srv.server.HTTPMux(), notifications)
 }
 
 // useMiddleware loads the middleware of the api server.
 func (srv *Server) useMiddleware(conf *settingpb.Config) {
-	srv.server.Use(apiserver.Logging)
+	srv.server.Use(apiserverhdl.Logging)
 	// before any handler reads the body, so after Logging to log the 413
-	srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
+	srv.server.Use(apiserverhdl.BodyLimit(apiserverhdl.MaxBodyBytes))
 
 	origins := passkey.ClientOrigins(conf)
 	if len(origins) == 0 {
 		szlog.Warnf("no SZ_CLIENT_ORIGIN: cross origin calls are refused")
 	}
 
-	srv.server.Use(apiserver.CORS(origins))
-	srv.server.Use(apiserver.Scope(apiserver.Injection, _scope...))
+	srv.server.Use(apiserverhdl.CORS(origins))
+	srv.server.Use(apiserverhdl.Scope(apiserverhdl.Injection, _scope...))
 }

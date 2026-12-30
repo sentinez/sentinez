@@ -19,8 +19,8 @@ package ingest
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szmsg/platform/kafka"
-	sztopic "github.com/sentinez/pkg/szmsg/topic"
+	"github.com/sentinez/common/szmsg/platform/kafka"
+	sztopic "github.com/sentinez/common/szmsg/topic"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"golang.org/x/sync/errgroup"
 )

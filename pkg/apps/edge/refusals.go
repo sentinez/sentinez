@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsync"
 )
 
 // _refusalLogEvery how often, at most, the refused handshakes are logged.

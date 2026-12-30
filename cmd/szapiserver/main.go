@@ -19,10 +19,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/apps/apiserver"
 	"github.com/sentinez/sentinez/pkg/apps/apiserver/config"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"

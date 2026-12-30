@@ -22,11 +22,11 @@ import (
 	"fmt"
 	"time"
 
+	szseal "github.com/sentinez/common/szsecurity/seal"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	szseal "github.com/sentinez/pkg/szsecurity/seal"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	"google.golang.org/protobuf/proto"
 )

@@ -17,8 +17,8 @@ package httpx
 import (
 	"net/textproto"
 
+	"github.com/sentinez/common/szdef/code"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/code"
 )
 
 // The header names and values the edge sets, as the strings a response

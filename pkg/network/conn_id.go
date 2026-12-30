@@ -23,8 +23,8 @@ import (
 	"errors"
 	"net"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szcontext"
-	"github.com/sentinez/pkg/szlog"
 )
 
 // ConnHello returns the Hello of the connection a TLS handshake runs on:

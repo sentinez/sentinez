@@ -20,8 +20,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"

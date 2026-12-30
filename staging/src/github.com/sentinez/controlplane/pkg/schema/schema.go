@@ -16,7 +16,7 @@
 // repositories sync them in postgres, centraldata keeps them in go-memdb.
 package schema
 
-import "github.com/sentinez/pkg/szstorage/dbx"
+import "github.com/sentinez/common/szstorage/dbx"
 
 // All the schemas of the controlplane tables centraldata mirrors; a table
 // of one service only, as IAMPasskeyCeremonies or AnalyticRecaps, stays out.

@@ -36,12 +36,12 @@ go get github.com/sentinez/defense
 
 Inside the module, `szcrs` builds on `szmodsec`, `szrule` and `szruleset`,
 and `szrule` (with `rulescript`) on `szscript`. The rest stand alone on
-`core` (`szhttp`, `szbytestr`), `github.com/sentinez/pkg` and the protos
+`core` (`szhttp`, `szbytestr`), `github.com/sentinez/common` and the protos
 of `github.com/sentinez/sentinez/api`.
 
 ## Development
 
-Inside the Sentinez repository the module reaches `core`, `pkg`,
+Inside the Sentinez repository the module reaches `core`, `common`,
 `contrib/pkg` and `api` through `replace` directives with relative paths;
 every module that imports it (the root, `controlplane`, `tools`)
 replaces it the same way.

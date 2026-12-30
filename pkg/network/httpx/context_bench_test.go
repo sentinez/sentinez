@@ -19,9 +19,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
 )
 
 // _sink keeps the benchmarked results alive, so the compiler cannot drop

@@ -24,7 +24,7 @@ Mọi mục từng liệt kê ở đây đều đã được sửa.
 - [#398](https://github.com/sentinez/sentinez/issues/398) Zone leader ghi zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) và theo dõi centraldata; chưa có
   gì đọc status.
-- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` là package
+- [#401](https://github.com/sentinez/sentinez/issues/401) `common/szstorage/dbx/platform/clickhouse` là package
   rỗng; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` khai báo nhưng chưa dùng.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: user đăng ký bằng passkey chưa thể thêm mật khẩu (chưa có RPC
   "link" cho `LOCAL`). Chiều ngược lại đã có: trang cài đặt tài khoản của

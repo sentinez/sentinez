@@ -19,8 +19,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szlog"
 )
 
 // discardWriter a client that keeps nothing: a recorder would grow its

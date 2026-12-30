@@ -19,8 +19,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/query"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/query"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

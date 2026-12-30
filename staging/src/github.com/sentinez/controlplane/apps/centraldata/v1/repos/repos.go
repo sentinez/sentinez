@@ -20,7 +20,7 @@ package centraldatarepos
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 	"google.golang.org/protobuf/proto"
 )
 

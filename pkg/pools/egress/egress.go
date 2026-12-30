@@ -19,7 +19,7 @@ package egress
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szsync"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 )
 

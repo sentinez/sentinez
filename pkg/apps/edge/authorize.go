@@ -20,9 +20,9 @@ import (
 	"fmt"
 	"net"
 
+	"github.com/sentinez/common/sznet"
 	"github.com/sentinez/controlplane/pkg/identity"
 	"github.com/sentinez/core/szgrpc/client/connection"
-	"github.com/sentinez/pkg/sznet"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"

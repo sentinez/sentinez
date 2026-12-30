@@ -9,10 +9,10 @@ Mã nguồn liên quan:
 |---|---|
 | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point; pprof ở `SZ_PPROF_ADDRESS`, tắt khi không đặt |
 | [pkg/apps/edge/](../../pkg/apps/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, nạp YAML |
-| [internal/szstd/http/engine.go](../../internal/szstd/http/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
-| [internal/szstd/http/handlers/](../../internal/szstd/http/handlers/) | Các plugin của chain middleware |
-| [internal/szstd/http/transport_*.go](../../internal/szstd/http/) | Hook TLS (JA4) và OnConnect |
-| [internal/szstd/http/memory/](../../internal/szstd/http/memory/) | Bộ nhớ runtime theo namespace (route, proxy, rule, limiter, WAF, CDN) |
+| [internal/dmz/dmzhttp/engine.go](../../internal/dmz/dmzhttp/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
+| [internal/dmz/dmzhttp/handlers/](../../internal/dmz/dmzhttp/handlers/) | Các plugin của chain middleware |
+| [internal/dmz/dmzhttp/transport_*.go](../../internal/dmz/dmzhttp/) | Hook TLS (JA4) và OnConnect |
+| [internal/dmz/dmzhttp/memory/](../../internal/dmz/dmzhttp/memory/) | Bộ nhớ runtime theo namespace (route, proxy, rule, limiter, WAF, CDN) |
 | [pkg/cluster/](../../pkg/cluster/) | Olric embedded + `SyncMap[T]` (memory đồng bộ giữa các edge) |
 | [pkg/cluster/leader/](../../pkg/cluster/leader/) | Bầu leader theo zone (session lock của Consul) |
 | [contrib/httphz](../../staging/src/github.com/sentinez/contrib/httphz/) | Server Hertz + `szhttp.Context` + reverse proxy |
@@ -52,7 +52,7 @@ flowchart TB
     start(["SentinezEdgeServer.Start()"])
     start --> sync["memstore.Sync, tối đa 30 s<br/>đợi Olric<br/>nạp setting của cluster<br/>chia sẻ setting này"]
     sync -. "mỗi thay đổi" .-> rebuild["Dựng lại<br/>route, reverse proxy, CDN<br/>SecRule, limiter, WAF"]
-    sync --> chain["szstdhttp.NewHandler<br/>chain middleware (3.4)<br/>Server.Handle"]
+    sync --> chain["dmzhttp.NewHandler<br/>chain middleware (3.4)<br/>Server.Handle"]
     chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
     proxies --> tls["newTLSConfig<br/>tối thiểu TLS 1.3, certificate<br/>configForClient<br/>flows.terminated"]
     tls --> tcp["TCP: network.StdListen<br/>passthrough: xem 3.6"]
@@ -102,7 +102,7 @@ handler duy nhất cho mọi path. Chỉ dùng listener TCP (`opt.StdListener`).
 ## 3.2 Fingerprint & context kết nối
 
 Mỗi kết nối TLS được cấp một `szcontext.Hello` rỗng trước khi handshake.
-`transport.RememberHello` (callback `GetConfigForClient` gọi) điền vào đó JA4
+`dmzhttp.RememberHello` (callback `GetConfigForClient` gọi) điền vào đó JA4
 fingerprint và namespace của server name: nó nằm trên chính kết nối, nên không
 có cache toàn cục, lock hay TTL, và mất theo kết nối. Nó đi vào context của
 request (`szcontext.WithHello`), và `httpx.NewContext` / `httphz.NewContext`
@@ -132,7 +132,7 @@ lấy JA4 và `X().Namespace` từ `szcontext.GetHello`. TCP và QUIC chỉ khá
   QUIC giá trị này là `"udp"` nên nó ghi `d` (DTLS). Với handshake `"udp"`,
   `RememberHello` đưa cho `ja4plus` một bản sao `ClientHelloInfo` có conn báo
   `"quic"`, nên nó ghi `q` như spec JA4 yêu cầu. Edge không phục vụ DTLS.
-- Test: [transport_quic_test.go](../../internal/szstd/http/transport_quic_test.go)
+- Test: [transport_quic_test.go](../../internal/dmz/dmzhttp/transport_quic_test.go)
   chạy handshake QUIC thật và kiểm tra fingerprint `q13…` trên `Hello` của
   context kết nối.
 
@@ -230,15 +230,15 @@ rate limiter và static asset tốn 0 tới 18 lần cấp phát.
 
 ## 3.4 Chain middleware
 
-Dựng trong [internal/szstd/http/handlers/handlers.go](../../internal/szstd/http/handlers/handlers.go) bằng
+Dựng trong [internal/dmz/dmzhttp/handlers/handlers.go](../../internal/dmz/dmzhttp/handlers/handlers.go) bằng
 `chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)`, với
 `wrap` là `Stage` bọc quanh các hook Lua của stage (xem bên dưới). Mỗi
 plugin cài `chains.Plugin` (`ID()`, `Handle(ctx, next)`) và, nếu cần
 dependency, `Provision(*envhandlers.Env)`:
-[Env](../../internal/szstd/http/envhandlers/envhandlers.go) resolve option một lần và cấp các
+[Env](../../internal/dmz/dmzhttp/envhandlers/envhandlers.go) resolve option một lần và cấp các
 sub-store của `Memory`, secret key và logger sự kiện (`Env.Logger(kind)`),
 nên plugin không nhận tham số constructor. Mỗi plugin được bọc bởi
-`wrapStage` ([internal/szstd/http/handlers/stage.go](../../internal/szstd/http/handlers/stage.go)) để gắn `ID()` của plugin vào lỗi
+`wrapStage` ([internal/dmz/dmzhttp/handlers/stage.go](../../internal/dmz/dmzhttp/handlers/stage.go)) để gắn `ID()` của plugin vào lỗi
 (`sztracer.StageError{Stage, Elapsed, Err}`) và log một lần duy nhất ở stage
 gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của plugin cũng được stage của nó bắt: log một lần kèm stage và stack, rồi trả trang `500`, nên các plugin bên ngoài (vd `logging`) vẫn ghi lại request; `http.ErrAbortHandler`, khi reverse proxy huỷ response, được panic lại cho server. Edge đóng chain
 (`Chain.Close`) khi shutdown.
@@ -250,7 +250,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 | 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path đã escape+query+Accept-Encoding`, cộng những gì traffic rule và script thay đổi ở request; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)). Một `GET` khớp rule log một `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): rule khớp đầu tiên, status của response và cache status, `HIT`, `MISS` (đã lưu) hoặc `BYPASS` (không lưu được) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
-| 5 | `waitingroom` | `delivery.WaitingRoom` | Nếu một phòng chờ active của namespace (`delivery.waitingRooms`, store `memory/rooms`, hàng đợi `pkg/szruntime/queue`) khớp request, phòng đầu tiên theo priority giảm dần (phòng không có `expr` khớp mọi request): tối đa `maxConcurrent` khách active của phòng đó trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room-<id phòng>` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console quản lý các phòng ở các trang Phân phối → Phòng chờ của domain, là các row của delivery service (`delivery.waitingroomrules`) mà central sink đặt thay cho các phòng của `proxy.yaml`. Khách được cho vào bằng vé mới (`ADMITTED`) và mỗi trang chờ đã trả (`QUEUED`, kèm vị trí) log một `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); các request của một vé đã được vào không log |
+| 5 | `waitingroom` | `delivery.WaitingRoom` | Nếu một phòng chờ active của namespace (`delivery.waitingRooms`, store `memory/rooms`, hàng đợi `common/szruntime/queue`) khớp request, phòng đầu tiên theo priority giảm dần (phòng không có `expr` khớp mọi request): tối đa `maxConcurrent` khách active của phòng đó trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room-<id phòng>` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console quản lý các phòng ở các trang Phân phối → Phòng chờ của domain, là các row của delivery service (`delivery.waitingroomrules`) mà central sink đặt thay cho các phòng của `proxy.yaml`. Khách được cho vào bằng vé mới (`ADMITTED`) và mỗi trang chờ đã trả (`QUEUED`, kèm vị trí) log một `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); các request của một vé đã được vào không log |
 | 6 | `staticassets` | `contents.StaticAssets` | Nếu path có đuôi tĩnh (`.css .js .png ...`), set `Cache-Control: public, max-age=3600, immutable` cho response 2xx mà origin không gửi `Cache-Control`, dùng `private` thay `public` khi request có `Cookie` hoặc `Authorization`, để `caching` không bao giờ lưu trang riêng của người dùng dưới path như vậy; set trước khi response được gửi (`OnResponseHeader`; trên Hertz thì sau phần còn lại của chain), nên client và `caching` thấy cùng một giá trị |
 | 7 | `secrule` | `secure.SecRule` | Duyệt các SecRule active (`expr` + `action`, hoặc script `match(ctx)` được chuyển thành chúng lúc nạp) theo priority giảm dần và áp dụng các action khớp, xem [04-rule-engine.md](04-rule-engine.md#43-secrule) |
 | 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phase 1–2 trên header và `Body()` của request, rồi giữ response) → chạy tiếp → `ExecEgress` (phase 3–4 trên response đang giữ). Interrupt ở bất kỳ phía nào được trả trang lỗi theo status của nó, client không bao giờ nhận response của upstream. Cuối cùng log `secpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) nếu bị interrupt, xem [04-rule-engine.md](04-rule-engine.md#xử-lý-trong-request) |
@@ -259,10 +259,10 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 
 Các stage sau `domain` còn chạy hook Lua của namespace: wrap của chain là
 `wrapStage(id, hooks.wrap(id, h))`, với `hooks` thuộc
-[internal/szstd/http/handlers/hook.go](../../internal/szstd/http/handlers/hook.go); cả hai wrap
+[internal/dmz/dmzhttp/handlers/hook.go](../../internal/dmz/dmzhttp/handlers/hook.go); cả hai wrap
 đều private trong package `handlers`. Script của
 setting (`scripting.scripts`, được compile vào
-[internal/szstd/http/memory/scripts](../../internal/szstd/http/memory/scripts/)) gắn một hàm
+[internal/dmz/dmzhttp/memory/scripts](../../internal/dmz/dmzhttp/memory/scripts/)) gắn một hàm
 global vào trước hoặc sau một stage bằng `---@stage http.request/<stage>` hoặc
 `http.response/<stage>`, với các tên `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset`, `trafficrule` và `router`. Hook `before` có thể trả
@@ -315,11 +315,11 @@ sequenceDiagram
 | Tầng | Ở đâu | Vai trò |
 |---|---|---|
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`delivery.waitingRooms`) hoặc các row của delivery service (`delivery.waitingroomrules`, central sink đặt vào); `normalize.NormalizeEdgeSetting` điền 5m và 10s, và id mà phòng của `proxy.yaml` thiếu, suy ra từ tên của nó để reload vẫn giữ hàng đợi |
-| Build | [memory/rooms.go](../../internal/szstd/http/memory/rooms.go) | `buildRooms`: các phòng `STATUS_ACTIVE` theo priority giảm dần (`rulechain.Build`), mỗi phòng có eval của `expr`, các duration đã parse, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
-| Store | [memory/rooms](../../internal/szstd/http/memory/rooms/) | Các `Room` của một namespace theo thứ tự; `Match` trả phòng đầu tiên có expr khớp request. Khi reload, `Swap` giữ hàng đợi và key HMAC của phòng cùng id, chỉ gọi `SetLimits`, nên hàng chờ còn nguyên khi setting đổi; phòng bị bỏ, không active hoặc `unload` thì xoá |
-| Hàng đợi | [pkg/szruntime/queue](../../staging/src/github.com/sentinez/pkg/szruntime/queue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
+| Build | [memory/rooms.go](../../internal/dmz/dmzhttp/memory/rooms.go) | `buildRooms`: các phòng `STATUS_ACTIVE` theo priority giảm dần (`rulechain.Build`), mỗi phòng có eval của `expr`, các duration đã parse, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
+| Store | [memory/rooms](../../internal/dmz/dmzhttp/memory/rooms/) | Các `Room` của một namespace theo thứ tự; `Match` trả phòng đầu tiên có expr khớp request. Khi reload, `Swap` giữ hàng đợi và key HMAC của phòng cùng id, chỉ gọi `SetLimits`, nên hàng chờ còn nguyên khi setting đổi; phòng bị bỏ, không active hoặc `unload` thì xoá |
+| Hàng đợi | [common/szruntime/queue](../../staging/src/github.com/sentinez/common/szruntime/queue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
 | Vé | cookie `sz-room-<id phòng>` | `<số>.<hex HMAC-SHA256>` với key ngẫu nhiên 32 byte mỗi room, nên restart hay edge khác không nhận; `HttpOnly`, `SameSite=Lax`, `Secure` khi có TLS. Chỉ đặt khi cấp vé mới, thêm sau các cookie của upstream (`chains.BeforeResponse`) |
-| Stage | [handlers/delivery](../../internal/szstd/http/handlers/delivery/room.go) | Không có phòng khớp: `next`, một lần tra map và eval các phòng. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
+| Stage | [handlers/delivery](../../internal/dmz/dmzhttp/handlers/delivery/room.go) | Không có phòng khớp: `next`, một lần tra map và eval các phòng. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
 | Trang | [core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compile một lần với marker (`pages.go`); mỗi request chỉ chép và điền request id, message, vị trí và refresh, không cấp phát. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script của trang | Poll `HEAD` mỗi `refreshInterval`: `503` có `X-Queue-Position` thì cập nhật vị trí, còn lại thì tải lại trang. Không có JavaScript thì meta refresh trong `<noscript>` tải lại. Một mini-game canvas (sprite gopher CC0 của egonelbre/gophers) giúp khách đỡ chán, điểm cao nhất lưu trong `localStorage` |
 
@@ -502,7 +502,7 @@ Ghi chú:
 
 ## 3.6 Routing
 
-[internal/szstd/http/memory/routes/routes.go](../../internal/szstd/http/memory/routes/routes.go):
+[internal/dmz/dmzhttp/memory/routes/routes.go](../../internal/dmz/dmzhttp/memory/routes/routes.go):
 
 - `Store(server)`: sao chép location, bỏ qua (kèm cảnh báo) location không
   có `proxyPass`, lọc header hợp lệ, đặt `proxyRewrite` mặc định, **sắp xếp
@@ -527,7 +527,7 @@ Ví dụ:
 | `/api` | — | `/apix` | không khớp `/api` |
 
 Mỗi lần nạp dựng các proxy của một namespace (`Memory.buildProxies`,
-[internal/szstd/http/memory/proxies.go](../../internal/szstd/http/memory/proxies.go)), mỗi
+[internal/dmz/dmzhttp/memory/proxies.go](../../internal/dmz/dmzhttp/memory/proxies.go)), mỗi
 `upstream.server` và giao thức một proxy (server nằm sau một location HTTP và
 một location HTTPS được dial theo giao thức của từng location), qua `server.AcceptReverse(target, opts)`, thay
 cho các proxy trước đó của namespace. `opts.TLS` là upstream TLS của setting
@@ -712,7 +712,7 @@ sequenceDiagram
 
 ### Upstream TLS (CA riêng, mTLS)
 
-`Memory.upstreamTLS` ([internal/szstd/http/memory/upstream_tls.go](../../internal/szstd/http/memory/upstream_tls.go))
+`Memory.upstreamTLS` ([internal/dmz/dmzhttp/memory/upstream_tls.go](../../internal/dmz/dmzhttp/memory/upstream_tls.go))
 dựng `tls.Config` mà namespace dùng để gọi các upstream HTTPS, từ
 `ingress.tls`:
 
@@ -766,7 +766,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `rooms.Rooms` | `Map[string,[]*Room]` | Các phòng chờ |
 | `certificates.Certificates` | `Map[string,*tls.Certificate]` | Certificate của từng tên miền riêng, được so với chính tên miền đó; không có ở mode passthrough |
 
-Mọi map dùng `pkg/szsync.Map[K,V]` (bọc `sync.Map` có generic).
+Mọi map dùng `common/szsync.Map[K,V]` (bọc `sync.Map` có generic).
 
 ## 3.8 Cluster (Olric)
 
@@ -855,7 +855,7 @@ Các store hot path (route, reverse proxy, CDN, SecRule, limiter, WAF) giữ
 giá trị đã compile, không gửi qua mạng được (`coraza.WAF`, proxy kèm
 transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn** là
 `edgepb.Setting` thô, và mỗi node tự compile store của mình từ đó
-([internal/szstd/http/memory/sync.go](../../internal/szstd/http/memory/sync.go)):
+([internal/dmz/dmzhttp/memory/sync.go](../../internal/dmz/dmzhttp/memory/sync.go)):
 
 - `Memory` giữ một `SyncMap` `sentinez.dmz.edge.settings` key theo
   `metadata.tenant_id`, id của `proxy.yaml`. Setting không có id chỉ được
@@ -917,7 +917,7 @@ trả về true khi có cả `SZ_MEMBERSHIP_ADDRESS` và `SZ_DISCOVERY_ADDRESS`;
 
 Một term diễn ra như sau:
 
-1. `consul.Client.Acquire` ([pkg/sznet/consul/lock.go](../../staging/src/github.com/sentinez/pkg/sznet/consul/lock.go))
+1. `consul.Client.Acquire` ([common/sznet/consul/lock.go](../../staging/src/github.com/sentinez/common/sznet/consul/lock.go))
    tạo một session (TTL 15s, do node giữ lock gia hạn) và chờ tới khi giữ
    được key. Mỗi lần chờ một lock đang bị giữ tối đa 2s, nên follower nhận
    ra shutdown sớm, trong giới hạn stop timeout 15s của runner.
@@ -945,7 +945,7 @@ Chuyển leader:
 chia cắt) trước khi thấy `Lost()`. Mọi lần leader ghi state dùng chung phải
 gửi kèm `term.Index`, và nơi lưu trữ phải từ chối index nhỏ hơn index lớn
 nhất đã thấy. Riêng elector không thể tự đảm bảo điều này;
-`consul.Client.PutFenced` ([pkg/sznet/consul/fenced.go](../../staging/src/github.com/sentinez/pkg/sznet/consul/fenced.go))
+`consul.Client.PutFenced` ([common/sznet/consul/fenced.go](../../staging/src/github.com/sentinez/common/sznet/consul/fenced.go))
 đảm bảo việc đó trên Consul KV:
 
 - Giá trị được lưu dạng JSON `{"token": <term.Index>, "value": ...}`
@@ -1021,8 +1021,8 @@ cả hai thì nó mất quorum tới khi chúng chạy lại. Các edge chạy v
 
 ## 3.9 gRPC SentinezEdgeService
 
-`edgepb.SentinezEdgeService` ([internal/szstd/grpc/api.go](../../internal/szstd/grpc/api.go),
-package `szstdgrpc`) quản lý các setting edge phục vụ: `ListSettings`,
+`edgepb.SentinezEdgeService` ([internal/dmz/dmzgrpc/api.go](../../internal/dmz/dmzgrpc/api.go),
+package `dmzgrpc`) quản lý các setting edge phục vụ: `ListSettings`,
 `GetSetting`, `PutSetting` và `DeleteSetting`, bên cạnh `Status`. Client của nó
 là `szctl`; cách một setting được lưu, kiểm tra và đưa tới các edge nằm ở
 [16-szctl.md](16-szctl.md). Nó được đóng gói trong `edge.SentinezEdgeService`

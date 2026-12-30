@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
 	cdnrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/cdnruleevents"
 	egressrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
@@ -30,7 +31,6 @@ import (
 	secrulesetrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/secrulesetevents"
 	roomrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/waitingroomevents"
 	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
