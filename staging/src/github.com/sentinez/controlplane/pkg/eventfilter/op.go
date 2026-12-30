@@ -19,7 +19,7 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 )
 
 // Op how a Match compares the value of its field to its own.

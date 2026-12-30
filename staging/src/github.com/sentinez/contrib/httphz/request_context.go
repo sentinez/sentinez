@@ -22,14 +22,14 @@ import (
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/network"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szrand"
+	"github.com/sentinez/common/szsync"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szcontext"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 

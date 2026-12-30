@@ -15,8 +15,8 @@
 package secruleset
 
 import (
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

@@ -17,8 +17,8 @@ package schema
 import (
 	"fmt"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/table"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/table"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 )
 

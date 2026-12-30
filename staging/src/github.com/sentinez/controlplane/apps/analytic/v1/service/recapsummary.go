@@ -21,8 +21,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"

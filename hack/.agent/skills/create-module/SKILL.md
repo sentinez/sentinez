@@ -11,7 +11,7 @@ description: Instructions for creating a base core module entrypoint file follow
 
 **DOMAIN DEFINITION:** The protobuf definitions for the domain live in the `api` module at `api/proto/sentinez/apps/<domain>/v1/` (`<domain>.proto` for the service and `model.proto` for models, e.g. `apps/iam/v1/iam.proto`). Review them to understand the service interface, endpoints, and models. Generated code (`*.<domain>pb.go`, `*_grpc.<domain>pb.go`, `*_sz.<domain>pb.go`, `*.<domain>pb.gw.go`, `*.<domain>pb.validate.go`) is produced by that directory's `generate.sh` / `cd api && buf generate`; never edit it by hand. Proto packages are imported as `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` with alias `<domain>pb`. The gRPC service name comes from the proto (e.g. `IdentityAccessManagementService`), so use the real generated names rather than `<Domain>Service` literally.
 
-When asked to create the base core service/module entrypoint for a given functional domain, you must follow the standard orchestrating pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/iam/v1/iam.go`). This file binds the gRPC handlers to a local buffer listener (used for internal/gateway communication).
+When asked to create the base core service/module entrypoint for a given functional domain, you must follow the standard orchestrating pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/apps/iam/v1/iam.go`). This file binds the gRPC handlers to a local buffer listener (used for in-process communication).
 
 ## 1. File Structure and Package
 

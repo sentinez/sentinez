@@ -3,9 +3,9 @@ module github.com/sentinez/contrib/httphz
 go 1.27.1
 
 replace (
+	github.com/sentinez/common => ../../common
 	github.com/sentinez/contrib/pkg => ../pkg
 	github.com/sentinez/core => ../../core
-	github.com/sentinez/pkg => ../../pkg
 	github.com/sentinez/sentinez/api => ../../../../../../api
 )
 
@@ -17,8 +17,8 @@ require (
 	github.com/hertz-contrib/reverseproxy v1.0.6
 	github.com/hertz-contrib/websocket v0.2.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
+	github.com/sentinez/common v0.0.1
 	github.com/sentinez/core v0.0.1
-	github.com/sentinez/pkg v0.0.1
 	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 )

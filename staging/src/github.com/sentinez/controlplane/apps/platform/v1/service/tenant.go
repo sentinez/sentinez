@@ -18,11 +18,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szcodec/protobuf"
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
-	"github.com/sentinez/pkg/szcodec/protobuf"
-	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"

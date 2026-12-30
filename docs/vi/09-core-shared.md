@@ -27,7 +27,7 @@ OTLP: log hệ thống đẩy về `SZ_OTLP_INTERNAL_URI`, không đặt thì
 không push; service name = `meta.service_key`. Exporter được shutdown sau khi
 mọi app đã dừng. Log traffic của edge (node `logging` trong func chains) được
 đẩy thẳng vào Kafka khi đặt `SZ_KAFKA_URI` (event proto thô, mỗi log
-type một topic, xem `pkg/szmsg/platform/kafka`), nếu không thì qua provider OTLP riêng trên
+type một topic, xem `common/szmsg/platform/kafka`), nếu không thì qua provider OTLP riêng trên
 `SZ_OTLP_EXTERNAL_URI`; exporter do edge server sở hữu và flush trong
 `Shutdown`. Không đặt biến nào thì không push. URI OTLP có dạng
 `http://host:port`, hoặc `https://` để dùng TLS (`szlog.OTLPConfigOf`);
@@ -80,19 +80,19 @@ riêng (`github.com/sentinez/defense`) phụ thuộc vào `core`; bản thân
 | `defense/szcrypto/pow` | Thử thách proof-of-work |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: flag chung `--mode`, `--log_level`, `--env_file` và các `Flag` service thêm vào (`ProxyConfig`, `TLS`, `Engine`), validate bằng protovalidate; usage in banner |
 | `core/szmcp` | Model Context Protocol trên `mark3labs/mcp-go`: một tool implement `Handler[In, Out]` (`Spec`: tên, tiêu đề, mô tả, gợi ý `Effect`; `Handle` trên struct tham số / kết quả có kiểu, tag `json` / `jsonschema` của chúng cho ra schema), `NewTool` chuyển đổi nó, `New(name, version, tools...)` phục vụ các tool, `Server.Handler()` qua streamable HTTP. Business logic không bao giờ import mcp-go; xem [15-mcp.md](15-mcp.md) |
-| `pkg/szdef/normalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
+| `common/szdef/normalize` | `NormalizeEdgeSetting` (giá trị mặc định của edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (resource của tenant ↔ edge setting) |
 | `core/internal/brand` | Logo `_logo/sz.png` bằng ký tự khối, bên cạnh là service, key và các dòng khởi động |
 | `core/internal/render` | Template `templ` cho trang 400/403/404/429/500, trang challenge proof-of-work và trang chờ (vị trí, mini-game gopher chạy, script poll trang bằng `HEAD` và đọc `X-Queue-Position`); compile một lần với marker, `Append*` chỉ điền các chỗ trống |
-| `pkg/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-pkgszstoragedbx) |
-| `pkg/szstorage/dbx/platform/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
-| `pkg/szstorage/dbx/platform/clickhouse` | Package rỗng (dự kiến) |
+| `common/szstorage/dbx` | Xem [07-controlplane.md](07-controlplane.md#71-lớp-lưu-trữ-commonszstoragedbx) |
+| `common/szstorage/dbx/platform/timescale` | Hypertable và continuous aggregate, xem [07-controlplane.md](07-controlplane.md#timescaledb-hypertable-và-continuous-aggregate) |
+| `common/szstorage/dbx/platform/clickhouse` | Package rỗng (dự kiến) |
 | `defense/szlimiter`, `defense/szrule`, `defense/szcrs`, `defense/szruleset`, `defense/szmodsec` | Xem [04-rule-engine.md](04-rule-engine.md) |
-| `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
-| `pkg/szruntime/queue` | `Queue`: hàng đợi FIFO của một waiting room (`Limits{Max, Idle, Claim}`, `Enter` cho khách mới, `Visit` cho khách có vé, `SetLimits` khi reload); chỉ các session đã được nhận chiếm bộ nhớ, dọn dần trên đường đi của request |
-| `pkg/szlog/sdklog` | `New(conf, opts...)`: `Exporter` cho log traffic của edge: Kafka trên `SZ_KAFKA_URI`, không thì OTLP trên `SZ_OTLP_EXTERNAL_URI`, nil khi không đặt biến nào; `opts` (`kafka.ConfigOption`) cấu hình producer |
-| `pkg/szmsg/platform/kafka` | Producer Kafka cho event của edge và consumer theo batch, xem [`kafka`](#kafka) |
+| `common/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
+| `common/szruntime/queue` | `Queue`: hàng đợi FIFO của một waiting room (`Limits{Max, Idle, Claim}`, `Enter` cho khách mới, `Visit` cho khách có vé, `SetLimits` khi reload); chỉ các session đã được nhận chiếm bộ nhớ, dọn dần trên đường đi của request |
+| `common/szlog/sdklog` | `New(conf, opts...)`: `Exporter` cho log traffic của edge: Kafka trên `SZ_KAFKA_URI`, không thì OTLP trên `SZ_OTLP_EXTERNAL_URI`, nil khi không đặt biến nào; `opts` (`kafka.ConfigOption`) cấu hình producer |
+| `common/szmsg/platform/kafka` | Producer Kafka cho event của edge và consumer theo batch, xem [`kafka`](#kafka) |
 
-## 9.5 `pkg`
+## 9.5 `common`
 
 | Gói | Nội dung |
 |---|---|
@@ -134,7 +134,7 @@ khi `level >= verbosity`.
 
 ### `kafka`
 
-[pkg/szmsg/platform/kafka](../../staging/src/github.com/sentinez/pkg/szmsg/platform/kafka/) làm việc với Kafka qua franz-go.
+[common/szmsg/platform/kafka](../../staging/src/github.com/sentinez/common/szmsg/platform/kafka/) làm việc với Kafka qua franz-go.
 
 **Producer** (`NewProducer(Config)`):
 
@@ -193,7 +193,7 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | Gói | Nội dung |
 |---|---|
 | `pkg/apps/**/config` | `Config()` singleton: parse flag + nạp env + gắn `XMeta`; `appconfig.Spec` khai báo flag của service và giá trị mặc định của `--env_file` |
-| `pkg/apps/integration/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
+| `pkg/apps/mcp` | `Server` của `szmcp`: MCP handler của `integration/mcp` tại `Path` (`/mcp`) trên `pkg/network/httpx/std`, xem [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: vị trí client (quốc gia, thành phố, ASN) cho các log cần, từ các file MaxMind GeoLite2 `.mmdb` của `fsys` (bản enterprise biên dịch sẵn, `scale.GeoIP`); không có file thì tra cứu không làm gì |
 | `pkg/network` | `StdListen` (TCP, `StdConn` có ID; `WithPassthrough` định tuyến TLS theo SNI, xem [03-edge.md](03-edge.md#tls-mode)), `QuicListen` (UDP, cần `WithTLSConfig`, thêm ALPN `h3`, tự tạo `quic.Transport` gắn `szcontext.Hello` của mỗi kết nối vào context của nó; `ConnHello(chi)` tìm `Hello` của một handshake), `StandardTransporter(opts)` (dial timeout 30s, `opts.TLS` cho https, tối đa `opts.MaxConns` kết nối, giữ idle chừng ấy), `NewAltSvcTransport(opts)` (TCP, rồi HTTP/3 khi upstream quảng bá), `GetInterface` |
 | `pkg/network/httpx` | Cài đặt `szhttp.Context` và `ReverseProxy` bằng `net/http`, dùng chung cho hai server bên dưới |
@@ -202,7 +202,7 @@ nén; sau khi giải nén (producer dùng zstd) sẽ lớn hơn.
 | `pkg/network/wsz` | WebSocket server + client manager |
 | `pkg/pools/{ingress,egress,secrule,secruleset,trafficrule,matchedrule}` | Pool cho các event của edge (`httppb.IngressEvent`, `httppb.EgressEvent`, `secpb.SecRuleEvent`, `secpb.SecRulesetEvent`, `deliveryrulepb.TrafficRuleEvent`, `secpb.MatchedRules`), reset bằng `ResetVT` |
 | `pkg/cluster` | Olric embedded; `SyncMap[T]` đồng bộ map local giữa các edge; địa chỉ bind của Olric và memberlist (`SZ_OLRIC_ADDRESS`, `SZ_DISCOVERY_ADDRESS`: loopback khi chạy một mình, IP private khi chạy cụm, không bao giờ để Olric tự chọn IP public), mật khẩu Olric và khoá gossip (`SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`), và `Publisher` của centraldata (seed, chuyển sang seed kế tiếp khi lỗi); xem [03-edge.md](03-edge.md#38-cluster-olric) |
-| `pkg/cluster/leader` | Bầu leader theo zone qua session lock của Consul; leader ghi zone status vào Consul KV có fencing (`pkg/sznet/consul` `PutFenced`), xem [03-edge.md](03-edge.md#bầu-leader-theo-zone) |
+| `pkg/cluster/leader` | Bầu leader theo zone qua session lock của Consul; leader ghi zone status vào Consul KV có fencing (`common/sznet/consul` `PutFenced`), xem [03-edge.md](03-edge.md#bầu-leader-theo-zone) |
 
 ## 9.7 `contrib/httphz`
 

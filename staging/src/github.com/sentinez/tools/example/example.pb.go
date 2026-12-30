@@ -312,8 +312,8 @@ const file_example_proto_rawDesc = "" +
 	"\x0eExampleService\x12I\n" +
 	"\x06Create\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x0f\x8a\xb5\x18\v\x12\x01\x010\x02:\x02\x01\x02@\x01\x12G\n" +
 	"\x06Delete\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\r\x8a\xb5\x18\t\x12\x02\x01\x020\x02:\x01\x01\x12C\n" +
-	"\aIgnored\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\b\x8a\xb5\x18\x04\b\x01H\x01Bz\x8a\xb2\x19*\n" +
-	"\x10SENTINEZ // EDGE\x10\x01\x1a\x14sentinez.dmz.edge.v1ZJgithub.com/sentinez/sentinez/staging/src/github.com/sentinez/tools/exampleb\x06proto3"
+	"\aIgnored\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\b\x8a\xb5\x18\x04\b\x01H\x01Bx\x8a\xb2\x19(\n" +
+	"\x10SENTINEZ // EDGE\x1a\x14sentinez.dmz.edge.v1ZJgithub.com/sentinez/sentinez/staging/src/github.com/sentinez/tools/exampleb\x06proto3"
 
 var (
 	file_example_proto_rawDescOnce sync.Once

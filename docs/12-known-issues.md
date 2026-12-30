@@ -14,7 +14,7 @@ Every entry listed here so far is fixed.
 
 | # | Location | Problem |
 |---|---|---|
-| S34 ([#672](https://github.com/sentinez/sentinez/issues/672)) | [pkg/apps/gateway/realtime/handlers/realtime.go](../pkg/apps/gateway/realtime/handlers/realtime.go) `handle` | The WebSocket gateway does not authenticate its clients: outside of a browser, anyone who reaches the port reads every message and sends some under any name |
+| S34 ([#672](https://github.com/sentinez/sentinez/issues/672)) | [pkg/apps/realtime/handlers/realtime.go](../pkg/apps/realtime/handlers/realtime.go) `handle` | The WebSocket gateway does not authenticate its clients: outside of a browser, anyone who reaches the port reads every message and sends some under any name |
 
 ## 12.3 Unfinished features
 
@@ -25,7 +25,7 @@ Every entry listed here so far is fixed.
 - [#398](https://github.com/sentinez/sentinez/issues/398) The zone leader writes the zone status
   (`sentinez/dmz/edge/zone/<zone>/status`) and follows centraldata; nothing
   reads the status.
-- [#401](https://github.com/sentinez/sentinez/issues/401) `pkg/szstorage/dbx/platform/clickhouse` is an empty
+- [#401](https://github.com/sentinez/sentinez/issues/401) `common/szstorage/dbx/platform/clickhouse` is an empty
   package; `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` are declared but unused.
 - [#405](https://github.com/sentinez/sentinez/issues/405) IAM: a user who signed up with a passkey cannot add a password
   (there is no "link" RPC for `LOCAL`). The other way works: the account

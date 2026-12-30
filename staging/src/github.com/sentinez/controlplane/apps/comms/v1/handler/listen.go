@@ -20,8 +20,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szlog"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )

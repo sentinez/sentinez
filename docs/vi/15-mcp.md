@@ -13,9 +13,9 @@ các tool sau làm theo.
 | [core/szmcp](../../staging/src/github.com/sentinez/core/szmcp/) | Cầu nối giữa business logic và `mark3labs/mcp-go`: `Handler[In, Out]`, `Spec`, `Effect`, `NewTool`, `New(name, version, tools...)`, `Server.Handler()` (streamable HTTP). Không package nào khác import mcp-go |
 | [integration/mcp](../../staging/src/github.com/sentinez/integration/mcp/mcp.go) | `New(version)`: MCP server `sentinez` và danh sách tool của nó |
 | [integration/mcp/tools](../../staging/src/github.com/sentinez/integration/mcp/tools/) | Mỗi tool một file, mỗi tool là một `szmcp.Handler` (`hello.go`) |
-| [pkg/apps/integration/mcp](../../pkg/apps/integration/mcp/mcp.go) | `Server`: `NewServer(conf)` phục vụ handler tại `mcp.Path` (`/mcp`) trên net/http server của `pkg/network/httpx/std`; path khác trả 404. `config/` và `flags/` như các service khác |
+| [pkg/apps/mcp](../../pkg/apps/mcp/mcp.go) | `Server`: `NewServer(conf)` phục vụ handler tại `mcp.Path` (`/mcp`) trên net/http server của `pkg/network/httpx/std`; path khác trả 404. `config/` và `flags/` như các service khác |
 | [cmd/szmcp](../../cmd/szmcp/main.go) | Binary, chạy trên `szrunner` như các service khác: `Serve` khởi động server, `OnStop` tắt nó |
-| [api/proto/sentinez/integration/mcp/v1](../../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` của service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`, `ZONE_PRIVATE_API`) |
+| [api/proto/sentinez/integration/mcp/v1](../../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` của service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`) |
 
 Module `integration` không được module nào khác import, chỉ có
 `cmd/szmcp` của root dùng.

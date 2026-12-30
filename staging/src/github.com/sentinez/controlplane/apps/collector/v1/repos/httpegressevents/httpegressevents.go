@@ -20,13 +20,13 @@ package httpegresseventsrepo
 import (
 	"context"
 
+	"github.com/sentinez/common/szstorage/dbx"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventreader"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	"github.com/sentinez/controlplane/pkg/query"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 )

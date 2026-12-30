@@ -942,8 +942,8 @@ const file_sentinez_dmz_edge_v1_edge_proto_rawDesc = "" +
 	"GetSetting\x12'.sentinez.dmz.edge.v1.GetSettingRequest\x1a(.sentinez.dmz.edge.v1.GetSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12h\n" +
 	"\n" +
 	"PutSetting\x12'.sentinez.dmz.edge.v1.PutSettingRequest\x1a(.sentinez.dmz.edge.v1.PutSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12q\n" +
-	"\rDeleteSetting\x12*.sentinez.dmz.edge.v1.DeleteSettingRequest\x1a+.sentinez.dmz.edge.v1.DeleteSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02Br\x8a\xb2\x19*\n" +
-	"\x10SENTINEZ // EDGE\x10\x01\x1a\x14sentinez.dmz.edge.v1ZBgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepbb\x06proto3"
+	"\rDeleteSetting\x12*.sentinez.dmz.edge.v1.DeleteSettingRequest\x1a+.sentinez.dmz.edge.v1.DeleteSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02Bp\x8a\xb2\x19(\n" +
+	"\x10SENTINEZ // EDGE\x1a\x14sentinez.dmz.edge.v1ZBgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepbb\x06proto3"
 
 var (
 	file_sentinez_dmz_edge_v1_edge_proto_rawDescOnce sync.Once

@@ -116,13 +116,14 @@ The repo is **multi-module**, wired with `replace` directives in the root
 |---|---|---|
 | `github.com/sentinez/sentinez` (root) | `/` | all modules below |
 | `github.com/sentinez/sentinez/api` | `api/` | — (protos + clients) |
-| `github.com/sentinez/core` | `staging/.../core` | `api`, `pkg` |
-| `github.com/sentinez/defense` | `staging/.../defense` | `api`, `core`, `pkg` |
-| `github.com/sentinez/pkg` | `staging/.../pkg` | `api`, `core` (some packages) |
-| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `defense`, `pkg` |
-| `github.com/sentinez/contrib/httphz` | `staging/.../contrib/httphz` | `core`, `pkg`, Hertz |
+| `github.com/sentinez/core` | `staging/.../core` | `api`, `common` |
+| `github.com/sentinez/defense` | `staging/.../defense` | `api`, `core`, `common` |
+| `github.com/sentinez/common` | `staging/.../common` | `api` |
+| `github.com/sentinez/controlplane` | `staging/.../controlplane` | `api`, `core`, `defense`, `common` |
+| `github.com/sentinez/contrib/httphz` | `staging/.../contrib/httphz` | `api`, `core`, `common`, Hertz |
 | `github.com/sentinez/bpf` | `staging/.../bpf` | cilium/ebpf |
-| `github.com/sentinez/tools` | `staging/.../tools` | `core`, `defense`, `api` |
+| `github.com/sentinez/tools` | `staging/.../tools` | `api`, `defense`, `common` |
+| `github.com/sentinez/integration` | `staging/.../integration` | `api`, `core`, `common` |
 
 Modules under `staging/` are pushed to their own repos
 `github.com/sentinez/<name>` with `git subtree split` (see
@@ -133,8 +134,9 @@ Top-level directories:
 | Directory | Contents |
 |---|---|
 | `cmd/` | Per-service entry points, Dockerfiles, `.env.example`, `proxy.yaml` |
-| `internal/` | Root-module private code: `sentinezhttp` (edge HTTP side; `sentinezhttp/apiserver`: routes and middleware of the API server), `sentineztransp` (eBPF side of the dataplane), `centralsync`, `defaults` |
-| `pkg/` | Service wiring (`apps/{gateway,controlplane,cron,dmz,integration}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `protocol`, `tracer`, `queue` |
+| `internal/` | Root-module private code: `dmz`, `defaults` |
+| `internal/dmz` | One folder per layer: `internal/dmz/dmzhttp` (edge HTTP side), `internal/dmz/dmzgrpc` (gRPC service of the edge), `internal/dmz/dmztransport` (eBPF side of the dataplane), `internal/dmz/dmzsync` (keeps the edge equal to the tables of centraldata) |
+| `pkg/` | Service wiring (`apps/{apiserver,realtime,edge,dataplane,centraldata,collector,greeter,mcp,controlplane,cron}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `appconfig`, `registrar`, `interceptor`, `cluster`, `option`, `challenge`, `settingstore` |
 | `api/` | Protos, generated code, gRPC clients, embedded OpenAPI/Swagger |
 | `staging/` | Separately published modules |
 | `ui/` | pnpm + turbo workspace (Next.js console, web, shared packages) |
@@ -152,7 +154,7 @@ Top-level directories:
    on later requests. A TCP accept is wrapped as a `network.StdConn{Id}`
    (the socket cookie, for the logs); a QUIC connection gets an empty
    `szcontext.Hello` on its context from `quic.Transport.ConnContext`.
-2. TLS ClientHello → `transport.RememberHello` computes the JA4 fingerprint
+2. TLS ClientHello → `dmzhttp.RememberHello` computes the JA4 fingerprint
    (`t…` for TCP, `q…` for QUIC) and keeps it, with the namespace of the
    server name, on the connection (`szcontext.Hello`).
 3. `OnStandardConnect` (TCP) puts that `Hello` into the request `context`;

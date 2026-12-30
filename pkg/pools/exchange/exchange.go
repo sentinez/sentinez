@@ -19,12 +19,12 @@ package exchange
 import (
 	"io"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
 	scriptex "github.com/sentinez/defense/szscript/exchange"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsync"
-	"github.com/sentinez/sentinez/internal/sentinezhttp/econtext"
+	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/econtext"
 )
 
 var (

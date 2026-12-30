@@ -46,8 +46,8 @@ bash hack/timescale-up.sh  # chỉ bật sentinez.timescale (TimescaleDB) và se
 ```sh
 cp cmd/szapiserver/.env.example cmd/szapiserver/.env   # chỉnh lại giá trị
 make sz.apiserver.run
-# REST:    http://sentinez.gateway.apiserver:8080/...
-# Swagger: http://sentinez.gateway.apiserver:8080/swagger/
+# REST:    http://sentinez.apps.apiserver:8080/...
+# Swagger: http://sentinez.apps.apiserver:8080/swagger/
 ```
 
 Khi khởi động, các repository tự tạo bảng (`CREATE TABLE IF NOT EXISTS` +
@@ -104,20 +104,20 @@ cd ui && pnpm install && pnpm dev   # turbo dev cho console/web
 ```
 
 Console gọi `/api`, server Next.js chuyển tiếp tới `API_BASE_PATH`
-(chỉ có ở server, mặc định `http://sentinez.gateway.apiserver:8080`).
+(chỉ có ở server, mặc định `http://sentinez.apps.apiserver:8080`).
 
 ## 2.3 Biến môi trường
 
 Tên biến là các giá trị của enum `Sz` trong
 [types/setting/v1/config.proto](../../api/proto/sentinez/types/setting/v1/config.proto).
-Đọc qua `pkg/szconfig.LoadEnv` (dùng `godotenv`), truy cập bằng
+Đọc qua `common/szconfig.LoadEnv` (dùng `godotenv`), truy cập bằng
 `conf.Get(settingpb.Sz_...)` hoặc `config.GetEnv(...)`.
 
 Có hai dạng, theo loại biến:
 
 - **`SZ_*_URI`, nơi service kết nối tới:**
   `scheme://[user:password@]host:port[,host:port...][/path][?query]`,
-  parse bằng `pkg/sznet/uri`. Scheme quyết định có TLS hay không: `https`,
+  parse bằng `common/sznet/uri`. Scheme quyết định có TLS hay không: `https`,
   `kafkas`, `olrics`. Certificate client của mTLS lấy từ các file
   `SZ_TLS_*`. Giá trị không có scheme (chỉ `host:port`) bị từ chối lúc
   khởi động.
@@ -148,7 +148,7 @@ Có hai dạng, theo loại biến:
 | `SZ_ADMIN_USERNAME` / `SZ_ADMIN_PASSWORD` | IAM | Tài khoản admin tĩnh |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | Collector OTLP/gRPC cho log hệ thống, `http://host:4317` (`https://` để có TLS); không đặt thì không push |
 | `SZ_OTLP_EXTERNAL_URI` | edge, apiserver | Collector OTLP/gRPC cho log traffic của edge (node `logging` trong func chains) và audit log, `http(s)://host:4317`; không đặt thì không push |
-| `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`pkg/szmsg/platform/kafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
+| `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`common/szmsg/platform/kafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
 | `SZ_ZONE` | edge | Zone nơi node được deploy (vd `ap-southeast-1a`); làm tiền tố cho mọi id sinh từ `szrand` `NewULID`/`NewNanoId` (id request và event của handler chain: `<zone>-req_<ulid>`, `<zone>-srevt_<ulid>`, `<zone>-rsevt_<ulid>`; không đặt: `req_<ulid>`). Primary key (`NewUUID`) không bao giờ gắn zone. Cũng là zone mà edge tranh quyền leader; bắt buộc khi có `SZ_CONSUL_URI` |
 | `SZ_SERVICE_KEY` | centraldata, dataplane, `szservicetoken` | Khoá HMAC (base64) ký và kiểm tra token service. Chỉ nơi kiểm tra và ký token giữ, edge không bao giờ giữ; đừng đặt vào shared env |
 | `SZ_SERVICE_TOKEN` | edge | Token service edge trình cho centraldata và dataplane của nó (`szservicetoken -name <CN>`); có giá trị thì edge leader theo dõi centraldata |
@@ -296,16 +296,16 @@ và bật log của fx khi bằng `dev`.
 ## 2.5 Kiểm thử & lint
 
 ```sh
-make test.cover            # go test ./... -cover (CHỈ module root)
-cd staging/src/github.com/sentinez/core && go test ./...    # từng module riêng
-make lint                  # golangci-lint cho root, core, pkg, controlplane, httphz, tools + buf lint
+make test.cover            # go test ./... -cover (mọi module)
+cd staging/src/github.com/sentinez/core && go test ./...    # một module
+make lint                  # golangci-lint cho root, core, defense, common, controlplane, httphz, tools + buf lint
 make fmt.proto             # buf format -w
 ```
 
 Test hiện có tập trung ở: `defense/szlimiter`, `defense/szrule`, `defense/szmodsec/ruleparser`,
-`controlplane/iam` (handler, service với mock),
-`pkg/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/dmz/edge`,
-`pkg/apps/gateway/apiserver`.
+`controlplane/apps/iam` (handler, service với mock),
+`common/{szconfig,szerror,szlog,szcodec/protobuf,szsecurity/{perms,token,seal}}`, `pkg/apps/edge`,
+`pkg/apps/apiserver`.
 
 Quy tắc lint (`.golangci.yaml`): `lll` 80 cột (tab = 4), `funlen` 35 dòng,
 `errcheck`, `govet`, `misspell`, `revive`, `staticcheck`, `gofmt`,

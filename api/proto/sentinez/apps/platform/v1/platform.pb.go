@@ -3096,15 +3096,15 @@ const file_sentinez_apps_platform_v1_platform_proto_rawDesc = "" +
 	"\x11DeleteEdgeCluster\x123.sentinez.apps.platform.v1.DeleteEdgeClusterRequest\x1a4.sentinez.apps.platform.v1.DeleteEdgeClusterResponse\"/\x8a\xb5\x18\r\x12\x02\x01\x02 \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x18*\x16/platform/edge/cluster\x12\xac\x01\n" +
 	"\x0fListDomainRoute\x121.sentinez.apps.platform.v1.ListDomainRouteRequest\x1a2.sentinez.apps.platform.v1.ListDomainRouteResponse\"2\x8a\xb5\x18\x11\x12\x02\x01\x02 \x010\x01:\x05\x01\x02\x03\x04\x05@\x03\x82\xd3\xe4\x93\x02\x17\x12\x15/platform/edge/routes\x12\xa5\x01\n" +
 	"\x0eSetDomainRoute\x120.sentinez.apps.platform.v1.SetDomainRouteRequest\x1a1.sentinez.apps.platform.v1.SetDomainRouteResponse\".\x8a\xb5\x18\v\x12\x02\x01\x02 \x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/platform/edge/route\x12\xab\x01\n" +
-	"\x11DeleteDomainRoute\x123.sentinez.apps.platform.v1.DeleteDomainRouteRequest\x1a4.sentinez.apps.platform.v1.DeleteDomainRouteResponse\"+\x8a\xb5\x18\v\x12\x02\x01\x02 \x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x16*\x14/platform/edge/routeB\xed\x01\x92Af\x12\x17\n" +
+	"\x11DeleteDomainRoute\x123.sentinez.apps.platform.v1.DeleteDomainRouteRequest\x1a4.sentinez.apps.platform.v1.DeleteDomainRouteResponse\"+\x8a\xb5\x18\v\x12\x02\x01\x02 \x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x16*\x14/platform/edge/routeB\xeb\x01\x92Af\x12\x17\n" +
 	"\x10Platform Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
 	"ApiKeyAuth\x12\x13\b\x02\x1a\rAuthorization \x02b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"ApiKeyAuth\x12\x00\x8a\xb2\x193\n" +
-	"\x14SENTINEZ // PLATFORM\x10\x02\x1a\x19sentinez.apps.platform.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1;platformpbb\x06proto3"
+	"ApiKeyAuth\x12\x00\x8a\xb2\x191\n" +
+	"\x14SENTINEZ // PLATFORM\x1a\x19sentinez.apps.platform.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1;platformpbb\x06proto3"
 
 var (
 	file_sentinez_apps_platform_v1_platform_proto_rawDescOnce sync.Once

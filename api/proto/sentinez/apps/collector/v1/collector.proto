@@ -21,7 +21,6 @@ import "sentinez/types/v1/options.proto";
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/collector/v1;collectorpb";
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // COLLECTOR"
-  service_zone: ZONE_INTERNAL
   service_key: "sentinez.apps.collector.v1"
 };
 

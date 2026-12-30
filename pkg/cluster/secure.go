@@ -19,8 +19,8 @@ import (
 	"fmt"
 
 	"github.com/olric-data/olric/config"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/sznet"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

@@ -28,16 +28,21 @@ Common pattern: a `golang:1.27.1-alpine` stage (CGO off, `go mod tidy`,
 
 | Service | Image | Ports | Notes |
 |---|---|---|---|
-| `sentinez.postgres` | `postgres:16` | 5432 | user/pass `root/root`, DB `sentinez`, volume `.volume/postgres` |
-| `sentinez.consul` | `hashicorp/consul` | 8500, 8600/udp | `agent -dev` |
-| `sentinez.gateway.apiserver` | `sentinez/apiserver` | 8080 | `env_file: cmd/szapiserver/.env`, overrides `SZ_POSTGRES_URI` |
-| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3) | `env_file: cmd/szedge/v1/.env` |
+| `sentinez.timescale` | `timescale/timescaledb:latest-pg16` | 5432 | `env_file: timescale.env`, volume `.volume/timescale` |
+| `sentinez.consul` | `hashicorp/consul` | 8500, 8600/udp | Single server, its KV kept in the volume `.volume/consul` |
+| `sentinez.kafka` | `apache/kafka:3.9.0` | 9094 (clients on the host) | KRaft, one node; `sentinez.kafka-perms` prepares its volume and `sentinez.kafka-init` creates the topics, then both exit |
+| `sentinez.dmz.edge` | `sentinez/edge` | 7443/tcp, 7443/udp (HTTP/3) | `env_file: cmd/szedge/v1/.env`, then `edge.env`; a lone edge |
+| `sentinez.apps.collector` | `sentinez/collector` | 9002 | `env_file: cmd/szcollector/v1/.env`, then `collector.env` |
+| `sentinez.apps.centraldata` | `sentinez/centraldata` | 9003 | `env_file: cmd/szcentraldata/v1/.env`, then `centraldata.env`; starts after the edges of `cluster/` |
 
-Redis, TimescaleDB and NATS are defined but commented out. There are also
-`deploy/docker/{cluster,mesh}/docker-compose.yaml` for multi-node scenarios.
-`cluster/` runs two edges (`sentinez.dmz.edge.01`/`02`) that join each other's
-Olric on port 7777 in zone `SGN`, plus a dev-mode `sentinez.consul` for the
-zone leader election ([3.8](03-edge.md#zone-leader-election)).
+Postgres, Redis, NATS and `sentinez.apps.apiserver` are defined but commented
+out. Beside it:
+
+- `cluster/` runs three edges (`sentinez.dmz.edge.01`/`02`/`03`) in zone `HAN`
+  that gossip on port 7777, and two more Consul servers
+  (`sentinez.consul.02`/`03`) for the zone leader election
+  ([3.8](03-edge.md#zone-leader-election)): `make compose.edge.up`.
+- `mesh/` runs the greeter (`sentinez.apps.greeter`), `telemetry/` the Kafka UI.
 
 ## 11.3 Other configs in `deploy/`
 
@@ -57,7 +62,7 @@ Modules in `staging/src/github.com/sentinez/<name>` are synced to
 
 - Targets are listed in
   [staging/publishing/rules.yaml](../staging/publishing/rules.yaml)
-  (`core`, `defense`, `pkg`, `tools`, `contrib`, `controlplane`, `bpf`,
+  (`core`, `defense`, `common`, `tools`, `contrib`, `controlplane`, `bpf`,
   `integration`, `go-import`), together
   with the branches (`staging`, `main`).
 - The workflow [ci_sync_repo.yaml](../.github/workflows/ci_sync_repo.yaml)

@@ -19,10 +19,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/sentinez/common/szerror"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
-	"github.com/sentinez/pkg/szerror"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"

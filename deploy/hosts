@@ -27,8 +27,8 @@
 127.0.0.1 sentinez.telemetry.kafka-ui        # Kafka UI :8088
 
 # Services (make sz.<svc>.run).
-127.0.0.1 sentinez.gateway.apiserver         # REST + Swagger :8080
-127.0.0.1 sentinez.gateway.realtime          # :7778
+127.0.0.1 sentinez.apps.apiserver            # REST + Swagger :8080
+127.0.0.1 sentinez.apps.realtime             # :7778
 127.0.0.1 sentinez.apps.greeter              # gRPC :9001
 127.0.0.1 sentinez.apps.collector            # gRPC :9002
 127.0.0.1 sentinez.apps.centraldata          # gRPC, mTLS :9003

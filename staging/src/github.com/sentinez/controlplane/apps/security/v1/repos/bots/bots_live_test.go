@@ -18,9 +18,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

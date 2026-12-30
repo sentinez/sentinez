@@ -19,8 +19,8 @@ package centraldatahdl
 import (
 	"context"
 
+	"github.com/sentinez/common/szlog"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
-	"github.com/sentinez/pkg/szlog"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/grpc"
 )

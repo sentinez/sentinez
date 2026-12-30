@@ -25,8 +25,8 @@ import (
 
 	"github.com/olric-data/olric"
 	"github.com/redis/go-redis/v9"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/sentinez/pkg/cluster/channel"
 	"google.golang.org/protobuf/proto"
 )

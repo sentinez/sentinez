@@ -4,13 +4,13 @@ go 1.27.1
 
 replace (
 	github.com/sentinez/bpf => ./staging/src/github.com/sentinez/bpf
+	github.com/sentinez/common => ./staging/src/github.com/sentinez/common
 	github.com/sentinez/contrib/httphz => ./staging/src/github.com/sentinez/contrib/httphz
 	github.com/sentinez/contrib/pkg => ./staging/src/github.com/sentinez/contrib/pkg
 	github.com/sentinez/controlplane => ./staging/src/github.com/sentinez/controlplane
 	github.com/sentinez/core => ./staging/src/github.com/sentinez/core
 	github.com/sentinez/defense => ./staging/src/github.com/sentinez/defense
 	github.com/sentinez/integration => ./staging/src/github.com/sentinez/integration
-	github.com/sentinez/pkg => ./staging/src/github.com/sentinez/pkg
 	github.com/sentinez/sentinez/api => ./api
 )
 
@@ -29,13 +29,13 @@ require (
 	github.com/quic-go/quic-go v0.63.0
 	github.com/redis/go-redis/v9 v9.8.0
 	github.com/sentinez/bpf v0.0.1
+	github.com/sentinez/common v0.0.1
 	github.com/sentinez/contrib/httphz v0.0.1
 	github.com/sentinez/contrib/pkg v0.0.1
 	github.com/sentinez/controlplane v0.0.1
 	github.com/sentinez/core v0.0.1
 	github.com/sentinez/defense v0.0.1
 	github.com/sentinez/integration v0.0.1
-	github.com/sentinez/pkg v0.0.1
 	github.com/sentinez/sentinez/api v0.0.1
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.25.0

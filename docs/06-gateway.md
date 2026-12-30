@@ -6,22 +6,22 @@
 |---|---|
 | [cmd/szapiserver/main.go](../cmd/szapiserver/main.go) | Builds `controlplane.NewHandlers` once, then runs two apps on them: the apiserver (`grpcgateway.NewServer`, `apiserver.New`) and the cron jobs (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-periodic-jobs)) |
 | [pkg/apps/controlplane/](../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: imports the `proxy.yaml` of Consul into the platform and security services (`proxyimport.go`, a failure is only a warning), then builds the six handlers; `Handlers.Local` their clients over one `grpcgateway.LocalConn` |
-| [pkg/apps/gateway/apiserver/apiserver.go](../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
-| [pkg/apps/gateway/apiserver/initialize.go](../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, service registration |
+| [pkg/apps/apiserver/apiserver.go](../pkg/apps/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
+| [pkg/apps/apiserver/initialize.go](../pkg/apps/apiserver/initialize.go) | Middleware, Swagger, service registration |
 | [pkg/registrar/v1/](../pkg/registrar/v1/) | Registrars for Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
-| [internal/sentinezhttp/apiserver/](../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/sentinezhttp/apiserver/swagger.go](../internal/sentinezhttp/apiserver/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../internal/sentinezhttp/apiserver/sse.go) | Relays `CommsService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
+| [pkg/apps/apiserver/handlers/](../pkg/apps/apiserver/handlers/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [pkg/apps/apiserver/handlers/swagger.go](../pkg/apps/apiserver/handlers/swagger.go) | Serves OpenAPI JSON + Swagger UI, redirects `/` and `/swagger` to `/swagger/` |
+| [pkg/apps/apiserver/handlers/sse.go](../pkg/apps/apiserver/handlers/sse.go) | Relays `CommsService.ServerStreamNotification` as server-sent events at `defaults.SSEPath` (see [Notification stream](#notification-stream-sse)) |
 | [core/szgrpc/grpcgateway/](../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Initialization
 
 ```go
-srv.server.Use(apiserver.Logging)
-srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
-srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
-srv.server.Use(apiserver.Scope(
-    apiserver.Injection, "/analytic", "/comms",
+srv.server.Use(apiserverhdl.Logging)
+srv.server.Use(apiserverhdl.BodyLimit(apiserverhdl.MaxBodyBytes))
+srv.server.Use(apiserverhdl.CORS(passkey.ClientOrigins(conf)))
+srv.server.Use(apiserverhdl.Scope(
+    apiserverhdl.Injection, "/analytic", "/comms",
     "/greeter", "/iam", "/platform",
 ))
 apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
@@ -130,8 +130,8 @@ grpc-gateway forwards the `Authorization` header as gRPC metadata
 
 | Path | Role |
 |---|---|
-| [pkg/apps/gateway/realtime/realtime.go](../pkg/apps/gateway/realtime/realtime.go) | Registers route `/ws` and listens |
-| [pkg/apps/gateway/realtime/handlers/realtime.go](../pkg/apps/gateway/realtime/handlers/realtime.go) | WebSocket upgrade, message read loop |
+| [pkg/apps/realtime/realtime.go](../pkg/apps/realtime/realtime.go) | Registers route `/ws` and listens |
+| [pkg/apps/realtime/handlers/realtime.go](../pkg/apps/realtime/handlers/realtime.go) | WebSocket upgrade, message read loop |
 | [pkg/network/wsz/](../pkg/network/wsz/) | `WebSocket` server and client `Manager` |
 
 Flow: a client connects to `GET /ws?id=<clientId>` → upgrade

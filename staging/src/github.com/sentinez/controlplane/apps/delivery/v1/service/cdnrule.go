@@ -17,11 +17,11 @@ package deliverysvc
 import (
 	"context"
 
+	"github.com/sentinez/common/szcodec/protobuf"
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/defense/szrule"
-	"github.com/sentinez/pkg/szcodec/protobuf"
-	"github.com/sentinez/pkg/szerror"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	"google.golang.org/protobuf/proto"
 )

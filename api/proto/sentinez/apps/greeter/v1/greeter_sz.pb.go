@@ -10,7 +10,6 @@ import (
 
 var metadata_greeter = &v1.XMeta{
 	ServiceName: "SENTINEZ // GREETER",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.greeter.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaGreeter() *v1.XMeta {
 
 func GetMetaGreeterServiceName() string {
 	return metadata_greeter.GetServiceName()
-}
-
-func GetMetaGreeterServiceZone() v1.Zone {
-	return metadata_greeter.GetServiceZone()
 }
 
 func GetMetaGreeterServiceKey() string {

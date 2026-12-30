@@ -39,8 +39,8 @@ var File_sentinez_integration_mcp_v1_mcp_proto protoreflect.FileDescriptor
 
 const file_sentinez_integration_mcp_v1_mcp_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/integration/mcp/v1/mcp.proto\x12\x1bsentinez.integration.mcp.v1\x1a\x1fsentinez/types/v1/options.protoB~\x8a\xb2\x190\n" +
-	"\x0fSENTINEZ // MCP\x10\x03\x1a\x1bsentinez.integration.mcp.v1ZHgithub.com/sentinez/sentinez/api/proto/sentinez/integration/mcp/v1;mcppbb\x06proto3"
+	"%sentinez/integration/mcp/v1/mcp.proto\x12\x1bsentinez.integration.mcp.v1\x1a\x1fsentinez/types/v1/options.protoB|\x8a\xb2\x19.\n" +
+	"\x0fSENTINEZ // MCP\x1a\x1bsentinez.integration.mcp.v1ZHgithub.com/sentinez/sentinez/api/proto/sentinez/integration/mcp/v1;mcppbb\x06proto3"
 
 var file_sentinez_integration_mcp_v1_mcp_proto_goTypes = []any{}
 var file_sentinez_integration_mcp_v1_mcp_proto_depIdxs = []int32{

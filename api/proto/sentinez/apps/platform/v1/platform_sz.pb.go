@@ -10,7 +10,6 @@ import (
 
 var metadata_platform = &v1.XMeta{
 	ServiceName: "SENTINEZ // PLATFORM",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.platform.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaPlatform() *v1.XMeta {
 
 func GetMetaPlatformServiceName() string {
 	return metadata_platform.GetServiceName()
-}
-
-func GetMetaPlatformServiceZone() v1.Zone {
-	return metadata_platform.GetServiceZone()
 }
 
 func GetMetaPlatformServiceKey() string {

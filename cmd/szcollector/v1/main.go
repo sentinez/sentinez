@@ -18,16 +18,16 @@ package main
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/apps/collector/v1"
 	collectorfac "github.com/sentinez/controlplane/apps/collector/v1/factory"
 	"github.com/sentinez/controlplane/apps/collector/v1/ingest"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/collector/config"
+	"github.com/sentinez/sentinez/pkg/apps/collector/config"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 

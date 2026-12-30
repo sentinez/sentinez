@@ -6,22 +6,22 @@
 |---|---|
 | [cmd/szapiserver/main.go](../../cmd/szapiserver/main.go) | Dựng `controlplane.NewHandlers` một lần, rồi chạy hai app trên đó: apiserver (`grpcgateway.NewServer`, `apiserver.New`) và các job cron (`cron.New(handlers, cron.Jobs()...)`, [7.6](07-controlplane.md#cron-job-định-kỳ)) |
 | [pkg/apps/controlplane/](../../pkg/apps/controlplane/) | `NewHandlers(ctx, conf)`: import `proxy.yaml` từ Consul vào service platform và security (`proxyimport.go`, lỗi chỉ là cảnh báo), rồi dựng sáu handler; `Handlers.Local` là client của chúng trên một `grpcgateway.LocalConn` |
-| [pkg/apps/gateway/apiserver/apiserver.go](../../pkg/apps/gateway/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
-| [pkg/apps/gateway/apiserver/initialize.go](../../pkg/apps/gateway/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
+| [pkg/apps/apiserver/apiserver.go](../../pkg/apps/apiserver/apiserver.go) | `Server.Start/Shutdown`, `Visit`, `VisitToEndpoint` |
+| [pkg/apps/apiserver/initialize.go](../../pkg/apps/apiserver/initialize.go) | Middleware, Swagger, đăng ký service |
 | [pkg/registrar/v1/](../../pkg/registrar/v1/) | Registrar cho Analytic, Comms, Platform, Greeter, IAM, Security, Traffic |
-| [internal/sentinezhttp/apiserver/](../../internal/sentinezhttp/apiserver/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
-| [internal/sentinezhttp/apiserver/swagger.go](../../internal/sentinezhttp/apiserver/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
-| [internal/sentinezhttp/apiserver/sse.go](../../internal/sentinezhttp/apiserver/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
+| [pkg/apps/apiserver/handlers/](../../pkg/apps/apiserver/handlers/) | Middleware: `Logging`, `CORS`, `BodyLimit`, `Injection` (SQLi/XSS), `Scope` |
+| [pkg/apps/apiserver/handlers/swagger.go](../../pkg/apps/apiserver/handlers/swagger.go) | Phục vụ OpenAPI JSON + Swagger UI, chuyển hướng `/` và `/swagger` về `/swagger/` |
+| [pkg/apps/apiserver/handlers/sse.go](../../pkg/apps/apiserver/handlers/sse.go) | Chuyển `CommsService.ServerStreamNotification` thành server-sent events tại `defaults.SSEPath` (xem [Stream thông báo](#stream-thông-báo-sse)) |
 | [core/szgrpc/grpcgateway/](../../staging/src/github.com/sentinez/core/szgrpc/grpcgateway/) | `XServer` (HTTP mux + runtime mux, HTTP/1.1/2 + HTTP/3), `ServiceRegistrar` |
 
 ### Khởi tạo
 
 ```go
-srv.server.Use(apiserver.Logging)
-srv.server.Use(apiserver.BodyLimit(apiserver.MaxBodyBytes))
-srv.server.Use(apiserver.CORS(passkey.ClientOrigins(conf)))
-srv.server.Use(apiserver.Scope(
-    apiserver.Injection, "/analytic", "/comms",
+srv.server.Use(apiserverhdl.Logging)
+srv.server.Use(apiserverhdl.BodyLimit(apiserverhdl.MaxBodyBytes))
+srv.server.Use(apiserverhdl.CORS(passkey.ClientOrigins(conf)))
+srv.server.Use(apiserverhdl.Scope(
+    apiserverhdl.Injection, "/analytic", "/comms",
     "/greeter", "/iam", "/platform",
 ))
 apiserver.RegisterSwaggerRoutes(srv.server.HTTPMux())
@@ -131,8 +131,8 @@ Header `Authorization` được grpc-gateway chuyển thành gRPC metadata
 
 | Đường dẫn | Vai trò |
 |---|---|
-| [pkg/apps/gateway/realtime/realtime.go](../../pkg/apps/gateway/realtime/realtime.go) | Đăng ký route `/ws` và listen |
-| [pkg/apps/gateway/realtime/handlers/realtime.go](../../pkg/apps/gateway/realtime/handlers/realtime.go) | Upgrade WebSocket, vòng đọc tin nhắn |
+| [pkg/apps/realtime/realtime.go](../../pkg/apps/realtime/realtime.go) | Đăng ký route `/ws` và listen |
+| [pkg/apps/realtime/handlers/realtime.go](../../pkg/apps/realtime/handlers/realtime.go) | Upgrade WebSocket, vòng đọc tin nhắn |
 | [pkg/network/wsz/](../../pkg/network/wsz/) | `WebSocket` server và `Manager` client |
 
 Luồng: client kết nối `GET /ws?id=<clientId>` → upgrade (gorilla/websocket,

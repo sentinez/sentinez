@@ -17,7 +17,7 @@ package eventhist
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -17,7 +17,7 @@ package schema
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"

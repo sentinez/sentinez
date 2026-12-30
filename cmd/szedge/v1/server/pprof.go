@@ -23,8 +23,8 @@ import (
 	"net/http/pprof"
 	"time"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

@@ -96,7 +96,6 @@ func (ColumnCodec) EnumDescriptor() ([]byte, []int) {
 type XMeta struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ServiceName   string                 `protobuf:"bytes,1,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
-	ServiceZone   Zone                   `protobuf:"varint,2,opt,name=service_zone,json=serviceZone,proto3,enum=sentinez.types.v1.Zone" json:"service_zone,omitempty"`
 	ServiceKey    string                 `protobuf:"bytes,3,opt,name=service_key,json=serviceKey,proto3" json:"service_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -137,13 +136,6 @@ func (x *XMeta) GetServiceName() string {
 		return x.ServiceName
 	}
 	return ""
-}
-
-func (x *XMeta) GetServiceZone() Zone {
-	if x != nil {
-		return x.ServiceZone
-	}
-	return Zone_ZONE_UNSPECIFIED
 }
 
 func (x *XMeta) GetServiceKey() string {
@@ -544,12 +536,11 @@ var File_sentinez_types_v1_options_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_v1_options_proto_rawDesc = "" +
 	"\n" +
-	"\x1fsentinez/types/v1/options.proto\x12\x11sentinez.types.v1\x1a google/protobuf/descriptor.proto\x1a\x1dsentinez/types/v1/known.proto\"\x87\x01\n" +
+	"\x1fsentinez/types/v1/options.proto\x12\x11sentinez.types.v1\x1a google/protobuf/descriptor.proto\x1a\x1dsentinez/types/v1/known.proto\"Q\n" +
 	"\x05XMeta\x12!\n" +
-	"\fservice_name\x18\x01 \x01(\tR\vserviceName\x12:\n" +
-	"\fservice_zone\x18\x02 \x01(\x0e2\x17.sentinez.types.v1.ZoneR\vserviceZone\x12\x1f\n" +
+	"\fservice_name\x18\x01 \x01(\tR\vserviceName\x12\x1f\n" +
 	"\vservice_key\x18\x03 \x01(\tR\n" +
-	"serviceKey\"n\n" +
+	"serviceKeyJ\x04\b\x02\x10\x03\"n\n" +
 	"\bXMessage\x12%\n" +
 	"\x0edatabase_model\x18\x01 \x01(\bR\rdatabaseModel\x12!\n" +
 	"\fexport_field\x18\x02 \x01(\bR\vexportField\x12\x18\n" +
@@ -608,37 +599,35 @@ var file_sentinez_types_v1_options_proto_goTypes = []any{
 	(*XField)(nil),                      // 3: sentinez.types.v1.XField
 	(*XAudit)(nil),                      // 4: sentinez.types.v1.XAudit
 	(*XMethod)(nil),                     // 5: sentinez.types.v1.XMethod
-	(Zone)(0),                           // 6: sentinez.types.v1.Zone
-	(Site)(0),                           // 7: sentinez.types.v1.Site
-	(Permission)(0),                     // 8: sentinez.types.v1.Permission
-	(Role)(0),                           // 9: sentinez.types.v1.Role
-	(Feature)(0),                        // 10: sentinez.types.v1.Feature
-	(*descriptorpb.MethodOptions)(nil),  // 11: google.protobuf.MethodOptions
-	(*descriptorpb.MessageOptions)(nil), // 12: google.protobuf.MessageOptions
-	(*descriptorpb.FileOptions)(nil),    // 13: google.protobuf.FileOptions
-	(*descriptorpb.FieldOptions)(nil),   // 14: google.protobuf.FieldOptions
+	(Site)(0),                           // 6: sentinez.types.v1.Site
+	(Permission)(0),                     // 7: sentinez.types.v1.Permission
+	(Role)(0),                           // 8: sentinez.types.v1.Role
+	(Feature)(0),                        // 9: sentinez.types.v1.Feature
+	(*descriptorpb.MethodOptions)(nil),  // 10: google.protobuf.MethodOptions
+	(*descriptorpb.MessageOptions)(nil), // 11: google.protobuf.MessageOptions
+	(*descriptorpb.FileOptions)(nil),    // 12: google.protobuf.FileOptions
+	(*descriptorpb.FieldOptions)(nil),   // 13: google.protobuf.FieldOptions
 }
 var file_sentinez_types_v1_options_proto_depIdxs = []int32{
-	6,  // 0: sentinez.types.v1.XMeta.service_zone:type_name -> sentinez.types.v1.Zone
-	0,  // 1: sentinez.types.v1.XField.codec:type_name -> sentinez.types.v1.ColumnCodec
-	4,  // 2: sentinez.types.v1.XField.audit:type_name -> sentinez.types.v1.XAudit
-	7,  // 3: sentinez.types.v1.XMethod.site:type_name -> sentinez.types.v1.Site
-	8,  // 4: sentinez.types.v1.XMethod.permission:type_name -> sentinez.types.v1.Permission
-	9,  // 5: sentinez.types.v1.XMethod.roles:type_name -> sentinez.types.v1.Role
-	10, // 6: sentinez.types.v1.XMethod.feature:type_name -> sentinez.types.v1.Feature
-	11, // 7: sentinez.types.v1.x_method:extendee -> google.protobuf.MethodOptions
-	12, // 8: sentinez.types.v1.x_message:extendee -> google.protobuf.MessageOptions
-	13, // 9: sentinez.types.v1.x_meta:extendee -> google.protobuf.FileOptions
-	14, // 10: sentinez.types.v1.x_field:extendee -> google.protobuf.FieldOptions
-	5,  // 11: sentinez.types.v1.x_method:type_name -> sentinez.types.v1.XMethod
-	2,  // 12: sentinez.types.v1.x_message:type_name -> sentinez.types.v1.XMessage
-	1,  // 13: sentinez.types.v1.x_meta:type_name -> sentinez.types.v1.XMeta
-	3,  // 14: sentinez.types.v1.x_field:type_name -> sentinez.types.v1.XField
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	11, // [11:15] is the sub-list for extension type_name
-	7,  // [7:11] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	0,  // 0: sentinez.types.v1.XField.codec:type_name -> sentinez.types.v1.ColumnCodec
+	4,  // 1: sentinez.types.v1.XField.audit:type_name -> sentinez.types.v1.XAudit
+	6,  // 2: sentinez.types.v1.XMethod.site:type_name -> sentinez.types.v1.Site
+	7,  // 3: sentinez.types.v1.XMethod.permission:type_name -> sentinez.types.v1.Permission
+	8,  // 4: sentinez.types.v1.XMethod.roles:type_name -> sentinez.types.v1.Role
+	9,  // 5: sentinez.types.v1.XMethod.feature:type_name -> sentinez.types.v1.Feature
+	10, // 6: sentinez.types.v1.x_method:extendee -> google.protobuf.MethodOptions
+	11, // 7: sentinez.types.v1.x_message:extendee -> google.protobuf.MessageOptions
+	12, // 8: sentinez.types.v1.x_meta:extendee -> google.protobuf.FileOptions
+	13, // 9: sentinez.types.v1.x_field:extendee -> google.protobuf.FieldOptions
+	5,  // 10: sentinez.types.v1.x_method:type_name -> sentinez.types.v1.XMethod
+	2,  // 11: sentinez.types.v1.x_message:type_name -> sentinez.types.v1.XMessage
+	1,  // 12: sentinez.types.v1.x_meta:type_name -> sentinez.types.v1.XMeta
+	3,  // 13: sentinez.types.v1.x_field:type_name -> sentinez.types.v1.XField
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	10, // [10:14] is the sub-list for extension type_name
+	6,  // [6:10] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_v1_options_proto_init() }

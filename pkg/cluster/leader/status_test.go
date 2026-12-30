@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/consul"
+	"github.com/sentinez/common/sznet/consul"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

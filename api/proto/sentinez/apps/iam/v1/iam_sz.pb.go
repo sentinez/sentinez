@@ -10,7 +10,6 @@ import (
 
 var metadata_iam = &v1.XMeta{
 	ServiceName: "SENTINEZ // IAM",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.iam.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaIam() *v1.XMeta {
 
 func GetMetaIamServiceName() string {
 	return metadata_iam.GetServiceName()
-}
-
-func GetMetaIamServiceZone() v1.Zone {
-	return metadata_iam.GetServiceZone()
 }
 
 func GetMetaIamServiceKey() string {

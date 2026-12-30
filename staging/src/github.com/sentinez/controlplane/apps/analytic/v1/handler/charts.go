@@ -17,8 +17,8 @@ package analytichdl
 import (
 	"context"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 

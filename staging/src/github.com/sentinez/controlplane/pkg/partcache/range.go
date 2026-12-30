@@ -18,7 +18,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 )
 
 const (

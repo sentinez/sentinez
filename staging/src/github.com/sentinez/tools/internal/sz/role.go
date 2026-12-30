@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/sentinez/pkg/szsecurity/perms"
+	"github.com/sentinez/common/szsecurity/perms"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/compiler/protogen"
 )

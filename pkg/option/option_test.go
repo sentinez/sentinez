@@ -17,8 +17,8 @@ package option
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szlog/sdklog"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szlog/sdklog"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -22,7 +22,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	"github.com/spf13/cobra"
 )
 

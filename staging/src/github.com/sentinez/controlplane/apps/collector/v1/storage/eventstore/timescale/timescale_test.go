@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	dbxts "github.com/sentinez/common/szstorage/dbx/platform/timescale"
+	tshistogram "github.com/sentinez/common/szstorage/dbx/platform/timescale/histogram"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram"
 	"github.com/stretchr/testify/assert"
 )
 

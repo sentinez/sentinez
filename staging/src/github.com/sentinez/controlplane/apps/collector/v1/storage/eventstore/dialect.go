@@ -17,7 +17,7 @@ package eventstore
 import (
 	"time"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 )
 
 // Dialect the SQL expressions of an engine, where engines differ; the rest

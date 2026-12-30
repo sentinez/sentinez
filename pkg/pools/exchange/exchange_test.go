@@ -22,9 +22,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript/exchange"
-	"github.com/sentinez/pkg/szlog"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

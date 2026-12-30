@@ -18,15 +18,15 @@ package main
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/apps/centraldata/v1"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szrunner"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	centraldatapub "github.com/sentinez/sentinez/pkg/apps/controlplane/centraldata"
-	"github.com/sentinez/sentinez/pkg/apps/controlplane/centraldata/config"
+	centraldatapub "github.com/sentinez/sentinez/pkg/apps/centraldata"
+	"github.com/sentinez/sentinez/pkg/apps/centraldata/config"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 

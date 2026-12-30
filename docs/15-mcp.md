@@ -13,9 +13,9 @@ world that the next tools copy.
 | [core/szmcp](../staging/src/github.com/sentinez/core/szmcp/) | The bridge between the business logic and `mark3labs/mcp-go`: `Handler[In, Out]`, `Spec`, `Effect`, `NewTool`, `New(name, version, tools...)`, `Server.Handler()` (streamable HTTP). No other package imports mcp-go |
 | [integration/mcp](../staging/src/github.com/sentinez/integration/mcp/mcp.go) | `New(version)`: the MCP server `sentinez` and the list of its tools |
 | [integration/mcp/tools](../staging/src/github.com/sentinez/integration/mcp/tools/) | One file per tool, each a `szmcp.Handler` (`hello.go`) |
-| [pkg/apps/integration/mcp](../pkg/apps/integration/mcp/mcp.go) | `Server`: `NewServer(conf)` serves the handler at `mcp.Path` (`/mcp`) on the net/http server of `pkg/network/httpx/std`; any other path answers 404. `config/` and `flags/` as for the other services |
+| [pkg/apps/mcp](../pkg/apps/mcp/mcp.go) | `Server`: `NewServer(conf)` serves the handler at `mcp.Path` (`/mcp`) on the net/http server of `pkg/network/httpx/std`; any other path answers 404. `config/` and `flags/` as for the other services |
 | [cmd/szmcp](../cmd/szmcp/main.go) | The binary, on `szrunner` like the other services: `Serve` starts the server, `OnStop` shuts it down |
-| [api/proto/sentinez/integration/mcp/v1](../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` of the service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`, `ZONE_PRIVATE_API`) |
+| [api/proto/sentinez/integration/mcp/v1](../api/proto/sentinez/integration/mcp/v1/mcp.proto) | `x_meta` of the service (`SENTINEZ // MCP`, key `sentinez.integration.mcp.v1`) |
 
 The `integration` module is imported by no other module, only by the root
 `cmd/szmcp`.

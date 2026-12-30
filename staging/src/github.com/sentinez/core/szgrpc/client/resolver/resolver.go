@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sentinez/pkg/sznet/consul"
+	"github.com/sentinez/common/sznet/consul"
 	"github.com/sony/gobreaker"
 )
 

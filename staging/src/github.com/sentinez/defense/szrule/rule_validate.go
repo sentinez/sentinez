@@ -25,10 +25,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/sentinez/common/szdef/presence"
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript"
-	"github.com/sentinez/pkg/szdef/presence"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 )

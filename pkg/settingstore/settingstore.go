@@ -25,8 +25,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/sznet/consul"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/sznet/consul"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

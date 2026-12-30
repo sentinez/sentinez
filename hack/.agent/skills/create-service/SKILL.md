@@ -11,7 +11,7 @@ description: Instructions for creating a base service package following the stan
 
 **DOMAIN DEFINITION:** The protobuf definitions for the domain live in the `api` module at `api/proto/sentinez/apps/<domain>/v1/` (`<domain>.proto` for the service and `model.proto` for models, e.g. `apps/iam/v1/iam.proto`). Review them to understand the service interface, endpoints, and models. Generated code (`*.<domain>pb.go`, `*_grpc.<domain>pb.go`, `*_sz.<domain>pb.go`, `*.<domain>pb.gw.go`, `*.<domain>pb.validate.go`) is produced by that directory's `generate.sh` / `cd api && buf generate`; never edit it by hand. Proto packages are imported as `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` with alias `<domain>pb`. The gRPC service name comes from the proto (e.g. `IdentityAccessManagementService`), so use the real generated names rather than `<Domain>Service` literally.
 
-When asked to create a new service for a given functional domain, you must follow the standard service pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/iam/v1/service/service.go`).
+When asked to create a new service for a given functional domain, you must follow the standard service pattern established in the `sentinez` project (such as in `github.com/sentinez/controlplane/apps/iam/v1/service/service.go`).
 
 ## 1. File Structure and Package
 
@@ -20,9 +20,9 @@ Use standard imports, especially:
 - Protobuf generated code from `github.com/sentinez/sentinez/api/proto/sentinez/apps/<domain>/v1` (aliased as `<domain>pb`)
 - Configuration types from `github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1` (aliased as `settingpb`)
 - Repository interfaces from `github.com/sentinez/controlplane/apps/<domain>/v1/repos` (aliased as `<domain>repos`), never the packages below it: a service imports no database implementation (`dbx/sqlb`, `dbx/platform/*`), only the helpers of `dbx`; `internal/arch` fails otherwise
-- Standard error handling from `github.com/sentinez/pkg/szerror`
-- Transactions from `github.com/sentinez/pkg/szstorage/dbx` (`dbx.Transactor`)
-- Logging from `github.com/sentinez/pkg/szlog`
+- Standard error handling from `github.com/sentinez/common/szerror`
+- Transactions from `github.com/sentinez/common/szstorage/dbx` (`dbx.Transactor`)
+- Logging from `github.com/sentinez/common/szlog`
 
 ## 2. Interface Implementation Assertion
 
@@ -133,7 +133,7 @@ import (
 	"context"
 	"testing"
 	
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	// Mock repo imports...

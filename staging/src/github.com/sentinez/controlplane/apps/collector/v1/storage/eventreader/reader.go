@@ -21,6 +21,8 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/chartquery"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist"
@@ -29,8 +31,6 @@ import (
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/topvalues"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 )
 
 var (

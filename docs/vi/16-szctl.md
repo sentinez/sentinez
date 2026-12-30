@@ -8,11 +8,11 @@ hiệu lực mà không cần restart, và không mất khi restart.
 |---|---|
 | [integration/ctl](../../staging/src/github.com/sentinez/integration/ctl/) | Các lệnh |
 | [cmd/szctl](../../cmd/szctl/main.go) | Binary |
-| [pkg/szdef/proxyconfig](../../staging/src/github.com/sentinez/pkg/szdef/proxyconfig/) | Đọc và ghi YAML của một setting |
+| [common/szdef/proxyconfig](../../staging/src/github.com/sentinez/common/szdef/proxyconfig/) | Đọc và ghi YAML của một setting |
 | [edge.proto](../../api/proto/sentinez/dmz/edge/v1/edge.proto) | Các RPC của `SentinezEdgeService` |
-| [internal/sentinezhttp/api.go](../../internal/sentinezhttp/api.go) | Phần hiện thực của chúng |
+| [internal/dmz/dmzgrpc/api.go](../../internal/dmz/dmzgrpc/api.go) | Phần hiện thực của chúng |
 | [pkg/settingstore](../../pkg/settingstore/) | Nơi lưu setting |
-| [memory/managed.go](../../internal/sentinezhttp/memory/managed.go) | Cách các edge nạp chúng |
+| [memory/managed.go](../../internal/dmz/dmzhttp/memory/managed.go) | Cách các edge nạp chúng |
 
 ## 16.1 Bắt đầu nhanh
 

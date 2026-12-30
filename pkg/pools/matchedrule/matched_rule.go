@@ -17,7 +17,7 @@ package matchedrule
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szsync"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 

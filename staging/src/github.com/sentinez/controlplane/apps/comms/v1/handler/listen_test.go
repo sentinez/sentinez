@@ -19,9 +19,9 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/sentinez/common/szerror"
 	commsrepos "github.com/sentinez/controlplane/apps/comms/v1/repos"
 	notificationmock "github.com/sentinez/controlplane/apps/comms/v1/repos/notifications/mock"
-	"github.com/sentinez/pkg/szerror"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"

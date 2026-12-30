@@ -27,11 +27,11 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/quic-go/quic-go/http3"
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/core/internal/brand"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/httpconst"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szerror"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"golang.org/x/sync/errgroup"

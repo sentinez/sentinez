@@ -11,8 +11,8 @@ This guide will assist contributors to the `sentinez/sentinez` repository.
 - [buf](https://buf.build) for protobuf
 - `make`, `docker` (for images and `make compose.up`)
 - [golangci-lint](https://golangci-lint.run) (`hack/install_golint.sh`)
-- Other dev tools: `hack/install_dev_tools.sh` (migrate, wire, mockery,
-  templ, ...)
+- Other dev tools (mockery, templ, nilaway, ...): pinned in
+  [tools.go](staging/src/github.com/sentinez/tools/tools.go)
 
 ### Getting the Source
 
@@ -36,22 +36,24 @@ This is a **multi-module monorepo**. The root [go.mod](go.mod) uses
 `replace` directives to wire in the other modules; there is no `go.work`.
 
 - `/api`: separate module, protobuf sources under `proto/sentinez/`
-  (`apps`, `dmz`, `gateway`, `types`) and generated code. Shared messages
-  live under `types/` (`v1`, `setting`, `rule`, `secrule`, `ruleset`,
-  `cdn`, `net`, `net/http`).
+  (`apps`, `dmz`, `integration`, `types`) and generated code. Shared messages
+  live under `types/` (`v1`, `setting`, `security`, `delivery`, `net`,
+  `observe`).
 - `/cmd`: service entrypoints (`szapiserver`, `szrealtime`, `szedge`,
-  `szdataplane`, `szgreeter`, `szcentraldata`).
+  `szdataplane`, `szgreeter`, `szcentraldata`, `szcollector`, `szmcp`) and
+  the `szctl` CLI.
 - `/deploy`: deployment scripts and configs (caddy, nginx, docker,
   monitoring, CRS rules).
 - `/docs`: documentation.
 - `/hack`: scripts used by developers (lint, proto lint, timescale, mkcert,
   rule parsing, ...).
-- `/internal`: private code of the root module, not exported.
+- `/internal`: private code of the root module, not exported: `dmz` (the
+  layers of the edge and of the dataplane) and `defaults`.
 - `/pkg`: shared packages of the root module, including service wiring under
   `pkg/apps`.
 - `/staging/src/github.com/sentinez`: separately-versioned modules published
-  to their own repositories (`core`, `defense`, `pkg`, `controlplane`, `bpf`,
-  `contrib/httphz`, `tools`).
+  to their own repositories (`core`, `defense`, `common`, `controlplane`, `bpf`,
+  `contrib/httphz`, `tools`, `integration`).
 - `/ui`: pnpm + turbo workspace for the web console and shared UI packages.
 - `/_submodules`: third-party git submodules.
 
@@ -76,7 +78,7 @@ Because the modules are separate, `go test ./...` at the root does **not**
 cover the `staging/` modules. Run tests inside each module you touch:
 
 ```sh
-cd staging/src/github.com/sentinez/pkg && go test ./...
+cd staging/src/github.com/sentinez/common && go test ./...
 ```
 
 After changing dependencies in a staged module, run `go mod tidy` in that
@@ -113,7 +115,7 @@ Run the linters before opening a pull request:
 
 ```sh
 make lint          # all Go modules + protobuf
-make lint.core     # or a single module: lint.defense, lint.pkg, lint.controlplane,
+make lint.core     # or a single module: lint.defense, lint.common, lint.controlplane,
                    # lint.contrib.httphz, lint.tools, lint.proto
 ```
 

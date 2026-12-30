@@ -35,17 +35,17 @@ that file at a local upstream.
 |---|---|---|
 | A-01 | `make release.check` | It exits 0. It runs gofmt, golangci-lint in every module, `buf lint`, `go test` in every module, and builds every service |
 | A-02 | `cd ui && pnpm lint && pnpm typecheck && pnpm build` | All three exit 0 (lint runs with `--max-warnings 0`) |
-| A-03 | `go test -race ./internal/sentinezhttp/handlers/... ./pkg/apps/dmz/...` (root) | No race is reported |
+| A-03 | `go test -race ./internal/dmz/dmzhttp/handlers/... ./pkg/apps/edge/... ./pkg/apps/dataplane/...` (root) | No race is reported |
 | A-04 | `make bench` | No benchmark of the request path regresses by more than 10% against the README table |
 | A-05 | `cd api && buf breaking --against '.git#branch=main'` | Not a gate for 0.0.1 (there is no earlier release). Record the result for later releases |
 
 The tests already guard these contracts:
 
 - The Lua stage names map onto the edge chain:
-  `internal/sentinezhttp/handlers/script_stages_test.go`.
+  `internal/dmz/dmzhttp/handlers/script_stages_test.go`.
 - The shipped `proxy.yaml` imports into the control plane:
   `pkg/apps/controlplane/proxyimport_test.go`.
-- The edge setting is normalized: `pkg/szdef/normalize`.
+- The edge setting is normalized: `common/szdef/normalize`.
 
 ## 14.3 Manual tests
 
@@ -60,7 +60,7 @@ because later tests reuse the state that earlier ones create.
 | INS-02 | Start apiserver without `SZ_DATA_KEY` | It does not start, and the log names the missing key |
 | INS-03 | Start apiserver with `SZ_CONSUL_URI` set to an address nobody listens on | It does not start |
 | INS-04 | Start every service | Each banner shows the release version (`core.Version`). The tables are created in the new database |
-| INS-05 | Open http://sentinez.gateway.apiserver:8080/swagger/ | The Swagger UI lists the IAM, tenant, security and analytic services |
+| INS-05 | Open http://sentinez.apps.apiserver:8080/swagger/ | The Swagger UI lists the IAM, tenant, security and analytic services |
 | INS-06 | `make consul.proxy.put`, then restart apiserver and edge | The apiserver imports the file under the tenant `admin`. The edge reads its setting from Consul |
 | INS-07 | Start the edge with `SZ_KAFKA_URI=sentinez.kafka:9092` (no scheme), then centraldata with `SZ_OLRIC_URI=sentinez.dmz.edge.01:3320` | Neither starts; the log names the URI without a scheme |
 | INS-08 | Start a lone edge without `SZ_OLRIC_ADDRESS`, then `ss -ltn` | Olric listens on `127.0.0.1:3320` only |

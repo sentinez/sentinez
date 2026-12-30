@@ -17,9 +17,9 @@ package secruleset
 import (
 	"io"
 
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szrand"
+	"github.com/sentinez/common/szsync"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 )
 

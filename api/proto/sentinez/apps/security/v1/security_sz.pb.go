@@ -10,7 +10,6 @@ import (
 
 var metadata_security = &v1.XMeta{
 	ServiceName: "SENTINEZ // SECURITY",
-	ServiceZone: v1.Zone_ZONE_INTERNAL,
 	ServiceKey:  "sentinez.apps.security.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaSecurity() *v1.XMeta {
 
 func GetMetaSecurityServiceName() string {
 	return metadata_security.GetServiceName()
-}
-
-func GetMetaSecurityServiceZone() v1.Zone {
-	return metadata_security.GetServiceZone()
 }
 
 func GetMetaSecurityServiceKey() string {

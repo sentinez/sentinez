@@ -20,6 +20,8 @@ import (
 	"slices"
 	"strconv"
 
+	szprefix "github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/pools"
 	auditlogpool "github.com/sentinez/controlplane/pkg/pools/auditlog"
 	bandwidthpool "github.com/sentinez/controlplane/pkg/pools/bandwidth"
@@ -30,8 +32,6 @@ import (
 	secrulesetpool "github.com/sentinez/controlplane/pkg/pools/secruleset"
 	trafficrulepool "github.com/sentinez/controlplane/pkg/pools/trafficrule"
 	waitingroompool "github.com/sentinez/controlplane/pkg/pools/waitingroom"
-	szprefix "github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szlog"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"

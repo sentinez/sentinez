@@ -17,8 +17,8 @@ package platformsvc
 import (
 	"testing"
 
+	"github.com/sentinez/common/szerror"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
-	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

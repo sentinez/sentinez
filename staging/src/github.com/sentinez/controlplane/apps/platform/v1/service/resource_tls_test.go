@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	cacertmock "github.com/sentinez/controlplane/apps/platform/v1/repos/cacertificates/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

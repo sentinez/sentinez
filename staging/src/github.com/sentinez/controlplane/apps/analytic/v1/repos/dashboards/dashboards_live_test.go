@@ -20,10 +20,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

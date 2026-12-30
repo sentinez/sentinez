@@ -22,9 +22,9 @@ import (
 
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	"github.com/sentinez/controlplane/pkg/chart"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 

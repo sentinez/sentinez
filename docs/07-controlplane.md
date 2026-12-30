@@ -27,7 +27,7 @@ wiring it lists (`factory`, `repos/<name>`, the domain roots, `pkg/schema`).
 Scaffolding for each layer lives in `hack/.agent/skills/` (`create-service`,
 `create-handler`, `create-repo`, `create-factory`, `create-module`).
 
-## 7.1 Storage layer (`pkg/szstorage/dbx`)
+## 7.1 Storage layer (`common/szstorage/dbx`)
 
 `dbx` is the port and reaches no database:
 
@@ -48,7 +48,7 @@ stay as they are. Two parts remain tied to PostgreSQL: the centraldata sync
 apart by `SZ_ANALYTIC_ENGINE`). `Index.Where` is raw SQL. A `ColumnType` is a
 neutral value, named by `Dialect.SQLType`.
 
-[pkg/szstorage/dbx](../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
+[common/szstorage/dbx](../staging/src/github.com/sentinez/common/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (the names of its timestamp columns), plus
@@ -96,7 +96,7 @@ neutral value, named by `Dialect.SQLType`.
 - `Schema.ColumnNames()` lists the column names of a schema in order, so a
   repository does not repeat them.
 - Transactions: the services hold a
-  [dbx.Transactor](../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) and
+  [dbx.Transactor](../staging/src/github.com/sentinez/common/szstorage/dbx/tx.go) and
   call `Do(ctx, func(ctx) error)`; every `Database[T]` given the context of
   the function joins its transaction, committed when it returns nil, else
   rolled back. `the platform (`dbx.Platform`)` is the one of the factories,
@@ -108,11 +108,11 @@ neutral value, named by `Dialect.SQLType`.
   write that lost a race with `szerror.AlreadyExistsF(err, format, ...)`.
 - Record IDs: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), one prefix per table from
-  [pkg/szdef/prefix](../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
+  [common/szdef/prefix](../staging/src/github.com/sentinez/common/szdef/prefix/prefix.go)
   (a-z, 2 to 5 chars, never changed once public); proto `id` prefix rules
   must match.
 
-Table names ([pkg/szstorage/table](../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
+Table names ([common/szstorage/table](../staging/src/github.com/sentinez/common/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `platform.resources`, `analytic.activities`,
 `security.secrules`, `comms.notifications`, and the edge event tables `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -135,7 +135,7 @@ table schema.
 
 ### TimescaleDB: hypertables and continuous aggregates
 
-[pkg/szstorage/dbx/platform/timescale](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+[common/szstorage/dbx/platform/timescale](../staging/src/github.com/sentinez/common/szstorage/dbx/platform/timescale/)
 is built on `sqlb.OpenWith`: it shares the pool and joins the transactions
 of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 `sentinez.timescale` container that `hack/timescale-up.sh` starts).
@@ -187,7 +187,7 @@ of `the platform`. It needs TimescaleDB (`SZ_POSTGRES_URI` on the
 ## 7.2 Authentication & authorization
 
 [controlplane/pkg](../staging/src/github.com/sentinez/controlplane/pkg/), and
-[pkg/szsecurity/token](../staging/src/github.com/sentinez/pkg/szsecurity/token/) for the tokens:
+[common/szsecurity/token](../staging/src/github.com/sentinez/common/szsecurity/token/) for the tokens:
 
 | Package | Purpose |
 |---|---|
@@ -729,7 +729,7 @@ flowchart LR
   fails only when none answers). When a publication fails, it moves to the
   next seed and tries once more; a change lost all the same is caught up
   by the edge, as below. Pub/sub is at-most-once, so the edge
-  ([internal/centralsync](../internal/centralsync/follower.go)) subscribes
+  ([internal/dmz/dmzsync](../internal/dmz/dmzsync/follower.go)) subscribes
   before it calls `Sync`, drops what is not signed with the key or is not
   after the snapshot, and loads again on a gap in the versions, a new epoch,
   or every 5 minutes.
@@ -1009,10 +1009,10 @@ Repositories ([apps/collector/v1/repos](../staging/src/github.com/sentinez/contr
 [eventhist](../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 reads, for each event table, the views of the `Source` (on TimescaleDB, the
 continuous aggregates of
-[dbx/platform/timescale/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../staging/src/github.com/sentinez/common/szstorage/dbx/platform/timescale/histogram/)),
 one per
 `HistogramInterval` (the buckets of a range, and the points that fill them,
-are [dbx/histogram](../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), which
+are [dbx/histogram](../staging/src/github.com/sentinez/common/szstorage/dbx/histogram/), which
 reaches no database), counting its rows per bucket, resource and key; each
 `HistogramResolution` (the range a chart covers) reads the view of its
 interval, the resolutions of one interval sharing it:
@@ -1429,7 +1429,7 @@ the REST registrars only.
 
 ## 7.7 Error codes
 
-[pkg/szerror](../staging/src/github.com/sentinez/pkg/szerror/errors.go)
+[common/szerror](../staging/src/github.com/sentinez/common/szerror/errors.go)
 provides gRPC statuses formatted as `SZ-<code>: <ERRORS_...>` and
 `StatusXxxF(format, ...)` helpers (`NotFound`, `Unauthorized`, `Forbidden`,
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
@@ -1445,5 +1445,5 @@ status with a message of the caller, other errors kept.
 - Repository mocks generated with mockery:
   `iam/v1/repos/{accounts,users}/mock`, `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
-  `pkg`).
+  `common/szsecurity/token/{token,service}_test.go`, `common/szsecurity/seal/seal_test.go` (module
+  `common`).

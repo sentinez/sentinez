@@ -26,12 +26,12 @@ import (
 	"github.com/cloudwego/hertz/pkg/common/tracer/stats"
 	"github.com/cloudwego/hertz/pkg/network"
 	"github.com/hertz-contrib/http2/factory"
+	"github.com/sentinez/common/szdef/code"
+	"github.com/sentinez/common/szlog"
 	httphznet "github.com/sentinez/contrib/httphz/net"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
-	"github.com/sentinez/pkg/szdef/code"
-	"github.com/sentinez/pkg/szlog"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

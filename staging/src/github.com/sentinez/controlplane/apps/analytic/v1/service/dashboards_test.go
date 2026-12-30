@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szerror"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
@@ -27,7 +28,6 @@ import (
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/core/szgrpc/validate"
-	"github.com/sentinez/pkg/szerror"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

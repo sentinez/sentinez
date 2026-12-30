@@ -13,7 +13,7 @@
 // limitations under the License.
 
 // Package mcp is the MCP server of Sentinez: the tools of package tools,
-// on szmcp. The root pkg/apps/integration/mcp serves it.
+// on szmcp. The root pkg/apps/mcp serves it.
 package mcp
 
 import (

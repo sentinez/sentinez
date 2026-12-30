@@ -1,6 +1,6 @@
 ## Staging repository
 
-- https://github.com/sentinez/pkg.git
+- https://github.com/sentinez/common.git
 - https://github.com/sentinez/core.git
 - https://github.com/sentinez/defense.git
 - https://github.com/sentinez/tools.git

@@ -22,14 +22,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/histogram"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
+	dbxts "github.com/sentinez/common/szstorage/dbx/platform/timescale"
+	tshistogram "github.com/sentinez/common/szstorage/dbx/platform/timescale/histogram"
+	"github.com/sentinez/common/szstorage/dbx/query"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
-	dbxts "github.com/sentinez/pkg/szstorage/dbx/platform/timescale"
-	tshistogram "github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram"
-	"github.com/sentinez/pkg/szstorage/dbx/query"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

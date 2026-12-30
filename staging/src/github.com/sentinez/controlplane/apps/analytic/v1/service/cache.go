@@ -23,11 +23,11 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/pkg/chart"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/partcache"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

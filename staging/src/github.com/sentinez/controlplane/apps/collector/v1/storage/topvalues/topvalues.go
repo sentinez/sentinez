@@ -22,12 +22,12 @@ import (
 	"regexp"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/sentinez/common/szstorage/dbx"
+	dbxquery "github.com/sentinez/common/szstorage/dbx/query"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
 	"github.com/sentinez/controlplane/apps/collector/v1/storage/eventsql"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	cpquery "github.com/sentinez/controlplane/pkg/query"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	dbxquery "github.com/sentinez/pkg/szstorage/dbx/query"
 )
 
 var (

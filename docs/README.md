@@ -35,9 +35,9 @@ counterpart in [vi/](vi/)).
 ## Reading conventions
 
 - File paths are relative to the repository root, e.g.
-  [internal/sentinezhttp/handlers/handlers.go](../internal/sentinezhttp/handlers/handlers.go).
+  [internal/dmz/dmzhttp/handlers/handlers.go](../internal/dmz/dmzhttp/handlers/handlers.go).
 - Modules under `staging/src/github.com/sentinez/<name>` are referred to by
-  their import path: `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`,
+  their import path: `core`, `defense`, `common`, `controlplane`, `contrib/httphz`,
   `bpf`, `tools`, `integration`.
 - "SecRule" is a user-defined rule (the old name `RuleBased` is retired);
   "rulesets"/"WAF" is the OWASP CRS running on Coraza.

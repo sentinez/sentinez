@@ -2835,15 +2835,15 @@ const file_sentinez_apps_security_v1_security_proto_rawDesc = "" +
 	"\tUpdateBot\x12+.sentinez.apps.security.v1.UpdateBotRequest\x1a,.sentinez.apps.security.v1.UpdateBotResponse\"*\x8a\xb5\x18\t \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x17:\x01*\x1a\x12/security/bot/{id}\x12\x8f\x01\n" +
 	"\tDeleteBot\x12+.sentinez.apps.security.v1.DeleteBotRequest\x1a,.sentinez.apps.security.v1.DeleteBotResponse\"'\x8a\xb5\x18\t \x01(\x010\x02:\x01\x01\x82\xd3\xe4\x93\x02\x14*\x12/security/bot/{id}\x12\xab\x01\n" +
 	"\x12GetConditionSchema\x124.sentinez.apps.security.v1.GetConditionSchemaRequest\x1a5.sentinez.apps.security.v1.GetConditionSchemaResponse\"(\x8a\xb5\x18\x02H\x01\x82\xd3\xe4\x93\x02\x1c\x12\x1a/security/condition-schema\x12}\n" +
-	"\x06Status\x12(.sentinez.apps.security.v1.StatusRequest\x1a).sentinez.apps.security.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/security/statusB\xed\x01\x92Af\x12\x17\n" +
+	"\x06Status\x12(.sentinez.apps.security.v1.StatusRequest\x1a).sentinez.apps.security.v1.StatusResponse\"\x1e\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x12\x12\x10/security/statusB\xeb\x01\x92Af\x12\x17\n" +
 	"\x10Security Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +
 	"\n" +
 	"ApiKeyAuth\x12\x13\b\x02\x1a\rAuthorization \x02b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"ApiKeyAuth\x12\x00\x8a\xb2\x193\n" +
-	"\x14SENTINEZ // SECURITY\x10\x02\x1a\x19sentinez.apps.security.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1;securitypbb\x06proto3"
+	"ApiKeyAuth\x12\x00\x8a\xb2\x191\n" +
+	"\x14SENTINEZ // SECURITY\x1a\x19sentinez.apps.security.v1ZKgithub.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1;securitypbb\x06proto3"
 
 var (
 	file_sentinez_apps_security_v1_security_proto_rawDescOnce sync.Once

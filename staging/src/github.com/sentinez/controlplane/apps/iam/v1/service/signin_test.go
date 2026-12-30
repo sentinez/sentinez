@@ -20,9 +20,9 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/sentinez/common/szconfig"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountmock "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
-	"github.com/sentinez/pkg/szconfig"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"

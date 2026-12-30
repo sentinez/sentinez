@@ -202,7 +202,7 @@ These win over the upstream guide wherever they differ:
 
 ### Debug Logging
 
-*Project rule, enforced by the ruleguard rules of [hack/lint/rules.go](../../../lint/rules.go) (gocritic in every module's `.golangci.yaml`).* Logs go through `github.com/sentinez/pkg/szlog`.
+*Project rule, enforced by the ruleguard rules of [hack/lint/rules.go](../../../lint/rules.go) (gocritic in every module's `.golangci.yaml`).* Logs go through `github.com/sentinez/common/szlog`.
 
 - **An argument of `szlog.Debug`/`Debugf` calls nothing** but getters (`Get*`, `RequestId`, `Unwrap`, `NetConn`, `Path`), `len`, `cap` and `time.Since`; the lint fails otherwise. For the rest:
   - a value with a `String()` method, formatted with `%v`/`%s` (`%T` for a type);

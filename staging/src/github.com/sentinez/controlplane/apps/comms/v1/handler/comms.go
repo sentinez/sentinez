@@ -21,10 +21,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/common/szlog"
 	commsrepos "github.com/sentinez/controlplane/apps/comms/v1/repos"
 	"github.com/sentinez/controlplane/pkg/authz"
 	"github.com/sentinez/controlplane/pkg/headers"
-	"github.com/sentinez/pkg/szlog"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"

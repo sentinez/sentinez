@@ -21,8 +21,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/sentinez/common/szcodec/protobuf"
 	"github.com/sentinez/core/internal/brand"
-	"github.com/sentinez/pkg/szcodec/protobuf"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/spf13/pflag"

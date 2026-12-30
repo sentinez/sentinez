@@ -18,6 +18,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsecurity/seal"
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamhdl "github.com/sentinez/controlplane/apps/iam/v1/handler"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts"
@@ -27,9 +30,6 @@ import (
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	memberrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/members"
 	"github.com/sentinez/controlplane/pkg/clients"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szsecurity/seal"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

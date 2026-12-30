@@ -520,8 +520,8 @@ const file_sentinez_apps_centraldata_v1_centraldata_proto_rawDesc = "" +
 	"\x03mac\x18\x02 \x01(\fR\x03mac2\xeb\x01\n" +
 	"\x12CentralDataService\x12k\n" +
 	"\x06Status\x12+.sentinez.apps.centraldata.v1.StatusRequest\x1a,.sentinez.apps.centraldata.v1.StatusResponse\"\x06\x8a\xb5\x18\x02\x18\x01\x12h\n" +
-	"\x04Sync\x12).sentinez.apps.centraldata.v1.SyncRequest\x1a*.sentinez.apps.centraldata.v1.SyncResponse\"\a\x8a\xb5\x18\x03\x12\x01\x030\x01B\x90\x01\x8a\xb2\x199\n" +
-	"\x17SENTINEZ // CENTRALDATA\x10\x02\x1a\x1csentinez.apps.centraldata.v1ZQgithub.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1;centraldatapbb\x06proto3"
+	"\x04Sync\x12).sentinez.apps.centraldata.v1.SyncRequest\x1a*.sentinez.apps.centraldata.v1.SyncResponse\"\a\x8a\xb5\x18\x03\x12\x01\x030\x01B\x8e\x01\x8a\xb2\x197\n" +
+	"\x17SENTINEZ // CENTRALDATA\x1a\x1csentinez.apps.centraldata.v1ZQgithub.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1;centraldatapbb\x06proto3"
 
 var (
 	file_sentinez_apps_centraldata_v1_centraldata_proto_rawDescOnce sync.Once

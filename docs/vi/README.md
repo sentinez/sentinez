@@ -33,9 +33,9 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 ## Quy ước đọc tài liệu
 
 - Đường dẫn file là tương đối so với gốc repo, ví dụ
-  [internal/sentinezhttp/handlers/handlers.go](../../internal/sentinezhttp/handlers/handlers.go).
+  [internal/dmz/dmzhttp/handlers/handlers.go](../../internal/dmz/dmzhttp/handlers/handlers.go).
 - Module trong `staging/src/github.com/sentinez/<tên>` được gọi tắt theo
-  import path: `core`, `defense`, `pkg`, `controlplane`, `contrib/httphz`, `bpf`,
+  import path: `core`, `defense`, `common`, `controlplane`, `contrib/httphz`, `bpf`,
   `tools`, `integration`.
 - "SecRule" là rule tuỳ biến của người dùng (tên cũ `RuleBased` đã bỏ);
   "rulesets"/"WAF" là bộ OWASP CRS chạy trên Coraza.

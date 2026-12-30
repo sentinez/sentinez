@@ -17,7 +17,7 @@ package authz
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szerror"
+	"github.com/sentinez/common/szerror"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 

@@ -18,7 +18,7 @@ package collectorhdl
 import (
 	"context"
 
-	"github.com/sentinez/pkg/szlog"
+	"github.com/sentinez/common/szlog"
 	collectorpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/collector/v1"
 )
 

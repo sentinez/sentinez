@@ -27,7 +27,7 @@ phần nối dây nó liệt kê (`factory`, `repos/<name>`, gốc domain, `pkg/
 Scaffold mẫu cho từng lớp nằm trong `hack/.agent/skills/` (`create-service`,
 `create-handler`, `create-repo`, `create-factory`, `create-module`).
 
-## 7.1 Lớp lưu trữ (`pkg/szstorage/dbx`)
+## 7.1 Lớp lưu trữ (`common/szstorage/dbx`)
 
 Package `dbx` là port và không chạm tới database nào. Cách bố trí:
 
@@ -47,7 +47,7 @@ PostgreSQL: đồng bộ centraldata (LISTEN/NOTIFY) và event store analytic
 (`eventstore/timescale`, chọn riêng bằng `SZ_ANALYTIC_ENGINE`). `Index.Where`
 là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt tên kiểu.
 
-[pkg/szstorage/dbx](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/):
+[common/szstorage/dbx](../../staging/src/github.com/sentinez/common/szstorage/dbx/):
 
 - `dbx.Database[T]`: `Insert`, `Select`, `Delete`, `Total`, `Table`,
   `CreatedAt`, `UpdatedAt` (tên hai cột timestamp của bảng), cùng
@@ -95,7 +95,7 @@ là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt 
 - `Schema.ColumnNames()` trả về tên các cột của schema theo thứ tự, để repo
   không phải chép lại.
 - Transaction: service giữ một
-  [dbx.Transactor](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/tx.go) và
+  [dbx.Transactor](../../staging/src/github.com/sentinez/common/szstorage/dbx/tx.go) và
   gọi `Do(ctx, func(ctx) error)`; mọi `Database[T]` nhận context của hàm đó đều
   tham gia transaction, commit khi hàm trả về nil, ngược lại rollback. Factory
   dùng `chính platform (`dbx.Platform`)`, test dùng `dbxtest.Recorder`.
@@ -106,11 +106,11 @@ là SQL thô. `ColumnType` là giá trị trung lập, `Dialect.SQLType` đặt 
   `szerror.AlreadyExistsF(err, format, ...)`.
 - ID bản ghi: `szrand.NewUUID(prefix.<Entity>.Key())` =
   `<prefix>_<uuid>` (`user_<uuid>`), mỗi bảng một prefix trong
-  [pkg/szdef/prefix](../../staging/src/github.com/sentinez/pkg/szdef/prefix/prefix.go)
+  [common/szdef/prefix](../../staging/src/github.com/sentinez/common/szdef/prefix/prefix.go)
   (a-z, 2 đến 5 ký tự, không đổi sau khi công khai); rule prefix `id` trong
   proto phải khớp.
 
-Tên bảng ([pkg/szstorage/table](../../staging/src/github.com/sentinez/pkg/szstorage/table/tables.go)):
+Tên bảng ([common/szstorage/table](../../staging/src/github.com/sentinez/common/szstorage/table/tables.go)):
 `iam.users`, `iam.accounts`, `platform.resources`, `analytic.activities`,
 `security.secrules`, `comms.notifications`, cùng các bảng event của edge `analytic.secrules.events`,
 `analytic.secratelimits.events`, `analytic.secrulesets.events`,
@@ -132,7 +132,7 @@ bảng.
 
 ### TimescaleDB: hypertable và continuous aggregate
 
-[pkg/szstorage/dbx/platform/timescale](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/)
+[common/szstorage/dbx/platform/timescale](../../staging/src/github.com/sentinez/common/szstorage/dbx/platform/timescale/)
 xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction của
 `the platform`. Cần TimescaleDB (`SZ_POSTGRES_URI` trỏ vào container
 `sentinez.timescale` mà `hack/timescale-up.sh` bật).
@@ -184,7 +184,7 @@ xây trên `sqlb.OpenWith`: dùng chung pool và tham gia được transaction c
 ## 7.2 Xác thực & phân quyền
 
 [controlplane/pkg](../../staging/src/github.com/sentinez/controlplane/pkg/), và
-[pkg/szsecurity/token](../../staging/src/github.com/sentinez/pkg/szsecurity/token/) cho token:
+[common/szsecurity/token](../../staging/src/github.com/sentinez/common/szsecurity/token/) cho token:
 
 | Gói | Chức năng |
 |---|---|
@@ -715,7 +715,7 @@ flowchart LR
   thì bỏ qua, chỉ lỗi khi không seed nào trả lời). Khi publish lỗi, nó
   chuyển sang seed kế tiếp và thử lại một lần; thay đổi vẫn bị mất thì
   edge sẽ bù lại như bên dưới. Pub/sub là at-most-once, nên
-  edge ([internal/centralsync](../../internal/centralsync/follower.go))
+  edge ([internal/dmz/dmzsync](../../internal/dmz/dmzsync/follower.go))
   subscribe trước khi gọi `Sync`, bỏ những gì không ký bằng key hoặc không
   nằm sau snapshot, và nạp lại khi version bị hụt, epoch đổi, hoặc mỗi 5
   phút.
@@ -986,10 +986,10 @@ Repository ([apps/collector/v1/repos](../../staging/src/github.com/sentinez/cont
 [eventhist](../../staging/src/github.com/sentinez/controlplane/apps/collector/v1/storage/eventhist/)
 đọc, cho mỗi bảng event, các view của `Source` (trên TimescaleDB là các
 continuous aggregate của
-[dbx/platform/timescale/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/platform/timescale/histogram/)),
+[dbx/platform/timescale/histogram](../../staging/src/github.com/sentinez/common/szstorage/dbx/platform/timescale/histogram/)),
 mỗi
 `HistogramInterval` (các bucket của một khoảng và điểm lấp đầy chúng nằm ở
-[dbx/histogram](../../staging/src/github.com/sentinez/pkg/szstorage/dbx/histogram/), không chạm
+[dbx/histogram](../../staging/src/github.com/sentinez/common/szstorage/dbx/histogram/), không chạm
 database), đếm số dòng theo bucket, resource và key; mỗi
 `HistogramResolution` (khoảng thời gian một chart phủ) đọc view của
 interval của nó, các resolution cùng interval dùng chung view:
@@ -1391,7 +1391,7 @@ registrar REST.
 
 ## 7.7 Mã lỗi
 
-[pkg/szerror](../../staging/src/github.com/sentinez/pkg/szerror/errors.go)
+[common/szerror](../../staging/src/github.com/sentinez/common/szerror/errors.go)
 cung cấp gRPC status có định dạng `SZ-<code>: <ERRORS_...>` và các hàm
 `StatusXxxF(format, ...)` (`NotFound`, `Unauthorized`, `Forbidden`,
 `InvalidData`/`InvalidArgument`, `AlreadyExists`, `Internal`,
@@ -1407,5 +1407,5 @@ message của caller, giữ nguyên các lỗi khác.
 - Mock repository sinh bằng mockery: `iam/v1/repos/{accounts,users}/mock`,
   `tenant/v1/repos/resources/mock`.
 - `iam/v1/service/service_test.go`, `iam/v1/handler/iam_test.go`,
-  `pkg/szsecurity/token/{token,service}_test.go`, `pkg/szsecurity/seal/seal_test.go` (module
-  `pkg`).
+  `common/szsecurity/token/{token,service}_test.go`, `common/szsecurity/seal/seal_test.go` (module
+  `common`).

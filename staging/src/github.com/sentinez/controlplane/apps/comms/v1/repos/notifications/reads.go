@@ -18,8 +18,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 )
 

@@ -18,7 +18,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

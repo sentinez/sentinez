@@ -21,8 +21,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	"github.com/sentinez/controlplane/pkg/eventfilter"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 )
 

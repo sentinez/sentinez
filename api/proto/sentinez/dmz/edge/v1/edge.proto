@@ -24,7 +24,6 @@ import "sentinez/types/v1/options.proto";
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepb";
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // EDGE"
-  service_zone: ZONE_DEMILITARIZED
   service_key: "sentinez.dmz.edge.v1"
 };
 

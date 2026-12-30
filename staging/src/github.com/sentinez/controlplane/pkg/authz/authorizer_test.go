@@ -19,9 +19,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditowner"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
-	"github.com/sentinez/pkg/szerror"
 	analyticpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"

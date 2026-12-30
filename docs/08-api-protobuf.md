@@ -11,12 +11,10 @@ api/proto/sentinez/
 ├── apps/<domain>/v1/        # domain services (REST via grpc-gateway)
 │   ├── <domain>.proto       #   service + request/response
 │   └── model.proto          #   DB model (x_message.database_model)
+│                            #   apiserver, realtime: x_meta only
 ├── dmz/
 │   ├── edge/v1/             # SentinezEdgeService, Setting (proxy.yaml), Context
 │   └── dataplane/v1/        # DataPlaneService
-├── gateway/
-│   ├── apiserver/v1/        # x_meta only
-│   └── realtime/v1/         # x_meta only
 ├── integration/
 │   └── mcp/v1/              # x_meta of szmcp only
 └── types/                   # shared types
@@ -41,7 +39,7 @@ response types must differ and be named after their RPC
 
 | Extension | On | Fields | Purpose |
 |---|---|---|---|
-| `x_meta` (52001) | File | `service_name`, `service_zone`, `service_key` | Service identity: console banner, logger name, Consul key, `GetMeta<Name>()` |
+| `x_meta` (52001) | File | `service_name`, `service_key` | Service identity: console banner, logger name, Consul key, `GetMeta<Name>()` |
 | `x_message` (51001) | Message | `database_model`, `export_field`, `scanner` | Generates column-name constants `<Msg>_<Field>` / `X<Msg>_<Field>`; `scanner` also generates the row scanners below |
 | `x_field` (53001) | Field | `flatten`, `ignore`, `codec`, `nullable`, `audit` | How a field of a database model maps to columns, see below; `audit.tenant_id` / `audit.resource_id` mark the tenant or resource id an audit log takes |
 | `x_method` (50001) | RPC | `ignore_site`, `site[]`, `public`, `audit`, `audit_no_owner`, `permission`, `roles[]`, `feature`, `no_role` | Generates `Get<Service><Method>() *XMethod` for authorization; `audit` logs each call, and the fields an update changed when its service records them with `auditchange.Set`; `permission`, `roles`, `feature` and `no_role` say which members may call it ([7.2](07-controlplane.md)) |

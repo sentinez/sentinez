@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szdef/normalize"
+	"github.com/sentinez/common/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"

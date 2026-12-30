@@ -56,7 +56,6 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
 };
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // SECURITY"
-  service_zone: ZONE_INTERNAL
   service_key: "sentinez.apps.security.v1"
 };
 

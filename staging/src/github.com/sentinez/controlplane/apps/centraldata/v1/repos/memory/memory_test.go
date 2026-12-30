@@ -17,11 +17,11 @@ package memrepo
 import (
 	"testing"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 
+	"github.com/sentinez/common/szerror"
+	sztable "github.com/sentinez/common/szstorage/table"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szerror"
-	sztable "github.com/sentinez/pkg/szstorage/table"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -28,7 +28,7 @@ OTLP: system logs go to `SZ_OTLP_INTERNAL_URI` and are not exported
 when it is unset; service name = `meta.service_key`. The exporter is shut
 down after every app has stopped. The edge traffic logs (func chain `logging`
 node) go straight to Kafka when `SZ_KAFKA_URI` is set (raw proto
-events, one topic per log type, see `pkg/szmsg/platform/kafka`), otherwise through their
+events, one topic per log type, see `common/szmsg/platform/kafka`), otherwise through their
 own OTLP provider on `SZ_OTLP_EXTERNAL_URI`; the exporter is owned by
 the edge server and flushed in its `Shutdown`. With neither set they are not
 exported. An OTLP URI is `http://host:port`, or `https://` for TLS
@@ -83,19 +83,19 @@ a module of their own (`github.com/sentinez/defense`) that requires
 | `defense/szcrypto/pow` | Proof-of-work challenges |
 | `core/szflag` | `Parse(meta, envFile, flags...)`: the common flags `--mode`, `--log_level`, `--env_file` and the `Flag`s a service adds (`ProxyConfig`, `TLS`, `Engine`), validated with protovalidate; usage prints the banner |
 | `core/szmcp` | Model Context Protocol on `mark3labs/mcp-go`: a tool implements `Handler[In, Out]` (`Spec`: name, title, description, `Effect` hint; `Handle` on typed argument / result structs, whose `json` / `jsonschema` tags give the schemas), `NewTool` adapts it, `New(name, version, tools...)` serves the tools, `Server.Handler()` over streamable HTTP. The business logic never imports mcp-go; see [15-mcp.md](15-mcp.md) |
-| `pkg/szdef/normalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
+| `common/szdef/normalize` | `NormalizeEdgeSetting` (defaults of the edge setting), `EdgeSetting`/`EdgeResource`/`TenantResource` (tenant resource ↔ edge setting) |
 | `core/internal/brand` | The logo of `_logo/sz.png` in block characters, the service, its key and the startup lines beside it |
 | `core/internal/render` | `templ` templates for the 400/403/404/429/500 pages, the proof-of-work challenge and the waiting room (position, a gopher run mini-game, a script polling the page with `HEAD` and reading `X-Queue-Position`); compiled once with markers, `Append*` only fills their holes |
-| `pkg/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-pkgszstoragedbx) |
-| `pkg/szstorage/dbx/platform/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
-| `pkg/szstorage/dbx/platform/clickhouse` | Empty package (planned) |
+| `common/szstorage/dbx` | See [07-controlplane.md](07-controlplane.md#71-storage-layer-commonszstoragedbx) |
+| `common/szstorage/dbx/platform/timescale` | Hypertables and continuous aggregates, see [07-controlplane.md](07-controlplane.md#timescaledb-hypertables-and-continuous-aggregates) |
+| `common/szstorage/dbx/platform/clickhouse` | Empty package (planned) |
 | `defense/szlimiter`, `defense/szrule`, `defense/szcrs`, `defense/szruleset`, `defense/szmodsec` | See [04-rule-engine.md](04-rule-engine.md) |
-| `pkg/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
-| `pkg/szruntime/queue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |
-| `pkg/szlog/sdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`kafka.ConfigOption`) configure the producer |
-| `pkg/szmsg/platform/kafka` | Kafka producer of the edge events and batch consumer, see [`kafka`](#kafka) |
+| `common/sztracer` | `StageError{Stage, Elapsed, Err}`, `Origin(err)` |
+| `common/szruntime/queue` | `Queue`: the FIFO admission of one waiting room (`Limits{Max, Idle, Claim}`, `Enter` for a newcomer, `Visit` for a ticket, `SetLimits` on a reload); only the admitted sessions take memory, swept lazily on the request path |
+| `common/szlog/sdklog` | `New(conf, opts...)`: `Exporter` of the edge traffic logs: Kafka on `SZ_KAFKA_URI`, else OTLP on `SZ_OTLP_EXTERNAL_URI`, nil when neither is set; `opts` (`kafka.ConfigOption`) configure the producer |
+| `common/szmsg/platform/kafka` | Kafka producer of the edge events and batch consumer, see [`kafka`](#kafka) |
 
-## 9.5 `pkg`
+## 9.5 `common`
 
 | Package | Contents |
 |---|---|
@@ -138,7 +138,7 @@ when `level >= verbosity`.
 
 ### `kafka`
 
-[pkg/szmsg/platform/kafka](../staging/src/github.com/sentinez/pkg/szmsg/platform/kafka/) talks to Kafka with franz-go.
+[common/szmsg/platform/kafka](../staging/src/github.com/sentinez/common/szmsg/platform/kafka/) talks to Kafka with franz-go.
 
 **Producer** (`NewProducer(Config)`):
 
@@ -198,7 +198,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | Package | Contents |
 |---|---|
 | `pkg/apps/**/config` | Singleton `Config()`: parses flags + loads env + attaches `XMeta`; its `appconfig.Spec` declares the flags of the service and the default of `--env_file` |
-| `pkg/apps/integration/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
+| `pkg/apps/mcp` | `Server` of `szmcp`: the MCP handler of `integration/mcp` at `Path` (`/mcp`) on `pkg/network/httpx/std`, see [15-mcp.md](15-mcp.md) |
 | `pkg/mmdb` | `New(fsys)`: the client location (country, city, ASN) of the logs that ask for it, from the MaxMind GeoLite2 `.mmdb` files of `fsys` (those the enterprise build compiles in, `scale.GeoIP`); without them the lookups are no-ops |
 | `pkg/network` | `StdListen` (TCP, `StdConn`s with IDs; `WithPassthrough` routes TLS by SNI, see [03-edge.md](03-edge.md#tls-modes)), `QuicListen` (UDP, needs `WithTLSConfig`, adds the `h3` ALPN, own `quic.Transport` that puts the `szcontext.Hello` of each connection on its context; `ConnHello(chi)` finds the one of a handshake), `StandardTransporter(opts)` (30s dial timeout, `opts.TLS` for https, `opts.MaxConns` connections at most, as many kept idle), `NewAltSvcTransport(opts)` (TCP, then HTTP/3 once the upstream advertises it), `GetInterface` |
 | `pkg/network/httpx` | `szhttp.Context` and `ReverseProxy` implemented with `net/http`, shared by both servers below |
@@ -207,7 +207,7 @@ compressed data; decompressed (the producer uses zstd) it is larger.
 | `pkg/network/wsz` | WebSocket server + client manager |
 | `pkg/pools/{ingress,egress,secrule,secruleset,trafficrule,matchedrule}` | Pools of the edge events (`httppb.IngressEvent`, `httppb.EgressEvent`, `secpb.SecRuleEvent`, `secpb.SecRulesetEvent`, `deliveryrulepb.TrafficRuleEvent`, `secpb.MatchedRules`), reset with `ResetVT` |
 | `pkg/cluster` | Embedded Olric; `SyncMap[T]` syncs a local map between edges; the Olric and memberlist binds (`SZ_OLRIC_ADDRESS`, `SZ_DISCOVERY_ADDRESS`: loopback alone, a private IP in a cluster, never a public one picked by Olric), the Olric password and gossip key (`SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`), and the `Publisher` of centraldata (seeds, failover to the next seed); see [03-edge.md](03-edge.md#38-cluster-olric) |
-| `pkg/cluster/leader` | Zone leader election through a Consul session lock; the leader keeps the zone status in Consul KV with fenced writes (`pkg/sznet/consul` `PutFenced`), see [03-edge.md](03-edge.md#zone-leader-election) |
+| `pkg/cluster/leader` | Zone leader election through a Consul session lock; the leader keeps the zone status in Consul KV with fenced writes (`common/sznet/consul` `PutFenced`), see [03-edge.md](03-edge.md#zone-leader-election) |
 
 ## 9.7 `contrib/httphz`
 

@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	analyticsvc "github.com/sentinez/controlplane/apps/analytic/v1/service"
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
@@ -27,7 +28,6 @@ import (
 	"github.com/sentinez/controlplane/pkg/eventfilter"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	"github.com/sentinez/controlplane/pkg/partcache"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

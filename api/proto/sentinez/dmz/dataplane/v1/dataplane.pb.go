@@ -695,8 +695,8 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	"\x10TrackConnections\x122.sentinez.dmz.dataplane.v1.TrackConnectionsRequest\x1a3.sentinez.dmz.dataplane.v1.TrackConnectionsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03(\x01\x12i\n" +
 	"\aBlockIP\x12).sentinez.dmz.dataplane.v1.BlockIPRequest\x1a*.sentinez.dmz.dataplane.v1.BlockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12o\n" +
 	"\tUnblockIP\x12+.sentinez.dmz.dataplane.v1.UnblockIPRequest\x1a,.sentinez.dmz.dataplane.v1.UnblockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12~\n" +
-	"\x0eListBlockedIPs\x120.sentinez.dmz.dataplane.v1.ListBlockedIPsRequest\x1a1.sentinez.dmz.dataplane.v1.ListBlockedIPsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02B\x86\x01\x8a\xb2\x194\n" +
-	"\x15SENTINEZ // DATAPLANE\x10\x01\x1a\x19sentinez.dmz.dataplane.v1ZLgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepbb\x06proto3"
+	"\x0eListBlockedIPs\x120.sentinez.dmz.dataplane.v1.ListBlockedIPsRequest\x1a1.sentinez.dmz.dataplane.v1.ListBlockedIPsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02B\x84\x01\x8a\xb2\x192\n" +
+	"\x15SENTINEZ // DATAPLANE\x1a\x19sentinez.dmz.dataplane.v1ZLgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepbb\x06proto3"
 
 var (
 	file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDescOnce sync.Once

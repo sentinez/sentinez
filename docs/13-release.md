@@ -23,7 +23,7 @@ release; later releases follow the same steps. What changed goes into
 |---|---|---|
 | Root module `github.com/sentinez/sentinez` | this repo | `v0.0.1` |
 | `github.com/sentinez/sentinez/api` | this repo, `api/` | `api/v0.0.1` |
-| `core`, `defense` (the security engines and the Lua runtime `szscript`), `pkg`, `controlplane`, `tools`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
+| `core`, `defense` (the security engines and the Lua runtime `szscript`), `common`, `controlplane`, `tools`, `bpf`, `integration` | split repos `github.com/sentinez/<name>` | `v0.0.1` |
 | `contrib/pkg`, `contrib/httphz` | split repo `github.com/sentinez/contrib` | `pkg/v0.0.1`, `httphz/v0.0.1` |
 | `go-import` | split repo | not tagged (it is the vanity import server, not a library) |
 | Images | `sentinez/{apiserver,edge,greeter,centraldata,collector}` | `v0.0.1` |
@@ -49,7 +49,7 @@ dependency order, so that every version a module requires already exists when
 it is fetched:
 
 1. `api/v0.0.1` (this repo), `pkg/v0.0.1` (the `contrib` repo), `bpf`
-2. `pkg`
+2. `common`
 3. `core`, then `defense`
 4. `httphz/v0.0.1` (the `contrib` repo), `tools`, `controlplane`,
    `integration`

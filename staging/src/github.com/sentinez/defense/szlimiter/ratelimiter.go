@@ -19,7 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szsync"
 )
 
 // DefaultMaxRecords is the number of keys a RateLimiter tracks at most,

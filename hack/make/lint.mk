@@ -3,9 +3,9 @@
 SZ_STAGING := $(SZ_ROOT)/staging/src/github.com/sentinez
 
 .PHONY: lint lint.go lint.proto lint.tools lint.core lint.defense \
-	lint.pkg lint.controlplane lint.contrib.httphz
+	lint.common lint.controlplane lint.contrib.httphz
 
-lint: lint.go lint.proto lint.core lint.defense lint.pkg lint.controlplane \
+lint: lint.go lint.proto lint.core lint.defense lint.common lint.controlplane \
 	lint.contrib.httphz lint.tools
 
 lint.go:
@@ -28,9 +28,9 @@ lint.defense:
 	@echo "[LINT] defense is linting ..."
 	@cd $(SZ_STAGING)/defense && golangci-lint run
 
-lint.pkg:
-	@echo "[LINT] pkg is linting ..."
-	@cd $(SZ_STAGING)/pkg && golangci-lint run
+lint.common:
+	@echo "[LINT] common is linting ..."
+	@cd $(SZ_STAGING)/common && golangci-lint run
 
 lint.controlplane:
 	@echo "[LINT] controlplane is linting ..."

@@ -7,7 +7,7 @@ branches:
 rules:
   - destination: core
   - destination: defense
-  - destination: pkg
+  - destination: common
   - destination: tools
   - destination: contrib
   - destination: controlplane

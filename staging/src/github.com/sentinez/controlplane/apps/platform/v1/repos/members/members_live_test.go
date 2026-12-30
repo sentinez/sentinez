@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"

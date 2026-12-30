@@ -18,8 +18,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/sentinez/common/szstorage/table"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
-	"github.com/sentinez/pkg/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"

@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	securityhdl "github.com/sentinez/controlplane/apps/security/v1/handler"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/bots"
@@ -25,7 +26,6 @@ import (
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secrule"
 	"github.com/sentinez/controlplane/apps/security/v1/repos/secruleset"
 	securitysvc "github.com/sentinez/controlplane/apps/security/v1/service"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

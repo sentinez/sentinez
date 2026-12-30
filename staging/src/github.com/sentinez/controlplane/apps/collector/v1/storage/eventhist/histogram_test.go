@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	es "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore"
 	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

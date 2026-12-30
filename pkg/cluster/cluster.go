@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/go-sockaddr"
 	"github.com/olric-data/olric"
 	"github.com/olric-data/olric/config"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szrand"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szrand"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 

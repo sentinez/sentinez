@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szerror"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )

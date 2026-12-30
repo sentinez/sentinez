@@ -10,7 +10,6 @@ import (
 
 var metadata_mcp = &v1.XMeta{
 	ServiceName: "SENTINEZ // MCP",
-	ServiceZone: v1.Zone_ZONE_PRIVATE_API,
 	ServiceKey:  "sentinez.integration.mcp.v1",
 }
 
@@ -20,10 +19,6 @@ func GetMetaMcp() *v1.XMeta {
 
 func GetMetaMcpServiceName() string {
 	return metadata_mcp.GetServiceName()
-}
-
-func GetMetaMcpServiceZone() v1.Zone {
-	return metadata_mcp.GetServiceZone()
 }
 
 func GetMetaMcpServiceKey() string {

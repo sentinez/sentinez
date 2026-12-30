@@ -17,7 +17,7 @@ package httpx
 import (
 	"net/http/httputil"
 
-	"github.com/sentinez/pkg/szsync"
+	"github.com/sentinez/common/szsync"
 )
 
 // _copyBufSize the size of the buffer httputil.ReverseProxy copies a body

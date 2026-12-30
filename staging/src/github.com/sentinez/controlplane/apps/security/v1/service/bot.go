@@ -18,9 +18,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szcodec/protobuf"
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
-	"github.com/sentinez/pkg/szcodec/protobuf"
-	"github.com/sentinez/pkg/szerror"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"google.golang.org/protobuf/proto"

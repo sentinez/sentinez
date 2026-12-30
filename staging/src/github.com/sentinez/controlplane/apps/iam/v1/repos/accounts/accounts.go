@@ -17,12 +17,12 @@ package accrepos
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/prefix"
+	"github.com/sentinez/common/szrand"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/sqlb"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	"github.com/sentinez/controlplane/pkg/schema"
-	"github.com/sentinez/pkg/szdef/prefix"
-	"github.com/sentinez/pkg/szrand"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/sqlb"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )

@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/sentinez/pkg/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx"
 )
 
 // ErrUnknownField the error of a field the table of a Columns does not

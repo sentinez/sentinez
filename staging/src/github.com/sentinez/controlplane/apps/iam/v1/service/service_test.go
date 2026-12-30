@@ -20,11 +20,11 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/sentinez/common/szconfig"
+	"github.com/sentinez/common/szsecurity/token"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
-	"github.com/sentinez/pkg/szconfig"
-	"github.com/sentinez/pkg/szsecurity/token"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

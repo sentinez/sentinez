@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
+	"github.com/sentinez/common/szstorage/dbx/platform/postgres"
 	centraldatahdl "github.com/sentinez/controlplane/apps/centraldata/v1/handler"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
 	pgrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/postgres"
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/postgres"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

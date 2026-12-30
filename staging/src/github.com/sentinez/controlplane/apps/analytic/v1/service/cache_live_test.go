@@ -22,12 +22,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	eventsrepo "github.com/sentinez/controlplane/apps/analytic/v1/repos/events"
 	egressrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpegressevents"
 	ingressrepo "github.com/sentinez/controlplane/apps/collector/v1/repos/httpingressevent"
 	tsstore "github.com/sentinez/controlplane/apps/collector/v1/storage/eventstore/timescale"
 	"github.com/sentinez/controlplane/pkg/partcache"
-	"github.com/sentinez/pkg/szstorage/dbx/dbxtest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"

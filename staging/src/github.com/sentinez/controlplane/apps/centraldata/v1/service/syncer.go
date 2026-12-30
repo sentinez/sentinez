@@ -20,12 +20,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/common/szcodec/protobuf"
+	"github.com/sentinez/common/szcolor"
+	"github.com/sentinez/common/szerror"
+	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szstorage/dbx"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
-	"github.com/sentinez/pkg/szcodec/protobuf"
-	"github.com/sentinez/pkg/szcolor"
-	"github.com/sentinez/pkg/szerror"
-	"github.com/sentinez/pkg/szlog"
-	"github.com/sentinez/pkg/szstorage/dbx"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	"google.golang.org/protobuf/proto"
 )

@@ -61,7 +61,7 @@ claude mcp add --transport http sentinez http://127.0.0.1:9004/mcp
 ### Benchmarks
 
 The cost of the edge request path. **Full chain** is a request through
-every stage of the edge chain (`internal/sentinezhttp/handlers.New`), its context made
+every stage of the edge chain (`internal/dmz/dmzhttp/handlers.New`), its context made
 and released, to an in-process upstream answering 200, so the network is
 left out; records are not logged (see `NewEvent`), but in `logged`:
 
@@ -79,7 +79,7 @@ all count on one limiter key): its ns/op is the wall time per request of
 them all, so `1e9 / ns/op` is the requests per second of the process.
 
 **Per phase** are the stages alone: the chain plugins
-(`internal/sentinezhttp/handlers`) and the `net/http` context they run on
+(`internal/dmz/dmzhttp/handlers`) and the `net/http` context they run on
 (`pkg/network/httpx`). A stage answering the request
 (`SecLimiterExceeded`, `SecRuleBlock`, `SecRuleChallenge`,
 `SecRuleset*`) runs on a context of its own each time, made and closed as
@@ -98,43 +98,43 @@ _go1.27.1, linux/amd64, 13th Gen Intel(R) Core(TM) i7-1355U; median of 6 runs, 2
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/sentinezhttp/handlers` | Chain/proxied | 1340 | 32 | 1 |
-| `internal/sentinezhttp/handlers` | Chain/logged | 5900 | 513 | 12 |
-| `internal/sentinezhttp/handlers` | Chain/secured | 1704 | 32 | 1 |
-| `internal/sentinezhttp/handlers` | Chain/blocked | 1486 | 144 | 4 |
-| `internal/sentinezhttp/handlers` | Chain/unknown_host | 660 | 48 | 2 |
-| `internal/sentinezhttp/handlers` | ChainParallel/proxied | 245 | 32 | 1 |
-| `internal/sentinezhttp/handlers` | ChainParallel/secured | 318 | 32 | 1 |
-| `internal/sentinezhttp/handlers` | ChainParallel/secured_same_ip | 329 | 32 | 1 |
-| `internal/sentinezhttp/handlers` | ChainParallel/blocked | 421 | 144 | 4 |
+| `internal/dmz/dmzhttp/handlers` | Chain/proxied | 1340 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers` | Chain/logged | 5900 | 513 | 12 |
+| `internal/dmz/dmzhttp/handlers` | Chain/secured | 1704 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers` | Chain/blocked | 1486 | 144 | 4 |
+| `internal/dmz/dmzhttp/handlers` | Chain/unknown_host | 660 | 48 | 2 |
+| `internal/dmz/dmzhttp/handlers` | ChainParallel/proxied | 245 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers` | ChainParallel/secured | 318 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers` | ChainParallel/secured_same_ip | 329 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers` | ChainParallel/blocked | 421 | 144 | 4 |
 
 #### Per phase
 
 | Package | Benchmark | ns/op | B/op | allocs/op |
 |---|---|--:|--:|--:|
-| `internal/sentinezhttp/handlers` | StageDenied | 468 | 0 | 0 |
-| `internal/sentinezhttp/handlers` | HooksOneStage | 1419 | 544 | 8 |
-| `internal/sentinezhttp/handlers/contents` | CacheHit | 1523 | 320 | 20 |
-| `internal/sentinezhttp/handlers/contents` | CacheMissUncacheable | 1491 | 448 | 30 |
-| `internal/sentinezhttp/handlers/contents` | StaticAsset | 398 | 542 | 6 |
-| `internal/sentinezhttp/handlers/logging` | NewEvent | 416 | 40 | 2 |
-| `internal/sentinezhttp/handlers/logging` | NewEgressEvent | 312 | 48 | 2 |
-| `internal/sentinezhttp/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecLimiterExceeded | 899 | 112 | 4 |
-| `internal/sentinezhttp/handlers/secure` | SecLimiterNoRules | 14.2 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleNoRules | 16.3 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleNoMatch | 62.0 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleBlock | 819 | 112 | 4 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleActions | 380 | 64 | 2 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleChallenge | 2338 | 1031 | 14 |
-| `internal/sentinezhttp/handlers/secure` | DomainBased | 70.3 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | Misdirected | 20.1 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleset/clean | 370711 | 143418 | 3125 |
-| `internal/sentinezhttp/handlers/secure` | SecRuleset/attack | 553302 | 152493 | 3174 |
-| `internal/sentinezhttp/handlers/secure` | SecRulesetNoWAF | 216 | 32 | 1 |
-| `internal/sentinezhttp/handlers/secure` | Evaluate | 24.2 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | ApplyActions | 105 | 0 | 0 |
-| `internal/sentinezhttp/handlers/secure` | NewSecRuleEvent | 265 | 80 | 2 |
+| `internal/dmz/dmzhttp/handlers` | StageDenied | 468 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers` | HooksOneStage | 1419 | 544 | 8 |
+| `internal/dmz/dmzhttp/handlers/contents` | CacheHit | 1523 | 320 | 20 |
+| `internal/dmz/dmzhttp/handlers/contents` | CacheMissUncacheable | 1491 | 448 | 30 |
+| `internal/dmz/dmzhttp/handlers/contents` | StaticAsset | 398 | 542 | 6 |
+| `internal/dmz/dmzhttp/handlers/logging` | NewEvent | 416 | 40 | 2 |
+| `internal/dmz/dmzhttp/handlers/logging` | NewEgressEvent | 312 | 48 | 2 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecLimiterAllowed | 142 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecLimiterExceeded | 899 | 112 | 4 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecLimiterNoRules | 14.2 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleNoRules | 16.3 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleNoMatch | 62.0 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleBlock | 819 | 112 | 4 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleActions | 380 | 64 | 2 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleChallenge | 2338 | 1031 | 14 |
+| `internal/dmz/dmzhttp/handlers/secure` | DomainBased | 70.3 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | Misdirected | 20.1 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleset/clean | 370711 | 143418 | 3125 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRuleset/attack | 553302 | 152493 | 3174 |
+| `internal/dmz/dmzhttp/handlers/secure` | SecRulesetNoWAF | 216 | 32 | 1 |
+| `internal/dmz/dmzhttp/handlers/secure` | Evaluate | 24.2 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | ApplyActions | 105 | 0 | 0 |
+| `internal/dmz/dmzhttp/handlers/secure` | NewSecRuleEvent | 265 | 80 | 2 |
 | `pkg/network/httpx` | ContextLifecycle | 209 | 32 | 1 |
 | `pkg/network/httpx` | ContextGetters | 121 | 48 | 1 |
 | `pkg/network/httpx` | ContextVisitRequestHeaders | 119 | 0 | 0 |

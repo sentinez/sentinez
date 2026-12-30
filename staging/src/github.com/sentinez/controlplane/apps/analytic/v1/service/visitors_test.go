@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sentinez/common/szstorage/dbx/histogram"
 	analyticrepos "github.com/sentinez/controlplane/apps/analytic/v1/repos"
 	collectorrepos "github.com/sentinez/controlplane/apps/collector/v1/repos"
-	"github.com/sentinez/pkg/szstorage/dbx/histogram"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

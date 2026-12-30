@@ -40,8 +40,8 @@ jobs:
           SZ_GITHUB_TOKEN: ${{ secrets.SZ_GITHUB_TOKEN }}
         run: bash hack/ci/action_sync.sh defense
 
-  pkg:
-    name: sync sentinez/pkg
+  common:
+    name: sync sentinez/common
     runs-on: ubuntu-latest
 
     steps:
@@ -50,10 +50,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Sync sentinez/pkg
+      - name: Sync sentinez/common
         env:
           SZ_GITHUB_TOKEN: ${{ secrets.SZ_GITHUB_TOKEN }}
-        run: bash hack/ci/action_sync.sh pkg
+        run: bash hack/ci/action_sync.sh common
 
   tools:
     name: sync sentinez/tools

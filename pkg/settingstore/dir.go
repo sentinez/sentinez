@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sentinez/pkg/szdef/proxyconfig"
+	"github.com/sentinez/common/szdef/proxyconfig"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 

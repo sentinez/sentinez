@@ -18,6 +18,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/sentinez/common/szsecurity/seal"
+	"github.com/sentinez/common/szstorage/dbx"
+	"github.com/sentinez/common/szstorage/dbx/platform/engines"
 	platformhandler "github.com/sentinez/controlplane/apps/platform/v1/handler"
 	platformrepos "github.com/sentinez/controlplane/apps/platform/v1/repos"
 	cacertrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/cacertificates"
@@ -28,9 +31,6 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	platformsvc "github.com/sentinez/controlplane/apps/platform/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/pkg/szsecurity/seal"
-	"github.com/sentinez/pkg/szstorage/dbx"
-	"github.com/sentinez/pkg/szstorage/dbx/platform/engines"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )

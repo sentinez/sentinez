@@ -21,8 +21,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/sentinez/common/szcolor"
 	"github.com/sentinez/core"
-	"github.com/sentinez/pkg/szcolor"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 

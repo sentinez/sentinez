@@ -20,9 +20,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/internal/httpreq"
-	"github.com/sentinez/pkg/szlog"
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"google.golang.org/protobuf/types/known/structpb"

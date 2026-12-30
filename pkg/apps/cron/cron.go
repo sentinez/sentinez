@@ -27,10 +27,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sentinez/common/szlog"
+	szcron "github.com/sentinez/common/szruntime/cron"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
-	"github.com/sentinez/pkg/szlog"
-	szcron "github.com/sentinez/pkg/szruntime/cron"
 	"github.com/sentinez/sentinez/pkg/apps/controlplane"
 	"github.com/sentinez/sentinez/pkg/interceptor"
 )

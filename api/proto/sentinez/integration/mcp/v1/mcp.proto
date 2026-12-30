@@ -22,6 +22,5 @@ option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/integration
 // The MCP server of Sentinez, cmd/szmcp: its tools over streamable HTTP.
 option (sentinez.types.v1.x_meta) = {
   service_name: "SENTINEZ // MCP"
-  service_zone: ZONE_PRIVATE_API
   service_key: "sentinez.integration.mcp.v1"
 };
