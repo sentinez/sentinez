@@ -7,7 +7,7 @@ type Bar = [x: number, y: number, height: number];
 // The mark: seven bars 80 wide, 40 apart, the tall ones from 120 to 920, as
 // in _logo/sz-bars.svg and the error pages (core/internal/render/logo.templ):
 // [x, y, height]
-const BARS: Bar[] = [
+export const BARS: Bar[] = [
   [120, 120, 800],
   [240, 280, 600],
   [360, 360, 480],

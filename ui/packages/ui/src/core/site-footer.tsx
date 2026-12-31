@@ -3,6 +3,7 @@
 import { ComponentType, ReactNode, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 
+import { BrandLabel } from '@sentinez/ui/core/brand-label';
 import { GopherWordmark } from '@sentinez/ui/core/gopher-wordmark';
 import { cn } from '@sentinez/ui/lib/utils';
 
@@ -48,8 +49,8 @@ type SiteFooterProps = {
 
 /**
  * The footer of the Sentinéz apps: a tagline, link columns, the `SENTINÉZ`
- * wordmark whose gopher follows the pointer over the footer, and the credits.
- * The texts default to English.
+ * wordmark whose gopher follows the pointer over the footer, the brand label
+ * and the credits. The texts default to English.
  */
 export function SiteFooter({
   columns = [],
@@ -121,15 +122,16 @@ export function SiteFooter({
               SENTINÉZ LABS
             </span>
             <span>&#169; 2025–2026 {rights}</span>
+            <a
+              href={GOPHERS}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              {gophersCredit}
+            </a>
           </div>
-          <a
-            href={GOPHERS}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-foreground"
-          >
-            {gophersCredit}
-          </a>
+          <BrandLabel />
         </div>
       </div>
     </footer>
