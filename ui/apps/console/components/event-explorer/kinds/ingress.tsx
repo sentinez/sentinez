@@ -82,6 +82,7 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
         { name: 'path', label: c('path') },
         { name: 'user_agent', label: c('userAgent') },
         { name: 'fingerprint', label: c('fingerprint') },
+        { name: 'tls_group', label: c('tlsGroup') },
         { name: 'response_content_type', label: c('responseContentType') },
       ],
       byId: async ({ id, resourceId, from, to }, options) => {
@@ -121,6 +122,7 @@ export function useIngressConfig(): EventConfig<IngressEvent> {
           [c('responseContentType'), e.responseContentType],
           [c('userAgent'), e.userAgent],
           [c('fingerprint'), e.fingerprint],
+          [c('tlsGroup'), e.tlsGroup || t('keyExchange.unknown')],
         ],
         sections: (e) => [
           { title: t('detail.queries'), pairs: queryParamsOf(e.queries) },

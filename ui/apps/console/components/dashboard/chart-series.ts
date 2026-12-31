@@ -7,12 +7,14 @@ import type {
 import {
   BEHAVIOR_COLORS,
   CACHE_STATUS_COLORS,
+  KEY_EXCHANGE_COLORS,
   METHOD_COLORS,
   OUTCOME_COLORS,
   RATE_LIMIT_ACTION_COLORS,
   SECRULE_ACTION_COLORS,
   STATUS_COLORS,
   TRAFFIC_ACTION_COLORS,
+  keyExchangeOf,
   statusClassOf,
   type StatusClass,
 } from '@/components/event-explorer/status';
@@ -31,6 +33,8 @@ const VALUE_COLORS: Readonly<Record<string, Colors>> = {
   behavior: BEHAVIOR_COLORS,
   cache_status: Object.fromEntries(CACHE_STATUS_COLORS),
   outcome: Object.fromEntries(OUTCOME_COLORS),
+  // of the series of byKeyExchange, not of a group
+  tls_group: KEY_EXCHANGE_COLORS,
 };
 const TRAFFIC_ACTIONS: Colors = Object.fromEntries(TRAFFIC_ACTION_COLORS);
 
@@ -64,23 +68,35 @@ export const addSeries = (a: ApiSeries, b: ApiSeries): ApiSeries => ({
 export const volumeOf = (s: ApiSeries) =>
   s.points.reduce((sum, p) => sum + (p.empty ? 0 : p.value), 0);
 
+// data with the series of the same key of keyOf added up per bucket, in the
+// order of their keys, that of the empty key the other one, last
+function foldSeries(data: QueryChartResponse, keyOf: (s: ApiSeries) => string): QueryChartResponse {
+  const keyed = data.series.map((s) => {
+    const key = keyOf(s);
+    return { ...s, key, other: !key };
+  });
+  return { ...data, series: inColorOrder(addGroups(keyed, Infinity)) };
+}
+
 /**
  * data, a count by status, made a series per class (2xx, 3xx, 4xx, 5xx), the
  * lowest first: the values of its codes added up per bucket. The other
  * values, and the codes of no class, are the other series, last.
  */
 export function byStatusClass(data: QueryChartResponse): QueryChartResponse {
-  const classes = new Map<string, ApiSeries>();
-  for (const s of data.series) {
+  return foldSeries(data, (s) => {
     const cls = s.other ? 'other' : statusClassOf(Number(s.key));
-    const key = cls === 'other' ? '' : cls.slice(1);
-    const into = classes.get(key);
-    classes.set(key, into ? addSeries(into, s) : { key, other: !key, points: s.points });
-  }
-  const series = [...classes.values()].sort(
-    (a, b) => Number(a.other) - Number(b.other) || a.key.localeCompare(b.key),
-  );
-  return { ...data, series };
+    return cls === 'other' ? '' : cls.slice(1);
+  });
+}
+
+/**
+ * data, a count by TLS group, made a series per KeyExchange. The API counts
+ * the requests without a group in the other series, so that one is unknown:
+ * the query must keep every group (its limit).
+ */
+export function byKeyExchange(data: QueryChartResponse): QueryChartResponse {
+  return foldSeries(data, (s) => keyExchangeOf(s.other ? '' : s.key));
 }
 
 /**
@@ -170,7 +186,7 @@ export function drawnSeries(
  * The series in the order of their colors, the others last: drawn side by
  * side, neighbours have the colors checked to be told apart.
  */
-export function inColorOrder(series: DrawnSeries[]): DrawnSeries[] {
+export function inColorOrder<S extends ApiSeries>(series: S[]): S[] {
   return [...series].sort((a, b) => {
     if (a.other !== b.other) return a.other ? 1 : -1;
     return a.key < b.key ? -1 : 1;

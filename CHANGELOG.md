@@ -177,6 +177,9 @@ web console at one version.
   says which), status and duration percentiles over time, in
   buckets narrower than the logs (5 minutes over 24 hours) so a short peak
   stands out, and the slowest and heaviest paths.
+- The share of the requests by key exchange (post-quantum, classical or
+  unknown) on the ingress metrics page; the ingress logs show the group of a
+  request and filter on it.
 - Metrics pages for the egress and for the events of each security and
   delivery rule type, custom dashboards, recap pages with images to share,
   and a directory of known bots.

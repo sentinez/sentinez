@@ -83,6 +83,20 @@ const SAMPLE_JA4S = [
   't13d190900_9dc949149365_97f8aa674fd9',
   't12d1209h2_d34a8e72043a_b39be8c56a14',
 ];
+// The key exchange groups, mostly post-quantum; none for the events stored
+// before the field
+const SAMPLE_TLS_GROUPS = [
+  'X25519MLKEM768',
+  'X25519MLKEM768',
+  'X25519MLKEM768',
+  'X25519MLKEM768',
+  'X25519MLKEM768',
+  'SecP256r1MLKEM768',
+  'x25519',
+  'x25519',
+  'secp256r1',
+  '',
+];
 // The rules of the sample lists (faker/security, faker/delivery), which show their activity
 const SAMPLE_SECRULE_IDS = ['sample-rule-4', 'sample-rule-5'];
 const SAMPLE_RATELIMIT_ID = 'sample-ratelimit-2';
@@ -203,7 +217,7 @@ function sampleIngressEvent(
     requestBytes: method === 'GET' ? 0 : 200 + Math.floor(random() * 4000),
     responseBytes: 500 + Math.floor(random() ** 3 * 200_000),
     durationMicros: sampleDurationMicros(random),
-    tlsGroup: random() < 0.6 ? 'X25519MLKEM768' : 'x25519',
+    tlsGroup: oneOf(SAMPLE_TLS_GROUPS),
   } satisfies IngressEvent;
 }
 
@@ -542,6 +556,7 @@ export function sampleRecordsOf(kind: EventKind, requests: IngressEvent[]): Samp
           user_agent: e.userAgent,
           fingerprint: e.fingerprint,
           response_content_type: e.responseContentType,
+          tls_group: e.tlsGroup,
         },
         measures: {
           duration_micros: e.durationMicros,

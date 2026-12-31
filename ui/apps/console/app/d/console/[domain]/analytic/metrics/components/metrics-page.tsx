@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useId, useMemo, type ComponentProps } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { ChartPanel } from '@/components/dashboard/chart-panel';
-import { byStatusClass } from '@/components/dashboard/chart-series';
+import { byKeyExchange, byStatusClass } from '@/components/dashboard/chart-series';
 import { widthClassOf } from '@/components/dashboard/chart-model';
 import { useChartRange } from '@/components/dashboard/use-chart-range';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
@@ -12,6 +12,13 @@ import { RangeControls } from '@/components/range-controls';
 import { useResourceId } from '@/hooks/use-resource-id';
 import type { Card, MessageKey } from './cards';
 import { PeakCard } from './peak-card';
+
+// How the series of a panel are folded before they are drawn, by the field
+// they are split by
+const FOLDS: Readonly<Record<string, ComponentProps<typeof ChartPanel>['transform']>> = {
+  status: byStatusClass,
+  tls_group: byKeyExchange,
+};
 
 interface Props {
   title: MessageKey;
@@ -67,7 +74,7 @@ export function MetricsPage({ title, subtitle, stats, panels }: Props) {
         syncId={syncId}
         fitBars
         className={inRow ? undefined : widthClassOf(item.panel.width)}
-        transform={item.panel.query?.groupBy === 'status' ? byStatusClass : undefined}
+        transform={FOLDS[item.panel.query?.groupBy ?? '']}
         series={lineSets.get(item.title)}
         fallback={
           item.fallback && {

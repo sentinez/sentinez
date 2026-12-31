@@ -17,6 +17,7 @@ import type {
 import { cacheStatusLabel } from '@/components/event-explorer/kinds/cdn-rule';
 import { outcomeLabel } from '@/components/event-explorer/kinds/waiting-room';
 import type { ColumnKey } from '@/components/event-explorer/kinds/shared';
+import { KEY_EXCHANGE_COLORS, type KeyExchange } from '@/components/event-explorer/status';
 import { useSecurityOptions } from '@/hooks/use-security-options';
 import { durationOf } from '@/lib/latency';
 import { compactBytes, compactNumber } from '@/lib/number';
@@ -33,6 +34,7 @@ const FIELD_COLUMNS: Record<string, ColumnKey> = {
   path: 'path',
   user_agent: 'userAgent',
   fingerprint: 'fingerprint',
+  tls_group: 'tlsGroup',
   response_content_type: 'responseContentType',
   upstream: 'upstream',
   content_type: 'contentType',
@@ -94,6 +96,10 @@ export function useChartLabels() {
       if (name === 'behavior') {
         const key = BEHAVIOR_KEYS[Number(raw) as RuleBehavior];
         return key ? tl(`series.${key}`) : raw;
+      }
+      // a series of byKeyExchange; a TLS group is its own label
+      if (name === 'tls_group' && raw in KEY_EXCHANGE_COLORS) {
+        return tl(`keyExchange.${raw as KeyExchange}`);
       }
       return raw;
     };

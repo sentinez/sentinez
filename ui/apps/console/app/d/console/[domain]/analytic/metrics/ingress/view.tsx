@@ -70,6 +70,12 @@ const PANELS: Card[] = [
     metric: COUNT,
     groupBy: 'protocol',
   }),
+  // every group, folded into post-quantum, classical and unknown (byKeyExchange)
+  panel('keyExchangeShare', PERCENT, 12, {
+    metric: COUNT,
+    groupBy: 'tls_group',
+    limit: 10,
+  }),
   panel('countryShare', PERCENT, 12, {
     metric: COUNT,
     groupBy: 'country',

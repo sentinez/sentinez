@@ -64,6 +64,24 @@ export const OUTCOME_COLORS = [
   [WaitingRoomOutcome.WAITING_ROOM_OUTCOME_QUEUED, STATUS_COLORS.s4xx],
 ] as const;
 
+// KeyExchange what the key exchange group of a request is; its values sort in
+// the order they are stacked, the post-quantum share on the axis
+export type KeyExchange = 'MLKEM' | 'classical' | 'unknown';
+
+export const KEY_EXCHANGE_COLORS: Readonly<Record<KeyExchange, string>> = {
+  MLKEM: STATUS_COLORS.s2xx,
+  classical: STATUS_COLORS.s4xx,
+  unknown: STATUS_COLORS.other,
+};
+
+// The key exchange of a TLS group, by its IANA name: that of every
+// post-quantum one holds MLKEM. Unknown without a group: no TLS, or an event
+// stored before the field.
+export function keyExchangeOf(group: string): KeyExchange {
+  if (!group) return 'unknown';
+  return group.includes('MLKEM') ? 'MLKEM' : 'classical';
+}
+
 // The color of each HTTP method, those of Swagger UI, in the Tailwind palette
 // of the theme like STATUS_COLORS
 export const METHOD_COLORS: Readonly<Record<string, string>> = {
