@@ -203,6 +203,7 @@ function sampleIngressEvent(
     requestBytes: method === 'GET' ? 0 : 200 + Math.floor(random() * 4000),
     responseBytes: 500 + Math.floor(random() ** 3 * 200_000),
     durationMicros: sampleDurationMicros(random),
+    tlsGroup: random() < 0.6 ? 'X25519MLKEM768' : 'x25519',
   } satisfies IngressEvent;
 }
 

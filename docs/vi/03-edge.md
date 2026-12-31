@@ -136,6 +136,22 @@ lấy JA4 và `X().Namespace` từ `szcontext.GetHello`. TCP và QUIC chỉ khá
   chạy handshake QUIC thật và kiểm tra fingerprint `q13…` trên `Hello` của
   context kết nối.
 
+**Nhóm trao đổi khoá**
+
+`szhttp.Request.TLSGroup()` là nhóm trao đổi khoá (key exchange group) của kết
+nối, 0 khi không có TLS. Nó không nằm trong `Hello` được: `GetConfigForClient`
+chạy trước khi nhóm được chọn. Engine `std` và `quic` đọc nó từ
+`tls.ConnectionState` của request; Hertz giữ nó trên `TLSConn` từ request đầu
+tiên, vì đọc state phải lấy lock và sao chép cả struct. Session được resume có
+nhóm của chính handshake đó.
+
+[core/szhttp/tls_group.go](../../staging/src/github.com/sentinez/core/szhttp/tls_group.go)
+cho tên IANA của nhóm (`TLSGroupName`) và cho biết nó có phải hậu lượng tử
+không (`IsPostQuantum`). Go chọn `X25519MLKEM768` với mọi client đề nghị nó;
+JA4 không cho biết client nào làm vậy, vì nó không hash các nhóm lẫn key share.
+Stage `logging` ghi tên này vào `IngressEvent.tls_group`. Sau một proxy
+terminate TLS, nhóm là của proxy, giống như JA4.
+
 ## 3.3 `szhttp.Context`
 
 Interface trừu tượng hoá request/response

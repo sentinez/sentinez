@@ -27,6 +27,7 @@ const (
 	IngressEvent_ResponseBytes       = "response_bytes"
 	IngressEvent_DurationMicros      = "duration_micros"
 	IngressEvent_ResponseContentType = "response_content_type"
+	IngressEvent_TlsGroup            = "tls_group"
 )
 
 const (
@@ -73,6 +74,7 @@ func IngressEventColumns() []string {
 		IngressEvent_ResponseBytes,
 		IngressEvent_DurationMicros,
 		IngressEvent_ResponseContentType,
+		IngressEvent_TlsGroup,
 	}
 }
 
@@ -102,6 +104,7 @@ func IngressEventValues(m *IngressEvent) ([]any, error) {
 		m.GetResponseBytes(),
 		m.GetDurationMicros(),
 		m.GetResponseContentType(),
+		m.GetTlsGroup(),
 	}, nil
 }
 
@@ -110,6 +113,7 @@ func ScanOneIngressEvent[R interface{ Scan(dest ...any) error }](row R) (*Ingres
 	m := &IngressEvent{}
 	var (
 		colResponseContentType *string
+		colTlsGroup            *string
 	)
 	if err := row.Scan(
 		&m.Id,
@@ -135,11 +139,15 @@ func ScanOneIngressEvent[R interface{ Scan(dest ...any) error }](row R) (*Ingres
 		&m.ResponseBytes,
 		&m.DurationMicros,
 		&colResponseContentType,
+		&colTlsGroup,
 	); err != nil {
 		return nil, err
 	}
 	if colResponseContentType != nil {
 		m.ResponseContentType = *colResponseContentType
+	}
+	if colTlsGroup != nil {
+		m.TlsGroup = *colTlsGroup
 	}
 	return m, nil
 }

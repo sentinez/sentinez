@@ -67,6 +67,9 @@ web console at one version.
   is skipped, or answers `503` with `---@on_error block`.
 - Clustering through embedded Olric, and zone leader election through Consul.
 - JA4 fingerprints, GeoIP-enriched request logs, and upstream latency.
+- The ingress events carry the key exchange group of the TLS connection
+  (`tls_group`, e.g. `X25519MLKEM768`), to filter, count and chart how much of
+  the traffic is post-quantum.
 - Traffic events are sent to Kafka (raw protos) or OTLP.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including

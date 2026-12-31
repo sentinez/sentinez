@@ -168,19 +168,29 @@ func TestLiveChartValues(t *testing.T) {
 func liveIps(t *testing.T, ips ...string) (*HttpIngressEvent, string) {
 	t.Helper()
 
+	events := make([]*httppb.IngressEvent, 0, len(ips))
+	for _, ip := range ips {
+		events = append(events, &httppb.IngressEvent{ClientIp: ip})
+	}
+
+	return liveEvents(t, events...)
+}
+
+// liveEvents a repo, and a resource of its own given events, stored as
+// happening now.
+func liveEvents(t *testing.T, events ...*httppb.IngressEvent,
+) (*HttpIngressEvent, string) {
+	t.Helper()
+
 	ctx, now := context.Background(), time.Now()
 	repo, err := New(ctx, tsstore.New(dbxtest.LiveConfig(t)))
 	require.NoError(t, err)
 
 	resourceId := fmt.Sprintf("rsrc_%d", now.UnixNano())
-	events := make([]*httppb.IngressEvent, 0, len(ips))
-	for i, ip := range ips {
-		events = append(events, &httppb.IngressEvent{
-			Id:         fmt.Sprintf("%s-%d", resourceId, i),
-			ResourceId: resourceId,
-			ClientIp:   ip,
-			Timestamp:  now.UnixMilli(),
-		})
+	for i, event := range events {
+		event.Id = fmt.Sprintf("%s-%d", resourceId, i)
+		event.ResourceId = resourceId
+		event.Timestamp = now.UnixMilli()
 	}
 	require.NoError(t, repo.Create(ctx, events...))
 
@@ -202,6 +212,42 @@ func TestLiveChartByClientIp(t *testing.T) {
 		{"distinct", &pb.ChartQuery{
 			Metric: pb.ChartMetric_CHART_METRIC_COUNT_DISTINCT,
 			Field:  "client_ip"}, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			scanned := proto.CloneOf(tt.give)
+			scanned.Filters = append(scanned.Filters, _everyEvent...)
+
+			assert.Equal(t, tt.want,
+				liveTotal(t, repo, resourceId, tt.give), "views")
+			assert.Equal(t, tt.want,
+				liveTotal(t, repo, resourceId, scanned), "events")
+		})
+	}
+}
+
+// TestLiveChartByTLSGroup: the charts of the key exchange groups are the
+// same from the tls views and from the events.
+func TestLiveChartByTLSGroup(t *testing.T) {
+	count := pb.ChartMetric_CHART_METRIC_COUNT
+	repo, resourceId := liveEvents(t,
+		&httppb.IngressEvent{TlsGroup: "X25519MLKEM768"},
+		&httppb.IngressEvent{TlsGroup: "X25519MLKEM768"},
+		&httppb.IngressEvent{TlsGroup: "x25519"},
+		&httppb.IngressEvent{})
+	refreshViews(t)
+
+	tests := []struct {
+		name string
+		give *pb.ChartQuery
+		want float64
+	}{
+		{"post-quantum", &pb.ChartQuery{Metric: count,
+			Filters: []string{"tls_group|contains:MLKEM"}}, 2},
+		{"classical", &pb.ChartQuery{Metric: count,
+			Filters: []string{"tls_group:x25519"}}, 1},
+		{"without tls", &pb.ChartQuery{Metric: count,
+			Filters: []string{"tls_group:"}}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

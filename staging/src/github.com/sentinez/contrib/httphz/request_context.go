@@ -17,6 +17,7 @@ package httphz
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"io"
 	"time"
 
@@ -314,7 +315,7 @@ func (c *Context) TLS() bool {
 // request, "" on a plain one. The conn is the one the server accepted
 // (withTLSConn): the one of an HTTP/2 request is of its stream.
 func (c *Context) ServerName() string {
-	conn, ok := c.ctx.Value(tlsConnKey{}).(*netstd.TLSConn)
+	conn, ok := c.tlsConn()
 	if !ok {
 		return ""
 	}
@@ -322,10 +323,27 @@ func (c *Context) ServerName() string {
 	return conn.ConnectionState().ServerName
 }
 
+// TLSGroup implements szhttp.Request, of the conn of ServerName.
+func (c *Context) TLSGroup() tls.CurveID {
+	conn, ok := c.tlsConn()
+	if !ok {
+		return 0
+	}
+
+	return conn.Group()
+}
+
+// tlsConn the TLS conn the request came on, false on a plain one.
+func (c *Context) tlsConn() (*netstd.TLSConn, bool) {
+	conn, ok := c.ctx.Value(tlsConnKey{}).(*netstd.TLSConn)
+
+	return conn, ok
+}
+
 // tlsConnKey the key of the TLS conn in the context of its requests.
 type tlsConnKey struct{}
 
-// withTLSConn ctx with conn, if it is a TLS one, for ServerName.
+// withTLSConn ctx with conn, if it is a TLS one, for tlsConn.
 func withTLSConn(ctx context.Context, conn network.Conn) context.Context {
 	if _, ok := conn.(*netstd.TLSConn); !ok {
 		return ctx

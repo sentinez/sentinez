@@ -125,6 +125,7 @@ func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {
 	event.RemoteAddress = szhttp.Keep(ctx, ctx.RemoteAddr())
 	event.ClientIp = szhttp.Keep(ctx, ip)
 	event.Fingerprint = ctx.JA4()
+	event.TlsGroup = szhttp.TLSGroupName(ctx.TLSGroup())
 	event.Timestamp = ctx.RequestTime().UnixMilli()
 
 	return event

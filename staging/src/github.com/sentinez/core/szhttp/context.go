@@ -16,6 +16,7 @@ package szhttp
 
 import (
 	"context"
+	"crypto/tls"
 	"time"
 )
 
@@ -56,6 +57,9 @@ type Request interface {
 	// ServerName is the name the client asked for in the TLS handshake
 	// (SNI), "" without TLS or SNI.
 	ServerName() string
+	// TLSGroup is the key exchange group the TLS handshake of the
+	// connection chose, 0 without TLS (see TLSGroupName, IsPostQuantum).
+	TLSGroup() tls.CurveID
 	Method() []byte
 	Host() []byte
 	StatusCode() int

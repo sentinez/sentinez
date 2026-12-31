@@ -536,7 +536,8 @@ export interface GetEventTopValuesRequest {
    * The fields to count, in this order, each once, named as in the event
    * message of the kind (e.g. client_ip): all those of the kind when empty.
    *   - http ingress: method, status, host, client_ip, country, protocol,
-   *     path, user_agent, fingerprint (JA4), response_content_type.
+   *     path, user_agent, fingerprint (JA4), response_content_type,
+   *     tls_group.
    *   - http egress: upstream, status, method, path, content_type,
    *     protocol.
    *   - sec rule, rate limit: matched_secrule_ids, action (its type, a

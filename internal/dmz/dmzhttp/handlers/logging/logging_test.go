@@ -15,9 +15,14 @@
 package logging
 
 import (
+	"crypto/tls"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/pools/ingress"
 	"github.com/stretchr/testify/assert"
 )
@@ -67,6 +72,35 @@ func TestSetMeasures(t *testing.T) {
 			assert.Equal(t, int64(512), event.ResponseBytes)
 			assert.GreaterOrEqual(t, event.DurationMicros,
 				time.Second.Microseconds())
+		})
+	}
+}
+
+func TestNewEventTLSGroup(t *testing.T) {
+	tests := []struct {
+		name string
+		give *tls.ConnectionState
+		want string
+	}{
+		{"plain", nil, ""},
+		{"hybrid", &tls.ConnectionState{CurveID: tls.X25519MLKEM768},
+			"X25519MLKEM768"},
+		{"classical", &tls.ConnectionState{CurveID: tls.X25519},
+			"x25519"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.TLS = tt.give
+			ctx := httpx.NewContext(req, httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
+			defer func() { _ = ctx.Close() }()
+
+			event := newEvent(ctx, ctx.RequestIP())
+			defer ingress.Release(event)
+
+			assert.Equal(t, tt.want, event.TlsGroup)
 		})
 	}
 }

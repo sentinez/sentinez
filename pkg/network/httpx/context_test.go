@@ -15,6 +15,7 @@
 package httpx
 
 import (
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -368,6 +369,27 @@ func TestContextSetPath(t *testing.T) {
 
 			assert.Equal(t, tt.wantPath, string(ctx.Path()))
 			assert.Equal(t, tt.wantEscaped, string(ctx.EscapedPath()))
+		})
+	}
+}
+
+func TestContextTLSGroup(t *testing.T) {
+	tests := []struct {
+		name string
+		give *tls.ConnectionState
+		want tls.CurveID
+	}{
+		{"plain", nil, 0},
+		{"tls", &tls.ConnectionState{CurveID: tls.X25519MLKEM768},
+			tls.X25519MLKEM768},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _ := newTestContext(t, "/")
+			ctx.req.TLS = tt.give
+
+			assert.Equal(t, tt.want, ctx.TLSGroup())
 		})
 	}
 }

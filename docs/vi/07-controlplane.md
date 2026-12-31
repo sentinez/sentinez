@@ -1133,6 +1133,11 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
   `response_bytes` (số byte body đã gửi tới client, `szhttp.Context.ResponseSize`)
   và `duration_micros` (từ lúc request tới đến khi chain trả về), là các số đo
   của trang console `analytic/metrics/ingress`.
+- Event ingress còn có `tls_group`, một dimension: nhóm trao đổi khoá của kết
+  nối TLS, theo tên IANA (`X25519MLKEM768`, `x25519`), rỗng khi không có TLS và
+  NULL ở các dòng lưu trước khi có cột này. Mọi nhóm hậu lượng tử đều có
+  `MLKEM` trong tên, nên filter `tls_group|contains:MLKEM` giữ lại các request
+  được nó bảo vệ (xem [03-edge.md](03-edge.md#32-fingerprint--context-kết-nối)).
 - Event egress có `latency_micros` (thời gian proxy chuyển tiếp request và câu
   trả lời của origin) và `content_length` (Content-Length origin trả về, bỏ qua
   body được stream), là các số đo của trang console `analytic/metrics/egress`.
@@ -1147,7 +1152,7 @@ User tự vẽ chart từ các bảng event, gom trong dashboard của một res
 
 | Bảng | Rollup (field) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent) | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent), `tls` (TLS group, protocol) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |
