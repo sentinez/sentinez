@@ -46,3 +46,9 @@ func TestTLSGroup(t *testing.T) {
 		})
 	}
 }
+
+func TestTLSHybrids(t *testing.T) {
+	for _, group := range TLSHybrids() {
+		assert.True(t, IsPostQuantum(group), TLSGroupName(group))
+	}
+}

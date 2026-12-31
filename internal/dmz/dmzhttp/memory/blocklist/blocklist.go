@@ -15,7 +15,8 @@
 // Package blocklist holds the clients a namespace blocks, by namespace
 // (the one the SNI resolves to) and client IP, so that the TLS handshake
 // turns them away before any request is read: the clients its rate
-// limiters block for a while, and the IP ranges its secrules block.
+// limiters block for a while, the IP ranges its secrules block, and the
+// clients without a post-quantum key exchange if a secrule blocks them.
 package blocklist
 
 import (
@@ -51,6 +52,9 @@ type Blocklist struct {
 	until *szsync.Map[key, int64]
 	// ranges the IP ranges each namespace blocks
 	ranges *szsync.Map[string, *prefixSet]
+	// classical the namespaces blocking the clients without a
+	// post-quantum key exchange
+	classical *szsync.Map[string, struct{}]
 
 	// mu orders the writers: a rebuild loses no bit set meanwhile
 	mu sync.Mutex
@@ -69,9 +73,10 @@ type bitset [_bits / 64]atomic.Uint64
 
 func New() *Blocklist {
 	b := &Blocklist{
-		seed:   maphash.MakeSeed(),
-		until:  szsync.NewMap[key, int64](),
-		ranges: szsync.NewMap[string, *prefixSet](),
+		seed:      maphash.MakeSeed(),
+		until:     szsync.NewMap[key, int64](),
+		ranges:    szsync.NewMap[string, *prefixSet](),
+		classical: szsync.NewMap[string, struct{}](),
 	}
 	b.bits.Store(&bitset{})
 
@@ -120,8 +125,35 @@ func (b *Blocklist) StoreRanges(ns string, prefixes []netip.Prefix) {
 	b.ranges.Store(ns, set)
 }
 
+// StoreClassical sets whether namespace ns blocks the clients without a
+// post-quantum key exchange.
+func (b *Blocklist) StoreClassical(ns string, blocked bool) {
+	if b == nil {
+		return
+	}
+
+	if !blocked {
+		b.classical.Delete(ns)
+		return
+	}
+
+	b.classical.Store(ns, struct{}{})
+}
+
+// BlocksClassical reports whether namespace ns blocks the clients without
+// a post-quantum key exchange. It takes no lock.
+func (b *Blocklist) BlocksClassical(ns string) bool {
+	if b == nil {
+		return false
+	}
+
+	_, ok := b.classical.Load(ns)
+
+	return ok
+}
+
 // UnblockClients unblocks every client the limiters of namespace ns
-// block; its ranges stay.
+// block; what its secrules block stays.
 func (b *Blocklist) UnblockClients(ns string) {
 	if b == nil {
 		return

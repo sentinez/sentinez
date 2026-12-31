@@ -93,7 +93,8 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 		logExporter: logExporter,
 		elector:     elector,
 		synced:      make(chan struct{}),
-		refused:     newRefusals(),
+		refused:     newRefusals(_blockedClients),
+		classical:   newRefusals(_classicalClients),
 		flows:       flows,
 	}, nil
 }
@@ -118,6 +119,9 @@ type SentinezEdgeServer struct {
 	synced chan struct{}
 	// refused counts the handshakes refused to blocked clients
 	refused *refusals
+	// classical counts those refused to clients without a post-quantum
+	// key exchange
+	classical *refusals
 	// flows tells the dataplane whose the connections are, nil without one
 	flows *flowTracker
 
@@ -140,6 +144,7 @@ func (s *SentinezEdgeServer) Shutdown(ctx context.Context) error {
 	// the exporter and the stores until the server stopped
 	err := s.stopServing(ctx)
 	s.refused.close()
+	s.classical.close()
 	err = errors.Join(err, s.flows.close())
 
 	// nil if never started
@@ -219,7 +224,8 @@ func (s *SentinezEdgeServer) trustedProxies() (szhttp.TrustedProxies, error) {
 // ones of the domains. The config is also the one QUIC listens with. The
 // clients a namespace blocks (Memory.Blocked: its limiters, the IP ranges
 // of its secrules) are refused and counted, unless their peer is one of
-// proxies.
+// proxies. So are the clients without a post-quantum key exchange, where
+// a secrule blocks them (Memory.BlocksClassical), the proxies included.
 func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 	[]szhttp.ServerOption, *tls.Config, error) {
 	certFile := s.conf.GetFlag().GetCertFile()
@@ -229,7 +235,9 @@ func (s *SentinezEdgeServer) tlsOptions(proxies szhttp.TrustedProxies) (
 		getCert:    s.memstore.Certificates().GetCertificate,
 		terminates: s.memstore.Terminates,
 		blocked:    blockedPeer(proxies, s.memstore.Blocked, s.refused.add),
-		accepted:   s.flows.terminated,
+		classical: classicalPeer(s.memstore.BlocksClassical,
+			s.classical.add),
+		accepted: s.flows.terminated,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -296,6 +304,9 @@ type tlsDomains struct {
 	// blocked whether the client at remote is blocked in namespace ns;
 	// nil blocks none
 	blocked func(ns string, remote net.Addr) bool
+	// classical whether namespace ns refuses a client supporting groups,
+	// for want of a post-quantum one; nil refuses none
+	classical func(ns string, groups []tls.CurveID) bool
 	// accepted is told each connection terminated, of namespace ns; nil
 	// for none
 	accepted func(ns string, chi *tls.ClientHelloInfo)
@@ -316,6 +327,29 @@ func blockedPeer(proxies szhttp.TrustedProxies,
 		addr := peer.Addr()
 		// blocked first: nearly always false, it spares the proxies scan
 		if !ok || !blocked(ns, addr) || proxies.TrustsAddr(addr) {
+			return false
+		}
+
+		refused(ns)
+
+		return true
+	}
+}
+
+// classicalPeer reports whether a client supporting groups is refused in a
+// namespace, as it has no hybrid and blocks (Memory.BlocksClassical) says
+// the namespace blocks such clients. Each one refused is told to refused.
+// The address of the client does not matter, not even a trusted proxy:
+// the rule is on the connection, whoever makes it.
+func classicalPeer(blocks func(ns string) bool, refused func(ns string),
+) func(string, []tls.CurveID) bool {
+	supported := szhttp.TLSHybrids()
+
+	return func(ns string, groups []tls.CurveID) bool {
+		// hybrid first: true of most clients, it spares the lookup
+		if slices.ContainsFunc(groups, func(g tls.CurveID) bool {
+			return slices.Contains(supported, g)
+		}) || !blocks(ns) {
 			return false
 		}
 
@@ -364,30 +398,33 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 }
 
 // configForClient fails the handshake of a name the edge does not
-// terminate with unrecognized_name, and the one of a client a limiter of
-// the namespace blocks (errBlocked), remembers the fingerprint and the
-// namespace of the others for their requests (dmzhttp.RememberHello),
-// and resumes no session of a domain getCert has no certificate for: a
-// resumed handshake picks no certificate.
+// terminate with unrecognized_name, the one of a client the namespace
+// blocks (errBlocked), and the one of a client it refuses for want of a
+// post-quantum key exchange with handshake_failure. It remembers the
+// fingerprint and the namespace of the others for their requests
+// (dmzhttp.RememberHello), and resumes no session of a domain getCert has
+// no certificate for: a resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
 ) func(*tls.ClientHelloInfo) (*tls.Config, error) {
 	noResume := conf.Clone()
 	noResume.SessionTicketsDisabled = true
-
-	// no certificate to pick: the handshake fails with unrecognized_name
-	refused := &tls.Config{
-		MinVersion:             tls.VersionTLS13,
-		SessionTicketsDisabled: true,
-	}
+	unserved, hybridOnly := refusingConfigs()
+	// read now: the engine sets the certificates of conf again as it starts,
+	// when the QUIC listener already takes handshakes
+	anyDomain := len(conf.Certificates) != 0
 
 	return func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
 		ns, ok := d.terminates(chi.ServerName)
 		if !ok {
-			return refused, nil
+			return unserved, nil
 		}
 
 		if d.isBlocked(ns, chi) {
 			return nil, errBlocked
+		}
+
+		if d.classical != nil && d.classical(ns, chi.SupportedCurves) {
+			return hybridOnly, nil
 		}
 
 		dmzhttp.RememberHello(chi, ns)
@@ -395,7 +432,7 @@ func configForClient(conf *tls.Config, d tlsDomains,
 			d.accepted(ns, chi)
 		}
 
-		if len(conf.Certificates) != 0 {
+		if anyDomain {
 			return nil, nil
 		}
 
@@ -405,6 +442,23 @@ func configForClient(conf *tls.Config, d tlsDomains,
 
 		return noResume, nil
 	}
+}
+
+// refusingConfigs the configs a handshake fails with: unserved has no
+// certificate to pick, which gives unrecognized_name; hybridOnly no group
+// in common with a client that has no hybrid, which gives
+// handshake_failure. An error of GetConfigForClient would give
+// internal_error.
+func refusingConfigs() (unserved, hybridOnly *tls.Config) {
+	unserved = &tls.Config{
+		MinVersion:             tls.VersionTLS13,
+		SessionTicketsDisabled: true,
+	}
+
+	hybridOnly = unserved.Clone()
+	hybridOnly.CurvePreferences = szhttp.TLSHybrids()
+
+	return unserved, hybridOnly
 }
 
 // isBlocked reports whether the client of chi is blocked in namespace ns.

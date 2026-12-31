@@ -74,6 +74,10 @@ web console at one version.
   (the IANA name) and `FIELD_SOURCE_TLS_PQC` (post-quantum or not), in Lua
   `ctx:tls_group()` and `ctx:tls_pqc()`. Tag, challenge or rate limit the
   classical clients with them. Upgrade the edges before a rule uses them.
+- A block rule that is `not ctx:tls_pqc()` and nothing else is applied in the
+  TLS handshake: a client without a post-quantum key exchange is refused before
+  it sends its request, and counted in the log of the edge. Roll it out with
+  `LOG`, then `CHALLENGE`, then `BLOCK`.
 - Traffic events are sent to Kafka (raw protos) or OTLP.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including

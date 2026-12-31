@@ -162,6 +162,55 @@ secrules:
       params: {deep_paging: true}
 ```
 
+### Block rules applied in the handshake
+
+Two kinds of `BLOCK` rules are applied in the TLS handshake too, before the
+client sends a request, and so on the CDN cache hits as well:
+
+| The rule matches by | Form | Client refused | Alert |
+|---|---|---|---|
+| Client IP alone | every branch of the `or` is one `IP` condition, EQ or IN | the peers in these ranges, but the proxies of `SZ_TRUSTED_PROXIES` | `internal_error` |
+| No post-quantum key exchange | a branch of the `or` is one `TLS_PQC` condition, EQ `"false"` or NE `"true"` (`not ctx:tls_pqc()`) | the clients supporting none of the hybrids the edge negotiates, the trusted proxies included | `handshake_failure` |
+
+With one more condition in the branch (a path, a method...), another action or
+another status than active, the rule is applied to the requests only. Both
+kinds stay in the chain as well: a connection opened before the rule was
+loaded gets the `403`. A session ticket from before the rule does not get
+around it.
+
+A `403` comes too late for the second kind: the client has already sent its
+request, cookies and tokens included, over a key exchange that whoever records
+the connection may break later. To require a post-quantum key exchange on a
+domain:
+
+```lua
+function match(ctx)
+  if not ctx:tls_pqc() then return SZ_BLOCK end
+end
+```
+
+Roll it out in three steps, with the same condition:
+
+1. `SZ_LOG`: the matched events, and the key exchange chart of the console,
+   show which clients the domain would lose.
+2. `SZ_CHALLENGE`: browsers still get in, through the proof-of-work page; the
+   bots and API clients that cannot solve it show up.
+3. `SZ_BLOCK`: the handshake fails.
+
+Before the last step, know that:
+
+- Chrome and Edge 131+, Firefox 132+ (145+ on Android), Safari 26+, Go 1.24+
+  and OpenSSL 3.5+ support a hybrid. Older ones are refused, and so are the
+  bots, health probes and API clients built on older TLS libraries.
+- An edge behind a proxy that offers no hybrid refuses all of its traffic: the
+  connection is the one of the proxy.
+- A plain HTTP request has no key exchange: the rule blocks it too, with a
+  `403`, as there is no handshake to refuse.
+- A refused client sees a TLS error, not a page, and leaves no ingress nor
+  secrule event: only a count per namespace in the log of the edge, at most
+  every 10 s (`edge: refused 12 handshakes of classical clients (no
+  post-quantum key exchange) of "shop" in 10s`).
+
 ### Lua rule scripts
 
 A secrule (or a rate limiter, see 4.5) may set `script`, a Lua source, in

@@ -153,6 +153,15 @@ Stage `logging` ghi tên này vào `IngressEvent.tls_group`, còn rule so khớp
 cả hai (`TLS_GROUP`, `TLS_PQC`, xem [04-rule-engine.md](04-rule-engine.md)).
 Sau một proxy terminate TLS, nhóm là của proxy, giống như JA4.
 
+Khi một rule chặn chỉ là "không hậu lượng tử" và không gì khác
+(`Memory.BlocksClassical`), `configForClient` từ chối các client không hỗ trợ
+nhóm hybrid nào của edge, kể cả proxy tin cậy. Nó trả cho chúng một config chỉ
+có các nhóm hybrid: không có nhóm chung nên handshake lỗi `handshake_failure`,
+còn trả về error thì thành `internal_error`. Các client khác giữ nguyên config.
+Số lần từ chối được đếm trong log của edge (`refusals.go`). Xem
+[04-rule-engine.md](04-rule-engine.md#rule-chặn-được-áp-dụng-ngay-ở-handshake)
+về các rule liên quan và cách triển khai.
+
 ## 3.3 `szhttp.Context`
 
 Interface trừu tượng hoá request/response
@@ -776,7 +785,7 @@ Host được phân giải ra namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `secrules.SecRule` | `Map[string,[]Entry]` | `Entry{Eval, Rule}` đã compile, lọc active, sort theo priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | Các chương trình Lua của hook |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | Các limiter của namespace |
-| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` | Client bị limiter chặn và dải IP của các rule chặn theo IP, bị từ chối ngay ở handshake TLS |
+| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` + `Map[string,struct{}]` | Client bị limiter chặn, dải IP của các rule chặn theo IP, và các namespace chặn client không có trao đổi khoá hậu lượng tử: bị từ chối ngay ở handshake TLS |
 | `secrulesets.Rulesets` | `Map[string,coraza.WAF]` | Một WAF cho mỗi namespace |
 | `cdnrules.Rule` | `Map[string,[]Entry]` | Các CDN rule của namespace |
 | `trafficrules.TrafficRules` | `rulechain` của `Entry` | Các traffic rule, sắp theo priority |

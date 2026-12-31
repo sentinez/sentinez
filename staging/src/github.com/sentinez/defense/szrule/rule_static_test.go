@@ -102,6 +102,53 @@ func TestIPPrefixes(t *testing.T) {
 	}
 }
 
+//nolint:funlen
+func TestMatchesClassical(t *testing.T) {
+	classical := strRule(_srcPqc, "", _eq, str("false"))
+	path := strRule(_path, "", _prefix, str("/"))
+
+	tests := []struct {
+		name string
+		give *secpb.Expression
+		want bool
+	}{
+		{name: "eq false", give: ofRules(classical), want: true},
+		{name: "ne true", want: true,
+			give: ofRules(strRule(_srcPqc, "", _opNe, str("true")))},
+		{name: "one group suffices", want: true, give: &secpb.Expression{
+			OrCondition: orOf(path, classical),
+		}},
+		{name: "eq true",
+			give: ofRules(strRule(_srcPqc, "", _eq, str("true")))},
+		{name: "ne false",
+			give: ofRules(strRule(_srcPqc, "", _opNe, str("false")))},
+		{name: "in",
+			give: ofRules(strRule(_srcPqc, "", _in, strs("false")))},
+		{name: "ne no value",
+			give: ofRules(strRule(_srcPqc, "", _opNe, nil))},
+		{name: "other source",
+			give: ofRules(strRule(_srcTls, "", _eq, str("false")))},
+		{name: "one more rule", give: ofRules(classical, path)},
+		{name: "nested or", give: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{and(orOf(path), classical)},
+		}},
+		{name: "nested and", give: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{{
+				Rules:        []*secpb.Rule{classical},
+				AndCondition: orOf(path),
+			}},
+		}},
+		{name: "empty group", give: ofRules()},
+		{name: "no group", give: &secpb.Expression{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, MatchesClassical(tt.give))
+		})
+	}
+}
+
 func prefixesOf(list []string) []netip.Prefix {
 	var prefixes []netip.Prefix
 	for _, s := range list {

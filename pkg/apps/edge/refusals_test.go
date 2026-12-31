@@ -24,7 +24,7 @@ import (
 
 // newTestRefusals refusals on the clock *now, logging into *lines.
 func newTestRefusals(now *time.Time, lines *[]string) *refusals {
-	r := newRefusals()
+	r := newRefusals(_blockedClients)
 	r.now = func() time.Time { return *now }
 	r.logf = func(format string, args ...any) {
 		*lines = append(*lines, fmt.Sprintf(format, args...))

@@ -160,6 +160,16 @@ the rules match on both (`TLS_GROUP`, `TLS_PQC`, see
 Behind a proxy that terminates TLS, the group is the one of the proxy, as the
 JA4 is.
 
+Where a block rule is "not post-quantum" and nothing else
+(`Memory.BlocksClassical`), `configForClient` refuses the clients that support
+none of the hybrids of the edge, trusted proxies included. It gives them a
+config with the hybrids only: no group in common, so the handshake fails with
+`handshake_failure`, where an error would be an `internal_error`. The other
+clients keep their config. The refusals are counted in the log of the edge
+(`refusals.go`). See
+[04-rule-engine.md](04-rule-engine.md#block-rules-applied-in-the-handshake) for
+the rules concerned and how to roll one out.
+
 ## 3.3 `szhttp.Context`
 
 An interface that abstracts request/response
@@ -808,7 +818,7 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 | `secrules.SecRule` | `Map[string,[]Entry]` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
 | `scripts.Scripts` | `Map[string,[]*szscript.Program]` | The Lua programs of the hooks |
 | `secratelimits.Limiter` | `Map[string,[]Entry]` | The limiters of the namespace |
-| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` | The clients the limiters block, and the ranges of the IP block rules, refused in the TLS handshake |
+| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` + `Map[string,struct{}]` | The clients the limiters block, the ranges of the IP block rules, and the namespaces blocking the clients without a post-quantum key exchange: refused in the TLS handshake |
 | `secrulesets.Rulesets` | `Map[string,coraza.WAF]` | One WAF instance per namespace |
 | `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
 | `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |

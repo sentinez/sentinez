@@ -94,6 +94,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, rồi một POST sạch 1 MiB | Request đầu nhận trang `403`. Upstream nhận nguyên vẹn body của request thứ hai |
 | SEC-12 | Với `CATEGORY_DATA_LEAKAGES_SQL` trong `categories` và `outbound: 4`, upstream trả về body `text/html` khớp một rule response (ví dụ thông báo lỗi SQL, CRS 951xxx) | Client nhận trang lỗi của interruption, không bao giờ nhận body của upstream |
 | SEC-13 | `curl http://127.0.0.1:6060/debug/pprof/` trên máy chạy edge, không đặt `SZ_PPROF_ADDRESS` | Kết nối bị từ chối: pprof tắt. Với `SZ_PPROF_ADDRESS=127.0.0.1:6060`: trang index của pprof, còn từ máy khác vẫn bị từ chối |
+| SEC-14 | `script` của secrule trên một domain: `if not ctx:tls_pqc() then return SZ_BLOCK end`; gửi request bằng `curl --curves X25519MLKEM768` (OpenSSL 3.5+), rồi bằng `curl --curves X25519`, rồi gọi một domain khác bằng lệnh sau | Request đầu được phục vụ. Request sau lỗi ngay ở handshake (`handshake failure`), edge ghi log `refused ... handshakes of classical clients`. Domain khác vẫn được phục vụ. Gỡ rule thì domain đầu cũng được phục vụ lại |
 
 ### CDN: cache
 

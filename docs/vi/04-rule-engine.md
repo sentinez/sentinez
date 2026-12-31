@@ -162,6 +162,53 @@ secrules:
       params: {deep_paging: true}
 ```
 
+### Rule chặn được áp dụng ngay ở handshake
+
+Hai loại rule `BLOCK` được áp dụng cả ở TLS handshake, trước khi client gửi
+request, nên có tác dụng cả với CDN cache hit:
+
+| Rule khớp theo | Dạng | Client bị từ chối | Alert |
+|---|---|---|---|
+| Chỉ IP của client | mọi nhánh của `or` đều là một điều kiện `IP`, EQ hoặc IN | peer nằm trong các dải IP đó, trừ các proxy của `SZ_TRUSTED_PROXIES` | `internal_error` |
+| Không có trao đổi khoá hậu lượng tử | một nhánh của `or` là một điều kiện `TLS_PQC`, EQ `"false"` hoặc NE `"true"` (`not ctx:tls_pqc()`) | client không hỗ trợ nhóm hybrid nào mà edge dùng, kể cả proxy tin cậy | `handshake_failure` |
+
+Nếu nhánh có thêm một điều kiện (path, method...), action khác, hoặc rule không
+active, thì rule chỉ áp dụng cho request. Cả hai loại vẫn nằm trong chain: kết
+nối mở trước khi rule được nạp sẽ nhận `403`. Session ticket có từ trước rule
+không giúp client đi vòng qua nó.
+
+Với loại thứ hai, `403` là quá muộn: client đã gửi request, gồm cả cookie và
+token, qua một trao đổi khoá mà người ghi lại kết nối có thể phá sau này. Để
+bắt buộc trao đổi khoá hậu lượng tử trên một domain:
+
+```lua
+function match(ctx)
+  if not ctx:tls_pqc() then return SZ_BLOCK end
+end
+```
+
+Triển khai theo ba bước, giữ nguyên điều kiện:
+
+1. `SZ_LOG`: các event khớp, cùng biểu đồ trao đổi khoá trên console, cho biết
+   domain sẽ mất những client nào.
+2. `SZ_CHALLENGE`: trình duyệt vẫn vào được qua trang proof-of-work; bot và API
+   client không giải được sẽ lộ ra.
+3. `SZ_BLOCK`: handshake thất bại.
+
+Trước bước cuối, cần biết:
+
+- Chrome và Edge 131+, Firefox 132+ (145+ trên Android), Safari 26+, Go 1.24+
+  và OpenSSL 3.5+ hỗ trợ hybrid. Bản cũ hơn bị từ chối, cũng như bot, health
+  probe và API client dùng thư viện TLS cũ.
+- Edge đứng sau một proxy không đề nghị hybrid sẽ từ chối toàn bộ traffic: kết
+  nối là của proxy.
+- Request HTTP thường không có trao đổi khoá: rule cũng chặn nó, bằng `403`, vì
+  không có handshake nào để từ chối.
+- Client bị từ chối thấy lỗi TLS chứ không thấy trang nào, và không để lại
+  event ingress hay secrule: chỉ có số đếm theo namespace trong log của edge,
+  nhiều nhất 10 giây một lần (`edge: refused 12 handshakes of classical clients
+  (no post-quantum key exchange) of "shop" in 10s`).
+
 ### Rule viết bằng Lua
 
 Một secrule (hoặc rate limiter, xem 4.5) có thể đặt `script`, một đoạn Lua,

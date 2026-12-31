@@ -16,6 +16,7 @@ package secrules
 
 import (
 	"net/netip"
+	"slices"
 
 	"github.com/sentinez/defense/szrule"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -29,8 +30,7 @@ import (
 func BlockedPrefixes(chain []Entry) []netip.Prefix {
 	var prefixes []netip.Prefix
 	for _, e := range chain {
-		action := e.Rule.GetAction().GetType()
-		if action != secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK {
+		if !e.blocks() {
 			continue
 		}
 
@@ -40,4 +40,20 @@ func BlockedPrefixes(chain []Entry) []netip.Prefix {
 	}
 
 	return prefixes
+}
+
+// BlocksClassical reports whether a rule of chain, built by Build, blocks
+// the clients without a post-quantum key exchange whatever the request
+// (szrule.MatchesClassical): they too can be refused in the TLS handshake,
+// before they send a request that can be decrypted later.
+func BlocksClassical(chain []Entry) bool {
+	return slices.ContainsFunc(chain, func(e Entry) bool {
+		return e.blocks() && szrule.MatchesClassical(e.Rule.GetExpr())
+	})
+}
+
+// blocks reports whether the action of the rule is block.
+func (e Entry) blocks() bool {
+	return e.Rule.GetAction().GetType() ==
+		secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK
 }

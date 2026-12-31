@@ -47,8 +47,11 @@ type stores struct {
 	limiters []secratelimits.Entry
 	// ranges the IP ranges the secrules block in the TLS handshake
 	ranges []netip.Prefix
-	waf    coraza.WAF
-	cert   *tls.Certificate
+	// classical whether the secrules block the clients without a
+	// post-quantum key exchange there
+	classical bool
+	waf       coraza.WAF
+	cert      *tls.Certificate
 	// rooms the waiting rooms, by priority
 	rooms []rooms.Config
 	// traffic the traffic rule chain
@@ -179,6 +182,7 @@ func (m *Memory) unload(id, ns string) bool {
 	m.limiter.Delete(ns)
 	m.blocklist.UnblockClients(ns)
 	m.blocklist.StoreRanges(ns, nil)
+	m.blocklist.StoreClassical(ns, false)
 	m.rulesets.Delete(ns)
 	m.rooms.Delete(ns)
 	m.traffic.Delete(ns)
@@ -199,6 +203,7 @@ func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
 	b.proxies, errProxy = m.buildProxies(st)
 	b.secrules, errRule = secrules.Build(secRules(st))
 	b.ranges = secrules.BlockedPrefixes(b.secrules)
+	b.classical = secrules.BlocksClassical(b.secrules)
 	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
 	b.limiters, errLimiter = m.buildLimiters(ns, st)
 	b.waf, errWAF = buildRulesets(st)
@@ -249,6 +254,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 	m.proxy.swap(ns, b.proxies)
 	m.secRule.Swap(ns, b.secrules)
 	m.blocklist.StoreRanges(ns, b.ranges)
+	m.blocklist.StoreClassical(ns, b.classical)
 	m.scripts.Swap(ns, b.scripts)
 	m.storeLimiters(ns, b.limiters)
 	m.rulesets.Swap(ns, b.waf)
