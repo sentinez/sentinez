@@ -55,7 +55,9 @@ web console at one version.
   a `TX` flag, so their rules grow linearly too (999 per setting at most).
   An edge older than the field ignores it: deploy the edges first.
 - OWASP CRS 4.16.0 and 4.17.0 on Coraza. Paranoia and detection levels,
-  anomaly thresholds, rule exclusions scoped by expressions.
+  anomaly thresholds, rule exclusions scoped by expressions. With body
+  access, a request with more than 128 KiB of body to inspect, the content
+  of its files aside, is refused with a `413`.
 - CDN cache with `X-Cache: HIT`, keeping what RFC 9111 lets a shared cache
   keep (GET only, `Vary`, credentials, freshness capped at 1h), in a bounded
   store: the memory of the edge, the Olric cluster of the edges or a Redis

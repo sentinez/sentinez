@@ -643,7 +643,7 @@
     "bodyAccess": "Inspect request body",
     "bodyAccessHint": "Required for the rules that match on body parameters.",
     "bodyLimit": "Body limit (bytes)",
-    "bodyLimitHint": "0 uses the default limit.",
+    "bodyLimitHint": "Counts uploaded files. 0 uses the default limit. When the body is inspected, one of more than 128 KB besides its files is refused.",
     "allowedMethods": "Allowed methods",
     "allowedMethodsHint": "Leave empty to use the CRS default.",
     "allowedMethodsDefault": "CRS default",

@@ -400,7 +400,7 @@ setting:
           - CATEGORY_SQLI          # 942
         request:
           bodyAccess: true         # inspect request bodies
-          bodyLimitBytes: 13107200 # 12.5 MiB, 0 = default
+          bodyLimitBytes: 13107200 # 12.5 MiB with the files, 0 = default
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # allowedContentTypes: [application/json]   # empty = setup.conf value
         exclusions:                # false-positive tuning
@@ -475,6 +475,14 @@ Notes:
   refused with a `400`, as is a form or a JSON document of more than 1000
   arguments, which Coraza would not inspect whole (rules 200002, 200003 and
   200005, only logged in `ENGINE_MODE_DETECTION_ONLY`).
+- The WAF inspects 128 KiB of body at most, whatever `bodyLimitBytes`: the
+  rules take about 9 ms of CPU per KB with every category. More is refused
+  with a `413` before the CRS reads it (rule 200022), as is a JSON document
+  of more than 256 KiB once each value is named by its whole path (rule
+  200023). The content of the files of a multipart body does not count, its
+  fields and part headers do; a file sent as the raw body does count. In
+  `ENGINE_MODE_DETECTION_ONLY` the request passes, logged, and its body is
+  not inspected further.
 - A query of more than 1000 arguments is refused with a `400` the same way
   (rule 200004), whatever the `categories` and with or without
   `request.bodyAccess`.

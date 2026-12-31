@@ -441,7 +441,8 @@ on Coraza's HTTP middleware. `szcrs` keeps what is specific to the OWASP CRS
 
 With body access on, `setupDirectives` adds the rules of
 `coraza.conf-recommended` that pick the JSON and XML body processors and refuse
-a body that cannot be parsed
+a body that cannot be parsed, and its own that refuse a body of more than 128
+KiB to inspect, before any rule of the CRS runs in phase 2
 ([waf_body.go](../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
 The rules inspecting the text of an XML body are loaded with its attributes as
 a target too, but the RFI ones. With or without body access, rule 200004

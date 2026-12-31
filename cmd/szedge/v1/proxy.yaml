@@ -164,7 +164,9 @@ setting:
         request:
           # Inspect request bodies (POST forms, JSON, XML).
           bodyAccess: true
-          bodyLimitBytes: 13107200  # 12.5 MiB, 0 = default; also caps ctx:body() and the BODY source
+          # 12.5 MiB with the files, 0 = default; also caps ctx:body() and
+          # the BODY source. The WAF inspects 128 KiB at most, files aside.
+          bodyLimitBytes: 13107200
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # Empty keeps the content types of setup.conf.
           # allowedContentTypes:
