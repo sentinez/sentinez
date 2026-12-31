@@ -1715,7 +1715,7 @@
         },
         "expr": {
           "$ref": "#/definitions/v1Expression",
-          "description": "Applies only to the requests matching the expression, empty = every\nrequest (global). It is translated to SecLang rules: the body, JA4\nand TLS sources are not supported.\n\n@gotags: yaml:\"expr\""
+          "description": "Applies only to the requests matching the expression, empty = every\nrequest (global). It is translated to SecLang rules: the body, JA4\nand TLS sources (TLS, TLS_GROUP, TLS_PQC) are not supported.\n\n@gotags: yaml:\"expr\""
         }
       },
       "description": "Exclusion false-positive tuning by tag or rule target."
@@ -1759,9 +1759,12 @@
         "FIELD_SOURCE_JA4",
         "FIELD_SOURCE_TLS",
         "FIELD_SOURCE_METHOD",
-        "FIELD_SOURCE_HOST"
+        "FIELD_SOURCE_HOST",
+        "FIELD_SOURCE_TLS_GROUP",
+        "FIELD_SOURCE_TLS_PQC"
       ],
       "default": "FIELD_SOURCE_UNSPECIFIED",
+      "description": "- FIELD_SOURCE_TLS_GROUP: The IANA name of the key exchange group of the TLS connection, e.g.\nX25519MLKEM768. Without TLS it never matches.\n - FIELD_SOURCE_TLS_PQC: Whether that group is post-quantum, \"true\" or \"false\"; \"false\" without\nTLS.",
       "title": "The possible sources from which a field can be extracted in a request"
     },
     "v1GetBotResponse": {

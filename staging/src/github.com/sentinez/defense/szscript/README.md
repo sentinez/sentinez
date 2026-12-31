@@ -70,6 +70,8 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 | `has_header(k)`, `has_query(k)` | whether the request has it, even empty |
 | `body()`, `ja4()` | the request body (its first `bodyLimitBytes` of the ruleset, 12.5 MiB by default, read once per request), the JA4 fingerprint ("" without TLS) |
 | `tls()` | whether the request came over TLS |
+| `tls_group()` | the IANA name of the key exchange group of the connection, e.g. `X25519MLKEM768` or `x25519` ("" without TLS) |
+| `tls_pqc()` | whether that group is post-quantum (`false` without TLS). Prefer it to a list of groups, which a new one outdates |
 | `ip_in(cidr)` | whether the client IP is in the prefix, e.g. `"10.0.0.0/8"` |
 | `set_header(k, v)` | a header of the request sent upstream |
 | `set_response_header(k, v)` | a header of the response |
@@ -172,7 +174,8 @@ nested groups of one kind merged, conditions before groups.
 `and` needs. A condition
 combines with `and`, `or`, `not` and parentheses the comparisons below,
 `field` one of `ctx:path()`, `ctx:method()`, `ctx:host()`, `ctx:ip()`,
-`ctx:header("k")`, `ctx:query("k")`, `ctx:body()`, `ctx:ja4()`:
+`ctx:header("k")`, `ctx:query("k")`, `ctx:body()`, `ctx:ja4()`,
+`ctx:tls_group()` (with `==` and `~=` only):
 
 | Lua | `Cond` |
 |---|---|
@@ -183,13 +186,14 @@ combines with `and`, `or`, `not` and parentheses the comparisons below,
 | `re.match(field, "^/a")` | `OpMatches` |
 | `ctx:ip_in("10.0.0.0/8")`, `not ctx:ip_in(...)` | `OpWithin`, `OpNotWithin` |
 | `ctx:has_header("k")`, `ctx:has_query("k")`, with `not` | `OpExists`, `OpAbsent` |
-| `ctx:tls()`, `not ctx:tls()` | `SourceTLS`, `OpEq`/`OpNe` `"true"` |
+| `ctx:tls()`, `ctx:tls_pqc()`, with `not` | `SourceTLS`, `SourceTLSPQC` (`Source.Boolean`), `OpEq`/`OpNe` `"true"` |
 
 As an expression, a condition on `ctx:header("k")` or `ctx:query("k")` reads
 every value of a repeated one: it holds when one of them matches, `~=` when
-none is equal.
+none is equal. A condition on `ctx:ja4()` or `ctx:tls_group()` never holds
+without TLS, not even `~=`.
 
-`not` applies to the equalities, `ip_in`, `has_*` and `tls` only. A script
+`not` applies to the equalities, `ip_in`, `has_*`, `tls` and `tls_pqc` only. A script
 out of that form returns `ErrNotDeclarative`. The edge converts its protobuf expressions with them
 (`defense/szrule/rulescript`), and its rule scripts to expressions: it refuses
 a rule script out of that form.

@@ -906,9 +906,12 @@
         "FIELD_SOURCE_JA4",
         "FIELD_SOURCE_TLS",
         "FIELD_SOURCE_METHOD",
-        "FIELD_SOURCE_HOST"
+        "FIELD_SOURCE_HOST",
+        "FIELD_SOURCE_TLS_GROUP",
+        "FIELD_SOURCE_TLS_PQC"
       ],
       "default": "FIELD_SOURCE_UNSPECIFIED",
+      "description": "- FIELD_SOURCE_TLS_GROUP: The IANA name of the key exchange group of the TLS connection, e.g.\nX25519MLKEM768. Without TLS it never matches.\n - FIELD_SOURCE_TLS_PQC: Whether that group is post-quantum, \"true\" or \"false\"; \"false\" without\nTLS.",
       "title": "The possible sources from which a field can be extracted in a request"
     },
     "v1GetCDNRuleResponse": {

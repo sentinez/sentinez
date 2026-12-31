@@ -17,6 +17,7 @@ package szscript
 import (
 	"cmp"
 	"context"
+	"crypto/tls"
 	"sync"
 	"testing"
 	"time"
@@ -88,6 +89,7 @@ func (f *fakeExchange) HasQuery(k []byte) bool { return string(k) == "q" }
 func (f *fakeExchange) Body() []byte           { return []byte(`{"a":1}`) }
 func (f *fakeExchange) JA4() string            { return "t13d1516h2" }
 func (f *fakeExchange) TLS() bool              { return true }
+func (f *fakeExchange) TLSGroup() tls.CurveID  { return tls.X25519MLKEM768 }
 
 func (f *fakeExchange) SetHeader(k, v string) {
 	f.mu.Lock()

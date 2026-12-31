@@ -22,6 +22,16 @@ export enum FieldSource {
   FIELD_SOURCE_TLS = 7,
   FIELD_SOURCE_METHOD = 8,
   FIELD_SOURCE_HOST = 9,
+  /**
+   * FIELD_SOURCE_TLS_GROUP - The IANA name of the key exchange group of the TLS connection, e.g.
+   * X25519MLKEM768. Without TLS it never matches.
+   */
+  FIELD_SOURCE_TLS_GROUP = 10,
+  /**
+   * FIELD_SOURCE_TLS_PQC - Whether that group is post-quantum, "true" or "false"; "false" without
+   * TLS.
+   */
+  FIELD_SOURCE_TLS_PQC = 11,
   UNRECOGNIZED = -1,
 }
 
@@ -57,6 +67,12 @@ export function fieldSourceFromJSON(object: any): FieldSource {
     case 9:
     case "FIELD_SOURCE_HOST":
       return FieldSource.FIELD_SOURCE_HOST;
+    case 10:
+    case "FIELD_SOURCE_TLS_GROUP":
+      return FieldSource.FIELD_SOURCE_TLS_GROUP;
+    case 11:
+    case "FIELD_SOURCE_TLS_PQC":
+      return FieldSource.FIELD_SOURCE_TLS_PQC;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -86,6 +102,10 @@ export function fieldSourceToJSON(object: FieldSource): string {
       return "FIELD_SOURCE_METHOD";
     case FieldSource.FIELD_SOURCE_HOST:
       return "FIELD_SOURCE_HOST";
+    case FieldSource.FIELD_SOURCE_TLS_GROUP:
+      return "FIELD_SOURCE_TLS_GROUP";
+    case FieldSource.FIELD_SOURCE_TLS_PQC:
+      return "FIELD_SOURCE_TLS_PQC";
     case FieldSource.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

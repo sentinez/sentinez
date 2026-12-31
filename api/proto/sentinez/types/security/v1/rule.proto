@@ -33,6 +33,12 @@ enum FieldSource {
   FIELD_SOURCE_TLS = 7;
   FIELD_SOURCE_METHOD = 8;
   FIELD_SOURCE_HOST = 9;
+  // The IANA name of the key exchange group of the TLS connection, e.g.
+  // X25519MLKEM768. Without TLS it never matches.
+  FIELD_SOURCE_TLS_GROUP = 10;
+  // Whether that group is post-quantum, "true" or "false"; "false" without
+  // TLS.
+  FIELD_SOURCE_TLS_PQC = 11;
 }
 
 // A logical condition expression

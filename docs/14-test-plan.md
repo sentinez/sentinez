@@ -138,6 +138,7 @@ because later tests reuse the state that earlier ones create.
 | LUA-08 | A secrule `script` using `re.match(ctx:path(), "^/wp-")`, `ctx:ip_in("10.0.0.0/8")`, `ctx:has_header("X-Debug")` or `ctx:tls()` | It loads and matches as the same `expr` (`MATCHES`, an IP CIDR, a header presence, TLS) would |
 | LUA-09 | A secrule `script` with a local variable, a loop, or an invalid `re.match` pattern | The setting is refused with an error wrapping `not declarative`, and the previous chain stays |
 | LUA-10 | A secrule `expr` of two or groups, the second in `andCondition` (the shipped "Challenge GET/HEAD on /a or /b") | `GET /a/x` is challenged; `GET /c` and `POST /a/x` are not |
+| LUA-11 | A secrule `script` of `if ctx:path():sub(1, 6) == "/login" and not ctx:tls_pqc() then return SZ_CHALLENGE end`; request `/login` with `curl --curves X25519MLKEM768` (OpenSSL 3.5+), then with `curl --curves X25519` | The first is served, the second gets the challenge page (`403`) |
 
 ### CLS: cluster
 

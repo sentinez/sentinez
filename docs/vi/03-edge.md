@@ -149,8 +149,9 @@ nhóm của chính handshake đó.
 cho tên IANA của nhóm (`TLSGroupName`) và cho biết nó có phải hậu lượng tử
 không (`IsPostQuantum`). Go chọn `X25519MLKEM768` với mọi client đề nghị nó;
 JA4 không cho biết client nào làm vậy, vì nó không hash các nhóm lẫn key share.
-Stage `logging` ghi tên này vào `IngressEvent.tls_group`. Sau một proxy
-terminate TLS, nhóm là của proxy, giống như JA4.
+Stage `logging` ghi tên này vào `IngressEvent.tls_group`, còn rule so khớp được
+cả hai (`TLS_GROUP`, `TLS_PQC`, xem [04-rule-engine.md](04-rule-engine.md)).
+Sau một proxy terminate TLS, nhóm là của proxy, giống như JA4.
 
 ## 3.3 `szhttp.Context`
 
@@ -481,7 +482,7 @@ Ghi chú:
   `categories` và dù có bật `request.bodyAccess` hay không.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
   khớp biểu thức; không có thì áp dụng cho cả namespace. Chúng được dịch sang
-  SecLang nên không nhận nguồn `BODY`, `JA4` và `TLS`.
+  SecLang nên không nhận nguồn `BODY`, `JA4`, `TLS`, `TLS_GROUP` và `TLS_PQC`.
 - Giá trị `categories` ánh xạ 1:1 với file CRS: nhóm request
   `COMMON_EXCEPTIONS` (905), `METHOD_ENFORCEMENT` (911), `SCANNER_DETECTION`
   (913), `PROTOCOL_ENFORCEMENT` (920), `PROTOCOL_ATTACK` (921),

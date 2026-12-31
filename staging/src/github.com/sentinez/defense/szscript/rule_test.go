@@ -107,6 +107,10 @@ func readsRule() Rule {
 			Value: `^/wp-(admin|login)`}},
 		[]Cond{{Source: SourceTLS, Op: OpEq, Value: "true"}},
 		[]Cond{{Source: SourceTLS, Op: OpNe, Value: "true"}},
+		[]Cond{{Source: SourceTLSPQC, Op: OpEq, Value: "true"}},
+		[]Cond{{Source: SourceTLSPQC, Op: OpNe, Value: "true"}},
+		[]Cond{{Source: SourceTLSGroup, Op: OpEq, Value: "x25519"}},
+		[]Cond{{Source: SourceTLSGroup, Op: OpNe, Value: "x25519"}},
 		[]Cond{{Source: SourceIP, Op: OpWithin, Value: "10.0.0.0/8"}},
 		[]Cond{{Source: SourceIP, Op: OpNotWithin, Value: "::1/128"}},
 		[]Cond{{Source: SourceHeader, Key: "X-Debug", Op: OpExists}},
@@ -179,6 +183,7 @@ type sourceRunTest struct {
 	want bool
 }
 
+//nolint:funlen
 func sourceRunTests() []sourceRunTest {
 	return []sourceRunTest{
 		{"eq", []Cond{{Source: SourcePath, Op: OpEq, Value: "/api"}}, true},
@@ -198,6 +203,10 @@ func sourceRunTests() []sourceRunTest {
 			Value: "t13d1516h2"}}, true},
 		{"tls", []Cond{{Source: SourceTLS, Op: OpEq, Value: "false"}},
 			false},
+		{"tls pqc", []Cond{{Source: SourceTLSPQC, Op: OpNe,
+			Value: "false"}}, true},
+		{"tls group", []Cond{{Source: SourceTLSGroup, Op: OpEq,
+			Value: "X25519MLKEM768"}}, true},
 		{"matches", []Cond{{Source: SourcePath, Op: OpMatches,
 			Value: "^/a.i$"}}, true},
 		{"within", []Cond{{Source: SourceIP, Op: OpWithin,
@@ -299,12 +308,16 @@ func TestCondSourceInvalid(t *testing.T) {
 		"empty regex":   {Source: SourcePath, Op: OpMatches},
 		"tls value":     {Source: SourceTLS, Op: OpEq, Value: "yes"},
 		"tls op":        {Source: SourceTLS, Op: OpContains, Value: "true"},
-		"bad cidr":      {Source: SourceIP, Op: OpWithin, Value: "10.0.0.1"},
-		"within path":   {Source: SourcePath, Op: OpWithin, Value: "::/0"},
-		"ip eq cidr":    {Source: SourceIP, Op: OpEq, Value: "10.0.0.0/8"},
-		"ip prefix":     {Source: SourceIP, Op: OpPrefix, Value: "10."},
-		"exists path":   {Source: SourcePath, Op: OpExists},
-		"exists no key": {Source: SourceHeader, Op: OpExists},
+		"tls pqc value": {Source: SourceTLSPQC, Op: OpEq, Value: "yes"},
+		"tls group op": {Source: SourceTLSGroup, Op: OpContains,
+			Value: "MLKEM"},
+		"tls group number": {Source: SourceTLSGroup, Op: OpGt, Value: "1"},
+		"bad cidr":         {Source: SourceIP, Op: OpWithin, Value: "10.0.0.1"},
+		"within path":      {Source: SourcePath, Op: OpWithin, Value: "::/0"},
+		"ip eq cidr":       {Source: SourceIP, Op: OpEq, Value: "10.0.0.0/8"},
+		"ip prefix":        {Source: SourceIP, Op: OpPrefix, Value: "10."},
+		"exists path":      {Source: SourcePath, Op: OpExists},
+		"exists no key":    {Source: SourceHeader, Op: OpExists},
 		"exists value": {Source: SourceHeader, Key: "A", Op: OpExists,
 			Value: "1"},
 	}

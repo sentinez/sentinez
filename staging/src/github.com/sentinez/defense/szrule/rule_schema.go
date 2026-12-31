@@ -89,6 +89,12 @@ var (
 		scalar(secpb.Operator_OPERATOR_LTE, _typeNumber),
 	}
 
+	// The comparisons of matchBool.
+	_boolOps = []operatorSpec{
+		enumOp(secpb.Operator_OPERATOR_EQ, "true", "false"),
+		enumOp(secpb.Operator_OPERATOR_NE, "true", "false"),
+	}
+
 	// The sources, in the order the console lists them.
 	_sources = []sourceSpec{
 		{
@@ -106,12 +112,12 @@ var (
 			membershipOps(_typeIp, nil)...,
 		),
 		plain(secpb.FieldSource_FIELD_SOURCE_JA4, _textOps...),
-		// matchSourceTLS only compares with EQ and NE
+		plain(secpb.FieldSource_FIELD_SOURCE_TLS, _boolOps...),
 		plain(
-			secpb.FieldSource_FIELD_SOURCE_TLS,
-			enumOp(secpb.Operator_OPERATOR_EQ, "true", "false"),
-			enumOp(secpb.Operator_OPERATOR_NE, "true", "false"),
+			secpb.FieldSource_FIELD_SOURCE_TLS_GROUP,
+			membershipOps(_typeString, nil)...,
 		),
+		plain(secpb.FieldSource_FIELD_SOURCE_TLS_PQC, _boolOps...),
 		plain(
 			secpb.FieldSource_FIELD_SOURCE_METHOD,
 			membershipOps(_typeEnum, _methods)...,

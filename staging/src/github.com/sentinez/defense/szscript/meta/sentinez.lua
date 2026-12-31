@@ -131,6 +131,17 @@ function Context:ja4() end
 ---@return boolean
 function Context:tls() end
 
+---The IANA name of the key exchange group of the TLS connection, e.g.
+---"X25519MLKEM768" or "x25519", "" without TLS. A rule compares it with ==
+---and ~= only, and none of the two matches without TLS.
+---@return string
+function Context:tls_group() end
+
+---Whether the key exchange of the TLS connection is post-quantum, false
+---without TLS. Prefer it to a list of groups, which a new one outdates.
+---@return boolean
+function Context:tls_pqc() end
+
 ---Whether the client IP is in the CIDR prefix, e.g. "10.0.0.0/8".
 ---@param cidr string
 ---@return boolean

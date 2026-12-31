@@ -14,7 +14,10 @@
 
 package exchange
 
-import "strconv"
+import (
+	"crypto/tls"
+	"strconv"
+)
 
 // Exchange is the request a hook reads and may change: the edge context
 // satisfies it through a small adapter.
@@ -41,6 +44,9 @@ type Exchange interface {
 	JA4() string
 	// TLS reports whether the request came over TLS.
 	TLS() bool
+	// TLSGroup the key exchange group of the TLS connection, 0 without
+	// TLS.
+	TLSGroup() tls.CurveID
 	// SetHeader sets a header of the request sent upstream.
 	SetHeader(k, v string)
 	SetResponseHeader(k, v string)

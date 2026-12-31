@@ -447,7 +447,7 @@ export interface Exclusion {
   /**
    * Applies only to the requests matching the expression, empty = every
    * request (global). It is translated to SecLang rules: the body, JA4
-   * and TLS sources are not supported.
+   * and TLS sources (TLS, TLS_GROUP, TLS_PQC) are not supported.
    */
   expr?: Expression | undefined;
 }

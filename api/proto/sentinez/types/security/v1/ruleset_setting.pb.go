@@ -716,7 +716,7 @@ type Exclusion struct {
 	Targets []*ExclusionTarget     `protobuf:"bytes,2,rep,name=targets,proto3" json:"targets,omitempty" yaml:"targets"` // @gotags: yaml:"targets"
 	// Applies only to the requests matching the expression, empty = every
 	// request (global). It is translated to SecLang rules: the body, JA4
-	// and TLS sources are not supported.
+	// and TLS sources (TLS, TLS_GROUP, TLS_PQC) are not supported.
 	Expr          *Expression `protobuf:"bytes,3,opt,name=expr,proto3" json:"expr,omitempty" yaml:"expr"` // @gotags: yaml:"expr"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

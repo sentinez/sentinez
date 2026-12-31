@@ -68,6 +68,8 @@ Matchers live in
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP or CIDR), IN, NOT_IN (list of IPs/CIDRs), however they are written: parsed with `szhttp.ParsePrefix`, an IPv4-mapped one as IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | TLS fingerprint | string group; no JA4 → no match |
+| `TLS_GROUP` | `szhttp.TLSGroupName(ctx.TLSGroup())`: the IANA name of the key exchange group, e.g. `X25519MLKEM768` or `x25519`, see [03-edge.md](03-edge.md#32-fingerprints--connection-context) | EQ, NE, IN, NOT_IN (list), the case as is; no TLS → no match, NE and NOT_IN included |
+| `TLS_PQC` | whether that group is post-quantum, `"true"`/`"false"`; `"false"` without TLS | EQ, NE |
 
 Notes:
 
@@ -77,6 +79,13 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
+- Prefer `TLS_PQC` to a list of `TLS_GROUP` names: it stays right when Go adds
+  a group. Both are the key exchange of the connection, so behind a proxy that
+  terminates TLS they are the one of the proxy. The `caching` stage answers a
+  hit before `secratelimit` and `secrule` run: like the others, a rule on them
+  only sees the misses.
+- Upgrade the edges before a setting uses a new source: an edge refuses a
+  setting with a source it does not know, and keeps the one in force.
 - The key `header` of a `HEADER` condition, or `query` of a `QUERY` one,
   used to mean no key. A stored condition with it and EQ, NE, IN or NOT_IN
   is migrated to the empty key when the edge loads the setting
@@ -193,13 +202,26 @@ the declarative form of `szscript.ParseMatch`: branches of
 `if <conditions> then return <action> end` over `ctx:path()`,
 `ctx:header(k)`, `ctx:body()`, `ctx:ja4()`... Every condition of an `expr`
 has its Lua form: `MATCHES` is `re.match(ctx:path(), "^/a")`, an IP CIDR
-`ctx:ip_in("10.0.0.0/8")`, TLS `ctx:tls()`, a header or query presence
+`ctx:ip_in("10.0.0.0/8")`, TLS `ctx:tls()`, the key exchange
+`ctx:tls_group() == "x25519"` and `ctx:tls_pqc()`, a header or query presence
 `ctx:has_header("X-A")` (`not` for NE, NOT_IN), an IN list an `or` of its
 values. `not`, `and`, `or` and parentheses nest as deep as the expression
 does, up to 256 conditions (`szscript.MaxConditions`): no group is
 multiplied out into branches. A script outside of the form (a local, a
 loop...) fails the load with an error wrapping `szscript.ErrNotDeclarative`,
 and the previous chain stays.
+
+For example, to challenge the clients without a post-quantum key exchange on
+a sensitive route:
+
+```lua
+function match(ctx)
+  if ctx:path():sub(1, 6) == "/login" and not ctx:tls_pqc() then
+    return SZ_CHALLENGE
+  end
+end
+```
+
 `ToScript`/`FromScript` (`ToKeyScript`/`FromKeyScript` for a limiter)
 convert both ways. The `---@stage` hooks still run as Lua.
 

@@ -68,6 +68,8 @@ Bộ so khớp ở
 | `IP` | `ctx.RequestIP()` | EQ, NE (IP hoặc CIDR), IN, NOT_IN (list IP/CIDR), viết dạng nào cũng được: parse bằng `szhttp.ParsePrefix`, địa chỉ IPv4-mapped đọc như IPv4 |
 | `TLS` | `"true"`/`"false"` | EQ, NE |
 | `JA4` | fingerprint TLS | nhóm chuỗi; không có JA4 → không khớp |
+| `TLS_GROUP` | `szhttp.TLSGroupName(ctx.TLSGroup())`: tên IANA của nhóm trao đổi khoá, vd. `X25519MLKEM768` hay `x25519`, xem [03-edge.md](03-edge.md#32-fingerprint--context-kết-nối) | EQ, NE, IN, NOT_IN (list), phân biệt hoa thường; không có TLS → không khớp, kể cả NE và NOT_IN |
+| `TLS_PQC` | nhóm đó có phải hậu lượng tử không, `"true"`/`"false"`; `"false"` khi không có TLS | EQ, NE |
 
 Ghi chú:
 
@@ -77,6 +79,13 @@ Ghi chú:
   nguồn dạng chuỗi (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, giá trị một
   `HEADER` hoặc `QUERY`). Vế nào không phải số thì không khớp.
 - Source không xác định → không khớp (`bypass = false`).
+- Nên dùng `TLS_PQC` thay cho một list tên `TLS_GROUP`: nó vẫn đúng khi Go thêm
+  nhóm mới. Cả hai là trao đổi khoá của kết nối, nên sau một proxy terminate
+  TLS thì chúng là của proxy. Stage `caching` trả lời cache hit trước khi
+  `secratelimit` và `secrule` chạy: như mọi rule khác, rule dùng chúng chỉ thấy
+  các cache miss.
+- Nâng cấp các edge trước khi setting dùng source mới: edge từ chối setting có
+  source nó không biết và giữ setting đang chạy.
 - Key `header` của điều kiện `HEADER`, hay `query` của `QUERY`, từng có
   nghĩa là không có key. Điều kiện đã lưu dùng nó với EQ, NE, IN hoặc NOT_IN
   được chuyển sang key rỗng khi edge nạp setting
@@ -192,13 +201,26 @@ giá như mọi rule `expr` (priority, xếp hạng action terminal, event
 `szscript.ParseMatch`: các nhánh `if <điều kiện> then return <action> end`
 trên `ctx:path()`, `ctx:header(k)`, `ctx:body()`, `ctx:ja4()`... Mọi điều
 kiện của `expr` đều có dạng Lua: `MATCHES` là `re.match(ctx:path(), "^/a")`,
-CIDR của IP là `ctx:ip_in("10.0.0.0/8")`, TLS là `ctx:tls()`, kiểm tra có
+CIDR của IP là `ctx:ip_in("10.0.0.0/8")`, TLS là `ctx:tls()`, trao đổi khoá là
+`ctx:tls_group() == "x25519"` và `ctx:tls_pqc()`, kiểm tra có
 header hoặc query là `ctx:has_header("X-A")` (`not` cho NE, NOT_IN), list IN
 thành một `or` của các giá trị. `not`, `and`, `or` và ngoặc lồng bao sâu
 tùy biểu thức, tối đa 256 điều kiện (`szscript.MaxConditions`): không nhóm
 nào bị nhân ra thành nhiều nhánh. Script ngoài dạng đó (biến local, vòng
 lặp...) làm việc nạp thất bại với lỗi bọc `szscript.ErrNotDeclarative`,
 chain cũ được giữ.
+
+Ví dụ, để challenge các client không có trao đổi khoá hậu lượng tử trên một
+route nhạy cảm:
+
+```lua
+function match(ctx)
+  if ctx:path():sub(1, 6) == "/login" and not ctx:tls_pqc() then
+    return SZ_CHALLENGE
+  end
+end
+```
+
 `ToScript`/`FromScript` (`ToKeyScript`/`FromKeyScript` cho limiter) chuyển
 hai chiều. Hook `---@stage` vẫn chạy bằng Lua.
 

@@ -25,6 +25,16 @@ import (
 
 // cond the condition e, one of the comparisons MatchSource writes.
 func (p *parser) cond(e ast.Expr) (Cond, error) {
+	c, err := p.comparison(e)
+	if err == nil && !c.Source.takes(c.Op) {
+		return Cond{}, lineErr(e, "ctx:"+_sourceMethods[c.Source]+
+			"() only compares with == and ~=")
+	}
+
+	return c, err
+}
+
+func (p *parser) comparison(e ast.Expr) (Cond, error) {
 	switch x := e.(type) {
 	case *ast.RelationalOpExpr:
 		return p.relational(x)
@@ -36,8 +46,8 @@ func (p *parser) cond(e ast.Expr) (Cond, error) {
 }
 
 // call a condition of a boolean call: field:find("v", 1, true),
-// re.match(field, "v"), ctx:tls(), ctx:ip_in("cidr"), ctx:has_header("k")
-// or ctx:has_query("k").
+// re.match(field, "v"), a boolean source (ctx:tls()), ctx:ip_in("cidr"),
+// ctx:has_header("k") or ctx:has_query("k").
 func (p *parser) call(x *ast.FuncCallExpr) (Cond, error) {
 	if isRe(x.Func) {
 		return p.matches(x)
@@ -48,13 +58,13 @@ func (p *parser) call(x *ast.FuncCallExpr) (Cond, error) {
 		return p.contains(x)
 	}
 
-	switch x.Method {
-	case "tls":
-		if len(x.Args) == 0 {
-			return Cond{Source: SourceTLS, Op: OpEq, Value: "true"}, nil
-		}
-	case "ip_in":
+	if x.Method == "ip_in" {
 		return ipIn(x)
+	}
+
+	src, ok := sourceOf(x.Method)
+	if ok && src.Boolean() && len(x.Args) == 0 {
+		return Cond{Source: src, Op: OpEq, Value: "true"}, nil
 	}
 
 	for src, method := range _presenceMethods {
@@ -262,14 +272,12 @@ func (p *parser) field(e ast.Expr) (Cond, bool) {
 		return Cond{}, false
 	}
 
-	for src, method := range _sourceMethods {
-		// ctx:tls() is a boolean, a condition by itself
-		if method == call.Method && src != SourceTLS {
-			return fieldOf(src, call.Args)
-		}
+	src, ok := sourceOf(call.Method)
+	if !ok || src.Boolean() {
+		return Cond{}, false
 	}
 
-	return Cond{}, false
+	return fieldOf(src, call.Args)
 }
 
 func fieldOf(src Source, args []ast.Expr) (Cond, bool) {

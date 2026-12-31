@@ -201,6 +201,20 @@ const SAMPLE_RULES: SecRule[] = [
       ),
     ),
   ),
+  sampleRule(
+    'sample-rule-6',
+    'Challenge classical clients on /login',
+    'Sample: path prefix /login AND no post-quantum key exchange',
+    6,
+    Status.STATUS_ACTIVE,
+    exprOf(
+      all(
+        leaf(FieldSource.FIELD_SOURCE_PATH, Operator.OPERATOR_PREFIX, '/login'),
+        leaf(FieldSource.FIELD_SOURCE_TLS_PQC, Operator.OPERATOR_EQ, 'false'),
+      ),
+    ),
+    SecurityActionType.SECURITY_ACTION_TYPE_CHALLENGE,
+  ),
 ].map((r) => ofResource(r));
 
 // Extra generated rules so the list has several pages to page through
@@ -657,6 +671,10 @@ const membership = (valueType: ValueType, enumValues: string[] = []): OperatorSp
   spec(Operator.OPERATOR_NOT_IN, valueType, { enumValues, list: true }),
 ];
 
+const BOOL_OPERATORS = [Operator.OPERATOR_EQ, Operator.OPERATOR_NE].map((op) =>
+  spec(op, ValueType.VALUE_TYPE_ENUM, { enumValues: ['true', 'false'] }),
+);
+
 /** A source without a key: it has a single variant */
 const plainSource = (source: FieldSource, operators: OperatorSpec[]): SourceSpec => ({
   source,
@@ -693,10 +711,9 @@ export const SAMPLE_CONDITION_SCHEMA: ConditionSchema = {
     plainSource(FieldSource.FIELD_SOURCE_BODY, TEXT_OPERATORS),
     plainSource(FieldSource.FIELD_SOURCE_IP, membership(ValueType.VALUE_TYPE_IP)),
     plainSource(FieldSource.FIELD_SOURCE_JA4, TEXT_OPERATORS),
-    plainSource(FieldSource.FIELD_SOURCE_TLS, [
-      spec(Operator.OPERATOR_EQ, ValueType.VALUE_TYPE_ENUM, { enumValues: ['true', 'false'] }),
-      spec(Operator.OPERATOR_NE, ValueType.VALUE_TYPE_ENUM, { enumValues: ['true', 'false'] }),
-    ]),
+    plainSource(FieldSource.FIELD_SOURCE_TLS, BOOL_OPERATORS),
+    plainSource(FieldSource.FIELD_SOURCE_TLS_GROUP, membership(ValueType.VALUE_TYPE_STRING)),
+    plainSource(FieldSource.FIELD_SOURCE_TLS_PQC, BOOL_OPERATORS),
     plainSource(
       FieldSource.FIELD_SOURCE_METHOD,
       membership(ValueType.VALUE_TYPE_ENUM, [

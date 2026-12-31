@@ -24,10 +24,11 @@ import (
 // must equal one of its values (true) or none of them (false), as szrule
 // matches them.
 var _listOps = map[szscript.Source]map[secpb.Operator]bool{
-	szscript.SourceIP:     {_in: true, _notIn: false},
-	szscript.SourceMethod: {_in: true, _notIn: false},
-	szscript.SourceHeader: {_eq: true, _in: true, _ne: false, _notIn: false},
-	szscript.SourceQuery:  {_eq: true, _in: true, _ne: false, _notIn: false},
+	szscript.SourceIP:       {_in: true, _notIn: false},
+	szscript.SourceMethod:   {_in: true, _notIn: false},
+	szscript.SourceTLSGroup: {_in: true, _notIn: false},
+	szscript.SourceHeader:   {_eq: true, _in: true, _ne: false, _notIn: false},
+	szscript.SourceQuery:    {_eq: true, _in: true, _ne: false, _notIn: false},
 }
 
 const (

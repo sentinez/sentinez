@@ -90,8 +90,12 @@ func TestToScriptUnsupported(t *testing.T) {
 		"presence empty": cond(_query, "", _in, list(t, "")),
 		"bad regex": cond(_path, "", secpb.Operator_OPERATOR_MATCHES,
 			str("(")),
-		"number":  cond(_path, "", _eq, structpb.NewNumberValue(1)),
-		"path in": cond(_path, "", _in, list(t, "/a")),
+		"number": cond(_path, "", _eq, structpb.NewNumberValue(1)),
+		"group contains": cond(_tlsGroup, "",
+			secpb.Operator_OPERATOR_CONTAINS, str("MLKEM")),
+		"pqc value": cond(_tlsPQC, "", _eq, str("yes")),
+		"pqc in":    cond(_tlsPQC, "", _in, list(t, "true")),
+		"path in":   cond(_path, "", _in, list(t, "/a")),
 	}
 
 	for name, r := range tests {
@@ -117,6 +121,10 @@ func TestReadsRoundTrip(t *testing.T) {
 			secpb.Operator_OPERATOR_CONTAINS, str("<script")),
 		cond(secpb.FieldSource_FIELD_SOURCE_JA4, "", _eq, str("t13d")),
 		cond(_tls, "", _ne, str("true")),
+		cond(_tlsGroup, "", _eq, str("X25519MLKEM768")),
+		cond(_tlsGroup, "", _ne, str("x25519")),
+		cond(_tlsPQC, "", _eq, str("true")),
+		cond(_tlsPQC, "", _ne, str("true")),
 		cond(_header, "", _eq, str("X-Debug")),
 		cond(_query, "", _ne, str("debug")),
 	}
@@ -212,6 +220,7 @@ func TestToConditionNested(t *testing.T) {
 		`ctx:header("Y") == "1")`, got)
 }
 
+//nolint:funlen
 func TestToConditionLists(t *testing.T) {
 	tests := []struct {
 		name string
@@ -229,6 +238,16 @@ func TestToConditionLists(t *testing.T) {
 		{"parameter query", cond(_query, "query", _eq, str("a")),
 			`ctx:query("query") == "a"`},
 		{"tls", cond(_tls, "", _eq, str("false")), `not ctx:tls()`},
+		{"tls pqc", cond(_tlsPQC, "", _eq, str("false")),
+			`not ctx:tls_pqc()`},
+		{"tls group in", cond(_tlsGroup, "", _in,
+			list(t, "x25519", "secp256r1")),
+			`ctx:tls_group() == "x25519" or ` +
+				`ctx:tls_group() == "secp256r1"`},
+		{"tls group not in", cond(_tlsGroup, "", _notIn,
+			list(t, "x25519", "secp256r1")),
+			`ctx:tls_group() ~= "x25519" and ` +
+				`ctx:tls_group() ~= "secp256r1"`},
 	}
 
 	for _, tt := range tests {
