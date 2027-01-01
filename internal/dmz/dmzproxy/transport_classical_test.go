@@ -12,27 +12,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package edge
+package dmzproxy
 
 import (
 	"context"
 	"crypto/tls"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
-	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -54,13 +49,41 @@ end`
 end`
 )
 
-// testEdge an edge serving on the loopback, a trusted proxy.
+// testEdge a proxy serving on the loopback, a trusted proxy.
 type testEdge struct {
-	*SentinezEdgeServer
+	*Proxy
 	ln     *listeners
 	origin string
 	// logged the refusals logged, once the edge closed them
 	logged []string
+}
+
+// newTestEdge the proxy of engine, with no setting yet, not serving.
+func newTestEdge(t *testing.T, engine string) *testEdge {
+	t.Helper()
+
+	_, files := issued(t, _testDomain)
+	conf := &settingpb.Config{
+		Flag: &settingpb.Flag{Engine: engine,
+			CertFile: files.CertFile, CertKeyFile: files.KeyFile},
+		Env: map[string]string{
+			settingpb.Sz_SZ_TRUSTED_PROXIES.String(): "127.0.0.1",
+			settingpb.Sz_SZ_SECRET_KEY.String(): "ZW5naW5lLXRlc3Qt" +
+				"c2VjcmV0LWtleS0zMi1ieXRlcyE=",
+		},
+	}
+
+	p, err := newProxy(conf, memory.NewLocal(NewEngine(conf).Reverse), nil)
+	require.NoError(t, err)
+
+	e := &testEdge{Proxy: p, origin: newOrigin(t)}
+
+	// a clock that stands still: nothing is logged before the end
+	now := time.Now()
+	e.classical = newTestRefusals(&now, &e.logged)
+	e.classical.clients = _classicalClients
+
+	return e
 }
 
 // serveEdge serves on engine, over TCP and QUIC until the test ends, an
@@ -68,48 +91,23 @@ type testEdge struct {
 func serveEdge(t *testing.T, engine string) *testEdge {
 	t.Helper()
 
-	_, files := issued(t, _testDomain)
-	conf := &settingpb.Config{Flag: &settingpb.Flag{Engine: engine,
-		CertFile: files.CertFile, CertKeyFile: files.KeyFile}}
-	eng := newEngine(conf)
-	e := &testEdge{origin: newOrigin(t)}
-
-	// a clock that stands still: nothing is logged before the end
-	now := time.Now()
-	classical := newTestRefusals(&now, &e.logged)
-	classical.clients = _classicalClients
-	e.SentinezEdgeServer = &SentinezEdgeServer{
-		engine: eng, conf: conf, classical: classical,
-		memstore: memory.NewLocal(eng.Reverse),
-	}
-
-	chain, err := dmzproxy.NewHandler(e.memstore,
-		option.WithSecretKey("ZW5naW5lLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE="),
-		option.WithLevel(szlog.LevelFatal))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = chain.Close() })
-	eng.Server.Handle(chain.Handle)
-	e.serve(t)
+	e := newTestEdge(t, engine)
+	e.start(t)
 
 	return e
 }
 
-// serve the edge until the test ends.
-func (e *testEdge) serve(t *testing.T) {
+// start serves the edge, its store already synced, until the test ends. It
+// returns what has the error of the serving, once it is over.
+func (e *testEdge) start(t *testing.T) <-chan error {
 	t.Helper()
 
-	proxies, err := szhttp.ParseTrustedProxies("127.0.0.1")
-	require.NoError(t, err)
-	opts, tlsConf, err := e.tlsOptions(proxies)
-	require.NoError(t, err)
-	e.ln, err = listen("127.0.0.1:0", tlsConf)
-	require.NoError(t, err)
-
-	opts = append(append(opts, e.ln.options()...), e.engine.Options...)
+	require.NoError(t, e.buildChain())
+	served := make(chan error, 1)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_ = e.engine.Server.ListenAndServe(e.ln.std.Addr().String(), opts...)
+		served <- e.serve("127.0.0.1:0")
 	}()
 
 	t.Cleanup(func() {
@@ -117,10 +115,19 @@ func (e *testEdge) serve(t *testing.T) {
 			5*time.Second)
 		defer cancel()
 
-		_ = e.engine.Server.Shutdown(ctx)
-		e.ln.close()
+		_ = e.Shutdown(ctx)
 		<-done
 	})
+
+	require.Eventually(t, func() bool {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		e.ln = e.Proxy.ln
+
+		return e.ln != nil
+	}, 5*time.Second, time.Millisecond)
+
+	return served
 }
 
 // load the setting of domain, proxied to the origin, with a secrule of
@@ -145,18 +152,7 @@ func (e *testEdge) load(domain string, scripts ...string) {
 		})
 	}
 
-	e.memstore.LoadFile(st)
-}
-
-// newOrigin the url of an origin answering 200 to every request.
-func newOrigin(t *testing.T) string {
-	t.Helper()
-
-	up := httptest.NewServer(http.HandlerFunc(
-		func(http.ResponseWriter, *http.Request) {}))
-	t.Cleanup(up.Close)
-
-	return up.URL
+	e.mem.LoadFile(st)
 }
 
 // edgeClient a client of one domain of an edge, over one protocol.

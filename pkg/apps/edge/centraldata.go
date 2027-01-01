@@ -77,18 +77,27 @@ func (s *SentinezEdgeServer) endLead() {
 	s.leading.Wait()
 }
 
+// waitSynced waits for the store to sync with the cluster, as the maps are
+// written after that only: false when ctx ended first.
+func (s *SentinezEdgeServer) waitSynced(ctx context.Context) bool {
+	select {
+	case <-s.proxy.Memory().Ready():
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
 // followStore is the leader.Task that writes the settings of szctl to the
 // synced map every edge loads, as their store changes, until the term ends.
 func (s *SentinezEdgeServer) followStore(ctx context.Context,
 	_ leader.Term) error {
-	select {
-	case <-s.synced:
-	case <-ctx.Done():
+	if !s.waitSynced(ctx) {
 		return nil
 	}
 
-	s.memstore.Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
-		s.memstore.ReplaceManaged(ctx, all)
+	s.proxy.Memory().Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
+		s.proxy.Memory().ReplaceManaged(ctx, all)
 	})
 
 	return nil
@@ -100,10 +109,7 @@ func (s *SentinezEdgeServer) followStore(ctx context.Context,
 // already in the cluster serve meanwhile.
 func (s *SentinezEdgeServer) followCentralData(ctx context.Context,
 	term leader.Term) error {
-	// the map is written once the edge synced it
-	select {
-	case <-s.synced:
-	case <-ctx.Done():
+	if !s.waitSynced(ctx) {
 		return nil
 	}
 
@@ -135,14 +141,14 @@ func (s *SentinezEdgeServer) newFollower(ctx context.Context,
 		return nil, errors.Join(errCentralConfig, err)
 	}
 
-	cluster := s.memstore.Cluster()
+	cluster := s.proxy.Memory().Cluster()
 	if cluster == nil {
 		return nil, errors.Join(errCentralConfig, errors.New("no cluster"))
 	}
 
 	source := dmzsync.NewSource(cluster, s.dialCentralData)
 
-	sink := s.memstore.CentralSinkOf(ctx)
+	sink := s.proxy.Memory().CentralSinkOf(ctx)
 
 	return dmzsync.New(source, sink, key, 0), nil
 }

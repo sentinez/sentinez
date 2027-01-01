@@ -9,9 +9,10 @@ Mã nguồn liên quan:
 |---|---|
 | [cmd/szedge/v1/main.go](../../cmd/szedge/v1/main.go) | Entry point; pprof ở `SZ_PPROF_ADDRESS`, tắt khi không đặt |
 | [pkg/apps/edge/](../../pkg/apps/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, nạp YAML |
-| [internal/dmz/dmzproxy/engine.go](../../internal/dmz/dmzproxy/engine.go) | Constructor HTTP engine, chọn qua `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
+| [internal/dmz/dmzproxy/proxy.go](../../internal/dmz/dmzproxy/proxy.go) | `Proxy`, data plane mà `SentinezEdgeServer` chạy: engine, chain, listener, TLS handshake, store và log exporter, từ `Start` tới `Shutdown` |
+| [internal/dmz/dmzproxy/engine.go](../../internal/dmz/dmzproxy/engine.go) | Constructor HTTP engine, `NewEngine` chọn theo `--engine`: `Quic` (mặc định, HTTP/3 + HTTP/1.1/2), `Hertz` hoặc `Standard` (`net/http`) |
 | [internal/dmz/dmzproxy/handlers/](../../internal/dmz/dmzproxy/handlers/) | Các plugin của chain middleware |
-| [internal/dmz/dmzproxy/transport_*.go](../../internal/dmz/dmzproxy/) | Hook TLS (JA4) và OnConnect |
+| [internal/dmz/dmzproxy/transport_*.go](../../internal/dmz/dmzproxy/) | TLS handshake (`configForClient`), hook JA4 và OnConnect |
 | [internal/dmz/dmzproxy/memory/](../../internal/dmz/dmzproxy/memory/) | Bộ nhớ runtime theo namespace (route, proxy, rule, limiter, WAF, CDN) |
 | [pkg/cluster/](../../pkg/cluster/) | Olric embedded + `SyncMap[T]` (memory đồng bộ giữa các edge) |
 | [pkg/cluster/leader/](../../pkg/cluster/leader/) | Bầu leader theo zone (session lock của Consul) |
@@ -38,10 +39,9 @@ flowchart LR
 flowchart TB
     create(["edge.NewSentinezEdgeServer(conf)"])
     create --> load["edgeyaml.LoadSetting<br/>setting thô của proxy.yaml"]
-    load --> mem["memory.New, singleton<br/>cluster, SyncMap setting"]
-    mem --> exporter["sdklog.New<br/>exporter của event"]
-    exporter --> flows["newFlowTracker<br/>báo kết nối cho dataplane<br/>nil khi không có SZ_DATAPLANE_URI"]
-    flows --> engine{{"--engine"}}
+    load --> proxy["dmzproxy.NewProxy<br/>memory.New, singleton<br/>cluster, SyncMap setting<br/>sdklog.New, exporter của event"]
+    proxy --> flows["newFlowTracker<br/>báo kết nối cho dataplane<br/>nil khi không có SZ_DATAPLANE_URI<br/>Proxy.OnConn: flows.follow"]
+    proxy --> engine{{"NewEngine<br/>--engine"}}
     engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
     engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
     engine -- "std, khác" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
@@ -49,12 +49,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    start(["SentinezEdgeServer.Start()"])
-    start --> sync["memstore.Sync, tối đa 30 s<br/>đợi Olric<br/>nạp setting của cluster<br/>chia sẻ setting này"]
+    start(["SentinezEdgeServer.Start()<br/>dmzproxy.Proxy.Start()"])
+    start --> sync["Memory.Sync, tối đa 30 s<br/>đợi Olric<br/>nạp setting của cluster<br/>chia sẻ setting này"]
     sync -. "mỗi thay đổi" .-> rebuild["Dựng lại<br/>route, reverse proxy, CDN<br/>SecRule, limiter, WAF"]
     sync --> chain["dmzproxy.NewHandler<br/>chain middleware (3.4)<br/>Server.Handle"]
     chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
-    proxies --> tls["newTLSConfig<br/>tối thiểu TLS 1.3, certificate<br/>configForClient<br/>flows.terminated"]
+    proxies --> tls["newTLSConfig<br/>tối thiểu TLS 1.3, certificate<br/>configForClient<br/>onConn"]
     tls --> tcp["TCP: network.StdListen<br/>passthrough: xem 3.6"]
     tls --> udp["UDP: network.QuicListen<br/>cùng địa chỉ"]
     tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>mặc định 0.0.0.0:443"]
@@ -66,6 +66,11 @@ clone config (qua `http3.ConfigureTLSConfig`, hàm này cũng thêm ALPN `h3`),
 nên certificate thêm vào sau sẽ không bao giờ được dùng. QUIC không có chế độ
 plaintext, nên engine QUIC báo lỗi `quic: tls certificate required` khi không
 cấu hình certificate.
+
+`Proxy.Shutdown` dừng engine trong tối đa hai phần ba thời gian của nó, đóng
+listener, ghi nốt các lần từ chối, đóng chain, flush exporter, rồi rời
+cluster. Nó có thể chạy trước hoặc song song với `Start`: việc sync bị hủy và
+`Start` trả `http.ErrServerClosed`, runner coi đó là dừng bình thường.
 
 ### Engine QUIC (mặc định)
 
@@ -273,7 +278,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó (kể cả khi client hoặc origin ngắt response giữa chừng) log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `econtext.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm). Một event giữ 8 KiB cho mỗi giá trị (path, query, user agent, một header), sau đó là `[truncated]`, và 32 KiB header, khi đó dòng cuối là `[truncated]: <n> bytes`; các event của rule cũng cắt như vậy |
-| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `pkg/apps/edge`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
+| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `dmzproxy`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo key `method+scheme+host+path đã escape+query+Accept-Encoding`, cộng những gì traffic rule và script thay đổi ở request; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)). Một `GET` khớp rule log một `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): rule khớp đầu tiên, status của response và cache status, `HIT`, `MISS` (đã lưu) hoặc `BYPASS` (không lưu được) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | Nếu một phòng chờ active của namespace (`delivery.waitingRooms`, store `memory/rooms`, hàng đợi `common/szruntime/queue`) khớp request, phòng đầu tiên theo priority giảm dần (phòng không có `expr` khớp mọi request): tối đa `maxConcurrent` khách active của phòng đó trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room-<id phòng>` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console quản lý các phòng ở các trang Phân phối → Phòng chờ của domain, là các row của delivery service (`delivery.waitingroomrules`) mà central sink đặt thay cho các phòng của `proxy.yaml`. Khách được cho vào bằng vé mới (`ADMITTED`) và mỗi trang chờ đã trả (`QUEUED`, kèm vị trí) log một `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); các request của một vé đã được vào không log |
@@ -672,7 +677,7 @@ flowchart TB
     sni -- "có" --> passed["passed<br/>SNI → namespace"]
     sni -- "không" --> hello
     udp --> hello["configForClient<br/>SNI → namespace"]
-    hello -- "chấp nhận" --> term["flowTracker.terminated"]
+    hello -- "chấp nhận" --> term["flowTracker.follow"]
     hello -- "không biết hoặc bị chặn" --> refused["Từ chối handshake,<br/>không báo"]
     hello -- "chấp nhận" --> chain["Handshake TLS hoặc QUIC,<br/>chain middleware (3.4)"]
     passed --> origin["Origin của tenant"]
@@ -1068,13 +1073,13 @@ chỉ nghe trên loopback.
 ## 3.10 Chọn engine
 
 Engine được chọn lúc khởi động bằng flag `--engine` (mặc định `quic`);
-`edge.NewSentinezEdgeServer` switch theo `conf.Flag.Engine`:
+`dmzproxy.NewEngine`, do `dmzproxy.NewProxy` gọi, switch theo `conf.Flag.Engine`:
 
 | `--engine` | Constructor | Server | Giao thức |
 |---|---|---|---|
-| `quic` (mặc định) | `engine.Quic` | `quichttpx.Server` | HTTP/3 (UDP) + HTTP/1.1/2 (TCP), bắt buộc có certificate |
-| `hertz` | `engine.Hertz` | `httphz.XServer` | HTTP/1.1/2 (chỉ TCP) |
-| `std` | `engine.Standard` | `stdhttpx.Server` (`net/http`) | HTTP/1.1/2 (chỉ TCP) |
+| `quic` (mặc định) | `dmzproxy.Quic` | `quichttpx.Server` | HTTP/3 (UDP) + HTTP/1.1/2 (TCP), bắt buộc có certificate |
+| `hertz` | `dmzproxy.Hertz` | `httphz.XServer` | HTTP/1.1/2 (chỉ TCP) |
+| `std` | `dmzproxy.Standard` | `stdhttpx.Server` (`net/http`) | HTTP/1.1/2 (chỉ TCP) |
 
 ```sh
 ./cmd/szedge/v1/bin/main --engine=hertz ...

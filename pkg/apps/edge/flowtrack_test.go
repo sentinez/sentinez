@@ -27,6 +27,7 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"github.com/sentinez/core/szgrpc/client/connection"
+	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	transportpb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/transport/v1"
@@ -68,7 +69,7 @@ func (f *fakeDataplane) TrackConnections(stream grpc.ClientStreamingServer[
 
 	for {
 		req, err := stream.Recv()
-		if errors.Is(err, io.EOF) || err != nil {
+		if err != nil {
 			return err
 		}
 
@@ -140,18 +141,34 @@ func openOf(tracker *flowTracker) int {
 	return len(tracker.open)
 }
 
-// tlsOf the TLS of the edge for _testDomain, telling tracker.
+const _testDomain = "tls.example.com"
+
+// issued a certificate of domain from a throwaway CA.
+func issued(t *testing.T, domain string) tls.Certificate {
+	t.Helper()
+
+	files := connectiontest.NewCA(t).Issue(t, domain)
+	cert, err := tls.LoadX509KeyPair(files.CertFile, files.KeyFile)
+	require.NoError(t, err)
+
+	return cert
+}
+
+// tlsOf a TLS for _testDomain telling tracker each hello, as the one of
+// dmzproxy.Proxy does.
 func tlsOf(t *testing.T, tracker *flowTracker) *tls.Config {
 	t.Helper()
 
-	cert, _ := issued(t, _testDomain)
-	domains := servedCert(cert)
-	domains.accepted = tracker.terminated
+	return &tls.Config{
+		MinVersion:   tls.VersionTLS13,
+		Certificates: []tls.Certificate{issued(t, _testDomain)},
+		GetConfigForClient: func(chi *tls.ClientHelloInfo) (*tls.Config,
+			error) {
+			tracker.follow(_testDomain, network.HelloConn(chi))
 
-	conf, err := newTLSConfig("", "", domains)
-	require.NoError(t, err)
-
-	return conf
+			return nil, nil
+		},
+	}
 }
 
 func clientTLS(protos ...string) *tls.Config {
@@ -228,12 +245,8 @@ func TestFlowTrackerTellsQUIC(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), _soon)
 	defer cancel()
 
-	pc, err := net.ListenUDP("udp",
-		&net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	require.NoError(t, err)
-	defer func() { _ = pc.Close() }()
-
-	conn, err := quic.Dial(ctx, pc, lis.Addr(),
+	tr := transport(t)
+	conn, err := tr.Dial(ctx, lis.Addr(),
 		clientTLS(http3.NextProtoH3), nil)
 	require.NoError(t, err)
 
@@ -241,7 +254,7 @@ func TestFlowTrackerTellsQUIC(t *testing.T) {
 	require.NoError(t, err)
 	<-server.HandshakeComplete()
 
-	assertTold(t, f, tracker, pc.LocalAddr(),
+	assertTold(t, f, tracker, tr.Conn.LocalAddr(),
 		func() { _ = conn.CloseWithError(0, "") })
 }
 
@@ -393,9 +406,8 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 	f := &fakeDataplane{}
 	tracker := trackerOf(t, f)
 
-	cert, _ := issued(t, _testDomain)
 	upstream, err := tls.Listen("tcp", "127.0.0.1:0",
-		&tls.Config{Certificates: []tls.Certificate{*cert}})
+		&tls.Config{Certificates: []tls.Certificate{issued(t, _testDomain)}})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = upstream.Close() })
 
@@ -413,7 +425,10 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 		network.WithPassthrough(func(string) ([]string, bool) {
 			return []string{upstream.Addr().String()}, true
 		}),
-		network.WithOnPassthrough(tracker.passed))
+		network.WithOnPassthrough(
+			func(ns string, conn *network.StdConn) {
+				tracker.follow(ns, conn)
+			}))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = lis.Close() })
 
@@ -512,10 +527,6 @@ func TestFlowTrackerOff(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Nil(t, tracker)
-	assert.NotPanics(t, func() {
-		tracker.terminated("shop", &tls.ClientHelloInfo{})
-		tracker.passed("shop", nil)
-	})
 	assert.NoError(t, tracker.close())
 }
 

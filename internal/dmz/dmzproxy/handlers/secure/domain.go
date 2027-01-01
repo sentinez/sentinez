@@ -112,7 +112,7 @@ func canonicalizePath(ctx szhttp.Context) bool {
 // namespaceOf the namespace of the request of host, "" when the edge
 // serves none. The TLS handshake validated the server name, which the
 // request is for (misdirected), and resolved its namespace
-// (configForClient of pkg/apps/edge): the transport put it in xctx.
+// (configForClient of dmzproxy): the transport put it in xctx.
 // A request without one (no TLS) resolves its host here.
 func (d *DomainBased) namespaceOf(xctx *edgepb.ContextExtra,
 	host string) string {

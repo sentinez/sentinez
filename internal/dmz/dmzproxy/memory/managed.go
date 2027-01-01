@@ -54,6 +54,10 @@ func (m *Memory) Store() settingstore.Store {
 
 // Ready is closed once the settings of the cluster are loaded.
 func (m *Memory) Ready() <-chan struct{} {
+	if m == nil {
+		return nil
+	}
+
 	return m.ready
 }
 

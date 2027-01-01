@@ -22,23 +22,6 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 )
 
-//
-// Package edge implements the core Edge Server component.
-//
-// The SentinezEdgeService provides remote procedure call (RPC)
-// capabilities over gRPC, allowing other services to connect to edge layer,
-// execute remote functions and interact with its internal processing
-// pipelines.
-//
-// Together with the SentinezEdgeServer (HTTP entrypoint), these components
-// form the foundation of the edge platform - responsible for traffic
-// handling, routing, proxying, policy enforcement.
-//
-// This package integrates tightly with the `runner` package to ensure
-// controlled startup, graceful shutdown, and consistent lifecycle management
-// across the entire edge system.
-//
-
 // NewSentinezEdgeService returns the gRPC service of the edge of conf, on the
 // store its HTTP server serves from. It fails on an address off loopback
 // without TLS.

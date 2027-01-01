@@ -18,6 +18,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 	"github.com/stretchr/testify/assert"
 )
@@ -34,7 +35,7 @@ func TestLeadAfterShutdownDoesNotCampaign(t *testing.T) {
 // A term that ends before the edge synced its map follows nothing: the
 // nil memstore would panic otherwise.
 func TestFollowCentralDataWaitsForTheSync(t *testing.T) {
-	s := &SentinezEdgeServer{synced: make(chan struct{})}
+	s := &SentinezEdgeServer{proxy: &dmzproxy.Proxy{}}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
