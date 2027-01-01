@@ -47,6 +47,14 @@ func pass[Req, Resp any](ctx context.Context, r *reader, name string,
 	return resp, err
 }
 
+// refuse logs the call name, which would change the edge, and its error.
+func (r *reader) refuse(name string) error {
+	szlog.Warnf("shell: session %s: user %q: %s: refused", r.t.Session,
+		r.t.User, name)
+
+	return errReadOnly
+}
+
 // Status implements [edgepb.SentinezEdgeServiceServer].
 func (r *reader) Status(ctx context.Context,
 	req *edgepb.StatusRequest) (*edgepb.StatusResponse, error) {
@@ -70,7 +78,7 @@ func (r *reader) GetSetting(ctx context.Context,
 func (r *reader) PutSetting(ctx context.Context,
 	req *edgepb.PutSettingRequest) (*edgepb.PutSettingResponse, error) {
 	if !req.GetDryRun() {
-		return nil, errReadOnly
+		return nil, r.refuse("PutSetting")
 	}
 
 	return pass(ctx, r, "PutSetting (dry run)", r.t.Edge.PutSetting, req)
@@ -79,5 +87,5 @@ func (r *reader) PutSetting(ctx context.Context,
 // DeleteSetting implements [edgepb.SentinezEdgeServiceServer].
 func (r *reader) DeleteSetting(context.Context, *edgepb.DeleteSettingRequest,
 ) (*edgepb.DeleteSettingResponse, error) {
-	return nil, errReadOnly
+	return nil, r.refuse("DeleteSetting")
 }
