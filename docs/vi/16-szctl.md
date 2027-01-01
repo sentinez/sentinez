@@ -78,6 +78,12 @@ Với mỗi namespace, nguồn cao nhất có setting sẽ được phục vụ:
 | `CTL` | `szctl` | Đọc và ghi |
 | `FILE` | `proxy.yaml` | Đọc được. Ghi sẽ lưu một bản sao thành `CTL` và bản này được phục vụ từ đó: sửa `proxy.yaml` cho namespace đó không còn tác dụng cho tới khi xoá bản sao |
 
+Thứ tự này chỉ áp dụng trong cùng một tenant. Resource của console không bao
+giờ chiếm namespace của setting `CTL` hoặc `FILE` thuộc `metadata.tenantId`
+khác, cũng không lấy script và ruleset của nó: resource ở trạng thái `WAITING`
+cho tới khi setting đó bị xoá, bất kể bên nào đến trước. Setting `FILE` không
+có tenant, hoặc thuộc `tnt_default`, không của ai: console được chiếm.
+
 Trạng thái là của edge được hỏi:
 
 | Trạng thái | Ý nghĩa |

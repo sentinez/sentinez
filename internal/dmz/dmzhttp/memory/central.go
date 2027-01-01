@@ -287,14 +287,17 @@ func served(status typepb.Status) bool {
 }
 
 // setting the setting of res: the one of szctl or the file for its
-// namespace, if any, with the resource, the certificates, the security and
-// the traffic
-// rules of the rows. The setting loaded is no base: it is the last result
-// of this sink, or the one of the former holder of the namespace, and
-// would bring back the ruleset of a deleted row.
+// namespace, if any and not of another tenant, with the resource, the
+// certificates, the security and the traffic rules of the rows. The setting
+// loaded is no base: it is the last result of this sink, or the one of the
+// former holder of the namespace, and would bring back the ruleset of a
+// deleted row.
 func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
 	// none below: the setting is res alone
 	_, base := c.m.lowerSetting(normalize.TenantNamespace(res))
+	if foreign(res.GetTenantId(), base) {
+		base = nil
+	}
 
 	st := normalize.EdgeSetting(res, base)
 	st.Ingress.Tls = c.tls(res.GetId())

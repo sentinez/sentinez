@@ -97,7 +97,7 @@ func (m *Memory) claim(id, ns string, st *edgepb.Setting) bool {
 		return false
 	}
 
-	if owner, ok := m.owners.claim(ns, id); !ok {
+	if owner, ok := m.claimNamespace(id, ns, st); !ok {
 		m.outheld(id, ns, owner)
 		m.waiting.add(id, st)
 

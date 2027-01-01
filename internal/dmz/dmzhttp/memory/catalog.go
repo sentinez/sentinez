@@ -220,7 +220,7 @@ func (m *Memory) Check(s *edgepb.Setting,
 	}
 
 	for _, e := range m.Catalog(stored) {
-		if err := conflict(res, e); err != nil {
+		if err := m.conflict(res, e); err != nil {
 			return err
 		}
 	}
@@ -259,7 +259,7 @@ func (m *Memory) checkNames(res *edgepb.Resource) error {
 }
 
 // conflict reports why res cannot be stored beside the setting of e.
-func conflict(res *edgepb.Resource, e *Entry) error {
+func (m *Memory) conflict(res *edgepb.Resource, e *Entry) error {
 	other := e.Resource()
 	sameId := res.GetId() == other.GetId()
 	sameNs := res.GetNamespace() == other.GetNamespace()
@@ -267,7 +267,8 @@ func conflict(res *edgepb.Resource, e *Entry) error {
 		res.GetDomain() == other.GetDomain()
 
 	switch {
-	case e.Source == _sourceCentral && (sameId || sameNs || sameDomain):
+	case e.Source == _sourceCentral && (sameId || sameDomain ||
+		sameNs && !m.heldBelow(res.GetNamespace())):
 		return fmt.Errorf("resource %s: %w", other.GetId(), ErrCentral)
 	case e.Source == _sourceCtl && !sameId && sameNs,
 		// the one of the file is replaced with its namespace
@@ -277,6 +278,14 @@ func conflict(res *edgepb.Resource, e *Entry) error {
 	}
 
 	return nil
+}
+
+// heldBelow reports whether a setting of szctl or the file holds namespace
+// ns: a resource of centraldata only waits for it.
+func (m *Memory) heldBelow(ns string) bool {
+	holder, held := m.owners.holder(ns)
+
+	return held && m.sourceOf(holder, ns) != _sourceCentral
 }
 
 // _seedTimeout bounds what a store that does not answer delays the start.
