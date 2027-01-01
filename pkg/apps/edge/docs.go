@@ -12,30 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package edge is the service of szedge: SentinezEdgeServer runs the data
+// plane (dmzproxy.Proxy), campaigns for the leadership of the zone (Lead)
+// and tells the dataplane whose the connections are; SentinezEdgeService
+// is its gRPC service.
 package edge
-
-// Client
-//   ↓
-// [Edge Node]  ←→  [Origin Server (Cloud)]
-//      ↑
-//  (Cache + Logging + Security + Routing)
-
-// mdw (middlewares) includes:
-//  - Logging Layer
-//  - Secure Layer
-//  - Routing Layer
-//  - Static Layer
-//  - WaitingRoom Layer
-
-// Overview of Traffic Flow:
-//  Public Network
-//
-//       │
-//
-//    chains (middlewares)
-//    (WAF, Routing, Process Traffic)
-//
-//       │
-//
-//  Private Network
-//  (HTTP traffic to Origin Server)

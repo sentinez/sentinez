@@ -33,10 +33,6 @@ import (
 // runs before the edge starts.
 const _consulTimeout = 5 * time.Second
 
-type Config struct {
-	Setting *edgepb.Setting `yaml:"setting"`
-}
-
 // rawGetter reads a value of the Consul KV.
 type rawGetter interface {
 	GetRaw(ctx context.Context, key string) ([]byte, error)

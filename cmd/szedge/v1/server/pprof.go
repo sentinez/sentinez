@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/sznet"
 	"github.com/sentinez/core/szrunner"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -93,13 +94,7 @@ func newPprofServer(conf *settingpb.Config) (*http.Server, error) {
 // isLoopback reports whether host, of a listen address, is a loopback
 // one: localhost or a loopback IP. An empty host is every interface.
 func isLoopback(host string) bool {
-	if host == "localhost" {
-		return true
-	}
-
-	ip := net.ParseIP(host)
-
-	return ip != nil && ip.IsLoopback()
+	return host == "localhost" || sznet.IsLoopback(host)
 }
 
 // pprofMux the handlers of net/http/pprof, on a mux of their own: the

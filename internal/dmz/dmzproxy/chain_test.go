@@ -12,12 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package edge
+package dmzproxy
 
 import (
 	"net/http"
 	"net/http/httptest"
-	"sync"
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
@@ -32,39 +31,15 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/secure"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/tracing"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
+	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/require"
 )
 
-var _reqPool = sync.Pool{
-	New: func() any {
-		return httptest.NewRequest(
-			http.MethodGet, "https://badcheese.is.s6z.io.vn:7443/", nil)
-	},
-}
-
-var _respPool = sync.Pool{
-	New: func() any {
-		return httptest.NewRecorder()
-	},
-}
-
-func getRequest() *http.Request {
-	req := _reqPool.Get().(*http.Request)
-	return req
-}
-
-func putRequest(req *http.Request) {
-	_reqPool.Put(req)
-}
-
-func getRecorder() *httptest.ResponseRecorder {
-	return _respPool.Get().(*httptest.ResponseRecorder)
-}
-
-func putRecorder(w *httptest.ResponseRecorder) {
-	_respPool.Put(w)
+func newChainRequest() *http.Request {
+	return httptest.NewRequest(http.MethodGet,
+		"https://badcheese.is.s6z.io.vn:7443/", nil)
 }
 
 func BenchmarkStandardConverter(b *testing.B) {
@@ -75,22 +50,19 @@ func BenchmarkStandardConverter(b *testing.B) {
 	b.ReportAllocs()
 
 	b.RunParallel(func(pb *testing.PB) {
-		for pb.Next() {
-			req := getRequest()
-			resp := getRecorder()
+		req := newChainRequest()
+		resp := httpxtest.NewDiscard()
 
+		for pb.Next() {
+			resp.Reset()
 			stdhttpx.StandardConverter(begin.Handle, resp, req,
 				szhttp.TrustedProxies{})
-
-			putRequest(req)
-			putRecorder(resp)
 		}
 	})
 }
 
 func TestHandleChain(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet,
-		"https://badcheese.is.s6z.io.vn:7443/", nil)
+	req := newChainRequest()
 	w := httptest.NewRecorder()
 	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
 

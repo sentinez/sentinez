@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package edge
+package dmzproxy
 
 import (
 	"context"
@@ -28,7 +28,6 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -121,15 +120,14 @@ func TestShutdown_ExportsTheLastRequests(t *testing.T) {
 				log: szlog.NewLogCloser("test",
 					typepb.LogType_LOG_TYPE_HTTP_INGRESS,
 					szlog.LevelInfo, exporter.Option())}
-			s := &SentinezEdgeServer{
-				engine:      dmzproxy.Engine{Server: server},
-				memstore:    &memory.Memory{},
-				logExporter: exporter,
-			}
+			p, err := newProxy(&settingpb.Config{}, &memory.Memory{},
+				nil)
+			require.NoError(t, err)
+			p.engine.Server, p.exporter = server, exporter
 
 			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 			defer cancel()
-			err := s.Shutdown(ctx)
+			err = p.Shutdown(ctx)
 
 			assert.True(t, errors.Is(err, tt.wantErr), "got %v", err)
 			assert.Equal(t, int32(1), calls.Load())

@@ -9,9 +9,10 @@ Relevant source:
 |---|---|
 | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point; pprof on `SZ_PPROF_ADDRESS`, off when unset |
 | [pkg/apps/edge/](../pkg/apps/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, YAML loading |
-| [internal/dmz/dmzproxy/engine.go](../internal/dmz/dmzproxy/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
+| [internal/dmz/dmzproxy/proxy.go](../internal/dmz/dmzproxy/proxy.go) | `Proxy`, the data plane `SentinezEdgeServer` runs: engine, chain, listeners, TLS handshake, store and log exporter, from `Start` to `Shutdown` |
+| [internal/dmz/dmzproxy/engine.go](../internal/dmz/dmzproxy/engine.go) | HTTP engine constructors, chosen by `NewEngine` from `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
 | [internal/dmz/dmzproxy/handlers/](../internal/dmz/dmzproxy/handlers/) | Middleware chain plugins |
-| [internal/dmz/dmzproxy/transport_*.go](../internal/dmz/dmzproxy/) | TLS (JA4) and OnConnect hooks |
+| [internal/dmz/dmzproxy/transport_*.go](../internal/dmz/dmzproxy/) | TLS handshake (`configForClient`), JA4 and OnConnect hooks |
 | [internal/dmz/dmzproxy/memory/](../internal/dmz/dmzproxy/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
 | [pkg/cluster/](../pkg/cluster/) | Embedded Olric + `SyncMap[T]` (memory synced between edges) |
 | [pkg/cluster/leader/](../pkg/cluster/leader/) | Zone leader election (Consul session lock) |
@@ -38,10 +39,9 @@ flowchart LR
 flowchart TB
     create(["edge.NewSentinezEdgeServer(conf)"])
     create --> load["edgeyaml.LoadSetting<br/>raw setting of proxy.yaml"]
-    load --> mem["memory.New, singleton<br/>cluster, SyncMap of the settings"]
-    mem --> exporter["sdklog.New<br/>exporter of the events"]
-    exporter --> flows["newFlowTracker<br/>tells the dataplane the connections<br/>nil without SZ_DATAPLANE_URI"]
-    flows --> engine{{"--engine"}}
+    load --> proxy["dmzproxy.NewProxy<br/>memory.New, singleton<br/>cluster, SyncMap of the settings<br/>sdklog.New, exporter of the events"]
+    proxy --> flows["newFlowTracker<br/>tells the dataplane the connections<br/>nil without SZ_DATAPLANE_URI<br/>Proxy.OnConn: flows.follow"]
+    proxy --> engine{{"NewEngine<br/>--engine"}}
     engine -- "hertz" --> hz["Hertz<br/>httphz.NewServer<br/>OnHertzConnect"]
     engine -- "quic" --> qc["Quic<br/>quichttpx.NewServer<br/>OnStandardConnect"]
     engine -- "std, other" --> st["Standard<br/>stdhttpx.NewServer<br/>OnStandardConnect"]
@@ -49,12 +49,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    start(["SentinezEdgeServer.Start()"])
-    start --> sync["memstore.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
+    start(["SentinezEdgeServer.Start()<br/>dmzproxy.Proxy.Start()"])
+    start --> sync["Memory.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
     sync -. "each change" .-> rebuild["Rebuilds<br/>routes, reverse proxies, CDN<br/>SecRule, limiter, WAF"]
     sync --> chain["dmzproxy.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
     chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
-    proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>flows.terminated"]
+    proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>onConn"]
     tls --> tcp["TCP: network.StdListen<br/>passthrough: see 3.6"]
     tls --> udp["UDP: network.QuicListen<br/>same address"]
     tcp --> serve["Server.ListenAndServe<br/>SZ_ADDRESS<br/>default 0.0.0.0:443"]
@@ -66,6 +66,12 @@ created: `QuicListen` clones the config (via `http3.ConfigureTLSConfig`, which
 also adds the `h3` ALPN), so certificates added later would never be served.
 QUIC has no plaintext mode, so the QUIC engine fails with
 `quic: tls certificate required` when no certificate is configured.
+
+`Proxy.Shutdown` stops the engine within two thirds of its time, closes the
+listeners, logs the last refusals, closes the chain, flushes the exporter,
+then leaves the cluster. It may run before `Start` or beside it: the sync is
+cancelled and `Start` returns `http.ErrServerClosed`, which the runner takes
+for a normal stop.
 
 ### QUIC engine (default)
 
@@ -286,7 +292,7 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted). An event keeps 8 KiB of a value (path, query, user agent, one header), then `[truncated]`, and 32 KiB of headers, whose last line is then `[truncated]: <n> bytes`; the rule events cut theirs the same way |
-| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `pkg/apps/edge`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
+| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `dmzproxy`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+escaped path+query+Accept-Encoding`, plus what the traffic rules and the scripts make of the request; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, store `memory/rooms`, queue `common/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
@@ -702,7 +708,7 @@ flowchart TB
     sni -- "yes" --> passed["passed<br/>SNI → namespace"]
     sni -- "no" --> hello
     udp --> hello["configForClient<br/>SNI → namespace"]
-    hello -- "accepted" --> term["flowTracker.terminated"]
+    hello -- "accepted" --> term["flowTracker.follow"]
     hello -- "unknown or blocked" --> refused["Handshake refused,<br/>not told"]
     hello -- "accepted" --> chain["TLS or QUIC handshake,<br/>middleware chain (3.4)"]
     passed --> origin["Tenant origin"]
@@ -1110,13 +1116,13 @@ listens on loopback.
 ## 3.10 Choosing the engine
 
 The engine is picked at startup with the `--engine` flag (default `quic`);
-`edge.NewSentinezEdgeServer` switches on `conf.Flag.Engine`:
+`dmzproxy.NewEngine`, called by `dmzproxy.NewProxy`, switches on `conf.Flag.Engine`:
 
 | `--engine` | Constructor | Server | Protocols |
 |---|---|---|---|
-| `quic` (default) | `engine.Quic` | `quichttpx.Server` | HTTP/3 (UDP) + HTTP/1.1/2 (TCP), needs a certificate |
-| `hertz` | `engine.Hertz` | `httphz.XServer` | HTTP/1.1/2 (TCP only) |
-| `std` | `engine.Standard` | `stdhttpx.Server` (`net/http`) | HTTP/1.1/2 (TCP only) |
+| `quic` (default) | `dmzproxy.Quic` | `quichttpx.Server` | HTTP/3 (UDP) + HTTP/1.1/2 (TCP), needs a certificate |
+| `hertz` | `dmzproxy.Hertz` | `httphz.XServer` | HTTP/1.1/2 (TCP only) |
+| `std` | `dmzproxy.Standard` | `stdhttpx.Server` (`net/http`) | HTTP/1.1/2 (TCP only) |
 
 ```sh
 ./cmd/szedge/v1/bin/main --engine=hertz ...

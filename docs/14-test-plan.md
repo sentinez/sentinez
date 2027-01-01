@@ -35,7 +35,7 @@ that file at a local upstream.
 |---|---|---|
 | A-01 | `make release.check` | It exits 0. It runs gofmt, golangci-lint in every module, `buf lint`, `go test` in every module, and builds every service |
 | A-02 | `cd ui && pnpm lint && pnpm typecheck && pnpm build` | All three exit 0 (lint runs with `--max-warnings 0`) |
-| A-03 | `go test -race ./internal/dmz/dmzproxy/handlers/... ./pkg/apps/edge/... ./pkg/apps/dataplane/...` (root) | No race is reported |
+| A-03 | `go test -race ./internal/dmz/dmzproxy ./internal/dmz/dmzproxy/handlers/... ./pkg/apps/edge/... ./pkg/apps/dataplane/...` (root) | No race is reported |
 | A-04 | `make bench` | No benchmark of the request path regresses by more than 10% against the README table |
 | A-05 | `cd api && buf breaking --against '.git#branch=main'` | Not a gate for 0.0.1 (there is no earlier release). Record the result for later releases |
 

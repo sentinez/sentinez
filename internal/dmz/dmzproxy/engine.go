@@ -59,3 +59,15 @@ func Quic(conf *settingpb.Config) Engine {
 		Reverse: quichttpx.AcceptReverse,
 	}
 }
+
+// NewEngine the engine of the --engine flag of conf, Standard by default.
+func NewEngine(conf *settingpb.Config) Engine {
+	switch conf.GetFlag().GetEngine() {
+	case "hertz":
+		return Hertz(conf)
+	case "quic":
+		return Quic(conf)
+	default:
+		return Standard(conf)
+	}
+}

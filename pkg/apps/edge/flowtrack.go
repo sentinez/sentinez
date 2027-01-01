@@ -16,7 +16,6 @@ package edge
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"math"
@@ -71,7 +70,8 @@ type openConn struct {
 
 // flowTracker tells the dataplane the resource of the connections of the
 // edge, which counts their bandwidth by it. It holds back no connection: it
-// tells them later, from its own goroutine. A nil one tells nothing.
+// tells them later, from its own goroutine. Only close accepts a nil
+// one, the tracker of an edge without a dataplane.
 type flowTracker struct {
 	client  dataplanepb.DataPlaneServiceClient
 	setting func(ns string) (*edgepb.Setting, error)
@@ -153,24 +153,6 @@ func (t *flowTracker) close() error {
 	return t.conn.Close()
 }
 
-// terminated tells the connection of the client hello chi, of namespace ns.
-func (t *flowTracker) terminated(ns string, chi *tls.ClientHelloInfo) {
-	if t == nil || chi.Conn == nil {
-		return
-	}
-
-	t.follow(ns, network.HelloConn(chi))
-}
-
-// passed tells conn, of namespace ns, forwarded untouched.
-func (t *flowTracker) passed(ns string, conn *network.StdConn) {
-	if t == nil {
-		return
-	}
-
-	t.follow(ns, conn)
-}
-
 // follow tells conn, of namespace ns, until it closes.
 func (t *flowTracker) follow(ns string, conn network.ClientConn) {
 	if c := t.connection(ns, conn); c != nil {
@@ -195,7 +177,7 @@ func (t *flowTracker) connection(ns string,
 
 	addr := conn.RemoteAddr()
 
-	peer, ok := peerAddr(addr)
+	peer, ok := network.PeerAddr(addr)
 	if !ok {
 		return nil
 	}
@@ -253,7 +235,7 @@ func (t *flowTracker) followMoves() {
 // move sets told to the current address of the client: whether it is a new
 // one. The id stays, so the bandwidth goes on with the same connection.
 func (c *openConn) move() bool {
-	peer, ok := peerAddr(c.conn.RemoteAddr())
+	peer, ok := network.PeerAddr(c.conn.RemoteAddr())
 	if !ok || peer == c.peer {
 		return false
 	}
