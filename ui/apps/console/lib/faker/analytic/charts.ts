@@ -60,6 +60,7 @@ export const SAMPLE_CHART_SOURCES: ChartSource[] = [
       'user_agent',
       'fingerprint',
       'response_content_type',
+      'tls_group',
     ],
     [
       measure('duration_micros', ChartUnit.CHART_UNIT_MICROSECONDS, true),

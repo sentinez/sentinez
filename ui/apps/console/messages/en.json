@@ -1218,6 +1218,11 @@
       "admitted": "Admitted",
       "queued": "Queued"
     },
+    "keyExchange": {
+      "MLKEM": "Post-quantum",
+      "classical": "Classical",
+      "unknown": "Unknown"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -1243,6 +1248,7 @@
       "responseContentType": "Response content type",
       "userAgent": "User agent",
       "fingerprint": "Fingerprint",
+      "tlsGroup": "Key exchange group",
       "upstream": "Upstream",
       "latency": "Latency",
       "contentLength": "Content length",
@@ -1724,6 +1730,7 @@
     "requestsByStatus": "Requests by status",
     "requestsByMethod": "Requests by method",
     "protocolShare": "Requests by protocol",
+    "keyExchangeShare": "Requests by key exchange",
     "countryShare": "Requests by country",
     "bandwidth": "Bandwidth",
     "bytesOut": "Sent",

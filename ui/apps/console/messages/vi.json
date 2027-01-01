@@ -1218,6 +1218,11 @@
       "admitted": "Được vào",
       "queued": "Xếp hàng"
     },
+    "keyExchange": {
+      "MLKEM": "Hậu lượng tử",
+      "classical": "Cổ điển",
+      "unknown": "Không rõ"
+    },
     "series": {
       "s2xx": "2xx",
       "s3xx": "3xx",
@@ -1243,6 +1248,7 @@
       "responseContentType": "Content type của response",
       "userAgent": "User agent",
       "fingerprint": "Fingerprint",
+      "tlsGroup": "Nhóm trao đổi khoá",
       "upstream": "Upstream",
       "latency": "Độ trễ",
       "contentLength": "Content length",
@@ -1724,6 +1730,7 @@
     "requestsByStatus": "Request theo status",
     "requestsByMethod": "Request theo method",
     "protocolShare": "Request theo giao thức",
+    "keyExchangeShare": "Request theo trao đổi khoá",
     "countryShare": "Request theo quốc gia",
     "bandwidth": "Băng thông",
     "bytesOut": "Gửi đi",

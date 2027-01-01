@@ -96,7 +96,8 @@ columns, with the `TimeRangePicker` and zoom of a dashboard, the buckets of `cha
 with the dashboards) per resolution, and:
 
 - `transform` of `ChartPanel` to fold the series before they are drawn
-  (`byStatusClass` of `chart-series.ts`: the status codes into 2xx..5xx);
+  (`byStatusClass` of `chart-series.ts`: the status codes into 2xx..5xx),
+  picked by the `groupBy` of the panel in `FOLDS` of `metrics-page.tsx`;
 - `PeakCard` (`metrics/components/peak-card.tsx`): the busiest bucket of a
   count, per second or per minute.
 
