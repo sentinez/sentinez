@@ -25,6 +25,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 const (
@@ -34,31 +35,30 @@ const (
 	_apiVersion = "v1.48"
 	// _maxErrorBytes the most read of the body of an error.
 	_maxErrorBytes = 4 << 10
+	// _idleTimeout how long a connection is kept between two calls.
+	_idleTimeout = 90 * time.Second
 )
 
 // engine calls the API of the Docker Engine over its socket: the few calls
 // the sandboxes need.
 type engine struct {
-	socket string
-	http   *http.Client
+	http *http.Client
 }
 
-func newEngine(socket string) *engine {
-	e := &engine{socket: socket}
-	e.http = &http.Client{Transport: &http.Transport{
+func newEngine() *engine {
+	return &engine{http: &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn,
 			error) {
-			return e.dial(ctx)
+			return dial(ctx)
 		},
-	}}
-
-	return e
+		IdleConnTimeout: _idleTimeout,
+	}}}
 }
 
-func (e *engine) dial(ctx context.Context) (net.Conn, error) {
+func dial(ctx context.Context) (net.Conn, error) {
 	var d net.Dialer
 
-	return d.DialContext(ctx, "unix", e.socket)
+	return d.DialContext(ctx, "unix", _dockerSocket)
 }
 
 // engineError an answer of the engine other than a success.
@@ -127,6 +127,17 @@ func (e *engine) call(ctx context.Context, method, path string,
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
+// remove deletes path; what is gone already is no error.
+func (e *engine) remove(ctx context.Context, path string,
+	query url.Values) error {
+	err := e.call(ctx, http.MethodDelete, path, query, nil, nil)
+	if isGone(err) {
+		return nil
+	}
+
+	return err
+}
+
 func errorOf(resp *http.Response) error {
 	var body struct{ Message string }
 	_ = json.NewDecoder(io.LimitReader(resp.Body, _maxErrorBytes)).
@@ -148,7 +159,7 @@ func (e *engine) attach(ctx context.Context, id string) (*stream, error) {
 	req.Header.Set("Connection", "Upgrade")
 	req.Header.Set("Upgrade", "tcp")
 
-	conn, err := e.dial(ctx)
+	conn, err := dial(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("docker: %w", err)
 	}

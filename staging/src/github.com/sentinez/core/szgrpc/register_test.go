@@ -59,7 +59,7 @@ func TestServe_Advertise(t *testing.T) {
 	s, done := New(), make(chan error, 1)
 	go func() {
 		done <- s.Serve(conf, WithAddress("127.0.0.1:0"),
-			WithDiscorvery(true), WithAdvertise("edge.01:8443"))
+			WithAdvertise("edge.01:8443"))
 	}()
 
 	select {

@@ -40,8 +40,8 @@ var (
 	ErrIdle = errors.New("idle")
 	// ErrExpired the shell was open for as long as allowed.
 	ErrExpired = errors.New("expired")
-	// ErrLeft the browser left.
-	ErrLeft = errors.New("the browser left")
+	// errLeft the browser left.
+	errLeft = errors.New("the browser left")
 )
 
 // limits how long a shell lasts.
@@ -165,7 +165,7 @@ func (s *Session) pipe(ctx context.Context, browser Browser,
 
 	var wg sync.WaitGroup
 	if err := browser.Ready(); err != nil {
-		cancel(ErrLeft)
+		cancel(errLeft)
 	} else {
 		wg.Go(func() { cancel(output(browser, term)) })
 		wg.Go(func() { cancel(s.input(ctx, browser, term, cancel)) })
@@ -193,7 +193,7 @@ func output(browser Browser, term sandbox.Terminal) error {
 		n, err := term.Read(buf)
 		if n > 0 {
 			if _, werr := browser.Write(buf[:n]); werr != nil {
-				return ErrLeft
+				return errLeft
 			}
 		}
 
@@ -215,7 +215,7 @@ func (s *Session) input(ctx context.Context, browser Browser,
 	for {
 		event, err := browser.Receive()
 		if err != nil {
-			return ErrLeft
+			return errLeft
 		}
 
 		if event.Input == nil {

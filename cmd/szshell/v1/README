@@ -5,7 +5,7 @@ the browser gives it on the WebSocket, and the shell starts.
 It holds the socket of Docker, which is root on the host: run it on a host of
 its own, without an edge nor a database.
 
-  cp cmd/szshell/.env.example cmd/szshell/.env
+  cp cmd/szshell/v1/.env.example cmd/szshell/v1/.env
   make sz.shell.run
 
 The tests of the sandboxes need Docker:

@@ -18,6 +18,7 @@ import (
 	"context"
 	"net"
 	"testing"
+	"time"
 
 	"github.com/sentinez/common/sznet/consul"
 	"github.com/sentinez/core/szgrpc/client/connection"
@@ -41,7 +42,7 @@ type edge struct {
 func (e edge) Status(context.Context, *edgepb.StatusRequest,
 ) (*edgepb.StatusResponse, error) {
 	return &edgepb.StatusResponse{Node: e.name, Zone: e.zone, Ready: true,
-		HttpAddress: "0.0.0.0:7443"}, nil
+		HttpPort: 7443}, nil
 }
 
 // serveEdge serves an edge and returns how it is registered.
@@ -93,18 +94,19 @@ func TestList(t *testing.T) {
 	assert.ErrorIs(t, err, ErrNotFound)
 }
 
-func TestHTTPAddress(t *testing.T) {
-	tests := []struct {
-		name, give, want string
-	}{
-		{"every interface", "0.0.0.0:443", "edge:443"},
-		{"no host", ":7443", "edge:7443"},
-		{"none", "", ""},
-	}
+// TestFind_DoesNotWait finds an edge while another one never answers.
+func TestFind_DoesNotWait(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+	silent, ok := ln.Addr().(*net.TCPAddr)
+	require.True(t, ok)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, httpAddress("edge:8443", tt.give))
-		})
-	}
+	f := New(registry{{Address: "127.0.0.1", Port: silent.Port},
+		serveEdge(t, "edge-1", "HAN")}, connection.TLS{})
+
+	start := time.Now()
+	_, err = f.Find(t.Context(), "edge-1")
+	require.NoError(t, err)
+	assert.Less(t, time.Since(start), _statusTimeout)
 }

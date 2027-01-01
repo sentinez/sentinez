@@ -27,6 +27,7 @@ import (
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/sentinez/pkg/apps/shell/nodes"
 	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox"
+	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox/sandboxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -40,12 +41,10 @@ func (dialer) Dial(addr string) (*grpc.ClientConn, error) {
 	return connection.Conn(addr)
 }
 
-// fakeBox a sandbox whose shell prints back what is typed, and exits on
-// "exit".
+// fakeBox a sandbox whose shell is sandboxtest.Echo.
 type fakeBox struct {
 	startErr error
 	onStart  func()
-	shell    net.Conn
 	sizes    chan [2]uint16
 	closed   chan struct{}
 }
@@ -84,21 +83,7 @@ func (b *fakeBox) Start(context.Context, []string) (sandbox.Terminal,
 		return nil, b.startErr
 	}
 
-	term, shell := net.Pipe()
-	b.shell = shell
-	go func() {
-		defer func() { _ = shell.Close() }()
-		buf := make([]byte, 64)
-		for {
-			n, err := shell.Read(buf)
-			if err != nil || string(buf[:n]) == "exit" {
-				return
-			}
-			_, _ = shell.Write(buf[:n])
-		}
-	}()
-
-	return &fakeTerminal{Conn: term, sizes: b.sizes}, nil
+	return &fakeTerminal{Conn: sandboxtest.Echo(), sizes: b.sizes}, nil
 }
 
 func (b *fakeBox) Close(ctx context.Context) error {
@@ -225,7 +210,7 @@ func TestRun_Ends(t *testing.T) {
 		{"left while it starts", func(_ *Manager, b *fakeBox,
 			browser *fakeBrowser) {
 			b.onStart = func() { browser.Close(nil) }
-		}, ErrLeft},
+		}, errLeft},
 		{"stopping", func(m *Manager, b *fakeBox, _ *fakeBrowser) {
 			b.onStart = func() { m.cancel(ErrStopping) }
 		}, ErrStopping},

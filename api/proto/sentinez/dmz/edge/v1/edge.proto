@@ -86,9 +86,8 @@ message StatusResponse {
   bool clustered = 4;
   // Whether the edge loaded the settings of its cluster.
   bool ready = 5;
-  // The listen address of the HTTP traffic, host:port; the host may be
-  // unspecified (0.0.0.0).
-  string http_address = 6;
+  // The port of the HTTP traffic.
+  uint32 http_port = 6;
 }
 
 // SettingSource where the setting of a resource comes from: the higher one

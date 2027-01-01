@@ -21,12 +21,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/url"
 	"strings"
 
 	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/common/sznet"
 	"github.com/sentinez/common/sznet/consul"
 	"github.com/sentinez/controlplane/pkg/passkey"
 	"github.com/sentinez/core/szgrpc"
@@ -38,9 +36,9 @@ import (
 	"github.com/sentinez/sentinez/pkg/apps/shell/nodes"
 	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox"
 	"github.com/sentinez/sentinez/pkg/apps/shell/session"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/wsz"
-	"google.golang.org/grpc"
 )
 
 const (
@@ -51,11 +49,7 @@ const (
 	_maxWaiting = 64
 )
 
-var (
-	errNeedsTLS = errors.New("off loopback it requires SZ_TLS_CA, " +
-		"SZ_TLS_CERT and SZ_TLS_KEY")
-	errNotWebSocket = errors.New("want ws(s)://host[:port]")
-)
+var errNotWebSocket = errors.New("want ws(s)://host[:port]")
 
 // Server is szshell.
 type Server struct {
@@ -98,7 +92,7 @@ func newServer(conf *settingpb.Config, finder Finder,
 		return nil, err
 	}
 
-	opts, err := serverOptions(conf)
+	opts, err := interceptor.CertificateOptions(conf, authorizeAPI)
 	if err != nil {
 		return nil, err
 	}
@@ -127,32 +121,11 @@ func grpcAddress(conf *settingpb.Config) (string, error) {
 	key := settingpb.Sz_SZ_SHELL_GRPC_ADDRESS
 	addr := conf.GetDefault(key, defaults.ShellGRPCAddress)
 
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
+	if err := connection.TLSFromConfig(conf).CheckAddress(addr); err != nil {
 		return "", fmt.Errorf("%s: %w", key, err)
 	}
 
-	if !sznet.IsLoopback(host) && !connection.TLSFromConfig(conf).Enabled() {
-		return "", fmt.Errorf("%s: %s: %w", key, addr, errNeedsTLS)
-	}
-
 	return addr, nil
-}
-
-// serverOptions the internal mTLS of conf, for the API server alone; none
-// without it.
-func serverOptions(conf *settingpb.Config) ([]grpc.ServerOption, error) {
-	tls := connection.TLSFromConfig(conf)
-	if !tls.Enabled() {
-		return nil, nil
-	}
-
-	opts, err := tls.ServerOptions()
-	if err != nil {
-		return nil, fmt.Errorf("shell: grpc tls: %w", err)
-	}
-
-	return append(opts, grpc.ChainUnaryInterceptor(authorizeAPI)), nil
 }
 
 // publicURL the URL of the WebSocket for the browsers.
@@ -172,11 +145,13 @@ func publicURL(conf *settingpb.Config) (string, error) {
 	return u.String() + Path, nil
 }
 
-// Sweep removes the sandboxes left behind until ctx is done; it fails when
-// no sandbox could start.
-func (s *Server) Sweep(ctx context.Context) error {
-	return s.manager.Run(ctx)
+// Check fails when no sandbox could start, before anything is served.
+func (s *Server) Check(ctx context.Context) error {
+	return s.manager.Check(ctx)
 }
+
+// Sweep removes the sandboxes left behind until ctx is done.
+func (s *Server) Sweep(ctx context.Context) { s.manager.Sweep(ctx) }
 
 // ServeGRPC serves the API server until Shutdown.
 func (s *Server) ServeGRPC() error {

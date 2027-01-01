@@ -16,6 +16,7 @@ package session
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/sentinez/sentinez/pkg/apps/shell/nodes"
@@ -32,10 +33,10 @@ func book(t *testing.T, m *Manager, user string) string {
 	return ticket
 }
 
-func TestClaim(t *testing.T) {
-	now := time.Now()
+func TestClaim(t *testing.T) { synctest.Test(t, testClaim) }
+
+func testClaim(t *testing.T) {
 	m := NewManager(nil, nil)
-	m.now = func() time.Time { return now }
 
 	_, err := m.Claim("unknown")
 	require.ErrorIs(t, err, ErrTicket)
@@ -48,15 +49,15 @@ func TestClaim(t *testing.T) {
 	require.ErrorIs(t, err, ErrTicket, "used twice")
 
 	late := book(t, m, "user")
-	now = now.Add(_ticketLife)
+	time.Sleep(_ticketLife)
 	_, err = m.Claim(late)
 	require.ErrorIs(t, err, ErrTicket, "expired")
 }
 
-func TestBook_PerUser(t *testing.T) {
-	now := time.Now()
+func TestBook_PerUser(t *testing.T) { synctest.Test(t, testBookPerUser) }
+
+func testBookPerUser(t *testing.T) {
 	m := NewManager(nil, nil)
-	m.now = func() time.Time { return now }
 
 	s, err := m.Claim(book(t, m, "user"))
 	require.NoError(t, err)
@@ -67,7 +68,7 @@ func TestBook_PerUser(t *testing.T) {
 	book(t, m, "other")
 
 	// the ticket left unused frees its place, the running shell does not
-	now = now.Add(_ticketLife)
+	time.Sleep(_ticketLife)
 	book(t, m, "user")
 	_, err = m.Book(nodes.Node{}, "user")
 	require.ErrorIs(t, err, ErrTooMany)

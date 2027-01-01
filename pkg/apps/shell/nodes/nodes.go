@@ -23,11 +23,9 @@ import (
 	"net"
 	"slices"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/common/sznet"
 	"github.com/sentinez/common/sznet/consul"
 	"github.com/sentinez/controlplane/pkg/identity"
 	"github.com/sentinez/core/szgrpc/client/connection"
@@ -38,12 +36,8 @@ import (
 // _statusTimeout how long an edge has to answer.
 const _statusTimeout = 3 * time.Second
 
-var (
-	// ErrNotFound no edge of that name answers.
-	ErrNotFound = errors.New("no such edge")
-
-	errPlaintext = errors.New("off loopback without SZ_TLS_*")
-)
+// ErrNotFound no edge of that name answers.
+var ErrNotFound = errors.New("no such edge")
 
 // Registry lists the services registered, e.g. [consul.Client].
 type Registry interface {
@@ -74,32 +68,19 @@ func New(registry Registry, tls connection.TLS) *Finder {
 
 // List returns the edges that answer, by zone then name.
 func (f *Finder) List(ctx context.Context) ([]Node, error) {
-	found, err := f.registry.Discover(edgepb.GetMetaEdgeServiceKey())
+	answers, err := f.askAll(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("discover the edges: %w", err)
+		return nil, err
 	}
 
-	var (
-		mu    sync.Mutex
-		wg    sync.WaitGroup
-		nodes []Node
-	)
-	for _, instance := range found {
-		addr := net.JoinHostPort(instance.Address,
-			strconv.Itoa(instance.Port))
-		wg.Go(func() {
-			node, err := f.ask(ctx, addr)
-			if err != nil {
-				szlog.Warnf("shell: edge at %s: %v", addr, err)
-				return
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			nodes = append(nodes, node)
-		})
+	var nodes []Node
+	for range cap(answers) {
+		if a := <-answers; a.err != nil {
+			szlog.Warnf("shell: edge at %s: %v", a.node.GRPC, a.err)
+		} else {
+			nodes = append(nodes, a.node)
+		}
 	}
-	wg.Wait()
 
 	slices.SortFunc(nodes, func(a, b Node) int {
 		return cmp.Or(cmp.Compare(a.Zone, b.Zone),
@@ -112,45 +93,90 @@ func (f *Finder) List(ctx context.Context) ([]Node, error) {
 	}), nil
 }
 
-// Find returns the edge called name, else ErrNotFound.
+// Find returns the edge called name as soon as it answers, else
+// ErrNotFound.
 func (f *Finder) Find(ctx context.Context, name string) (Node, error) {
-	nodes, err := f.List(ctx)
+	// ends the calls to the others
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	answers, err := f.askAll(ctx)
 	if err != nil {
 		return Node{}, err
 	}
 
-	for _, n := range nodes {
-		if n.Name == name {
-			return n, nil
+	var node Node
+	for range cap(answers) {
+		if a := <-answers; a.err == nil && a.node.Name == name {
+			node = a.node
+			cancel()
 		}
 	}
 
-	return Node{}, fmt.Errorf("%w: %q", ErrNotFound, name)
+	if node.Name == "" {
+		return Node{}, fmt.Errorf("%w: %q", ErrNotFound, name)
+	}
+
+	return node, nil
+}
+
+// answer of an edge; with err, only its address is known.
+type answer struct {
+	node Node
+	err  error
+}
+
+// askAll asks every edge registered who it is. The caller reads the answers,
+// as many as the capacity of the channel.
+func (f *Finder) askAll(ctx context.Context) (<-chan answer, error) {
+	found, err := f.registry.Discover(edgepb.GetMetaEdgeServiceKey())
+	if err != nil {
+		return nil, fmt.Errorf("discover the edges: %w", err)
+	}
+
+	// once: it reads the files of the certificate
+	opts, err := f.tls.DialOptions(identity.Edge)
+	if err != nil {
+		return nil, err
+	}
+
+	answers := make(chan answer, len(found))
+	for _, instance := range found {
+		addr := net.JoinHostPort(instance.Address,
+			strconv.Itoa(instance.Port))
+		go func() {
+			node, err := f.ask(ctx, addr, opts)
+			node.GRPC = addr
+			answers <- answer{node: node, err: err}
+		}()
+	}
+
+	return answers, nil
 }
 
 // Dial connects to the gRPC service of an edge, at addr.
 func (f *Finder) Dial(addr string) (*grpc.ClientConn, error) {
-	if !f.tls.Enabled() && !isLoopback(addr) {
-		return nil, errPlaintext
-	}
-
 	opts, err := f.tls.DialOptions(identity.Edge)
 	if err != nil {
+		return nil, err
+	}
+
+	return f.dial(addr, opts)
+}
+
+func (f *Finder) dial(addr string,
+	opts []grpc.DialOption) (*grpc.ClientConn, error) {
+	if err := f.tls.CheckAddress(addr); err != nil {
 		return nil, err
 	}
 
 	return connection.ConnWith(addr, opts...)
 }
 
-func isLoopback(addr string) bool {
-	host, _, err := net.SplitHostPort(addr)
-
-	return err == nil && sznet.IsLoopback(host)
-}
-
 // ask asks the edge at addr who it is.
-func (f *Finder) ask(ctx context.Context, addr string) (Node, error) {
-	conn, err := f.Dial(addr)
+func (f *Finder) ask(ctx context.Context, addr string,
+	opts []grpc.DialOption) (Node, error) {
+	conn, err := f.dial(addr, opts)
 	if err != nil {
 		return Node{}, err
 	}
@@ -165,25 +191,13 @@ func (f *Finder) ask(ctx context.Context, addr string) (Node, error) {
 		return Node{}, err
 	}
 
-	return Node{
+	node := Node{
 		Name: st.GetNode(), Zone: st.GetZone(), Ready: st.GetReady(),
-		GRPC: addr, HTTP: httpAddress(addr, st.GetHttpAddress()),
-	}, nil
-}
-
-// httpAddress the address of the HTTP traffic of the edge reached at addr:
-// its host, as the edge tells the one it listens on, e.g. 0.0.0.0, and the
-// port of listen.
-func httpAddress(addr, listen string) string {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		return ""
+	}
+	if port := st.GetHttpPort(); port != 0 {
+		host, _, _ := net.SplitHostPort(addr)
+		node.HTTP = net.JoinHostPort(host, strconv.Itoa(int(port)))
 	}
 
-	_, port, err := net.SplitHostPort(listen)
-	if err != nil {
-		return ""
-	}
-
-	return net.JoinHostPort(host, port)
+	return node, nil
 }

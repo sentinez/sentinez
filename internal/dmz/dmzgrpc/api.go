@@ -20,6 +20,8 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"net"
+	"strconv"
 
 	"github.com/sentinez/common/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -57,9 +59,17 @@ func (e *SentinezEdgeService) Status(_ context.Context,
 		Zone:      e.conf.Get(settingpb.Sz_SZ_ZONE),
 		Clustered: e.conf.Clustered(),
 		Ready:     e.ready(),
-		HttpAddress: e.conf.GetDefault(settingpb.Sz_SZ_ADDRESS,
-			defaults.HTTPSAddress),
+		HttpPort:  e.httpPort(),
 	}, nil
+}
+
+// httpPort the port of the HTTP traffic, 0 when SZ_ADDRESS names it.
+func (e *SentinezEdgeService) httpPort() uint32 {
+	_, port, _ := net.SplitHostPort(e.conf.GetDefault(
+		settingpb.Sz_SZ_ADDRESS, defaults.HTTPSAddress))
+	n, _ := strconv.ParseUint(port, 10, 16)
+
+	return uint32(n)
 }
 
 func (e *SentinezEdgeService) ready() bool {

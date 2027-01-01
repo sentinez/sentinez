@@ -23,7 +23,7 @@ import (
 
 var _provider = appconfig.New(appconfig.Spec{
 	Meta:    shellpb.GetMetaShell(),
-	EnvFile: "./cmd/szshell/.env",
+	EnvFile: "./cmd/szshell/v1/.env",
 	Flags:   []szflag.Flag{szflag.TLS()},
 	Keys: []settingpb.Sz{
 		settingpb.Sz_SZ_ADDRESS,

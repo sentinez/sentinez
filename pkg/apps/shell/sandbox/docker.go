@@ -28,9 +28,9 @@ import (
 )
 
 const (
-	// DefaultRuntime gVisor: the sandbox does not reach the kernel of the
+	// _defaultRuntime gVisor: the sandbox does not reach the kernel of the
 	// host.
-	DefaultRuntime = "runsc"
+	_defaultRuntime = "runsc"
 
 	// _label on what szshell makes: the name of its container.
 	_label = "sentinez.shell.owner"
@@ -50,7 +50,7 @@ var (
 type Options struct {
 	// Image of the sandboxes.
 	Image string
-	// Runtime of the engine that runs them, DefaultRuntime if empty.
+	// Runtime of the engine that runs them, runsc (gVisor) if empty.
 	Runtime string
 	// Container szshell runs in, "" on the host.
 	Container string
@@ -66,10 +66,10 @@ type Docker struct {
 // NewDocker returns the Runtime of opts.
 func NewDocker(opts Options) *Docker {
 	if opts.Runtime == "" {
-		opts.Runtime = DefaultRuntime
+		opts.Runtime = _defaultRuntime
 	}
 
-	return &Docker{engine: newEngine(_dockerSocket), opts: opts}
+	return &Docker{engine: newEngine(), opts: opts}
 }
 
 // Check implements [Runtime].
@@ -84,9 +84,9 @@ func (d *Docker) Check(ctx context.Context) error {
 		return fmt.Errorf("docker has no runtime %q", d.opts.Runtime)
 	}
 
-	if d.opts.Runtime != DefaultRuntime {
+	if d.opts.Runtime != _defaultRuntime {
 		szlog.Warnf("shell: the sandboxes run on %q, not %s: for "+
-			"development only", d.opts.Runtime, DefaultRuntime)
+			"development only", d.opts.Runtime, _defaultRuntime)
 	}
 
 	if d.opts.Container == "" {
@@ -115,12 +115,16 @@ func (d *Docker) labels(id string) map[string]string {
 	return map[string]string{_label: d.owner(), _labelId: id}
 }
 
+func (d *Docker) box(id string) *box {
+	return &box{docker: d, id: id, name: _prefix + id}
+}
+
 // Prepare implements [Runtime].
 func (d *Docker) Prepare(ctx context.Context, id string) (Sandbox, error) {
-	b := &box{docker: d, id: id, name: _prefix + id}
+	b := d.box(id)
 
 	err := d.engine.call(ctx, http.MethodPost, "/networks/create", nil,
-		d.network(b.name, id), nil)
+		b.network(), nil)
 	if err != nil {
 		// the engine may have made it past the end of ctx: Sweep
 		return nil, fmt.Errorf("network: %w", err)
@@ -143,22 +147,16 @@ type networkSpec struct {
 
 // network a network without a way out. In a container szshell joins it, so
 // that the host needs no address on it.
-func (d *Docker) network(name, id string) networkSpec {
-	spec := networkSpec{Name: name, Driver: "bridge", Internal: true,
-		Labels: d.labels(id)}
-	if d.opts.Container != "" {
+func (b *box) network() networkSpec {
+	spec := networkSpec{Name: b.name, Driver: "bridge", Internal: true,
+		Labels: b.docker.labels(b.id)}
+	if b.docker.opts.Container != "" {
 		spec.Options = map[string]string{
 			"com.docker.network.bridge.gateway_mode_ipv4": "isolated",
 		}
 	}
 
 	return spec
-}
-
-// labelled what the engine lists: a container or a network.
-type labelled struct {
-	Id     string
-	Labels map[string]string
 }
 
 // Sweep implements [Runtime].
@@ -175,7 +173,8 @@ func (d *Docker) Sweep(ctx context.Context,
 	left := make(map[string]struct{})
 
 	for _, path := range []string{"/containers/json", "/networks"} {
-		var found []labelled
+		// containers, then networks
+		var found []struct{ Labels map[string]string }
 		err := d.engine.call(ctx, http.MethodGet, path, query, nil, &found)
 		if err != nil {
 			return err
@@ -191,8 +190,7 @@ func (d *Docker) Sweep(ctx context.Context,
 	var errs []error
 	for id := range left {
 		szlog.Infof("shell: sandbox %s left behind, removed", id)
-		b := &box{docker: d, id: id, name: _prefix + id}
-		errs = append(errs, b.Close(ctx))
+		errs = append(errs, d.box(id).Close(ctx))
 	}
 
 	return errors.Join(errs...)
@@ -238,12 +236,12 @@ func (b *box) join(ctx context.Context) error {
 		return fmt.Errorf("network: %w", err)
 	}
 
-	return b.locate(&state, self)
+	return b.locate(&state)
 }
 
 // locate reads the subnet of b and the address of szshell on it: the one of
-// the container self, else of the host, the gateway.
-func (b *box) locate(state *networkState, self string) error {
+// its container, else of the host, the gateway.
+func (b *box) locate(state *networkState) error {
 	if len(state.IPAM.Config) == 0 {
 		return errors.New("the network has no subnet")
 	}
@@ -255,7 +253,7 @@ func (b *box) locate(state *networkState, self string) error {
 	}
 
 	addr := conf.Gateway
-	if self != "" {
+	if self := b.docker.opts.Container; self != "" {
 		addr = ""
 		for _, c := range state.Containers {
 			if c.Name == self {
@@ -311,9 +309,8 @@ func (b *box) Start(ctx context.Context, env []string) (Terminal, error) {
 func (b *box) Close(ctx context.Context) error {
 	engine := b.docker.engine
 
-	errs := []error{engine.call(ctx, http.MethodDelete,
-		"/containers/"+b.name, url.Values{"force": {"1"}, "v": {"1"}}, nil,
-		nil)}
+	removed := engine.remove(ctx, "/containers/"+b.name,
+		url.Values{"force": {"1"}, "v": {"1"}})
 
 	if self := b.docker.opts.Container; self != "" {
 		err := engine.call(ctx, http.MethodPost,
@@ -325,16 +322,8 @@ func (b *box) Close(ctx context.Context) error {
 		}
 	}
 
-	errs = append(errs, engine.call(ctx, http.MethodDelete,
-		"/networks/"+b.name, nil, nil, nil))
-
-	for i, err := range errs {
-		if isGone(err) {
-			errs[i] = nil
-		}
-	}
-
-	return errors.Join(errs...)
+	return errors.Join(removed,
+		engine.remove(ctx, "/networks/"+b.name, nil))
 }
 
 type terminal struct {

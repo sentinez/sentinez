@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szruntime/cron"
 	"github.com/sentinez/sentinez/pkg/apps/shell/nodes"
 	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox"
 	"google.golang.org/grpc"
@@ -56,16 +57,14 @@ type Dialer interface {
 type Manager struct {
 	runtime sandbox.Runtime
 	dialer  Dialer
-	now     func() time.Time
 	limits  limits
 
-	// ctx ends with Shutdown, and the shells with it
+	// ctx ends with Shutdown, under mu, and the shells with it
 	ctx    context.Context
 	cancel context.CancelCauseFunc
 	wg     sync.WaitGroup
 
-	mu       sync.Mutex
-	stopping bool
+	mu sync.Mutex
 	// pending the shells booked, by the hash of their ticket
 	pending map[[sha256.Size]byte]*Session
 	// running the shells started, by id
@@ -77,7 +76,7 @@ func NewManager(runtime sandbox.Runtime, dialer Dialer) *Manager {
 	ctx, cancel := context.WithCancelCause(context.Background())
 
 	return &Manager{
-		runtime: runtime, dialer: dialer, now: time.Now,
+		runtime: runtime, dialer: dialer,
 		limits: defaultLimits(), ctx: ctx, cancel: cancel,
 		pending: make(map[[sha256.Size]byte]*Session),
 		running: make(map[string]*Session),
@@ -90,19 +89,20 @@ func (m *Manager) Book(node nodes.Node, user string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if m.stopping {
+	if m.ctx.Err() != nil {
 		return "", ErrStopping
 	}
 
 	m.expire()
-	if m.count("") >= _maxShells || m.count(user) >= _maxPerUser {
+	if len(m.pending)+len(m.running) >= _maxShells ||
+		m.count(user) >= _maxPerUser {
 		return "", ErrTooMany
 	}
 
 	ticket := rand.Text()
 	m.pending[sha256.Sum256([]byte(ticket))] = &Session{
 		id: strings.ToLower(rand.Text()[:16]), manager: m, node: node,
-		user: user, expires: m.now().Add(_ticketLife),
+		user: user, expires: time.Now().Add(_ticketLife),
 	}
 
 	return ticket, nil
@@ -111,23 +111,23 @@ func (m *Manager) Book(node nodes.Node, user string) (string, error) {
 // expire forgets the shells whose ticket was not used in time.
 func (m *Manager) expire() {
 	for key, s := range m.pending {
-		if !m.now().Before(s.expires) {
+		if !time.Now().Before(s.expires) {
 			delete(m.pending, key)
 		}
 	}
 }
 
-// count the shells of user, of all for "".
+// count the shells of user.
 func (m *Manager) count(user string) int {
 	n := 0
 	for _, s := range m.pending {
-		if user == "" || s.user == user {
+		if s.user == user {
 			n++
 		}
 	}
 
 	for _, s := range m.running {
-		if user == "" || s.user == user {
+		if s.user == user {
 			n++
 		}
 	}
@@ -140,7 +140,7 @@ func (m *Manager) Claim(ticket string) (*Session, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if m.stopping {
+	if m.ctx.Err() != nil {
 		return nil, ErrStopping
 	}
 
@@ -174,37 +174,28 @@ func (m *Manager) live(id string) bool {
 	return ok
 }
 
-// Run removes the sandboxes left behind, by a crash first, then now and
-// again until ctx is done. It fails when no sandbox could start.
-func (m *Manager) Run(ctx context.Context) error {
-	if err := m.runtime.Check(ctx); err != nil {
-		return err
-	}
+// Check fails when no sandbox could start.
+func (m *Manager) Check(ctx context.Context) error {
+	return m.runtime.Check(ctx)
+}
 
-	ticker := time.NewTicker(_sweepEvery)
-	defer ticker.Stop()
-
-	for {
-		if err := m.runtime.Sweep(ctx, m.live); err != nil &&
-			ctx.Err() == nil {
+// Sweep removes the sandboxes left behind, by a crash first, then now and
+// again until ctx is done.
+func (m *Manager) Sweep(ctx context.Context) {
+	<-cron.Start(ctx, _sweepEvery, func() {
+		err := m.runtime.Sweep(ctx, m.live)
+		if err != nil && ctx.Err() == nil {
 			szlog.Warnf("shell: remove the sandboxes left: %v", err)
 		}
-
-		select {
-		case <-ticker.C:
-		case <-ctx.Done():
-			return nil
-		}
-	}
+	})
 }
 
 // Shutdown ends the shells and waits for their sandboxes to be removed,
 // until ctx is done.
 func (m *Manager) Shutdown(ctx context.Context) error {
 	m.mu.Lock()
-	m.stopping = true
-	m.mu.Unlock()
 	m.cancel(ErrStopping)
+	m.mu.Unlock()
 
 	done := make(chan struct{})
 	go func() {

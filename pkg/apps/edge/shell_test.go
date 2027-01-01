@@ -16,12 +16,10 @@ package edge
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
 	"testing"
 
 	"github.com/sentinez/controlplane/pkg/identity"
+	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -30,8 +28,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -46,14 +42,8 @@ const (
 func callAs(t *testing.T, cn string, req, resp any) (any, error) {
 	t.Helper()
 
-	cert := &x509.Certificate{Subject: pkix.Name{CommonName: cn}}
-	ctx := peer.NewContext(t.Context(), &peer.Peer{
-		AuthInfo: credentials.TLSInfo{State: tls.ConnectionState{
-			VerifiedChains: [][]*x509.Certificate{{cert}},
-		}},
-	})
-
-	return authorizeCtl(ctx, req, &grpc.UnaryServerInfo{},
+	return authorizeCtl(connectiontest.WithCertificate(t.Context(), cn), req,
+		&grpc.UnaryServerInfo{},
 		func(context.Context, any) (any, error) { return resp, nil })
 }
 

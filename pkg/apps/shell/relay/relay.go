@@ -25,7 +25,9 @@ import (
 	"net/netip"
 	"sync"
 
+	"github.com/sentinez/core/szgrpc"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/pkg/network"
 	"google.golang.org/grpc"
 )
 
@@ -65,8 +67,8 @@ func Listen(ctx context.Context, addr netip.Addr, subnet netip.Prefix,
 		return nil, err
 	}
 
-	r := &Relay{grpc: grpc.NewServer(
-		grpc.MaxConcurrentStreams(_maxStreams))}
+	r := &Relay{grpc: szgrpc.New(
+		grpc.MaxConcurrentStreams(_maxStreams)).AsServer()}
 	edgepb.RegisterSentinezEdgeServiceServer(r.grpc, &reader{t: target})
 
 	if target.HTTP != "" {
@@ -119,8 +121,8 @@ func (l *subnetListener) Accept() (net.Conn, error) {
 			return nil, err
 		}
 
-		from, err := netip.ParseAddrPort(conn.RemoteAddr().String())
-		if err == nil && l.subnet.Contains(from.Addr().Unmap()) {
+		from, ok := network.PeerAddr(conn.RemoteAddr())
+		if ok && l.subnet.Contains(from.Addr().Unmap()) {
 			return conn, nil
 		}
 		_ = conn.Close()

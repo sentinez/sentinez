@@ -16,9 +16,6 @@ package shell
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -30,26 +27,25 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/sentinez/controlplane/pkg/identity"
 	"github.com/sentinez/core/szgrpc/client/connection"
+	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	"github.com/sentinez/core/szhttp"
 	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/apps/shell/nodes"
 	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox"
+	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox/sandboxtest"
 	"github.com/sentinez/sentinez/pkg/apps/shell/session"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
 const _origin = "https://console.test"
 
-// fakes an edge, and sandboxes whose shell prints back what is typed until
-// it reads "exit".
+// fakes an edge, and sandboxes whose shell is sandboxtest.Echo.
 type fakes struct{}
 
 func (fakes) List(context.Context) ([]nodes.Node, error) {
@@ -82,20 +78,7 @@ func (fakes) Subnet() netip.Prefix {
 }
 
 func (fakes) Start(context.Context, []string) (sandbox.Terminal, error) {
-	term, shell := net.Pipe()
-	go func() {
-		defer func() { _ = shell.Close() }()
-		buf := make([]byte, 64)
-		for {
-			n, err := shell.Read(buf)
-			if err != nil || string(buf[:n]) == "exit" {
-				return
-			}
-			_, _ = shell.Write(buf[:n])
-		}
-	}()
-
-	return terminal{term}, nil
+	return terminal{sandboxtest.Echo()}, nil
 }
 
 type terminal struct{ net.Conn }
@@ -241,14 +224,7 @@ func TestAuthorizeAPI(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cert := &x509.Certificate{
-				Subject: pkix.Name{CommonName: tt.cn}}
-			ctx := peer.NewContext(t.Context(), &peer.Peer{
-				AuthInfo: credentials.TLSInfo{State: tls.ConnectionState{
-					VerifiedChains: [][]*x509.Certificate{{cert}},
-				}},
-			})
-
+			ctx := connectiontest.WithCertificate(t.Context(), tt.cn)
 			_, err := authorizeAPI(ctx, nil, nil,
 				func(context.Context, any) (any, error) { return nil, nil })
 			assert.Equal(t, tt.want, status.Code(err))
@@ -286,5 +262,5 @@ func TestGrpcAddress_NeedsTLS(t *testing.T) {
 
 	conf.Env[settingpb.Sz_SZ_SHELL_GRPC_ADDRESS.String()] = "0.0.0.0:9006"
 	_, err = grpcAddress(conf)
-	require.ErrorIs(t, err, errNeedsTLS)
+	require.ErrorIs(t, err, connection.ErrNeedsTLS)
 }

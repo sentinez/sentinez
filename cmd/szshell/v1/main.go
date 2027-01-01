@@ -47,8 +47,14 @@ func run() error {
 func app(c *szrunner.Context[shell.Server]) {
 	c.Inject(shell.New)
 
+	c.OnStart(func(ctx context.Context, server *shell.Server) error {
+		return server.Check(ctx)
+	})
+
 	c.Serve(func(ctx context.Context, server *shell.Server) error {
-		return server.Sweep(ctx)
+		server.Sweep(ctx)
+
+		return nil
 	})
 
 	c.Serve(func(_ context.Context, server *shell.Server) error {

@@ -56,14 +56,18 @@ func testContext(t *testing.T) context.Context {
 	return ctx
 }
 
+func testDocker(container string) *Docker {
+	return NewDocker(Options{Image: _testImage, Container: container,
+		Runtime: cmp.Or(os.Getenv("SHELL_TEST_RUNTIME"), "runc")})
+}
+
 // standIn a container in the place of the one of szshell, which answers on
 // _port, and its Docker.
 func standIn(t *testing.T) *Docker {
 	t.Helper()
 
 	name := fmt.Sprintf("sentinez-shell-test-%d", time.Now().UnixNano())
-	d := NewDocker(Options{Image: _testImage, Container: name,
-		Runtime: cmp.Or(os.Getenv("SHELL_TEST_RUNTIME"), "runc")})
+	d := testDocker(name)
 	ctx := testContext(t)
 	require.NoError(t, d.Check(ctx))
 
@@ -195,9 +199,8 @@ func TestDocker_Network(t *testing.T) {
 // also shows that the checks of TestDocker_Network can fail.
 func TestDocker_OnHost(t *testing.T) {
 	port := hostPort(t)
-	d := NewDocker(Options{Image: _testImage,
-		Runtime: cmp.Or(os.Getenv("SHELL_TEST_RUNTIME"), "runc")})
-	s := startShell(t, d, fmt.Sprintf("test%d", time.Now().UnixNano()))
+	s := startShell(t, testDocker(""),
+		fmt.Sprintf("test%d", time.Now().UnixNano()))
 
 	assert.Equal(t, _open, s.reach(t, "edge", port))
 	assert.Equal(t, _shut, s.reach(t, "1.1.1.1", "443"))
