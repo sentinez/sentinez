@@ -6,7 +6,7 @@ packages are named as their folder. The service wiring that uses them is
 in pkg/apps/{edge,dataplane}; the docs are in docs/03-edge.md and
 docs/05-dataplane-ebpf.md.
 
-dmzhttp/             the HTTP side of the edge
+dmzproxy/            the HTTP side of the edge
   engine.go          HTTP engine constructors, chosen by --engine
                      (Quic, Hertz, Standard)
   handler.go         NewHandler builds the edge handler from the chain

@@ -134,7 +134,7 @@ Thư mục cấp root:
 |---|---|
 | `cmd/` | Entry point từng service, Dockerfile, `.env.example`, `proxy.yaml` |
 | `internal/` | Code riêng của root module: `dmz`, `defaults` |
-| `internal/dmz` | Mỗi layer một thư mục: `internal/dmz/dmzhttp` (phía HTTP của edge), `internal/dmz/dmzgrpc` (gRPC service của edge), `internal/dmz/dmztransport` (phía eBPF của dataplane), `internal/dmz/dmzsync` (giữ edge khớp với các bảng của centraldata) |
+| `internal/dmz` | Mỗi layer một thư mục: `internal/dmz/dmzproxy` (phía HTTP của edge), `internal/dmz/dmzgrpc` (gRPC service của edge), `internal/dmz/dmztransport` (phía eBPF của dataplane), `internal/dmz/dmzsync` (giữ edge khớp với các bảng của centraldata) |
 | `pkg/` | Wiring service (`apps/{apiserver,realtime,edge,dataplane,centraldata,collector,greeter,mcp,controlplane,cron}`; `apps/cron`: job định kỳ của szapiserver; `apps/controlplane`: `Handlers` của control plane trong một tiến trình, dựng một lần, và client in-process `Handlers.Local`), tra cứu MaxMind (`mmdb`), mạng (`network`), object pool (`pools`), `appconfig`, `registrar`, `interceptor`, `cluster`, `option`, `challenge`, `settingstore` |
 | `api/` | Proto, code sinh ra, client gRPC, OpenAPI/Swagger nhúng |
 | `staging/` | Các module phát hành riêng |
@@ -153,7 +153,7 @@ Thư mục cấp root:
    các request sau. TCP accept được bọc thành `network.StdConn{Id}` (socket
    cookie, dùng cho log); kết nối QUIC nhận một `szcontext.Hello` rỗng trên
    context từ `quic.Transport.ConnContext`.
-2. TLS ClientHello → `dmzhttp.RememberHello` tính JA4 fingerprint (`t…`
+2. TLS ClientHello → `dmzproxy.RememberHello` tính JA4 fingerprint (`t…`
    với TCP, `q…` với QUIC) và giữ nó, cùng namespace của server name, trên
    chính kết nối (`szcontext.Hello`).
 3. `OnStandardConnect` (TCP) gắn `Hello` đó vào `context` của request;

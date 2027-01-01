@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szgrpc/validate"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"

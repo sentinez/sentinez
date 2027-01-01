@@ -12,7 +12,7 @@ hiệu lực mà không cần restart, và không mất khi restart.
 | [edge.proto](../../api/proto/sentinez/dmz/edge/v1/edge.proto) | Các RPC của `SentinezEdgeService` |
 | [internal/dmz/dmzgrpc/api.go](../../internal/dmz/dmzgrpc/api.go) | Phần hiện thực của chúng |
 | [pkg/settingstore](../../pkg/settingstore/) | Nơi lưu setting |
-| [memory/managed.go](../../internal/dmz/dmzhttp/memory/managed.go) | Cách các edge nạp chúng |
+| [memory/managed.go](../../internal/dmz/dmzproxy/memory/managed.go) | Cách các edge nạp chúng |
 
 ## 16.1 Bắt đầu nhanh
 

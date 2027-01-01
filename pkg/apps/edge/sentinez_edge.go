@@ -34,8 +34,8 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	edgeyaml "github.com/sentinez/sentinez/pkg/apps/edge/yaml"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 	"github.com/sentinez/sentinez/pkg/network"
@@ -108,7 +108,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 type SentinezEdgeServer struct {
 	// engine the HTTP server of the flags and the maker of its reverse
 	// proxies; never changed, Shutdown may run without Start or beside it
-	engine      dmzhttp.Engine
+	engine      dmzproxy.Engine
 	conf        *settingpb.Config
 	setting     *edgepb.Setting
 	memstore    *memory.Memory
@@ -402,7 +402,7 @@ func newTLSConfig(certFile, keyFile string, d tlsDomains,
 // blocks (errBlocked), and the one of a client it refuses for want of a
 // post-quantum key exchange with handshake_failure. It remembers the
 // fingerprint and the namespace of the others for their requests
-// (dmzhttp.RememberHello), and resumes no session of a domain getCert has
+// (dmzproxy.RememberHello), and resumes no session of a domain getCert has
 // no certificate for: a resumed handshake picks no certificate.
 func configForClient(conf *tls.Config, d tlsDomains,
 ) func(*tls.ClientHelloInfo) (*tls.Config, error) {
@@ -427,7 +427,7 @@ func configForClient(conf *tls.Config, d tlsDomains,
 			return hybridOnly, nil
 		}
 
-		dmzhttp.RememberHello(chi, ns)
+		dmzproxy.RememberHello(chi, ns)
 		if d.accepted != nil {
 			d.accepted(ns, chi)
 		}
@@ -467,17 +467,17 @@ func (d tlsDomains) isBlocked(ns string, chi *tls.ClientHelloInfo) bool {
 		d.blocked(ns, chi.Conn.RemoteAddr())
 }
 
-func newEngine(conf *settingpb.Config) dmzhttp.Engine {
+func newEngine(conf *settingpb.Config) dmzproxy.Engine {
 
 	// set engine for edge server
 	switch conf.GetFlag().GetEngine() {
 	case "hertz":
-		return dmzhttp.Hertz(conf)
+		return dmzproxy.Hertz(conf)
 	case "quic":
-		return dmzhttp.Quic(conf)
+		return dmzproxy.Quic(conf)
 	case "std":
-		return dmzhttp.Standard(conf)
+		return dmzproxy.Standard(conf)
 	default:
-		return dmzhttp.Standard(conf)
+		return dmzproxy.Standard(conf)
 	}
 }
