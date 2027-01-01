@@ -40,6 +40,11 @@ const (
 	CentralDataAddress  = "0.0.0.0:9003"
 	// MCPAddress the MCP server, on loopback: it has no auth yet
 	MCPAddress = "127.0.0.1:9004"
+	// ShellAddress the WebSocket of szshell, for the browsers
+	ShellAddress = "0.0.0.0:9005"
+	// ShellGRPCAddress the gRPC service of szshell, on loopback: off it, it
+	// requires the internal mTLS (SZ_SHELL_GRPC_ADDRESS)
+	ShellGRPCAddress = "127.0.0.1:9006"
 )
 
 // ProxyConfigKey is the Consul key of the proxy.yaml that the apiserver

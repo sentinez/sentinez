@@ -142,11 +142,8 @@ export interface StatusResponse {
   clustered: boolean;
   /** Whether the edge loaded the settings of its cluster. */
   ready: boolean;
-  /**
-   * The listen address of the HTTP traffic, host:port; the host may be
-   * unspecified (0.0.0.0).
-   */
-  httpAddress: string;
+  /** The port of the HTTP traffic. */
+  httpPort: number;
 }
 
 /** ManagedSetting a setting PutSetting stored. */
@@ -283,7 +280,7 @@ export const StatusRequest: MessageFns<StatusRequest> = {
 };
 
 function createBaseStatusResponse(): StatusResponse {
-  return { msg: "", node: "", zone: "", clustered: false, ready: false, httpAddress: "" };
+  return { msg: "", node: "", zone: "", clustered: false, ready: false, httpPort: 0 };
 }
 
 export const StatusResponse: MessageFns<StatusResponse> = {
@@ -303,8 +300,8 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     if (message.ready !== false) {
       writer.uint32(40).bool(message.ready);
     }
-    if (message.httpAddress !== "") {
-      writer.uint32(50).string(message.httpAddress);
+    if (message.httpPort !== 0) {
+      writer.uint32(48).uint32(message.httpPort);
     }
     return writer;
   },
@@ -363,11 +360,11 @@ export const StatusResponse: MessageFns<StatusResponse> = {
             continue;
           }
           case 6: {
-            if (tag !== 50) {
+            if (tag !== 48) {
               break;
             }
 
-            message.httpAddress = reader.string();
+            message.httpPort = reader.uint32();
             continue;
           }
         }
@@ -389,11 +386,11 @@ export const StatusResponse: MessageFns<StatusResponse> = {
       zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
       clustered: isSet(object.clustered) ? globalThis.Boolean(object.clustered) : false,
       ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
-      httpAddress: isSet(object.httpAddress)
-        ? globalThis.String(object.httpAddress)
-        : isSet(object.http_address)
-        ? globalThis.String(object.http_address)
-        : "",
+      httpPort: isSet(object.httpPort)
+        ? globalThis.Number(object.httpPort)
+        : isSet(object.http_port)
+        ? globalThis.Number(object.http_port)
+        : 0,
     };
   },
 
@@ -414,8 +411,8 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     if (message.ready !== false) {
       obj.ready = message.ready;
     }
-    if (message.httpAddress !== "") {
-      obj.httpAddress = message.httpAddress;
+    if (message.httpPort !== 0) {
+      obj.httpPort = Math.round(message.httpPort);
     }
     return obj;
   },
@@ -430,7 +427,7 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     message.zone = object.zone ?? "";
     message.clustered = object.clustered ?? false;
     message.ready = object.ready ?? false;
-    message.httpAddress = object.httpAddress ?? "";
+    message.httpPort = object.httpPort ?? 0;
     return message;
   },
 };

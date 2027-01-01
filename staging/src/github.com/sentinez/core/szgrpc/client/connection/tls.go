@@ -16,13 +16,21 @@ package connection
 
 import (
 	"crypto/tls"
+	"errors"
+	"fmt"
+	"net"
 
+	"github.com/sentinez/common/sznet"
 	sztls "github.com/sentinez/common/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 )
+
+// ErrNeedsTLS an address off loopback, without the internal mTLS.
+var ErrNeedsTLS = errors.New("off loopback it requires SZ_TLS_CA, " +
+	"SZ_TLS_CERT and SZ_TLS_KEY")
 
 // TLS the PEM files of a service of the internal mTLS: the internal CA
 // and the certificate and key this service presents.
@@ -76,6 +84,22 @@ func (t TLS) ClientCredentials(
 // config the TLS 1.3 configuration holding the certificate and the CA.
 func (t TLS) config() (*tls.Config, error) {
 	return sztls.Files(t).Config()
+}
+
+// CheckAddress fails for an addr, host:port, other than a loopback IP when
+// t is not enabled: whoever is on the way would read the calls, or make
+// them.
+func (t TLS) CheckAddress(addr string) error {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+
+	if !t.Enabled() && !sznet.IsLoopback(host) {
+		return fmt.Errorf("%s: %w", addr, ErrNeedsTLS)
+	}
+
+	return nil
 }
 
 // ServerOptions the options of a server: the internal mTLS when t is

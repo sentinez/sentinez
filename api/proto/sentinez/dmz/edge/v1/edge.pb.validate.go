@@ -116,7 +116,7 @@ func (m *StatusResponse) Validate() error {
 
 	// no validation rules for Ready
 
-	// no validation rules for HttpAddress
+	// no validation rules for HttpPort
 
 	return nil
 }

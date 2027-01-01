@@ -16,9 +16,6 @@ package interceptor
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
 	"encoding/base64"
 	"testing"
 	"time"
@@ -26,14 +23,13 @@ import (
 	"github.com/sentinez/common/szconfig"
 	sztoken "github.com/sentinez/common/szsecurity/token"
 	"github.com/sentinez/controlplane/pkg/headers"
+	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -127,17 +123,6 @@ func TestUnary_ServiceTokenDenied(t *testing.T) {
 	}
 }
 
-// withCertificate the context of a connection whose verified client
-// certificate is of cn.
-func withCertificate(ctx context.Context, cn string) context.Context {
-	cert := &x509.Certificate{Subject: pkix.Name{CommonName: cn}}
-	info := credentials.TLSInfo{State: tls.ConnectionState{
-		VerifiedChains: [][]*x509.Certificate{{cert}},
-	}}
-
-	return peer.NewContext(ctx, &peer.Peer{AuthInfo: info})
-}
-
 func streamsOn(ctx context.Context, token string) error {
 	ctx = metadata.NewIncomingContext(ctx,
 		metadata.Pairs(headers.AuthHeader, token))
@@ -150,7 +135,8 @@ func streamsOn(ctx context.Context, token string) error {
 func TestStream_CertificateOfTheToken(t *testing.T) {
 	token := serviceTokenOf(t)
 
-	err := streamsOn(withCertificate(context.Background(), "edge-1"), token)
+	err := streamsOn(connectiontest.WithCertificate(
+		context.Background(), "edge-1"), token)
 
 	require.NoError(t, err)
 }
@@ -158,7 +144,8 @@ func TestStream_CertificateOfTheToken(t *testing.T) {
 func TestStream_CertificateOfAnotherService(t *testing.T) {
 	token := serviceTokenOf(t)
 
-	err := streamsOn(withCertificate(context.Background(), "edge-2"), token)
+	err := streamsOn(connectiontest.WithCertificate(
+		context.Background(), "edge-2"), token)
 
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }

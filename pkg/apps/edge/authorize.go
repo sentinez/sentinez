@@ -19,9 +19,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"strconv"
 
-	"github.com/sentinez/common/sznet"
+	"github.com/sentinez/common/sznet/uri"
 	"github.com/sentinez/controlplane/pkg/identity"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -37,8 +36,6 @@ import (
 const _localCaller = "local"
 
 var (
-	errNeedsTLS = errors.New("off loopback it requires SZ_TLS_CA, " +
-		"SZ_TLS_CERT and SZ_TLS_KEY")
 	errNotReachable = errors.New("want the host:port the other services " +
 		"reach the edge at")
 	errNoConsul = errors.New("it requires SZ_CONSUL_URI")
@@ -51,13 +48,8 @@ func grpcAddress(conf *settingpb.Config) (string, error) {
 	key := settingpb.Sz_SZ_EDGE_GRPC_ADDRESS
 	addr := conf.GetDefault(key, defaults.EdgeAddress)
 
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
+	if err := connection.TLSFromConfig(conf).CheckAddress(addr); err != nil {
 		return "", fmt.Errorf("%s: %w", key, err)
-	}
-
-	if !sznet.IsLoopback(host) && !connection.TLSFromConfig(conf).Enabled() {
-		return "", fmt.Errorf("%s: %s: %w", key, addr, errNeedsTLS)
 	}
 
 	return addr, nil
@@ -78,9 +70,8 @@ func advertiseAddress(conf *settingpb.Config) (string, error) {
 	}
 
 	ip := net.ParseIP(host)
-	n, err := strconv.ParseUint(port, 10, 16)
-	if err != nil || n == 0 || host == "" ||
-		ip != nil && ip.IsUnspecified() {
+	_, err = uri.ParsePort(port)
+	if err != nil || host == "" || ip != nil && ip.IsUnspecified() {
 		return "", fmt.Errorf("%s: %q: %w", key, addr, errNotReachable)
 	}
 
@@ -89,22 +80,6 @@ func advertiseAddress(conf *settingpb.Config) (string, error) {
 	}
 
 	return addr, nil
-}
-
-// serverOptions the internal mTLS of conf, which then authorizes each call
-// by its certificate (authorizeCtl); none without it.
-func serverOptions(conf *settingpb.Config) ([]grpc.ServerOption, error) {
-	tls := connection.TLSFromConfig(conf)
-	if !tls.Enabled() {
-		return nil, nil
-	}
-
-	opts, err := tls.ServerOptions()
-	if err != nil {
-		return nil, fmt.Errorf("edge: grpc tls: %w", err)
-	}
-
-	return append(opts, grpc.ChainUnaryInterceptor(authorizeCtl)), nil
 }
 
 // authorizeCtl lets the certificate of szctl make any call, the one of

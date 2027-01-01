@@ -60,4 +60,5 @@ include ./cmd/szcentraldata/Makefile
 include ./cmd/szedge/Makefile
 include ./cmd/szdataplane/Makefile
 include ./cmd/szmcp/Makefile
+include ./cmd/szshell/Makefile
 include ./cmd/szctl/Makefile

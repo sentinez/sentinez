@@ -38,9 +38,11 @@ func WithAddress(addr string) ServerOption {
 }
 
 // WithAdvertise registers the service in consul under addr, where the others
-// reach it, in place of the address it listens on, which may be 0.0.0.0.
+// reach it, in place of the address it listens on, which may be 0.0.0.0. ""
+// changes nothing.
 func WithAdvertise(addr string) ServerOption {
 	return func(o *Option) {
 		o.advertise = addr
+		o.consul = o.consul || addr != ""
 	}
 }

@@ -20,6 +20,7 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzgrpc"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 )
 
 // NewSentinezEdgeService returns the gRPC service of the edge of conf, on the
@@ -37,7 +38,7 @@ func NewSentinezEdgeService(conf *settingpb.Config,
 		return nil, err
 	}
 
-	opts, err := serverOptions(conf)
+	opts, err := interceptor.CertificateOptions(conf, authorizeCtl)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +70,6 @@ func (e *SentinezEdgeService) Start() error {
 	edgepb.RegisterSentinezEdgeServiceServer(e.AsServer(), e)
 
 	return e.Serve(e.conf,
-		szgrpc.WithDiscorvery(e.advertise != ""),
 		szgrpc.WithAdvertise(e.advertise),
 		szgrpc.WithAddress(e.addr),
 	)

@@ -25,6 +25,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/pkg/interceptor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -83,7 +84,7 @@ type openService struct {
 func serveOpen(t *testing.T, conf *settingpb.Config) string {
 	t.Helper()
 
-	opts, err := serverOptions(conf)
+	opts, err := interceptor.CertificateOptions(conf, authorizeCtl)
 	require.NoError(t, err)
 	srv := szgrpc.New(opts...)
 	edgepb.RegisterSentinezEdgeServiceServer(srv.AsServer(), openService{})

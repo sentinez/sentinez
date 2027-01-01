@@ -207,9 +207,8 @@ type StatusResponse struct {
 	Clustered bool `protobuf:"varint,4,opt,name=clustered,proto3" json:"clustered,omitempty"`
 	// Whether the edge loaded the settings of its cluster.
 	Ready bool `protobuf:"varint,5,opt,name=ready,proto3" json:"ready,omitempty"`
-	// The listen address of the HTTP traffic, host:port; the host may be
-	// unspecified (0.0.0.0).
-	HttpAddress   string `protobuf:"bytes,6,opt,name=http_address,json=httpAddress,proto3" json:"http_address,omitempty"`
+	// The port of the HTTP traffic.
+	HttpPort      uint32 `protobuf:"varint,6,opt,name=http_port,json=httpPort,proto3" json:"http_port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -279,11 +278,11 @@ func (x *StatusResponse) GetReady() bool {
 	return false
 }
 
-func (x *StatusResponse) GetHttpAddress() string {
+func (x *StatusResponse) GetHttpPort() uint32 {
 	if x != nil {
-		return x.HttpAddress
+		return x.HttpPort
 	}
-	return ""
+	return 0
 }
 
 // ManagedSetting a setting PutSetting stored.
@@ -881,14 +880,14 @@ var File_sentinez_dmz_edge_v1_edge_proto protoreflect.FileDescriptor
 const file_sentinez_dmz_edge_v1_edge_proto_rawDesc = "" +
 	"\n" +
 	"\x1fsentinez/dmz/edge/v1/edge.proto\x12\x14sentinez.dmz.edge.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"sentinez/dmz/edge/v1/setting.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
-	"\rStatusRequest\"\xa1\x01\n" +
+	"\rStatusRequest\"\x9b\x01\n" +
 	"\x0eStatusResponse\x12\x10\n" +
 	"\x03msg\x18\x01 \x01(\tR\x03msg\x12\x12\n" +
 	"\x04node\x18\x02 \x01(\tR\x04node\x12\x12\n" +
 	"\x04zone\x18\x03 \x01(\tR\x04zone\x12\x1c\n" +
 	"\tclustered\x18\x04 \x01(\bR\tclustered\x12\x14\n" +
-	"\x05ready\x18\x05 \x01(\bR\x05ready\x12!\n" +
-	"\fhttp_address\x18\x06 \x01(\tR\vhttpAddress\"\xbf\x01\n" +
+	"\x05ready\x18\x05 \x01(\bR\x05ready\x12\x1b\n" +
+	"\thttp_port\x18\x06 \x01(\rR\bhttpPort\"\xbf\x01\n" +
 	"\x0eManagedSetting\x127\n" +
 	"\asetting\x18\x01 \x01(\v2\x1d.sentinez.dmz.edge.v1.SettingR\asetting\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x04R\brevision\x129\n" +

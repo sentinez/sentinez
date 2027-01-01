@@ -175,6 +175,21 @@ const (
 	// registered in Consul; unset: the edge is not registered, and the shell
 	// of the console does not list it
 	Sz_SZ_EDGE_ADVERTISE_ADDRESS Sz = 48
+	// listen address of the gRPC service of szshell, which opens the shells
+	// of the console, host:port; unset: 127.0.0.1:9006. Off loopback it
+	// requires the internal mTLS (SZ_TLS_*)
+	Sz_SZ_SHELL_GRPC_ADDRESS Sz = 49
+	// where the browsers reach the WebSocket of szshell, ws(s)://host[:port]
+	Sz_SZ_SHELL_PUBLIC_URL Sz = 50
+	// image of the sandbox of a shell, present on the host: it is not pulled
+	Sz_SZ_SHELL_IMAGE Sz = 51
+	// Docker runtime of the sandboxes; unset: runsc (gVisor). szshell does
+	// not start without it; runc shares the kernel of the host: development
+	Sz_SZ_SHELL_RUNTIME Sz = 52
+	// name of the container szshell runs in, which joins the network of each
+	// sandbox; unset: szshell runs on the host, whose open ports the
+	// sandboxes then reach: development
+	Sz_SZ_SHELL_CONTAINER Sz = 53
 )
 
 // Enum value maps for Sz.
@@ -229,6 +244,11 @@ var (
 		46: "SZ_DATAPLANE_FLOOD_BLOCK",
 		47: "SZ_EDGE_GRPC_ADDRESS",
 		48: "SZ_EDGE_ADVERTISE_ADDRESS",
+		49: "SZ_SHELL_GRPC_ADDRESS",
+		50: "SZ_SHELL_PUBLIC_URL",
+		51: "SZ_SHELL_IMAGE",
+		52: "SZ_SHELL_RUNTIME",
+		53: "SZ_SHELL_CONTAINER",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":                 0,
@@ -280,6 +300,11 @@ var (
 		"SZ_DATAPLANE_FLOOD_BLOCK":       46,
 		"SZ_EDGE_GRPC_ADDRESS":           47,
 		"SZ_EDGE_ADVERTISE_ADDRESS":      48,
+		"SZ_SHELL_GRPC_ADDRESS":          49,
+		"SZ_SHELL_PUBLIC_URL":            50,
+		"SZ_SHELL_IMAGE":                 51,
+		"SZ_SHELL_RUNTIME":               52,
+		"SZ_SHELL_CONTAINER":             53,
 	}
 )
 
@@ -381,7 +406,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xdc\b\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xd2\t\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -434,7 +459,12 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x1eSZ_DATAPLANE_FLOOD_CONNECTIONS\x10-\x12\x1c\n" +
 	"\x18SZ_DATAPLANE_FLOOD_BLOCK\x10.\x12\x18\n" +
 	"\x14SZ_EDGE_GRPC_ADDRESS\x10/\x12\x1d\n" +
-	"\x19SZ_EDGE_ADVERTISE_ADDRESS\x100BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x19SZ_EDGE_ADVERTISE_ADDRESS\x100\x12\x19\n" +
+	"\x15SZ_SHELL_GRPC_ADDRESS\x101\x12\x17\n" +
+	"\x13SZ_SHELL_PUBLIC_URL\x102\x12\x12\n" +
+	"\x0eSZ_SHELL_IMAGE\x103\x12\x14\n" +
+	"\x10SZ_SHELL_RUNTIME\x104\x12\x16\n" +
+	"\x12SZ_SHELL_CONTAINER\x105BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

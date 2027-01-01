@@ -47,15 +47,12 @@ type managedResponse interface {
 // hidden, which may be their credentials. resp is left as it is: its
 // setting is the one the edge serves.
 func hideHeaders(resp any) any {
-	if m, ok := resp.(managedResponse); !ok || m.GetManaged() == nil {
+	m, ok := resp.(managedResponse)
+	if !ok || m.GetManaged() == nil {
 		return resp
 	}
 
-	hidden, ok := proto.Clone(resp.(proto.Message)).(managedResponse)
-	if !ok {
-		return resp
-	}
-
+	hidden := proto.CloneOf(m)
 	setting := hidden.GetManaged().GetSetting()
 	for _, loc := range setting.GetIngress().GetResource().GetLocations() {
 		for name := range loc.GetProxySetHeaders() {

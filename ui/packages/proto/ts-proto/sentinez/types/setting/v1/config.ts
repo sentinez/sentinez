@@ -212,6 +212,27 @@ export enum Sz {
    * of the console does not list it
    */
   SZ_EDGE_ADVERTISE_ADDRESS = 48,
+  /**
+   * SZ_SHELL_GRPC_ADDRESS - listen address of the gRPC service of szshell, which opens the shells
+   * of the console, host:port; unset: 127.0.0.1:9006. Off loopback it
+   * requires the internal mTLS (SZ_TLS_*)
+   */
+  SZ_SHELL_GRPC_ADDRESS = 49,
+  /** SZ_SHELL_PUBLIC_URL - where the browsers reach the WebSocket of szshell, ws(s)://host[:port] */
+  SZ_SHELL_PUBLIC_URL = 50,
+  /** SZ_SHELL_IMAGE - image of the sandbox of a shell, present on the host: it is not pulled */
+  SZ_SHELL_IMAGE = 51,
+  /**
+   * SZ_SHELL_RUNTIME - Docker runtime of the sandboxes; unset: runsc (gVisor). szshell does
+   * not start without it; runc shares the kernel of the host: development
+   */
+  SZ_SHELL_RUNTIME = 52,
+  /**
+   * SZ_SHELL_CONTAINER - name of the container szshell runs in, which joins the network of each
+   * sandbox; unset: szshell runs on the host, whose open ports the
+   * sandboxes then reach: development
+   */
+  SZ_SHELL_CONTAINER = 53,
   UNRECOGNIZED = -1,
 }
 
@@ -364,6 +385,21 @@ export function szFromJSON(object: any): Sz {
     case 48:
     case "SZ_EDGE_ADVERTISE_ADDRESS":
       return Sz.SZ_EDGE_ADVERTISE_ADDRESS;
+    case 49:
+    case "SZ_SHELL_GRPC_ADDRESS":
+      return Sz.SZ_SHELL_GRPC_ADDRESS;
+    case 50:
+    case "SZ_SHELL_PUBLIC_URL":
+      return Sz.SZ_SHELL_PUBLIC_URL;
+    case 51:
+    case "SZ_SHELL_IMAGE":
+      return Sz.SZ_SHELL_IMAGE;
+    case 52:
+    case "SZ_SHELL_RUNTIME":
+      return Sz.SZ_SHELL_RUNTIME;
+    case 53:
+    case "SZ_SHELL_CONTAINER":
+      return Sz.SZ_SHELL_CONTAINER;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -471,6 +507,16 @@ export function szToJSON(object: Sz): string {
       return "SZ_EDGE_GRPC_ADDRESS";
     case Sz.SZ_EDGE_ADVERTISE_ADDRESS:
       return "SZ_EDGE_ADVERTISE_ADDRESS";
+    case Sz.SZ_SHELL_GRPC_ADDRESS:
+      return "SZ_SHELL_GRPC_ADDRESS";
+    case Sz.SZ_SHELL_PUBLIC_URL:
+      return "SZ_SHELL_PUBLIC_URL";
+    case Sz.SZ_SHELL_IMAGE:
+      return "SZ_SHELL_IMAGE";
+    case Sz.SZ_SHELL_RUNTIME:
+      return "SZ_SHELL_RUNTIME";
+    case Sz.SZ_SHELL_CONTAINER:
+      return "SZ_SHELL_CONTAINER";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
