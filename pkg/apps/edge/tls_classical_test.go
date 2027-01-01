@@ -30,8 +30,8 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -83,7 +83,7 @@ func serveEdge(t *testing.T, engine string) *testEdge {
 		memstore: memory.NewLocal(eng.Reverse),
 	}
 
-	chain, err := dmzhttp.NewHandler(e.memstore,
+	chain, err := dmzproxy.NewHandler(e.memstore,
 		option.WithSecretKey("ZW5naW5lLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE="),
 		option.WithLevel(szlog.LevelFatal))
 	require.NoError(t, err)

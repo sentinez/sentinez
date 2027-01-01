@@ -12,7 +12,7 @@ gRPC. A change applies without a restart and survives one.
 | [edge.proto](../api/proto/sentinez/dmz/edge/v1/edge.proto) | The RPCs of `SentinezEdgeService` |
 | [internal/dmz/dmzgrpc/api.go](../internal/dmz/dmzgrpc/api.go) | Their implementation |
 | [pkg/settingstore](../pkg/settingstore/) | Where the settings are stored |
-| [memory/managed.go](../internal/dmz/dmzhttp/memory/managed.go) | How the edges load them |
+| [memory/managed.go](../internal/dmz/dmzproxy/memory/managed.go) | How the edges load them |
 
 ## 16.1 Quick start
 

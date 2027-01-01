@@ -9,10 +9,10 @@ Relevant source:
 |---|---|
 | [cmd/szedge/v1/main.go](../cmd/szedge/v1/main.go) | Entry point; pprof on `SZ_PPROF_ADDRESS`, off when unset |
 | [pkg/apps/edge/](../pkg/apps/edge/) | `SentinezEdgeServer` (Start/Lead/Shutdown), `SentinezEdgeService` (gRPC), config, flags, YAML loading |
-| [internal/dmz/dmzhttp/engine.go](../internal/dmz/dmzhttp/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
-| [internal/dmz/dmzhttp/handlers/](../internal/dmz/dmzhttp/handlers/) | Middleware chain plugins |
-| [internal/dmz/dmzhttp/transport_*.go](../internal/dmz/dmzhttp/) | TLS (JA4) and OnConnect hooks |
-| [internal/dmz/dmzhttp/memory/](../internal/dmz/dmzhttp/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
+| [internal/dmz/dmzproxy/engine.go](../internal/dmz/dmzproxy/engine.go) | HTTP engine constructors, chosen by `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
+| [internal/dmz/dmzproxy/handlers/](../internal/dmz/dmzproxy/handlers/) | Middleware chain plugins |
+| [internal/dmz/dmzproxy/transport_*.go](../internal/dmz/dmzproxy/) | TLS (JA4) and OnConnect hooks |
+| [internal/dmz/dmzproxy/memory/](../internal/dmz/dmzproxy/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
 | [pkg/cluster/](../pkg/cluster/) | Embedded Olric + `SyncMap[T]` (memory synced between edges) |
 | [pkg/cluster/leader/](../pkg/cluster/leader/) | Zone leader election (Consul session lock) |
 | [contrib/httphz](../staging/src/github.com/sentinez/contrib/httphz/) | Hertz server + `szhttp.Context` + reverse proxy |
@@ -52,7 +52,7 @@ flowchart TB
     start(["SentinezEdgeServer.Start()"])
     start --> sync["memstore.Sync, 30 s at most<br/>waits for Olric<br/>loads the settings of the cluster<br/>shares this one"]
     sync -. "each change" .-> rebuild["Rebuilds<br/>routes, reverse proxies, CDN<br/>SecRule, limiter, WAF"]
-    sync --> chain["dmzhttp.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
+    sync --> chain["dmzproxy.NewHandler<br/>middleware chain (3.4)<br/>Server.Handle"]
     chain --> proxies["trustedProxies<br/>SZ_TRUSTED_PROXIES"]
     proxies --> tls["newTLSConfig<br/>TLS 1.3 at least, certificate<br/>configForClient<br/>flows.terminated"]
     tls --> tcp["TCP: network.StdListen<br/>passthrough: see 3.6"]
@@ -104,7 +104,7 @@ listener (`opt.StdListener`).
 ## 3.2 Fingerprints & connection context
 
 Every TLS connection gets an empty `szcontext.Hello` before its handshake.
-`dmzhttp.RememberHello` (called by the `GetConfigForClient` callback) fills
+`dmzproxy.RememberHello` (called by the `GetConfigForClient` callback) fills
 it with the JA4 fingerprint and the namespace of the server name: it lives on
 the connection, so no global cache, lock or TTL, and it goes with the
 connection. It reaches the request context (`szcontext.WithHello`), and
@@ -137,7 +137,7 @@ lives:
   (DTLS). For a `"udp"` handshake `RememberHello` passes `ja4plus` a copy of the
   `ClientHelloInfo` whose conn reports `"quic"`, so it writes `q` as the JA4
   spec requires. The edge serves no DTLS.
-- Test: [transport_quic_test.go](../internal/dmz/dmzhttp/transport_quic_test.go)
+- Test: [transport_quic_test.go](../internal/dmz/dmzproxy/transport_quic_test.go)
   runs a real QUIC handshake and checks the `q13…` fingerprint, the SNI and
   the removal after close.
 
@@ -269,15 +269,15 @@ the rate limiter and a static asset cost 0 to 18 allocations.
 
 ## 3.4 Middleware chain
 
-Built in [internal/dmz/dmzhttp/handlers/handlers.go](../internal/dmz/dmzhttp/handlers/handlers.go) with
+Built in [internal/dmz/dmzproxy/handlers/handlers.go](../internal/dmz/dmzproxy/handlers/handlers.go) with
 `chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)`, where
 `wrap` is `Stage` around the Lua hooks of the stage (see below). Each
 plugin implements `chains.Plugin` (`ID()`, `Handle(ctx, next)`) and, when it
 needs dependencies, `Provision(*envhandlers.Env)`: the
-[Env](../internal/dmz/dmzhttp/envhandlers/envhandlers.go) resolves the options once and hands out
+[Env](../internal/dmz/dmzproxy/envhandlers/envhandlers.go) resolves the options once and hands out
 the sub-stores of `memory.Memory`, the secret key and event loggers
 (`Env.Logger(kind)`), so plugins take no constructor arguments. Every plugin
-is wrapped by `wrapStage` ([internal/dmz/dmzhttp/handlers/stage.go](../internal/dmz/dmzhttp/handlers/stage.go)), which tags errors with the plugin `ID()`
+is wrapped by `wrapStage` ([internal/dmz/dmzproxy/handlers/stage.go](../internal/dmz/dmzproxy/handlers/stage.go)), which tags errors with the plugin `ID()`
 (`sztracer.StageError{Stage, Elapsed, Err}`) and logs them once, at the
 stage that produced them; the stage names are exported constants (e.g.
 `secure.SecRuleId`). A panic of a plugin is recovered by its stage too: logged once with the stage and the stack, then answered with a `500` page, so the outer plugins (e.g. `logging`) still record the request; `http.ErrAbortHandler`, the reverse proxy aborting a response, is panicked again for the server. The edge closes the chain (`Chain.Close`) on shutdown.
@@ -298,10 +298,10 @@ stage that produced them; the stage names are exported constants (e.g.
 
 The stages after `domain` also run the Lua hooks of the namespace: the wrap
 of the chain is `wrapStage(id, hooks.wrap(id, h))`, with `hooks` of
-[internal/dmz/dmzhttp/handlers/hook.go](../internal/dmz/dmzhttp/handlers/hook.go); both wraps are
+[internal/dmz/dmzproxy/handlers/hook.go](../internal/dmz/dmzproxy/handlers/hook.go); both wraps are
 private to the package `handlers`. A script of the
 setting (`scripting.scripts`, compiled into
-[internal/dmz/dmzhttp/memory/scripts](../internal/dmz/dmzhttp/memory/scripts/)) hooks a global
+[internal/dmz/dmzproxy/memory/scripts](../internal/dmz/dmzproxy/memory/scripts/)) hooks a global
 function before or after a stage with `---@stage http.request/<stage>` or
 `http.response/<stage>`, by the names `caching`, `secratelimit`, `waitingroom`,
 `staticassets`, `secrule`, `secruleset`, `trafficrule` and `router`. A before hook may answer
@@ -355,11 +355,11 @@ sequenceDiagram
 | Layer | Where | Role |
 |---|---|---|
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`delivery.waitingRooms`) or the rows of the delivery service (`delivery.waitingroomrules`, set by the central sink); `normalize.NormalizeEdgeSetting` fills 5m and 10s, and the id a room of `proxy.yaml` lacks, derived from its name so that a reload keeps its queue |
-| Build | [memory/rooms.go](../internal/dmz/dmzhttp/memory/rooms.go) | `buildRooms`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
-| Store | [memory/rooms](../internal/dmz/dmzhttp/memory/rooms/) | The `Room`s of a namespace in their order; `Match` returns the first whose expr matches the request. `Swap` on a reload keeps the queue and the HMAC key of the room of the same id and only calls `SetLimits`, so the line survives a setting change; a room gone, inactive, or `unload` deletes it |
+| Build | [memory/rooms.go](../internal/dmz/dmzproxy/memory/rooms.go) | `buildRooms`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
+| Store | [memory/rooms](../internal/dmz/dmzproxy/memory/rooms/) | The `Room`s of a namespace in their order; `Match` returns the first whose expr matches the request. `Swap` on a reload keeps the queue and the HMAC key of the room of the same id and only calls `SetLimits`, so the line survives a setting change; a room gone, inactive, or `unload` deletes it |
 | Queue | [common/szruntime/queue](../staging/src/github.com/sentinez/common/szruntime/queue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
 | Ticket | cookie `sz-room-<room id>` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
-| Stage | [handlers/delivery](../internal/dmz/dmzhttp/handlers/delivery/room.go) | No matching room: `next`, one map lookup and the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
+| Stage | [handlers/delivery](../internal/dmz/dmzproxy/handlers/delivery/room.go) | No matching room: `next`, one map lookup and the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
 | Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script of the page | Polls `HEAD` every `refreshInterval`: a `503` with `X-Queue-Position` updates the position, anything else reloads the page. Without JavaScript a `<noscript>` meta refresh reloads it. A canvas mini-game (the CC0 gopher sprite of egonelbre/gophers) keeps the visitor company, its best score in `localStorage` |
 
@@ -557,7 +557,7 @@ Notes:
 
 ## 3.6 Routing
 
-[internal/dmz/dmzhttp/memory/routes/routes.go](../internal/dmz/dmzhttp/memory/routes/routes.go):
+[internal/dmz/dmzproxy/memory/routes/routes.go](../internal/dmz/dmzproxy/memory/routes/routes.go):
 
 - `Store(server)`: copies locations, skips (with a warning) those without
   `proxyPass`, filters valid headers, sets the default `proxyRewrite`, and
@@ -583,7 +583,7 @@ Examples:
 | `/api` | — | `/apix` | not matched by `/api` |
 
 Each load builds the proxies of a namespace (`Memory.buildProxies`,
-[internal/dmz/dmzhttp/memory/proxies.go](../internal/dmz/dmzhttp/memory/proxies.go)), one per
+[internal/dmz/dmzproxy/memory/proxies.go](../internal/dmz/dmzproxy/memory/proxies.go)), one per
 `upstream.server` and protocol (a server behind an HTTP and an HTTPS
 location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`, swapped in
 place of the previous ones with the other stores. `opts.TLS` is the
@@ -592,7 +592,7 @@ bounds the connections to the upstream, the idle ones kept included: the
 `max_conns` of the upstream (the first one of its server and protocol), else
 `SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
 every namespace dialing that target with that bound (`proxyPool`,
-[internal/dmz/dmzhttp/memory/proxy_pool.go](../internal/dmz/dmzhttp/memory/proxy_pool.go)), so its
+[internal/dmz/dmzproxy/memory/proxy_pool.go](../internal/dmz/dmzproxy/memory/proxy_pool.go)), so its
 connection pool lives across loads; one with TLS belongs to its
 namespace. The bound is per proxy: the namespaces of different bounds, or
 with their own TLS, each open up to theirs to the same origin. A shared
@@ -777,7 +777,7 @@ sequenceDiagram
 
 ### Upstream TLS (custom CA, mTLS)
 
-`Memory.upstreamTLS` ([internal/dmz/dmzhttp/memory/upstream_tls.go](../internal/dmz/dmzhttp/memory/upstream_tls.go))
+`Memory.upstreamTLS` ([internal/dmz/dmzproxy/memory/upstream_tls.go](../internal/dmz/dmzproxy/memory/upstream_tls.go))
 builds the `tls.Config` the namespace dials its HTTPS upstreams with, from
 `ingress.tls`:
 
@@ -924,7 +924,7 @@ The hot-path stores (routes, reverse proxies, CDN, SecRule, limiter, WAF)
 hold compiled values that cannot cross the network (`coraza.WAF`, proxies
 with their transports, limiters with their counters). So the edges sync
 the **source**, the raw `edgepb.Setting`, and each node compiles its own
-stores from it ([internal/dmz/dmzhttp/memory/sync.go](../internal/dmz/dmzhttp/memory/sync.go)):
+stores from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/memory/sync.go)):
 
 - `Memory` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
   `metadata.tenant_id`, the id of the `proxy.yaml`. A setting without one is

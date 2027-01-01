@@ -105,13 +105,13 @@ Notes:
 
 Runtime type: `types.security.v1.SecRule{id, name, description, expr, action,
 status, priority, script}`. At the edge
-([internal/dmz/dmzhttp/memory/secrules/secrule.go](../internal/dmz/dmzhttp/memory/secrules/secrule.go)):
+([internal/dmz/dmzproxy/memory/secrules/secrule.go](../internal/dmz/dmzproxy/memory/secrules/secrule.go)):
 
 - Only `STATUS_ACTIVE` rules are kept.
 - Rules are sorted by **descending priority**, stable (equal priorities keep
   declaration order).
 - The `secrule` node
-  ([internal/dmz/dmzhttp/handlers/secure](../internal/dmz/dmzhttp/handlers/secure/action.go))
+  ([internal/dmz/dmzproxy/handlers/secure](../internal/dmz/dmzproxy/handlers/secure/action.go))
   walks the chain in that order and keeps every matching rule:
   - **Terminal** actions end the request; the strongest one matched wins,
     `BLOCK` > `CHALLENGE`, ties going to the higher priority. `BLOCK` stops
@@ -244,7 +244,7 @@ secrules:
 The edge runs no Lua for a rule. When the setting loads,
 [szrule/rulescript](../staging/src/github.com/sentinez/defense/szrule/rulescript/rulescript.go)
 converts the script to the `expr` + `action` it declares
-([scripts.Rule](../internal/dmz/dmzhttp/memory/scripts/scripts.go)), and `szrule`
+([scripts.Rule](../internal/dmz/dmzproxy/memory/scripts/scripts.go)), and `szrule`
 evaluates it like any `expr` rule (priority, terminal ranking, the
 `secrule: matched` event, which lists its conditions). The script must be of
 the declarative form of `szscript.ParseMatch`: branches of
@@ -300,9 +300,9 @@ A `REDIRECT` or `ROUTE_TO` needs a `location` on one line. They run no
 script.
 
 The `trafficrule` node
-([internal/dmz/dmzhttp/handlers/delivery](../internal/dmz/dmzhttp/handlers/delivery/rule.go)),
+([internal/dmz/dmzproxy/handlers/delivery](../internal/dmz/dmzproxy/handlers/delivery/rule.go)),
 after `secruleset` and before `router`, keeps the active rules
-([memory/trafficrules](../internal/dmz/dmzhttp/memory/trafficrules/trafficrules.go))
+([memory/trafficrules](../internal/dmz/dmzproxy/memory/trafficrules/trafficrules.go))
 by descending priority, as the SecRules. The first matched `REDIRECT`
 answers the request; the headers and routes of the other matched rules all
 apply, the higher priority having the last word. A matched request logs
@@ -330,12 +330,12 @@ delivery:
 `types.delivery.v1.CDN{rule: CDNRule}` lives in
 `setting.delivery.cdn`. As for SecRules, each namespace keeps a **chain**
 of CDN rules
-([internal/dmz/dmzhttp/memory/cdnrules](../internal/dmz/dmzhttp/memory/cdnrules/cdnrules.go)): only
+([internal/dmz/dmzproxy/memory/cdnrules](../internal/dmz/dmzproxy/memory/cdnrules/cdnrules.go)): only
 `STATUS_ACTIVE` rules, sorted by **descending priority**, stable (equal
 priorities keep declaration order). The `caching` node caches a request when at
 least one rule matches, tried in that order. System paths (`/.sentinez/`)
 are never cached. The entries live in the store of `SZ_CDN_CACHE_URI`
-([internal/dmz/dmzhttp/memory/cdncache](../internal/dmz/dmzhttp/memory/cdncache/cdncache.go)),
+([internal/dmz/dmzproxy/memory/cdncache](../internal/dmz/dmzproxy/memory/cdncache/cdncache.go)),
 each bounded so that a client cannot fill the memory of the edge with one
 entry per query string:
 

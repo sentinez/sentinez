@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzhttp/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

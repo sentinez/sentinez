@@ -34,7 +34,7 @@ count="${1:-${BENCH_COUNT:-6}}"
 
 # the packages of the edge request path: the chain plugins and the
 # net/http context they run on
-packages=(./internal/dmz/dmzhttp/handlers/... ./pkg/network/httpx/)
+packages=(./internal/dmz/dmzproxy/handlers/... ./pkg/network/httpx/)
 
 _start='<!-- bench:start -->'
 _end='<!-- bench:end -->'

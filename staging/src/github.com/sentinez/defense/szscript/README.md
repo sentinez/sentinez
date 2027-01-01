@@ -44,7 +44,7 @@ end
   e.g. with a body too long to check in time.
 
 The stages, in the order of the edge chain
-(`internal/dmz/dmzhttp/handlers/handlers.go`):
+(`internal/dmz/dmzproxy/handlers/handlers.go`):
 
 | Stage (plugin id) | Plugin |
 |---|---|

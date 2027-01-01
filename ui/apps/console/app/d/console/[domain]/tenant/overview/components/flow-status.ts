@@ -20,7 +20,7 @@ type Messages = (typeof messages)['TenantOverview'];
 
 /**
  * The stages a request goes through on the edge, in order: the network
- * layers (XDP, TLS), then the HTTP chain of internal/dmz/dmzhttp/handlers/handlers.go,
+ * layers (XDP, TLS), then the HTTP chain of internal/dmz/dmzproxy/handlers/handlers.go,
  * then the origin
  */
 export type StageId =
@@ -182,9 +182,9 @@ function ruleStage(id: StageId, path: string, exits: string, rows?: { status: St
   };
 }
 
-// The ruleset: the first row by id (internal/dmz/dmzhttp/memory/central.go), run when
+// The ruleset: the first row by id (internal/dmz/dmzproxy/memory/central.go), run when
 // active, of the OWASP provider (the edge does not load the managed one),
-// with its engine on and a CRS version it embeds (internal/dmz/dmzhttp/memory/secrulesets)
+// with its engine on and a CRS version it embeds (internal/dmz/dmzproxy/memory/secrulesets)
 function rulesetStage(rulesets?: SecRuleset[]): Stage {
   const ruleset = rulesets && [...rulesets].sort((a, b) => a.id.localeCompare(b.id))[0];
   const setting = ruleset?.setting;

@@ -135,7 +135,7 @@ Top-level directories:
 |---|---|
 | `cmd/` | Per-service entry points, Dockerfiles, `.env.example`, `proxy.yaml` |
 | `internal/` | Root-module private code: `dmz`, `defaults` |
-| `internal/dmz` | One folder per layer: `internal/dmz/dmzhttp` (edge HTTP side), `internal/dmz/dmzgrpc` (gRPC service of the edge), `internal/dmz/dmztransport` (eBPF side of the dataplane), `internal/dmz/dmzsync` (keeps the edge equal to the tables of centraldata) |
+| `internal/dmz` | One folder per layer: `internal/dmz/dmzproxy` (edge HTTP side), `internal/dmz/dmzgrpc` (gRPC service of the edge), `internal/dmz/dmztransport` (eBPF side of the dataplane), `internal/dmz/dmzsync` (keeps the edge equal to the tables of centraldata) |
 | `pkg/` | Service wiring (`apps/{apiserver,realtime,edge,dataplane,centraldata,collector,greeter,mcp,controlplane,cron}`; `apps/cron`: the periodic jobs of szapiserver; `apps/controlplane`: the control plane `Handlers` of a process, built once, and their in-process clients `Handlers.Local`), MaxMind lookups (`mmdb`), networking (`network`), object pools (`pools`), `appconfig`, `registrar`, `interceptor`, `cluster`, `option`, `challenge`, `settingstore` |
 | `api/` | Protos, generated code, gRPC clients, embedded OpenAPI/Swagger |
 | `staging/` | Separately published modules |
@@ -154,7 +154,7 @@ Top-level directories:
    on later requests. A TCP accept is wrapped as a `network.StdConn{Id}`
    (the socket cookie, for the logs); a QUIC connection gets an empty
    `szcontext.Hello` on its context from `quic.Transport.ConnContext`.
-2. TLS ClientHello → `dmzhttp.RememberHello` computes the JA4 fingerprint
+2. TLS ClientHello → `dmzproxy.RememberHello` computes the JA4 fingerprint
    (`t…` for TCP, `q…` for QUIC) and keeps it, with the namespace of the
    server name, on the connection (`szcontext.Hello`).
 3. `OnStandardConnect` (TCP) puts that `Hello` into the request `context`;
