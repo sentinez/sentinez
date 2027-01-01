@@ -108,19 +108,9 @@ Những gì còn sót khi szshell chết đột ngột được xoá khi nó kh�
 
 ## 17.4 Cấu hình
 
-| Biến | Của | Giá trị |
-|---|---|---|
-| `SZ_ADDRESS` | szshell | WebSocket cho trình duyệt |
-| `SZ_SHELL_PUBLIC_URL` | szshell | Địa chỉ trình duyệt dùng để tới nó, `wss://host[:port]`; `ws://` chỉ với localhost |
-| `SZ_CLIENT_ORIGIN` | szshell | Các origin của console. Không đặt: mọi trình duyệt bị từ chối |
-| `SZ_SHELL_GRPC_ADDRESS` | szshell | gRPC service, mặc định `127.0.0.1:9006`. Ngoài loopback thì bắt buộc có `SZ_TLS_*` |
-| `SZ_CONSUL_URI` | szshell | Nơi các edge đăng ký |
-| `SZ_SHELL_IMAGE` | szshell | Image của sandbox. Không tự pull: phải có sẵn trên máy |
-| `SZ_SHELL_RUNTIME` | szshell | Mặc định `runsc`. szshell không khởi động nếu Docker không có runtime này |
-| `SZ_SHELL_CONTAINER` | szshell | Tên container của chính nó, để nối vào mạng của từng shell |
-| `SZ_TLS_*` | szshell | Chứng chỉ `sentinez.apps.shell` |
-| `SZ_SHELL_URI` | szapiserver | gRPC service của szshell. Không đặt: không có shell, phần còn lại vẫn chạy |
-| `SZ_EDGE_ADVERTISE_ADDRESS` | từng edge | Đăng ký edge |
+Các biến của szshell, và `SZ_SHELL_URI` của API server, nằm ở
+[02](02-getting-started.md). Chứng chỉ của nó (`SZ_TLS_*`) là chứng chỉ tên
+`sentinez.apps.shell`.
 
 Khi chạy production:
 
@@ -141,7 +131,6 @@ Khi chạy production:
 - Không có home được lưu lại và không quay lại được shell cũ: mất mạng thì mở
   shell mới.
 - Shell không cho xem log hay metrics của edge.
-- Edge không có Consul thì không có trong danh sách.
 - Sandbox mới được kiểm thử với `runc`. Bài kiểm thử với `runsc` là cùng một bộ
   (`SHELL_TEST_RUNTIME=runsc`, xem [README](../../cmd/szshell/v1/README)): hãy
   chạy trên máy của szshell trước khi mở cho người dùng. CI không chạy bộ nào.
@@ -154,5 +143,5 @@ Khi chạy production:
 | `image "sentinez/shell:latest"`, szshell dừng | Chạy `make sz.shell.sandbox.image.build` trên máy đó |
 | Danh sách không có edge nào | Chưa đặt `SZ_EDGE_ADVERTISE_ADDRESS`, hoặc szshell không tới được địa chỉ đó; log của szshell nêu tên các edge không trả lời |
 | Có danh sách nhưng shell không mở | Trình duyệt không tới được `SZ_SHELL_PUBLIC_URL`, hoặc origin không có trong `SZ_CLIENT_ORIGIN` |
-| `too many shells are open` | User này đã mở hai shell, hoặc tổng cộng đã 20 |
+| `too many shells are open` | Đóng bớt một shell: giới hạn nằm ở [17.3](#173-giới-hạn-và-rào-chắn) |
 | `PermissionDenied: the shell only reads the edge` | `szctl apply`, `set` hoặc `delete`: hãy đổi setting trong console |

@@ -48,7 +48,6 @@ compose.edge.down:
 # without gVisor: make compose.shell.up SZ_SHELL_RUNTIME=runc
 SZ_SHELL_COMPOSE := $(SZ_ROOT)/deploy/docker/shell/docker-compose.yaml
 
-compose.shell.up: export SZ_SHELL_RUNTIME ?= runsc
 compose.shell.up:
 	@cd $(SZ_ROOT) && docker compose -f $(SZ_SHELL_COMPOSE) up -d
 

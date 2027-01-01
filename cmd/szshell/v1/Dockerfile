@@ -18,13 +18,16 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.1-alpine AS builder
 
 WORKDIR /src
-# only what szshell is made of: the rest of the repo is large and would
+# only what szshell imports: the rest of the repo is large and would
 # invalidate the build
 COPY go.mod go.sum ./
 COPY api/ api/
 COPY staging/ staging/
-COPY internal/ internal/
-COPY pkg/ pkg/
+COPY internal/defaults/ internal/defaults/
+COPY pkg/appconfig/ pkg/appconfig/
+COPY pkg/apps/shell/ pkg/apps/shell/
+COPY pkg/interceptor/ pkg/interceptor/
+COPY pkg/network/ pkg/network/
 COPY cmd/szshell/v1/main.go cmd/szshell/v1/
 
 ARG SZ_VERSION=dev

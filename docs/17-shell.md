@@ -109,19 +109,9 @@ every 5 minutes.
 
 ## 17.4 Configuration
 
-| Variable | Of | Value |
-|---|---|---|
-| `SZ_ADDRESS` | szshell | The WebSocket of the browsers |
-| `SZ_SHELL_PUBLIC_URL` | szshell | Where the browsers reach it, `wss://host[:port]`; `ws://` on localhost only |
-| `SZ_CLIENT_ORIGIN` | szshell | The origins of the console. Unset, every browser is refused |
-| `SZ_SHELL_GRPC_ADDRESS` | szshell | The gRPC service, `127.0.0.1:9006` by default. Off loopback it requires `SZ_TLS_*` |
-| `SZ_CONSUL_URI` | szshell | Where the edges register |
-| `SZ_SHELL_IMAGE` | szshell | The image of the sandboxes. It is not pulled: have it on the host |
-| `SZ_SHELL_RUNTIME` | szshell | `runsc` by default. szshell does not start when Docker lacks it |
-| `SZ_SHELL_CONTAINER` | szshell | The name of its own container, which joins the network of each shell |
-| `SZ_TLS_*` | szshell | The certificate `sentinez.apps.shell` |
-| `SZ_SHELL_URI` | szapiserver | The gRPC service of szshell. Unset: no shells, the rest works |
-| `SZ_EDGE_ADVERTISE_ADDRESS` | each edge | Registers the edge |
+The variables of szshell, and `SZ_SHELL_URI` of the API server, are in
+[02](02-getting-started.md). Its certificate (`SZ_TLS_*`) is the one named
+`sentinez.apps.shell`.
 
 In production:
 
@@ -142,7 +132,6 @@ In production:
 - There is no saved home and no way back to a shell: after a network cut, open
   another.
 - A shell shows neither the logs nor the metrics of the edge.
-- An edge without Consul is not listed.
 - The sandboxes are tested with `runc`. The tests with `runsc` are the same
   (`SHELL_TEST_RUNTIME=runsc`, see [the README](../cmd/szshell/v1/README)):
   run them on the host of szshell before opening it to users. CI runs neither.
@@ -155,5 +144,5 @@ In production:
 | `image "sentinez/shell:latest"`, szshell stops | `make sz.shell.sandbox.image.build` on that host |
 | No edge in the list | `SZ_EDGE_ADVERTISE_ADDRESS` is unset, or not reachable from szshell, whose log names the edges that do not answer |
 | The shell does not open, the list works | The browser cannot reach `SZ_SHELL_PUBLIC_URL`, or its origin is not in `SZ_CLIENT_ORIGIN` |
-| `too many shells are open` | Two are open for this user, or 20 in all |
+| `too many shells are open` | Close one: the limits are in [17.3](#173-limits-and-guards) |
 | `PermissionDenied: the shell only reads the edge` | `szctl apply`, `set` or `delete`: change the setting in the console |

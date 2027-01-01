@@ -1,8 +1,6 @@
-# szshell, the shells of the console on the edges (docs/17-shell.md). Apart
-# from the other services: it holds the socket of Docker, which is root on the
-# host. In production give it a host of its own, without an edge nor a
-# database. It joins the network of deploy/docker/docker-compose.yaml, where
-# the edges of ../cluster are.
+# szshell, the shells of the console on the edges. It holds the socket of
+# Docker: read docs/17-shell.md before production. It joins the network of
+# deploy/docker/docker-compose.yaml, where the edges of ../cluster are.
 #
 #   make sz.shell.cert sz.shell.image.build sz.shell.sandbox.image.build
 #   make compose.shell.up
@@ -25,9 +23,8 @@ services:
       SZ_SHELL_GRPC_ADDRESS: 0.0.0.0:9006
       SZ_CONSUL_URI: http://sentinez.consul:8500
       SZ_SHELL_IMAGE: sentinez/shell:latest
-      # gVisor: szshell does not start without it. runc shares the kernel of
-      # the host, for development only: SZ_SHELL_RUNTIME=runc
-      SZ_SHELL_RUNTIME: ${SZ_SHELL_RUNTIME:-runsc}
+      # unset: gVisor; runc is for development only
+      SZ_SHELL_RUNTIME: ${SZ_SHELL_RUNTIME:-}
       # its own name: it joins the network of each sandbox
       SZ_SHELL_CONTAINER: sentinez.apps.shell
       SZ_TLS_CA: /etc/sz/internal/ca.pem

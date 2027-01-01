@@ -15,94 +15,30 @@
 package connection_test
 
 import (
-	"context"
-	"net"
 	"testing"
-	"time"
 
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/net/dns/dnsmessage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/health"
-	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/resolver"
+	"google.golang.org/grpc/resolver/manual"
 )
 
-// reply answers the A question of query with 127.0.0.1, the others with no
-// record, and not at all a TXT one: ok is then false.
-func reply(query []byte) (packed []byte, ok bool) {
-	var msg dnsmessage.Message
-	if err := msg.Unpack(query); err != nil || len(msg.Questions) != 1 {
-		return nil, false
+func TestConnWith_NoServiceConfigFromResolver(t *testing.T) {
+	disabled := make(chan bool, 1)
+	r := manual.NewBuilderWithScheme("test")
+	r.BuildCallback = func(_ resolver.Target, _ resolver.ClientConn,
+		opts resolver.BuildOptions) {
+		disabled <- opts.DisableServiceConfig
 	}
 
-	q := msg.Questions[0]
-	if q.Type == dnsmessage.TypeTXT {
-		return nil, false
-	}
-
-	msg.Response, msg.Additionals = true, nil
-	if q.Type == dnsmessage.TypeA {
-		msg.Answers = []dnsmessage.Resource{{
-			Header: dnsmessage.ResourceHeader{
-				Name: q.Name, Type: q.Type, Class: q.Class,
-			},
-			Body: &dnsmessage.AResource{A: [4]byte{127, 0, 0, 1}},
-		}}
-	}
-	packed, err := msg.Pack()
-
-	return packed, err == nil
-}
-
-// serveDNS starts a DNS server that never answers a TXT question, and
-// returns its address.
-func serveDNS(t *testing.T) string {
-	t.Helper()
-
-	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = pc.Close() })
-
-	go func() {
-		buf := make([]byte, 1500)
-		for {
-			n, from, err := pc.ReadFrom(buf)
-			if err != nil {
-				return
-			}
-			if answer, ok := reply(buf[:n]); ok {
-				_, _ = pc.WriteTo(answer, from)
-			}
-		}
-	}()
-
-	return pc.LocalAddr().String()
-}
-
-func TestConnDoesNotWaitForServiceConfig(t *testing.T) {
-	lis, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-
-	srv := grpc.NewServer(grpc.Creds(insecure.NewCredentials()))
-	healthpb.RegisterHealthServer(srv, health.NewServer())
-	go func() { _ = srv.Serve(lis) }()
-	t.Cleanup(srv.Stop)
-
-	_, port, err := net.SplitHostPort(lis.Addr().String())
-	require.NoError(t, err)
-
-	conn, err := connection.Conn(
-		"dns://" + serveDNS(t) + "/edge.test.:" + port)
+	conn, err := connection.ConnWith("test:///edge", grpc.WithResolvers(r),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	_, err = healthpb.NewHealthClient(conn).
-		Check(ctx, &healthpb.HealthCheckRequest{})
-	assert.NoError(t, err)
+	conn.Connect()
+	assert.True(t, <-disabled)
 }
