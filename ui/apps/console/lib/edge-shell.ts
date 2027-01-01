@@ -7,15 +7,12 @@ import { openEdgeShell } from '@/lib/api/edges';
 import { USE_SAMPLE } from '@/lib/api/fallback';
 import { SAMPLE_NODES } from '@/lib/faker/edges';
 
+// Why szshell tells it ended a shell
+const SERVER_ENDS = ['exited', 'idle', 'expired', 'stopping', 'ticket', 'failed'] as const;
+
 /** Why a shell ended, or did not start */
 export type ShellEnd =
-  // told by szshell
-  | 'exited'
-  | 'idle'
-  | 'expired'
-  | 'stopping'
-  | 'ticket'
-  | 'failed'
+  | (typeof SERVER_ENDS)[number]
   // the user closed it
   | 'closed'
   // the connection broke
@@ -25,15 +22,6 @@ export type ShellEnd =
   | 'notFound'
   | 'tooMany'
   | 'unavailable';
-
-const SERVER_ENDS: ReadonlySet<string> = new Set<ShellEnd>([
-  'exited',
-  'idle',
-  'expired',
-  'stopping',
-  'ticket',
-  'failed',
-]);
 
 // szshell refuses a message of more than 64 KiB: a large paste is cut
 const MAX_INPUT_BYTES = 32 * 1024;
@@ -47,7 +35,7 @@ export type ShellHandlers = {
 
 /** A shell on an edge, from connect() to onEnd or the abort of its signal */
 export interface Shell {
-  connect(node: string, signal: AbortSignal): Promise<void>;
+  connect(signal: AbortSignal): Promise<void>;
   /** What the user typed or pasted */
   input(data: Uint8Array<ArrayBuffer>): void;
   resize(cols: number, rows: number): void;
@@ -57,9 +45,9 @@ export interface Shell {
 export async function newShell(node: string, handlers: ShellHandlers): Promise<Shell> {
   if (USE_SAMPLE && SAMPLE_NODES.some((n) => n.name === node)) {
     const { SampleShell } = await import('@/lib/faker/edge-shell');
-    return new SampleShell(handlers);
+    return new SampleShell(node, handlers);
   }
-  return new EdgeShell(handlers);
+  return new EdgeShell(node, handlers);
 }
 
 class EdgeShell implements Shell {
@@ -67,12 +55,15 @@ class EdgeShell implements Shell {
   private ready = false;
   private ended = false;
 
-  constructor(private readonly handlers: ShellHandlers) {}
+  constructor(
+    private readonly node: string,
+    private readonly handlers: ShellHandlers,
+  ) {}
 
-  async connect(node: string, signal: AbortSignal): Promise<void> {
+  async connect(signal: AbortSignal): Promise<void> {
     signal.addEventListener('abort', () => this.leave(), { once: true });
     try {
-      const { url, ticket } = await openEdgeShell({ node }, { signal });
+      const { url, ticket } = await openEdgeShell({ node: this.node }, { signal });
       if (signal.aborted) return;
       this.listen(new WebSocket(url), ticket);
     } catch (err: unknown) {
@@ -108,8 +99,7 @@ class EdgeShell implements Shell {
         this.ready = true;
         this.handlers.onReady();
       } else if (message.type === 'exit') {
-        const reason = message.reason ?? '';
-        this.end(SERVER_ENDS.has(reason) ? (reason as ShellEnd) : 'failed');
+        this.end(SERVER_ENDS.find((why) => why === message.reason) ?? 'failed');
       }
     };
   }

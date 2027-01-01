@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Info, Plug, SquareTerminal, Unplug } from 'lucide-react';
+import { Plug, SquareTerminal, Unplug } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { EdgeNode } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
@@ -19,10 +19,11 @@ import { cn } from '@sentinez/ui/lib/utils';
 import { StatusDot } from '@/components/flow/status-dot';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
+import { SampleNote } from '@/components/sample-note';
 import { useApi } from '@/hooks/use-api';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { listEdgeNodes } from '@/lib/api/edges';
-import { USE_SAMPLE } from '@/lib/api/fallback';
+import { OTHER_COLOR } from '@/lib/chart';
 import type { ShellEnd } from '@/lib/edge-shell';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { ShellTerminal } from './components/shell-terminal';
@@ -46,9 +47,7 @@ export default function View() {
 
   // none: the list of the edges shows
   const [shell, setShell] = useState<Shell | null>(null);
-  // of the shell id only: another one may have been opened since
-  const setState = (id: number, state: Shell['state']) =>
-    setShell((was) => (was?.id === id ? { ...was, state } : was));
+  const setState = (state: Shell['state']) => setShell((was) => was && { ...was, state });
 
   const connect = (node: string) => {
     router.replace(`?node=${encodeURIComponent(node)}`, { scroll: false });
@@ -57,7 +56,7 @@ export default function View() {
   const disconnect = () => {
     if (!shell) return;
     shell.close.abort();
-    setState(shell.id, 'closed');
+    setState('closed');
   };
 
   return (
@@ -92,49 +91,41 @@ export default function View() {
                 node={shell.node}
                 signal={shell.close.signal}
                 label={t('terminal', { node: shell.node })}
-                onReady={() => setState(shell.id, 'connected')}
-                onEnd={(why) => setState(shell.id, why)}
+                onReady={() => setState('connected')}
+                onEnd={setState}
               />
             </div>
           </section>
-        ) : !superAdmin ? (
-          <Notice>{t('superAdminOnly')}</Notice>
-        ) : error ? (
-          <Notice>{t('loadFailed')}</Notice>
-        ) : !data ? (
-          <IsLoading />
-        ) : data.nodes.length === 0 ? (
-          <Notice>{t('empty')}</Notice>
+        ) : superAdmin ? (
+          <NodeList nodes={data?.nodes} failed={!!error} last={asked} onPick={connect} />
         ) : (
-          <NodeList nodes={data.nodes} last={asked} onPick={connect} />
+          <Notice>{t('superAdminOnly')}</Notice>
         )}
       </PageLayoutContent>
     </PageLayout>
   );
 }
 
-const isOpen = (state: Shell['state']) => state === 'connecting' || state === 'connected';
+const isOpen = (state: Shell['state']): state is 'connecting' | 'connected' =>
+  state === 'connecting' || state === 'connected';
 
 const COLORS = {
   on: 'var(--color-emerald-500)',
   waiting: 'var(--color-amber-500)',
-  off: 'var(--muted-foreground)',
+  off: OTHER_COLOR,
 };
 
 function ShellStatus({ shell: { node, state } }: { shell: Shell }) {
   const t = useTranslations('Shell');
+  const [color, label, detail] = isOpen(state)
+    ? [COLORS[state === 'connected' ? 'on' : 'waiting'], t(state), t('readOnly')]
+    : [COLORS.off, t('ended'), t(`ends.${state}`)];
 
   return (
     <div role="status" className="flex min-w-0 items-center gap-2 text-sm">
       <span className="truncate font-mono font-medium">{node}</span>
-      <StatusDot
-        className="text-sm text-foreground"
-        color={COLORS[state === 'connected' ? 'on' : state === 'connecting' ? 'waiting' : 'off']}
-        label={isOpen(state) ? t(state) : t('ended')}
-      />
-      <span className="truncate text-muted-foreground">
-        {isOpen(state) ? t('readOnly') : t(`ends.${state}`)}
-      </span>
+      <StatusDot className="text-sm text-foreground" color={color} label={label} />
+      <span className="truncate text-muted-foreground">{detail}</span>
     </div>
   );
 }
@@ -152,27 +143,28 @@ function Notice({ children }: { children: ReactNode }) {
 /** The edges, by zone: a click opens a shell on one */
 function NodeList({
   nodes,
+  failed,
   last,
   onPick,
 }: {
-  nodes: EdgeNode[];
+  /** None until they load */
+  nodes?: EdgeNode[];
+  failed: boolean;
   /** The edge of the last shell, or of the link followed */
   last: string | null;
   onPick: (name: string) => void;
 }) {
   const t = useTranslations('Shell');
+  if (failed) return <Notice>{t('loadFailed')}</Notice>;
+  if (!nodes) return <IsLoading />;
+  if (!nodes.length) return <Notice>{t('empty')}</Notice>;
   const zones = Map.groupBy(nodes, (n) => n.zone);
 
   return (
     <>
       <div className="flex flex-col gap-1">
         <p className="text-sm">{t('pick')}</p>
-        {USE_SAMPLE && (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Info className="size-3.5 shrink-0" aria-hidden />
-            {t('sampleNote')}
-          </p>
-        )}
+        <SampleNote>{t('sampleNote')}</SampleNote>
       </div>
       {[...zones].map(([zone, members]) => (
         <section key={zone} className="flex flex-col gap-3">

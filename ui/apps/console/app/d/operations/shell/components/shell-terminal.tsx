@@ -4,12 +4,10 @@ import { useEffect, useRef } from 'react';
 import type { ITheme, Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 
+import { RESIZE_SETTLE_MILLIS } from '@/lib/delays';
 import { newShell, type ShellEnd } from '@/lib/edge-shell';
 
 const FONT_SIZE = 13;
-// Dragging the edge of the window resizes at each frame: the shell follows
-// once it stops
-const RESIZE_MILLIS = 100;
 
 interface Props {
   /** The name of the edge */
@@ -104,7 +102,7 @@ async function start(box: HTMLElement, node: string, session: Session) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const observer = new ResizeObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => fit.fit(), RESIZE_MILLIS);
+    timer = setTimeout(() => fit.fit(), RESIZE_SETTLE_MILLIS);
   });
   observer.observe(box);
   // next-themes puts .dark on <html> after the effects of this component ran:
@@ -119,7 +117,7 @@ async function start(box: HTMLElement, node: string, session: Session) {
     observer.disconnect();
   });
 
-  if (!session.closed.aborted) await shell.connect(node, session.closed);
+  if (!session.closed.aborted) await shell.connect(session.closed);
 }
 
 // Nobody reads what is typed anymore

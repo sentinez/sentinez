@@ -2,15 +2,14 @@
 
 import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Info } from 'lucide-react';
 
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { Button } from '@sentinez/ui/components/button';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
+import { SampleNote } from '@/components/sample-note';
 import { useApi } from '@/hooks/use-api';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { USE_SAMPLE } from '@/lib/api/fallback';
 import type { ApiOptions } from '@/lib/api/options';
 import { getTenant, listResources } from '@/lib/api/platform';
 import { listDomainRoutes, listEdgeClusters } from '@/lib/api/edges';
@@ -37,12 +36,7 @@ export default function View() {
     <PageLayout>
       <PageLayoutHeader title={t('title')} subtitle={t('subtitle')} />
       <PageLayoutContent size="full">
-        {USE_SAMPLE && (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Info className="size-3.5 shrink-0" aria-hidden />
-            {t('sampleNote')}
-          </p>
-        )}
+        <SampleNote>{t('sampleNote')}</SampleNote>
         {!edges ? (
           <IsLoading />
         ) : edges.resources.length === 0 ? (

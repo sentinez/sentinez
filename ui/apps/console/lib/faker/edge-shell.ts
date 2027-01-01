@@ -2,6 +2,7 @@
 // the one of the sample edges (SAMPLE_NODES), which no szshell reaches. It
 // answers a few commands the way the image of the sandboxes (deploy/shell)
 // does.
+import { sleep } from '@/lib/delays';
 import type { Shell, ShellHandlers } from '@/lib/edge-shell';
 import { SAMPLE_NODES } from '@/lib/faker/edges';
 
@@ -30,20 +31,21 @@ export class SampleShell implements Shell {
   // the place in the history the arrows are at
   private at = 0;
   private line = '';
-  private node = '';
   private open = false;
 
-  constructor(private readonly handlers: ShellHandlers) {}
+  constructor(
+    private readonly node: string,
+    private readonly handlers: ShellHandlers,
+  ) {}
 
-  async connect(node: string, signal: AbortSignal): Promise<void> {
-    this.node = node;
-    await new Promise((resolve) => setTimeout(resolve, CONNECT_MILLIS));
+  async connect(signal: AbortSignal): Promise<void> {
+    await sleep(CONNECT_MILLIS, signal);
     if (signal.aborted) return;
     signal.addEventListener('abort', () => (this.open = false), { once: true });
     this.open = true;
     this.handlers.onReady();
     this.print(
-      `\x1b[1mSentinez shell\x1b[0m on the edge \x1b[1;36m${node}\x1b[0m, zone ${this.zone()}\n` +
+      `\x1b[1mSentinez shell\x1b[0m on the edge \x1b[1;36m${this.node}\x1b[0m, zone ${this.zone()}\n` +
         `\x1b[33mSample data: no edge is behind this shell.\x1b[0m\n\n${HELP}\n`,
     );
     this.prompt();
@@ -196,6 +198,12 @@ export class SampleShell implements Shell {
 function tableOf(rows: string[][]): string {
   const widths = rows[0]!.map((_, i) => Math.max(...rows.map((row) => row[i]!.length)));
   return rows
-    .map((row) => `${row.map((cell, i) => cell.padEnd(widths[i]! + 2)).join('')}`.trimEnd() + '\n')
+    .map(
+      (row) =>
+        `${row
+          .map((cell, i) => cell.padEnd(widths[i]! + 2))
+          .join('')
+          .trimEnd()}\n`,
+    )
     .join('');
 }

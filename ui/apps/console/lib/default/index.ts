@@ -132,8 +132,7 @@ export const dashboard: {
     },
     {
       titleKey: 'operations',
-      // its first page shown
-      url: '/d/operations/shell',
+      url: '/d/operations',
       superAdmin: true,
       icon: ServerCog,
       isActive: false,

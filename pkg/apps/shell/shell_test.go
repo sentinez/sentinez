@@ -50,7 +50,7 @@ type fakes struct{}
 
 func (fakes) List(context.Context) ([]nodes.Node, error) {
 	return []nodes.Node{{Name: "edge-1", Zone: "HAN", Ready: true,
-		GRPC: "127.0.0.1:1"}}, nil
+		Address: "127.0.0.1", GRPC: "127.0.0.1:1"}}, nil
 }
 
 func (f fakes) Find(ctx context.Context, name string) (nodes.Node, error) {
