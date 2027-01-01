@@ -32,6 +32,11 @@ func NewSentinezEdgeService(conf *settingpb.Config,
 		return nil, err
 	}
 
+	advertise, err := advertiseAddress(conf)
+	if err != nil {
+		return nil, err
+	}
+
 	opts, err := serverOptions(conf)
 	if err != nil {
 		return nil, err
@@ -47,6 +52,7 @@ func NewSentinezEdgeService(conf *settingpb.Config,
 		SentinezEdgeService: dmzgrpc.NewService(mem, conf, callerOf),
 		conf:                conf,
 		addr:                addr,
+		advertise:           advertise,
 	}, nil
 }
 
@@ -55,13 +61,16 @@ type SentinezEdgeService struct {
 	*dmzgrpc.SentinezEdgeService
 	conf *settingpb.Config
 	addr string
+	// advertise the address registered in Consul, "" to not register
+	advertise string
 }
 
 func (e *SentinezEdgeService) Start() error {
 	edgepb.RegisterSentinezEdgeServiceServer(e.AsServer(), e)
 
 	return e.Serve(e.conf,
-		szgrpc.WithDiscorvery(false),
+		szgrpc.WithDiscorvery(e.advertise != ""),
+		szgrpc.WithAdvertise(e.advertise),
 		szgrpc.WithAddress(e.addr),
 	)
 }

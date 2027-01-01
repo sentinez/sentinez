@@ -143,7 +143,11 @@ the key `sentinez/proxy.yaml`. Consul stores 512 KiB per setting at most.
 - The service listens on `127.0.0.1:8443`; `SZ_EDGE_GRPC_ADDRESS` changes it.
   An edge does not start with an address off loopback and no `SZ_TLS_*`.
 - With `SZ_TLS_*` the client must present a certificate of the internal CA.
-  Only the one named `sentinez.szctl` may do more than `Status`.
+  Only the one named `sentinez.szctl` may do everything. The one named
+  `sentinez.apps.shell` reads the settings and makes dry runs, and gets the
+  values of the upstream headers as `REDACTED`: those of `proxySetHeaders` and
+  of the `MODIFY_HEADER` traffic rules, not what a script or a condition
+  holds. Any other calls `Status` only.
 - Without `SZ_TLS_*`, any process of the host manages the edge: for
   development.
 - The certificate of `szctl` manages every tenant, and the logs only name it,

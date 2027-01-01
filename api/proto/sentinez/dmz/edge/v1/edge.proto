@@ -28,8 +28,9 @@ option (sentinez.types.v1.x_meta) = {
 };
 
 // SentinezEdgeService is what szctl manages an edge through. The edge
-// authorizes it by the client certificate of szctl, not by a token: only
-// Status is open to the other certificates of the internal CA.
+// authorizes it by the client certificate of szctl, not by a token. The one
+// of the shell of the console only reads, and gets the values of the
+// upstream headers hidden; the others of the internal CA call Status alone.
 service SentinezEdgeService {
   rpc Status(StatusRequest) returns (StatusResponse) {
     option (sentinez.types.v1.x_method) = {no_role: true};
@@ -85,6 +86,9 @@ message StatusResponse {
   bool clustered = 4;
   // Whether the edge loaded the settings of its cluster.
   bool ready = 5;
+  // The listen address of the HTTP traffic, host:port; the host may be
+  // unspecified (0.0.0.0).
+  string http_address = 6;
 }
 
 // SettingSource where the setting of a resource comes from: the higher one

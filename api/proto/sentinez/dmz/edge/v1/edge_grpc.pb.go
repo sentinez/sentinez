@@ -45,8 +45,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // SentinezEdgeService is what szctl manages an edge through. The edge
-// authorizes it by the client certificate of szctl, not by a token: only
-// Status is open to the other certificates of the internal CA.
+// authorizes it by the client certificate of szctl, not by a token. The one
+// of the shell of the console only reads, and gets the values of the
+// upstream headers hidden; the others of the internal CA call Status alone.
 type SentinezEdgeServiceClient interface {
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
 	// ListSettings lists the settings the edge knows, one per resource and
@@ -131,8 +132,9 @@ func (c *sentinezEdgeServiceClient) DeleteSetting(ctx context.Context, in *Delet
 // for forward compatibility.
 //
 // SentinezEdgeService is what szctl manages an edge through. The edge
-// authorizes it by the client certificate of szctl, not by a token: only
-// Status is open to the other certificates of the internal CA.
+// authorizes it by the client certificate of szctl, not by a token. The one
+// of the shell of the console only reads, and gets the values of the
+// upstream headers hidden; the others of the internal CA call Status alone.
 type SentinezEdgeServiceServer interface {
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
 	// ListSettings lists the settings the edge knows, one per resource and

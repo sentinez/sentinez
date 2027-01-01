@@ -142,6 +142,11 @@ export interface StatusResponse {
   clustered: boolean;
   /** Whether the edge loaded the settings of its cluster. */
   ready: boolean;
+  /**
+   * The listen address of the HTTP traffic, host:port; the host may be
+   * unspecified (0.0.0.0).
+   */
+  httpAddress: string;
 }
 
 /** ManagedSetting a setting PutSetting stored. */
@@ -278,7 +283,7 @@ export const StatusRequest: MessageFns<StatusRequest> = {
 };
 
 function createBaseStatusResponse(): StatusResponse {
-  return { msg: "", node: "", zone: "", clustered: false, ready: false };
+  return { msg: "", node: "", zone: "", clustered: false, ready: false, httpAddress: "" };
 }
 
 export const StatusResponse: MessageFns<StatusResponse> = {
@@ -297,6 +302,9 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     }
     if (message.ready !== false) {
       writer.uint32(40).bool(message.ready);
+    }
+    if (message.httpAddress !== "") {
+      writer.uint32(50).string(message.httpAddress);
     }
     return writer;
   },
@@ -354,6 +362,14 @@ export const StatusResponse: MessageFns<StatusResponse> = {
             message.ready = reader.bool();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.httpAddress = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -373,6 +389,11 @@ export const StatusResponse: MessageFns<StatusResponse> = {
       zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
       clustered: isSet(object.clustered) ? globalThis.Boolean(object.clustered) : false,
       ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
+      httpAddress: isSet(object.httpAddress)
+        ? globalThis.String(object.httpAddress)
+        : isSet(object.http_address)
+        ? globalThis.String(object.http_address)
+        : "",
     };
   },
 
@@ -393,6 +414,9 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     if (message.ready !== false) {
       obj.ready = message.ready;
     }
+    if (message.httpAddress !== "") {
+      obj.httpAddress = message.httpAddress;
+    }
     return obj;
   },
 
@@ -406,6 +430,7 @@ export const StatusResponse: MessageFns<StatusResponse> = {
     message.zone = object.zone ?? "";
     message.clustered = object.clustered ?? false;
     message.ready = object.ready ?? false;
+    message.httpAddress = object.httpAddress ?? "";
     return message;
   },
 };

@@ -206,6 +206,12 @@ export enum Sz {
    * requires the internal mTLS (SZ_TLS_*)
    */
   SZ_EDGE_GRPC_ADDRESS = 47,
+  /**
+   * SZ_EDGE_ADVERTISE_ADDRESS - host:port the other services reach the gRPC service of the edge at,
+   * registered in Consul; unset: the edge is not registered, and the shell
+   * of the console does not list it
+   */
+  SZ_EDGE_ADVERTISE_ADDRESS = 48,
   UNRECOGNIZED = -1,
 }
 
@@ -355,6 +361,9 @@ export function szFromJSON(object: any): Sz {
     case 47:
     case "SZ_EDGE_GRPC_ADDRESS":
       return Sz.SZ_EDGE_GRPC_ADDRESS;
+    case 48:
+    case "SZ_EDGE_ADVERTISE_ADDRESS":
+      return Sz.SZ_EDGE_ADVERTISE_ADDRESS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -460,6 +469,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_DATAPLANE_FLOOD_BLOCK";
     case Sz.SZ_EDGE_GRPC_ADDRESS:
       return "SZ_EDGE_GRPC_ADDRESS";
+    case Sz.SZ_EDGE_ADVERTISE_ADDRESS:
+      return "SZ_EDGE_ADVERTISE_ADDRESS";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
