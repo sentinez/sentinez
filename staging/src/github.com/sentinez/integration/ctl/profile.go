@@ -40,13 +40,17 @@ type profile struct {
 	CertFile  string   `yaml:"certFile,omitempty"`
 	KeyFile   string   `yaml:"keyFile,omitempty"`
 	Tenant    string   `yaml:"tenant,omitempty"`
+	// Insecure allows the endpoints off loopback without TLS.
+	Insecure bool `yaml:"insecure,omitempty"`
 }
 
-// over p with the values o sets in place of its own.
+// over p with the values o sets in place of its own. Insecure is of the
+// endpoints: others need their own.
 func (p profile) over(o profile) profile {
 	if len(o.Endpoints) > 0 {
-		p.Endpoints = o.Endpoints
+		p.Endpoints, p.Insecure = o.Endpoints, false
 	}
+	p.Insecure = p.Insecure || o.Insecure
 
 	for dst, value := range map[*string]string{
 		&p.CAFile: o.CAFile, &p.CertFile: o.CertFile,
@@ -77,11 +81,10 @@ func (c *configFile) get(name string) (profile, error) {
 
 // profileFlags the flags of every command.
 type profileFlags struct {
-	given    profile
-	config   string
-	context  string
-	insecure bool
-	timeout  time.Duration
+	given   profile
+	config  string
+	context string
+	timeout time.Duration
 }
 
 func (f *profileFlags) register(fs *pflag.FlagSet) {
@@ -99,7 +102,7 @@ func (f *profileFlags) register(fs *pflag.FlagSet) {
 		"file of the contexts (default ~/.config/szctl/config.yaml)")
 	fs.StringVar(&f.context, "context", "",
 		"context to use (default the current one)")
-	fs.BoolVar(&f.insecure, "insecure", false,
+	fs.BoolVar(&f.given.Insecure, "insecure", false,
 		"allow an edge off loopback without TLS")
 	fs.DurationVar(&f.timeout, "timeout", _defaultTimeout,
 		"longest a call to an edge takes")

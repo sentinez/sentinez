@@ -1,0 +1,44 @@
+#!/bin/bash
+# Copyright 2026 Duc-Hung Ho.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The command of the sandbox: fills the home, which starts empty, tells
+# where the user is, and becomes their shell.
+
+# short writes a Go duration without its zeros: 1h0m0s is 1h.
+short() {
+	local d=$1
+	[[ $d == *m0s ]] && d=${d%0s}
+	[[ $d == *h0m ]] && d=${d%0m}
+	printf '%s' "$d"
+}
+
+cd "$HOME" && cp -R /etc/skel/. . || exit 1
+
+printf '\e[1mSentinez shell\e[0m on the edge \e[1;36m%s\e[0m, zone %s\n' \
+	"${SZ_EDGE_NODE:-?}" "${SZ_EDGE_ZONE:-?}"
+cat <<END
+
+  Read-only: it changes nothing on the edge. It ends after \
+$(short "${SZ_SHELL_LIFE:-?}"), or
+  $(short "${SZ_SHELL_IDLE:-?}") without typing, and its files go with it.
+
+  szctl status                 the edge
+  szctl get settings           what it serves
+  szctl diff -f <file>         what a setting would change
+  edge-curl <domain> [path]    a request to this edge, whatever the DNS says
+
+END
+
+exec bash

@@ -1,0 +1,7 @@
+# The relay of this shell: in clear up to szshell, which has the mTLS with
+# the edge.
+current: edge
+contexts:
+  edge:
+    endpoints: [edge:8443]
+    insecure: true

@@ -52,8 +52,8 @@ type client struct {
 
 // newClient the client of the endpoints of p, whose certificates are
 // verified by serverName. It dials at the first call.
-func newClient(p profile, serverName string, insecure bool,
-	timeout time.Duration) (*client, error) {
+func newClient(p profile, serverName string, timeout time.Duration,
+) (*client, error) {
 	tls := connection.TLS{
 		CAFile: p.CAFile, CertFile: p.CertFile, KeyFile: p.KeyFile,
 	}
@@ -66,7 +66,7 @@ func newClient(p profile, serverName string, insecure bool,
 	c := &client{timeout: timeout}
 	for _, addr := range p.Endpoints {
 		addr = withPort(addr)
-		if !tls.Enabled() && !insecure && !isLoopback(addr) {
+		if !tls.Enabled() && !p.Insecure && !isLoopback(addr) {
 			c.close()
 
 			return nil, fmt.Errorf("%s: %w", addr, errPlaintext)

@@ -45,6 +45,9 @@ szctl context set local --endpoints 127.0.0.1:8444 --tls-ca ... -t tnt_acme
 szctl context use local
 ```
 
+Context đặt với `--insecure` sẽ giữ cờ này, chỉ cho endpoint của chính nó: khi
+đổi `--endpoints`, phải đặt lại cờ.
+
 Lệnh đọc chuyển sang endpoint kế tiếp khi một edge không trả lời. Lệnh ghi thì
 không: edge không trả lời có thể đã lưu xong.
 

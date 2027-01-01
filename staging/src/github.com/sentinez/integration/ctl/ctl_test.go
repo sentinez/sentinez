@@ -533,6 +533,23 @@ func TestPlaintextOffLoopback(t *testing.T) {
 		c.run("status", "--insecure", "--timeout", "10ms").err, errPlaintext)
 }
 
+func TestContextInsecure(t *testing.T) {
+	c := newCLI(t)
+	c.ok("context", "set", "dev", "--endpoints", "192.0.2.1", "--insecure")
+
+	status := []string{"status", "--timeout", "10ms"}
+	require.NotErrorIs(t, c.run(status...).err, errPlaintext)
+	require.ErrorIs(t,
+		c.run(append(status, "--endpoints", "192.0.2.2")...).err,
+		errPlaintext, "another endpoint")
+
+	c.ok("context", "set", "dev", "-t", "tnt_a")
+	require.NotErrorIs(t, c.run(status...).err, errPlaintext)
+
+	c.ok("context", "set", "dev", "--endpoints", "192.0.2.2")
+	require.ErrorIs(t, c.run(status...).err, errPlaintext)
+}
+
 func TestMutualTLS(t *testing.T) {
 	ca := connectiontest.NewCA(t)
 	opts, err := ca.Issue(t, "sentinez.dmz.edge").ServerOptions()

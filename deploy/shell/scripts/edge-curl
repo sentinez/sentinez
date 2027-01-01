@@ -1,0 +1,38 @@
+#!/bin/bash
+# Copyright 2026 Duc-Hung Ho.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Sends an HTTPS request for a domain to the edge of this shell, without
+# the DNS.
+
+if [[ $# -eq 0 || $1 == -* ]]; then
+	cat >&2 <<'END'
+Usage: edge-curl <domain> [/path] [curl options]
+
+  edge-curl shop.example /cart -i
+  edge-curl shop.example -k -o /dev/null -w '%{http_code}\n'
+END
+	exit 2
+fi
+
+domain=$1 path=/
+shift
+if [[ $1 == /* ]]; then
+	path=$1
+	shift
+fi
+
+# the path as typed: no globbing, no /../ resolved
+exec curl -sS --globoff --path-as-is --connect-to ::edge:7443 \
+	"https://$domain$path" "$@"
