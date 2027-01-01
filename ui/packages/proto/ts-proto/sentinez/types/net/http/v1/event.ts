@@ -49,6 +49,13 @@ export interface IngressEvent {
    * stored before it.
    */
   responseContentType: string;
+  /**
+   * tls_group is the key exchange group of the TLS connection, by its IANA
+   * name, e.g. X25519MLKEM768 or x25519; empty without TLS. Behind a proxy
+   * that terminates TLS, it is the one of the proxy, as fingerprint is.
+   * NULL in the rows stored before it.
+   */
+  tlsGroup: string;
 }
 
 /**
@@ -128,6 +135,7 @@ function createBaseIngressEvent(): IngressEvent {
     responseBytes: 0,
     durationMicros: 0,
     responseContentType: "",
+    tlsGroup: "",
   };
 }
 
@@ -201,6 +209,9 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     }
     if (message.responseContentType !== "") {
       writer.uint32(202).string(message.responseContentType);
+    }
+    if (message.tlsGroup !== "") {
+      writer.uint32(210).string(message.tlsGroup);
     }
     return writer;
   },
@@ -402,6 +413,14 @@ export const IngressEvent: MessageFns<IngressEvent> = {
             message.responseContentType = reader.string();
             continue;
           }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.tlsGroup = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -479,6 +498,11 @@ export const IngressEvent: MessageFns<IngressEvent> = {
         : isSet(object.response_content_type)
         ? globalThis.String(object.response_content_type)
         : "",
+      tlsGroup: isSet(object.tlsGroup)
+        ? globalThis.String(object.tlsGroup)
+        : isSet(object.tls_group)
+        ? globalThis.String(object.tls_group)
+        : "",
     };
   },
 
@@ -553,6 +577,9 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     if (message.responseContentType !== "") {
       obj.responseContentType = message.responseContentType;
     }
+    if (message.tlsGroup !== "") {
+      obj.tlsGroup = message.tlsGroup;
+    }
     return obj;
   },
 
@@ -584,6 +611,7 @@ export const IngressEvent: MessageFns<IngressEvent> = {
     message.responseBytes = object.responseBytes ?? 0;
     message.durationMicros = object.durationMicros ?? 0;
     message.responseContentType = object.responseContentType ?? "";
+    message.tlsGroup = object.tlsGroup ?? "";
     return message;
   },
 };

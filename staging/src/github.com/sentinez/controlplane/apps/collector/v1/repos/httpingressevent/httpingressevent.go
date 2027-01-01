@@ -68,6 +68,7 @@ var _fields = []eventsql.Field{
 	eventsql.Column(httppb.IngressEvent_UserAgent),
 	eventsql.Column(httppb.IngressEvent_Fingerprint),
 	eventsql.Column(httppb.IngressEvent_ResponseContentType),
+	eventsql.Column(httppb.IngressEvent_TlsGroup),
 }
 
 // _measures the numbers of the requests the charts aggregate: the time the
@@ -105,6 +106,10 @@ var _rollups = []chartquery.Rollup{
 	{Name: "host", Fields: []string{httppb.IngressEvent_Host}},
 	{Name: "path", Fields: []string{httppb.IngressEvent_Path}},
 	{Name: "agent", Fields: []string{httppb.IngressEvent_UserAgent}},
+	{Name: "tls", Fields: []string{
+		httppb.IngressEvent_TlsGroup,
+		httppb.IngressEvent_Protocol,
+	}},
 }
 
 type HttpIngressEvent struct {

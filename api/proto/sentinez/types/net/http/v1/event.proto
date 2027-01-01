@@ -60,6 +60,11 @@ message IngressEvent {
   // client, without its parameters, e.g. text/html. NULL in the rows
   // stored before it.
   string response_content_type = 25 [(sentinez.types.v1.x_field).nullable = true];
+  // tls_group is the key exchange group of the TLS connection, by its IANA
+  // name, e.g. X25519MLKEM768 or x25519; empty without TLS. Behind a proxy
+  // that terminates TLS, it is the one of the proxy, as fingerprint is.
+  // NULL in the rows stored before it.
+  string tls_group = 26 [(sentinez.types.v1.x_field).nullable = true];
 }
 
 // EgressEvent is the leg of a request from the reverse proxy to its

@@ -22,6 +22,7 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -74,6 +75,11 @@ func (c *Conn) SetReadTimeout(t time.Duration) error {
 
 type TLSConn struct {
 	Conn
+
+	// group the key exchange group, kept by the first Group after the
+	// handshake: ConnectionState locks and copies the whole state, too
+	// much for every request. Atomic, for the streams of HTTP/2.
+	group atomic.Uint32
 }
 
 // Peek returns the next n bytes without advancing the reader. If Peek returns
@@ -240,6 +246,21 @@ func (c *TLSConn) Handshake() error {
 	return tc.Handshake()
 }
 
+// Group the key exchange group of the connection, 0 before its handshake.
+//
+// It is not read in Handshake, which HTTP/2 conns skip: the server peeks
+// their preface first, and that read makes the handshake.
+func (c *TLSConn) Group() tls.CurveID {
+	if group := c.group.Load(); group != 0 {
+		return tls.CurveID(group)
+	}
+
+	group := c.ConnectionState().CurveID
+	c.group.Store(uint32(group))
+
+	return group
+}
+
 func (c *TLSConn) ConnectionState() tls.ConnectionState {
 	tc, ok := c.c.(network.ConnTLSer)
 	if !ok {
@@ -259,7 +280,7 @@ func newConn(c net.Conn, size int) network.Conn {
 
 func newTLSConn(c net.Conn, size int) network.Conn {
 	return &TLSConn{
-		Conn{
+		Conn: Conn{
 			c:  c,
 			br: bufiox.NewDefaultReaderSize(c, size),
 			bw: bufiox.NewDefaultWriter(c),

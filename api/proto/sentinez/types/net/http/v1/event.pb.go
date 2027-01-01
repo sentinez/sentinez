@@ -71,8 +71,13 @@ type IngressEvent struct {
 	// client, without its parameters, e.g. text/html. NULL in the rows
 	// stored before it.
 	ResponseContentType string `protobuf:"bytes,25,opt,name=response_content_type,json=responseContentType,proto3" json:"response_content_type,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// tls_group is the key exchange group of the TLS connection, by its IANA
+	// name, e.g. X25519MLKEM768 or x25519; empty without TLS. Behind a proxy
+	// that terminates TLS, it is the one of the proxy, as fingerprint is.
+	// NULL in the rows stored before it.
+	TlsGroup      string `protobuf:"bytes,26,opt,name=tls_group,json=tlsGroup,proto3" json:"tls_group,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *IngressEvent) Reset() {
@@ -266,6 +271,13 @@ func (x *IngressEvent) GetResponseContentType() string {
 	return ""
 }
 
+func (x *IngressEvent) GetTlsGroup() string {
+	if x != nil {
+		return x.TlsGroup
+	}
+	return ""
+}
+
 // EgressEvent is the leg of a request from the reverse proxy to its
 // upstream origin, logged once the origin answered; id is the one of
 // the request IngressEvent.
@@ -445,7 +457,7 @@ var File_sentinez_types_net_http_v1_event_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_net_http_v1_event_proto_rawDesc = "" +
 	"\n" +
-	"&sentinez/types/net/http/v1/event.proto\x12\x1asentinez.types.net.http.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"\xff\x05\n" +
+	"&sentinez/types/net/http/v1/event.proto\x12\x1asentinez.types.net.http.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"\xa4\x06\n" +
 	"\fIngressEvent\x12D\n" +
 	"\x02id\x18\x01 \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x12\x16\n" +
@@ -472,7 +484,8 @@ const file_sentinez_types_net_http_v1_event_proto_rawDesc = "" +
 	"\rrequest_bytes\x18\x16 \x01(\x03R\frequestBytes\x12%\n" +
 	"\x0eresponse_bytes\x18\x17 \x01(\x03R\rresponseBytes\x12'\n" +
 	"\x0fduration_micros\x18\x18 \x01(\x03R\x0edurationMicros\x12:\n" +
-	"\x15response_content_type\x18\x19 \x01(\tB\x06\xca\xf0\x19\x02 \x01R\x13responseContentType:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xf2\x03\n" +
+	"\x15response_content_type\x18\x19 \x01(\tB\x06\xca\xf0\x19\x02 \x01R\x13responseContentType\x12#\n" +
+	"\ttls_group\x18\x1a \x01(\tB\x06\xca\xf0\x19\x02 \x01R\btlsGroup:\b\xca\xf3\x18\x04\b\x01\x18\x01\"\xf2\x03\n" +
 	"\vEgressEvent\x12D\n" +
 	"\x02id\x18\x01 \x01(\tB4\xbaH1r/2-^([a-zA-Z0-9-]+-)?req_[0-9A-HJKMNP-TV-Z]{26}$R\x02id\x12\x1a\n" +
 	"\bupstream\x18\x02 \x01(\tR\bupstream\x12\x16\n" +

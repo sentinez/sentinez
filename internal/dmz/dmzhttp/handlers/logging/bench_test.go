@@ -15,6 +15,7 @@
 package logging
 
 import (
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -32,6 +33,7 @@ import (
 func newBenchContext() szhttp.Context {
 	req := httptest.NewRequest(http.MethodGet,
 		"https://a.example.com/x/y.js?a=1&b=2", nil)
+	req.TLS.CurveID = tls.X25519MLKEM768
 	for _, h := range [...]string{
 		"User-Agent", "Accept", "Accept-Language", "Accept-Encoding",
 		"Cookie", "Referer", "Sec-Fetch-Mode", "Sec-Fetch-Site",

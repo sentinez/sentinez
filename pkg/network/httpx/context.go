@@ -16,6 +16,7 @@ package httpx
 
 import (
 	"context"
+	"crypto/tls"
 	"io"
 	"net/http"
 	"net/textproto"
@@ -470,6 +471,15 @@ func (c *Context) ServerName() string {
 	}
 
 	return c.req.TLS.ServerName
+}
+
+// TLSGroup implements szhttp.Context.
+func (c *Context) TLSGroup() tls.CurveID {
+	if c.req.TLS == nil {
+		return 0
+	}
+
+	return c.req.TLS.CurveID
 }
 
 // URI implements szhttp.Context.

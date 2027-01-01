@@ -1165,6 +1165,12 @@ resource.
   `response_bytes` (the body bytes sent to the client, `szhttp.Context.ResponseSize`)
   and `duration_micros` (from the arrival of the request until the chain
   returned), the measures of the console page `analytic/metrics/ingress`.
+- The ingress events also carry `tls_group`, a dimension: the key exchange
+  group of the TLS connection, by its IANA name (`X25519MLKEM768`, `x25519`),
+  empty without TLS and NULL in the rows stored before the column. Every
+  post-quantum group has `MLKEM` in its name, so the filter
+  `tls_group|contains:MLKEM` keeps the requests it protects (see
+  [03-edge.md](03-edge.md#32-fingerprints--connection-context)).
 - The egress events carry `latency_micros` (the time the proxy took to relay
   the request and the answer of the origin) and `content_length` (the
   Content-Length the origin answered, a streamed body left out), the measures
@@ -1180,7 +1186,7 @@ resource.
 
 | Table | Rollups (fields) | Key |
 |---|---|---|
-| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent) | `status` |
+| ingress | `traffic` (method, country, protocol), `host`, `path`, `agent` (user agent), `tls` (TLS group, protocol) | `status` |
 | egress | `traffic` (upstream, method, protocol), `type` (content type), `path` | `status` |
 | secrule, rate limit | `domain`, `rules`, `ip`, `path` | `action` |
 | ruleset | `score`, `domain`, `severity`, `rules`, `ip`, `path` | `behavior` |

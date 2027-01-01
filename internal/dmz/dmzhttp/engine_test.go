@@ -76,20 +76,34 @@ func blockAdmin(url string) *edgepb.Setting {
 	}
 }
 
-// serveEngine serves the edge chain of st on engine over TLS, and returns
-// its address.
-func serveEngine(t *testing.T, engine Engine, st *edgepb.Setting) string {
+// serveEngine serves the edge chain of st, configured by opts, on engine
+// over TLS, and returns its address.
+func serveEngine(t *testing.T, engine Engine, st *edgepb.Setting,
+	opts ...option.Option) string {
 	t.Helper()
 
 	chain, err := NewHandler(memory.NewLocal(engine.Reverse, st),
-		option.WithSecretKey("ZW5naW5lLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE="),
-		option.WithLevel(szlog.LevelFatal))
+		append([]option.Option{
+			option.WithSecretKey(
+				"ZW5naW5lLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE="),
+			option.WithLevel(szlog.LevelFatal),
+		}, opts...)...)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = chain.Close() })
 
 	lis, err := network.StdListen("127.0.0.1:0")
 	require.NoError(t, err)
 
 	engine.Server.Handle(chain.Handle)
+	listenTLS(t, engine, lis)
+
+	return lis.Addr().String()
+}
+
+// listenTLS serves engine over TLS on lis until the test ends.
+func listenTLS(t *testing.T, engine Engine, lis net.Listener) {
+	t.Helper()
+
 	opts := append(engine.Options, szhttp.WithStdListener(lis),
 		szhttp.WithTLSConfig(newServerTLSConfig(t)))
 
@@ -107,10 +121,7 @@ func serveEngine(t *testing.T, engine Engine, st *edgepb.Setting) string {
 		_ = engine.Server.Shutdown(ctx)
 		_ = lis.Close()
 		<-done
-		_ = chain.Close()
 	})
-
-	return lis.Addr().String()
 }
 
 // getRaw the status of a GET of target, sent as is, on a conn of its own

@@ -17,6 +17,7 @@ package httpreq
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"net/url"
 	"strings"
 	"time"
@@ -258,6 +259,11 @@ func (c *RequestContext) Host() []byte {
 // connection.
 func (*RequestContext) ServerName() string {
 	return ""
+}
+
+// TLSGroup implements szhttp.Request: 0, as ServerName.
+func (*RequestContext) TLSGroup() tls.CurveID {
+	return 0
 }
 
 func (c *RequestContext) JA4() string {

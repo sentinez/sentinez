@@ -141,6 +141,23 @@ lives:
   runs a real QUIC handshake and checks the `q13…` fingerprint, the SNI and
   the removal after close.
 
+**Key exchange group**
+
+`szhttp.Request.TLSGroup()` is the key exchange group of the connection, 0
+without TLS. It cannot be in the `Hello`: `GetConfigForClient` runs before
+the group is chosen. The `std` and `quic` engines read it from the
+`tls.ConnectionState` of the request; Hertz keeps it on its `TLSConn` at the first
+request, as reading the state locks and copies it. A resumed session
+has the group of its own handshake.
+
+[core/szhttp/tls_group.go](../staging/src/github.com/sentinez/core/szhttp/tls_group.go)
+gives its IANA name (`TLSGroupName`) and whether it is post-quantum
+(`IsPostQuantum`). Go negotiates `X25519MLKEM768` with every client that offers
+it; the JA4 does not tell which do, as it hashes neither the groups nor the key
+shares. The `logging` stage records the name in `IngressEvent.tls_group`.
+Behind a proxy that terminates TLS, the group is the one of the proxy, as the
+JA4 is.
+
 ## 3.3 `szhttp.Context`
 
 An interface that abstracts request/response

@@ -87,6 +87,8 @@ func (m *IngressEvent) Validate() error {
 
 	// no validation rules for ResponseContentType
 
+	// no validation rules for TlsGroup
+
 	return nil
 }
 
