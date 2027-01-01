@@ -18,7 +18,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/controlplane/pkg/headers"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -90,15 +89,16 @@ func (svc *Service) OpenEdgeShell(ctx context.Context,
 		return nil, err
 	}
 
-	if auth.GetUserId() == "" {
-		return nil, szerror.StatusUnauthorizedF("token has no user")
+	userId, err := auth.RequireUser()
+	if err != nil {
+		return nil, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, _shellTimeout)
 	defer cancel()
 
 	opened, err := svc.shell.OpenSession(ctx, &shellpb.OpenSessionRequest{
-		Node: req.GetNode(), UserId: auth.GetUserId(),
+		Node: req.GetNode(), UserId: userId,
 	})
 	if err != nil {
 		return nil, shellError(err)

@@ -64,7 +64,8 @@ func NewCentralData(tls connection.TLS, token string,
 func DialCentralData(addr string, tls connection.TLS, token string,
 ) (centraldatapb.CentralDataServiceClient, *grpc.ClientConn, error) {
 
-	conn, err := dialService(addr, identity.CentralData, tls, token)
+	conn, err := dialService(addr, identity.CentralData, tls,
+		connection.WithBearer(token, tls.Enabled()))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -79,7 +80,8 @@ func DialDataPlane(addr string, tls connection.TLS, token string,
 	opts ...grpc.DialOption,
 ) (dataplanepb.DataPlaneServiceClient, *grpc.ClientConn, error) {
 
-	conn, err := dialService(addr, identity.Dataplane, tls, token, opts...)
+	conn, err := dialService(addr, identity.Dataplane, tls, append(opts,
+		connection.WithBearer(token, tls.Enabled()))...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -87,41 +89,33 @@ func DialDataPlane(addr string, tls connection.TLS, token string,
 	return dataplanepb.NewDataPlaneServiceClient(conn), conn, nil
 }
 
-// DialShell returns the client of szshell at uri, http(s)://host:port, and
-// the connection to close; https presents the certificate of tls. The
+// DialShell returns the client of szshell at uri, http(s)://host:port, for
+// the life of the process; https presents the certificate of tls. The
 // server certificate is verified against identity.Shell.
-func DialShell(uri string, tls connection.TLS,
-) (shellpb.ShellServiceClient, *grpc.ClientConn, error) {
+func DialShell(uri string,
+	tls connection.TLS) (shellpb.ShellServiceClient, error) {
 
 	addr, tls, err := tls.ForURI(uri)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	opts, err := tls.DialOptions(identity.Shell)
+	conn, err := dialService(addr, identity.Shell, tls)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	conn, err := connection.ConnWith(addr, opts...)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return shellpb.NewShellServiceClient(conn), conn, nil
+	return shellpb.NewShellServiceClient(conn), nil
 }
 
-// dialService connects to the service serverName at addr, with a service
-// token.
-func dialService(addr, serverName string, tls connection.TLS, token string,
+// dialService connects to the service serverName at addr.
+func dialService(addr, serverName string, tls connection.TLS,
 	extra ...grpc.DialOption) (*grpc.ClientConn, error) {
 
 	opts, err := tls.DialOptions(serverName)
 	if err != nil {
 		return nil, err
 	}
-
-	opts = append(opts, connection.WithBearer(token, tls.Enabled()))
 
 	return connection.ConnWith(addr, append(opts, extra...)...)
 }

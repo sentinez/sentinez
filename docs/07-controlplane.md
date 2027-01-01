@@ -280,8 +280,8 @@ lasts. Nothing is kept between calls, so a change applies at the next one.
 - `UpdateTenant` needs `ADMIN`, but `SUPER_ADMIN` when it changes the `plan`,
   what the tenant pays for: the one role the service decides, as it depends on
   the request.
-- A user of no tenant may still call a `READ` RPC: it finds nothing. Not one
-  only the super admins may call: what it returns belongs to no tenant.
+- A user of no tenant may still call a `READ` RPC: it finds nothing. Only
+  one open to `ASSOCIATE`: what needs a higher role may belong to no tenant.
 - `TestMatrix` (`pkg/interceptor`) lists who may call each RPC: change it with
   the protos.
 

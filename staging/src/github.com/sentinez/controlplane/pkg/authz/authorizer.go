@@ -334,7 +334,7 @@ func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	userId, err := userIdOf(auth)
+	userId, err := auth.RequireUser()
 	if err != nil {
 		return nil, err
 	}
@@ -356,16 +356,6 @@ func (a *Authorizer) CoMemberUserIds(ctx context.Context) ([]string, error) {
 	}
 
 	return slices.Collect(maps.Keys(userIds)), nil
-}
-
-// userIdOf returns the user of the token. Without it a member filter on
-// the user would be dropped and match every member.
-func userIdOf(auth *headers.Auth) (string, error) {
-	if auth.GetUserId() == "" {
-		return "", szerror.StatusUnauthorizedF("token has no user")
-	}
-
-	return auth.GetUserId(), nil
 }
 
 // narrow keeps the requested ids that are in allowed; without requested,

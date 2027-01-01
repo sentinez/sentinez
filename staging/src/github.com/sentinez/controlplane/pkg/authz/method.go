@@ -60,7 +60,7 @@ func methodOf(ctx context.Context) *typepb.XMethod {
 // RequireAny fails with PermissionDenied unless the caller may call method
 // in one of its tenants at least; the checks of the service then tell
 // whether it is the tenant of the call. A caller in no tenant may still
-// read what belongs to the tenants: it finds nothing.
+// read what any member of one may: it finds nothing.
 //
 // The returned context is the one of WithMethod, and keeps the memberships
 // for the checks of the call.
@@ -82,7 +82,7 @@ func (a *Authorizer) RequireAny(ctx context.Context, method *typepb.XMethod,
 	}
 
 	if len(granted(method, members)) == 0 &&
-		(len(members) != 0 || !readsTenants(method)) {
+		(len(members) != 0 || !anyMemberReads(method)) {
 		recordOnly(ctx, members)
 		return ctx, szerror.StatusForbiddenF(
 			"access denied: no role allows the call")
@@ -93,14 +93,12 @@ func (a *Authorizer) RequireAny(ctx context.Context, method *typepb.XMethod,
 	}), nil
 }
 
-// readsTenants reports whether method reads what belongs to the tenants.
-// What only the super admins read belongs to none, so that no check of a
-// tenant follows.
-func readsTenants(method *typepb.XMethod) bool {
+// anyMemberReads reports whether method reads what the lowest role of a
+// tenant may: what belongs to the tenants, which the service scopes to those
+// of the caller. What needs a higher role is not for a caller in none.
+func anyMemberReads(method *typepb.XMethod) bool {
 	return method.GetPermission() == typepb.Permission_PERMISSION_READ &&
-		slices.ContainsFunc(method.GetRoles(), func(r typepb.Role) bool {
-			return r != typepb.Role_ROLE_SUPER_ADMIN
-		})
+		slices.Contains(method.GetRoles(), typepb.Role_ROLE_ASSOCIATE)
 }
 
 // recordOnly records the tenant of members as the owner of the denied call,
@@ -130,7 +128,7 @@ func granted(method *typepb.XMethod, members []*platformpb.Member,
 // if any.
 func (a *Authorizer) membersOf(ctx context.Context, auth *headers.Auth,
 ) ([]*platformpb.Member, error) {
-	userId, err := userIdOf(auth)
+	userId, err := auth.RequireUser()
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +144,7 @@ func (a *Authorizer) membersOf(ctx context.Context, auth *headers.Auth,
 func (a *Authorizer) membersIn(ctx context.Context, auth *headers.Auth,
 	tenantId string) ([]*platformpb.Member, error) {
 
-	userId, err := userIdOf(auth)
+	userId, err := auth.RequireUser()
 	if err != nil {
 		return nil, err
 	}

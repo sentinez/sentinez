@@ -277,8 +277,9 @@ hiệu lực từ call kế tiếp.
 - `UpdateTenant` cần `ADMIN`, nhưng cần `SUPER_ADMIN` khi đổi `plan` (thứ
   tenant trả tiền): đây là vai trò duy nhất do service quyết định, vì phụ
   thuộc request.
-- User không thuộc tenant nào vẫn gọi được RPC `READ`: nó không thấy gì. Trừ
-  RPC chỉ dành cho super admin: dữ liệu nó trả về không thuộc tenant nào.
+- User không thuộc tenant nào vẫn gọi được RPC `READ`: nó không thấy gì.
+  Chỉ với RPC mở cho `ASSOCIATE`: RPC cần vai trò cao hơn có thể trả dữ liệu
+  không thuộc tenant nào.
 - `TestMatrix` (`pkg/interceptor`) liệt kê ai được gọi từng RPC: sửa nó cùng
   với proto.
 

@@ -75,8 +75,9 @@ func (svc *Service) CreateTenant(ctx context.Context,
 		return nil, err
 	}
 
-	if auth.GetUserId() == "" {
-		return nil, szerror.StatusUnauthorizedF("token has no user")
+	userId, err := auth.RequireUser()
+	if err != nil {
+		return nil, err
 	}
 
 	plan, err := newTenantPlan(auth, req.GetPlan())
@@ -88,7 +89,7 @@ func (svc *Service) CreateTenant(ctx context.Context,
 		Name:        req.GetName(),
 		Description: req.GetDescription(),
 		Plan:        plan,
-	}, auth.GetUserId())
+	}, userId)
 	if err != nil {
 		return nil, err
 	}

@@ -31,6 +31,8 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	platformsvc "github.com/sentinez/controlplane/apps/platform/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/clients"
+	"github.com/sentinez/core/szgrpc/client/connection"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -46,9 +48,9 @@ func NewDefaultHandler(ctx context.Context,
 	return platformhandler.New(service), nil
 }
 
-// NewDefaultService initializes the Tenant service, opts over its defaults.
-func NewDefaultService(ctx context.Context, conf *settingpb.Config,
-	opts ...platformsvc.Option) (*platformsvc.Service, error) {
+// NewDefaultService initializes the Tenant service.
+func NewDefaultService(ctx context.Context,
+	conf *settingpb.Config) (*platformsvc.Service, error) {
 	p, err := engines.Open(conf)
 	if err != nil {
 		return nil, err
@@ -80,11 +82,12 @@ func NewDefaultService(ctx context.Context, conf *settingpb.Config,
 	}
 
 	return platformsvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo,
-		append(edge, opts...)...), nil
+		edge...), nil
 }
 
 // newEdge the options of the service storing the edge clusters and the
-// routes of the domains, and naming the domain of the edges.
+// routes of the domains, naming the domain of the edges and opening their
+// shells.
 func newEdge(ctx context.Context, conf *settingpb.Config,
 	p dbx.Platform) ([]platformsvc.Option, error) {
 
@@ -98,10 +101,22 @@ func newEdge(ctx context.Context, conf *settingpb.Config,
 		return nil, fmt.Errorf("domain route repo: %w", err)
 	}
 
-	return []platformsvc.Option{
+	opts := []platformsvc.Option{
 		platformsvc.WithEdge(clusters, routes),
 		platformsvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN)),
-	}, nil
+	}
+
+	key := settingpb.Sz_SZ_SHELL_URI
+	if uri := conf.Get(key); uri != "" {
+		// it connects at its first call: szshell may be down
+		shell, err := clients.DialShell(uri, connection.TLSFromConfig(conf))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", key, err)
+		}
+		opts = append(opts, platformsvc.WithShell(shell))
+	}
+
+	return opts, nil
 }
 
 // NewAuthorizer returns the Authorizer that decides from the memberships and
