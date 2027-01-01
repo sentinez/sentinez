@@ -1,0 +1,14 @@
+szshell runs the shells of the console: a terminal in a sandbox, on one edge,
+which it only reads. The API server books a shell over gRPC and gets a ticket;
+the browser gives it on the WebSocket, and the shell starts.
+
+It holds the socket of Docker, which is root on the host: run it on a host of
+its own, without an edge nor a database.
+
+  cp cmd/szshell/.env.example cmd/szshell/.env
+  make sz.shell.run
+
+The tests of the sandboxes need Docker:
+
+  docker pull alpine
+  SHELL_TEST_RUNTIME=runsc go test -tags docker ./pkg/apps/shell/sandbox/

@@ -1,0 +1,82 @@
+// Copyright 2026 Duc-Hung Ho.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package sentinez.apps.shell.v1;
+
+import "buf/validate/validate.proto";
+import "sentinez/types/v1/options.proto";
+
+option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1;shellpb";
+option (sentinez.types.v1.x_meta) = {
+  service_name: "SENTINEZ // SHELL"
+  service_key: "sentinez.apps.shell.v1"
+};
+
+// ShellService opens the shells of the console: a terminal in a sandbox, on
+// one edge. Only the API server calls it, authorized by its certificate of
+// the internal CA: it checks what the user may do first.
+service ShellService {
+  // ListNodes lists the edges registered in Consul that answer.
+  rpc ListNodes(ListNodesRequest) returns (ListNodesResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_SERVICE]
+    };
+  }
+
+  // OpenSession books a shell on an edge. It starts once the browser gives
+  // the ticket on the WebSocket. It fails with NOT_FOUND without that edge,
+  // and RESOURCE_EXHAUSTED when the user, or szshell, has too many shells.
+  rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse) {
+    option (sentinez.types.v1.x_method) = {
+      site: [SITE_SERVICE]
+    };
+  }
+}
+
+// Node an edge a shell can be opened on.
+message Node {
+  // The name of the edge in its cluster, another one each time it starts.
+  string name = 1;
+  string zone = 2;
+  // Whether the edge loaded its settings.
+  bool ready = 3;
+}
+
+message ListNodesRequest {}
+
+message ListNodesResponse {
+  repeated Node nodes = 1;
+}
+
+message OpenSessionRequest {
+  // The name of the edge.
+  string node = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 253
+  }];
+  // The user the shell is for: in the logs, and what the limit counts by.
+  string user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+  }];
+}
+
+message OpenSessionResponse {
+  // The WebSocket to open.
+  string url = 1;
+  // Its first message holds it. It works once, for 30 seconds.
+  string ticket = 2 [debug_redact = true];
+}

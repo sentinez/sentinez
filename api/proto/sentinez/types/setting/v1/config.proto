@@ -158,6 +158,21 @@ enum Sz {
   // registered in Consul; unset: the edge is not registered, and the shell
   // of the console does not list it
   SZ_EDGE_ADVERTISE_ADDRESS = 48;
+  // listen address of the gRPC service of szshell, which opens the shells
+  // of the console, host:port; unset: 127.0.0.1:9006. Off loopback it
+  // requires the internal mTLS (SZ_TLS_*)
+  SZ_SHELL_GRPC_ADDRESS = 49;
+  // where the browsers reach the WebSocket of szshell, ws(s)://host[:port]
+  SZ_SHELL_PUBLIC_URL = 50;
+  // image of the sandbox of a shell, present on the host: it is not pulled
+  SZ_SHELL_IMAGE = 51;
+  // Docker runtime of the sandboxes; unset: runsc (gVisor). szshell does
+  // not start without it; runc shares the kernel of the host: development
+  SZ_SHELL_RUNTIME = 52;
+  // name of the container szshell runs in, which joins the network of each
+  // sandbox; unset: szshell runs on the host, whose open ports the
+  // sandboxes then reach: development
+  SZ_SHELL_CONTAINER = 53;
 }
 
 message Config {
