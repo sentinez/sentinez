@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { ITheme, Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 
-import { EdgeShell, type ShellEnd } from '@/lib/edge-shell';
+import { newShell, type ShellEnd } from '@/lib/edge-shell';
 
 const FONT_SIZE = 13;
 // Dragging the edge of the window resizes at each frame: the shell follows
@@ -75,12 +75,13 @@ async function start(box: HTMLElement, node: string, session: Session) {
     minimumContrastRatio: 4.5,
     theme: themeOf(),
   });
+  session.unmounted.addEventListener('abort', () => term.dispose());
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(box);
   fit.fit();
 
-  const shell = new EdgeShell({
+  const shell = await newShell(node, {
     onReady: () => {
       shell.resize(term.cols, term.rows);
       term.focus();
@@ -92,6 +93,7 @@ async function start(box: HTMLElement, node: string, session: Session) {
       session.onEnd(why);
     },
   });
+  if (session.unmounted.aborted) return;
   session.closed.addEventListener('abort', () => freeze(term), { once: true });
 
   const utf8 = new TextEncoder();
@@ -115,7 +117,6 @@ async function start(box: HTMLElement, node: string, session: Session) {
     clearTimeout(timer);
     themes.disconnect();
     observer.disconnect();
-    term.dispose();
   });
 
   if (!session.closed.aborted) await shell.connect(node, session.closed);

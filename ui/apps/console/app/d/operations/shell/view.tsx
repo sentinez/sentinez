@@ -1,33 +1,24 @@
 'use client';
 
-import { useState } from 'react';
-import { Plug, Unplug } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Info, Plug, SquareTerminal, Unplug } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { EdgeNode } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
-import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
 import IsLoading from '@sentinez/ui/components/common/loading';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@sentinez/ui/components/select';
-import { EmptyBox } from '@/components/empty-box';
+import { cn } from '@sentinez/ui/lib/utils';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
 import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { listEdgeNodes } from '@/lib/api/edges';
+import { USE_SAMPLE } from '@/lib/api/fallback';
 import type { ShellEnd } from '@/lib/edge-shell';
 import { useRouter, useSearchParams } from '@/lib/navigation';
 import { ShellTerminal } from './components/shell-terminal';
 
-/** The last shell opened: its terminal stays once it ended */
+/** The shell shown: its terminal stays once it ended */
 type Shell = {
   id: number;
   node: string;
@@ -35,33 +26,25 @@ type Shell = {
   state: 'connecting' | 'connected' | ShellEnd;
 };
 
-const isOpen = (shell: Shell | null) =>
-  shell?.state === 'connecting' || shell?.state === 'connected';
-
 /** A shell on an edge, which it only reads; super admin only */
 export default function View() {
   const t = useTranslations('Shell');
   const superAdmin = useSuperAdmin();
   const { data, isLoading, error, refresh } = useApi(listEdgeNodes, superAdmin ? {} : null);
-  const nodes = data?.nodes ?? [];
 
   const router = useRouter();
   const asked = useSearchParams().get('node');
-  const node = nodes.find((n) => n.name === asked) ?? nodes[0];
 
+  // none: the list of the edges shows
   const [shell, setShell] = useState<Shell | null>(null);
-  const open = isOpen(shell);
   // of the shell id only: another one may have been opened since
   const setState = (id: number, state: Shell['state']) =>
     setShell((was) => (was?.id === id ? { ...was, state } : was));
 
-  const connect = (name: string) =>
-    setShell((was) => ({
-      id: (was?.id ?? 0) + 1,
-      node: name,
-      close: new AbortController(),
-      state: 'connecting',
-    }));
+  const connect = (node: string) => {
+    router.replace(`?node=${encodeURIComponent(node)}`, { scroll: false });
+    setShell({ id: Date.now(), node, close: new AbortController(), state: 'connecting' });
+  };
   const disconnect = () => {
     if (!shell) return;
     shell.close.abort();
@@ -71,34 +54,30 @@ export default function View() {
   return (
     <PageLayout>
       <PageLayoutHeader title={t('title')} subtitle={t('subtitle')}>
-        {superAdmin && (
-          <>
-            <RefreshButton onRefresh={() => void refresh()} loading={isLoading} />
-            <NodeSelect
-              nodes={nodes}
-              value={open ? shell?.node : node?.name}
-              disabled={open}
-              onChange={(name) =>
-                router.replace(`?node=${encodeURIComponent(name)}`, { scroll: false })
-              }
-            />
-            {open ? (
-              <Button variant="outline" onClick={disconnect}>
-                <Unplug /> {t('disconnect')}
+        {shell ? (
+          isOpen(shell.state) ? (
+            <Button variant="outline" onClick={disconnect}>
+              <Unplug /> {t('disconnect')}
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setShell(null)}>
+                {t('edges')}
               </Button>
-            ) : (
-              <Button disabled={!node} onClick={() => node && connect(node.name)}>
-                <Plug /> {t(shell ? 'reconnect' : 'connect')}
+              <Button onClick={() => connect(shell.node)}>
+                <Plug /> {t('reconnect')}
               </Button>
-            )}
-          </>
+            </>
+          )
+        ) : (
+          superAdmin && <RefreshButton onRefresh={() => void refresh()} loading={isLoading} />
         )}
       </PageLayoutHeader>
-      <PageLayoutContent size="full">
+      <PageLayoutContent size={shell ? 'full' : 'md'}>
         {shell ? (
-          <section className="flex h-[calc(100dvh-var(--console-bar-height)-var(--console-page-header-height)-2rem)] min-h-80 flex-col gap-2">
+          <section className="flex h-[calc(100dvh-var(--console-bar-height)-var(--console-page-header-height)-2rem)] min-h-80 flex-col gap-3">
             <ShellStatus shell={shell} />
-            <div className="min-h-0 flex-1 rounded-md border p-2">
+            <div className="min-h-0 flex-1">
               <ShellTerminal
                 key={shell.id}
                 node={shell.node}
@@ -110,68 +89,112 @@ export default function View() {
             </div>
           </section>
         ) : !superAdmin ? (
-          <EmptyBox>{t('superAdminOnly')}</EmptyBox>
+          <Notice>{t('superAdminOnly')}</Notice>
         ) : error ? (
-          <EmptyBox>{t('loadFailed')}</EmptyBox>
+          <Notice>{t('loadFailed')}</Notice>
         ) : !data ? (
           <IsLoading />
+        ) : data.nodes.length === 0 ? (
+          <Notice>{t('empty')}</Notice>
         ) : (
-          <EmptyBox>{t(node ? 'hint' : 'empty')}</EmptyBox>
+          <NodeList nodes={data.nodes} last={asked} onPick={connect} />
         )}
       </PageLayoutContent>
     </PageLayout>
   );
 }
 
+const isOpen = (state: Shell['state']) => state === 'connecting' || state === 'connected';
+
+function Dot({ className }: { className: string }) {
+  return <span aria-hidden className={cn('size-2 shrink-0 rounded-full', className)} />;
+}
+
 function ShellStatus({ shell: { node, state } }: { shell: Shell }) {
   const t = useTranslations('Shell');
-  const open = state === 'connecting' || state === 'connected';
 
   return (
     <div role="status" className="flex min-w-0 items-center gap-2 text-sm">
-      <Badge variant={state === 'connected' ? 'default' : 'secondary'}>
-        {open ? t(state) : t('ended')}
-      </Badge>
-      <span className="truncate font-mono">{node}</span>
+      <Dot
+        className={
+          state === 'connected'
+            ? 'bg-emerald-500'
+            : state === 'connecting'
+              ? 'animate-pulse bg-amber-500'
+              : 'bg-muted-foreground'
+        }
+      />
+      <span className="truncate font-mono font-medium">{node}</span>
+      <span className="shrink-0">{isOpen(state) ? t(state) : t('ended')}</span>
       <span className="truncate text-muted-foreground">
-        {open ? t('readOnly') : t(`ends.${state}`)}
+        {isOpen(state) ? t('readOnly') : t(`ends.${state}`)}
       </span>
     </div>
   );
 }
 
-/** The edges, by zone */
-function NodeSelect({
+/** What the page tells in place of the edges */
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-20 text-center text-sm text-muted-foreground">
+      <SquareTerminal className="size-8" aria-hidden />
+      {children}
+    </div>
+  );
+}
+
+/** The edges, by zone: a click opens a shell on one */
+function NodeList({
   nodes,
-  value,
-  disabled,
-  onChange,
+  last,
+  onPick,
 }: {
   nodes: EdgeNode[];
-  value?: string;
-  disabled: boolean;
-  onChange: (name: string) => void;
+  /** The edge of the last shell, or of the link followed */
+  last: string | null;
+  onPick: (name: string) => void;
 }) {
   const t = useTranslations('Shell');
   const zones = Map.groupBy(nodes, (n) => n.zone);
 
   return (
-    <Select value={value ?? ''} disabled={disabled || !nodes.length} onValueChange={onChange}>
-      <SelectTrigger className="w-56" aria-label={t('edge')}>
-        <SelectValue placeholder={t('edge')} />
-      </SelectTrigger>
-      <SelectContent>
-        {[...zones].map(([zone, members]) => (
-          <SelectGroup key={zone}>
-            <SelectLabel>{zone || t('noZone')}</SelectLabel>
-            {members.map((n) => (
-              <SelectItem key={n.name} value={n.name}>
-                {n.ready ? n.name : t('notReady', { node: n.name })}
-              </SelectItem>
+    <>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm">{t('pick')}</p>
+        {USE_SAMPLE && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Info className="size-3.5 shrink-0" aria-hidden />
+            {t('sampleNote')}
+          </p>
+        )}
+      </div>
+      {[...zones].map(([zone, members]) => (
+        <section key={zone} className="flex flex-col gap-1">
+          <h2 className="px-3 text-xs font-medium text-muted-foreground">{zone || t('noZone')}</h2>
+          <ul>
+            {members.map(({ name, ready }) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-current={name === last || undefined}
+                  className="group flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-accent/50"
+                  onClick={() => onPick(name)}
+                >
+                  <Dot className={ready ? 'bg-emerald-500' : 'bg-amber-500'} />
+                  <span className="min-w-0 flex-1 truncate font-mono">{name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {t(ready ? 'ready' : 'notReady')}
+                  </span>
+                  <SquareTerminal
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+                  />
+                </button>
+              </li>
             ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

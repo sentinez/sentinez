@@ -32,7 +32,7 @@ import { API_BASE_PATH } from '@/lib/api/base';
 import { fallbackOf } from '@/lib/api/fallback';
 import type { ApiOptions } from '@/lib/api/options';
 import { toQuery } from '@/lib/api/pages';
-import { SAMPLE_CLUSTERS, sampleRouteOf } from '@/lib/faker/edges';
+import { SAMPLE_CLUSTERS, SAMPLE_NODES, sampleRouteOf } from '@/lib/faker/edges';
 import type {
   ClusterStatus,
   DomainRoute,
@@ -131,11 +131,15 @@ export async function listEdgeNodes(
   req: ListEdgeNodeRequest,
   options?: ApiOptions,
 ): Promise<ListEdgeNodeResponse> {
-  const resp = await axios.get(`${BASE}/nodes`, {
-    params: ListEdgeNodeRequest.toJSON(req),
-    signal: options?.signal,
+  return withFallback<ListEdgeNodeResponse>('listEdgeNodes', () => ({
+    nodes: SAMPLE_NODES,
+  }))(async () => {
+    const resp = await axios.get(`${BASE}/nodes`, {
+      params: ListEdgeNodeRequest.toJSON(req),
+      signal: options?.signal,
+    });
+    return ListEdgeNodeResponse.fromJSON(resp.data ?? {});
   });
-  return ListEdgeNodeResponse.fromJSON(resp.data ?? {});
 }
 
 // POST /platform/edge/shell (super admin): the WebSocket of a new shell, and

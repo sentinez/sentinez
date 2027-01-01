@@ -6,6 +6,7 @@ import {
   type SteeringPolicy,
 } from '@/lib/type/edges';
 import { sampleRandom } from '@/lib/faker/random';
+import type { EdgeNode } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
 
 // The sample edge clusters, two per region; the addresses are of the
 // documentation ranges (RFC 5737, RFC 3849)
@@ -70,6 +71,17 @@ export const SAMPLE_CLUSTERS: EdgeCluster[] = [
     nodes: 4,
     anycast: ['192.0.2.20'],
   },
+];
+
+// The sample running edges; their shell is the one of lib/faker/edge-shell
+export const SAMPLE_NODES: EdgeNode[] = [
+  { name: 'edge-fra-01', zone: 'FRA', ready: true },
+  { name: 'edge-fra-02', zone: 'FRA', ready: true },
+  { name: 'edge-iad-01', zone: 'IAD', ready: true },
+  { name: 'edge-iad-02', zone: 'IAD', ready: false },
+  { name: 'edge-sgn-01', zone: 'SGN', ready: true },
+  { name: 'edge-sgn-02', zone: 'SGN', ready: true },
+  { name: 'edge-sgn-03', zone: 'SGN', ready: true },
 ];
 
 // The geo targets: one cluster per region
