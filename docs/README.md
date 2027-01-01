@@ -31,6 +31,7 @@ counterpart in [vi/](vi/)).
 | 14 | [Release test plan](14-test-plan.md) | Automated gates (`make release.check`) and manual test cases |
 | 15 | [MCP server](15-mcp.md) | `szmcp`, `core/szmcp`, connecting Claude Code / VS Code / the MCP Inspector, adding a tool |
 | 16 | [Managing the edges](16-szctl.md) | `szctl`, the settings of the resources over gRPC, their sources and states, access |
+| 17 | [Shells on the edges](17-shell.md) | `szshell`, the terminal of the console on one edge: setup, how it opens, limits and guards |
 
 ## Reading conventions
 

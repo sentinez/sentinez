@@ -13,6 +13,7 @@ SZ_EDGE_KV = $(CONSUL_ADDR)/v1/kv/sentinez/dmz/edge
 .PHONY: image.clear compose.up compose.down consul.proxy.put consul.env.put
 .PHONY: compose.edge.up compose.edge.down compose.edge.leader
 .PHONY: compose.edge.consul compose.edge.roles
+.PHONY: compose.shell.up compose.shell.down
 
 image.clear:
 	@docker rmi hashicorp/consul
@@ -41,6 +42,18 @@ compose.edge.up:
 
 compose.edge.down:
 	@cd $(SZ_ROOT) && docker compose -f $(SZ_EDGE_COMPOSE) down
+
+# szshell, the shells of the console on those edges (deploy/docker/shell),
+# after make compose.edge.up. It holds the socket of Docker. On a machine
+# without gVisor: make compose.shell.up SZ_SHELL_RUNTIME=runc
+SZ_SHELL_COMPOSE := $(SZ_ROOT)/deploy/docker/shell/docker-compose.yaml
+
+compose.shell.up: export SZ_SHELL_RUNTIME ?= runsc
+compose.shell.up:
+	@cd $(SZ_ROOT) && docker compose -f $(SZ_SHELL_COMPOSE) up -d
+
+compose.shell.down:
+	@cd $(SZ_ROOT) && docker compose -f $(SZ_SHELL_COMPOSE) down
 
 # The node holding the lock of the zone, and the status it last wrote.
 compose.edge.leader:

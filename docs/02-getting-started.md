@@ -173,6 +173,11 @@ Two forms, one per kind of variable:
 | `SZ_EDGE_GRPC_ADDRESS` | edge | gRPC service `szctl` manages the settings through ([16](16-szctl.md)), `host:port`. Unset: `127.0.0.1:8443`. The edge does not start with an address off loopback and no `SZ_TLS_*` |
 | `SZ_EDGE_ADVERTISE_ADDRESS` | edge | `host:port` the other services reach that gRPC service at, registered in Consul (`SZ_CONSUL_URI` is required). Unset: the edge is not registered |
 | `SZ_SHELL_URI` | apiserver | gRPC service of `szshell`, which opens the shells of the console, `http://host:port` or `https://` (mTLS with `SZ_TLS_*`, the certificate named `sentinez.apps.apiserver`). Unset: no shells |
+| `SZ_SHELL_GRPC_ADDRESS` | shell | gRPC service the apiserver opens the shells through, `host:port`. Unset: `127.0.0.1:9006`. szshell does not start with an address off loopback and no `SZ_TLS_*` |
+| `SZ_SHELL_PUBLIC_URL` | shell | Where the browsers reach the WebSocket, `wss://host[:port]` (`ws://` on localhost); required |
+| `SZ_SHELL_IMAGE` | shell | Image of the sandboxes, already on the host (`make sz.shell.sandbox.image.build`) |
+| `SZ_SHELL_RUNTIME` | shell | Docker runtime of the sandboxes. Unset: `runsc` (gVisor); `runc` is for development only |
+| `SZ_SHELL_CONTAINER` | shell | Name of the container szshell runs in. Unset: it runs on the host, whose open ports the sandboxes reach |
 | `SZ_SYNC_TABLES` | centraldata | Tables (comma-separated) centraldata syncs to the edges; the default set when empty |
 | `SZ_SYNC_KEY` | centraldata, edge | HMAC key (base64, 32 bytes at least) signing the changes centraldata publishes; the edge verifies them with the same value |
 
@@ -196,6 +201,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
 | mcp (`szmcp`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
+| shell (`szshell`) | `SZ_ADDRESS`, `SZ_CLIENT_ORIGIN`, `SZ_CONSUL_URI`, `SZ_SHELL_GRPC_ADDRESS`, `SZ_SHELL_PUBLIC_URL`, `SZ_SHELL_IMAGE`, `SZ_SHELL_RUNTIME`, `SZ_SHELL_CONTAINER`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY`, `SZ_OTLP_INTERNAL_URI` |
 
 Required, or the service does not start: `SZ_DATA_KEY` (apiserver), and
 `SZ_ZONE` with `SZ_CONSUL_URI` (edge), and a well-formed URI in every

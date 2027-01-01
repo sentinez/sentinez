@@ -1,0 +1,47 @@
+# szshell, the shells of the console on the edges (docs/17-shell.md). Apart
+# from the other services: it holds the socket of Docker, which is root on the
+# host. In production give it a host of its own, without an edge nor a
+# database. It joins the network of deploy/docker/docker-compose.yaml, where
+# the edges of ../cluster are.
+#
+#   make sz.shell.cert sz.shell.image.build sz.shell.sandbox.image.build
+#   make compose.shell.up
+services:
+  sentinez.apps.shell:
+    image: sentinez/szshell:latest
+    hostname: sentinez.apps.shell
+    container_name: sentinez.apps.shell
+    restart: "no"
+    ports:
+      # the WebSocket of the browsers; elsewhere than on localhost, behind a
+      # proxy that has the certificate
+      - "127.0.0.1:9005:9005"
+      # gRPC, for an API server on the host
+      - "127.0.0.1:9006:9006"
+    environment:
+      SZ_ADDRESS: 0.0.0.0:9005
+      SZ_SHELL_PUBLIC_URL: ${SZ_SHELL_PUBLIC_URL:-ws://localhost:9005}
+      SZ_CLIENT_ORIGIN: ${SZ_CLIENT_ORIGIN:-http://localhost:3000}
+      SZ_SHELL_GRPC_ADDRESS: 0.0.0.0:9006
+      SZ_CONSUL_URI: http://sentinez.consul:8500
+      SZ_SHELL_IMAGE: sentinez/shell:latest
+      # gVisor: szshell does not start without it. runc shares the kernel of
+      # the host, for development only: SZ_SHELL_RUNTIME=runc
+      SZ_SHELL_RUNTIME: ${SZ_SHELL_RUNTIME:-runsc}
+      # its own name: it joins the network of each sandbox
+      SZ_SHELL_CONTAINER: sentinez.apps.shell
+      SZ_TLS_CA: /etc/sz/internal/ca.pem
+      SZ_TLS_CERT: /etc/sz/internal/sentinez.apps.shell.pem
+      SZ_TLS_KEY: /etc/sz/internal/sentinez.apps.shell-key.pem
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # the internal mTLS: only the CA and its own pair
+      - ../../certs/internal/ca.pem:/etc/sz/internal/ca.pem:ro
+      - ../../certs/internal/sentinez.apps.shell.pem:/etc/sz/internal/sentinez.apps.shell.pem:ro
+      - ../../certs/internal/sentinez.apps.shell-key.pem:/etc/sz/internal/sentinez.apps.shell-key.pem:ro
+    networks:
+      - sentinez-network
+
+networks:
+  sentinez-network:
+    external: true

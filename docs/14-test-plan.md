@@ -154,6 +154,8 @@ because later tests reuse the state that earlier ones create.
 | CLS-07 | `szctl apply` on a resource of the console | Refused; its traffic does not change |
 | CLS-08 | `szctl` with a certificate other than `sentinez.szctl` | `PermissionDenied`, except `status` |
 | CLS-09 | `szctl delete setting <resource>` of one also in `proxy.yaml` | The setting of the file is served again |
+| CLS-10 | With `make compose.shell.up` (gVisor), open a shell on edge.02 in the console: `szctl status`, `szctl apply` of a changed setting, `edge-curl <domain>` | The status is the one of edge.02, the write is `PermissionDenied`, the response is the one of edge.02 |
+| CLS-11 | In that shell, reach the Internet, Consul, edge.01 and the host; then close it | Nothing answers. `docker ps -a` and `docker network ls` show nothing named `sentinez-shell-*` |
 
 ### API: control plane through REST and the console
 
@@ -171,6 +173,8 @@ because later tests reuse the state that earlier ones create.
 | API-10 | Call a PORTAL/ADMIN endpoint without a token, then with an expired one | `401` |
 | API-11 | `POST /platform/edge/cluster` as `SZ_ADMIN_USERNAME`, as a user with `ROLE_SUPER_ADMIN` in a tenant, then as a tenant admin | The first two create the cluster, the third gets `403`. Every signed-in user lists it (`GET /platform/edge/clusters`) |
 | API-12 | `PUT /platform/edge/route` for a domain: weighted targets summing to 90, then to 100; then `DELETE /platform/edge/cluster` of a targeted cluster | `400` for 90, the route is stored for 100; the delete is refused while the route targets the cluster |
+| API-13 | `GET /platform/edge/nodes` and `POST /platform/edge/shell` as a super admin, then as a tenant member | The running edges, a URL and a ticket; `403` for the member. The audit log has both |
+| API-14 | Stop `szshell`, or unset `SZ_SHELL_URI`, then open a shell | `503`; the other endpoints work |
 
 ### EVT: events and analytics
 
@@ -204,6 +208,7 @@ because later tests reuse the state that earlier ones create.
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | The public site renders, and the docs pages work |
 | UI-07 | Log in, pick a tenant | The console opens `/d/console/home`. Ctrl+K / ⌘K opens the page search; the pages opened last are listed under it |
 | UI-06 | `/d/operations/edge` as `admin`, then as a tenant member | The admin sees "Add cluster" on the canvas (and on the empty page) and the route button of each domain row; adding a cluster and setting a route redraw the canvas. The member sees neither |
+| UI-08 | `/d/operations/shell` as `admin`: open a shell, resize the window, Ctrl-C, paste, switch the theme, disconnect, reopen; then sign in as a tenant member | The terminal follows each. The member has no Operations group, and the page refuses them |
 
 ### DPL: dataplane (Linux, root)
 

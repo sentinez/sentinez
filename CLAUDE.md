@@ -8,7 +8,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 
 | Path | Purpose |
 |---|---|
-| `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server) |
+| `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server; `szshell` runs the shells of the console in sandboxes, [docs/17-shell.md](docs/17-shell.md)) |
 | `internal/` | Root-only code: `dmz`, `defaults` |
 | `internal/dmz` | One folder per layer, each package named as its folder: `dmzproxy` (edge engines, chain `handlers`, `memory` stores), `dmzgrpc` (gRPC service of the edge), `dmztransport` (eBPF side), `dmzsync` (keeps the edge equal to the tables of centraldata) |
 | `pkg/` | Root shared packages: service wiring (`apps/<name>`, one per service `cmd/sz<name>`, plus `apps/{controlplane,cron}`), `appconfig`, `registrar`, `interceptor`, `network`, `cluster`, `pools`, `option`, `challenge`, `mmdb`, `settingstore` |
@@ -44,6 +44,8 @@ make sz.edge.standalone      # lone edge on proxy.yaml, no Consul/Kafka (v1/.env
 make sz.dataplane.run        # runs inside the `gateway` netns (sudo)
 make sz.greeter.run
 make sz.mcp.run              # MCP server, streamable HTTP at 127.0.0.1:9004/mcp
+make sz.shell.run            # shells of the console on an edge (sz.shell.sandbox.image.build first)
+make compose.shell.up        # the same in a container, with the edges of compose.edge.up
 make sz.ctl.build            # szctl, CLI of the edge settings (sz.ctl.cert: its mTLS cert)
 make sz.<svc>.build          # build only: apiserver, realtime, edge, dataplane, greeter, centraldata, collector
 make sz.<svc>.image.build    # docker image (apiserver, edge, greeter, centraldata, collector)

@@ -172,6 +172,11 @@ Có hai dạng, theo loại biến:
 | `SZ_EDGE_GRPC_ADDRESS` | edge | gRPC service mà `szctl` quản lý setting qua đó ([16](16-szctl.md)), `host:port`. Không đặt: `127.0.0.1:8443`. Edge không khởi động nếu địa chỉ ngoài loopback mà không có `SZ_TLS_*` |
 | `SZ_EDGE_ADVERTISE_ADDRESS` | edge | `host:port` để các service khác tới được gRPC service đó, đăng ký trong Consul (cần `SZ_CONSUL_URI`). Không đặt: edge không đăng ký |
 | `SZ_SHELL_URI` | apiserver | gRPC service của `szshell`, nơi mở shell cho console, `http://host:port` hoặc `https://` (mTLS với `SZ_TLS_*`, chứng chỉ tên `sentinez.apps.apiserver`). Không đặt: không có shell |
+| `SZ_SHELL_GRPC_ADDRESS` | shell | gRPC service để apiserver mở shell, `host:port`. Không đặt: `127.0.0.1:9006`. szshell không khởi động nếu địa chỉ ngoài loopback mà không có `SZ_TLS_*` |
+| `SZ_SHELL_PUBLIC_URL` | shell | Địa chỉ trình duyệt dùng để tới WebSocket, `wss://host[:port]` (`ws://` với localhost); bắt buộc |
+| `SZ_SHELL_IMAGE` | shell | Image của sandbox, phải có sẵn trên máy (`make sz.shell.sandbox.image.build`) |
+| `SZ_SHELL_RUNTIME` | shell | Docker runtime của sandbox. Không đặt: `runsc` (gVisor); `runc` chỉ dành cho phát triển |
+| `SZ_SHELL_CONTAINER` | shell | Tên container mà szshell chạy trong đó. Không đặt: nó chạy thẳng trên máy, và sandbox tới được các cổng đang mở của máy |
 | `SZ_SYNC_TABLES` | centraldata | Các bảng (cách nhau bằng dấu phẩy) centraldata đồng bộ tới edge; để trống thì dùng bộ mặc định |
 | `SZ_SYNC_KEY` | centraldata, edge | Khoá HMAC (base64, tối thiểu 32 byte) ký các thay đổi centraldata publish; edge kiểm tra bằng cùng giá trị |
 
@@ -195,6 +200,7 @@ luôn được đọc.
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
 | mcp (`szmcp`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
+| shell (`szshell`) | `SZ_ADDRESS`, `SZ_CLIENT_ORIGIN`, `SZ_CONSUL_URI`, `SZ_SHELL_GRPC_ADDRESS`, `SZ_SHELL_PUBLIC_URL`, `SZ_SHELL_IMAGE`, `SZ_SHELL_RUNTIME`, `SZ_SHELL_CONTAINER`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY`, `SZ_OTLP_INTERNAL_URI` |
 
 Bắt buộc, nếu không service không khởi động: `SZ_DATA_KEY` (apiserver), và
 `SZ_ZONE` cùng `SZ_CONSUL_URI` (edge), và mọi biến `SZ_*_URI` đã đặt phải
