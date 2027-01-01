@@ -27,7 +27,7 @@ import {
 } from '@sentinez/ui/components/sidebar';
 import { useTranslations } from 'next-intl';
 import { NavItem } from '@/lib/default';
-import { DOMAIN_NAV, ROOT_NAV, withDomain } from '@/lib/nav';
+import { DOMAIN_NAV, ROOT_NAV, SUPER_ADMIN_NAV, withDomain } from '@/lib/nav';
 import { TeamSwitcher } from './team-switcher';
 import PreviewHeader from './preview-header';
 import PreviewFooter from './preview-footer';
@@ -46,6 +46,7 @@ import { useLocalUser } from '@/components/user-menu';
 import { useCollapsedTabs } from '@/hooks/use-collapsed-tabs';
 import { useDomain } from '@/hooks/use-domain';
 import { useRecordRecentPage } from '@/hooks/use-recent-pages';
+import { useSuperAdmin } from '@/hooks/use-super-admin';
 import { Link, usePathname } from '@/lib/navigation';
 import { CONSOLE_HOME_PATH, isUnder } from '@/lib/session';
 import { cn } from '@sentinez/ui/lib/utils';
@@ -57,7 +58,9 @@ type SidebarProps = ComponentProps<typeof Sidebar>;
 
 /** Sidebar of the tenant-level pages (`/d/console/(root)`, `/d/analytic`, `/d/operations`, `/d/setting`). */
 export function RootSidebar(props: SidebarProps) {
-  return <ConsoleSidebar navMain={ROOT_NAV} {...props} />;
+  const superAdmin = useSuperAdmin();
+
+  return <ConsoleSidebar navMain={superAdmin ? SUPER_ADMIN_NAV : ROOT_NAV} {...props} />;
 }
 
 /** Sidebar of the domain pages (`/d/console/[domain]/...`). */
