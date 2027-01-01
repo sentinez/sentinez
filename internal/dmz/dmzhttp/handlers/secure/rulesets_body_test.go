@@ -49,6 +49,17 @@ func postRuleset(
 ) int {
 	t.Helper()
 
+	code, _ := postRulesetLog(t, mode, contentType, body)
+
+	return code
+}
+
+// postRulesetLog is postRuleset, with the log of the request.
+func postRulesetLog(
+	t *testing.T, mode secpb.EngineMode, contentType, body string,
+) (int, *eventLog) {
+	t.Helper()
+
 	waf, err := secrulesets.Build(&secpb.Setting{
 		Status: typepb.Status_STATUS_ACTIVE,
 		Crs: &secpb.Crs{
@@ -70,9 +81,10 @@ func postRuleset(
 		ctx.SetStatusCode(http.StatusOK)
 		return nil
 	})
-	require.NoError(t, newTestRuleset().serve(ctx, waf, next))
+	log := &eventLog{}
+	require.NoError(t, (&SecRuleset{log: log}).serve(ctx, waf, next))
 
-	return rec.Code
+	return rec.Code, log
 }
 
 // TestSecRulesetRequestBody a body is inspected, or refused when the WAF

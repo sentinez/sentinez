@@ -412,7 +412,7 @@ setting:
           - CATEGORY_SQLI          # 942
         request:
           bodyAccess: true         # kiểm tra request body
-          bodyLimitBytes: 13107200 # 12.5 MiB, 0 = mặc định
+          bodyLimitBytes: 13107200 # 12.5 MiB tính cả file, 0 = mặc định
           allowedMethods: [GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS]
           # allowedContentTypes: [application/json]   # rỗng = giá trị setup.conf
         exclusions:                # tinh chỉnh false positive
@@ -487,6 +487,13 @@ Ghi chú:
   chối với `400`, cũng như form hoặc JSON có hơn 1000 tham số mà Coraza không
   kiểm tra hết (rule 200002, 200003 và 200005, chỉ ghi log khi
   `ENGINE_MODE_DETECTION_ONLY`).
+- WAF kiểm tra tối đa 128 KiB body, bất kể `bodyLimitBytes`: các rule tốn
+  khoảng 9 ms CPU cho mỗi KB khi bật mọi category. Body lớn hơn bị từ chối với
+  `413` trước khi CRS đọc nó (rule 200022), cũng như JSON vượt 256 KiB sau khi
+  mỗi giá trị được đặt tên bằng cả đường dẫn của nó (rule 200023). Nội dung
+  file trong body multipart không tính, còn field và header của các phần thì
+  có; file gửi thẳng làm body cũng bị tính. Khi `ENGINE_MODE_DETECTION_ONLY`,
+  request vẫn đi qua, có ghi log, và body không được kiểm tra tiếp.
 - Query có hơn 1000 tham số cũng bị từ chối với `400` (rule 200004), với mọi
   `categories` và dù có bật `request.bodyAccess` hay không.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request

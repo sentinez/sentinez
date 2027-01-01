@@ -257,6 +257,7 @@ func writeRequestPolicy(sb *strings.Builder, r *secpb.RequestPolicy) {
 	fmt.Fprintf(sb, "SecRequestBodyLimit %d\n", limit)
 
 	if r.GetBodyAccess() {
+		sb.WriteString(_bodyLimitRules)
 		sb.WriteString(_requestBodyRules)
 	}
 }

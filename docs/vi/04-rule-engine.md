@@ -501,7 +501,9 @@ phỏng theo middleware HTTP của Coraza. `szcrs` giữ phần riêng của OWA
 | Kết thúc | `Final(cb)` | `ProcessLogging`, callback ghi event, `tx.Close()` |
 
 Khi bật đọc body, `setupDirectives` thêm các rule của `coraza.conf-recommended`
-để chọn body processor JSON và XML, và từ chối body không parse được
+để chọn body processor JSON và XML, và từ chối body không parse được, cùng các
+rule riêng từ chối body có hơn 128 KiB phải kiểm tra, trước mọi rule CRS của
+phase 2
 ([waf_body.go](../../staging/src/github.com/sentinez/defense/szcrs/waf_body.go)).
 Các rule kiểm tra text của body XML được nạp thêm target là attribute, trừ nhóm
 RFI. Dù có bật đọc body hay không, rule 200004 từ chối ở phase 1 query có nhiều

@@ -31,6 +31,35 @@ import (
 const _queryArgumentsRule = `SecRule ARGUMENTS_LIMIT_REACHED "@eq 1" "id:200004,phase:1,deny,status:400,t:none,log,msg:'Too many query arguments to inspect',severity:2"
 `
 
+// _bodyLimitRules refuse a request with more than 128 KiB of body to
+// inspect: the rules take some 9 ms of CPU per KB, and nothing stops them
+// before the end. It is the SecRequestBodyNoFilesLimit of the ModSecurity
+// recommended setup, which Coraza does not implement: the content of the
+// files of a multipart body, no rule reading it, only counts in
+// SecRequestBodyLimit.
+//
+// The part of a multipart body to inspect is the part headers, that is the
+// body without the files and the fields (Coraza counts both in
+// FILES_COMBINED_SIZE), and the arguments: the fields, the query, and the
+// files another parser would read as a field.
+//
+// Each value of a JSON body is an argument named by its whole path, so a
+// long path of many values is a lot more to inspect than the body: 200023
+// refuses the documents beyond 256 KiB of arguments, twice the limit: an
+// ordinary document stays well under twice its size (Coraza, readJSON).
+//
+// They come first in phase 2. The skipAfter names no marker, so it skips the
+// rest of the phase: DetectionOnly, which goes on past a deny, does not pay
+// for the inspection either.
+//
+//nolint:lll
+const _bodyLimitRules = `SecAction "id:200020,phase:2,pass,t:none,nolog,setvar:tx.sz_body=%{request_body_length}"
+SecRule REQBODY_PROCESSOR "@streq MULTIPART" "id:200021,phase:2,pass,t:none,nolog,setvar:tx.sz_body=-%{files_combined_size},setvar:tx.sz_body=+%{args_combined_size}"
+SecRule TX:sz_body "@gt 131072" "id:200022,phase:2,deny,status:413,t:none,log,msg:'Request body too large to inspect',logdata:'%{tx.sz_body} bytes',severity:2,skipAfter:SZ_END_PHASE"
+SecRule REQBODY_PROCESSOR "@streq JSON" "id:200023,phase:2,deny,status:413,t:none,log,msg:'JSON request body too large to inspect',logdata:'%{args_combined_size} bytes',severity:2,skipAfter:SZ_END_PHASE,chain"
+SecRule ARGS_COMBINED_SIZE "@gt 262144" "t:none"
+`
+
 // _requestBodyRules make the WAF read a body in its own format, or refuse
 // it: on a body it cannot parse Coraza only raises REQBODY_ERROR and goes
 // on, with nothing of the body to inspect, while the upstream may well read

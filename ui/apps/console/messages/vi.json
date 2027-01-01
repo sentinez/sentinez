@@ -643,7 +643,7 @@
     "bodyAccess": "Kiểm tra body của request",
     "bodyAccessHint": "Cần cho các quy tắc khớp theo tham số trong body.",
     "bodyLimit": "Giới hạn body (byte)",
-    "bodyLimitHint": "0 dùng giới hạn mặc định.",
+    "bodyLimitHint": "Tính cả file tải lên. 0 dùng giới hạn mặc định. Khi bật kiểm tra body, body có hơn 128 KB ngoài phần file bị từ chối.",
     "allowedMethods": "Method được phép",
     "allowedMethodsHint": "Để trống để dùng mặc định của CRS.",
     "allowedMethodsDefault": "Mặc định của CRS",
