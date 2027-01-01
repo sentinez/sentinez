@@ -16,23 +16,14 @@
 # The command of the sandbox: fills the home, which starts empty, tells
 # where the user is, and becomes their shell.
 
-# short writes a Go duration without its zeros: 1h0m0s is 1h.
-short() {
-	local d=$1
-	[[ $d == *m0s ]] && d=${d%0s}
-	[[ $d == *h0m ]] && d=${d%0m}
-	printf '%s' "$d"
-}
-
 cd "$HOME" && cp -R /etc/skel/. . || exit 1
 
 printf '\e[1mSentinez shell\e[0m on the edge \e[1;36m%s\e[0m, zone %s\n' \
 	"${SZ_EDGE_NODE:-?}" "${SZ_EDGE_ZONE:-?}"
 cat <<END
 
-  Read-only: it changes nothing on the edge. It ends after \
-$(short "${SZ_SHELL_LIFE:-?}"), or
-  $(short "${SZ_SHELL_IDLE:-?}") without typing, and its files go with it.
+  Read-only: it changes nothing on the edge. It ends after ${SZ_SHELL_LIFE:-?}, or
+  ${SZ_SHELL_IDLE:-?} without typing, and its files go with it.
 
   szctl status                 the edge
   szctl get settings           what it serves

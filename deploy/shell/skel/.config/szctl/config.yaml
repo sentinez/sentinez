@@ -3,5 +3,5 @@
 current: edge
 contexts:
   edge:
-    endpoints: [edge:8443]
+    endpoints: [edge]
     insecure: true

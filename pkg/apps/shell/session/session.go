@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -140,9 +141,22 @@ func (s *Session) env() []string {
 		"TERM=xterm-256color",
 		"SZ_EDGE_NODE=" + s.node.Name,
 		"SZ_EDGE_ZONE=" + s.node.Zone,
-		"SZ_SHELL_LIFE=" + s.manager.limits.life.String(),
-		"SZ_SHELL_IDLE=" + s.manager.limits.idle.String(),
+		"SZ_SHELL_LIFE=" + short(s.manager.limits.life),
+		"SZ_SHELL_IDLE=" + short(s.manager.limits.idle),
 	}
+}
+
+// short writes d without its zero units: 1h, not 1h0m0s.
+func short(d time.Duration) string {
+	s := d.String()
+	if strings.HasSuffix(s, "m0s") {
+		s = strings.TrimSuffix(s, "0s")
+	}
+	if strings.HasSuffix(s, "h0m") {
+		s = strings.TrimSuffix(s, "0m")
+	}
+
+	return s
 }
 
 // remove removes box, also when ctx ended.

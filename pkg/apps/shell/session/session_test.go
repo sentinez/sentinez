@@ -226,3 +226,28 @@ func TestRun_Ends(t *testing.T) {
 		})
 	}
 }
+
+// TestSession_Env the names and the values deploy/shell shows.
+func TestSession_Env(t *testing.T) {
+	s := &Session{node: nodes.Node{Name: "edge-1", Zone: "SGN"},
+		manager: &Manager{limits: limits{
+			life: time.Hour, idle: 15 * time.Minute}}}
+
+	assert.Equal(t, []string{
+		"TERM=xterm-256color", "SZ_EDGE_NODE=edge-1", "SZ_EDGE_ZONE=SGN",
+		"SZ_SHELL_LIFE=1h", "SZ_SHELL_IDLE=15m",
+	}, s.env())
+}
+
+func TestShort(t *testing.T) {
+	for give, want := range map[time.Duration]string{
+		time.Hour:                     "1h",
+		90 * time.Minute:              "1h30m",
+		10 * time.Minute:              "10m",
+		10 * time.Second:              "10s",
+		time.Hour + 30*time.Second:    "1h0m30s",
+		20*time.Hour + 10*time.Minute: "20h10m",
+	} {
+		assert.Equal(t, want, short(give))
+	}
+}

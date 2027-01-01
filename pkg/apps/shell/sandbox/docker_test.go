@@ -17,19 +17,16 @@
 package sandbox
 
 import (
-	"bufio"
-	"cmp"
 	"context"
 	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
+	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox/sandboxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -58,7 +55,7 @@ func testContext(t *testing.T) context.Context {
 
 func testDocker(container string) *Docker {
 	return NewDocker(Options{Image: _testImage, Container: container,
-		Runtime: cmp.Or(os.Getenv("SHELL_TEST_RUNTIME"), "runc")})
+		Runtime: sandboxtest.Runtime()})
 }
 
 // standIn a container in the place of the one of szshell, which answers on
@@ -89,8 +86,8 @@ func standIn(t *testing.T) *Docker {
 
 type shell struct {
 	Sandbox
-	term  Terminal
-	lines *bufio.Scanner
+	*sandboxtest.Shell
+	term Terminal
 }
 
 func startShell(t *testing.T, d *Docker, id string) *shell {
@@ -105,44 +102,15 @@ func startShell(t *testing.T, d *Docker, id string) *shell {
 
 	term, err := box.Start(ctx, []string{"SZ_EDGE_NODE=edge-1"})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = term.Close() })
-	stop := context.AfterFunc(ctx, func() { _ = term.Close() })
-	t.Cleanup(func() { stop() })
 
 	return &shell{Sandbox: box, term: term,
-		lines: bufio.NewScanner(term)}
-}
-
-// run runs command and returns what it prints.
-func (s *shell) run(t *testing.T, command string) string {
-	t.Helper()
-
-	// the quotes keep the echo of the line from looking like its output
-	_, err := fmt.Fprintf(s.term,
-		"echo 'BE''GIN'; %s; echo 'E''ND'\n", command)
-	require.NoError(t, err)
-
-	var out []string
-	begun := false
-	for s.lines.Scan() {
-		switch line := strings.TrimSpace(s.lines.Text()); {
-		case line == "BEGIN":
-			begun = true
-		case line == "END":
-			return strings.Join(out, "\n")
-		case begun:
-			out = append(out, line)
-		}
-	}
-	require.Fail(t, "the shell ended", "%v", s.lines.Err())
-
-	return ""
+		Shell: sandboxtest.NewShell(ctx, t, term)}
 }
 
 func (s *shell) reach(t *testing.T, host, port string) string {
 	t.Helper()
 
-	return s.run(t, fmt.Sprintf(
+	return s.Run(t, fmt.Sprintf(
 		"nc -z -w 2 %s %s >/dev/null 2>&1 && echo %s || echo %s",
 		host, port, _open, _shut))
 }
@@ -192,7 +160,7 @@ func TestDocker_Network(t *testing.T) {
 	}
 
 	assert.Equal(t, "none",
-		s.run(t, "nslookup example.com >/dev/null 2>&1 || echo none"))
+		s.Run(t, "nslookup example.com >/dev/null 2>&1 || echo none"))
 }
 
 // TestDocker_OnHost is why szshell in production runs in a container; it
@@ -223,12 +191,12 @@ func TestDocker_Container(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, s.run(t, tt.give))
+			assert.Equal(t, tt.want, s.Run(t, tt.give))
 		})
 	}
 
 	require.NoError(t, s.term.Resize(t.Context(), 101, 33))
-	assert.Equal(t, "33 101", s.run(t, "stty size"))
+	assert.Equal(t, "33 101", s.Run(t, "stty size"))
 }
 
 // sandboxes the ids of the sandboxes of d left on the host.

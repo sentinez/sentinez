@@ -18,7 +18,12 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.1-alpine AS builder
 
 WORKDIR /src
-COPY . ./
+# only what szctl is made of: the rest of the repo is large and would
+# invalidate the build
+COPY go.mod go.sum ./
+COPY api/ api/
+COPY staging/ staging/
+COPY cmd/szctl/ cmd/szctl/
 
 ARG SZ_VERSION=dev
 ARG TARGETOS

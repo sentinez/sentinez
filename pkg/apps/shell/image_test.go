@@ -17,20 +17,17 @@
 package shell
 
 import (
-	"bufio"
-	"cmp"
 	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"strings"
 	"testing"
 	"time"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/pkg/apps/shell/relay"
 	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox"
+	"github.com/sentinez/sentinez/pkg/apps/shell/sandbox/sandboxtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -46,12 +43,6 @@ func (fakeEdge) Status(context.Context, *edgepb.StatusRequest,
 	return &edgepb.StatusResponse{
 		Node: "edge-1", Zone: "SGN", Ready: true,
 	}, nil
-}
-
-// imageShell a shell of the image of the sandboxes.
-type imageShell struct {
-	term  sandbox.Terminal
-	lines *bufio.Scanner
 }
 
 // echoEdge starts an HTTPS server that prints the host and the path of the
@@ -73,7 +64,7 @@ func prepareImage(ctx context.Context, t *testing.T) sandbox.Sandbox {
 
 	docker := sandbox.NewDocker(sandbox.Options{
 		Image:   "sentinez/shell",
-		Runtime: cmp.Or(os.Getenv("SHELL_TEST_RUNTIME"), "runc"),
+		Runtime: sandboxtest.Runtime(),
 	})
 	require.NoError(t, docker.Check(ctx),
 		"make sz.shell.sandbox.image.build")
@@ -88,7 +79,7 @@ func prepareImage(ctx context.Context, t *testing.T) sandbox.Sandbox {
 	return box
 }
 
-func startImage(t *testing.T) *imageShell {
+func startImage(t *testing.T) *sandboxtest.Shell {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
@@ -101,48 +92,17 @@ func startImage(t *testing.T) *imageShell {
 
 	term, err := box.Start(ctx, []string{
 		"SZ_EDGE_NODE=edge-1", "SZ_EDGE_ZONE=SGN",
-		"SZ_SHELL_LIFE=1h0m0s", "SZ_SHELL_IDLE=15m0s",
+		"SZ_SHELL_LIFE=1h", "SZ_SHELL_IDLE=15m",
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = term.Close() })
-	stop := context.AfterFunc(ctx, func() { _ = term.Close() })
-	t.Cleanup(func() { stop() })
 
-	return &imageShell{term: term, lines: bufio.NewScanner(term)}
-}
-
-// until returns the lines before the one with mark.
-func (s *imageShell) until(t *testing.T, mark string) string {
-	t.Helper()
-
-	var out []string
-	for s.lines.Scan() {
-		if strings.Contains(s.lines.Text(), mark) {
-			return strings.Join(out, "\n")
-		}
-		out = append(out, s.lines.Text())
-	}
-	require.Fail(t, "the shell ended", "%v\n%q", s.lines.Err(), out)
-
-	return ""
-}
-
-// run runs command and returns what is printed before it, then by it.
-func (s *imageShell) run(t *testing.T, command string) (string, string) {
-	t.Helper()
-
-	// the quotes keep the echo of the line from looking like a mark
-	_, err := fmt.Fprintf(s.term,
-		"echo '@@''begin'; %s 2>&1; echo '@@''end'\n", command)
-	require.NoError(t, err)
-
-	return s.until(t, "@@begin"), s.until(t, "@@end")
+	return sandboxtest.NewShell(ctx, t, term)
 }
 
 func TestImage(t *testing.T) {
 	s := startImage(t)
 
-	banner, _ := s.run(t, "true")
+	banner := s.Banner(t)
 	for _, want := range []string{
 		"edge-1", "zone SGN", "after 1h, or", "15m without typing",
 	} {
@@ -166,8 +126,7 @@ func TestImage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, out := s.run(t, tt.give)
-			assert.Contains(t, out, tt.want)
+			assert.Contains(t, s.Run(t, tt.give+" 2>&1"), tt.want)
 		})
 	}
 }
