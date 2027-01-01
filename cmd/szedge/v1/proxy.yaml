@@ -174,8 +174,8 @@ setting:
 
         # False-positive tuning. Without an expression it applies to
         # the whole namespace, with one only to the requests matching
-        # it (same syntax as secrules; the BODY, JA4 and TLS sources
-        # are not supported).
+        # it (same syntax as secrules; the BODY, JA4 and TLS sources,
+        # TLS_GROUP and TLS_PQC included, are not supported).
         exclusions:
           # Skip every SQLi rule under /api/search.
           - tags: [attack-sqli]

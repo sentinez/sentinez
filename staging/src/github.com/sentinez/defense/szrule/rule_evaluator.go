@@ -20,37 +20,29 @@ import (
 )
 
 func visit(ctx szhttp.Request, cond *secpb.Condition) bool {
-	// szlog.Debugf("ev: visit with source: %s", cond.GetSource())
-
 	switch cond.GetSource() {
-
 	case secpb.FieldSource_FIELD_SOURCE_PATH:
 		return matchSourcePath(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_QUERY:
 		return matchSourceQuery(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_BODY:
 		return matchSourceBody(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_HEADER:
 		return matchSourceHeader(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_METHOD:
 		return matchSourceMethod(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_HOST:
 		return matchSourceHost(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_IP:
 		return matchSourceIP(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_TLS:
 		return matchSourceTLS(ctx, cond)
-
 	case secpb.FieldSource_FIELD_SOURCE_JA4:
 		return matchSourceJA4(ctx, cond)
-
+	case secpb.FieldSource_FIELD_SOURCE_TLS_GROUP:
+		return matchSourceTLSGroup(ctx, cond)
+	case secpb.FieldSource_FIELD_SOURCE_TLS_PQC:
+		return matchSourceTLSPQC(ctx, cond)
 	default:
 		return _bypass
 	}

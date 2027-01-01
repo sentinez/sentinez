@@ -336,11 +336,19 @@ func matchSourceMethod(ctx chttp.Request, cond *secpb.Condition) bool {
 }
 
 func matchSourceTLS(ctx chttp.Request, cond *secpb.Condition) bool {
+	return matchBool(ctx.TLS(), cond)
+}
+
+// matchSourceTLSPQC whether the key exchange of the connection is
+// post-quantum: false without TLS.
+func matchSourceTLSPQC(ctx chttp.Request, cond *secpb.Condition) bool {
+	return matchBool(chttp.IsPostQuantum(ctx.TLSGroup()), cond)
+}
+
+// matchBool compares the value of a boolean source to "true" or "false".
+func matchBool(value bool, cond *secpb.Condition) bool {
 	des := cond.GetValue().GetStringValue()
-	src := "false"
-	if ctx.TLS() {
-		src = "true"
-	}
+	src := strconv.FormatBool(value)
 
 	switch cond.GetOperator() {
 	case secpb.Operator_OPERATOR_EQ:
@@ -359,4 +367,28 @@ func matchSourceJA4(ctx chttp.Request, cond *secpb.Condition) bool {
 	}
 	des := cond.GetValue().GetStringValue()
 	return matchString(cond.GetOperator(), src, des)
+}
+
+// matchSourceTLSGroup compares the IANA name of the key exchange group of
+// the connection. Without TLS nothing matches, NE and NOT_IN included, as
+// a request without JA4.
+func matchSourceTLSGroup(ctx chttp.Request, cond *secpb.Condition) bool {
+	src := chttp.TLSGroupName(ctx.TLSGroup())
+	if src == "" {
+		return _unmatched
+	}
+
+	val := cond.GetValue()
+
+	switch op := cond.GetOperator(); op {
+	case secpb.Operator_OPERATOR_EQ, secpb.Operator_OPERATOR_NE:
+		return matchString(op, src, val.GetStringValue())
+	case secpb.Operator_OPERATOR_IN, secpb.Operator_OPERATOR_NOT_IN:
+		listed := anyListed([][]byte{bytesconv.S2b(src)},
+			val.GetListValue().GetValues())
+
+		return matchOperator(op, listed)
+	default:
+		return _unmatched
+	}
 }

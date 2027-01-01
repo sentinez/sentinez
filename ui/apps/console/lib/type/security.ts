@@ -28,6 +28,8 @@ export const FIELD_SOURCES = [
   { key: 'ip', value: FieldSource.FIELD_SOURCE_IP },
   { key: 'ja4', value: FieldSource.FIELD_SOURCE_JA4 },
   { key: 'tls', value: FieldSource.FIELD_SOURCE_TLS },
+  { key: 'tlsGroup', value: FieldSource.FIELD_SOURCE_TLS_GROUP },
+  { key: 'tlsPqc', value: FieldSource.FIELD_SOURCE_TLS_PQC },
 ] as const;
 
 export const OPERATOR_OPTIONS: { label: string; value: Operator }[] = [
@@ -264,4 +266,6 @@ export const CRS_UNSUPPORTED_SOURCES: FieldSource[] = [
   FieldSource.FIELD_SOURCE_BODY,
   FieldSource.FIELD_SOURCE_JA4,
   FieldSource.FIELD_SOURCE_TLS,
+  FieldSource.FIELD_SOURCE_TLS_GROUP,
+  FieldSource.FIELD_SOURCE_TLS_PQC,
 ];

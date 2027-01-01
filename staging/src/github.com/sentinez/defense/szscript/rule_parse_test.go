@@ -104,6 +104,7 @@ func TestParseMatchSyntax(t *testing.T) {
 	require.Error(t, err)
 }
 
+//nolint:funlen
 func TestParseMatchUnsupportedCondition(t *testing.T) {
 	tests := map[string]string{
 		"not find":    `not ctx:path():find("a", 1, true)`,
@@ -127,6 +128,13 @@ func TestParseMatchUnsupportedCondition(t *testing.T) {
 		"other re":    `re.find(ctx:path(), "a")`,
 		"has no key":  `ctx:has_header("")`,
 		"tls arg":     `ctx:tls("x")`,
+		"pqc compare": `ctx:tls_pqc() == "true"`,
+		"pqc arg":     `ctx:tls_pqc("x")`,
+		"group bare":  `ctx:tls_group()`,
+		"group find":  `ctx:tls_group():find("MLKEM", 1, true)`,
+		"group sub":   `ctx:tls_group():sub(1, 6) == "X25519"`,
+		"group regex": `re.match(ctx:tls_group(), "MLKEM")`,
+		"group num":   `tonumber(ctx:tls_group()) > 1`,
 	}
 
 	for name, cond := range tests {

@@ -137,6 +137,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | LUA-08 | `script` của secrule dùng `re.match(ctx:path(), "^/wp-")`, `ctx:ip_in("10.0.0.0/8")`, `ctx:has_header("X-Debug")` hoặc `ctx:tls()` | Nạp được và khớp như `expr` tương ứng (`MATCHES`, CIDR của IP, có header, TLS) |
 | LUA-09 | `script` của secrule có biến local, vòng lặp, hoặc pattern `re.match` sai | Setting bị từ chối với lỗi bọc `not declarative`, chain cũ được giữ |
 | LUA-10 | `expr` của secrule có hai nhóm `or`, nhóm thứ hai trong `andCondition` (rule "Challenge GET/HEAD on /a or /b" có sẵn) | `GET /a/x` bị challenge; `GET /c` và `POST /a/x` thì không |
+| LUA-11 | `script` của secrule: `if ctx:path():sub(1, 6) == "/login" and not ctx:tls_pqc() then return SZ_CHALLENGE end`; gửi request `/login` bằng `curl --curves X25519MLKEM768` (OpenSSL 3.5+), rồi bằng `curl --curves X25519` | Request đầu được phục vụ, request sau nhận trang challenge (`403`) |
 
 ### CLS: cluster
 

@@ -472,6 +472,16 @@ func TestExclusionExprInvalid(t *testing.T) {
 			name: "tls",
 			give: exprOf(secpb.FieldSource_FIELD_SOURCE_TLS, "", eq, "true"),
 		},
+		{
+			name: "tls group",
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_TLS_GROUP, "", eq,
+				"x25519"),
+		},
+		{
+			name: "tls pqc",
+			give: exprOf(secpb.FieldSource_FIELD_SOURCE_TLS_PQC, "", eq,
+				"true"),
+		},
 		{name: "no condition", give: expr(and(nil, nil))},
 		{name: "empty value", give: exprOf(path, "", eq, "")},
 		{name: "quote", give: exprOf(path, "", eq, `/a" "id:1,deny`)},

@@ -252,8 +252,9 @@ func (t *exprTranslator) conditionLinks(
 		return t.fieldLinks(crslang.ARGS_GET, c)
 	}
 
-	// The body, the JA4 fingerprint and the TLS state are not variables
-	// of the rule engine in the request headers phase.
+	// The body, the JA4 fingerprint and the TLS state, key exchange
+	// included, are not variables of the rule engine in the request
+	// headers phase.
 	return nil, fmt.Errorf(
 		"%w: expression source %s", ErrInvalidSetting, c.GetSource(),
 	)

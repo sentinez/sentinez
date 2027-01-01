@@ -65,9 +65,12 @@ const (
 	SourceBody
 	// SourceJA4 ctx:ja4().
 	SourceJA4
-	// SourceTLS ctx:tls(), a boolean: its conditions are OpEq or OpNe to
-	// "true" or "false", written ctx:tls() and not ctx:tls().
+	// SourceTLS ctx:tls(), a Boolean source.
 	SourceTLS
+	// SourceTLSGroup ctx:tls_group(), compared by OpEq and OpNe only.
+	SourceTLSGroup
+	// SourceTLSPQC ctx:tls_pqc(), a Boolean source.
+	SourceTLSPQC
 )
 
 // _sourceMethods the ctx method of each source.
@@ -81,6 +84,20 @@ var _sourceMethods = map[Source]string{
 	SourceBody:   "body",
 	SourceJA4:    "ja4",
 	SourceTLS:    "tls",
+
+	SourceTLSGroup: "tls_group",
+	SourceTLSPQC:   "tls_pqc",
+}
+
+// sourceOf the source the ctx method reads.
+func sourceOf(method string) (Source, bool) {
+	for src, m := range _sourceMethods {
+		if m == method {
+			return src, true
+		}
+	}
+
+	return 0, false
 }
 
 // _presenceMethods the ctx method telling whether the request has the
@@ -90,8 +107,19 @@ var _presenceMethods = map[Source]string{
 	SourceQuery:  "has_query",
 }
 
-// keyed reports whether the source takes a key.
+// Keyed reports whether the source takes a key.
 func (s Source) Keyed() bool { return s == SourceHeader || s == SourceQuery }
+
+// Boolean reports whether the source is a boolean, a condition by itself:
+// its conditions are OpEq or OpNe to "true" or "false", written ctx:tls()
+// and not ctx:tls().
+func (s Source) Boolean() bool { return s == SourceTLS || s == SourceTLSPQC }
+
+// takes reports whether the edge compares the source by op, a string
+// comparison: a group is one of a few names, not a text to search.
+func (s Source) takes(op Op) bool {
+	return s != SourceTLSGroup || op == OpEq || op == OpNe
+}
 
 // Op the comparison of a condition.
 type Op int

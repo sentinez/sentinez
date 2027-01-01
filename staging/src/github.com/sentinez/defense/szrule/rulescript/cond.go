@@ -34,6 +34,9 @@ var _sources = map[secpb.FieldSource]szscript.Source{
 	secpb.FieldSource_FIELD_SOURCE_BODY:   szscript.SourceBody,
 	secpb.FieldSource_FIELD_SOURCE_JA4:    szscript.SourceJA4,
 	secpb.FieldSource_FIELD_SOURCE_TLS:    szscript.SourceTLS,
+
+	secpb.FieldSource_FIELD_SOURCE_TLS_GROUP: szscript.SourceTLSGroup,
+	secpb.FieldSource_FIELD_SOURCE_TLS_PQC:   szscript.SourceTLSPQC,
 }
 
 // _ops the script operator of each operator of a single value. IN, NOT_IN

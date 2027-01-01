@@ -744,7 +744,9 @@
       "body": "HTTP Body",
       "ip": "Source IP",
       "ja4": "JA4",
-      "tls": "TLS"
+      "tls": "TLS",
+      "tlsGroup": "TLS key exchange group",
+      "tlsPqc": "TLS post-quantum"
     },
     "provider": {
       "owasp": "OWASP CRS",

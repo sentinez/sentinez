@@ -44,8 +44,8 @@ web console at one version.
   (`defense/szrule/rulescript`) and runs no Lua for a rule: a script outside of
   the declarative form is refused. Every condition of an expression has its
   Lua form: `re.match` for a regex, `ctx:ip_in` for a CIDR, `ctx:body()`,
-  `ctx:ja4()`, `ctx:tls()`, and `ctx:has_header`/`ctx:has_query` for a
-  presence; the hooks may call them too.
+  `ctx:ja4()`, `ctx:tls()`, `ctx:tls_group()`, `ctx:tls_pqc()`, and
+  `ctx:has_header`/`ctx:has_query` for a presence; the hooks may call them too.
 - `AndCondition.and_condition`: an `and` holds as many `or` groups as it
   needs, so `(a or b) and (c or d)` is one expression. A script converts to
   an expression and back with no group multiplied out into branches
@@ -70,6 +70,10 @@ web console at one version.
 - The ingress events carry the key exchange group of the TLS connection
   (`tls_group`, e.g. `X25519MLKEM768`), to filter, count and chart how much of
   the traffic is post-quantum.
+- The rules match on that key exchange: the sources `FIELD_SOURCE_TLS_GROUP`
+  (the IANA name) and `FIELD_SOURCE_TLS_PQC` (post-quantum or not), in Lua
+  `ctx:tls_group()` and `ctx:tls_pqc()`. Tag, challenge or rate limit the
+  classical clients with them. Upgrade the edges before a rule uses them.
 - Traffic events are sent to Kafka (raw protos) or OTLP.
 - Settings come from `proxy.yaml` or the Consul key `sentinez/proxy.yaml`,
   plus the tables `szcentraldata` syncs. TLS modes are available, including

@@ -47,4 +47,7 @@ const (
 	_header = secpb.FieldSource_FIELD_SOURCE_HEADER
 	_query  = secpb.FieldSource_FIELD_SOURCE_QUERY
 	_tls    = secpb.FieldSource_FIELD_SOURCE_TLS
+
+	_tlsGroup = secpb.FieldSource_FIELD_SOURCE_TLS_GROUP
+	_tlsPQC   = secpb.FieldSource_FIELD_SOURCE_TLS_PQC
 )

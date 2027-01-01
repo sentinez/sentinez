@@ -163,6 +163,8 @@ var _ctxMethods = map[string]lua.LGFunction{
 	"body":                reader(body),
 	"ja4":                 ja4,
 	"tls":                 tls,
+	"tls_group":           tlsGroup,
+	"tls_pqc":             tlsPQC,
 	"ip_in":               ipIn,
 	"set_header":          setter(setHeader),
 	"set_response_header": setter(setResponseHeader),
@@ -348,6 +350,22 @@ func ja4(L *lua.LState) int {
 // tls ctx:tls() reports whether the request came over TLS.
 func tls(L *lua.LState) int {
 	L.Push(lua.LBool(callOf(L).ex.TLS()))
+
+	return 1
+}
+
+// tlsGroup ctx:tls_group() the IANA name of the key exchange group of the
+// connection, "" without TLS.
+func tlsGroup(L *lua.LState) int {
+	L.Push(lua.LString(szhttp.TLSGroupName(callOf(L).ex.TLSGroup())))
+
+	return 1
+}
+
+// tlsPQC ctx:tls_pqc() reports whether that group is post-quantum, false
+// without TLS.
+func tlsPQC(L *lua.LState) int {
+	L.Push(lua.LBool(szhttp.IsPostQuantum(callOf(L).ex.TLSGroup())))
 
 	return 1
 }

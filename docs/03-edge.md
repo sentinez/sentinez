@@ -154,7 +154,9 @@ has the group of its own handshake.
 gives its IANA name (`TLSGroupName`) and whether it is post-quantum
 (`IsPostQuantum`). Go negotiates `X25519MLKEM768` with every client that offers
 it; the JA4 does not tell which do, as it hashes neither the groups nor the key
-shares. The `logging` stage records the name in `IngressEvent.tls_group`.
+shares. The `logging` stage records the name in `IngressEvent.tls_group`, and
+the rules match on both (`TLS_GROUP`, `TLS_PQC`, see
+[04-rule-engine.md](04-rule-engine.md#42-field-sources-and-operators)).
 Behind a proxy that terminates TLS, the group is the one of the proxy, as the
 JA4 is.
 
@@ -497,8 +499,8 @@ Notes:
   `request.bodyAccess`.
 - `exclusions[].expr` and `overrides[].expr` limit the entry to the requests
   matching the expression; without one it applies to the whole namespace.
-  They are translated to SecLang, so the `BODY`, `JA4` and `TLS` sources are
-  refused.
+  They are translated to SecLang, so the `BODY`, `JA4`, `TLS`, `TLS_GROUP` and
+  `TLS_PQC` sources are refused.
 - `categories` values map 1:1 to the CRS files: request groups
   `COMMON_EXCEPTIONS` (905), `METHOD_ENFORCEMENT` (911), `SCANNER_DETECTION`
   (913), `PROTOCOL_ENFORCEMENT` (920), `PROTOCOL_ATTACK` (921),

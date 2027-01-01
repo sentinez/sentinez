@@ -242,7 +242,8 @@ func negate(c Cond, e ast.Expr) (Cond, error) {
 	op, ok := _negations[c.Op]
 	if !ok {
 		return Cond{}, lineErr(e, "not applies to ==, ~=, ctx:tls(), "+
-			"ctx:ip_in, ctx:has_header and ctx:has_query only")
+			"ctx:tls_pqc(), ctx:ip_in, ctx:has_header and "+
+			"ctx:has_query only")
 	}
 
 	c.Op = op

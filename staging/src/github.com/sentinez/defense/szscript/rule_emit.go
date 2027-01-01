@@ -189,8 +189,11 @@ func joinLua(and bool, parts []string) string {
 // condLua the Lua expression of c.
 func condLua(c Cond) (string, error) {
 	switch {
-	case c.Source == SourceTLS:
-		return tlsLua(c)
+	case c.Source.Boolean():
+		return boolLua(c)
+	case !c.Source.takes(c.Op):
+		return "", fmt.Errorf("%w: %s %d", ErrNotDeclarative,
+			_sourceMethods[c.Source], c.Op)
 	case c.Op == OpWithin || c.Op == OpNotWithin:
 		return withinLua(c)
 	case c.Op == OpExists || c.Op == OpAbsent:
@@ -256,17 +259,19 @@ func matchesLua(field, pattern string) (string, error) {
 	return "re.match(" + field + ", " + quote(pattern) + ")", nil
 }
 
-// tlsLua ctx:tls(), or not ctx:tls(), as c compares it to "true".
-func tlsLua(c Cond) (string, error) {
+// boolLua the call of a boolean source, ctx:tls(), or its negation, as c
+// compares it to "true".
+func boolLua(c Cond) (string, error) {
+	method := _sourceMethods[c.Source]
 	if c.Key != "" || c.Value != "true" && c.Value != "false" ||
 		c.Op != OpEq && c.Op != OpNe {
-		return "", fmt.Errorf("%w: tls %d %q", ErrNotDeclarative, c.Op,
-			c.Value)
+		return "", fmt.Errorf("%w: %s %d %q", ErrNotDeclarative, method,
+			c.Op, c.Value)
 	}
 
-	isTLS := (c.Op == OpEq) == (c.Value == "true")
+	want := (c.Op == OpEq) == (c.Value == "true")
 
-	return not(!isTLS) + "ctx:tls()", nil
+	return not(!want) + "ctx:" + method + "()", nil
 }
 
 // withinLua ctx:ip_in("prefix"), or its negation.

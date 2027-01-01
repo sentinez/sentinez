@@ -128,6 +128,8 @@ func TestInvokeReads(t *testing.T) {
 		{"body", `ctx:body() == '{"a":1}'`, true},
 		{"ja4", `ctx:ja4() == "t13d1516h2"`, true},
 		{"tls", `ctx:tls()`, true},
+		{"tls_group", `ctx:tls_group() == "X25519MLKEM768"`, true},
+		{"tls_pqc", `ctx:tls_pqc()`, true},
 		{"ip_in", `ctx:ip_in("10.0.0.0/8")`, true},
 		{"ip_in out", `ctx:ip_in("192.168.0.0/16")`, false},
 		{"re.match", `re.match(ctx:path(), "^/a.i$")`, true},

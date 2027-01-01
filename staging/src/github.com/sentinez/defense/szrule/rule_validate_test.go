@@ -28,6 +28,8 @@ const (
 	_srcQuery  = secpb.FieldSource_FIELD_SOURCE_QUERY
 	_srcTls    = secpb.FieldSource_FIELD_SOURCE_TLS
 	_srcMethod = secpb.FieldSource_FIELD_SOURCE_METHOD
+	_srcGroup  = secpb.FieldSource_FIELD_SOURCE_TLS_GROUP
+	_srcPqc    = secpb.FieldSource_FIELD_SOURCE_TLS_PQC
 
 	_opGt      = secpb.Operator_OPERATOR_GT
 	_opIn      = secpb.Operator_OPERATOR_IN
@@ -75,6 +77,10 @@ func TestValidateConditionValid(t *testing.T) {
 		{"ip prefix", cond(_ip, "", _eq, str("10.0.0.0/8"))},
 		{"ip list", cond(_ip, "", _opIn, strs("10.0.0.1", "::1"))},
 		{"tls", cond(_srcTls, "", _eq, str("true"))},
+		{"tls group", cond(_srcGroup, "", _opNe, str("x25519"))},
+		{"tls group list", cond(_srcGroup, "", _opIn,
+			strs("X25519MLKEM768", "x25519"))},
+		{"tls pqc", cond(_srcPqc, "", _opNe, str("true"))},
 		{"method list", cond(_srcMethod, "", _opIn, strs("GET", "POST"))},
 	}
 
@@ -124,6 +130,10 @@ func invalidKeyTests() []invalidConditionTest {
 			`operator "gt" does not apply to path`},
 		{"tls in", cond(_srcTls, "", _opIn, strs("true")),
 			`operator "in" does not apply to tls`},
+		{"tls pqc in", cond(_srcPqc, "", _opIn, strs("true")),
+			`operator "in" does not apply to tls pqc`},
+		{"tls group prefix", cond(_srcGroup, "", _opPrefix, str("X25519")),
+			`operator "prefix" does not apply to tls group`},
 	}
 }
 
@@ -154,6 +164,8 @@ func invalidValueTests() []invalidConditionTest {
 			`"get" is not one of GET, HEAD`},
 		{"bad tls", cond(_srcTls, "", _eq, str("yes")),
 			`"yes" is not one of true, false`},
+		{"bad tls pqc", cond(_srcPqc, "", _eq, str("x25519")),
+			`"x25519" is not one of true, false`},
 	}
 }
 

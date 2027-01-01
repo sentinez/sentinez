@@ -51,21 +51,29 @@ const (
 	FieldSource_FIELD_SOURCE_TLS         FieldSource = 7
 	FieldSource_FIELD_SOURCE_METHOD      FieldSource = 8
 	FieldSource_FIELD_SOURCE_HOST        FieldSource = 9
+	// The IANA name of the key exchange group of the TLS connection, e.g.
+	// X25519MLKEM768. Without TLS it never matches.
+	FieldSource_FIELD_SOURCE_TLS_GROUP FieldSource = 10
+	// Whether that group is post-quantum, "true" or "false"; "false" without
+	// TLS.
+	FieldSource_FIELD_SOURCE_TLS_PQC FieldSource = 11
 )
 
 // Enum value maps for FieldSource.
 var (
 	FieldSource_name = map[int32]string{
-		0: "FIELD_SOURCE_UNSPECIFIED",
-		1: "FIELD_SOURCE_HEADER",
-		2: "FIELD_SOURCE_QUERY",
-		3: "FIELD_SOURCE_PATH",
-		4: "FIELD_SOURCE_BODY",
-		5: "FIELD_SOURCE_IP",
-		6: "FIELD_SOURCE_JA4",
-		7: "FIELD_SOURCE_TLS",
-		8: "FIELD_SOURCE_METHOD",
-		9: "FIELD_SOURCE_HOST",
+		0:  "FIELD_SOURCE_UNSPECIFIED",
+		1:  "FIELD_SOURCE_HEADER",
+		2:  "FIELD_SOURCE_QUERY",
+		3:  "FIELD_SOURCE_PATH",
+		4:  "FIELD_SOURCE_BODY",
+		5:  "FIELD_SOURCE_IP",
+		6:  "FIELD_SOURCE_JA4",
+		7:  "FIELD_SOURCE_TLS",
+		8:  "FIELD_SOURCE_METHOD",
+		9:  "FIELD_SOURCE_HOST",
+		10: "FIELD_SOURCE_TLS_GROUP",
+		11: "FIELD_SOURCE_TLS_PQC",
 	}
 	FieldSource_value = map[string]int32{
 		"FIELD_SOURCE_UNSPECIFIED": 0,
@@ -78,6 +86,8 @@ var (
 		"FIELD_SOURCE_TLS":         7,
 		"FIELD_SOURCE_METHOD":      8,
 		"FIELD_SOURCE_HOST":        9,
+		"FIELD_SOURCE_TLS_GROUP":   10,
+		"FIELD_SOURCE_TLS_PQC":     11,
 	}
 )
 
@@ -1241,7 +1251,7 @@ const file_sentinez_types_security_v1_rule_proto_rawDesc = "" +
 	"\x06source\x18\x01 \x01(\x0e2'.sentinez.types.security.v1.FieldSourceR\x06source\x12E\n" +
 	"\bvariants\x18\x02 \x03(\v2).sentinez.types.security.v1.SourceVariantR\bvariants\"S\n" +
 	"\x0fConditionSchema\x12@\n" +
-	"\asources\x18\x01 \x03(\v2&.sentinez.types.security.v1.SourceSpecR\asources*\xfb\x01\n" +
+	"\asources\x18\x01 \x03(\v2&.sentinez.types.security.v1.SourceSpecR\asources*\xb1\x02\n" +
 	"\vFieldSource\x12\x1c\n" +
 	"\x18FIELD_SOURCE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13FIELD_SOURCE_HEADER\x10\x01\x12\x16\n" +
@@ -1252,7 +1262,10 @@ const file_sentinez_types_security_v1_rule_proto_rawDesc = "" +
 	"\x10FIELD_SOURCE_JA4\x10\x06\x12\x14\n" +
 	"\x10FIELD_SOURCE_TLS\x10\a\x12\x17\n" +
 	"\x13FIELD_SOURCE_METHOD\x10\b\x12\x15\n" +
-	"\x11FIELD_SOURCE_HOST\x10\t*\x89\x02\n" +
+	"\x11FIELD_SOURCE_HOST\x10\t\x12\x1a\n" +
+	"\x16FIELD_SOURCE_TLS_GROUP\x10\n" +
+	"\x12\x18\n" +
+	"\x14FIELD_SOURCE_TLS_PQC\x10\v*\x89\x02\n" +
 	"\bOperator\x12\x18\n" +
 	"\x14OPERATOR_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vOPERATOR_EQ\x10\x01\x12\x0f\n" +

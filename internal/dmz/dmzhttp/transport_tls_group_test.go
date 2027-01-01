@@ -30,42 +30,53 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// ingressLines the writer of the logs of a chain, giving the fields of the
-// ingress events it logs.
-type ingressLines chan ingressLine
+// eventLines the writer of the logs of a chain, giving the events, of type
+// E, of its lines saying message.
+type eventLines[E any] struct {
+	message string
+	events  chan E
+}
 
+// ingressLine the fields these tests read of an ingress event.
 type ingressLine struct {
-	Event struct {
-		Protocol string `json:"protocol"`
-		TLSGroup string `json:"tls_group"`
-	} `json:"event"`
-	Message string `json:"message"`
+	Protocol string `json:"protocol"`
+	TLSGroup string `json:"tls_group"`
 }
 
 // Write implements io.Writer: one line, as zap writes it.
-func (l ingressLines) Write(b []byte) (int, error) {
-	var line ingressLine
+func (l eventLines[E]) Write(b []byte) (int, error) {
+	var line struct {
+		Event   json.RawMessage `json:"event"`
+		Message string          `json:"message"`
+	}
 	if err := json.Unmarshal(b, &line); err != nil {
 		return 0, err
 	}
 
-	if line.Message == "http: request" {
-		l <- line
+	if line.Message != l.message {
+		return len(b), nil
 	}
+
+	var event E
+	if err := json.Unmarshal(line.Event, &event); err != nil {
+		return 0, err
+	}
+	l.events <- event
 
 	return len(b), nil
 }
 
 // next the next event logged: after the client got its response.
-func (l ingressLines) next(t *testing.T) ingressLine {
+func (l eventLines[E]) next(t *testing.T) E {
 	t.Helper()
 
 	select {
-	case line := <-l:
-		return line
+	case event := <-l.events:
+		return event
 	case <-time.After(10 * time.Second):
-		require.Fail(t, "no ingress event")
-		return ingressLine{}
+		require.Fail(t, "no event", l.message)
+		var none E
+		return none
 	}
 }
 
@@ -103,8 +114,21 @@ func groupTransport(t *testing.T, proto string,
 func getTLS(t *testing.T, rt http.RoundTripper, addr string) bool {
 	t.Helper()
 
+	resp := getPath(t, rt, addr, "/")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NotNil(t, resp.TLS)
+
+	return resp.TLS.DidResume
+}
+
+// getPath the response, its body closed, to a GET of path to the edge at
+// addr, on a conn of its own.
+func getPath(t *testing.T, rt http.RoundTripper, addr,
+	path string) *http.Response {
+	t.Helper()
+
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
-		"https://"+addr+"/", nil)
+		"https://"+addr+path, nil)
 	require.NoError(t, err)
 	req.Host = _engineHost
 
@@ -112,37 +136,51 @@ func getTLS(t *testing.T, rt http.RoundTripper, addr string) bool {
 	resp, err := client.Do(req)
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	require.NotNil(t, resp.TLS)
 
 	// the next request makes a handshake
 	client.CloseIdleConnections()
 
-	return resp.TLS.DidResume
+	return resp
 }
 
-// TestEnginesLogTLSGroup every engine logs the key exchange group of the
-// connection of a request, of a full handshake as of a resumed session.
-func TestEnginesLogTLSGroup(t *testing.T) {
+// tlsEngine an engine of the edge and the protocols it serves over TLS.
+type tlsEngine struct {
+	name   string
+	make   func(*settingpb.Config) Engine
+	protos []string
+}
+
+func tlsEngines() []tlsEngine {
 	tcp := []string{"HTTP/1.1", "HTTP/2.0"}
-	engines := []struct {
-		name   string
-		make   func(*settingpb.Config) Engine
-		protos []string
-	}{
+
+	return []tlsEngine{
 		{"std", Standard, tcp},
 		{"quic", Quic, append([]string{"HTTP/3.0"}, tcp...)},
 		{"hertz", Hertz, tcp},
 	}
+}
+
+// newOrigin the url of an origin answering 200 to every request.
+func newOrigin(t *testing.T) string {
+	t.Helper()
 
 	up := httptest.NewServer(http.HandlerFunc(
 		func(http.ResponseWriter, *http.Request) {}))
 	t.Cleanup(up.Close)
 
-	for _, engine := range engines {
-		lines := make(ingressLines, 1)
+	return up.URL
+}
+
+// TestEnginesLogTLSGroup every engine logs the key exchange group of the
+// connection of a request, of a full handshake as of a resumed session.
+func TestEnginesLogTLSGroup(t *testing.T) {
+	up := newOrigin(t)
+
+	for _, engine := range tlsEngines() {
+		lines := eventLines[ingressLine]{"http: request",
+			make(chan ingressLine, 1)}
 		addr := serveEngine(t, engine.make(&settingpb.Config{}),
-			blockAdmin(up.URL), option.WithLogWriter(lines),
+			blockAdmin(up), option.WithLogWriter(lines),
 			option.WithLevel(szlog.LevelInfo))
 
 		for _, proto := range engine.protos {
@@ -155,7 +193,8 @@ func TestEnginesLogTLSGroup(t *testing.T) {
 
 // testTLSGroup checks the events in lines of the edge at addr, for the
 // clients of proto.
-func testTLSGroup(t *testing.T, addr, proto string, lines ingressLines) {
+func testTLSGroup(t *testing.T, addr, proto string,
+	lines eventLines[ingressLine]) {
 	t.Helper()
 
 	tests := []struct {
@@ -174,7 +213,7 @@ func testTLSGroup(t *testing.T, addr, proto string, lines ingressLines) {
 			for _, wantResumed := range []bool{false, true} {
 				assert.Equal(t, wantResumed, getTLS(t, rt, addr))
 
-				got := lines.next(t).Event
+				got := lines.next(t)
 				assert.Equal(t, proto, got.Protocol)
 				assert.Equal(t, tt.want, got.TLSGroup)
 			}
