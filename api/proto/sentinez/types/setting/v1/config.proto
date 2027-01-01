@@ -154,6 +154,10 @@ enum Sz {
   // settings through, host:port; unset: 127.0.0.1:8443. Off loopback it
   // requires the internal mTLS (SZ_TLS_*)
   SZ_EDGE_GRPC_ADDRESS = 47;
+  // host:port the other services reach the gRPC service of the edge at,
+  // registered in Consul; unset: the edge is not registered, and the shell
+  // of the console does not list it
+  SZ_EDGE_ADVERTISE_ADDRESS = 48;
 }
 
 message Config {

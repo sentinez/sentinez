@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/common/szlog"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 	"google.golang.org/grpc/codes"
@@ -56,6 +57,8 @@ func (e *SentinezEdgeService) Status(_ context.Context,
 		Zone:      e.conf.Get(settingpb.Sz_SZ_ZONE),
 		Clustered: e.conf.Clustered(),
 		Ready:     e.ready(),
+		HttpAddress: e.conf.GetDefault(settingpb.Sz_SZ_ADDRESS,
+			defaults.HTTPSAddress),
 	}, nil
 }
 

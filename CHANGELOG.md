@@ -89,7 +89,9 @@ web console at one version.
   They are kept in Consul, or beside `proxy.yaml` without it, and win over
   `proxy.yaml`; the resources of the console are read-only.
   `SZ_EDGE_GRPC_ADDRESS` opens the service off loopback, with the internal
-  mTLS only.
+  mTLS only. `SZ_EDGE_ADVERTISE_ADDRESS` registers it in Consul, and the
+  certificate `sentinez.apps.shell` only reads it, the values of the upstream
+  headers hidden.
 - The domain is validated in the TLS handshake: a server name with no
   terminated setting (unknown, none, or passthrough) fails with
   `unrecognized_name` before any request is read.

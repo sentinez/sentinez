@@ -42,4 +42,8 @@ const (
 	Dataplane = "sentinez.dmz.dataplane"
 	// Ctl is szctl, which manages the settings of the edges.
 	Ctl = "sentinez.szctl"
+	// APIServer is the API server, which opens the shells of the console.
+	APIServer = "sentinez.apps.apiserver"
+	// Shell is szshell, which reads an edge for the shells of the console.
+	Shell = "sentinez.apps.shell"
 )

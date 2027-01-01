@@ -147,6 +147,8 @@ func TestAuthorizeCtl(t *testing.T) {
 	}{
 		{"szctl", credsOf(ca.Issue(t, identity.Ctl)),
 			[2]codes.Code{reached, reached}},
+		{"szshell", credsOf(ca.Issue(t, identity.Shell)),
+			[2]codes.Code{reached, reached}},
 		{"another service", credsOf(ca.Issue(t, identity.Edge)),
 			[2]codes.Code{reached, denied}},
 		{"another ca", credsOf(

@@ -15,6 +15,7 @@
 package szgrpc
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net"
@@ -83,7 +84,7 @@ func (s *Server) stop(ctx context.Context) error {
 	return fmt.Errorf("szgrpc: calls cut: %w", ctx.Err())
 }
 
-// register keeps the service listening on addr registered in consul until
+// register keeps the service reached at addr registered in consul until
 // Shutdown.
 func (s *Server) register(conf *settingpb.Config, addr string) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -123,7 +124,7 @@ func (s *Server) Serve(conf *settingpb.Config, opts ...ServerOption) error {
 	}
 
 	if s.option.consul {
-		s.register(conf, addr)
+		s.register(conf, cmp.Or(s.option.advertise, addr))
 	}
 
 	host, port, _ := net.SplitHostPort(addr)

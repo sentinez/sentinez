@@ -139,7 +139,11 @@ Mọi edge dùng chung một Consul nạp cùng bộ setting, bất kể zone, g
 - Service nghe ở `127.0.0.1:8443`; đổi bằng `SZ_EDGE_GRPC_ADDRESS`. Edge không
   khởi động nếu địa chỉ ngoài loopback mà không có `SZ_TLS_*`.
 - Có `SZ_TLS_*` thì client phải đưa chứng chỉ của CA nội bộ. Chỉ chứng chỉ tên
-  `sentinez.szctl` được làm nhiều hơn `Status`.
+  `sentinez.szctl` được làm mọi việc. Chứng chỉ tên `sentinez.apps.shell` đọc
+  được setting và chạy thử (dry run), nhưng giá trị header gửi lên upstream bị
+  thay bằng `REDACTED`: của `proxySetHeaders` và của traffic rule
+  `MODIFY_HEADER`, không gồm nội dung trong script hay điều kiện. Chứng chỉ
+  khác chỉ gọi được `Status`.
 - Không có `SZ_TLS_*` thì mọi process trên máy đều quản lý được edge: chỉ dùng
   khi phát triển.
 - Chứng chỉ của `szctl` quản lý mọi tenant, và log chỉ ghi tên chứng chỉ, không
