@@ -1129,6 +1129,8 @@ message EdgeNode {
   string zone = 2;
   // Whether the edge loaded its settings.
   bool ready = 3;
+  // The host it registered at: an IP, or a name.
+  string address = 4;
 }
 
 message ListEdgeNodeRequest {}

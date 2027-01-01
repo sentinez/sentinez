@@ -3977,6 +3977,8 @@ func (m *EdgeNode) Validate() error {
 
 	// no validation rules for Ready
 
+	// no validation rules for Address
+
 	return nil
 }
 

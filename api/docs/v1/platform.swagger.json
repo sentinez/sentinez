@@ -1656,6 +1656,10 @@
         "ready": {
           "type": "boolean",
           "description": "Whether the edge loaded its settings."
+        },
+        "address": {
+          "type": "string",
+          "description": "The host it registered at: an IP, or a name."
         }
       },
       "description": "EdgeNode a running edge, as it registered itself."

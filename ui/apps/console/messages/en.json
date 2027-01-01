@@ -1614,6 +1614,8 @@
     "readOnly": "Read-only: nothing changes on the edge",
     "edges": "Change edge",
     "ready": "Ready",
+    "last": "Last opened",
+    "open": "Open a shell on {node}",
     "pick": "Pick an edge to open a shell on it",
     "sampleNote": "Sample mode: sample edges, with a shell that runs in this page, show when the API fails",
     "ends": {

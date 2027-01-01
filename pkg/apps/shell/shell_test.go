@@ -198,6 +198,7 @@ func TestService(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, list.GetNodes(), 1)
 	assert.Equal(t, "edge-1", list.GetNodes()[0].GetName())
+	assert.Equal(t, "127.0.0.1", list.GetNodes()[0].GetAddress())
 
 	open := func(node string) error {
 		_, err := svc.OpenSession(t.Context(),

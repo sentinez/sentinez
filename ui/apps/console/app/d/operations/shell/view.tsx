@@ -5,9 +5,18 @@ import { Info, Plug, SquareTerminal, Unplug } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { EdgeNode } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
+import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@sentinez/ui/components/card';
 import IsLoading from '@sentinez/ui/components/common/loading';
 import { cn } from '@sentinez/ui/lib/utils';
+import { StatusDot } from '@/components/flow/status-dot';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { RefreshButton } from '@/components/refresh-button';
 import { useApi } from '@/hooks/use-api';
@@ -73,7 +82,7 @@ export default function View() {
           superAdmin && <RefreshButton onRefresh={() => void refresh()} loading={isLoading} />
         )}
       </PageLayoutHeader>
-      <PageLayoutContent size={shell ? 'full' : 'md'}>
+      <PageLayoutContent size="full">
         {shell ? (
           <section className="flex h-[calc(100dvh-var(--console-bar-height)-var(--console-page-header-height)-2rem)] min-h-80 flex-col gap-3">
             <ShellStatus shell={shell} />
@@ -106,26 +115,23 @@ export default function View() {
 
 const isOpen = (state: Shell['state']) => state === 'connecting' || state === 'connected';
 
-function Dot({ className }: { className: string }) {
-  return <span aria-hidden className={cn('size-2 shrink-0 rounded-full', className)} />;
-}
+const COLORS = {
+  on: 'var(--color-emerald-500)',
+  waiting: 'var(--color-amber-500)',
+  off: 'var(--muted-foreground)',
+};
 
 function ShellStatus({ shell: { node, state } }: { shell: Shell }) {
   const t = useTranslations('Shell');
 
   return (
     <div role="status" className="flex min-w-0 items-center gap-2 text-sm">
-      <Dot
-        className={
-          state === 'connected'
-            ? 'bg-emerald-500'
-            : state === 'connecting'
-              ? 'animate-pulse bg-amber-500'
-              : 'bg-muted-foreground'
-        }
-      />
       <span className="truncate font-mono font-medium">{node}</span>
-      <span className="shrink-0">{isOpen(state) ? t(state) : t('ended')}</span>
+      <StatusDot
+        className="text-sm text-foreground"
+        color={COLORS[state === 'connected' ? 'on' : state === 'connecting' ? 'waiting' : 'off']}
+        label={isOpen(state) ? t(state) : t('ended')}
+      />
       <span className="truncate text-muted-foreground">
         {isOpen(state) ? t('readOnly') : t(`ends.${state}`)}
       </span>
@@ -169,32 +175,69 @@ function NodeList({
         )}
       </div>
       {[...zones].map(([zone, members]) => (
-        <section key={zone} className="flex flex-col gap-1">
-          <h2 className="px-3 text-xs font-medium text-muted-foreground">{zone || t('noZone')}</h2>
-          <ul>
-            {members.map(({ name, ready }) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  aria-current={name === last || undefined}
-                  className="group flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-accent/50"
-                  onClick={() => onPick(name)}
-                >
-                  <Dot className={ready ? 'bg-emerald-500' : 'bg-amber-500'} />
-                  <span className="min-w-0 flex-1 truncate font-mono">{name}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t(ready ? 'ready' : 'notReady')}
-                  </span>
-                  <SquareTerminal
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
-                  />
-                </button>
+        <section key={zone} className="flex flex-col gap-3">
+          <h2 className="text-xs font-medium text-muted-foreground">{zone || t('noZone')}</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {members.map((node) => (
+              <li key={node.name}>
+                <NodeCard node={node} last={node.name === last} onPick={onPick} />
               </li>
             ))}
           </ul>
         </section>
       ))}
     </>
+  );
+}
+
+/** An edge: its name, its address if it told one, and whether it is ready */
+function NodeCard({
+  node: { name, address, ready },
+  last,
+  onPick,
+}: {
+  node: EdgeNode;
+  last: boolean;
+  onPick: (name: string) => void;
+}) {
+  const t = useTranslations('Shell');
+
+  return (
+    // no frame: the ring of a Card is off
+    <Card
+      className={cn(
+        'relative h-full bg-muted/50 ring-0 transition-colors hover:bg-muted',
+        last && 'bg-muted',
+      )}
+    >
+      <CardHeader>
+        <CardTitle className="truncate font-mono text-sm" title={name}>
+          {name}
+        </CardTitle>
+        {address && (
+          <CardDescription className="truncate font-mono text-xs" title={address}>
+            {address}
+          </CardDescription>
+        )}
+      </CardHeader>
+      <CardContent className="mt-auto flex items-center gap-2">
+        <StatusDot
+          color={COLORS[ready ? 'on' : 'waiting']}
+          label={t(ready ? 'ready' : 'notReady')}
+        />
+        {last && <Badge variant="secondary">{t('last')}</Badge>}
+        {/* stretched over the whole card: not in the header, a container, and
+            not moved when pressed, which would both hold it */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="static ml-auto cursor-pointer active:not-aria-[haspopup]:translate-none after:absolute after:inset-0 after:rounded-xl"
+          aria-label={t('open', { node: name })}
+          onClick={() => onPick(name)}
+        >
+          <SquareTerminal />
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

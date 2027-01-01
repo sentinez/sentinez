@@ -16,6 +16,8 @@ export interface Node {
   zone: string;
   /** Whether the edge loaded its settings. */
   ready: boolean;
+  /** The host it registered at: an IP, or a name. */
+  address: string;
 }
 
 export interface ListNodesRequest {
@@ -40,7 +42,7 @@ export interface OpenSessionResponse {
 }
 
 function createBaseNode(): Node {
-  return { name: "", zone: "", ready: false };
+  return { name: "", zone: "", ready: false, address: "" };
 }
 
 export const Node: MessageFns<Node> = {
@@ -53,6 +55,9 @@ export const Node: MessageFns<Node> = {
     }
     if (message.ready !== false) {
       writer.uint32(24).bool(message.ready);
+    }
+    if (message.address !== "") {
+      writer.uint32(34).string(message.address);
     }
     return writer;
   },
@@ -94,6 +99,14 @@ export const Node: MessageFns<Node> = {
             message.ready = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.address = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -111,6 +124,7 @@ export const Node: MessageFns<Node> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
       ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
+      address: isSet(object.address) ? globalThis.String(object.address) : "",
     };
   },
 
@@ -125,6 +139,9 @@ export const Node: MessageFns<Node> = {
     if (message.ready !== false) {
       obj.ready = message.ready;
     }
+    if (message.address !== "") {
+      obj.address = message.address;
+    }
     return obj;
   },
 
@@ -136,6 +153,7 @@ export const Node: MessageFns<Node> = {
     message.name = object.name ?? "";
     message.zone = object.zone ?? "";
     message.ready = object.ready ?? false;
+    message.address = object.address ?? "";
     return message;
   },
 };

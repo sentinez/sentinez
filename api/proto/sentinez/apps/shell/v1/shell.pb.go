@@ -44,7 +44,9 @@ type Node struct {
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Zone string `protobuf:"bytes,2,opt,name=zone,proto3" json:"zone,omitempty"`
 	// Whether the edge loaded its settings.
-	Ready         bool `protobuf:"varint,3,opt,name=ready,proto3" json:"ready,omitempty"`
+	Ready bool `protobuf:"varint,3,opt,name=ready,proto3" json:"ready,omitempty"`
+	// The host it registered at: an IP, or a name.
+	Address       string `protobuf:"bytes,4,opt,name=address,proto3" json:"address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -98,6 +100,13 @@ func (x *Node) GetReady() bool {
 		return x.Ready
 	}
 	return false
+}
+
+func (x *Node) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
 }
 
 type ListNodesRequest struct {
@@ -292,11 +301,12 @@ var File_sentinez_apps_shell_v1_shell_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_shell_v1_shell_proto_rawDesc = "" +
 	"\n" +
-	"\"sentinez/apps/shell/v1/shell.proto\x12\x16sentinez.apps.shell.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"D\n" +
+	"\"sentinez/apps/shell/v1/shell.proto\x12\x16sentinez.apps.shell.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fsentinez/types/v1/options.proto\"^\n" +
 	"\x04Node\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04zone\x18\x02 \x01(\tR\x04zone\x12\x14\n" +
-	"\x05ready\x18\x03 \x01(\bR\x05ready\"\x12\n" +
+	"\x05ready\x18\x03 \x01(\bR\x05ready\x12\x18\n" +
+	"\aaddress\x18\x04 \x01(\tR\aaddress\"\x12\n" +
 	"\x10ListNodesRequest\"G\n" +
 	"\x11ListNodesResponse\x122\n" +
 	"\x05nodes\x18\x01 \x03(\v2\x1c.sentinez.apps.shell.v1.NodeR\x05nodes\"Y\n" +

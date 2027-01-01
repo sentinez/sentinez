@@ -17,6 +17,7 @@ package shell
 import (
 	"context"
 	"errors"
+	"net"
 
 	"github.com/sentinez/controlplane/pkg/identity"
 	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
@@ -66,8 +67,9 @@ func (s *service) ListNodes(ctx context.Context, _ *shellpb.ListNodesRequest,
 
 	resp := &shellpb.ListNodesResponse{}
 	for _, n := range found {
+		host, _, _ := net.SplitHostPort(n.GRPC)
 		resp.Nodes = append(resp.Nodes, &shellpb.Node{
-			Name: n.Name, Zone: n.Zone, Ready: n.Ready,
+			Name: n.Name, Zone: n.Zone, Ready: n.Ready, Address: host,
 		})
 	}
 

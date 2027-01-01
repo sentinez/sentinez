@@ -1614,6 +1614,8 @@
     "readOnly": "Chỉ đọc: không thay đổi gì trên edge",
     "edges": "Đổi edge",
     "ready": "Sẵn sàng",
+    "last": "Vừa mở",
+    "open": "Mở shell trên {node}",
     "pick": "Chọn một edge để mở shell",
     "sampleNote": "Chế độ mẫu: khi API lỗi, trang hiện các edge mẫu, với shell chạy ngay trong trang",
     "ends": {
