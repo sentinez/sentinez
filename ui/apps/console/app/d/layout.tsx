@@ -7,6 +7,7 @@ import { ResizableSidebarProvider } from '@/components/resizable-sidebar';
 import { RouteGuard } from '@/components/session-redirect';
 import { NotificationsProvider } from '@/hooks/use-notifications';
 import { SuperAdminProvider } from '@/hooks/use-super-admin';
+import { TenantsProvider } from '@/hooks/use-tenants';
 import { SIDEBAR_WIDTH_COOKIE } from '@/lib/layout-bars';
 
 const SIDEBAR_DEFAULT_WIDTH = 300;
@@ -31,7 +32,9 @@ export default async function Layout({ children }: { children: React.ReactNode }
             and the one page search (Ctrl+K) serves them all */}
         <NotificationsProvider>
           <SuperAdminProvider>
-            <NavSearchProvider>{children}</NavSearchProvider>
+            <TenantsProvider>
+              <NavSearchProvider>{children}</NavSearchProvider>
+            </TenantsProvider>
           </SuperAdminProvider>
         </NotificationsProvider>
       </RouteGuard>
