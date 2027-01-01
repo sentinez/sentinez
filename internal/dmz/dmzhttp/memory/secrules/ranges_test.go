@@ -79,6 +79,54 @@ end`,
 		BlockedPrefixes(chain))
 }
 
+//nolint:funlen
+func TestBlocksClassical(t *testing.T) {
+	classical := cond(secpb.FieldSource_FIELD_SOURCE_TLS_PQC,
+		secpb.Operator_OPERATOR_EQ, structpb.NewStringValue("false"))
+	disabled := rule(_block, group(classical))
+	disabled.Status = typepb.Status_STATUS_DISABLE
+
+	script := func(body string) *secpb.SecRule {
+		return &secpb.SecRule{Status: typepb.Status_STATUS_ACTIVE,
+			Script: "function match(ctx)\n" + body + "\nend"}
+	}
+
+	tests := []struct {
+		name string
+		give *secpb.SecRule
+		want bool
+	}{
+		{name: "block", give: rule(_block, group(classical)), want: true},
+		{name: "one group suffices", want: true,
+			give: rule(_block, group(ipEq("192.0.2.1")), group(classical))},
+		{name: "script", want: true, give: script(
+			"if not ctx:tls_pqc() then return SZ_BLOCK end")},
+		{name: "script or", want: true, give: script(
+			`if ctx:path() == "/a" or not ctx:tls_pqc() then
+  return SZ_BLOCK
+end`)},
+		{name: "script and", give: script(
+			`if ctx:path() == "/a" and not ctx:tls_pqc() then
+  return SZ_BLOCK
+end`)},
+		{name: "script challenge", give: script(
+			"if not ctx:tls_pqc() then return SZ_CHALLENGE end")},
+		{name: "log action", give: rule(_log, group(classical))},
+		{name: "one more condition",
+			give: rule(_block, group(classical, ipEq("192.0.2.1")))},
+		{name: "inactive", give: disabled},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			chain, err := Build([]*secpb.SecRule{tt.give})
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, BlocksClassical(chain))
+		})
+	}
+}
+
 func rule(action secpb.SecurityActionType, groups ...*secpb.AndCondition,
 ) *secpb.SecRule {
 	return &secpb.SecRule{

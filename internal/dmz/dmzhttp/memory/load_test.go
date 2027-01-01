@@ -112,3 +112,27 @@ func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
 	m.load("", securedSetting(ns, "srule_2", "srlim_2", false))
 	assert.False(t, m.Blocked(ns, addr))
 }
+
+func TestLoadBlocksTheClassicalClientsOfSecrules(t *testing.T) {
+	const ns = "load-classical.example"
+	m := newSyncStore()
+	blocking := securedSetting(ns, "srule_1", "srlim_1", false)
+	blocking.Security.Secrules[0].Action = &secpb.SecurityAction{
+		Type: secpb.SecurityActionType_SECURITY_ACTION_TYPE_BLOCK,
+	}
+	blocking.Security.Secrules[0].Expr = exprOf(condRule(
+		secpb.FieldSource_FIELD_SOURCE_TLS_PQC,
+		secpb.Operator_OPERATOR_EQ, "false"))
+
+	m.load("", blocking)
+	require.True(t, m.BlocksClassical(ns))
+	assert.False(t, m.BlocksClassical("other.example"))
+
+	m.load("", securedSetting(ns, "srule_2", "srlim_2", false))
+	assert.False(t, m.BlocksClassical(ns), "the rule is gone")
+
+	m.load("", blocking)
+	require.True(t, m.BlocksClassical(ns))
+	require.True(t, m.unload("", ns))
+	assert.False(t, m.BlocksClassical(ns), "the namespace is gone")
+}

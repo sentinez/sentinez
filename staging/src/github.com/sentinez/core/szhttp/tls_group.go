@@ -47,3 +47,12 @@ func TLSGroupName(group tls.CurveID) string {
 func IsPostQuantum(group tls.CurveID) bool {
 	return strings.Contains(TLSGroupName(group), _groupMLKEM)
 }
+
+// TLSHybrids the post-quantum groups crypto/tls negotiates by default. It
+// prefers them to any classical one, so a client supporting one gets it,
+// unless GODEBUG turns them off. MLKEM1024 is post-quantum but off by
+// default: a client supporting it and x25519 gets x25519.
+func TLSHybrids() []tls.CurveID {
+	return []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768,
+		tls.SecP384r1MLKEM1024}
+}

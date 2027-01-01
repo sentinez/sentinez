@@ -56,12 +56,7 @@ func IPPrefixes(expr *secpb.Expression) ([]netip.Prefix, bool) {
 
 	var prefixes []netip.Prefix
 	for _, g := range groups {
-		if len(g.GetRules()) != 1 || len(g.GetOrCondition()) != 0 ||
-			len(g.GetAndCondition()) != 0 {
-			return nil, false
-		}
-
-		p, ok := condPrefixes(g.GetRules()[0].GetCondition())
+		p, ok := condPrefixes(soleCondition(g))
 		if !ok {
 			return nil, false
 		}
@@ -70,6 +65,29 @@ func IPPrefixes(expr *secpb.Expression) ([]netip.Prefix, bool) {
 	}
 
 	return prefixes, true
+}
+
+// MatchesClassical reports whether expr matches every request of a client
+// whose key exchange is not post-quantum: one of its groups is that
+// condition (FIELD_SOURCE_TLS_PQC) and nothing else.
+func MatchesClassical(expr *secpb.Expression) bool {
+	for _, g := range expr.GetOrCondition() {
+		if condClassical(soleCondition(g)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// soleCondition the condition g is, nil if it holds anything else.
+func soleCondition(g *secpb.AndCondition) *secpb.Condition {
+	if len(g.GetRules()) != 1 || len(g.GetOrCondition()) != 0 ||
+		len(g.GetAndCondition()) != 0 {
+		return nil
+	}
+
+	return g.GetRules()[0].GetCondition()
 }
 
 // allRootPrefix reports whether every rule is path prefix "/".
@@ -84,6 +102,12 @@ func allRootPrefix(rules []*secpb.Rule) bool {
 	}
 
 	return true
+}
+
+// condClassical reports whether c is "not post-quantum", in either form.
+func condClassical(c *secpb.Condition) bool {
+	return c.GetSource() == secpb.FieldSource_FIELD_SOURCE_TLS_PQC &&
+		matchBool(false, c) && !matchBool(true, c)
 }
 
 // condPrefixes the prefixes of an IP EQ or IN condition.

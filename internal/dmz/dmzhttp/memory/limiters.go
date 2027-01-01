@@ -75,6 +75,12 @@ func (m *Memory) Blocked(ns string, addr netip.Addr) bool {
 	return m.blocklist.Blocked(ns, addr, time.Now())
 }
 
+// BlocksClassical reports whether a secrule of namespace ns blocks the
+// clients without a post-quantum key exchange, in the TLS handshake.
+func (m *Memory) BlocksClassical(ns string) bool {
+	return m.blocklist.BlocksClassical(ns)
+}
+
 // buildLimiters the active limiters of s, the setting of namespace ns,
 // stored nowhere; a limiter ns runs with the same settings is kept, with
 // its counters.

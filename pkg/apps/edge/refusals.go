@@ -25,24 +25,34 @@ import (
 // _refusalLogEvery how often, at most, the refused handshakes are logged.
 const _refusalLogEvery = 10 * time.Second
 
-// refusals counts the handshakes refused to blocked clients, by
+// What the logs call the clients of refusals.
+const (
+	_blockedClients = "blocked clients"
+	// _classicalClients those without a post-quantum key exchange
+	_classicalClients = "classical clients (no post-quantum key exchange)"
+)
+
+// refusals counts the handshakes refused to clients of a kind, by
 // namespace, and logs the counts at most once per _refusalLogEvery: a
 // flood of blocked clients writes a line per namespace per interval, not
 // one per connection. The handshake that finds the interval over logs,
 // so no goroutine runs.
 type refusals struct {
-	counts *szsync.Map[string, *atomic.Int64]
+	// clients what the logs call them
+	clients string
+	counts  *szsync.Map[string, *atomic.Int64]
 	// lastLog unix nanos of the last log
 	lastLog atomic.Int64
 	now     func() time.Time
 	logf    func(format string, args ...any)
 }
 
-func newRefusals() *refusals {
+func newRefusals(clients string) *refusals {
 	r := &refusals{
-		counts: szsync.NewMap[string, *atomic.Int64](),
-		now:    time.Now,
-		logf:   szlog.Infof,
+		clients: clients,
+		counts:  szsync.NewMap[string, *atomic.Int64](),
+		now:     time.Now,
+		logf:    szlog.Infof,
 	}
 	r.lastLog.Store(r.now().UnixNano())
 
@@ -96,8 +106,8 @@ func (r *refusals) counter(ns string) *atomic.Int64 {
 func (r *refusals) flush(since time.Duration) {
 	r.counts.Range(func(ns string, c *atomic.Int64) bool {
 		if n := c.Swap(0); n > 0 {
-			r.logf("edge: refused %d handshakes of blocked clients of %q "+
-				"in %s", n, ns, since.Round(time.Second))
+			r.logf("edge: refused %d handshakes of %s of %q in %s",
+				n, r.clients, ns, since.Round(time.Second))
 		}
 
 		return true

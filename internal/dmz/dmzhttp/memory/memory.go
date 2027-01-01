@@ -184,7 +184,8 @@ type Memory struct {
 	secRule  *secrules.SecRule
 	scripts  *scripts.Scripts
 	limiter  *secratelimits.Limiter
-	// blocklist the clients the limiters block in the TLS handshake
+	// blocklist the clients the limiters and the secrules block in the
+	// TLS handshake
 	blocklist *blocklist.Blocklist
 	rulesets  *secrulesets.Rulesets
 	// rooms the waiting rooms of the namespaces

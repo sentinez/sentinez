@@ -95,6 +95,7 @@ because later tests reuse the state that earlier ones create.
 | SEC-11 | `curl -k -X POST --data 'q=<script>alert(1)</script>' https://$EDGE/local/`, then a clean POST of 1 MiB | The first gets the `403` page. The upstream receives the second body whole |
 | SEC-12 | With `CATEGORY_DATA_LEAKAGES_SQL` in `categories` and `outbound: 4`, an upstream answering a `text/html` body a response rule matches (e.g. a SQL error message, CRS 951xxx) | The client gets the error page of the interruption, never the upstream body |
 | SEC-13 | `curl http://127.0.0.1:6060/debug/pprof/` on the edge host, without `SZ_PPROF_ADDRESS` | Connection refused: pprof is off. With `SZ_PPROF_ADDRESS=127.0.0.1:6060`, the pprof index, and from another host still refused |
+| SEC-14 | A secrule `script` of `if not ctx:tls_pqc() then return SZ_BLOCK end` on one domain; request it with `curl --curves X25519MLKEM768` (OpenSSL 3.5+), then with `curl --curves X25519`, then another domain with the latter | The first is served. The second fails in the handshake (`handshake failure`), and the edge logs `refused ... handshakes of classical clients`. The other domain is served. Once the rule is removed, so is the first one |
 
 ### CDN: cache
 
