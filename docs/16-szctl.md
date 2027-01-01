@@ -79,6 +79,12 @@ The highest source that has a setting for a namespace is served:
 | `CTL` | `szctl` | Reads and writes it |
 | `FILE` | `proxy.yaml` | Reads it. A write stores a copy as `CTL`, which is served from then on: a later change of `proxy.yaml` for that namespace has no effect until it is deleted |
 
+The order holds within a tenant. A resource of the console never takes the
+namespace of a `CTL` or `FILE` setting of another `metadata.tenantId`, nor its
+scripts and ruleset: it is `WAITING` until that setting is deleted, whichever
+came first. A `FILE` setting without a tenant, or of `tnt_default`, belongs to
+none: the console takes it.
+
 The state of a setting is the one of the edge asked:
 
 | State | Meaning |

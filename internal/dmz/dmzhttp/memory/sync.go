@@ -22,7 +22,6 @@ import (
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
 
@@ -93,7 +92,7 @@ func (m *Memory) watch() {
 // unchanged, so a restart does not make every edge rebuild it.
 func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	id := s.GetMetadata().GetTenantId()
-	if id == "" || id == defaults.TenantId {
+	if !ownTenant(id) {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", namespace(s))
 		m.LoadFile(s)
@@ -134,7 +133,8 @@ func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
 // applyCentral rebuilds the stores of the setting centraldata holds for
 // resource id: like applySetting, but it outranks the setting of the
 // file that holds the namespace, and gives the namespace back to it once
-// centraldata releases it.
+// centraldata releases it. The namespace of a setting of another tenant
+// is not taken: next waits for it.
 func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	if szlog.Enabled(szlog.LevelDebug) {
 		m.debugCentral(id, prev, next)
@@ -146,7 +146,7 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 
 	m.waiting.drop(id)
 	m.failures.Delete(id)
-	if ns := m.unloadMoved(id, prev, next); ns != "" {
+	if ns, held := m.unloadMoved(id, prev, next); held {
 		m.restore(ns)
 	}
 
@@ -155,9 +155,21 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	}
 
 	ns := namespace(next)
-	m.owners.take(ns, id)
+	switch holder, held := m.owners.holder(ns); {
+	case !held:
+		// load claims it
+	case !m.foreignLower(ns, next):
+		m.owners.take(ns, id)
+	case holder == id:
+		// it changed tenant
+		m.unload(id, ns)
+		m.restore(ns)
+	}
+
 	m.load(id, next)
-	szlog.Infof("edge: resource %s loaded from centraldata (%s)", id, ns)
+	if holder, _ := m.owners.holder(ns); holder == id {
+		szlog.Infof("edge: resource %s loaded from centraldata (%s)", id, ns)
+	}
 }
 
 // debugCentral logs a change of the map of centraldata and the node that
@@ -184,19 +196,16 @@ func (m *Memory) debugCentral(id string, prev, next *edgepb.Setting) {
 }
 
 // unloadMoved unloads the namespace of prev when next removes or renames
-// it, and returns it if id held it.
+// it. It returns that namespace, "" for none, and whether id held it.
 func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
-) string {
-	if prev == nil {
-		return ""
+) (string, bool) {
+	if prev == nil || next != nil && namespace(next) == namespace(prev) {
+		return "", false
 	}
 
 	old := namespace(prev)
-	if (next != nil && namespace(next) == old) || !m.unload(id, old) {
-		return ""
-	}
 
-	return old
+	return old, m.unload(id, old)
 }
 
 // restore loads the setting centraldata, or szctl, left namespace ns to, if

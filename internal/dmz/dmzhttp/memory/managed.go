@@ -130,8 +130,8 @@ func (m *Memory) watchManaged() {
 }
 
 // applyManaged rebuilds the stores of the setting of szctl for resource id:
-// it outranks the setting of the file that holds the namespace, never the
-// one of centraldata.
+// it outranks the setting of the file that holds the namespace, and the one
+// of centraldata only when that is of another tenant.
 func (m *Memory) applyManaged(id string, prev, next *edgepb.Setting) {
 	m.applyMu.Lock()
 	defer m.applyMu.Unlock()
@@ -140,26 +140,15 @@ func (m *Memory) applyManaged(id string, prev, next *edgepb.Setting) {
 	owner := _ctlOwner + id
 	m.waiting.drop(owner)
 	m.failures.Delete(owner)
-	if ns := m.unloadMoved(owner, prev, next); ns != "" {
+	// even if centraldata held it: the setting of the file may be of
+	// another tenant
+	if ns, _ := m.unloadMoved(owner, prev, next); ns != "" {
 		m.restore(ns)
 	}
 
-	if next == nil {
-		return
+	if next != nil {
+		m.load(owner, next)
 	}
-
-	ns := namespace(next)
-	holder, held := m.owners.holder(ns)
-	if held && m.sourceOf(holder, ns) == _sourceCentral {
-		// loaded once centraldata releases the namespace (restore)
-		return
-	}
-
-	if held && m.sourceOf(holder, ns) == _sourceFile {
-		m.owners.take(ns, owner)
-	}
-
-	m.load(owner, next)
 }
 
 // managedSetting the setting of szctl that holds namespace ns, and its
@@ -196,9 +185,7 @@ func (m *Memory) sourceOf(owner, ns string) edgepb.SettingSource {
 	}
 
 	// a tenant id names a setting of the file
-	s, ok := m.src.central.Load(owner)
-	s = m.src.centralRefusals.current(owner, s)
-	if ok && s != nil && namespace(s) == ns {
+	if s := m.centralSetting(owner); s != nil && namespace(s) == ns {
 		return _sourceCentral
 	}
 

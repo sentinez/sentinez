@@ -93,7 +93,8 @@ func (m *Memory) loadWaiting() {
 // the custom domain of s.
 func (m *Memory) claimable(id string, s *edgepb.Setting) bool {
 	ns := namespace(s)
-	if owner, held := m.owners.holder(ns); held && owner != id {
+	if owner, held := m.owners.holder(ns); held && owner != id &&
+		!m.outranks(id, ns, s, owner) {
 		return false
 	}
 
