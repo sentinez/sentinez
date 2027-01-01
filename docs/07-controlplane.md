@@ -268,7 +268,8 @@ lasts. Nothing is kept between calls, so a change applies at the next one.
 | audit logs | READ | `ASSOCIATE` | `ANA_AUDIT_LOG` |
 | notifications | READ | `ASSOCIATE` | `COMMS_NOTIFICATION` |
 | update/delete a tenant, write a member | WRITE | `ADMIN` | never |
-| write an edge cluster, a domain route, a bot | WRITE | `SUPER_ADMIN` | never |
+| write an edge cluster, a domain route, a bot; open a shell on an edge | WRITE | `SUPER_ADMIN` | never |
+| list the running edges | READ | `SUPER_ADMIN` | never |
 
 - **Partner** (`ROLE_PARTNER`): the member of an integration. It may do nothing
   but what an admin of the tenant switches on for it: pairs of a feature and
@@ -279,7 +280,8 @@ lasts. Nothing is kept between calls, so a change applies at the next one.
 - `UpdateTenant` needs `ADMIN`, but `SUPER_ADMIN` when it changes the `plan`,
   what the tenant pays for: the one role the service decides, as it depends on
   the request.
-- A user of no tenant may still call a `READ` RPC: it finds nothing.
+- A user of no tenant may still call a `READ` RPC: it finds nothing. Not one
+  only the super admins may call: what it returns belongs to no tenant.
 - `TestMatrix` (`pkg/interceptor`) lists who may call each RPC: change it with
   the protos.
 
@@ -564,6 +566,8 @@ the resource id under the `edrt_` prefix.
 | `CreateEdgeCluster` | `POST /platform/edge/cluster` | Super admin; `name` and `region` required |
 | `UpdateEdgeCluster` | `PUT /platform/edge/cluster` | Super admin; the fields of `cluster` its `update_mask` names |
 | `DeleteEdgeCluster` | `DELETE /platform/edge/cluster` | Super admin; refused while a route targets the cluster |
+| `ListEdgeNode` | `GET /platform/edge/nodes` | Super admin; the running edges registered in Consul, through `szshell` |
+| `OpenEdgeShell` | `POST /platform/edge/shell` | Super admin; the WebSocket and the single-use ticket of a shell that only reads the edge `node` |
 | `ListDomainRoute` | `GET /platform/edge/routes` | Scoped to the resources of the caller, filter `resource_ids` |
 | `SetDomainRoute` | `PUT /platform/edge/route` | Super admin; replaces the route of `resource_id`, each target an existing cluster, once |
 | `DeleteDomainRoute` | `DELETE /platform/edge/route` | Super admin |

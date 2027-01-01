@@ -3964,6 +3964,365 @@ var _ interface {
 	ErrorName() string
 } = DeleteEdgeClusterResponseValidationError{}
 
+// Validate checks the field values on EdgeNode with the rules defined in the
+// proto definition for this message. If any rules are violated, an error is returned.
+func (m *EdgeNode) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Name
+
+	// no validation rules for Zone
+
+	// no validation rules for Ready
+
+	return nil
+}
+
+// EdgeNodeValidationError is the validation error returned by
+// EdgeNode.Validate if the designated constraints aren't met.
+type EdgeNodeValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EdgeNodeValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EdgeNodeValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EdgeNodeValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EdgeNodeValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EdgeNodeValidationError) ErrorName() string { return "EdgeNodeValidationError" }
+
+// Error satisfies the builtin error interface
+func (e EdgeNodeValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEdgeNode.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EdgeNodeValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EdgeNodeValidationError{}
+
+// Validate checks the field values on ListEdgeNodeRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListEdgeNodeRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	return nil
+}
+
+// ListEdgeNodeRequestValidationError is the validation error returned by
+// ListEdgeNodeRequest.Validate if the designated constraints aren't met.
+type ListEdgeNodeRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListEdgeNodeRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListEdgeNodeRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListEdgeNodeRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListEdgeNodeRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListEdgeNodeRequestValidationError) ErrorName() string {
+	return "ListEdgeNodeRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListEdgeNodeRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListEdgeNodeRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListEdgeNodeRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListEdgeNodeRequestValidationError{}
+
+// Validate checks the field values on ListEdgeNodeResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *ListEdgeNodeResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	for idx, item := range m.GetNodes() {
+		_, _ = idx, item
+
+		if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListEdgeNodeResponseValidationError{
+					field:  fmt.Sprintf("Nodes[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	return nil
+}
+
+// ListEdgeNodeResponseValidationError is the validation error returned by
+// ListEdgeNodeResponse.Validate if the designated constraints aren't met.
+type ListEdgeNodeResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListEdgeNodeResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListEdgeNodeResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListEdgeNodeResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListEdgeNodeResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListEdgeNodeResponseValidationError) ErrorName() string {
+	return "ListEdgeNodeResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListEdgeNodeResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListEdgeNodeResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListEdgeNodeResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListEdgeNodeResponseValidationError{}
+
+// Validate checks the field values on OpenEdgeShellRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *OpenEdgeShellRequest) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Node
+
+	return nil
+}
+
+// OpenEdgeShellRequestValidationError is the validation error returned by
+// OpenEdgeShellRequest.Validate if the designated constraints aren't met.
+type OpenEdgeShellRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e OpenEdgeShellRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e OpenEdgeShellRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e OpenEdgeShellRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e OpenEdgeShellRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e OpenEdgeShellRequestValidationError) ErrorName() string {
+	return "OpenEdgeShellRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e OpenEdgeShellRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sOpenEdgeShellRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = OpenEdgeShellRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = OpenEdgeShellRequestValidationError{}
+
+// Validate checks the field values on OpenEdgeShellResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, an error is returned.
+func (m *OpenEdgeShellResponse) Validate() error {
+	if m == nil {
+		return nil
+	}
+
+	// no validation rules for Url
+
+	// no validation rules for Ticket
+
+	return nil
+}
+
+// OpenEdgeShellResponseValidationError is the validation error returned by
+// OpenEdgeShellResponse.Validate if the designated constraints aren't met.
+type OpenEdgeShellResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e OpenEdgeShellResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e OpenEdgeShellResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e OpenEdgeShellResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e OpenEdgeShellResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e OpenEdgeShellResponseValidationError) ErrorName() string {
+	return "OpenEdgeShellResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e OpenEdgeShellResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sOpenEdgeShellResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = OpenEdgeShellResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = OpenEdgeShellResponseValidationError{}
+
 // Validate checks the field values on ListDomainRouteRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, an error is returned.

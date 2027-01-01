@@ -52,9 +52,12 @@ var _matrix = map[string]map[string]string{
 		"WRITE LEADER PLAT_RESOURCE": `
 			CreateResource DeleteResource UpdateResource
 		`,
+		"READ SUPER_ADMIN -": `
+			ListEdgeNode
+		`,
 		"WRITE SUPER_ADMIN -": `
 			CreateEdgeCluster DeleteDomainRoute DeleteEdgeCluster
-			SetDomainRoute UpdateEdgeCluster
+			OpenEdgeShell SetDomainRoute UpdateEdgeCluster
 		`,
 		"any": `
 			CreateTenant GetEdgeCluster ListEdgeCluster

@@ -23,6 +23,7 @@ import (
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	"google.golang.org/grpc"
 )
@@ -84,6 +85,30 @@ func DialDataPlane(addr string, tls connection.TLS, token string,
 	}
 
 	return dataplanepb.NewDataPlaneServiceClient(conn), conn, nil
+}
+
+// DialShell returns the client of szshell at uri, http(s)://host:port, and
+// the connection to close; https presents the certificate of tls. The
+// server certificate is verified against identity.Shell.
+func DialShell(uri string, tls connection.TLS,
+) (shellpb.ShellServiceClient, *grpc.ClientConn, error) {
+
+	addr, tls, err := tls.ForURI(uri)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	opts, err := tls.DialOptions(identity.Shell)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	conn, err := connection.ConnWith(addr, opts...)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return shellpb.NewShellServiceClient(conn), conn, nil
 }
 
 // dialService connects to the service serverName at addr, with a service

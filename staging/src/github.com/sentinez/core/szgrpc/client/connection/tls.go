@@ -21,6 +21,7 @@ import (
 	"net"
 
 	"github.com/sentinez/common/sznet"
+	szuri "github.com/sentinez/common/sznet/uri"
 	sztls "github.com/sentinez/common/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"google.golang.org/grpc"
@@ -31,6 +32,8 @@ import (
 // ErrNeedsTLS an address off loopback, without the internal mTLS.
 var ErrNeedsTLS = errors.New("off loopback it requires SZ_TLS_CA, " +
 	"SZ_TLS_CERT and SZ_TLS_KEY")
+
+var errNoTLS = errors.New("https needs SZ_TLS_CA, SZ_TLS_CERT and SZ_TLS_KEY")
 
 // TLS the PEM files of a service of the internal mTLS: the internal CA
 // and the certificate and key this service presents.
@@ -100,6 +103,35 @@ func (t TLS) CheckAddress(addr string) error {
 	}
 
 	return nil
+}
+
+// ForURI the address of the service at uri, http(s)://host:port, and the
+// TLS to reach it with: t for https, none for http.
+func (t TLS) ForURI(uri string) (string, TLS, error) {
+	u, err := szuri.Parse(uri)
+	if err != nil {
+		return "", TLS{}, err
+	}
+
+	secure, err := u.Secure("http", "https")
+	if err != nil {
+		return "", TLS{}, err
+	}
+
+	host, err := u.Host()
+	if err != nil {
+		return "", TLS{}, err
+	}
+
+	if !secure {
+		return host, TLS{}, nil
+	}
+
+	if !t.Enabled() {
+		return "", TLS{}, errNoTLS
+	}
+
+	return host, t, nil
 }
 
 // ServerOptions the options of a server: the internal mTLS when t is

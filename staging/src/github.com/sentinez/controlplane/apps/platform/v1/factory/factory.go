@@ -46,9 +46,9 @@ func NewDefaultHandler(ctx context.Context,
 	return platformhandler.New(service), nil
 }
 
-// NewDefaultService initializes the Tenant service.
-func NewDefaultService(ctx context.Context,
-	conf *settingpb.Config) (*platformsvc.Service, error) {
+// NewDefaultService initializes the Tenant service, opts over its defaults.
+func NewDefaultService(ctx context.Context, conf *settingpb.Config,
+	opts ...platformsvc.Option) (*platformsvc.Service, error) {
 	p, err := engines.Open(conf)
 	if err != nil {
 		return nil, err
@@ -74,19 +74,19 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("ca certificate repo: %w", err)
 	}
 
-	edge, err := newEdge(ctx, p)
+	edge, err := newEdge(ctx, conf, p)
 	if err != nil {
 		return nil, err
 	}
 
-	return platformsvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo, edge,
-		platformsvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))), nil
+	return platformsvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo,
+		append(edge, opts...)...), nil
 }
 
-// newEdge the option of the service storing the edge clusters and the
-// routes of the domains.
-func newEdge(ctx context.Context,
-	p dbx.Platform) (platformsvc.Option, error) {
+// newEdge the options of the service storing the edge clusters and the
+// routes of the domains, and naming the domain of the edges.
+func newEdge(ctx context.Context, conf *settingpb.Config,
+	p dbx.Platform) ([]platformsvc.Option, error) {
 
 	clusters, err := edgeclusterrepo.New(ctx, p)
 	if err != nil {
@@ -98,7 +98,10 @@ func newEdge(ctx context.Context,
 		return nil, fmt.Errorf("domain route repo: %w", err)
 	}
 
-	return platformsvc.WithEdge(clusters, routes), nil
+	return []platformsvc.Option{
+		platformsvc.WithEdge(clusters, routes),
+		platformsvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN)),
+	}, nil
 }
 
 // NewAuthorizer returns the Authorizer that decides from the memberships and

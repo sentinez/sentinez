@@ -94,7 +94,8 @@ web console at one version.
   headers hidden.
 - `szshell` runs terminals in sandboxes, each on one edge it only reads:
   containers on gVisor, without network but to that edge, for an hour at most.
-  Only the API server opens them; the console does not use it yet. Their
+  Super admins open them with `OpenEdgeShell`, once the API server has
+  `SZ_SHELL_URI`; the console does not use it yet. Their
   image (`deploy/shell`) has bash, `szctl` set on that edge, and `edge-curl`,
   which sends a request to it whatever the DNS says.
 - The domain is validated in the TLS handshake: a server name with no

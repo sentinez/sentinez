@@ -190,6 +190,10 @@ const (
 	// sandbox; unset: szshell runs on the host, whose open ports the
 	// sandboxes then reach: development
 	Sz_SZ_SHELL_CONTAINER Sz = 53
+	// gRPC service of szshell, http://host:port or https:// (mTLS with
+	// SZ_TLS_*, the certificate named sentinez.apps.apiserver), the apiserver
+	// opens the shells of the console with; unset: no shells
+	Sz_SZ_SHELL_URI Sz = 54
 )
 
 // Enum value maps for Sz.
@@ -249,6 +253,7 @@ var (
 		51: "SZ_SHELL_IMAGE",
 		52: "SZ_SHELL_RUNTIME",
 		53: "SZ_SHELL_CONTAINER",
+		54: "SZ_SHELL_URI",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":                 0,
@@ -305,6 +310,7 @@ var (
 		"SZ_SHELL_IMAGE":                 51,
 		"SZ_SHELL_RUNTIME":               52,
 		"SZ_SHELL_CONTAINER":             53,
+		"SZ_SHELL_URI":                   54,
 	}
 )
 
@@ -406,7 +412,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xd2\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xe4\t\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -464,7 +470,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x13SZ_SHELL_PUBLIC_URL\x102\x12\x12\n" +
 	"\x0eSZ_SHELL_IMAGE\x103\x12\x14\n" +
 	"\x10SZ_SHELL_RUNTIME\x104\x12\x16\n" +
-	"\x12SZ_SHELL_CONTAINER\x105BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x12SZ_SHELL_CONTAINER\x105\x12\x10\n" +
+	"\fSZ_SHELL_URI\x106BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

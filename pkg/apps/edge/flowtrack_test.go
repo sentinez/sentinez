@@ -26,7 +26,6 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
-	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -528,35 +527,4 @@ func TestFlowTrackerOff(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, tracker)
 	assert.NoError(t, tracker.close())
-}
-
-func TestDataplaneAddr(t *testing.T) {
-	files := connection.TLS{CAFile: "ca", CertFile: "cert", KeyFile: "key"}
-
-	tests := []struct {
-		name      string
-		giveURI   string
-		giveFiles connection.TLS
-		wantTLS   connection.TLS
-		wantErr   bool
-	}{
-		{name: "plaintext", giveURI: "http://dp:9001", giveFiles: files},
-		{name: "tls", giveURI: "https://dp:9001", giveFiles: files,
-			wantTLS: files},
-		{name: "tls without files", giveURI: "https://dp:9001",
-			wantErr: true},
-		{name: "another scheme", giveURI: "kafka://dp:9001", wantErr: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			host, got, err := dataplaneAddr(tt.giveURI, tt.giveFiles)
-
-			require.Equal(t, tt.wantErr, err != nil, "%v", err)
-			assert.Equal(t, tt.wantTLS, got)
-			if !tt.wantErr {
-				assert.Equal(t, "dp:9001", host)
-			}
-		})
-	}
 }

@@ -233,6 +233,12 @@ export enum Sz {
    * sandboxes then reach: development
    */
   SZ_SHELL_CONTAINER = 53,
+  /**
+   * SZ_SHELL_URI - gRPC service of szshell, http://host:port or https:// (mTLS with
+   * SZ_TLS_*, the certificate named sentinez.apps.apiserver), the apiserver
+   * opens the shells of the console with; unset: no shells
+   */
+  SZ_SHELL_URI = 54,
   UNRECOGNIZED = -1,
 }
 
@@ -400,6 +406,9 @@ export function szFromJSON(object: any): Sz {
     case 53:
     case "SZ_SHELL_CONTAINER":
       return Sz.SZ_SHELL_CONTAINER;
+    case 54:
+    case "SZ_SHELL_URI":
+      return Sz.SZ_SHELL_URI;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -517,6 +526,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_SHELL_RUNTIME";
     case Sz.SZ_SHELL_CONTAINER:
       return "SZ_SHELL_CONTAINER";
+    case Sz.SZ_SHELL_URI:
+      return "SZ_SHELL_URI";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

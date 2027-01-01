@@ -59,6 +59,8 @@ const (
 	PlatformService_CreateEdgeCluster_FullMethodName   = "/sentinez.apps.platform.v1.PlatformService/CreateEdgeCluster"
 	PlatformService_UpdateEdgeCluster_FullMethodName   = "/sentinez.apps.platform.v1.PlatformService/UpdateEdgeCluster"
 	PlatformService_DeleteEdgeCluster_FullMethodName   = "/sentinez.apps.platform.v1.PlatformService/DeleteEdgeCluster"
+	PlatformService_ListEdgeNode_FullMethodName        = "/sentinez.apps.platform.v1.PlatformService/ListEdgeNode"
+	PlatformService_OpenEdgeShell_FullMethodName       = "/sentinez.apps.platform.v1.PlatformService/OpenEdgeShell"
 	PlatformService_ListDomainRoute_FullMethodName     = "/sentinez.apps.platform.v1.PlatformService/ListDomainRoute"
 	PlatformService_SetDomainRoute_FullMethodName      = "/sentinez.apps.platform.v1.PlatformService/SetDomainRoute"
 	PlatformService_DeleteDomainRoute_FullMethodName   = "/sentinez.apps.platform.v1.PlatformService/DeleteDomainRoute"
@@ -125,6 +127,14 @@ type PlatformServiceClient interface {
 	UpdateEdgeCluster(ctx context.Context, in *UpdateEdgeClusterRequest, opts ...grpc.CallOption) (*UpdateEdgeClusterResponse, error)
 	// Deletes an edge cluster, unless a route targets it; super admin only.
 	DeleteEdgeCluster(ctx context.Context, in *DeleteEdgeClusterRequest, opts ...grpc.CallOption) (*DeleteEdgeClusterResponse, error)
+	// Lists the running edges a shell can be opened on; super admin only. It
+	// fails with UNAVAILABLE without a shell service (SZ_SHELL_URI).
+	ListEdgeNode(ctx context.Context, in *ListEdgeNodeRequest, opts ...grpc.CallOption) (*ListEdgeNodeResponse, error)
+	// Opens a shell, which only reads, on an edge; super admin only. It fails
+	// with NOT_FOUND without that edge, RESOURCE_EXHAUSTED when the caller, or
+	// the shell service, has too many shells, and UNAVAILABLE without a shell
+	// service.
+	OpenEdgeShell(ctx context.Context, in *OpenEdgeShellRequest, opts ...grpc.CallOption) (*OpenEdgeShellResponse, error)
 	// Lists the routes of the domains the caller may read.
 	ListDomainRoute(ctx context.Context, in *ListDomainRouteRequest, opts ...grpc.CallOption) (*ListDomainRouteResponse, error)
 	// Sets the route of a domain, replacing the one it has; super admin
@@ -402,6 +412,26 @@ func (c *platformServiceClient) DeleteEdgeCluster(ctx context.Context, in *Delet
 	return out, nil
 }
 
+func (c *platformServiceClient) ListEdgeNode(ctx context.Context, in *ListEdgeNodeRequest, opts ...grpc.CallOption) (*ListEdgeNodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListEdgeNodeResponse)
+	err := c.cc.Invoke(ctx, PlatformService_ListEdgeNode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *platformServiceClient) OpenEdgeShell(ctx context.Context, in *OpenEdgeShellRequest, opts ...grpc.CallOption) (*OpenEdgeShellResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenEdgeShellResponse)
+	err := c.cc.Invoke(ctx, PlatformService_OpenEdgeShell_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *platformServiceClient) ListDomainRoute(ctx context.Context, in *ListDomainRouteRequest, opts ...grpc.CallOption) (*ListDomainRouteResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListDomainRouteResponse)
@@ -493,6 +523,14 @@ type PlatformServiceServer interface {
 	UpdateEdgeCluster(context.Context, *UpdateEdgeClusterRequest) (*UpdateEdgeClusterResponse, error)
 	// Deletes an edge cluster, unless a route targets it; super admin only.
 	DeleteEdgeCluster(context.Context, *DeleteEdgeClusterRequest) (*DeleteEdgeClusterResponse, error)
+	// Lists the running edges a shell can be opened on; super admin only. It
+	// fails with UNAVAILABLE without a shell service (SZ_SHELL_URI).
+	ListEdgeNode(context.Context, *ListEdgeNodeRequest) (*ListEdgeNodeResponse, error)
+	// Opens a shell, which only reads, on an edge; super admin only. It fails
+	// with NOT_FOUND without that edge, RESOURCE_EXHAUSTED when the caller, or
+	// the shell service, has too many shells, and UNAVAILABLE without a shell
+	// service.
+	OpenEdgeShell(context.Context, *OpenEdgeShellRequest) (*OpenEdgeShellResponse, error)
 	// Lists the routes of the domains the caller may read.
 	ListDomainRoute(context.Context, *ListDomainRouteRequest) (*ListDomainRouteResponse, error)
 	// Sets the route of a domain, replacing the one it has; super admin
@@ -586,6 +624,12 @@ func (UnimplementedPlatformServiceServer) UpdateEdgeCluster(context.Context, *Up
 }
 func (UnimplementedPlatformServiceServer) DeleteEdgeCluster(context.Context, *DeleteEdgeClusterRequest) (*DeleteEdgeClusterResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteEdgeCluster not implemented")
+}
+func (UnimplementedPlatformServiceServer) ListEdgeNode(context.Context, *ListEdgeNodeRequest) (*ListEdgeNodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListEdgeNode not implemented")
+}
+func (UnimplementedPlatformServiceServer) OpenEdgeShell(context.Context, *OpenEdgeShellRequest) (*OpenEdgeShellResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenEdgeShell not implemented")
 }
 func (UnimplementedPlatformServiceServer) ListDomainRoute(context.Context, *ListDomainRouteRequest) (*ListDomainRouteResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDomainRoute not implemented")
@@ -1084,6 +1128,42 @@ func _PlatformService_DeleteEdgeCluster_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlatformService_ListEdgeNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEdgeNodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformServiceServer).ListEdgeNode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformService_ListEdgeNode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformServiceServer).ListEdgeNode(ctx, req.(*ListEdgeNodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlatformService_OpenEdgeShell_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenEdgeShellRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformServiceServer).OpenEdgeShell(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformService_OpenEdgeShell_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformServiceServer).OpenEdgeShell(ctx, req.(*OpenEdgeShellRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PlatformService_ListDomainRoute_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListDomainRouteRequest)
 	if err := dec(in); err != nil {
@@ -1248,6 +1328,14 @@ var PlatformService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteEdgeCluster",
 			Handler:    _PlatformService_DeleteEdgeCluster_Handler,
+		},
+		{
+			MethodName: "ListEdgeNode",
+			Handler:    _PlatformService_ListEdgeNode_Handler,
+		},
+		{
+			MethodName: "OpenEdgeShell",
+			Handler:    _PlatformService_OpenEdgeShell_Handler,
 		},
 		{
 			MethodName: "ListDomainRoute",

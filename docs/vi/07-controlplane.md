@@ -265,7 +265,8 @@ hiệu lực từ call kế tiếp.
 | audit log | READ | `ASSOCIATE` | `ANA_AUDIT_LOG` |
 | thông báo | READ | `ASSOCIATE` | `COMMS_NOTIFICATION` |
 | sửa/xoá tenant, ghi member | WRITE | `ADMIN` | không bao giờ |
-| ghi edge cluster, domain route, bot | WRITE | `SUPER_ADMIN` | không bao giờ |
+| ghi edge cluster, domain route, bot; mở shell trên edge | WRITE | `SUPER_ADMIN` | không bao giờ |
+| liệt kê các edge đang chạy | READ | `SUPER_ADMIN` | không bao giờ |
 
 - **Partner** (`ROLE_PARTNER`): member của một tích hợp. Nó chỉ làm được những
   gì admin của tenant bật cho nó: các cặp feature và `READ` / `WRITE`, trong
@@ -276,7 +277,8 @@ hiệu lực từ call kế tiếp.
 - `UpdateTenant` cần `ADMIN`, nhưng cần `SUPER_ADMIN` khi đổi `plan` (thứ
   tenant trả tiền): đây là vai trò duy nhất do service quyết định, vì phụ
   thuộc request.
-- User không thuộc tenant nào vẫn gọi được RPC `READ`: nó không thấy gì.
+- User không thuộc tenant nào vẫn gọi được RPC `READ`: nó không thấy gì. Trừ
+  RPC chỉ dành cho super admin: dữ liệu nó trả về không thuộc tenant nào.
 - `TestMatrix` (`pkg/interceptor`) liệt kê ai được gọi từng RPC: sửa nó cùng
   với proto.
 
@@ -553,6 +555,8 @@ Mỗi resource có một route, id là phần ngẫu nhiên của id resource v�
 | `CreateEdgeCluster` | `POST /platform/edge/cluster` | Super admin; bắt buộc `name` và `region` |
 | `UpdateEdgeCluster` | `PUT /platform/edge/cluster` | Super admin; ghi các trường của `cluster` mà `update_mask` nêu |
 | `DeleteEdgeCluster` | `DELETE /platform/edge/cluster` | Super admin; bị từ chối khi còn route trỏ tới cluster |
+| `ListEdgeNode` | `GET /platform/edge/nodes` | Super admin; các edge đang chạy đã đăng ký trong Consul, qua `szshell` |
+| `OpenEdgeShell` | `POST /platform/edge/shell` | Super admin; WebSocket và ticket dùng một lần của một shell chỉ đọc edge `node` |
 | `ListDomainRoute` | `GET /platform/edge/routes` | Giới hạn theo các resource của người gọi, lọc `resource_ids` |
 | `SetDomainRoute` | `PUT /platform/edge/route` | Super admin; thay route của `resource_id`, mỗi target là một cluster có thật, không lặp |
 | `DeleteDomainRoute` | `DELETE /platform/edge/route` | Super admin |

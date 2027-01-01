@@ -149,7 +149,12 @@ func importedServices(ctx context.Context,
 		return nil, err
 	}
 
-	platform, err := platformfac.NewDefaultService(ctx, conf)
+	shells, err := shellOptions(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	platform, err := platformfac.NewDefaultService(ctx, conf, shells...)
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,7 @@ package authz
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/common/szsecurity/perms"
@@ -59,7 +60,7 @@ func methodOf(ctx context.Context) *typepb.XMethod {
 // RequireAny fails with PermissionDenied unless the caller may call method
 // in one of its tenants at least; the checks of the service then tell
 // whether it is the tenant of the call. A caller in no tenant may still
-// read: it finds nothing.
+// read what belongs to the tenants: it finds nothing.
 //
 // The returned context is the one of WithMethod, and keeps the memberships
 // for the checks of the call.
@@ -80,8 +81,8 @@ func (a *Authorizer) RequireAny(ctx context.Context, method *typepb.XMethod,
 		return ctx, err
 	}
 
-	reads := method.GetPermission() == typepb.Permission_PERMISSION_READ
-	if len(granted(method, members)) == 0 && (len(members) != 0 || !reads) {
+	if len(granted(method, members)) == 0 &&
+		(len(members) != 0 || !readsTenants(method)) {
 		recordOnly(ctx, members)
 		return ctx, szerror.StatusForbiddenF(
 			"access denied: no role allows the call")
@@ -90,6 +91,16 @@ func (a *Authorizer) RequireAny(ctx context.Context, method *typepb.XMethod,
 	return context.WithValue(ctx, callKey{}, &call{
 		method: method, members: members, userId: auth.GetUserId(),
 	}), nil
+}
+
+// readsTenants reports whether method reads what belongs to the tenants.
+// What only the super admins read belongs to none, so that no check of a
+// tenant follows.
+func readsTenants(method *typepb.XMethod) bool {
+	return method.GetPermission() == typepb.Permission_PERMISSION_READ &&
+		slices.ContainsFunc(method.GetRoles(), func(r typepb.Role) bool {
+			return r != typepb.Role_ROLE_SUPER_ADMIN
+		})
 }
 
 // recordOnly records the tenant of members as the owner of the denied call,
