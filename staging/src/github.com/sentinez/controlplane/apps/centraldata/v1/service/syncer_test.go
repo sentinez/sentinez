@@ -17,6 +17,7 @@ package centraldatasvc
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -26,6 +27,7 @@ import (
 	sztable "github.com/sentinez/common/szstorage/table"
 	centraldatarepos "github.com/sentinez/controlplane/apps/centraldata/v1/repos"
 	memrepo "github.com/sentinez/controlplane/apps/centraldata/v1/repos/memory"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	"github.com/stretchr/testify/assert"
@@ -337,4 +339,41 @@ func TestReconnectStartsNewEpoch(t *testing.T) {
 	h.table.set(rule("b", "two"))
 	h.notify(t, "INSERT", "b")
 	assert.Equal(t, "b", h.next(t).GetId())
+}
+
+// largeRule a rule larger than centraldata sends.
+func largeRule(id string) *securitypb.SecRule {
+	return rule(id, strings.Repeat("x", rowsize.MaxSynced))
+}
+
+// A row too large for the edges is not sent, and the older version of it
+// the edges have does not stay.
+func TestTooLargeIsLeftOut(t *testing.T) {
+	h := newHarness(t, largeRule("large"), rule("a", "one"))
+	assert.Nil(t, held(t, h, "large"), "loaded")
+	assert.Equal(t, "one", held(t, h, "a").GetName(), "the others are")
+
+	h.table.set(largeRule("a"))
+	h.notify(t, "UPDATE", "a")
+	got := h.next(t)
+	assert.Equal(t, "a", got.GetId())
+	assert.Equal(t, centraldatapb.Change_OP_DELETE, got.GetOp())
+	assert.Nil(t, held(t, h, "a"))
+
+	h.table.set(rule("a", "small"))
+	h.notify(t, "UPDATE", "a")
+	assert.Equal(t, centraldatapb.Change_OP_UPSERT, h.next(t).GetOp())
+	assert.Equal(t, "small", held(t, h, "a").GetName())
+}
+
+func TestReconcileLeavesOutTooLarge(t *testing.T) {
+	h := newHarness(t, rule("a", "one"))
+	h.table.set(largeRule("a"))
+
+	done := make(chan error, 1)
+	go func() { done <- h.syncer.sync(context.Background(), true) }()
+
+	assert.Equal(t, centraldatapb.Change_OP_DELETE, h.next(t).GetOp())
+	require.NoError(t, <-done)
+	assert.Nil(t, held(t, h, "a"))
 }

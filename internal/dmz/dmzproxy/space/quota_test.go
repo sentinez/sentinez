@@ -139,7 +139,7 @@ func TestCheckOverTheQuota(t *testing.T) {
 	stored := []*edgepb.ManagedSetting{{
 		Setting: placesSetting("tnt_1", "a", 60), Revision: 1,
 	}}
-	r.src.ReplaceManaged(t.Context(), stored)
+	r.src.ReplaceManaged(t.Context(), inStore(stored))
 	require.True(t, loadedNs(r, "a"))
 
 	err := r.Check(placesSetting("tnt_1", "b", 60), stored)
@@ -157,9 +157,9 @@ func TestCatalogOverTheQuota(t *testing.T) {
 	stored := []*edgepb.ManagedSetting{{
 		Setting: placesSetting("tnt_1", "a", 60), Revision: 1,
 	}}
-	r.src.ReplaceManaged(t.Context(), stored)
+	r.src.ReplaceManaged(t.Context(), inStore(stored))
 
-	entries := r.Catalog(stored)
+	entries := r.Catalog(inStore(stored))
 	require.Len(t, entries, 1)
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_WAITING,
 		entries[0].State)

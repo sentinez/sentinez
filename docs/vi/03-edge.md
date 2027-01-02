@@ -932,7 +932,7 @@ nóng), và key do node khác giữ còn tốn thêm một round trip mạng.
 | `Load`, `Range` | Chỉ đọc `szsync.Map` local: không lock, không bao giờ qua Olric |
 | `Store(ctx, key, v)`, `Delete(ctx, key)` | Áp dụng local, `Put` record vào DMap `<name>`, rồi `Publish` nó lên kênh PubSub Olric `sentinez.sync.<name>` |
 | `Start(ctx)` | Đợi `Cluster.Ready()`, subscribe, rồi nạp toàn bộ DMap (`Scan` + `Get`) |
-| mỗi 30s | Đối soát: lấy các record trong DMap mới hơn bản local, ghi lại các bản local mà DMap thiếu hoặc giữ bản cũ hơn |
+| mỗi 30s | Đối soát: lấy các record trong DMap mới hơn bản local, ghi lại các bản local mà DMap thiếu, giữ bản cũ hơn hoặc thiếu phần |
 | `Close()` | Dừng đồng bộ; giá trị local vẫn giữ |
 
 - **Thứ tự.** Mỗi lần ghi là một record `{version, origin, deleted,
@@ -951,6 +951,13 @@ nóng), và key do node khác giữ còn tốn thêm một round trip mạng.
 - **Xoá** là tombstone: giữ 24h trong DMap (`EX`) và ở local, để giá trị cũ
   không quay lại.
 - **Ghi trước `Start`** chỉ ở local; lần nạp đầu tiên sẽ chia sẻ chúng.
+- **Giá trị lớn** được lưu thành nhiều phần
+  ([syncmap_parts.go](../../pkg/cluster/syncmap_parts.go)): một entry của
+  Olric phải nằm gọn trong table 1 MiB. Các phần được ghi trước, dưới key kèm
+  version của record; lần đối soát xoá phần của các giá trị đã bị thay. Không
+  tăng cỡ table vì Olric dùng một cỡ cho mọi DMap, kể cả `sz.cdn`, và mỗi
+  partition một table: khi một DMap có dữ liệu ở mọi partition, table 1 MiB
+  tốn 262 MiB heap Go, table 4 MiB tốn 1045 MiB.
 
 Không dùng cho: bộ đếm (hai lần tăng cùng lúc sẽ mất một: dùng `Incr` của
 Olric), và state cần thứ tự chặt giữa các node (đồng hồ lệch quá giới hạn

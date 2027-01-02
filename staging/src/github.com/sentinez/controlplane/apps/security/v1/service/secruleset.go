@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -175,5 +176,5 @@ func validateRuleset(crs *securitypb.SecRuleset) error {
 	if crs.GetSetting() == nil {
 		return szerror.StatusInvalidArgumentF("secruleset.setting is required")
 	}
-	return nil
+	return rowsize.Check(crs)
 }

@@ -45,6 +45,10 @@ const (
 var errCentral = errors.New("the database holds this resource: change it " +
 	"in the console")
 
+// errDeleting a change would bring back what was deleted.
+var errDeleting = errors.New("deleted, and the edge has not applied it " +
+	"yet: try again, or apply a whole setting")
+
 type (
 	getRequest  = edgepb.GetSettingRequest
 	getResponse = edgepb.GetSettingResponse
@@ -80,6 +84,24 @@ func (a *app) writable(ctx context.Context, resource string,
 
 	if resp.GetSummary().GetSource() == _sourceCentral {
 		return nil, fmt.Errorf("%s: %w", resource, errCentral)
+	}
+
+	return resp, nil
+}
+
+// editable is writable to change a part of the setting, which must not be one
+// szctl deleted and the edge still serves.
+func (a *app) editable(ctx context.Context, resource string,
+) (*getResponse, error) {
+	resp, err := a.writable(ctx, resource)
+	if err != nil {
+		return nil, err
+	}
+
+	s := resp.GetSummary()
+	if s.GetSource() == _sourceCtl && s.GetRevision() == 0 &&
+		s.GetState() == edgepb.SettingState_SETTING_STATE_PENDING {
+		return nil, fmt.Errorf("%s: %w", resource, errDeleting)
 	}
 
 	return resp, nil
@@ -140,7 +162,7 @@ func (a *app) change(cmd *cobra.Command, resource string,
 	ctx := cmd.Context()
 
 	for try := 1; ; try++ {
-		cur, err := a.writable(ctx, resource)
+		cur, err := a.editable(ctx, resource)
 		if err != nil {
 			return nil, err
 		}

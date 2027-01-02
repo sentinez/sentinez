@@ -15,8 +15,10 @@
 package securitysvc
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
@@ -39,6 +41,50 @@ func pathExpr(op secpb.Operator) *secpb.Expression {
 				},
 			}},
 		}},
+	}
+}
+
+// largeParams the params of an action over what a rule may have: few bytes of
+// JSON, many of protobuf.
+func largeParams() *structpb.Struct {
+	values := make([]*structpb.Value, rowsize.MaxParams/10)
+	for i := range values {
+		values[i] = structpb.NewNumberValue(0)
+	}
+
+	return &structpb.Struct{Fields: map[string]*structpb.Value{
+		"a": structpb.NewListValue(&structpb.ListValue{Values: values}),
+	}}
+}
+
+// largeRuleset a ruleset over what a row may have: the edge validates its
+// expressions, not the control plane.
+func largeRuleset() *securitypb.SecRuleset {
+	return &securitypb.SecRuleset{Setting: &secpb.Setting{Crs: &secpb.Crs{
+		Exclusions: []*secpb.Exclusion{{
+			Tags: []string{strings.Repeat("x", rowsize.MaxWritten)},
+		}},
+	}}}
+}
+
+// TestTooLarge a row centraldata could not send to the edges is refused.
+func TestTooLarge(t *testing.T) {
+	tests := []struct {
+		name string
+		give error
+	}{
+		{"secrule", validateSecRule(&securitypb.SecRule{
+			ActionParams: largeParams()})},
+		{"rate limit", validateRateLimit(&securitypb.SecRateLimit{
+			ActionParams: largeParams()})},
+		{"ruleset", validateRuleset(largeRuleset())},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, codes.InvalidArgument, status.Code(tt.give))
+			assert.ErrorContains(t, tt.give, "too large")
+		})
 	}
 }
 
