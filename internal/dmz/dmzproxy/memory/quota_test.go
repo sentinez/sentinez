@@ -20,7 +20,7 @@ import (
 	"github.com/sentinez/common/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -37,9 +37,9 @@ func placesSetting(tenant, ns string, places int64) *edgepb.Setting {
 }
 
 // limitedStore a store whose tenants take most of it each.
-func limitedStore(most space.Size) *Memory {
+func limitedStore(most tenant.Size) *Memory {
 	m := newSyncStore()
-	m.tenants = newTenants(space.Limits{Size: most})
+	m.tenants = tenant.NewTenants(tenant.Limits{Size: most})
 
 	return m
 }
@@ -91,16 +91,16 @@ func quotaTests() []quotaTest {
 func TestQuotaOfTheSettings(t *testing.T) {
 	for _, tt := range quotaTests() {
 		t.Run(tt.name, func(t *testing.T) {
-			m := limitedStore(space.Size{RoomPlaces: 100})
+			m := limitedStore(tenant.Size{RoomPlaces: 100})
 			for _, s := range tt.give {
 				id := s.GetIngress().GetResource().GetId()
-				require.NoError(t, m.src.central.Store(t.Context(), id, s))
+				require.NoError(t, m.src.Central.Store(t.Context(), id, s))
 			}
-			require.NoError(t, m.src.central.Delete(t.Context(),
+			require.NoError(t, m.src.Central.Delete(t.Context(),
 				tt.giveDelete))
 
 			for ns, want := range tt.want {
-				assert.Equal(t, want, space.SizeOf(
+				assert.Equal(t, want, tenant.SizeOf(
 					runs(m, ns).Setting).RoomPlaces, ns)
 				assert.Equal(t, want > 0, loadedNs(m, ns), ns)
 			}
@@ -111,7 +111,7 @@ func TestQuotaOfTheSettings(t *testing.T) {
 // TestQuotaCountsWhatRuns the sum kept for a tenant is the one of what it
 // runs, and goes with its last namespace.
 func TestQuotaCountsWhatRuns(t *testing.T) {
-	m := limitedStore(space.Size{RoomPlaces: 100, Limiters: 2})
+	m := limitedStore(tenant.Size{RoomPlaces: 100, Limiters: 2})
 	one, other := placesSetting("tnt_1", "a", 10), placesSetting("tnt_1",
 		"b", 20)
 	one.Security = securedSetting("a", "srule_1", "srlim_1", false).Security
@@ -119,27 +119,27 @@ func TestQuotaCountsWhatRuns(t *testing.T) {
 	m.load("rsrc_a", one)
 	m.load("rsrc_b", other)
 	m.load("rsrc_a", one)
-	require.Contains(t, m.tenants.byKey, "tnt_1")
-	assert.Equal(t, space.Size{RoomPlaces: 30, Limiters: 1},
-		m.tenants.byKey["tnt_1"].size)
+	require.Contains(t, m.tenants.Sizes(), "tnt_1")
+	assert.Equal(t, tenant.Size{RoomPlaces: 30, Limiters: 1},
+		m.tenants.Sizes()["tnt_1"])
 	assert.Same(t, runs(m, "a").Tenant, runs(m, "b").Tenant)
 
 	require.True(t, m.unload("rsrc_a", "a"))
-	assert.Equal(t, space.Size{RoomPlaces: 20},
-		m.tenants.byKey["tnt_1"].size)
+	assert.Equal(t, tenant.Size{RoomPlaces: 20},
+		m.tenants.Sizes()["tnt_1"])
 
 	require.True(t, m.unload("rsrc_b", "b"))
-	assert.Empty(t, m.tenants.byKey)
+	assert.Empty(t, m.tenants.Sizes())
 }
 
 // TestCheckOverTheQuota a setting szctl puts is refused before it is stored,
 // unless it takes the place of one that leaves room for it.
 func TestCheckOverTheQuota(t *testing.T) {
-	m := limitedStore(space.Size{RoomPlaces: 100})
+	m := limitedStore(tenant.Size{RoomPlaces: 100})
 	stored := []*edgepb.ManagedSetting{{
 		Setting: placesSetting("tnt_1", "a", 60), Revision: 1,
 	}}
-	m.ReplaceManaged(t.Context(), stored)
+	m.src.ReplaceManaged(t.Context(), stored)
 	require.True(t, loadedNs(m, "a"))
 
 	err := m.Check(placesSetting("tnt_1", "b", 60), stored)
@@ -153,11 +153,11 @@ func TestCheckOverTheQuota(t *testing.T) {
 
 // TestCatalogOverTheQuota the setting waits for room, and says why.
 func TestCatalogOverTheQuota(t *testing.T) {
-	m := limitedStore(space.Size{RoomPlaces: 50})
+	m := limitedStore(tenant.Size{RoomPlaces: 50})
 	stored := []*edgepb.ManagedSetting{{
 		Setting: placesSetting("tnt_1", "a", 60), Revision: 1,
 	}}
-	m.ReplaceManaged(t.Context(), stored)
+	m.src.ReplaceManaged(t.Context(), stored)
 
 	entries := m.Catalog(stored)
 	require.Len(t, entries, 1)

@@ -31,7 +31,7 @@ var _ network.PassthroughFunc = (*Memory)(nil).Passthrough
 // internal domain <namespace>.<SZ_EDGE_DOMAIN> when a resource holds it,
 // else the namespace of the loaded setting whose custom domain it is.
 func (m *Memory) Namespace(host string) (string, bool) {
-	return m.hosts.namespace(host)
+	return m.hosts.Namespace(host)
 }
 
 // spaceOf the Space of the namespace of host and its name, false when the

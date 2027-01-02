@@ -21,6 +21,7 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -55,7 +56,7 @@ func TestReplaceRepairsTheWriteOfADeposedLeader(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := newSyncStore()
-			deposed, leader := m.CentralSink(), m.CentralSink()
+			deposed, leader := sinkOf(m), sinkOf(m)
 			snapshot := termRows(t, "srule_new")
 
 			require.NoError(t, leader.Replace(snapshot))
@@ -77,12 +78,13 @@ func TestRebuildStopsWithTheTerm(t *testing.T) {
 
 	m := newSyncStore()
 	var written int
-	m.src.central.OnChange(func(string, *edgepb.Setting, *edgepb.Setting) {
+	m.src.Central.OnChange(func(string, *edgepb.Setting, *edgepb.Setting) {
 		written++
 		cancel()
 	})
 
-	require.NoError(t, m.CentralSinkOf(ctx).Replace([]*centraldatapb.Change{
+	sink := central.NewSink(ctx, m.src)
+	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-term-1.example"),
 		resourceRow(t, "rsrc_2", "tnt_1", "central-term-2.example"),
 		resourceRow(t, "rsrc_3", "tnt_1", "central-term-3.example"),

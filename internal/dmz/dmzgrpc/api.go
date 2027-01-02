@@ -141,7 +141,8 @@ func (e *SentinezEdgeService) PutSetting(ctx context.Context,
 		return &edgepb.PutSettingResponse{Managed: m}, nil
 	}
 
-	m.Revision, err = e.mem.Store().Put(ctx, m, req.GetExpectedRevision())
+	m.Revision, err = e.mem.Sources().Store().Put(ctx, m,
+		req.GetExpectedRevision())
 	if err != nil {
 		return nil, storeError(err)
 	}
@@ -166,7 +167,7 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 			"szctl stored no setting of %q", req.GetResourceId())
 	}
 
-	err = e.mem.Store().Delete(ctx, req.GetResourceId(),
+	err = e.mem.Sources().Store().Delete(ctx, req.GetResourceId(),
 		req.GetExpectedRevision())
 	if err != nil {
 		return nil, storeError(err)
@@ -186,7 +187,7 @@ func (e *SentinezEdgeService) stored(ctx context.Context,
 			"the edge is loading its settings")
 	}
 
-	stored, err := e.mem.Store().List(ctx)
+	stored, err := e.mem.Sources().Store().List(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}

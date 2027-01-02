@@ -68,7 +68,7 @@ func (e *SentinezEdgeService) prepare(req *edgepb.PutSettingRequest,
 // refuses it in a store shared by edges.
 func (e *SentinezEdgeService) checkTenant(s *edgepb.Setting) error {
 	id := cmp.Or(s.GetMetadata().GetTenantId(), defaults.TenantId)
-	if id == defaults.TenantId && e.mem.Store().Shared() {
+	if id == defaults.TenantId && e.mem.Sources().Store().Shared() {
 		return status.Errorf(codes.InvalidArgument,
 			"metadata.tenantId is required, other than %s, which is for "+
 				"local use", defaults.TenantId)

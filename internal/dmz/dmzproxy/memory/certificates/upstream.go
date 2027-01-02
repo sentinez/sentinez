@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package space
+package certificates
 
 import (
 	"crypto/tls"
@@ -31,11 +31,12 @@ const _upstreamMinVersion = tls.VersionTLS12
 // errNoCertificate a pem without a certificate.
 var errNoCertificate = errors.New("no certificate in pem")
 
-// upstreamTLS the TLS config the edge dials the HTTPS upstreams of s with:
+// UpstreamTLS the TLS config the edge dials the HTTPS upstreams of s with:
 // its CAs in place of the system ones, and its client certificate (mTLS).
 // nil when s has neither, or dials its upstreams in plain HTTP
 // (terminate): the defaults of the transport.
-func (b *Builder) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
+func UpstreamTLS(sealer *seal.Sealer, s *edgepb.Setting,
+) (*tls.Config, error) {
 	t := s.GetIngress().GetTls()
 	cas, clients := t.GetUpstreamCas(), t.GetUpstreamCertificates()
 	if len(cas) == 0 && len(clients) == 0 || s.GetIngress().GetResource().
@@ -43,7 +44,7 @@ func (b *Builder) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 		return nil, nil
 	}
 
-	if b.Sealer == nil {
+	if sealer == nil {
 		return nil, seal.ErrNoDataKey
 	}
 
@@ -51,13 +52,13 @@ func (b *Builder) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 
 	var err error
 	if len(cas) != 0 {
-		if conf.RootCAs, err = openRoots(b.Sealer, cas); err != nil {
+		if conf.RootCAs, err = openRoots(sealer, cas); err != nil {
 			return nil, err
 		}
 	}
 
 	if len(clients) != 0 {
-		cert, err := openClientCertificate(b.Sealer, clients)
+		cert, err := openClientCertificate(sealer, clients)
 		if err != nil {
 			return nil, err
 		}

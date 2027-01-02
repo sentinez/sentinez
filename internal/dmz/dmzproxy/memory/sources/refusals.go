@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package sources
 
 import (
 	"strings"
@@ -22,9 +22,6 @@ import (
 	"github.com/sentinez/common/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
-
-// applyFunc the change hook of a synced map of settings.
-type applyFunc func(id string, prev, next *edgepb.Setting)
 
 // refusals the settings of a synced map this edge refuses: those holding
 // what it does not understand (protobuf.Unknown), written by a newer
@@ -50,7 +47,7 @@ func newRefusals(source string) *refusals {
 // gate wraps apply: it refuses the settings this edge does not
 // understand, and applies the next one it understands over the setting
 // in force, not over the refused one the map held.
-func (r *refusals) gate(apply applyFunc) applyFunc {
+func (r *refusals) gate(apply ApplyFunc) ApplyFunc {
 	return func(id string, prev, next *edgepb.Setting) {
 		if r.refuse(id, prev, next) {
 			return
@@ -63,12 +60,6 @@ func (r *refusals) gate(apply applyFunc) applyFunc {
 
 		apply(id, prev, next)
 	}
-}
-
-// ownedId the id in the synced map of the setting owner holds a namespace
-// with.
-func ownedId(owner string) string {
-	return strings.TrimPrefix(owner, _ctlOwner)
 }
 
 // current the setting of resource id in force, given s, the one the map
@@ -91,15 +82,15 @@ func (r *refusals) refuse(id string, prev, next *edgepb.Setting) bool {
 
 	r.inForce.LoadOrStore(id, prev)
 
-	logRefused(r.source, "setting of resource "+id+" ("+namespace(next)+
+	LogRefused(r.source, "setting of resource "+id+" ("+Namespace(next)+
 		")", unknown)
 
 	return true
 }
 
-// logRefused logs that what, of source, is refused for holding unknown,
+// LogRefused logs that what, of source, is refused for holding unknown,
 // the paths of protobuf.Unknown.
-func logRefused(source, what string, unknown []string) {
+func LogRefused(source, what string, unknown []string) {
 	szlog.Errorf("edge: %s: %s refused, the setting in force stays: "+
 		"written by a newer version, it holds what this edge does not "+
 		"understand, upgrade it: %s", source, what,

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package space
+package tenant
 
 import (
 	"math"
@@ -28,7 +28,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const _disabled = typepb.Status_STATUS_DISABLE
+const (
+	_active   = typepb.Status_STATUS_ACTIVE
+	_disabled = typepb.Status_STATUS_DISABLE
+)
 
 func roomOf(status typepb.Status, places int64,
 ) *deliverypb.WaitingRoomRule {
@@ -78,7 +81,7 @@ func TestSizeCheck(t *testing.T) {
 }
 
 func TestTenantBoundsItsRequests(t *testing.T) {
-	tenant := NewTenant("tnt_1", Limits{Requests: 2})
+	tenant := New("tnt_1", Limits{Requests: 2})
 
 	assert.True(t, tenant.Enter())
 	assert.True(t, tenant.Enter())
@@ -91,7 +94,7 @@ func TestTenantBoundsItsRequests(t *testing.T) {
 }
 
 func TestTenantWithoutLimit(t *testing.T) {
-	for _, tenant := range []*Tenant{nil, NewTenant("tnt_1", Limits{})} {
+	for _, tenant := range []*Tenant{nil, New("tnt_1", Limits{})} {
 		for range 100 {
 			require.True(t, tenant.Enter())
 		}
@@ -102,7 +105,7 @@ func TestTenantWithoutLimit(t *testing.T) {
 // TestTenantNeverServesMore whatever the order the requests come and go in.
 func TestTenantNeverServesMore(t *testing.T) {
 	const most, clients, each = 3, 16, 500
-	tenant := NewTenant("tnt_1", Limits{Requests: most})
+	tenant := New("tnt_1", Limits{Requests: most})
 
 	var (
 		wg            sync.WaitGroup
@@ -126,5 +129,5 @@ func TestTenantNeverServesMore(t *testing.T) {
 	wg.Wait()
 
 	assert.Zero(t, over.Load())
-	assert.Zero(t, tenant.requests.in.Load())
+	assert.Zero(t, tenant.Usage().Requests)
 }

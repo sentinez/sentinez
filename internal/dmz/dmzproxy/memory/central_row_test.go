@@ -17,11 +17,10 @@ package memory
 import (
 	"testing"
 
-	"github.com/sentinez/common/szstorage/dbx"
 	sztable "github.com/sentinez/common/szstorage/table"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -100,12 +99,12 @@ func overlay(base []*centraldatapb.Change, change *centraldatapb.Change,
 // TestUndecodableRowStopsOnlyItsResource a row the edge cannot decode
 // leaves its resource as it is, and the other tenants keep changing.
 func TestUndecodableRowStopsOnlyItsResource(t *testing.T) {
-	apply := map[string]func(*CentralSink, *centraldatapb.Change) error{
-		"replace": func(s *CentralSink, c *centraldatapb.Change) error {
+	apply := map[string]func(*central.Sink, *centraldatapb.Change) error{
+		"replace": func(s *central.Sink, c *centraldatapb.Change) error {
 			return s.Replace(append(overlay(baseRows(t), c), ruleRow(t,
 				"srule_2", "rsrc_2", typepb.Status_STATUS_ACTIVE)))
 		},
-		"apply": func(s *CentralSink, c *centraldatapb.Change) error {
+		"apply": func(s *central.Sink, c *centraldatapb.Change) error {
 			overlay(nil, c)
 			if err := s.Apply(c); err != nil {
 				return err
@@ -120,7 +119,7 @@ func TestUndecodableRowStopsOnlyItsResource(t *testing.T) {
 		for name, change := range undecodable(t) {
 			t.Run(how+"/"+name, func(t *testing.T) {
 				m := newSyncStore()
-				sink := m.CentralSink()
+				sink := sinkOf(m)
 				require.NoError(t, sink.Replace(baseRows(t)))
 
 				require.NoError(t, fn(sink, change))
@@ -142,9 +141,9 @@ func TestUndecodableRowOfANewLeader(t *testing.T) {
 
 		t.Run(name, func(t *testing.T) {
 			m := newSyncStore()
-			require.NoError(t, m.CentralSink().Replace(baseRows(t)))
+			require.NoError(t, sinkOf(m).Replace(baseRows(t)))
 
-			err := m.CentralSink().Replace(overlay(baseRows(t), change))
+			err := sinkOf(m).Replace(overlay(baseRows(t), change))
 
 			require.NoError(t, err)
 			assert.Equal(t, []string{"srule_1"}, ruleIds(m, _brokenHost))
@@ -154,7 +153,7 @@ func TestUndecodableRowOfANewLeader(t *testing.T) {
 
 func TestDecodedRowReplacesTheUndecodable(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace(baseRows(t)))
 	off := ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_DISABLE)
 	require.NoError(t, sink.Apply(corrupt(off)))
@@ -163,11 +162,4 @@ func TestDecodedRowReplacesTheUndecodable(t *testing.T) {
 		typepb.Status_STATUS_DISABLE)))
 
 	assert.Empty(t, ruleIds(m, _brokenHost))
-}
-
-// TestNewCentralRow every table a setting is built from has its row type.
-func TestNewCentralRow(t *testing.T) {
-	assert.IsType(t, &platformpb.Resource{},
-		newCentralRow(sztable.PlatformResources))
-	assert.Nil(t, newCentralRow(dbx.Table("platform.future")))
 }

@@ -70,7 +70,7 @@ func deleteRuleset(id string) *centraldatapb.Change {
 func TestApplyDeleteOfTheRuleset(t *testing.T) {
 	const ns = "central-ruleset-del.example"
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", ns),
 		rulesetRow(t, "srset_1", "rsrc_1", 3),
@@ -87,11 +87,11 @@ func TestReplaceWithoutTheRuleset(t *testing.T) {
 	const ns = "central-ruleset-resync.example"
 	m := newSyncStore()
 	resource := resourceRow(t, "rsrc_1", "tnt_1", ns)
-	require.NoError(t, m.CentralSink().Replace([]*centraldatapb.Change{
+	require.NoError(t, sinkOf(m).Replace([]*centraldatapb.Change{
 		resource, rulesetRow(t, "srset_1", "rsrc_1", 3),
 	}))
 
-	require.NoError(t, m.CentralSink().Replace(
+	require.NoError(t, sinkOf(m).Replace(
 		[]*centraldatapb.Change{resource}))
 
 	assert.Zero(t, rulesetLevel(t, m, ns))
@@ -103,7 +103,7 @@ func TestReplaceReusedNamespace(t *testing.T) {
 	for i := range 40 {
 		ns := fmt.Sprintf("central-reused-%d.example", i)
 		m := newSyncStore()
-		sink := m.CentralSink()
+		sink := sinkOf(m)
 		require.NoError(t, sink.Replace([]*centraldatapb.Change{
 			resourceRow(t, "rsrc_1", "tnt_1", ns),
 			rulesetRow(t, "srset_1", "rsrc_1", 3),
@@ -136,7 +136,7 @@ func TestRulesetOfTheFileStays(t *testing.T) {
 			file := newSetting(tt.giveTenant, ns)
 			file.Security = &edgepb.Security{Ruleset: rulesetOf(1)}
 			m.share(t.Context(), file)
-			sink := m.CentralSink()
+			sink := sinkOf(m)
 
 			require.NoError(t, sink.Replace([]*centraldatapb.Change{
 				resourceRow(t, "rsrc_1", "tnt_1", ns),

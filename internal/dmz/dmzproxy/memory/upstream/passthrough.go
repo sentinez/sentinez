@@ -12,27 +12,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package space
+package upstream
 
 import (
 	"net"
 	"slices"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 )
 
-const (
-	_passthrough = edgepb.TlsMode_TLS_MODE_PASSTHROUGH
-	// _passthroughPort the port of the upstreams a passthrough connection
-	// goes to: the one of HTTPS, as the upstream servers carry none.
-	_passthroughPort = "443"
-)
+// _passthroughPort the port of the upstreams a passthrough connection goes
+// to: the one of HTTPS, as the upstream servers carry none.
+const _passthroughPort = "443"
 
-// passthroughAddrs the upstreams of res on port 443, each once, in the
+// PassthroughAddrs the upstreams of res on port 443, each once, in the
 // order of its locations.
-func passthroughAddrs(res *edgepb.Resource) []string {
-	upstreams := upstream.Of(res)
+func PassthroughAddrs(res *edgepb.Resource) []string {
+	upstreams := Of(res)
 	addrs := make([]string, 0, len(upstreams))
 	for _, u := range upstreams {
 		addr := net.JoinHostPort(u.GetServer(), _passthroughPort)

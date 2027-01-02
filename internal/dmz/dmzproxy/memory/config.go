@@ -24,6 +24,7 @@ import (
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 )
 
@@ -65,8 +66,8 @@ func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
 // tenantLimits the most a tenant takes of this edge, of the SZ_TENANT_MAX_*
 // of conf. Unset: no limit on its requests nor its connections, the right one
 // depends on the host, and the defaults for the size of its settings.
-func tenantLimits(conf *settingpb.Config) (space.Limits, error) {
-	var l space.Limits
+func tenantLimits(conf *settingpb.Config) (tenant.Limits, error) {
+	var l tenant.Limits
 
 	for _, e := range []struct {
 		key   settingpb.Sz
@@ -82,7 +83,7 @@ func tenantLimits(conf *settingpb.Config) (space.Limits, error) {
 	} {
 		n, err := count(conf, e.key, e.unset, math.MaxInt32)
 		if err != nil {
-			return space.Limits{}, err
+			return tenant.Limits{}, err
 		}
 
 		*e.limit = int64(n)

@@ -147,7 +147,7 @@ func TestCachedResponsesGoWithTheTenant(t *testing.T) {
 	m.load("rsrc_b", sharedSetting("tnt_d", "b.example"))
 	assert.False(t, cached("tnt_a"), "none is left")
 	assert.True(t, cached("tnt_c"), "another tenant")
-	assert.Len(t, m.tenants.byKey, 2, "tnt_c and tnt_d")
+	assert.Len(t, m.tenants.Sizes(), 2, "tnt_c and tnt_d")
 }
 
 // TestHandshakeWhileLoading the handshakes and the requests read the spaces

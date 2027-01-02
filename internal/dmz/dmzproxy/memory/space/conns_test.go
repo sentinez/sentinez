@@ -25,6 +25,7 @@ import (
 
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/stretchr/testify/assert"
@@ -60,12 +61,12 @@ func (d *dialer) get() error {
 type dialing struct {
 	*Builder
 
-	tenant *Tenant
+	tenant *tenant.Tenant
 }
 
 func newDialing(conns int64) *dialing {
 	return &dialing{
-		tenant: NewTenant("tnt_1", Limits{Conns: conns}),
+		tenant: tenant.New("tnt_1", tenant.Limits{Conns: conns}),
 		Builder: &Builder{Upstream: upstream.Maker{
 			Reverse: func(target string, opts szhttp.ReverseOptions,
 			) (szhttp.ReverseProxy, error) {
@@ -139,13 +140,13 @@ func TestTenantReclaimsItsIdleConnections(t *testing.T) {
 		require.NoError(t, dialerTo(t, one, origins[0]).get())
 		require.NoError(t, dialerTo(t, one, origins[1]).get())
 		require.NoError(t, dialerTo(t, other, origins[2]).get())
-		assert.LessOrEqual(t, d.tenant.conns.in.Load(), int64(2))
+		assert.LessOrEqual(t, d.tenant.Usage().Conns, int64(2))
 	}
 
 	one.Release(nil)
 	other.Release(nil)
-	assert.Zero(t, d.tenant.conns.in.Load())
-	assert.Empty(t, d.tenant.spaces, "a Space released is not kept")
+	assert.Zero(t, d.tenant.Usage().Conns)
+	assert.Zero(t, d.tenant.Usage().Upstreams, "a Space released is not kept")
 }
 
 // TestTenantRefusesPastItsConnections none is idle: the next one is refused,
@@ -183,14 +184,14 @@ func TestReloadKeepsTheCount(t *testing.T) {
 	s := d.run(t, nil, origins...)
 	require.NoError(t, dialerTo(t, s, origins[0]).get())
 	require.NoError(t, dialerTo(t, s, origins[1]).get())
-	require.Equal(t, int64(2), d.tenant.conns.in.Load())
+	require.Equal(t, int64(2), d.tenant.Usage().Conns)
 
 	s = d.run(t, s, origins[0])
 
-	assert.Equal(t, int64(1), d.tenant.conns.in.Load())
-	assert.Len(t, d.tenant.spaces, 1)
+	assert.Equal(t, int64(1), d.tenant.Usage().Conns)
+	assert.Equal(t, 1, d.tenant.Usage().Upstreams)
 	s.Release(nil)
-	assert.Zero(t, d.tenant.conns.in.Load())
+	assert.Zero(t, d.tenant.Usage().Conns)
 }
 
 // TestTenantNeverDialsMore whatever the order the connections come and go in,
@@ -213,7 +214,7 @@ func TestTenantNeverDialsMore(t *testing.T) {
 				} else {
 					assert.ErrorIs(t, err, szhttp.ErrConnQuota)
 				}
-				assert.LessOrEqual(t, d.tenant.conns.in.Load(),
+				assert.LessOrEqual(t, d.tenant.Usage().Conns,
 					int64(most))
 			}
 		})
@@ -227,13 +228,13 @@ func TestTenantNeverDialsMore(t *testing.T) {
 
 	assert.Positive(t, served.Load())
 	s.Release(nil)
-	assert.Zero(t, d.tenant.conns.in.Load())
+	assert.Zero(t, d.tenant.Usage().Conns)
 }
 
 func TestTenantWithoutConnLimit(t *testing.T) {
-	var none *Tenant
+	var none *tenant.Tenant
 
 	assert.Nil(t, none.Conns())
-	assert.Nil(t, NewTenant("tnt_1", Limits{}).Conns())
-	assert.NotNil(t, NewTenant("tnt_1", Limits{Conns: 1}).Conns())
+	assert.Nil(t, tenant.New("tnt_1", tenant.Limits{}).Conns())
+	assert.NotNil(t, tenant.New("tnt_1", tenant.Limits{Conns: 1}).Conns())
 }

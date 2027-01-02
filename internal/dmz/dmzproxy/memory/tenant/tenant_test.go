@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package space
+package tenant
 
 import (
 	"testing"
@@ -22,16 +22,16 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func scopedSetting(tenant, resource, ns string) *edgepb.Setting {
+func scopedSetting(tenant, ns string) *edgepb.Setting {
 	return &edgepb.Setting{
 		Metadata: &edgepb.Metadata{TenantId: tenant},
 		Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
-			Id: resource, Namespace: ns,
+			Namespace: ns,
 		}},
 	}
 }
 
-func TestTenantKey(t *testing.T) {
+func TestKey(t *testing.T) {
 	tests := []struct {
 		name string
 		give string
@@ -44,29 +44,8 @@ func TestTenantKey(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := TenantKey(scopedSetting(tt.give, "rsrc_1", "shop"))
+			got := Key(scopedSetting(tt.give, "shop"))
 			assert.Equal(t, tt.want, got)
 		})
-	}
-}
-
-// TestCacheScopeTellsSettingsApart settings whose ids, back to back, would
-// read the same have scopes of their own.
-func TestCacheScopeTellsSettingsApart(t *testing.T) {
-	scope := func(tenant, resource, ns string) string {
-		return string(cacheScope(scopedSetting(tenant, resource, ns)))
-	}
-
-	base := scope("t1", "r1", "shop")
-	assert.Equal(t, base, scope("t1", "r1", "shop"))
-
-	for _, other := range []string{
-		scope("t2", "r1", "shop"),
-		scope("t1", "r2", "shop"),
-		scope("t1", "r1", "shops"),
-		scope("t1r", "1", "shop"),
-		scope("t", "1r1", "shop"),
-	} {
-		assert.NotEqual(t, base, other)
 	}
 }

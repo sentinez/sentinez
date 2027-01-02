@@ -13,8 +13,8 @@
 // limitations under the License.
 
 // Package memory keeps what the edge runs: a space.Space by namespace, built
-// from the settings of its sources (sync.go, central.go, managed.go), and the
-// directory resolving the hosts of the requests to them.
+// from the settings of its sources, and the directory resolving the hosts of
+// the requests to them.
 package memory
 
 import (
@@ -27,7 +27,10 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/directory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 )
@@ -56,7 +59,12 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
-	store, shared, cache, err := newStores(conf)
+	store, err := settingstore.New(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	shared, cache, err := newShared(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -65,25 +73,10 @@ func New(conf *settingpb.Config) (*Memory, error) {
 	_shared = shared
 	_shared.Start()
 
-	_store = newMemory(shared, builder, limits, cache,
+	_store = newMemory(sources.New(shared, store), builder, limits, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
-	_store.src.store = store
 
 	return _store, nil
-}
-
-// newStores the store of the settings of szctl of conf, and what newShared
-// returns.
-func newStores(conf *settingpb.Config) (settingstore.Store,
-	*cluster.Cluster, cdncache.Store, error) {
-	store, err := settingstore.New(conf)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
-	shared, cache, err := newShared(conf)
-
-	return store, shared, cache, err
 }
 
 // newShared the cluster of conf, and the CDN cache store of conf, which
@@ -108,22 +101,22 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 	return shared, cache, nil
 }
 
-// newMemory the store of shared; builder builds its spaces, limits bound what
-// each tenant takes of it, cache keeps the CDN responses, edgeDomain is
-// SZ_EDGE_DOMAIN ("" serves the custom domains only).
-func newMemory(shared *cluster.Cluster, builder *space.Builder,
-	limits space.Limits, cache cdncache.Store, edgeDomain string) *Memory {
-	owners := newClaims()
+// newMemory the store of the settings of src; builder builds its spaces,
+// limits bound what each tenant takes of it, cache keeps the CDN responses,
+// edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
+func newMemory(src *sources.Sources, builder *space.Builder,
+	limits tenant.Limits, cache cdncache.Store, edgeDomain string) *Memory {
+	owners := directory.NewClaims()
 
 	return &Memory{
-		src:      newSources(shared),
+		src:      src,
 		builder:  builder,
 		spaces:   szsync.NewMap[string, *space.Space](),
 		cdnCache: cache,
-		tenants:  newTenants(limits),
-		hosts:    newHosts(edgeDomain, owners),
+		tenants:  tenant.NewTenants(limits),
+		hosts:    directory.NewHosts(edgeDomain, owners),
 		owners:   owners,
-		waiting:  newWaiting(),
+		waiting:  directory.NewWaiting(),
 		failures: szsync.NewMap[string, string](),
 		ready:    make(chan struct{}),
 	}
@@ -132,21 +125,23 @@ func newMemory(shared *cluster.Cluster, builder *space.Builder,
 // Memory the spaces of the namespaces this edge serves, and the settings they
 // are built from.
 type Memory struct {
-	src sources
+	// src the settings the spaces are built from: each change of one
+	// rebuilds its Space (sync.go)
+	src *sources.Sources
 	// builder builds spaces, what each namespace runs
 	builder *space.Builder
 	spaces  *szsync.Map[string, *space.Space]
 	// cdnCache keeps the responses of the CDN rules
 	cdnCache cdncache.Store
 	// tenants the ones of spaces; under applyMu
-	tenants *tenants
+	tenants *tenant.Tenants
 
 	// hosts the namespaces of the hosts the edge serves
-	hosts *hosts
+	hosts *directory.Hosts
 	// owners the resource id holding each namespace
-	owners *claims
+	owners *directory.Claims
 	// waiting the settings refused on a namespace or domain still held
-	waiting *waiting
+	waiting *directory.Waiting
 	// failures why the setting of an owner is not loaded, until it is
 	failures *szsync.Map[string, string]
 
@@ -158,59 +153,13 @@ type Memory struct {
 	readyOnce sync.Once
 }
 
-// sources the settings the spaces are built from.
-type sources struct {
-	// synced holds the settings of every edge of the cluster, by
-	// resource id; each change rebuilds their spaces (sync.go)
-	synced *settingSync
-	// central holds the settings built from centraldata, by resource id;
-	// the leader writes it through CentralSink (central.go)
-	central *settingSync
-	// managed holds the settings of szctl, by resource id; the leader
-	// writes it from store (managed.go)
-	managed *managedSync
-	store   settingstore.Store
-	// locals the settings of this edge's file that are not synced, by
-	// namespace: loaded back when centraldata releases the namespace
-	locals *szsync.Map[string, *edgepb.Setting]
-	// syncedRefusals, centralRefusals and managedRefusals the settings of
-	// synced, central and managed this edge does not understand
-	// (refusals.go)
-	syncedRefusals  *refusals
-	centralRefusals *refusals
-	managedRefusals *refusals
-}
-
-func newSources(shared *cluster.Cluster) sources {
-	return sources{
-		synced:  newSettingSync(shared, _settingsMap),
-		central: newSettingSync(shared, _centralMap),
-		managed: newManagedSync(shared),
-		locals:  szsync.NewMap[string, *edgepb.Setting](),
-
-		syncedRefusals:  newRefusals("synced"),
-		centralRefusals: newRefusals("centraldata"),
-		managedRefusals: newRefusals("szctl"),
-	}
-}
-
 // Shutdown stops following the sources, then the cluster.
 func (m *Memory) Shutdown(ctx context.Context) error {
 	if _shared == nil {
 		return nil
 	}
 
-	if err := m.src.synced.Close(); err != nil {
-		szlog.Warnf("edge: close settings sync: %v", err)
-	}
-
-	if err := m.src.central.Close(); err != nil {
-		szlog.Warnf("edge: close centraldata sync: %v", err)
-	}
-
-	if err := m.src.managed.Close(); err != nil {
-		szlog.Warnf("edge: close szctl settings sync: %v", err)
-	}
+	m.src.Close()
 
 	// before the cluster: an Olric cache writes through its node
 	if err := m.cdnCache.Close(ctx); err != nil {
@@ -218,6 +167,24 @@ func (m *Memory) Shutdown(ctx context.Context) error {
 	}
 
 	return _shared.Shutdown(ctx)
+}
+
+// Ready is closed once the settings of the cluster are loaded.
+func (m *Memory) Ready() <-chan struct{} {
+	if m == nil {
+		return nil
+	}
+
+	return m.ready
+}
+
+// Sources the settings the spaces are built from, by where they come from.
+func (m *Memory) Sources() *sources.Sources {
+	if m == nil {
+		return nil
+	}
+
+	return m.src
 }
 
 // Cluster the Olric cluster this edge belongs to.
@@ -252,4 +219,13 @@ func (m *Memory) Setting(ns string) (*edgepb.Setting, error) {
 	}
 
 	return s.Setting, nil
+}
+
+// settingOf the setting of s, nil for a nil Space.
+func settingOf(s *space.Space) *edgepb.Setting {
+	if s == nil {
+		return nil
+	}
+
+	return s.Setting
 }

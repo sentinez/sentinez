@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package central
 
 import (
 	"github.com/sentinez/common/szcodec/protobuf"
@@ -26,9 +26,9 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// newCentralRow returns an empty row of table, nil when no setting is built
+// newRow returns an empty row of table, nil when no setting is built
 // from it: centraldata sends all its tables, those of a newer version too.
-func newCentralRow(table dbx.Table) proto.Message {
+func newRow(table dbx.Table) proto.Message {
 	switch table {
 	case sztable.PlatformResources:
 		return &platformpb.Resource{}
@@ -54,14 +54,14 @@ func newCentralRow(table dbx.Table) proto.Message {
 // decode returns the rows of changes, and what they hold that this edge
 // does not understand. A row that cannot be decoded never fails the others,
 // which are those of every tenant.
-func (c *CentralSink) decode(changes []*centraldatapb.Change,
+func (c *Sink) decode(changes []*centraldatapb.Change,
 ) (rows, map[rowKey][]string) {
 	next, unknown := make(rows), make(map[rowKey][]string)
 	skipped := make(map[dbx.Table]int)
 
 	for _, change := range changes {
 		key := rowKey{dbx.Table(change.GetTable()), change.GetId()}
-		if newCentralRow(key.table) == nil {
+		if newRow(key.table) == nil {
 			skipped[key.table]++
 
 			continue
@@ -92,7 +92,7 @@ func decodeRow(change *centraldatapb.Change, old proto.Message,
 ) (proto.Message, []string) {
 	table, id := dbx.Table(change.GetTable()), change.GetId()
 
-	row := newCentralRow(table)
+	row := newRow(table)
 	if row == nil {
 		szlog.Debugf("edge: centraldata: %s %s skipped", table, id)
 
@@ -121,7 +121,7 @@ func decodeRow(change *centraldatapb.Change, old proto.Message,
 func ownerRow(change *centraldatapb.Change, old proto.Message) proto.Message {
 	table, id := dbx.Table(change.GetTable()), change.GetId()
 
-	row := newCentralRow(table)
+	row := newRow(table)
 	if err := proto.Unmarshal(change.GetRow().GetValue(), row); err == nil &&
 		idOf(row) == id && resourceOf(row) != "" {
 		return row

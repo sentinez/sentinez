@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -43,7 +44,7 @@ func hostStore(t *testing.T, settings ...*edgepb.Setting) *Memory {
 	for _, s := range settings {
 		m.load(s.GetIngress().GetResource().GetId(), s)
 		t.Cleanup(func() {
-			m.unload(s.GetIngress().GetResource().GetId(), namespace(s))
+			m.unload(s.GetIngress().GetResource().GetId(), sources.Namespace(s))
 		})
 	}
 

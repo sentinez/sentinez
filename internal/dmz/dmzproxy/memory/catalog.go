@@ -16,15 +16,14 @@ package memory
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/sentinez/common/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -35,13 +34,17 @@ var (
 	// ErrHeld another resource holds the namespace or the domain.
 	ErrHeld = errors.New("held by another resource")
 	// ErrQuota its tenant would take more of this edge than it may.
-	ErrQuota = space.ErrQuota
+	ErrQuota = tenant.ErrQuota
 	// errInternalDomain the custom domain is one of the namespaces.
 	errInternalDomain = errors.New("the domain is under the internal " +
 		"domain of the edge")
 	errNoNamespace = errors.New("ingress.resource has no namespace nor " +
 		"domain")
 )
+
+// _newerVersion why a setting this edge does not understand is not loaded.
+const _newerVersion = "written by a newer version, this edge does not " +
+	"understand it"
 
 // Entry a setting this edge knows and what it does with it. The setting is
 // normalized, and without its certificates.
@@ -72,16 +75,16 @@ func (m *Memory) Catalog(stored []*edgepb.ManagedSetting) []*Entry {
 			&edgepb.ManagedSetting{Setting: s}))
 	}
 
-	m.src.central.Range(func(id string, s *edgepb.Setting) bool {
-		add(id, _sourceCentral, s)
+	m.src.Central.Range(func(id string, s *edgepb.Setting) bool {
+		add(id, sources.Central, s)
 		return true
 	})
-	m.src.synced.Range(func(id string, s *edgepb.Setting) bool {
-		add(id, _sourceFile, s)
+	m.src.Synced.Range(func(id string, s *edgepb.Setting) bool {
+		add(id, sources.File, s)
 		return true
 	})
-	m.src.locals.Range(func(_ string, s *edgepb.Setting) bool {
-		add("", _sourceFile, s)
+	m.src.Locals.Range(func(_ string, s *edgepb.Setting) bool {
+		add("", sources.File, s)
 		return true
 	})
 	for _, s := range stored {
@@ -101,10 +104,10 @@ func (m *Memory) Catalog(stored []*edgepb.ManagedSetting) []*Entry {
 // managedEntry the entry of s, a setting of the store of szctl: pending
 // until this edge received the revision.
 func (m *Memory) managedEntry(s *edgepb.ManagedSetting) *Entry {
-	id := managedId(s)
-	e := m.entry(_ctlOwner+id, _sourceCtl, s)
+	id := sources.ManagedId(s)
+	e := m.entry(sources.CtlOwner(id), sources.Ctl, s)
 
-	cur, _ := m.src.managed.Load(id)
+	cur, _ := m.src.Managed.Load(id)
 	if cur.GetRevision() < s.GetRevision() {
 		e.State = edgepb.SettingState_SETTING_STATE_PENDING
 		e.Error = ""
@@ -115,7 +118,7 @@ func (m *Memory) managedEntry(s *edgepb.ManagedSetting) *Entry {
 
 func (m *Memory) entry(owner string, source edgepb.SettingSource,
 	s *edgepb.ManagedSetting) *Entry {
-	ns := namespace(s.GetSetting())
+	ns := sources.Namespace(s.GetSetting())
 	e := &Entry{Source: source}
 	e.State, e.Error = m.stateOf(owner, ns, source)
 
@@ -136,7 +139,7 @@ func (m *Memory) entry(owner string, source edgepb.SettingSource,
 func (m *Memory) shown(ns string, e *Entry,
 	raw *edgepb.Setting) *edgepb.Setting {
 	st := proto.CloneOf(raw)
-	if e.Source != _sourceCtl &&
+	if e.Source != sources.Ctl &&
 		e.State == edgepb.SettingState_SETTING_STATE_LOADED {
 		if running, ok := m.Space(ns); ok {
 			st = proto.CloneOf(running.Setting)
@@ -156,20 +159,20 @@ func (m *Memory) shown(ns string, e *Entry,
 // ns with, and why it is not loaded.
 func (m *Memory) stateOf(owner, ns string, source edgepb.SettingSource,
 ) (edgepb.SettingState, string) {
-	holder, held := m.owners.holder(ns)
-	if held && holder != owner && m.sourceOf(holder, ns) > source {
+	holder, held := m.owners.Holder(ns)
+	if held && holder != owner && m.src.Of(holder, ns) > source {
 		return edgepb.SettingState_SETTING_STATE_SHADOWED,
-			"the namespace is served from " + sourceName(
-				m.sourceOf(holder, ns))
+			"the namespace is served from " + sources.Name(
+				m.src.Of(holder, ns))
 	}
 
 	reason, _ := m.failures.Load(owner)
-	if m.waiting.of(owner) != nil {
+	if m.waiting.Of(owner) != nil {
 		return edgepb.SettingState_SETTING_STATE_WAITING, reason
 	}
 
-	if reason == "" {
-		reason = m.refusedReason(owner, source)
+	if reason == "" && m.src.Refused(owner, source) {
+		reason = _newerVersion
 	}
 
 	if reason != "" {
@@ -181,34 +184,6 @@ func (m *Memory) stateOf(owner, ns string, source edgepb.SettingSource,
 	}
 
 	return edgepb.SettingState_SETTING_STATE_LOADED, ""
-}
-
-// refusedReason why the setting of owner is refused as one of a newer
-// version (refusals.go), "" when it is not.
-func (m *Memory) refusedReason(owner string,
-	source edgepb.SettingSource) string {
-	refused := map[edgepb.SettingSource]*refusals{
-		_sourceFile:    m.src.syncedRefusals,
-		_sourceCtl:     m.src.managedRefusals,
-		_sourceCentral: m.src.centralRefusals,
-	}[source]
-
-	if _, ok := refused.inForce.Load(ownedId(owner)); !ok {
-		return ""
-	}
-
-	return "written by a newer version, this edge does not understand it"
-}
-
-func sourceName(source edgepb.SettingSource) string {
-	switch source {
-	case _sourceCentral:
-		return "centraldata"
-	case _sourceCtl:
-		return "szctl"
-	default:
-		return "proxy.yaml"
-	}
 }
 
 // Check reports why the setting s, normalized, would not load as the one of
@@ -237,13 +212,13 @@ func (m *Memory) Check(s *edgepb.Setting,
 
 	m.applyMu.Lock()
 	running, _ := m.Space(res.GetNamespace())
-	tenant, err := m.tenants.admit(running, s)
+	owner, err := m.tenants.Admit(settingOf(running), s)
 	m.applyMu.Unlock()
 	if err != nil {
 		return err
 	}
 
-	draft, err := m.builder.Build(running, tenant, s)
+	draft, err := m.builder.Build(running, owner, s)
 	if err != nil {
 		return err
 	}
@@ -263,7 +238,7 @@ func (m *Memory) checkNames(res *edgepb.Resource) error {
 
 	// a setting without a namespace is keyed by its domain: under the
 	// internal domain, it only serves a name no namespace holds
-	if domain != ns && m.hosts.internal(domain) {
+	if domain != ns && m.hosts.Internal(domain) {
 		return fmt.Errorf("%q: %w", domain, errInternalDomain)
 	}
 
@@ -279,12 +254,12 @@ func (m *Memory) conflict(res *edgepb.Resource, e *Entry) error {
 		res.GetDomain() == other.GetDomain()
 
 	switch {
-	case e.Source == _sourceCentral && (sameId || sameDomain ||
+	case e.Source == sources.Central && (sameId || sameDomain ||
 		sameNs && !m.heldBelow(res.GetNamespace())):
 		return fmt.Errorf("resource %s: %w", other.GetId(), ErrCentral)
-	case e.Source == _sourceCtl && !sameId && sameNs,
+	case e.Source == sources.Ctl && !sameId && sameNs,
 		// the one of the file is replaced with its namespace
-		sameDomain && !sameNs && (e.Source == _sourceFile || !sameId):
+		sameDomain && !sameNs && (e.Source == sources.File || !sameId):
 		return fmt.Errorf("%q of %s: %w", other.GetNamespace(),
 			other.GetId(), ErrHeld)
 	}
@@ -295,29 +270,7 @@ func (m *Memory) conflict(res *edgepb.Resource, e *Entry) error {
 // heldBelow reports whether a setting of szctl or the file holds namespace
 // ns: a resource of centraldata only waits for it.
 func (m *Memory) heldBelow(ns string) bool {
-	holder, held := m.owners.holder(ns)
+	holder, held := m.owners.Holder(ns)
 
-	return held && m.sourceOf(holder, ns) != _sourceCentral
-}
-
-// _seedTimeout bounds what a store that does not answer delays the start.
-const _seedTimeout = 5 * time.Second
-
-// Seed loads the settings of the store this edge lacks; see SeedManaged.
-func (m *Memory) Seed(ctx context.Context) error {
-	if m.src.store == nil {
-		return nil
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, _seedTimeout)
-	defer cancel()
-
-	settings, err := m.src.store.List(ctx)
-	if err != nil {
-		return err
-	}
-
-	m.SeedManaged(ctx, settings)
-
-	return nil
+	return held && m.src.Of(holder, ns) != sources.Central
 }

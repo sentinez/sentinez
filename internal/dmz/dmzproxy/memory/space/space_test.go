@@ -268,3 +268,33 @@ func TestBuildJoinsTheErrors(t *testing.T) {
 		assert.ErrorContains(t, err, want)
 	}
 }
+
+func scopedSetting(tenant, resource, ns string) *edgepb.Setting {
+	return &edgepb.Setting{
+		Metadata: &edgepb.Metadata{TenantId: tenant},
+		Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
+			Id: resource, Namespace: ns,
+		}},
+	}
+}
+
+// TestCacheScopeTellsSettingsApart settings whose ids, back to back, would
+// read the same have scopes of their own.
+func TestCacheScopeTellsSettingsApart(t *testing.T) {
+	scope := func(tenant, resource, ns string) string {
+		return string(cacheScope(scopedSetting(tenant, resource, ns)))
+	}
+
+	base := scope("t1", "r1", "shop")
+	assert.Equal(t, base, scope("t1", "r1", "shop"))
+
+	for _, other := range []string{
+		scope("t2", "r1", "shop"),
+		scope("t1", "r2", "shop"),
+		scope("t1", "r1", "shops"),
+		scope("t1r", "1", "shop"),
+		scope("t", "1r1", "shop"),
+	} {
+		assert.NotEqual(t, base, other)
+	}
+}

@@ -12,53 +12,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package space
+// Package certificates opens the sealed certificates of the settings: the one
+// a custom domain is served with, and those its upstreams are dialed with.
+package certificates
 
 import (
 	"crypto/tls"
 	"crypto/x509"
-	"errors"
 	"fmt"
 
-	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/defense/szcrypto/certs"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
-// buildCertificate the certificate s serves for its custom domain: none
-// without one or in passthrough mode, which serve none, and none, logged,
-// when no server certificate of its setting is valid now. That takes time
-// alone, and must not keep the changes of the namespace, its block rules
-// included, off the edge.
-func (b *Builder) buildCertificate(s *Space) error {
-	domain := s.Resource().GetDomain()
-	sealed := s.Setting.GetIngress().GetTls().GetCertificates()
-	if len(sealed) == 0 || domain == "" || !s.Terminates() {
-		return nil
-	}
-
-	cert, err := b.openCertificate(domain, sealed)
-	if errors.Is(err, certs.ErrNoValidCertificate) {
-		szlog.Errorf("edge: %q is loaded without the certificate of its "+
-			"custom domain: %v", s.Resource().GetNamespace(), err)
-
-		return nil
-	}
-
-	s.Cert = cert
-
-	return err
-}
-
-// openCertificate the certificate out of sealed valid now for domain.
-func (b *Builder) openCertificate(domain string,
+// Open the certificate out of sealed valid now for domain,
+// certs.ErrNoValidCertificate without one.
+func Open(sealer *seal.Sealer, domain string,
 	sealed []*edgepb.Certificate) (*tls.Certificate, error) {
-	if b.Sealer == nil {
+	if sealer == nil {
 		return nil, seal.ErrNoDataKey
 	}
 
-	pairs, pool, err := openAll(b.Sealer, sealed)
+	pairs, pool, err := openAll(sealer, sealed)
 	if err != nil {
 		return nil, err
 	}

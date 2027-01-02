@@ -19,7 +19,9 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/sentinez/sentinez/pkg/settingstore"
@@ -36,11 +38,16 @@ const _localCDNCacheShare = 100
 // tests and benchmarks of the chain. A setting that fails to load is
 // logged and not served, as on an edge.
 func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
-	m := newMemory(&cluster.Cluster{}, &space.Builder{
+	return newLocal(maker, nil, settings...)
+}
+
+func newLocal(maker szhttp.ReverseMaker, store settingstore.Store,
+	settings ...*edgepb.Setting) *Memory {
+	m := newMemory(sources.New(&cluster.Cluster{}, store), &space.Builder{
 		Upstream: upstream.Maker{
 			Reverse: maker, MaxConns: defaults.UpstreamMaxConns,
 		},
-	}, space.Limits{},
+	}, tenant.Limits{},
 		cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), "")
 
 	for _, s := range settings {
@@ -54,8 +61,7 @@ func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 // to be managed: for the tests of the gRPC service.
 func NewLocalStore(maker szhttp.ReverseMaker,
 	store settingstore.Store) *Memory {
-	m := NewLocal(maker)
-	m.src.store = store
+	m := newLocal(maker, store)
 	m.watch()
 	m.readyOnce.Do(func() { close(m.ready) })
 
@@ -64,6 +70,6 @@ func NewLocalStore(maker szhttp.ReverseMaker,
 
 // LoadFile loads s as the setting of the proxy.yaml of this edge.
 func (m *Memory) LoadFile(s *edgepb.Setting) {
-	m.src.locals.Store(namespace(s), s)
+	m.src.Locals.Store(sources.Namespace(s), s)
 	m.loadLocal(s)
 }

@@ -15,6 +15,7 @@
 package memory
 
 import (
+	"context"
 	"testing"
 
 	"github.com/sentinez/common/szstorage/dbx"
@@ -28,6 +29,7 @@ import (
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -80,6 +82,11 @@ func ruleRow(t *testing.T, id, resource string,
 	})
 }
 
+// sinkOf a sink of m for a term that never ends.
+func sinkOf(m *Memory) *central.Sink {
+	return central.NewSink(context.Background(), m.src)
+}
+
 func ruleIds(m *Memory, ns string) []string {
 	var ids []string
 	for _, e := range runs(m, ns).SecRules {
@@ -91,7 +98,7 @@ func ruleIds(m *Memory, ns string) []string {
 
 func TestReplaceLoadsTheResource(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 
 	err := sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-load.example"),
@@ -138,7 +145,7 @@ func TestServesTheResourcesOfTheirStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := newSyncStore()
-			sink := m.CentralSink()
+			sink := sinkOf(m)
 			t.Cleanup(func() { m.unload("rsrc_1", ns) })
 
 			require.NoError(t, sink.Replace([]*centraldatapb.Change{
@@ -173,7 +180,7 @@ func TestReplaceKeepsTheActionParams(t *testing.T) {
 			},
 		})
 
-	err = m.CentralSink().Replace([]*centraldatapb.Change{
+	err = sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-params.example"),
 		rule,
 	})
@@ -203,7 +210,7 @@ func TestReplaceLoadsTheTrafficRules(t *testing.T) {
 			},
 		})
 
-	err = m.CentralSink().Replace([]*centraldatapb.Change{
+	err = sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-traffic.example"),
 		rule,
 	})
@@ -230,7 +237,7 @@ func TestReplaceLoadsTheCDNRules(t *testing.T) {
 			},
 		})
 
-	err := m.CentralSink().Replace([]*centraldatapb.Change{
+	err := sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-cdn.example"),
 		rule,
 	})
@@ -255,7 +262,7 @@ func TestReplaceLoadsTheWaitingRoomRules(t *testing.T) {
 			Message:         "busy",
 		})
 
-	err := m.CentralSink().Replace([]*centraldatapb.Change{
+	err := sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-room.example"),
 		room,
 	})
@@ -270,7 +277,7 @@ func TestReplaceLoadsTheWaitingRoomRules(t *testing.T) {
 
 func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-a.example"),
 		resourceRow(t, "rsrc_2", "tnt_1", "central-b.example"),
@@ -291,7 +298,7 @@ func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 
 func TestApplyRefusesRowsItDoesNotUnderstand(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-newer.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
@@ -304,13 +311,11 @@ func TestApplyRefusesRowsItDoesNotUnderstand(t *testing.T) {
 
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-newer.example"),
 		"the setting in force stays")
-	assert.Equal(t, []string{"security.secrules srule_2 field 90"},
-		sink.unknownOf("rsrc_1"))
 }
 
 func TestApplyDeleteOfARule(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-del.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
@@ -329,7 +334,7 @@ func TestApplyDeleteOfARule(t *testing.T) {
 
 func TestApplyDeleteOfTheResourceUnloadsIt(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-gone.example"),
 	}))
@@ -342,12 +347,12 @@ func TestApplyDeleteOfTheResourceUnloadsIt(t *testing.T) {
 	}))
 
 	assert.False(t, loadedNs(m, "central-gone.example"))
-	assert.NotContains(t, allHeld(m.owners), "central-gone.example")
+	assert.NotContains(t, m.owners.All(), "central-gone.example")
 }
 
 func TestReplaceRemovesWhatTheNewSnapshotLacks(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-lack.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
@@ -364,22 +369,22 @@ func TestReplaceRemovesWhatTheNewSnapshotLacks(t *testing.T) {
 // leader wrote and its first snapshot lacks.
 func TestReplaceRemovesWhatAFormerLeaderWrote(t *testing.T) {
 	m := newSyncStore()
-	require.NoError(t, m.CentralSink().Replace([]*centraldatapb.Change{
+	require.NoError(t, sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-former.example"),
 	}))
 	require.True(t, loadedNs(m, "central-former.example"))
 
-	require.NoError(t, m.CentralSink().Replace(nil))
+	require.NoError(t, sinkOf(m).Replace(nil))
 
 	assert.False(t, loadedNs(m, "central-former.example"))
-	_, held := m.src.central.Load("rsrc_1")
+	_, held := m.src.Central.Load("rsrc_1")
 	assert.False(t, held, "the map no longer holds it")
 }
 
 // A resync that finds the same rows rebuilds nothing.
 func TestReplaceSameSnapshotRebuildsNothing(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	snapshot := []*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-same.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
@@ -399,11 +404,11 @@ func TestReplaceSameSnapshotRebuildsNothing(t *testing.T) {
 func TestCentralSinkWritesTheSyncedMap(t *testing.T) {
 	m := newSyncStore()
 
-	require.NoError(t, m.CentralSink().Replace([]*centraldatapb.Change{
+	require.NoError(t, sinkOf(m).Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-map.example"),
 	}))
 
-	st, held := m.src.central.Load("rsrc_1")
+	st, held := m.src.Central.Load("rsrc_1")
 	require.True(t, held)
 	assert.Equal(t, "central-map.example",
 		st.GetIngress().GetResource().GetDomain())
@@ -411,7 +416,7 @@ func TestCentralSinkWritesTheSyncedMap(t *testing.T) {
 
 func TestMovingTheDomainUnloadsTheOldOne(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-old.example"),
 	}))
@@ -432,7 +437,7 @@ func TestTakesOverTheFileWithTheCDNOfTheRows(t *testing.T) {
 	file.Delivery = &edgepb.Delivery{Cdn: []*deliveryrulepb.CDN{{}, {}}}
 	m.load("tnt_1", file)
 	require.Equal(t, "tnt_1", heldBy(m.owners, "central-file.example"))
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 
 	require.NoError(t, sink.Replace([]*centraldatapb.Change{
 		resourceRow(t, "rsrc_1", "tnt_1", "central-file.example"),

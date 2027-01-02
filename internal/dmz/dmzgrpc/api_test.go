@@ -65,7 +65,7 @@ func newService(t *testing.T) (*SentinezEdgeService, func()) {
 			func(context.Context) string { return "tester" }), func() {
 			all, err := store.List(t.Context())
 			require.NoError(t, err)
-			mem.ReplaceManaged(t.Context(), all)
+			mem.Sources().ReplaceManaged(t.Context(), all)
 		}
 }
 
@@ -250,7 +250,8 @@ func TestPutSharedNeedsATenant(t *testing.T) {
 	_, err := put(t, e, s, 0)
 	require.NoError(t, err, "an edge alone has the default tenant")
 
-	e.mem = memory.NewLocalStore(newNoProxy, sharedStore{e.mem.Store()})
+	e.mem = memory.NewLocalStore(newNoProxy,
+		sharedStore{e.mem.Sources().Store()})
 	_, err = put(t, e, s, 1)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }

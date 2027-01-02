@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package directory
 
 import (
 	"strings"
@@ -20,23 +20,23 @@ import (
 	"github.com/sentinez/common/szdef/normalize"
 )
 
-// hosts resolves the host of a request to its namespace: the internal
+// Hosts resolves the host of a request to its namespace: the internal
 // domain <namespace>.<SZ_EDGE_DOMAIN> of a held namespace, else the custom
 // domain of a loaded setting.
-type hosts struct {
+type Hosts struct {
 	// suffix "." + SZ_EDGE_DOMAIN, normalized; "" without one
 	suffix string
 
 	// owners the holder of each namespace
-	owners *claims
+	owners *Claims
 	// byDomain the namespace of each custom domain
-	byDomain *claims
+	byDomain *Claims
 }
 
-// newHosts the hosts of the internal domain base (SZ_EDGE_DOMAIN) and the
+// NewHosts the hosts of the internal domain base (SZ_EDGE_DOMAIN) and the
 // namespaces of owners; "" serves the custom domains only.
-func newHosts(base string, owners *claims) *hosts {
-	h := &hosts{owners: owners, byDomain: newClaims()}
+func NewHosts(base string, owners *Claims) *Hosts {
+	h := &Hosts{owners: owners, byDomain: NewClaims()}
 	if base = normalize.ResourceDomain(base); base != "" {
 		h.suffix = "." + base
 	}
@@ -44,20 +44,20 @@ func newHosts(base string, owners *claims) *hosts {
 	return h
 }
 
-// namespace of host, a domain the edge serves. A custom domain is never
+// Namespace of host, a domain the edge serves. A custom domain is never
 // under SZ_EDGE_DOMAIN but the one of a setting stored before namespace,
 // which keeps its name only while no resource holds the namespace it
 // names: an internal domain is the one of its namespace.
-func (h *hosts) namespace(host string) (string, bool) {
+func (h *Hosts) Namespace(host string) (string, bool) {
 	host = normalize.ResourceDomain(host)
 	label, internal := h.label(host)
 	if internal {
-		if _, held := h.owners.holder(label); held {
+		if _, held := h.owners.Holder(label); held {
 			return label, true
 		}
 	}
 
-	if ns, ok := h.byDomain.holder(host); ok {
+	if ns, ok := h.byDomain.Holder(host); ok {
 		return ns, true
 	}
 
@@ -66,7 +66,7 @@ func (h *hosts) namespace(host string) (string, bool) {
 
 // label the namespace of the internal domain host: its first label, when
 // the rest is SZ_EDGE_DOMAIN.
-func (h *hosts) label(host string) (string, bool) {
+func (h *Hosts) label(host string) (string, bool) {
 	if h.suffix == "" {
 		return "", false
 	}
@@ -79,25 +79,30 @@ func (h *hosts) label(host string) (string, bool) {
 	return label, true
 }
 
-// internal reports whether domain is under SZ_EDGE_DOMAIN: the namespaces
+// Internal reports whether domain is under SZ_EDGE_DOMAIN: the namespaces
 // own those names, no custom domain may take one.
-func (h *hosts) internal(domain string) bool {
+func (h *Hosts) Internal(domain string) bool {
 	return h.suffix != "" && (strings.HasSuffix(domain, h.suffix) ||
 		domain == h.suffix[1:])
 }
 
-// claim gives the custom domain to namespace ns, unless another one holds
+// Holder the namespace that holds the custom domain.
+func (h *Hosts) Holder(domain string) (string, bool) {
+	return h.byDomain.Holder(domain)
+}
+
+// Claim gives the custom domain to namespace ns, unless another one holds
 // it: it returns the holder. An empty domain is no claim.
-func (h *hosts) claim(domain, ns string) (string, bool) {
+func (h *Hosts) Claim(domain, ns string) (string, bool) {
 	if domain == "" {
 		return ns, true
 	}
 
-	return h.byDomain.claim(domain, ns)
+	return h.byDomain.Claim(domain, ns)
 }
 
-// release frees the custom domain if namespace ns holds it, and reports
+// Release frees the custom domain if namespace ns holds it, and reports
 // whether it did.
-func (h *hosts) release(domain, ns string) bool {
-	return domain != "" && h.byDomain.release(domain, ns)
+func (h *Hosts) Release(domain, ns string) bool {
+	return domain != "" && h.byDomain.Release(domain, ns)
 }

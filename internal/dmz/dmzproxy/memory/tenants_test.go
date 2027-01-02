@@ -21,6 +21,8 @@ import (
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 
 	sztable "github.com/sentinez/common/szstorage/table"
 	"github.com/stretchr/testify/assert"
@@ -53,13 +55,13 @@ func tenantStored(tenant string) []*edgepb.ManagedSetting {
 // contest the sources of settings for the namespace of the victim.
 type contest struct {
 	m    *Memory
-	sink *CentralSink
+	sink *central.Sink
 }
 
 func newContest() *contest {
 	m := newSyncStore()
 
-	return &contest{m: m, sink: m.CentralSink()}
+	return &contest{m: m, sink: sinkOf(m)}
 }
 
 // central gives the rows of the resource of tenant, none for "".
@@ -86,11 +88,11 @@ func (c *contest) do(t *testing.T, step [2]string) {
 	case "file":
 		c.m.share(t.Context(), tenantSetting(tenant))
 	case "file gone":
-		require.NoError(t, c.m.src.synced.Delete(t.Context(), tenant))
+		require.NoError(t, c.m.src.Synced.Delete(t.Context(), tenant))
 	case "ctl":
-		c.m.ReplaceManaged(t.Context(), tenantStored(tenant))
+		c.m.src.ReplaceManaged(t.Context(), tenantStored(tenant))
 	case "ctl gone":
-		c.m.ReplaceManaged(t.Context(), nil)
+		c.m.src.ReplaceManaged(t.Context(), nil)
 	}
 }
 
@@ -102,7 +104,7 @@ type tenantTest struct {
 }
 
 func heldTests() []tenantTest {
-	const ctl = _ctlOwner + "rsrc_v"
+	ctl := sources.CtlOwner("rsrc_v")
 
 	return []tenantTest{
 		{"szctl first", [][2]string{{"ctl", "tnt_v"}, {"central", "tnt_a"}},
@@ -167,18 +169,18 @@ func TestVictimStaysServed(t *testing.T) {
 	c.do(t, [2]string{"ctl", "tnt_v"})
 	c.do(t, [2]string{"central", "tnt_a"})
 
-	assert.Equal(t, _victimNs, heldBy(c.m.hosts.byDomain, _victimDomain))
+	assert.Equal(t, _victimNs, heldBy(c.m.hosts, _victimDomain))
 	assert.Equal(t, uint32(1), rulesetLevel(t, c.m, _victimNs))
 
-	written, ok := c.m.src.central.Load("rsrc_a")
+	written, ok := c.m.src.Central.Load("rsrc_a")
 	require.True(t, ok)
 	assert.Nil(t, written.GetSecurity().GetRuleset(),
 		"the ruleset of the victim is no base of another tenant")
 
 	stored := tenantStored("tnt_v")
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
-		_sourceCtl:     edgepb.SettingState_SETTING_STATE_LOADED,
-		_sourceCentral: edgepb.SettingState_SETTING_STATE_WAITING,
+		sources.Ctl:     edgepb.SettingState_SETTING_STATE_LOADED,
+		sources.Central: edgepb.SettingState_SETTING_STATE_WAITING,
 	}, statesOf(c.m.Catalog(stored)))
 }
 

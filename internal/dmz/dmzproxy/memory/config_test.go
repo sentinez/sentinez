@@ -21,7 +21,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -116,15 +116,15 @@ func tenantConfig(requests, conns, places, limiters string,
 func TestTenantLimits(t *testing.T) {
 	got, err := tenantLimits(tenantConfig("", "", "", ""))
 	require.NoError(t, err)
-	assert.Equal(t, space.Limits{Size: space.Size{
+	assert.Equal(t, tenant.Limits{Size: tenant.Size{
 		RoomPlaces: defaults.TenantMaxRoomPlaces,
 		Limiters:   defaults.TenantMaxLimiters,
 	}}, got, "unset")
 
 	got, err = tenantLimits(tenantConfig("7", "6", "8", "9"))
 	require.NoError(t, err)
-	assert.Equal(t, space.Limits{Requests: 7, Conns: 6,
-		Size: space.Size{RoomPlaces: 8, Limiters: 9}}, got)
+	assert.Equal(t, tenant.Limits{Requests: 7, Conns: 6,
+		Size: tenant.Size{RoomPlaces: 8, Limiters: 9}}, got)
 }
 
 func TestTenantLimitsRejectsInvalid(t *testing.T) {

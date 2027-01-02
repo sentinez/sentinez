@@ -23,7 +23,9 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/stretchr/testify/assert"
@@ -39,9 +41,9 @@ func newSyncStore() *Memory {
 
 // newSyncStoreOf newSyncStore with the internal domain edgeDomain.
 func newSyncStoreOf(edgeDomain string) *Memory {
-	m := newMemory(&cluster.Cluster{}, &space.Builder{
+	m := newMemory(sources.New(&cluster.Cluster{}, nil), &space.Builder{
 		Upstream: upstream.Maker{MaxConns: defaults.UpstreamMaxConns},
-	}, space.Limits{},
+	}, tenant.Limits{},
 		cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), edgeDomain)
 	m.watch()
 
@@ -200,7 +202,7 @@ func TestShareAppliesChanges(t *testing.T) {
 			}
 
 			// deleting a missing key changes nothing
-			require.NoError(t, m.src.synced.Delete(ctx, tt.giveDelete))
+			require.NoError(t, m.src.Synced.Delete(ctx, tt.giveDelete))
 
 			for _, ns := range tt.wantLoaded {
 				assert.True(t, loadedNs(m, ns), ns)
@@ -210,7 +212,7 @@ func TestShareAppliesChanges(t *testing.T) {
 				assert.False(t, loadedNs(m, ns), ns)
 			}
 
-			assert.Equal(t, tt.wantOwners, allHeld(m.owners))
+			assert.Equal(t, tt.wantOwners, m.owners.All())
 		})
 	}
 }
@@ -220,7 +222,7 @@ func TestShareSkipsUnchangedSetting(t *testing.T) {
 	m := newSyncStore()
 
 	var changes int
-	m.src.synced.OnChange(func(id string, prev, next *edgepb.Setting) {
+	m.src.Synced.OnChange(func(id string, prev, next *edgepb.Setting) {
 		changes++
 		m.applySetting(id, prev, next)
 	})
@@ -237,7 +239,7 @@ func TestShareWithoutTenantIdStaysLocal(t *testing.T) {
 	m.share(context.Background(), newSetting("", "sync-local"))
 
 	assert.True(t, loadedNs(m, "sync-local"))
-	_, ok := m.src.synced.Load("")
+	_, ok := m.src.Synced.Load("")
 	assert.False(t, ok)
 }
 
@@ -248,7 +250,7 @@ func TestShareDefaultTenantIdStaysLocal(t *testing.T) {
 		newSetting(defaults.TenantId, "sync-default"))
 
 	assert.True(t, loadedNs(m, "sync-default"))
-	_, ok := m.src.synced.Load(defaults.TenantId)
+	_, ok := m.src.Synced.Load(defaults.TenantId)
 	assert.False(t, ok)
 }
 
@@ -273,16 +275,16 @@ func TestCentralReleaseRestoresFileSetting(t *testing.T) {
 			ns := tt.giveShare.GetIngress().GetResource().GetDomain()
 			m := newSyncStore()
 			m.share(ctx, tt.giveShare)
-			require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
+			require.NoError(t, m.src.Central.Store(ctx, "rsrc_1",
 				newSetting("tnt_1", ns)))
 			require.Equal(t, "rsrc_1", heldBy(m.owners, ns),
 				"centraldata outranks")
 
 			if tt.giveNext == nil {
-				require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
+				require.NoError(t, m.src.Central.Delete(ctx, "rsrc_1"))
 			} else {
 				require.NoError(t,
-					m.src.central.Store(ctx, "rsrc_1", tt.giveNext))
+					m.src.Central.Store(ctx, "rsrc_1", tt.giveNext))
 			}
 
 			assert.True(t, loadedNs(m, ns))
@@ -296,10 +298,10 @@ func TestCentralReleaseRestoresSettingInForce(t *testing.T) {
 	m := newSyncStore()
 	m.share(ctx, newSetting("tnt_1", "rel-in-force"))
 	m.share(ctx, newerSetting("tnt_1", "rel-in-force"))
-	require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
+	require.NoError(t, m.src.Central.Store(ctx, "rsrc_1",
 		newSetting("tnt_1", "rel-in-force")))
 
-	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
+	require.NoError(t, m.src.Central.Delete(ctx, "rsrc_1"))
 
 	st, err := m.Setting("rel-in-force")
 	require.NoError(t, err)
@@ -311,28 +313,22 @@ func TestCentralReleaseRestoresSettingInForce(t *testing.T) {
 func TestCentralReleaseWithoutFileSetting(t *testing.T) {
 	ctx := context.Background()
 	m := newSyncStore()
-	require.NoError(t, m.src.central.Store(ctx, "rsrc_1",
+	require.NoError(t, m.src.Central.Store(ctx, "rsrc_1",
 		newSetting("tnt_1", "rel-none")))
 
-	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
+	require.NoError(t, m.src.Central.Delete(ctx, "rsrc_1"))
 
 	assert.False(t, loadedNs(m, "rel-none"))
 }
 
-// heldBy the holder of key in c, "" when none.
-func heldBy(c *claims, key string) string {
-	holder, _ := c.holder(key)
-
-	return holder
+// holders tell who holds a key: directory.Claims, directory.Hosts.
+type holders interface {
+	Holder(key string) (string, bool)
 }
 
-// allHeld the holders of c, by key.
-func allHeld(c *claims) map[string]string {
-	all := make(map[string]string)
-	c.held.Range(func(key, holder string) bool {
-		all[key] = holder
-		return true
-	})
+// heldBy the holder of key in h, "" when none.
+func heldBy(h holders, key string) string {
+	holder, _ := h.Holder(key)
 
-	return all
+	return holder
 }

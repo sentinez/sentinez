@@ -12,7 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+// Package directory tells which resource holds each namespace and custom
+// domain of the edge, resolves the hosts of the requests by it, and keeps the
+// settings that wait for a name another one holds.
+package directory
 
 import (
 	"sync"
@@ -20,26 +23,39 @@ import (
 	"github.com/sentinez/common/szsync"
 )
 
-// claims the holder of each key: the resource id of a namespace (owners),
-// the namespace of a custom domain (hosts).
-type claims struct {
+// Claims the holder of each key: the resource id of a namespace, the namespace
+// of a custom domain (Hosts).
+type Claims struct {
 	// mu orders the writes; held is read without it
 	mu   sync.Mutex
 	held *szsync.Map[string, string]
 }
 
-func newClaims() *claims {
-	return &claims{held: szsync.NewMap[string, string]()}
+// NewClaims no key is held yet.
+func NewClaims() *Claims {
+	return &Claims{held: szsync.NewMap[string, string]()}
 }
 
-// holder of key.
-func (c *claims) holder(key string) (string, bool) {
+// Holder of key.
+func (c *Claims) Holder(key string) (string, bool) {
 	return c.held.Load(key)
 }
 
-// claim gives key to holder, unless another one holds it: it returns the
+// All the holders, by key.
+func (c *Claims) All() map[string]string {
+	all := make(map[string]string)
+	c.held.Range(func(key, holder string) bool {
+		all[key] = holder
+
+		return true
+	})
+
+	return all
+}
+
+// Claim gives key to holder, unless another one holds it: it returns the
 // holder.
-func (c *claims) claim(key, holder string) (string, bool) {
+func (c *Claims) Claim(key, holder string) (string, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -52,16 +68,16 @@ func (c *claims) claim(key, holder string) (string, bool) {
 	return holder, true
 }
 
-// take gives key to holder, whoever held it.
-func (c *claims) take(key, holder string) {
+// Take gives key to holder, whoever held it.
+func (c *Claims) Take(key, holder string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	c.held.Store(key, holder)
 }
 
-// release frees key if holder holds it, and reports whether it did.
-func (c *claims) release(key, holder string) bool {
+// Release frees key if holder holds it, and reports whether it did.
+func (c *Claims) Release(key, holder string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 

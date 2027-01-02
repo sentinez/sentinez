@@ -358,7 +358,7 @@ func TestUnloadDropsCertificate(t *testing.T) {
 
 func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 	m := newSyncStore()
-	sink := m.CentralSink()
+	sink := sinkOf(m)
 	cert := func(id string, usage platformpb.CaCertificateUsage,
 	) *centraldatapb.Change {
 		return caCertRow(t, id, usage)
@@ -381,7 +381,7 @@ func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {
 		cert("cacrt_e", mtls),
 	}))
 
-	st, ok := m.src.central.Load("rsrc_1")
+	st, ok := m.src.Central.Load("rsrc_1")
 	require.True(t, ok)
 	tls := st.GetIngress().GetTls()
 	assert.Equal(t, []string{"cacrt_a", "cacrt_b"},

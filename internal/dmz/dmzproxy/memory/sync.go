@@ -16,32 +16,13 @@ package memory
 
 import (
 	"context"
-	"fmt"
 
-	"github.com/sentinez/common/szdef/normalize"
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
-	"github.com/sentinez/sentinez/pkg/cluster"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 )
-
-const (
-	// _settingsMap names the synced map of the edge settings.
-	_settingsMap = "sentinez.dmz.edge.settings"
-	// _centralMap names the synced map of the settings built from the
-	// tables of centraldata, by resource id: only the leader of the zone
-	// follows centraldata and writes it (CentralSink), every edge loads it.
-	_centralMap = "sentinez.dmz.edge.central"
-)
-
-// settingSync holds the raw settings of every edge, by tenant id.
-type settingSync = cluster.SyncMap[edgepb.Setting, *edgepb.Setting]
-
-// newSettingSync the synced map of settings name of c.
-func newSettingSync(c *cluster.Cluster, name string) *settingSync {
-	return cluster.NewSyncMap[edgepb.Setting](c, name)
-}
 
 // Sync loads the settings of the cluster and shares local with it, then
 // keeps the spaces in step: every setting a node stores, here
@@ -56,21 +37,8 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	m.builder.Upstream.Reverse = maker
 	m.watch()
 
-	if err := m.src.synced.Start(ctx); err != nil {
+	if err := m.src.Start(ctx); err != nil {
 		return err
-	}
-
-	if err := m.src.central.Start(ctx); err != nil {
-		return fmt.Errorf("centraldata: %w", err)
-	}
-
-	if err := m.src.managed.Start(ctx); err != nil {
-		return fmt.Errorf("szctl: %w", err)
-	}
-
-	// Consul down does not stop the edge: the leader loads them later
-	if err := m.Seed(ctx); err != nil {
-		szlog.Warnf("edge: settings of szctl: %v", err)
 	}
 
 	for _, s := range local {
@@ -81,27 +49,26 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	return nil
 }
 
-// watch rebuilds the spaces on each change of the synced maps, but for
-// the settings this edge does not understand.
+// watch rebuilds the spaces on each change of the settings of the cluster.
 func (m *Memory) watch() {
-	m.src.synced.OnChange(m.src.syncedRefusals.gate(m.applySetting))
-	m.src.central.OnChange(m.src.centralRefusals.gate(m.applyCentral))
-	m.watchManaged()
+	m.src.Watch(sources.Hooks{
+		File: m.applySetting, Ctl: m.applyManaged, Central: m.applyCentral,
+	})
 }
 
 // share stores s in the synced map; the map skips a setting it holds
 // unchanged, so a restart does not make every edge rebuild it.
 func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	id := s.GetMetadata().GetTenantId()
-	if !space.OwnTenant(id) {
+	if !tenant.IsOwn(id) {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
-			"not synced", namespace(s))
+			"not synced", sources.Namespace(s))
 		m.LoadFile(s)
 
 		return
 	}
 
-	if err := m.src.synced.Store(ctx, id, s); err != nil {
+	if err := m.src.Synced.Store(ctx, id, s); err != nil {
 		szlog.Errorf("edge: share setting %s: %v", id, err)
 	}
 }
@@ -122,7 +89,7 @@ func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
 	defer m.applyMu.Unlock()
 	defer m.loadWaiting()
 
-	m.waiting.drop(id)
+	m.waiting.Drop(id)
 	m.failures.Delete(id)
 	m.unloadMoved(id, prev, next)
 
@@ -145,7 +112,7 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	defer m.applyMu.Unlock()
 	defer m.loadWaiting()
 
-	m.waiting.drop(id)
+	m.waiting.Drop(id)
 	m.failures.Delete(id)
 	if ns, held := m.unloadMoved(id, prev, next); held {
 		m.restore(ns)
@@ -155,12 +122,12 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 		return
 	}
 
-	ns := namespace(next)
-	switch holder, held := m.owners.holder(ns); {
+	ns := sources.Namespace(next)
+	switch holder, held := m.owners.Holder(ns); {
 	case !held:
 		// load claims it
-	case !m.foreignLower(ns, next):
-		m.owners.take(ns, id)
+	case !m.src.ForeignLower(ns, next):
+		m.owners.Take(ns, id)
 	case holder == id:
 		// it changed tenant
 		m.unload(id, ns)
@@ -168,23 +135,45 @@ func (m *Memory) applyCentral(id string, prev, next *edgepb.Setting) {
 	}
 
 	m.load(id, next)
-	if holder, _ := m.owners.holder(ns); holder == id {
+	if holder, _ := m.owners.Holder(ns); holder == id {
 		szlog.Infof("edge: resource %s loaded from centraldata (%s)", id, ns)
+	}
+}
+
+// applyManaged rebuilds the Space of the setting of szctl for resource id:
+// it outranks the setting of the file that holds the namespace, and the one
+// of centraldata only when that is of another tenant.
+func (m *Memory) applyManaged(id string, prev, next *edgepb.Setting) {
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	defer m.loadWaiting()
+
+	owner := sources.CtlOwner(id)
+	m.waiting.Drop(owner)
+	m.failures.Delete(owner)
+	// even if centraldata held it: the setting of the file may be of
+	// another tenant
+	if ns, _ := m.unloadMoved(owner, prev, next); ns != "" {
+		m.restore(ns)
+	}
+
+	if next != nil {
+		m.load(owner, next)
 	}
 }
 
 // debugCentral logs a change of the map of centraldata and the node that
 // wrote it: this edge when it leads, else the leader it synced it from.
 func (m *Memory) debugCentral(id string, prev, next *edgepb.Setting) {
-	op, ns := "updated", namespace(next)
+	op, ns := "updated", sources.Namespace(next)
 	switch {
 	case prev == nil:
 		op = "added"
 	case next == nil:
-		op, ns = "removed", namespace(prev)
+		op, ns = "removed", sources.Namespace(prev)
 	}
 
-	node, local := m.src.central.Origin(id)
+	node, local := m.src.Central.Origin(id)
 	if local {
 		szlog.Debugf("edge: centraldata: %s resource %s (%s), written "+
 			"here as the leader", op, id, ns)
@@ -200,11 +189,14 @@ func (m *Memory) debugCentral(id string, prev, next *edgepb.Setting) {
 // it. It returns that namespace, "" for none, and whether id held it.
 func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
 ) (string, bool) {
-	if prev == nil || next != nil && namespace(next) == namespace(prev) {
+	if prev == nil {
 		return "", false
 	}
 
-	old := namespace(prev)
+	old := sources.Namespace(prev)
+	if next != nil && sources.Namespace(next) == old {
+		return "", false
+	}
 
 	return old, m.unload(id, old)
 }
@@ -212,52 +204,11 @@ func (m *Memory) unloadMoved(id string, prev, next *edgepb.Setting,
 // restore loads the setting centraldata, or szctl, left namespace ns to, if
 // any: the one of szctl, else of the file.
 func (m *Memory) restore(ns string) {
-	id, s := m.lowerSetting(ns)
+	id, s := m.src.Lower(ns)
 	if s == nil {
 		return
 	}
 
 	m.load(id, s)
 	szlog.Infof("edge: %s loaded back from the setting %q", ns, id)
-}
-
-// lowerSetting the setting under the one of centraldata for namespace ns,
-// and its owner: the one of szctl, else of the file; nil for none.
-func (m *Memory) lowerSetting(ns string) (string, *edgepb.Setting) {
-	if owner, s := m.managedSetting(ns); s != nil {
-		return owner, s
-	}
-
-	return m.fileSetting(ns)
-}
-
-// fileSetting the setting of the file that holds namespace ns and its id:
-// this edge's own, whose id is "", or a synced one; nil for none.
-func (m *Memory) fileSetting(ns string) (string, *edgepb.Setting) {
-	if s, ok := m.src.locals.Load(ns); ok {
-		return "", s
-	}
-
-	var (
-		holder string
-		held   *edgepb.Setting
-	)
-	m.src.synced.Range(func(id string, s *edgepb.Setting) bool {
-		s = m.src.syncedRefusals.current(id, s)
-		if s == nil || namespace(s) != ns {
-			return true
-		}
-
-		holder, held = id, s
-
-		return false
-	})
-
-	return holder, held
-}
-
-// namespace of the raw (not normalized) s, as
-// normalize.NormalizeEdgeSetting normalizes it.
-func namespace(s *edgepb.Setting) string {
-	return normalize.ResourceNamespace(s.GetIngress().GetResource())
 }

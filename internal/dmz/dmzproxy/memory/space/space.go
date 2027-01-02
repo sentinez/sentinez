@@ -19,6 +19,7 @@ package space
 
 import (
 	"crypto/tls"
+	"encoding/binary"
 	"net/netip"
 	"time"
 
@@ -32,9 +33,12 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/routes"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 )
+
+const _passthrough = edgepb.TlsMode_TLS_MODE_PASSTHROUGH
 
 // _empty the Space of a request no stage resolved yet.
 var _empty = &Space{}
@@ -49,7 +53,7 @@ type Space struct {
 	Setting *edgepb.Setting
 	// Tenant who the edge counts what the Space uses on: the spaces of a
 	// tenant share one
-	Tenant *Tenant
+	Tenant *tenant.Tenant
 	// CacheScope starts the keys of the responses the Space caches: none
 	// is served to another tenant, resource or namespace
 	CacheScope []byte
@@ -121,7 +125,7 @@ func (s *Space) Blocked(addr netip.Addr, now time.Time) bool {
 // reclaim its idle connections until it is released.
 func (s *Space) Start() {
 	s.Rooms.Apply()
-	s.Tenant.run(s)
+	s.Tenant.Run(s.Upstreams)
 }
 
 // Release ends s, which its namespace runs no more, or never did: it closes
@@ -138,5 +142,27 @@ func (s *Space) Release(kept *Space) {
 	}
 
 	s.Upstreams.Release(upstreams)
-	s.Tenant.stop(s)
+	s.Tenant.Stop(s.Upstreams)
+}
+
+func tenantOf(st *edgepb.Setting) string {
+	return st.GetMetadata().GetTenantId()
+}
+
+// cacheScope the tenant, the resource and the namespace of st, each after
+// its length: no two scopes are the same, nor the start of another. The
+// tenant and the resource tell apart two owners of a namespace, one after the
+// other.
+func cacheScope(st *edgepb.Setting) []byte {
+	res := st.GetIngress().GetResource()
+
+	var scope []byte
+	for _, part := range []string{
+		tenantOf(st), res.GetId(), res.GetNamespace(),
+	} {
+		scope = binary.AppendUvarint(scope, uint64(len(part)))
+		scope = append(scope, part...)
+	}
+
+	return scope
 }

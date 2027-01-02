@@ -21,6 +21,8 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -55,7 +57,7 @@ func running(m *Memory, ns string) string {
 // tiers puts and removes the setting of each source for a namespace.
 type tiers struct {
 	m    *Memory
-	sink *CentralSink
+	sink *central.Sink
 	ns   string
 	rows []*centraldatapb.Change
 }
@@ -63,7 +65,7 @@ type tiers struct {
 func newTiers(t *testing.T, ns string) *tiers {
 	m := newSyncStore()
 
-	return &tiers{m: m, sink: m.CentralSink(), ns: ns,
+	return &tiers{m: m, sink: sinkOf(m), ns: ns,
 		rows: []*centraldatapb.Change{
 			resourceRow(t, "rsrc_1", "tnt_1", ns),
 		}}
@@ -77,13 +79,13 @@ func (s *tiers) do(t *testing.T, step string) {
 	case "+file":
 		s.m.share(ctx, namedSetting("rsrc_f", s.ns, "file"))
 	case "-file":
-		require.NoError(t, s.m.src.synced.Delete(ctx, "tnt_1"))
+		require.NoError(t, s.m.src.Synced.Delete(ctx, "tnt_1"))
 	case "+ctl":
-		s.m.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
+		s.m.src.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
 			ctlSetting("rsrc_1", s.ns, 1),
 		})
 	case "-ctl":
-		s.m.ReplaceManaged(ctx, nil)
+		s.m.src.ReplaceManaged(ctx, nil)
 	case "+central":
 		require.NoError(t, s.sink.Replace(s.rows))
 	case "-central":
@@ -99,24 +101,24 @@ type precedenceTest struct {
 
 func precedenceTests() []precedenceTest {
 	return []precedenceTest{
-		{"file", []string{"+file"}, _sourceFile},
-		{"ctl over file", []string{"+file", "+ctl"}, _sourceCtl},
-		{"file under ctl", []string{"+ctl", "+file"}, _sourceCtl},
-		{"back to file", []string{"+file", "+ctl", "-ctl"}, _sourceFile},
-		{"late file back", []string{"+ctl", "+file", "-ctl"}, _sourceFile},
+		{"file", []string{"+file"}, sources.File},
+		{"ctl over file", []string{"+file", "+ctl"}, sources.Ctl},
+		{"file under ctl", []string{"+ctl", "+file"}, sources.Ctl},
+		{"back to file", []string{"+file", "+ctl", "-ctl"}, sources.File},
+		{"late file back", []string{"+ctl", "+file", "-ctl"}, sources.File},
 		{"file gone under ctl", []string{"+file", "+ctl", "-file"},
-			_sourceCtl},
-		{"central over ctl", []string{"+ctl", "+central"}, _sourceCentral},
-		{"ctl under central", []string{"+central", "+ctl"}, _sourceCentral},
+			sources.Ctl},
+		{"central over ctl", []string{"+ctl", "+central"}, sources.Central},
+		{"ctl under central", []string{"+central", "+ctl"}, sources.Central},
 		{"back to ctl", []string{"+file", "+ctl", "+central", "-central"},
-			_sourceCtl},
+			sources.Ctl},
 		{"late ctl back", []string{"+file", "+central", "+ctl", "-central"},
-			_sourceCtl},
+			sources.Ctl},
 		{"ctl gone under central of the same id",
-			[]string{"+ctl", "+central", "-ctl"}, _sourceCentral},
+			[]string{"+ctl", "+central", "-ctl"}, sources.Central},
 		{"all but file gone",
 			[]string{"+file", "+ctl", "+central", "-ctl", "-central"},
-			_sourceFile},
+			sources.File},
 		{"none", []string{"+ctl", "-ctl"}, 0},
 	}
 }
@@ -131,15 +133,15 @@ func TestPrecedence(t *testing.T) {
 				s.do(t, step)
 			}
 
-			holder, held := s.m.owners.holder(s.ns)
+			holder, held := s.m.owners.Holder(s.ns)
 			require.Equal(t, tt.want != 0, held)
 			require.Equal(t, held, loadedNs(s.m, s.ns))
 			if held {
-				assert.Equal(t, tt.want, s.m.sourceOf(holder, s.ns))
+				assert.Equal(t, tt.want, s.m.src.Of(holder, s.ns))
 			}
 
 			want := map[edgepb.SettingSource]string{
-				_sourceFile: "file", _sourceCtl: "ctl"}[tt.want]
+				sources.File: "file", sources.Ctl: "ctl"}[tt.want]
 			assert.Equal(t, want, running(s.m, s.ns))
 		})
 	}
@@ -147,9 +149,9 @@ func TestPrecedence(t *testing.T) {
 
 func TestReplaceManagedRenames(t *testing.T) {
 	m := newSyncStore()
-	m.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
+	m.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", "old.example", 1)})
-	m.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
+	m.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", "new.example", 2)})
 
 	assert.False(t, loadedNs(m, "old.example"))
@@ -161,14 +163,14 @@ func TestReplaceManagedRenames(t *testing.T) {
 func TestReplaceManagedOverDeposed(t *testing.T) {
 	m := newSyncStore()
 	all := []*edgepb.ManagedSetting{ctlSetting("rsrc_1", "dep.example", 2)}
-	m.ReplaceManaged(t.Context(), all)
+	m.src.ReplaceManaged(t.Context(), all)
 
 	stale := ctlSetting("rsrc_1", "dep.example", 1)
 	stale.Setting.Ingress.Resource.Name = "stale"
-	require.NoError(t, m.src.managed.Store(t.Context(), "rsrc_1", stale))
+	require.NoError(t, m.src.Managed.Store(t.Context(), "rsrc_1", stale))
 	require.Equal(t, "stale", running(m, "dep.example"))
 
-	m.ReplaceManaged(t.Context(), all)
+	m.src.ReplaceManaged(t.Context(), all)
 	assert.Equal(t, "ctl", running(m, "dep.example"))
 }
 
@@ -177,19 +179,19 @@ func TestReplaceManagedAfterTheTerm(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	m.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
+	m.src.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", "term.example", 1)})
 	assert.False(t, loadedNs(m, "term.example"))
 }
 
 func TestSeedManagedKeepsNewer(t *testing.T) {
 	m := newSyncStore()
-	m.SeedManaged(t.Context(), []*edgepb.ManagedSetting{
+	m.src.SeedManaged(t.Context(), []*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", "seed.example", 3)})
 	old := ctlSetting("rsrc_1", "seed.example", 2)
 	old.Setting.Ingress.Resource.Name = "old"
 
-	m.SeedManaged(t.Context(), []*edgepb.ManagedSetting{old})
+	m.src.SeedManaged(t.Context(), []*edgepb.ManagedSetting{old})
 
 	assert.Equal(t, "ctl", running(m, "seed.example"))
 }
@@ -217,24 +219,24 @@ func TestCatalogStates(t *testing.T) {
 	stored := []*edgepb.ManagedSetting{ctlSetting("rsrc_1", s.ns, 1)}
 
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
-		_sourceFile: edgepb.SettingState_SETTING_STATE_LOADED,
-		_sourceCtl:  edgepb.SettingState_SETTING_STATE_PENDING,
+		sources.File: edgepb.SettingState_SETTING_STATE_LOADED,
+		sources.Ctl:  edgepb.SettingState_SETTING_STATE_PENDING,
 	}, statesOf(s.m.Catalog(stored)), "stored, not received")
 
 	s.do(t, "+ctl")
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
-		_sourceFile: edgepb.SettingState_SETTING_STATE_SHADOWED,
-		_sourceCtl:  edgepb.SettingState_SETTING_STATE_LOADED,
+		sources.File: edgepb.SettingState_SETTING_STATE_SHADOWED,
+		sources.Ctl:  edgepb.SettingState_SETTING_STATE_LOADED,
 	}, statesOf(s.m.Catalog(stored)))
 
 	s.do(t, "+central")
 	entries := s.m.Catalog(stored)
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
-		_sourceFile:    edgepb.SettingState_SETTING_STATE_SHADOWED,
-		_sourceCtl:     edgepb.SettingState_SETTING_STATE_SHADOWED,
-		_sourceCentral: edgepb.SettingState_SETTING_STATE_LOADED,
+		sources.File:    edgepb.SettingState_SETTING_STATE_SHADOWED,
+		sources.Ctl:     edgepb.SettingState_SETTING_STATE_SHADOWED,
+		sources.Central: edgepb.SettingState_SETTING_STATE_LOADED,
 	}, statesOf(entries))
-	assert.Equal(t, _sourceCentral, entries[0].Source, "the higher first")
+	assert.Equal(t, sources.Central, entries[0].Source, "the higher first")
 }
 
 // A write made from an entry replaces its revision: the setting must be the
@@ -243,7 +245,7 @@ func TestCatalogGivesTheStoredSetting(t *testing.T) {
 	const ns = "stale.example"
 
 	m := newSyncStore()
-	m.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
+	m.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", ns, 1),
 	})
 	require.Equal(t, "ctl", running(m, ns))
@@ -263,7 +265,7 @@ func TestCatalogRejected(t *testing.T) {
 	m := newSyncStore()
 	stored := []*edgepb.ManagedSetting{
 		badRule(ctlSetting("rsrc_1", "rejected.example", 1))}
-	m.ReplaceManaged(t.Context(), stored)
+	m.src.ReplaceManaged(t.Context(), stored)
 
 	entries := m.Catalog(stored)
 	require.Len(t, entries, 1)
@@ -272,7 +274,7 @@ func TestCatalogRejected(t *testing.T) {
 	assert.NotEmpty(t, entries[0].Error)
 
 	stored[0] = ctlSetting("rsrc_1", "rejected.example", 2)
-	m.ReplaceManaged(t.Context(), stored)
+	m.src.ReplaceManaged(t.Context(), stored)
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_LOADED,
 		m.Catalog(stored)[0].State)
 }
@@ -282,7 +284,7 @@ func TestCatalogNewerVersion(t *testing.T) {
 	s := newerSetting("tnt_1", "newer.example")
 	s.Ingress.Resource.Id = "rsrc_1"
 	stored := []*edgepb.ManagedSetting{{Setting: s, Revision: 1}}
-	m.ReplaceManaged(t.Context(), stored)
+	m.src.ReplaceManaged(t.Context(), stored)
 
 	assert.False(t, loadedNs(m, "newer.example"))
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_REJECTED,

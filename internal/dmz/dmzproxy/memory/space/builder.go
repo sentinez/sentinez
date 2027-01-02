@@ -19,17 +19,21 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsecurity/seal"
+	"github.com/sentinez/defense/szcrypto/certs"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/blocklist"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/certificates"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/rooms"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/routes"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 )
@@ -43,7 +47,7 @@ type Builder struct {
 	Sealer *seal.Sealer
 }
 
-// Build the Space of st, a normalized setting of tenant, for the namespace
+// Build the Space of st, a normalized setting of owner, for the namespace
 // prev serves now, nil for none. It takes over from prev what a reload must
 // not lose: the counters of the limiters and the clients they block, the
 // queues of the waiting rooms, the warm Lua states and the connections to the
@@ -52,15 +56,15 @@ type Builder struct {
 // It changes nothing of prev, which keeps serving: the Space has to be
 // started (Space.Start) to take its place, or released otherwise. The error
 // joins the one of every part that fails.
-func (b *Builder) Build(prev *Space, tenant *Tenant, st *edgepb.Setting,
-) (*Space, error) {
+func (b *Builder) Build(prev *Space, owner *tenant.Tenant,
+	st *edgepb.Setting) (*Space, error) {
 	if prev == nil || tenantOf(prev.Setting) != tenantOf(st) {
 		prev = _empty
 	}
 
 	s := &Space{
 		Setting:    st,
-		Tenant:     tenant,
+		Tenant:     owner,
 		CacheScope: cacheScope(st),
 		Routes:     routes.Build(st.GetIngress().GetResource()),
 	}
@@ -77,6 +81,31 @@ func (b *Builder) Build(prev *Space, tenant *Tenant, st *edgepb.Setting,
 	}
 
 	return s, nil
+}
+
+// buildCertificate the certificate s serves for its custom domain: none
+// without one or in passthrough mode, which serve none, and none, logged,
+// when no server certificate of its setting is valid now. That takes time
+// alone, and must not keep the changes of the namespace, its block rules
+// included, off the edge.
+func (b *Builder) buildCertificate(s *Space) error {
+	domain := s.Resource().GetDomain()
+	sealed := s.Setting.GetIngress().GetTls().GetCertificates()
+	if len(sealed) == 0 || domain == "" || !s.Terminates() {
+		return nil
+	}
+
+	cert, err := certificates.Open(b.Sealer, domain, sealed)
+	if errors.Is(err, certs.ErrNoValidCertificate) {
+		szlog.Errorf("edge: %q is loaded without the certificate of its "+
+			"custom domain: %v", s.Resource().GetNamespace(), err)
+
+		return nil
+	}
+
+	s.Cert = cert
+
+	return err
 }
 
 // buildSecurity the scripts, the secrules, the limiters and the WAF of s, and
@@ -142,11 +171,11 @@ func (s *Space) buildDelivery(prev *Space) error {
 func (b *Builder) buildUpstreams(s, prev *Space) error {
 	res := s.Resource()
 	if !s.Terminates() {
-		s.Passthrough = passthroughAddrs(res)
+		s.Passthrough = upstream.PassthroughAddrs(res)
 		return nil
 	}
 
-	conf, err := b.upstreamTLS(s.Setting)
+	conf, err := certificates.UpstreamTLS(b.Sealer, s.Setting)
 	if err != nil {
 		return fmt.Errorf("reverse proxy: upstream tls: %w", err)
 	}

@@ -27,6 +27,7 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
 	"github.com/sentinez/sentinez/internal/dmz/dmzsync"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 )
@@ -96,8 +97,9 @@ func (s *SentinezEdgeServer) followStore(ctx context.Context,
 		return nil
 	}
 
-	s.proxy.Memory().Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
-		s.proxy.Memory().ReplaceManaged(ctx, all)
+	src := s.proxy.Memory().Sources()
+	src.Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
+		src.ReplaceManaged(ctx, all)
 	})
 
 	return nil
@@ -148,7 +150,7 @@ func (s *SentinezEdgeServer) newFollower(ctx context.Context,
 
 	source := dmzsync.NewSource(cluster, s.dialCentralData)
 
-	sink := s.proxy.Memory().CentralSinkOf(ctx)
+	sink := central.NewSink(ctx, s.proxy.Memory().Sources())
 
 	return dmzsync.New(source, sink, key, 0), nil
 }

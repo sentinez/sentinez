@@ -99,15 +99,15 @@ func TestLoadsARefusedDomainOnceReleased(t *testing.T) {
 			m := newSyncStore()
 			t.Cleanup(func() {
 				for _, id := range []string{"rsrc_1", "rsrc_2"} {
-					_ = m.src.central.Delete(ctx, id)
+					_ = m.src.Central.Delete(ctx, id)
 				}
 			})
 
 			for _, s := range tt.give {
 				id := s.GetIngress().GetResource().GetId()
-				require.NoError(t, m.src.central.Store(ctx, id, s))
+				require.NoError(t, m.src.Central.Store(ctx, id, s))
 			}
-			require.NoError(t, m.src.central.Delete(ctx, tt.giveDelete))
+			require.NoError(t, m.src.Central.Delete(ctx, tt.giveDelete))
 
 			for domain, want := range tt.want {
 				ns, _ := m.Namespace(domain)
@@ -131,7 +131,7 @@ func TestLoadsARefusedNamespaceOnceReleased(t *testing.T) {
 	require.Equal(t, "tnt_1", heldBy(m.owners, "wt-ns"))
 	t.Cleanup(func() { m.unload("tnt_2", "wt-ns") })
 
-	require.NoError(t, m.src.synced.Delete(ctx, "tnt_1"))
+	require.NoError(t, m.src.Synced.Delete(ctx, "tnt_1"))
 
 	assert.True(t, loadedNs(m, "wt-ns"))
 	assert.Equal(t, "tnt_2", heldBy(m.owners, "wt-ns"))

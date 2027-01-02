@@ -12,14 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+// Package central builds the settings of the resources from the tables of
+// centraldata, and writes them to the cluster.
+package central
 
 import (
 	"cmp"
 	"context"
 	"slices"
 	"sync"
-	"time"
 
 	"github.com/sentinez/common/szstorage/dbx"
 
@@ -34,6 +35,7 @@ import (
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/sources"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -41,21 +43,14 @@ import (
 // rows the rows of the synced tables, by table then id.
 type rows map[dbx.Table]map[string]proto.Message
 
-// _centralWriteTimeout bounds the writes of one rebuild to the cluster:
-// past it the rest apply here only, and the reconcile of the map shares
-// them.
-const _centralWriteTimeout = 30 * time.Second
-
-// CentralSink applies the tables centraldata syncs to the edges: it holds
-// the rows, and rebuilds the setting of every resource whose rows change
-// into the synced map of centraldata, which every edge loads
-// (Memory.applyCentral). Only the leader of the zone runs one. The setting
-// of szctl, else of the proxy.yaml, for the namespace of a resource, if
-// any, is the base
-// the rows are applied to, so what the tables do not hold (its ruleset)
-// stays.
-type CentralSink struct {
-	m *Memory
+// Sink applies the tables centraldata syncs to the edges: it holds the rows,
+// and rebuilds the setting of every resource whose rows change into the synced
+// map of centraldata (sources.Sources.Central), which every edge loads. Only
+// the leader of the zone runs one. The setting of szctl, else of the
+// proxy.yaml, for the namespace of a resource, if any, is the base the rows
+// are applied to, so what the tables do not hold (its ruleset) stays.
+type Sink struct {
+	src *sources.Sources
 	// term ends when the edge stops leading the zone: nothing is written
 	// past it
 	term context.Context
@@ -78,7 +73,7 @@ type rowKey struct {
 }
 
 // Replace implements dmzsync.Sink.
-func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
+func (c *Sink) Replace(changes []*centraldatapb.Change) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -87,7 +82,7 @@ func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
 	dirty := diff(c.rows, next)
 	// the map may hold resources this sink never saw: those a former
 	// leader wrote and that were deleted while the zone had none
-	c.m.src.central.Range(func(id string, _ *edgepb.Setting) bool {
+	c.src.Central.Range(func(id string, _ *edgepb.Setting) bool {
 		if _, live := liveResource(next, id); !live {
 			dirty[id] = struct{}{}
 		}
@@ -106,7 +101,7 @@ func (c *CentralSink) Replace(changes []*centraldatapb.Change) error {
 }
 
 // Apply implements dmzsync.Sink.
-func (c *CentralSink) Apply(change *centraldatapb.Change) error {
+func (c *Sink) Apply(change *centraldatapb.Change) error {
 	table, id := dbx.Table(change.GetTable()), change.GetId()
 	szlog.Debugf("edge: centraldata: received %s %s %s, version %d",
 		change.GetOp(), change.GetTable(), change.GetId(),
@@ -194,8 +189,8 @@ func resourceOf(msg proto.Message) string {
 // rebuild never fails: a write the cluster missed is applied here, and
 // the next reconcile of the map shares it. It stops with the term: what the
 // rest of the rows hold may be older than what the next leader wrote.
-func (c *CentralSink) rebuild(dirty map[string]struct{}) {
-	ctx, cancel := context.WithTimeout(c.term, _centralWriteTimeout)
+func (c *Sink) rebuild(dirty map[string]struct{}) {
+	ctx, cancel := context.WithTimeout(c.term, sources.WriteTimeout)
 	defer cancel()
 
 	for id := range dirty {
@@ -220,14 +215,14 @@ func (c *CentralSink) rebuild(dirty map[string]struct{}) {
 // rebuildOne writes the setting of resource id from its rows, or removes
 // it when the resource is gone. The map skips a setting it holds
 // unchanged, so the edges rebuild only what changed.
-func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
+func (c *Sink) rebuildOne(ctx context.Context, id string) error {
 	res, live := liveResource(c.rows, id)
 
 	// a resource whose own row is not understood may look like it has no
 	// namespace: it is not removed either
 	if _, held := c.rows[sztable.PlatformResources][id]; held {
 		if unknown := c.unknownOf(id); len(unknown) > 0 {
-			logRefused("centraldata", "rows of resource "+id, unknown)
+			sources.LogRefused("centraldata", "rows of resource "+id, unknown)
 
 			return nil
 		}
@@ -241,11 +236,11 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 		return c.store(ctx, id, c.setting(res))
 	}
 
-	if _, held := c.m.src.central.Load(id); held {
+	if _, held := c.src.Central.Load(id); held {
 		szlog.Debugf("edge: centraldata: remove resource %s from the "+
 			"cluster", id)
 
-		return c.m.src.central.Delete(ctx, id)
+		return c.src.Central.Delete(ctx, id)
 	}
 
 	return nil
@@ -253,7 +248,7 @@ func (c *CentralSink) rebuildOne(ctx context.Context, id string) error {
 
 // unknownOf what the rows of resource id hold that this edge does not
 // understand, each path prefixed by its table and row.
-func (c *CentralSink) unknownOf(id string) []string {
+func (c *Sink) unknownOf(id string) []string {
 	var paths []string
 	for key, unknown := range c.unknown {
 		if resourceOf(c.rows[key.table][key.id]) != id {
@@ -292,10 +287,10 @@ func served(status typepb.Status) bool {
 // loaded is no base: it is the last result of this sink, or the one of the
 // former holder of the namespace, and would bring back the ruleset of a
 // deleted row.
-func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
+func (c *Sink) setting(res *platformpb.Resource) *edgepb.Setting {
 	// none below: the setting is res alone
-	_, base := c.m.lowerSetting(normalize.TenantNamespace(res))
-	if foreign(res.GetTenantId(), base) {
+	_, base := c.src.Lower(normalize.TenantNamespace(res))
+	if sources.Foreign(res.GetTenantId(), base) {
 		base = nil
 	}
 
@@ -312,7 +307,7 @@ func (c *CentralSink) setting(res *platformpb.Resource) *edgepb.Setting {
 // (UPSTREAM) and the client certificate it presents to them
 // (UPSTREAM_CLIENT). Among SERVER and UPSTREAM_CLIENT, the ones without a
 // private key are the chain of the others.
-func (c *CentralSink) tls(id string) *edgepb.Tls {
+func (c *Sink) tls(id string) *edgepb.Tls {
 	t := &edgepb.Tls{}
 	found := false
 	for _, msg := range c.sorted(sztable.PlatformCaCertificates, id) {
@@ -355,7 +350,7 @@ func tlsSlot(t *edgepb.Tls, usage platformpb.CaCertificateUsage,
 
 // security the security of resource id from its rows; the ruleset of
 // base stays when the tables hold none.
-func (c *CentralSink) security(id string, base *edgepb.Security,
+func (c *Sink) security(id string, base *edgepb.Security,
 ) *edgepb.Security {
 	sec := &edgepb.Security{Ruleset: base.GetRuleset()}
 
@@ -380,7 +375,7 @@ func (c *CentralSink) security(id string, base *edgepb.Security,
 
 // delivery the delivery of resource id: the CDN, waiting room and traffic
 // rules of the rows.
-func (c *CentralSink) delivery(id string) *edgepb.Delivery {
+func (c *Sink) delivery(id string) *edgepb.Delivery {
 	d := &edgepb.Delivery{}
 
 	for _, msg := range c.sorted(sztable.DeliveryCDNRules, id) {
@@ -403,7 +398,7 @@ func (c *CentralSink) delivery(id string) *edgepb.Delivery {
 }
 
 // sorted the rows of table of resource id, by id.
-func (c *CentralSink) sorted(table dbx.Table, id string) []proto.Message {
+func (c *Sink) sorted(table dbx.Table, id string) []proto.Message {
 	var list []proto.Message
 	for _, msg := range c.rows[table] {
 		if resourceOf(msg) == id {
