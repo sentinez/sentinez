@@ -94,8 +94,7 @@ func (a *app) run(fn func(cmd *cobra.Command, args []string) error,
 			return err
 		}
 
-		a.client, err = newClient(p, a.opts.ServerName, a.flags.insecure,
-			a.flags.timeout)
+		a.client, err = newClient(p, a.opts.ServerName, a.flags.timeout)
 		if err != nil {
 			return err
 		}

@@ -6,9 +6,10 @@ It holds the socket of Docker, which is root on the host: run it on a host of
 its own, without an edge nor a database.
 
   cp cmd/szshell/v1/.env.example cmd/szshell/v1/.env
+  make sz.shell.sandbox.image.build   # deploy/shell
   make sz.shell.run
 
-The tests of the sandboxes need Docker:
+The tests of the sandboxes and of their image need Docker:
 
   docker pull alpine
-  SHELL_TEST_RUNTIME=runsc go test -tags docker ./pkg/apps/shell/sandbox/
+  SHELL_TEST_RUNTIME=runsc go test -tags docker ./pkg/apps/shell/...

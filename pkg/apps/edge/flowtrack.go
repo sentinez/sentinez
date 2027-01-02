@@ -27,7 +27,6 @@ import (
 	"time"
 
 	"github.com/sentinez/common/szlog"
-	szuri "github.com/sentinez/common/sznet/uri"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
@@ -101,7 +100,7 @@ func newFlowTracker(conf *settingpb.Config,
 		return nil, nil
 	}
 
-	host, files, err := dataplaneAddr(uri, connection.TLSFromConfig(conf))
+	host, files, err := connection.TLSFromConfig(conf).ForURI(uri)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", settingpb.Sz_SZ_DATAPLANE_URI, err)
 	}
@@ -340,7 +339,6 @@ func (t *flowTracker) run(ctx context.Context) {
 var (
 	// errCallEnded the dataplane ended the call.
 	errCallEnded = errors.New("call ended")
-	errNoTLS     = errors.New("https needs SZ_TLS_CA, _CERT and _KEY")
 )
 
 // tell the open connections, then each that opens, until the call breaks.
@@ -401,34 +399,4 @@ func (t *flowTracker) sendAll(
 			return err
 		}
 	}
-}
-
-// dataplaneAddr the address of the dataplane at uri, http(s)://host:port, and
-// the TLS to reach it with: files for https, none for http.
-func dataplaneAddr(uri string,
-	files connection.TLS) (string, connection.TLS, error) {
-	u, err := szuri.Parse(uri)
-	if err != nil {
-		return "", connection.TLS{}, err
-	}
-
-	secure, err := u.Secure("http", "https")
-	if err != nil {
-		return "", connection.TLS{}, err
-	}
-
-	host, err := u.Host()
-	if err != nil {
-		return "", connection.TLS{}, err
-	}
-
-	if !secure {
-		return host, connection.TLS{}, nil
-	}
-
-	if !files.Enabled() {
-		return "", connection.TLS{}, errNoTLS
-	}
-
-	return host, files, nil
 }

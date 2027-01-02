@@ -32,7 +32,8 @@ import (
 )
 
 const (
-	// GRPCPort the port of the gRPC service of the edge, in the sandbox.
+	// GRPCPort the port of the gRPC service of the edge, in the sandbox:
+	// the default one of szctl.
 	GRPCPort = 8443
 	// HTTPSPort the port of its HTTPS traffic, in the sandbox.
 	HTTPSPort = 7443

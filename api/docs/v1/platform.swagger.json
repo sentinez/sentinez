@@ -375,6 +375,29 @@
         ]
       }
     },
+    "/platform/edge/nodes": {
+      "get": {
+        "summary": "Lists the running edges a shell can be opened on; super admin only. It\nfails with UNAVAILABLE without a shell service (SZ_SHELL_URI).",
+        "operationId": "PlatformService_ListEdgeNode",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListEdgeNodeResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "PlatformService"
+        ]
+      }
+    },
     "/platform/edge/route": {
       "delete": {
         "summary": "Deletes the route of a domain; super admin only.",
@@ -466,6 +489,39 @@
               "type": "string"
             },
             "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "PlatformService"
+        ]
+      }
+    },
+    "/platform/edge/shell": {
+      "post": {
+        "summary": "Opens a shell, which only reads, on an edge; super admin only. It fails\nwith NOT_FOUND without that edge, RESOURCE_EXHAUSTED when the caller, or\nthe shell service, has too many shells, and UNAVAILABLE without a shell\nservice.",
+        "operationId": "PlatformService_OpenEdgeShell",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1OpenEdgeShellResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googlerpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1OpenEdgeShellRequest"
+            }
           }
         ],
         "tags": [
@@ -1211,7 +1267,7 @@
         },
         "proxyRewrite": {
           "type": "string",
-          "title": "@gotags: yaml:\"proxyRewrite\""
+          "description": "What location is rewritten to; empty: location, unchanged.\n\n@gotags: yaml:\"proxyRewrite\""
         },
         "proxyPass": {
           "type": "array",
@@ -1587,6 +1643,23 @@
       "default": "EDGE_CLUSTER_STATUS_UNSPECIFIED",
       "description": "EdgeClusterStatus the health of an edge cluster.\n\n - EDGE_CLUSTER_STATUS_DOWN: Takes no traffic: DNS steers around it."
     },
+    "v1EdgeNode": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the edge in its cluster, another one each time it starts."
+        },
+        "zone": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "Whether the edge loaded its settings."
+        }
+      },
+      "description": "EdgeNode a running edge, as it registered itself."
+    },
     "v1EdgeRegion": {
       "type": "string",
       "enum": [
@@ -1723,6 +1796,18 @@
         }
       }
     },
+    "v1ListEdgeNodeResponse": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1EdgeNode"
+          }
+        }
+      }
+    },
     "v1ListMemberResponse": {
       "type": "object",
       "properties": {
@@ -1808,6 +1893,28 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    },
+    "v1OpenEdgeShellRequest": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "string",
+          "description": "The name of the edge."
+        }
+      }
+    },
+    "v1OpenEdgeShellResponse": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The WebSocket to open."
+        },
+        "ticket": {
+          "type": "string",
+          "description": "Its first message holds it. It works once, for 30 seconds."
         }
       }
     },

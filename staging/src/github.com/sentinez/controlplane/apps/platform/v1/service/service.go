@@ -29,6 +29,7 @@ import (
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
+	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -101,7 +102,9 @@ type Service struct {
 	cacert   platformrepos.ICaCertificate
 	cluster  platformrepos.IEdgeCluster
 	route    platformrepos.IDomainRoute
-	authz    *authz.Authorizer
+	// shell opens the shells of the edges, nil for none
+	shell shellpb.ShellServiceClient
+	authz *authz.Authorizer
 	// edgeDomain the internal domain of the edges (SZ_EDGE_DOMAIN), no
 	// custom domain is under it; "" when the edges have none
 	edgeDomain string

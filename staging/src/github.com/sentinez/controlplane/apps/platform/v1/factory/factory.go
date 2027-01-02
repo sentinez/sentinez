@@ -31,6 +31,8 @@ import (
 	tenantrepo "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants"
 	platformsvc "github.com/sentinez/controlplane/apps/platform/v1/service"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/clients"
+	"github.com/sentinez/core/szgrpc/client/connection"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
@@ -74,19 +76,20 @@ func NewDefaultService(ctx context.Context,
 		return nil, fmt.Errorf("ca certificate repo: %w", err)
 	}
 
-	edge, err := newEdge(ctx, p)
+	edge, err := newEdge(ctx, conf, p)
 	if err != nil {
 		return nil, err
 	}
 
-	return platformsvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo, edge,
-		platformsvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))), nil
+	return platformsvc.New(p, rscrepo, mbrrepo, tntrepo, cacrepo,
+		edge...), nil
 }
 
-// newEdge the option of the service storing the edge clusters and the
-// routes of the domains.
-func newEdge(ctx context.Context,
-	p dbx.Platform) (platformsvc.Option, error) {
+// newEdge the options of the service storing the edge clusters and the
+// routes of the domains, naming the domain of the edges and opening their
+// shells.
+func newEdge(ctx context.Context, conf *settingpb.Config,
+	p dbx.Platform) ([]platformsvc.Option, error) {
 
 	clusters, err := edgeclusterrepo.New(ctx, p)
 	if err != nil {
@@ -98,7 +101,22 @@ func newEdge(ctx context.Context,
 		return nil, fmt.Errorf("domain route repo: %w", err)
 	}
 
-	return platformsvc.WithEdge(clusters, routes), nil
+	opts := []platformsvc.Option{
+		platformsvc.WithEdge(clusters, routes),
+		platformsvc.WithEdgeDomain(conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN)),
+	}
+
+	key := settingpb.Sz_SZ_SHELL_URI
+	if uri := conf.Get(key); uri != "" {
+		// it connects at its first call: szshell may be down
+		shell, err := clients.DialShell(uri, connection.TLSFromConfig(conf))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", key, err)
+		}
+		opts = append(opts, platformsvc.WithShell(shell))
+	}
+
+	return opts, nil
 }
 
 // NewAuthorizer returns the Authorizer that decides from the memberships and

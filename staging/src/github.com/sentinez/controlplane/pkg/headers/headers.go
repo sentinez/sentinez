@@ -62,6 +62,16 @@ func (a *Auth) IsService() bool {
 	return a.GetSite() == typepb.Site_SITE_SERVICE
 }
 
+// RequireUser returns the user of the token. Without it a member filter on
+// the user would be dropped and match every member.
+func (a *Auth) RequireUser() (string, error) {
+	if a.GetUserId() == "" {
+		return "", szerror.StatusUnauthorizedF("token has no user")
+	}
+
+	return a.GetUserId(), nil
+}
+
 // WithAuth returns a context that carries auth for GetAuth.
 func WithAuth(ctx context.Context, auth *Auth) context.Context {
 	return context.WithValue(ctx, authKey{}, auth)

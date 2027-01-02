@@ -48,6 +48,8 @@ var (
 	_write  = platformpb.GetPlatformServiceUpdateResource()
 	_manage = platformpb.GetPlatformServiceUpdateTenant()
 	_global = platformpb.GetPlatformServiceCreateEdgeCluster()
+	// _globalRead what it returns belongs to no tenant
+	_globalRead = platformpb.GetPlatformServiceListEdgeNode()
 )
 
 // fakeMembers filters like the member repo: an empty filter matches all.
@@ -207,11 +209,20 @@ func TestRequireAny_SuperAdmin(t *testing.T) {
 			members.members = append(members.members,
 				member("user_9", "tnt_d", _super))
 
-			_, err := az.RequireAny(tt.giveCtx, _global)
-
-			assert.Equal(t, tt.wantCode, status.Code(err))
+			for _, method := range []*typepb.XMethod{_global, _globalRead} {
+				_, err := az.RequireAny(tt.giveCtx, method)
+				assert.Equal(t, tt.wantCode, status.Code(err), "%v", method)
+			}
 		})
 	}
+}
+
+func TestRequireAny_NoMembershipReads(t *testing.T) {
+	az, _ := newAuthorizer()
+
+	_, err := az.RequireAny(asUser("user_8"), _read)
+
+	assert.NoError(t, err, "what belongs to the tenants: it finds nothing")
 }
 
 func TestRequireResource(t *testing.T) {

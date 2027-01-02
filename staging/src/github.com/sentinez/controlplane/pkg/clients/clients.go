@@ -23,6 +23,7 @@ import (
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	greeterpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/greeter/v1"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
+	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
 	dataplanepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1"
 	"google.golang.org/grpc"
 )
@@ -63,7 +64,8 @@ func NewCentralData(tls connection.TLS, token string,
 func DialCentralData(addr string, tls connection.TLS, token string,
 ) (centraldatapb.CentralDataServiceClient, *grpc.ClientConn, error) {
 
-	conn, err := dialService(addr, identity.CentralData, tls, token)
+	conn, err := dialService(addr, identity.CentralData, tls,
+		connection.WithBearer(token, tls.Enabled()))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -78,7 +80,8 @@ func DialDataPlane(addr string, tls connection.TLS, token string,
 	opts ...grpc.DialOption,
 ) (dataplanepb.DataPlaneServiceClient, *grpc.ClientConn, error) {
 
-	conn, err := dialService(addr, identity.Dataplane, tls, token, opts...)
+	conn, err := dialService(addr, identity.Dataplane, tls, append(opts,
+		connection.WithBearer(token, tls.Enabled()))...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -86,17 +89,33 @@ func DialDataPlane(addr string, tls connection.TLS, token string,
 	return dataplanepb.NewDataPlaneServiceClient(conn), conn, nil
 }
 
-// dialService connects to the service serverName at addr, with a service
-// token.
-func dialService(addr, serverName string, tls connection.TLS, token string,
+// DialShell returns the client of szshell at uri, http(s)://host:port, for
+// the life of the process; https presents the certificate of tls. The
+// server certificate is verified against identity.Shell.
+func DialShell(uri string,
+	tls connection.TLS) (shellpb.ShellServiceClient, error) {
+
+	addr, tls, err := tls.ForURI(uri)
+	if err != nil {
+		return nil, err
+	}
+
+	conn, err := dialService(addr, identity.Shell, tls)
+	if err != nil {
+		return nil, err
+	}
+
+	return shellpb.NewShellServiceClient(conn), nil
+}
+
+// dialService connects to the service serverName at addr.
+func dialService(addr, serverName string, tls connection.TLS,
 	extra ...grpc.DialOption) (*grpc.ClientConn, error) {
 
 	opts, err := tls.DialOptions(serverName)
 	if err != nil {
 		return nil, err
 	}
-
-	opts = append(opts, connection.WithBearer(token, tls.Enabled()))
 
 	return connection.ConnWith(addr, append(opts, extra...)...)
 }

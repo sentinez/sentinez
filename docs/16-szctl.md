@@ -46,6 +46,9 @@ szctl context set local --endpoints 127.0.0.1:8444 --tls-ca ... -t tnt_acme
 szctl context use local
 ```
 
+A context set with `--insecure` keeps it, for its own endpoints only: with
+other `--endpoints`, give it again.
+
 Reads move to the next endpoint when one is down. A write does not: the edge
 that did not answer may have stored it.
 

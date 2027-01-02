@@ -340,6 +340,34 @@ export interface DeleteEdgeClusterRequest {
 export interface DeleteEdgeClusterResponse {
 }
 
+/** EdgeNode a running edge, as it registered itself. */
+export interface EdgeNode {
+  /** The name of the edge in its cluster, another one each time it starts. */
+  name: string;
+  zone: string;
+  /** Whether the edge loaded its settings. */
+  ready: boolean;
+}
+
+export interface ListEdgeNodeRequest {
+}
+
+export interface ListEdgeNodeResponse {
+  nodes: EdgeNode[];
+}
+
+export interface OpenEdgeShellRequest {
+  /** The name of the edge. */
+  node: string;
+}
+
+export interface OpenEdgeShellResponse {
+  /** The WebSocket to open. */
+  url: string;
+  /** Its first message holds it. It works once, for 30 seconds. */
+  ticket: string;
+}
+
 export interface ListDomainRouteRequest {
   /**
    * The domains whose routes to list; without one, every domain the caller
@@ -4566,6 +4594,378 @@ export const DeleteEdgeClusterResponse: MessageFns<DeleteEdgeClusterResponse> = 
   },
   fromPartial<I extends Exact<DeepPartial<DeleteEdgeClusterResponse>, I>>(_: I): DeleteEdgeClusterResponse {
     const message = createBaseDeleteEdgeClusterResponse();
+    return message;
+  },
+};
+
+function createBaseEdgeNode(): EdgeNode {
+  return { name: "", zone: "", ready: false };
+}
+
+export const EdgeNode: MessageFns<EdgeNode> = {
+  encode(message: EdgeNode, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.zone !== "") {
+      writer.uint32(18).string(message.zone);
+    }
+    if (message.ready !== false) {
+      writer.uint32(24).bool(message.ready);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EdgeNode {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseEdgeNode();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.zone = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.ready = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): EdgeNode {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
+      ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
+    };
+  },
+
+  toJSON(message: EdgeNode): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.zone !== "") {
+      obj.zone = message.zone;
+    }
+    if (message.ready !== false) {
+      obj.ready = message.ready;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EdgeNode>, I>>(base?: I): EdgeNode {
+    return EdgeNode.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EdgeNode>, I>>(object: I): EdgeNode {
+    const message = createBaseEdgeNode();
+    message.name = object.name ?? "";
+    message.zone = object.zone ?? "";
+    message.ready = object.ready ?? false;
+    return message;
+  },
+};
+
+function createBaseListEdgeNodeRequest(): ListEdgeNodeRequest {
+  return {};
+}
+
+export const ListEdgeNodeRequest: MessageFns<ListEdgeNodeRequest> = {
+  encode(_: ListEdgeNodeRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListEdgeNodeRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListEdgeNodeRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListEdgeNodeRequest {
+    return {};
+  },
+
+  toJSON(_: ListEdgeNodeRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListEdgeNodeRequest>, I>>(base?: I): ListEdgeNodeRequest {
+    return ListEdgeNodeRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListEdgeNodeRequest>, I>>(_: I): ListEdgeNodeRequest {
+    const message = createBaseListEdgeNodeRequest();
+    return message;
+  },
+};
+
+function createBaseListEdgeNodeResponse(): ListEdgeNodeResponse {
+  return { nodes: [] };
+}
+
+export const ListEdgeNodeResponse: MessageFns<ListEdgeNodeResponse> = {
+  encode(message: ListEdgeNodeResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.nodes) {
+      EdgeNode.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListEdgeNodeResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListEdgeNodeResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.nodes.push(EdgeNode.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListEdgeNodeResponse {
+    return { nodes: globalThis.Array.isArray(object?.nodes) ? object.nodes.map((e: any) => EdgeNode.fromJSON(e)) : [] };
+  },
+
+  toJSON(message: ListEdgeNodeResponse): unknown {
+    const obj: any = {};
+    if (message.nodes?.length) {
+      obj.nodes = message.nodes.map((e) => EdgeNode.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListEdgeNodeResponse>, I>>(base?: I): ListEdgeNodeResponse {
+    return ListEdgeNodeResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListEdgeNodeResponse>, I>>(object: I): ListEdgeNodeResponse {
+    const message = createBaseListEdgeNodeResponse();
+    message.nodes = object.nodes?.map((e) => EdgeNode.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseOpenEdgeShellRequest(): OpenEdgeShellRequest {
+  return { node: "" };
+}
+
+export const OpenEdgeShellRequest: MessageFns<OpenEdgeShellRequest> = {
+  encode(message: OpenEdgeShellRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.node !== "") {
+      writer.uint32(10).string(message.node);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OpenEdgeShellRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOpenEdgeShellRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.node = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OpenEdgeShellRequest {
+    return { node: isSet(object.node) ? globalThis.String(object.node) : "" };
+  },
+
+  toJSON(message: OpenEdgeShellRequest): unknown {
+    const obj: any = {};
+    if (message.node !== "") {
+      obj.node = message.node;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<OpenEdgeShellRequest>, I>>(base?: I): OpenEdgeShellRequest {
+    return OpenEdgeShellRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<OpenEdgeShellRequest>, I>>(object: I): OpenEdgeShellRequest {
+    const message = createBaseOpenEdgeShellRequest();
+    message.node = object.node ?? "";
+    return message;
+  },
+};
+
+function createBaseOpenEdgeShellResponse(): OpenEdgeShellResponse {
+  return { url: "", ticket: "" };
+}
+
+export const OpenEdgeShellResponse: MessageFns<OpenEdgeShellResponse> = {
+  encode(message: OpenEdgeShellResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.url !== "") {
+      writer.uint32(10).string(message.url);
+    }
+    if (message.ticket !== "") {
+      writer.uint32(18).string(message.ticket);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): OpenEdgeShellResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseOpenEdgeShellResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.url = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ticket = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): OpenEdgeShellResponse {
+    return {
+      url: isSet(object.url) ? globalThis.String(object.url) : "",
+      ticket: isSet(object.ticket) ? globalThis.String(object.ticket) : "",
+    };
+  },
+
+  toJSON(message: OpenEdgeShellResponse): unknown {
+    const obj: any = {};
+    if (message.url !== "") {
+      obj.url = message.url;
+    }
+    if (message.ticket !== "") {
+      obj.ticket = message.ticket;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<OpenEdgeShellResponse>, I>>(base?: I): OpenEdgeShellResponse {
+    return OpenEdgeShellResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<OpenEdgeShellResponse>, I>>(object: I): OpenEdgeShellResponse {
+    const message = createBaseOpenEdgeShellResponse();
+    message.url = object.url ?? "";
+    message.ticket = object.ticket ?? "";
     return message;
   },
 };

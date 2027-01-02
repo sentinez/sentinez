@@ -172,6 +172,7 @@ Two forms, one per kind of variable:
 | `SZ_PPROF_ADDRESS` | edge | `net/http/pprof`, `host:port`. It has no auth and its dumps (heap, goroutines, command line) hold the memory of the edge: keep it on loopback (`127.0.0.1:6060`); an address off loopback is served with a warning. Unset: off |
 | `SZ_EDGE_GRPC_ADDRESS` | edge | gRPC service `szctl` manages the settings through ([16](16-szctl.md)), `host:port`. Unset: `127.0.0.1:8443`. The edge does not start with an address off loopback and no `SZ_TLS_*` |
 | `SZ_EDGE_ADVERTISE_ADDRESS` | edge | `host:port` the other services reach that gRPC service at, registered in Consul (`SZ_CONSUL_URI` is required). Unset: the edge is not registered |
+| `SZ_SHELL_URI` | apiserver | gRPC service of `szshell`, which opens the shells of the console, `http://host:port` or `https://` (mTLS with `SZ_TLS_*`, the certificate named `sentinez.apps.apiserver`). Unset: no shells |
 | `SZ_SYNC_TABLES` | centraldata | Tables (comma-separated) centraldata syncs to the edges; the default set when empty |
 | `SZ_SYNC_KEY` | centraldata, edge | HMAC key (base64, 32 bytes at least) signing the changes centraldata publishes; the edge verifies them with the same value |
 
@@ -187,7 +188,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 
 | Service | Reads |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_TLS_*` (`kafkas://`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_SHELL_URI`, `SZ_TLS_*` (`kafkas://`, `szshell`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_EDGE_GRPC_ADDRESS`, `SZ_EDGE_ADVERTISE_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_DATAPLANE_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_DATAPLANE_INTERFACE`, `SZ_DATAPLANE_EDGE_PORT`, `SZ_DATAPLANE_BLOCKLIST`, `SZ_DATAPLANE_ALLOWLIST`, `SZ_DATAPLANE_FLOOD_PACKETS`, `SZ_DATAPLANE_FLOOD_CONNECTIONS`, `SZ_DATAPLANE_FLOOD_BLOCK`, `SZ_KAFKA_URI`, `SZ_SERVICE_KEY`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |

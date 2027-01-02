@@ -445,6 +445,36 @@ func GetPlatformServiceDeleteEdgeCluster() *v1.XMethod {
 	}
 }
 
+func GetPlatformServiceListEdgeNode() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_READ,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}
+
+func GetPlatformServiceOpenEdgeShell() *v1.XMethod {
+	return &v1.XMethod{
+		Audit:        true,
+		AuditNoOwner: true,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
+		},
+		Site: []v1.Site{
+			v1.Site_SITE_PORTAL,
+			v1.Site_SITE_ADMIN,
+		},
+	}
+}
+
 func GetPlatformServiceListDomainRoute() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:      true,
