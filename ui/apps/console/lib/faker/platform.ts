@@ -13,13 +13,14 @@ import {
   ListTenantRequest,
 } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
 import { Resource as EdgeResource, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
-import { Status } from '@sentinez/proto/sentinez/types/v1/known';
+import { Role, Site, Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 import { DAY_MILLIS } from '@/lib/api/analytic/common';
+import { SENTINEZ_TENANT_ID } from '@/lib/const';
 import { sampleRandom } from '@/lib/faker/random';
 import { SampleStore, byResources } from '@/lib/faker/store';
-import { ALL_SAMPLE_USERS } from '@/lib/faker/iam';
+import { ALL_SAMPLE_USERS, signedInUser, userStore } from '@/lib/faker/iam';
 
 // Tenant that owns every sample resource
 export const SAMPLE_TENANT_ID = 'tnt_console-sample';
@@ -120,8 +121,15 @@ const SAMPLE_TENANTS: Tenant[] = [
   {
     metadata: { createdAt: '2026-08-20T03:00:00Z', updatedAt: '2026-09-30T07:20:00Z' },
     id: SAMPLE_TENANT_ID,
-    name: 'Sentinez',
+    name: 'Acme',
     description: 'Console sample tenant',
+    plan: 'PLAN_PRO',
+  },
+  {
+    metadata: { createdAt: '2026-08-01T00:00:00Z', updatedAt: '2026-08-01T00:00:00Z' },
+    id: SENTINEZ_TENANT_ID,
+    name: 'sentinez',
+    description: 'Runs the platform',
     plan: 'PLAN_PRO',
   },
   {
@@ -135,11 +143,10 @@ const SAMPLE_TENANTS: Tenant[] = [
 
 export const tenantStore = new SampleStore(SAMPLE_TENANTS);
 
-// Roles by position in the sample tenant: one admin, also a super admin (the
-// platform role, which lets alice add the edge clusters), a few leaders (one
-// of them also an admin), the rest members
+// Roles by position in the sample tenant: one admin, a few leaders (one of
+// them also an admin), the rest members
 const SAMPLE_MEMBER_ROLES = [
-  ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN'],
+  ['ROLE_ADMIN'],
   ['ROLE_LEADER'],
   ['ROLE_MEMBER'],
   ['ROLE_ADMIN', 'ROLE_LEADER'],
@@ -163,6 +170,15 @@ const sampleMember = (n: number, userId: string, tenantId: string, roles: string
 const tenantUsers = ALL_SAMPLE_USERS.slice(0, -3);
 const PLAYGROUND_TENANT_ID = 'tnt_0199a6f0-4c1e-7a2b-9d3e-200000000002';
 
+// The members of the tenant that runs the platform, by email: alice manages
+// the edges too, emma and hana are plain members of the sample tenant who
+// reach Playground through it
+const SENTINEZ_MEMBER_ROLES: Record<string, string> = {
+  'alice@example.com': 'ROLE_SUPER_ADMIN',
+  'emma@example.com': 'ROLE_ADMIN',
+  'hana@example.com': 'ROLE_ASSOCIATE',
+};
+
 const SAMPLE_MEMBERS: Member[] = [
   ...tenantUsers.map((user, i) =>
     sampleMember(
@@ -177,6 +193,13 @@ const SAMPLE_MEMBERS: Member[] = [
     .map((user, i) =>
       sampleMember(tenantUsers.length + i + 1, user.id, PLAYGROUND_TENANT_ID, [
         i === 0 ? 'ROLE_ADMIN' : 'ROLE_MEMBER',
+      ]),
+    ),
+  ...tenantUsers
+    .filter((user) => user.email in SENTINEZ_MEMBER_ROLES)
+    .map((user, i) =>
+      sampleMember(tenantUsers.length + i + 4, user.id, SENTINEZ_TENANT_ID, [
+        SENTINEZ_MEMBER_ROLES[user.email]!,
       ]),
     ),
 ];
@@ -411,11 +434,42 @@ export function filterSampleMembers(req: Partial<ListMemberRequest>): Member[] {
     );
 }
 
+/**
+ * The tenants the signed-in user reads, as the API: its own, every one for
+ * the admin site and for a member of the tenant that runs the platform. A user
+ * that is none of the sample ones reads the sample tenant, so that any name
+ * opens the samples.
+ */
+function readableTenants(): Tenant[] {
+  const user = signedInUser();
+  const ids = memberStore
+    .all()
+    .filter((m) => m.userId === user?.id)
+    .map((m) => m.tenantId);
+  if (user?.site === Site.SITE_ADMIN || ids.includes(SENTINEZ_TENANT_ID)) return tenantStore.all();
+  if (!user || !userStore.find(user.id)) ids.push(SAMPLE_TENANT_ID);
+  return tenantStore.all().filter((t) => ids.includes(t.id));
+}
+
 export function filterSampleTenants(req: Partial<ListTenantRequest>): Tenant[] {
   const name = req.name?.toLowerCase();
-  return tenantStore
-    .all()
-    .filter(
-      (t) => (!req.plan || t.plan === req.plan) && (!name || t.name.toLowerCase().includes(name)),
-    );
+  return readableTenants().filter(
+    (t) => (!req.plan || t.plan === req.plan) && (!name || t.name.toLowerCase().includes(name)),
+  );
+}
+
+/** Adds tenant with the signed-in user as its admin, as CreateTenant */
+export function addSampleTenant(tenant: Tenant): void {
+  tenantStore.add(tenant);
+  const userId = signedInUser()?.id;
+  if (!userId) return;
+  memberStore.add(
+    Member.fromPartial({
+      id: `mem_${crypto.randomUUID()}`,
+      userId,
+      tenantId: tenant.id,
+      roles: [Role.ROLE_ADMIN],
+      metadata: tenant.metadata,
+    }),
+  );
 }

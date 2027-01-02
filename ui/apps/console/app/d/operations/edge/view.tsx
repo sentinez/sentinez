@@ -13,11 +13,15 @@ import { useTenantId } from '@/hooks/use-tenant-id';
 import type { ApiOptions } from '@/lib/api/options';
 import { getTenant, listResources } from '@/lib/api/platform';
 import { listDomainRoutes, listEdgeClusters } from '@/lib/api/edges';
+import { SENTINEZ_TENANT_ID } from '@/lib/const';
 import { Link } from '@/lib/navigation';
 import { CreateClusterDialog } from './components/create-cluster-dialog';
 import { EdgesCanvas, type EdgesTopology } from './components/edges-canvas';
 
-/** The domains of the tenant and the edge clusters DNS steers them to */
+/**
+ * The domains of the tenant and the edge clusters DNS steers them to; the
+ * domains of every tenant for the one that runs the platform
+ */
 export default function View() {
   const t = useTranslations('Edges');
   const [tenantId] = useTenantId();
@@ -72,22 +76,25 @@ function EmptyEdges({ actions }: { actions?: React.ReactNode }) {
   );
 }
 
-// The name of the tenant (its id when it has none or fails to load), every
-// domain of it, the clusters and the routes of the domains; throws when the
+// The name of the tenant (its id when it has none or fails to load), its
+// domains, the clusters and the routes of the domains; throws when the
 // domains, the clusters or the routes fail to load (useApi toasts it)
 async function loadEdges(
   { tenantId }: { tenantId: string },
   options?: ApiOptions,
 ): Promise<EdgesTopology> {
+  const everyTenant = tenantId === SENTINEZ_TENANT_ID;
   const [tenant, list, clusters] = await Promise.all([
     getTenant({ id: tenantId }, options).catch(() => undefined),
-    listResources({ tenantIds: [tenantId] }, options),
+    listResources({ tenantIds: everyTenant ? [] : [tenantId] }, options),
     listEdgeClusters({}, options),
   ]);
   if (!list) throw new Error('list resources failed');
-  const resourceIds = list.resources.map((r) => r.id);
-  // no domain, no route to ask for: an empty filter lists every route
-  const routes = resourceIds.length > 0 ? await listDomainRoutes({ resourceIds }, options) : null;
+  // an empty filter lists every route: right for every tenant, whose domains
+  // would make the URL too long, and never sent for a tenant without domains
+  const resourceIds = everyTenant ? [] : list.resources.map((r) => r.id);
+  const routes =
+    list.resources.length > 0 ? await listDomainRoutes({ resourceIds }, options) : null;
   return {
     tenant: tenant?.tenant?.name || tenantId,
     resources: list.resources,

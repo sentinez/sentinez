@@ -33,6 +33,7 @@ import { fallbackOf } from '@/lib/api/fallback';
 import type { ApiOptions } from '@/lib/api/options';
 import { toQuery } from '@/lib/api/pages';
 import { SAMPLE_CLUSTERS, SAMPLE_NODES, sampleRouteOf } from '@/lib/faker/edges';
+import { resourceStore } from '@/lib/faker/platform';
 import type {
   ClusterStatus,
   DomainRoute,
@@ -65,13 +66,17 @@ export async function listEdgeClusters(
   });
 }
 
-// GET /console/edge/routes?resourceIds=
+// GET /console/edge/routes?resourceIds= : every route the caller may read
+// without resourceIds
 export async function listDomainRoutes(
   req: { resourceIds: string[] },
   options?: ApiOptions,
 ): Promise<ListDomainRouteResponse> {
   return withFallback<ListDomainRouteResponse>('listDomainRoutes', () => ({
-    routes: req.resourceIds.map((id, i) => sampleRouteOf(id, i)),
+    routes: (req.resourceIds.length > 0
+      ? req.resourceIds
+      : resourceStore.all().map((r) => r.id)
+    ).map((id, i) => sampleRouteOf(id, i)),
   }))(async () => {
     const resp = await axios.get(`${BASE}/routes`, {
       params: toQuery(ListDomainRouteRequest.toJSON(ListDomainRouteRequest.fromPartial(req))),

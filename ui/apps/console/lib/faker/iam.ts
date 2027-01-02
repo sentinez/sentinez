@@ -78,9 +78,11 @@ export const filterSampleUsers = (req: Partial<ListUsersRequest>): User[] =>
     (u) => !req.emails?.length || req.emails.includes(u.email),
   );
 
-// The signed-in user, who may be none of the sample ones: a new name, or a
-// user of the API before it failed
-function signedInUser(): User | undefined {
+/**
+ * The signed-in user, who may be none of the sample ones: a new name, or a
+ * user of the API before it failed
+ */
+export function signedInUser(): User | undefined {
   try {
     const stored = JSON.parse(localStorage.getItem(SENTINEZ_USER_KEY) ?? 'null');
     if (!stored?.id) return undefined;

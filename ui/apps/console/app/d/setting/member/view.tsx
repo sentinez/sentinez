@@ -49,6 +49,7 @@ import type { Pages } from '@/lib/api/pages';
 import { TablePagination } from '@/components/table-pagination';
 import { LIST_ROW_CLASS, TableSkeletonRows } from '@/components/table-skeleton';
 import { RefreshButton } from '@/components/refresh-button';
+import { useManagesMembers } from '@/hooks/use-manages-members';
 import { usePagedList } from '@/hooks/use-paged-list';
 import { useTenantId } from '@/hooks/use-tenant-id';
 import {
@@ -79,6 +80,8 @@ export const getColumns = (
   tc: CommonTranslator,
   te: EnumTranslator,
   format: Formatter,
+  /** Whether the members may be changed: no link to the form nor removal without */
+  manages: boolean,
   onDelete: (row: MemberRow) => void,
 ): ColumnDef<MemberRow>[] => [
   {
@@ -95,9 +98,13 @@ export const getColumns = (
         <div className="flex items-center gap-3 min-w-0">
           <MemberAvatar name={name} seed={r.user?.fullName || r.member.userId} />
           <div className="grid min-w-0 leading-tight">
-            <NameLink className="truncate" href={`./member/${r.member.id}`}>
-              {name}
-            </NameLink>
+            {manages ? (
+              <NameLink className="truncate" href={`./member/${r.member.id}`}>
+                {name}
+              </NameLink>
+            ) : (
+              <span className="truncate font-medium">{name}</span>
+            )}
             {r.user?.email && (
               <span className="truncate text-xs text-muted-foreground">{r.user.email}</span>
             )}
@@ -148,17 +155,21 @@ export const getColumns = (
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`./member/${row.original.member.id}`}>{t('editRoles')}</Link>
-            </DropdownMenuItem>
+            {manages && (
+              <DropdownMenuItem asChild>
+                <Link href={`./member/${row.original.member.id}`}>{t('editRoles')}</Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onClick={() => navigator.clipboard.writeText(row.original.member.userId)}
             >
               {t('copyUserId')}
             </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
-              {t('remove')}
-            </DropdownMenuItem>
+            {manages && (
+              <DropdownMenuItem variant="destructive" onClick={() => onDelete(row.original)}>
+                {t('remove')}
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -181,6 +192,7 @@ export default function View() {
 
   // Only the members of the selected tenant
   const [tenantId] = useTenantId();
+  const manages = useManagesMembers(tenantId);
   const fetchPage = useCallback(
     async (page: Pages, signal: AbortSignal) => {
       const res = await listMembers({ page, tenantIds: [tenantId] }, { signal });
@@ -222,7 +234,10 @@ export default function View() {
     }
   };
 
-  const columns = useMemo(() => getColumns(t, tc, te, format, setDeleting), [t, tc, te, format]);
+  const columns = useMemo(
+    () => getColumns(t, tc, te, format, manages, setDeleting),
+    [t, tc, te, format, manages],
+  );
 
   const table = useReactTable<MemberRow>({
     data: items,
@@ -250,12 +265,14 @@ export default function View() {
   return (
     <PageLayout>
       <PageLayoutHeader title={t('title')} subtitle={t('subtitle')}>
-        <Button size="sm" asChild>
-          <Link href="./member/new">
-            <PlusIcon className="w-4 h-4" />
-            {t('invite')}
-          </Link>
-        </Button>
+        {manages && (
+          <Button size="sm" asChild>
+            <Link href="./member/new">
+              <PlusIcon className="w-4 h-4" />
+              {t('invite')}
+            </Link>
+          </Button>
+        )}
       </PageLayoutHeader>
 
       <PageLayoutContent size="full">

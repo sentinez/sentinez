@@ -16,6 +16,7 @@ import { createMember } from '@/lib/api/platform';
 import { ListUsers } from '@/lib/api/iam/user';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useState } from 'react';
+import { useManagesMembers } from '@/hooks/use-manages-members';
 import { useTenantId } from '@/hooks/use-tenant-id';
 
 export default function InviteMemberPage() {
@@ -24,6 +25,7 @@ export default function InviteMemberPage() {
   const tv = useTranslations('Validation');
   const router = useRouter();
   const [tenantId] = useTenantId();
+  const manages = useManagesMembers(tenantId);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<MemberFormValue>(createEmptyMemberForm);
   const patchForm = (patch: Partial<MemberFormValue>) => setForm((f) => ({ ...f, ...patch }));
@@ -60,16 +62,18 @@ export default function InviteMemberPage() {
     <PageLayout>
       <PageLayoutHeader title={t('inviteTitle')} subtitle={t('inviteSubtitle')}>
         <div className="flex justify-start gap-2">
-          <Button disabled={saving || !tenantId} onClick={handleInvite}>
-            {saving ? t('inviting') : t('invite')}
-          </Button>
+          {manages && (
+            <Button disabled={saving || !tenantId} onClick={handleInvite}>
+              {saving ? t('inviting') : t('invite')}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => router.back()}>
             {tc('cancel')}
           </Button>
         </div>
       </PageLayoutHeader>
       <PageLayoutContent size="sm">
-        <MemberFields value={form} onChange={patchForm} idPrefix="invite" />
+        <MemberFields value={form} tenantId={tenantId} onChange={patchForm} idPrefix="invite" />
       </PageLayoutContent>
     </PageLayout>
   );
