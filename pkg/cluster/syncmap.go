@@ -220,12 +220,12 @@ func (m *SyncMap[T, PT]) put(
 		opts = append(opts, olric.EX(_tombstoneTTL))
 	}
 
-	rec, err := putParts(ctx, r.dmap, key, rec)
+	buf, err := putParts(ctx, r.dmap, key, rec)
 	if err != nil {
 		return fmt.Errorf("sync %s: put %s: %w", m.name, key, err)
 	}
 
-	if err := r.dmap.Put(ctx, key, rec.encode(), opts...); err != nil {
+	if err := r.dmap.Put(ctx, key, buf, opts...); err != nil {
 		return fmt.Errorf("sync %s: put %s: %w", m.name, key, err)
 	}
 

@@ -18,7 +18,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"slices"
 	"strings"
 
 	"github.com/sentinez/common/szcodec/protobuf"
@@ -37,7 +36,7 @@ import (
 // prepare the setting of req as it is stored, and the one it replaces, nil
 // for none; an error when it cannot be stored.
 func (e *SentinezEdgeService) prepare(req *edgepb.PutSettingRequest,
-	stored *storedSettings,
+	stored settingstore.Snapshot,
 ) (next *edgepb.Setting, cur *edgepb.ManagedSetting, err error) {
 	next = proto.CloneOf(req.GetSetting())
 	if err = checkContent(next); err != nil {
@@ -55,8 +54,8 @@ func (e *SentinezEdgeService) prepare(req *edgepb.PutSettingRequest,
 	}
 
 	id := next.GetIngress().GetResource().GetId()
-	cur = stored.of(id)
-	if err = checkRevision(req, stored.revision(id)); err != nil {
+	cur = stored.Of(id)
+	if err = checkRevision(req, stored.Revision(id)); err != nil {
 		return nil, nil, err
 	}
 
@@ -64,7 +63,7 @@ func (e *SentinezEdgeService) prepare(req *edgepb.PutSettingRequest,
 		return nil, nil, err
 	}
 
-	return next, cur, checkStatus(e.spaces.Check(next, stored.settings))
+	return next, cur, checkStatus(e.spaces.Check(next, stored.Settings))
 }
 
 // checkContent refuses what no setting of szctl has, as it was sent.
@@ -159,47 +158,6 @@ func (e *SentinezEdgeService) managedOf(ctx context.Context,
 	return &edgepb.ManagedSetting{
 		Setting: s, UpdatedAt: timestamppb.Now(), UpdatedBy: e.caller(ctx),
 	}
-}
-
-// storedSettings what the store of the settings holds.
-type storedSettings struct {
-	settings   []*edgepb.ManagedSetting
-	unreadable []settingstore.Unreadable
-}
-
-// catalog the settings spaces knows, those of the store included.
-func (s *storedSettings) catalog(spaces *space.Registry) []*space.Entry {
-	return spaces.Catalog(s.settings, s.unreadable...)
-}
-
-// of the setting of the resource id, nil for none or one that cannot be
-// read.
-func (s *storedSettings) of(id string) *edgepb.ManagedSetting {
-	for _, m := range s.settings {
-		if m.GetSetting().GetIngress().GetResource().GetId() == id {
-			return m
-		}
-	}
-
-	return nil
-}
-
-// has reports whether the store holds a setting of the resource id, be it
-// one that cannot be read.
-func (s *storedSettings) has(id string) bool {
-	return s.of(id) != nil || slices.ContainsFunc(s.unreadable,
-		func(u settingstore.Unreadable) bool { return u.Id == id })
-}
-
-// revision the one a write of the resource id expects, 0 for none stored.
-func (s *storedSettings) revision(id string) uint64 {
-	for _, u := range s.unreadable {
-		if u.Id == id {
-			return u.Revision
-		}
-	}
-
-	return s.of(id).GetRevision()
 }
 
 func sameSetting(cur *edgepb.ManagedSetting, next *edgepb.Setting) bool {

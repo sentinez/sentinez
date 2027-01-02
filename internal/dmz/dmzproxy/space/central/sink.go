@@ -221,7 +221,7 @@ func (c *Sink) rebuild(dirty map[string]struct{}) {
 // unchanged, so the edges rebuild only what changed.
 func (c *Sink) rebuildOne(ctx context.Context, id string) error {
 	res, live := liveResource(c.rows, id)
-	c.keepBase(id, res, live)
+	base := c.keepBase(id, res, live)
 
 	// a resource whose own row is not understood may look like it has no
 	// namespace: it is not removed either
@@ -238,7 +238,7 @@ func (c *Sink) rebuildOne(ctx context.Context, id string) error {
 		szlog.Debugf("edge: centraldata: rebuild resource %s (%s) for the "+
 			"cluster", id, res.GetNamespace())
 
-		return c.store(ctx, id, c.setting(res))
+		return c.store(ctx, id, c.setting(res, base))
 	}
 
 	if _, held := c.src.Central.Load(id); held {
@@ -286,15 +286,15 @@ func served(status typepb.Status) bool {
 		status == typepb.Status_STATUS_UNSPECIFIED
 }
 
-// setting the setting of res: the one of szctl or the file for its
+// setting the setting of res: base, the one of szctl or the file for its
 // namespace, if any and not of another tenant, with the resource, the
 // certificates, the security and the traffic rules of the rows. The setting
 // loaded is no base: it is the last result of this sink, or the one of the
 // former holder of the namespace, and would bring back the ruleset of a
 // deleted row.
-func (c *Sink) setting(res *platformpb.Resource) *edgepb.Setting {
+func (c *Sink) setting(res *platformpb.Resource,
+	base *edgepb.Setting) *edgepb.Setting {
 	// none below: the setting is res alone
-	_, base := c.src.Lower(normalize.TenantNamespace(res))
 	if sources.Foreign(res.GetTenantId(), base) {
 		base = nil
 	}

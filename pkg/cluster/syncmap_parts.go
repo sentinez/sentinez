@@ -58,31 +58,32 @@ func cutPart(name string) (key string, version uint64, ok bool) {
 }
 
 // putParts stores the payload of rec in parts when rec is larger than an
-// entry of dm may be, and returns the record to store under key. The parts
+// entry of dm may be, and returns what to store under key. The parts
 // are of this version alone and stored first: who finds the record finds
 // them, and never the ones of another value.
 func putParts(ctx context.Context, dm olric.DMap, key string,
-	rec record) (record, error) {
-	if len(rec.encode()) <= _maxEntry {
-		return rec, nil
+	rec record) ([]byte, error) {
+	buf := rec.encode()
+	if len(buf) <= _maxEntry {
+		return buf, nil
 	}
 
 	parts := slices.Collect(slices.Chunk(rec.payload, _maxEntry))
 	if len(parts) > _maxParts {
-		return rec, fmt.Errorf("%d bytes do not fit %d parts",
+		return nil, fmt.Errorf("%d bytes do not fit %d parts",
 			len(rec.payload), _maxParts)
 	}
 
 	for n, part := range parts {
 		err := dm.Put(ctx, partKey(key, rec.version, n), part)
 		if err != nil {
-			return rec, fmt.Errorf("part %d: %w", n, err)
+			return nil, fmt.Errorf("part %d: %w", n, err)
 		}
 	}
 
 	rec.payload, rec.parts = nil, len(parts)
 
-	return rec, nil
+	return rec.encode(), nil
 }
 
 // joinParts returns rec with the payload dm holds in parts, if it does.

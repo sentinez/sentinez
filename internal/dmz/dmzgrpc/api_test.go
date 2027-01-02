@@ -64,10 +64,9 @@ func newService(t *testing.T) (*SentinezEdgeService, func()) {
 
 	return NewService(spaces, conf,
 			func(context.Context) string { return "tester" }), func() {
-			all, unreadable, err := store.List(t.Context())
+			all, err := store.List(t.Context())
 			require.NoError(t, err)
-			spaces.Sources().ReplaceManaged(t.Context(), all,
-				unreadable...)
+			spaces.Sources().ReplaceManaged(t.Context(), all)
 		}
 }
 

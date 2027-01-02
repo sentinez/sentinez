@@ -160,13 +160,13 @@ func TestPut(t *testing.T) {
 		_, err = s.Put(ctx, managed("rsrc_1", "d"), first)
 		require.ErrorIs(t, err, ErrConflict, "a stale revision")
 
-		got, _, err := s.List(ctx)
+		snap, err := s.List(ctx)
 		require.NoError(t, err)
-		require.Len(t, got, 1)
-		assert.Equal(t, second, got[0].GetRevision())
-		assert.Equal(t, "me", got[0].GetUpdatedBy())
+		require.Len(t, snap.Settings, 1)
+		assert.Equal(t, second, snap.Settings[0].GetRevision())
+		assert.Equal(t, "me", snap.Settings[0].GetUpdatedBy())
 		assert.Equal(t, "c",
-			got[0].GetSetting().GetIngress().GetResource().GetName())
+			snap.Settings[0].GetSetting().GetIngress().GetResource().GetName())
 	})
 }
 
@@ -179,9 +179,9 @@ func TestDelete(t *testing.T) {
 		require.ErrorIs(t, s.Delete(ctx, "rsrc_1", revision+1), ErrConflict)
 		require.NoError(t, s.Delete(ctx, "rsrc_1", revision))
 
-		got, _, err := s.List(ctx)
+		snap, err := s.List(ctx)
 		require.NoError(t, err)
-		assert.Empty(t, got)
+		assert.Empty(t, snap.Settings)
 	})
 }
 
@@ -209,10 +209,10 @@ func watch(t *testing.T, s Store) func() [][]*edgepb.ManagedSetting {
 	ctx, cancel := context.WithCancel(t.Context())
 	go func() {
 		defer close(done)
-		s.Watch(ctx, func(m []*edgepb.ManagedSetting, _ []Unreadable) {
+		s.Watch(ctx, func(snap Snapshot) {
 			mu.Lock()
 			defer mu.Unlock()
-			calls = append(calls, m)
+			calls = append(calls, snap.Settings)
 		})
 	}()
 	t.Cleanup(func() { cancel(); <-done })
@@ -356,18 +356,18 @@ func TestUnreadable(t *testing.T) {
 				}
 				revision := spoil(t, s, "rsrc_bad")
 
-				got, unreadable, err := s.List(t.Context())
+				snap, err := s.List(t.Context())
 				require.NoError(t, err)
-				require.Len(t, got, 1)
-				require.Len(t, unreadable, 1)
-				assert.Equal(t, "rsrc_bad", unreadable[0].Id)
-				assert.Equal(t, revision, unreadable[0].Revision)
-				require.Error(t, unreadable[0].Err)
+				require.Len(t, snap.Settings, 1)
+				require.Len(t, snap.Unreadable, 1)
+				assert.Equal(t, "rsrc_bad", snap.Unreadable[0].Id)
+				assert.Equal(t, revision, snap.Unreadable[0].Revision)
+				require.Error(t, snap.Unreadable[0].Err)
 
 				write(t, s, revision)
-				_, unreadable, err = s.List(t.Context())
+				snap, err = s.List(t.Context())
 				require.NoError(t, err)
-				assert.Empty(t, unreadable)
+				assert.Empty(t, snap.Unreadable)
 			})
 		})
 	}
@@ -402,8 +402,8 @@ func TestDirRefusesWhatItWouldLose(t *testing.T) {
 	_, err := d.Put(t.Context(), m, 0)
 	require.ErrorIs(t, err, ErrInvalid)
 
-	got, unreadable, err := d.List(t.Context())
+	snap, err := d.List(t.Context())
 	require.NoError(t, err)
-	assert.Empty(t, got)
-	assert.Empty(t, unreadable)
+	assert.Empty(t, snap.Settings)
+	assert.Empty(t, snap.Unreadable)
 }

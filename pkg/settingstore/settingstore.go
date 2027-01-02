@@ -64,14 +64,60 @@ type Unreadable struct {
 	Err      error
 }
 
+// Snapshot what a Store holds: its settings, with their revision, and those it
+// cannot read.
+type Snapshot struct {
+	Settings   []*edgepb.ManagedSetting
+	Unreadable []Unreadable
+}
+
+// Of returns the setting of the resource id, nil for none or one that cannot
+// be read.
+func (s Snapshot) Of(id string) *edgepb.ManagedSetting {
+	for _, m := range s.Settings {
+		if resourceId(m) == id {
+			return m
+		}
+	}
+
+	return nil
+}
+
+// Ids the resource ids s holds a setting of, be it one that cannot be read.
+func (s Snapshot) Ids() map[string]struct{} {
+	ids := make(map[string]struct{}, len(s.Settings)+len(s.Unreadable))
+	for _, m := range s.Settings {
+		ids[resourceId(m)] = struct{}{}
+	}
+
+	for _, u := range s.Unreadable {
+		ids[u.Id] = struct{}{}
+	}
+
+	return ids
+}
+
+// Revision the one a write of the resource id expects, 0 for none stored.
+func (s Snapshot) Revision(id string) uint64 {
+	for _, u := range s.Unreadable {
+		if u.Id == id {
+			return u.Revision
+		}
+	}
+
+	return s.Of(id).GetRevision()
+}
+
+func resourceId(m *edgepb.ManagedSetting) string {
+	return m.GetSetting().GetIngress().GetResource().GetId()
+}
+
 // Store keeps the settings by resource id. A revision grows with each write
 // of a setting, past the ones of a deleted one of the same id; the one of a
 // setting that does not exist is 0.
 type Store interface {
-	// List returns every setting, with its revision, and those it cannot
-	// read.
-	List(ctx context.Context) ([]*edgepb.ManagedSetting, []Unreadable,
-		error)
+	// List returns every setting.
+	List(ctx context.Context) (Snapshot, error)
 	// Put stores m if the revision stored is still expected, and returns
 	// the new one; ErrConflict otherwise.
 	Put(ctx context.Context, m *edgepb.ManagedSetting,
@@ -88,8 +134,7 @@ type Store interface {
 }
 
 // WatchFunc takes what List returns.
-type WatchFunc func(settings []*edgepb.ManagedSetting,
-	unreadable []Unreadable)
+type WatchFunc func(Snapshot)
 
 // New returns the store of conf: Consul with SZ_CONSUL_URI, else the
 // directory settings.d beside the proxy_config flag.
@@ -127,16 +172,15 @@ func checkId(id string) error {
 // follow calls read, which waits for the next change itself, and gives fn
 // what it returns, until ctx ends.
 func follow(ctx context.Context, retry time.Duration,
-	read func() ([]*edgepb.ManagedSetting, []Unreadable, error),
-	fn WatchFunc) {
+	read func() (Snapshot, error), fn WatchFunc) {
 	for ctx.Err() == nil {
-		settings, unreadable, err := read()
+		snap, err := read()
 		if ctx.Err() != nil {
 			return
 		}
 
 		if err == nil {
-			fn(settings, unreadable)
+			fn(snap)
 			continue
 		}
 

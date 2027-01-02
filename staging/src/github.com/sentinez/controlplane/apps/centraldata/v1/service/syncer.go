@@ -17,7 +17,6 @@ package centraldatasvc
 import (
 	"context"
 	"fmt"
-	"slices"
 	"sync"
 	"time"
 
@@ -244,12 +243,18 @@ func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 	}
 
 	var changed []proto.Message
-	for _, row := range fitting(table.Name(), rows) {
+	for _, row := range rows {
 		id := idOf(row)
 		old, ok := held[id]
+		same := ok && proto.Equal(old, row)
+
+		// what the memory holds fits; else it stays in held, to delete
+		if !same && !fits(table.Name(), row) {
+			continue
+		}
 		delete(held, id)
 
-		if !ok || !proto.Equal(old, row) {
+		if !same {
 			debugDiff(table.Name(), id, old, row)
 
 			changed = append(changed, row)
@@ -354,13 +359,6 @@ func (s *Syncer) handle(ctx context.Context, change centraldatarepos.Change) {
 		szlog.Errorf("centraldata: apply %s %s: %v",
 			table.Name(), change.Id, err)
 	}
-}
-
-// fitting the rows of rows that fit.
-func fitting(table dbx.Table, rows []proto.Message) []proto.Message {
-	return slices.DeleteFunc(rows, func(row proto.Message) bool {
-		return !fits(table, row)
-	})
 }
 
 // fits reports whether row may be sent to the edges, and logs an error when

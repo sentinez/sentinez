@@ -25,7 +25,6 @@ import (
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/discovery"
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/central"
 	"github.com/sentinez/sentinez/internal/dmz/dmzsync"
@@ -99,9 +98,8 @@ func (s *SentinezEdgeServer) followStore(ctx context.Context,
 	}
 
 	src := s.proxy.Spaces().Sources()
-	src.Store().Watch(ctx, func(all []*edgepb.ManagedSetting,
-		unreadable []settingstore.Unreadable) {
-		src.ReplaceManaged(ctx, all, unreadable...)
+	src.Store().Watch(ctx, func(stored settingstore.Snapshot) {
+		src.ReplaceManaged(ctx, stored)
 	})
 
 	return nil

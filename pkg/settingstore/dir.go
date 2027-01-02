@@ -57,27 +57,23 @@ func newDir(path string) *dir {
 
 func (*dir) Shared() bool { return false }
 
-func (d *dir) List(context.Context) ([]*edgepb.ManagedSetting,
-	[]Unreadable, error) {
+func (d *dir) List(context.Context) (Snapshot, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
 	return d.list()
 }
 
-func (d *dir) list() ([]*edgepb.ManagedSetting, []Unreadable, error) {
+func (d *dir) list() (Snapshot, error) {
 	entries, err := os.ReadDir(d.path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, nil
+		return Snapshot{}, nil
 	}
 	if err != nil {
-		return nil, nil, err
+		return Snapshot{}, err
 	}
 
-	var (
-		settings   []*edgepb.ManagedSetting
-		unreadable []Unreadable
-	)
+	var snap Snapshot
 	for _, e := range entries {
 		id, ok := strings.CutSuffix(e.Name(), _ext)
 		if !ok || checkId(id) != nil {
@@ -86,14 +82,16 @@ func (d *dir) list() ([]*edgepb.ManagedSetting, []Unreadable, error) {
 
 		m, err := d.read(id)
 		if err != nil {
-			unreadable = append(unreadable, Unreadable{Id: id, Err: err})
+			snap.Unreadable = append(snap.Unreadable,
+				Unreadable{Id: id, Err: err})
+
 			continue
 		}
 
-		settings = append(settings, m)
+		snap.Settings = append(snap.Settings, m)
 	}
 
-	return settings, unreadable, nil
+	return snap, nil
 }
 
 func (d *dir) file(id string) string {
@@ -252,8 +250,7 @@ func (d *dir) Watch(ctx context.Context, fn WatchFunc) {
 	next := make(chan struct{})
 	close(next)
 
-	follow(ctx, d.retry, func() ([]*edgepb.ManagedSetting, []Unreadable,
-		error) {
+	follow(ctx, d.retry, func() (Snapshot, error) {
 		d.wait(ctx, next)
 
 		d.mu.Lock()

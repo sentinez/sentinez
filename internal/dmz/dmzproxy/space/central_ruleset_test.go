@@ -189,7 +189,7 @@ func TestResyncFollowsTheLowerSetting(t *testing.T) {
 	r := newSyncRegistry()
 	sink := sinkOf(r)
 	resync := func(managed ...*edgepb.ManagedSetting) {
-		r.src.ReplaceManaged(t.Context(), managed)
+		r.src.ReplaceManaged(t.Context(), inStore(managed))
 		require.NoError(t, sink.Replace([]*centraldatapb.Change{
 			resourceRow(t, "rsrc_1", "tnt_1", ns),
 		}))

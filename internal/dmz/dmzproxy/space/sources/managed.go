@@ -55,39 +55,33 @@ func (s *Sources) seed(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, _seedTimeout)
 	defer cancel()
 
-	settings, unreadable, err := s.store.List(ctx)
+	stored, err := s.store.List(ctx)
 	if err != nil {
 		return err
 	}
-	logUnreadable(unreadable)
+	logUnreadable(stored.Unreadable)
 
-	s.SeedManaged(ctx, settings)
+	s.SeedManaged(ctx, stored.Settings)
 
 	return nil
 }
 
-// ReplaceManaged makes settings, all those of the store but unreadable, the
-// ones of the cluster, until ctx ends. What the cluster has of an unreadable
-// one stays. Called again unchanged, it puts back what a
-// deposed leader wrote since: the map keeps the last write.
+// ReplaceManaged makes the settings of stored, what the store holds, the ones
+// of the cluster, until ctx ends. What the cluster has of an unreadable one
+// stays. Called again unchanged, it puts back what a deposed leader wrote
+// since: the map keeps the last write.
 func (s *Sources) ReplaceManaged(ctx context.Context,
-	settings []*edgepb.ManagedSetting,
-	unreadable ...settingstore.Unreadable) {
+	stored settingstore.Snapshot) {
 	ctx, cancel := context.WithTimeout(ctx, WriteTimeout)
 	defer cancel()
 
-	logUnreadable(unreadable)
+	logUnreadable(stored.Unreadable)
 
-	live := make(map[string]struct{}, len(settings)+len(unreadable))
-	for _, u := range unreadable {
-		live[u.Id] = struct{}{}
-	}
-	for _, st := range settings {
-		live[ManagedId(st)] = struct{}{}
+	for _, st := range stored.Settings {
 		s.storeManaged(ctx, st)
 	}
 
-	s.removeManaged(ctx, live)
+	s.removeManaged(ctx, stored.Ids())
 }
 
 // removeManaged removes the settings of the cluster that are not of live.

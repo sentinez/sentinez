@@ -90,9 +90,9 @@ func (c *contest) do(t *testing.T, step [2]string) {
 	case "file gone":
 		require.NoError(t, c.r.src.Synced.Delete(t.Context(), tenant))
 	case "ctl":
-		c.r.src.ReplaceManaged(t.Context(), tenantStored(tenant))
+		c.r.src.ReplaceManaged(t.Context(), inStore(tenantStored(tenant)))
 	case "ctl gone":
-		c.r.src.ReplaceManaged(t.Context(), nil)
+		c.r.src.ReplaceManaged(t.Context(), inStore(nil))
 	}
 }
 
@@ -181,7 +181,7 @@ func TestVictimStaysServed(t *testing.T) {
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
 		sources.Ctl:     edgepb.SettingState_SETTING_STATE_LOADED,
 		sources.Central: edgepb.SettingState_SETTING_STATE_WAITING,
-	}, statesOf(c.r.Catalog(stored)))
+	}, statesOf(c.r.Catalog(inStore(stored))))
 }
 
 // TestCheckUnderAWaitingResource the resource that waits for the namespace

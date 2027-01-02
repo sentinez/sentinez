@@ -65,22 +65,21 @@ func (e *Entry) Resource() *edgepb.Resource {
 	return e.Managed.GetSetting().GetIngress().GetResource()
 }
 
-// Catalog returns the settings this edge knows, stored being those of the
-// store of szctl and unreadable those it cannot read: by namespace, the one
-// of the higher source first. One deleted from the store is pending, at
-// revision 0, until this edge drops it: it may still serve it.
-func (r *Registry) Catalog(stored []*edgepb.ManagedSetting,
-	unreadable ...settingstore.Unreadable) []*Entry {
+// Catalog returns the settings this edge knows, stored being what the store
+// of szctl holds: by namespace, the one of the higher source first. One
+// deleted from the store is pending, at revision 0, until this edge drops it:
+// it may still serve it.
+func (r *Registry) Catalog(stored settingstore.Snapshot) []*Entry {
 	// no change applies between the settings and their states
 	r.applyMu.Lock()
 	defer r.applyMu.Unlock()
 
-	entries := r.entries(stored)
-	for _, u := range unreadable {
+	entries := r.entries(stored.Settings)
+	for _, u := range stored.Unreadable {
 		entries = append(entries, r.unreadableEntry(u))
 	}
 
-	return sortEntries(append(entries, r.deleted(stored, unreadable)...))
+	return sortEntries(append(entries, r.deleted(stored)...))
 }
 
 // entries those of stored, of centraldata and of the files.
@@ -146,15 +145,8 @@ func (r *Registry) unreadableEntry(u settingstore.Unreadable) *Entry {
 
 // deleted the entries of the settings of szctl this edge still has, and the
 // store no longer does.
-func (r *Registry) deleted(stored []*edgepb.ManagedSetting,
-	unreadable []settingstore.Unreadable) []*Entry {
-	live := make(map[string]struct{}, len(stored)+len(unreadable))
-	for _, s := range stored {
-		live[sources.ManagedId(s)] = struct{}{}
-	}
-	for _, u := range unreadable {
-		live[u.Id] = struct{}{}
-	}
+func (r *Registry) deleted(stored settingstore.Snapshot) []*Entry {
+	live := stored.Ids()
 
 	var entries []*Entry
 	r.src.Managed.Range(func(id string, m *edgepb.ManagedSetting) bool {

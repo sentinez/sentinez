@@ -61,16 +61,20 @@ func (c *Sink) markOverwritten(dirty map[string]struct{}) {
 	}
 }
 
-// keepBase keeps the lower setting res, the resource id, is built over, for
-// markRebased.
-func (c *Sink) keepBase(id string, res *platformpb.Resource, live bool) {
+// keepBase returns the lower setting res, the resource id, is built over, and
+// keeps it for markRebased.
+func (c *Sink) keepBase(id string, res *platformpb.Resource,
+	live bool) *edgepb.Setting {
 	if !live {
 		delete(c.bases, id)
 
-		return
+		return nil
 	}
 
-	_, c.bases[id] = c.src.Lower(normalize.TenantNamespace(res))
+	_, base := c.src.Lower(normalize.TenantNamespace(res))
+	c.bases[id] = base
+
+	return base
 }
 
 // markRebased adds to dirty the resources of next whose lower setting, the
