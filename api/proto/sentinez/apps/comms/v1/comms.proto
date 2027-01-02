@@ -75,10 +75,6 @@ service CommsService {
   // the apiserver relays it to the browser as server-sent events.
   rpc ServerStreamNotification(ServerStreamNotificationRequest) returns (stream ServerStreamNotificationResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -96,7 +92,7 @@ service CommsService {
   // never do.
   rpc Notify(NotifyRequest) returns (NotifyResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
+      service: true
     };
   }
 
@@ -105,10 +101,6 @@ service CommsService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {
     option (google.api.http) = {get: "/comms/notifications"};
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -129,7 +121,6 @@ service CommsService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_PORTAL]
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -172,7 +163,7 @@ message ListNotificationsResponse {
   int64 total = 2;
   // unread counts the notifications of the tenants listed that are newer
   // than the last MarkNotificationsRead of the caller, whatever the page and
-  // the ids; 0 for the admin site, which has no read state.
+  // the ids.
   int64 unread = 3;
 }
 

@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/core/szgrpc/validate"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
@@ -85,7 +86,7 @@ func TestBotWrites(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFixture(t, typepb.Role_ROLE_SUPER_ADMIN)
 
-			assert.NoError(t, tt.call(f.svc, portalUser(t)))
+			assert.NoError(t, tt.call(f.svc, signedIn(t)))
 		})
 	}
 }
@@ -94,7 +95,7 @@ func TestMemberReadsBots(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
 	list, err := f.svc.ListBots(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceListBots()),
 		&securitypb.ListBotsRequest{})
 	require.NoError(t, err)
@@ -102,7 +103,7 @@ func TestMemberReadsBots(t *testing.T) {
 	assert.EqualValues(t, 1, list.GetTotal())
 
 	got, err := f.svc.GetBot(
-		authz.WithMethod(portalUser(t), securitypb.GetSecurityServiceGetBot()),
+		authz.WithMethod(signedIn(t), securitypb.GetSecurityServiceGetBot()),
 		&securitypb.GetBotRequest{Id: _botId})
 	require.NoError(t, err)
 	assert.Equal(t, "Googlebot", got.GetBot().GetName())
@@ -111,7 +112,7 @@ func TestMemberReadsBots(t *testing.T) {
 func TestMissingBot(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.DeleteBot(adminUser(t),
+	_, err := f.svc.DeleteBot(authztest.SuperAdmin(t),
 		&securitypb.DeleteBotRequest{Id: "bot_x"})
 
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -120,8 +121,9 @@ func TestMissingBot(t *testing.T) {
 
 func TestUpdateBotWritesTheMask(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
+	ctx := authztest.SuperAdmin(t)
 
-	resp, err := f.svc.UpdateBot(adminUser(t), &securitypb.UpdateBotRequest{
+	resp, err := f.svc.UpdateBot(ctx, &securitypb.UpdateBotRequest{
 		Id:         _botId,
 		Bot:        &observepb.Bot{Name: "ignored", Tags: []string{"search"}},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"tags"}},
@@ -134,12 +136,13 @@ func TestUpdateBotWritesTheMask(t *testing.T) {
 
 func TestBotNeedsAName(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
+	ctx := authztest.SuperAdmin(t)
 
-	_, err := f.svc.CreateBot(adminUser(t),
+	_, err := f.svc.CreateBot(ctx,
 		&securitypb.CreateBotRequest{Bot: &observepb.Bot{}})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 
-	_, err = f.svc.UpdateBot(adminUser(t), &securitypb.UpdateBotRequest{
+	_, err = f.svc.UpdateBot(ctx, &securitypb.UpdateBotRequest{
 		Id: _botId, Bot: &observepb.Bot{},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name"}},
 	})

@@ -52,7 +52,7 @@ flowchart TB
     blocks <--> firewall
     flows <--> meter
     edge -- "TrackConnections" --> meter
-    admin -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
+    operator -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
     firewall -- "LOG_TYPE_IPBLOCK" --> logs
     meter -- "Kafka, every 10 s" --> collector --> db --> charts
 ```
@@ -153,7 +153,7 @@ flowchart TD
 | Block | Made by | Lasts |
 |---|---|---|
 | Manual | `SZ_DATAPLANE_BLOCKLIST` | While the dataplane runs with it |
-| Manual | `DataPlaneService.BlockIP`, for the admin only | `duration_seconds`, or until `UnblockIP`; forgotten when the dataplane restarts |
+| Manual | `DataPlaneService.BlockIP`, for the operator only | `duration_seconds`, or until `UnblockIP`; forgotten when the dataplane restarts |
 | Flood | The XDP program, on the packet past a limit | `SZ_DATAPLANE_FLOOD_BLOCK` (60 s), then again if it goes on |
 
 - IPv4 and IPv6, an address or a network: `/8` at the widest in IPv4, `/16` in
@@ -261,11 +261,12 @@ maps are not pinned, so its methods only work in the dataplane process:
 starts the reporter, then serves gRPC. `Stop` ends the calls, reports the last
 period, flushes Kafka, then detaches the programs.
 
-`TrackConnections` is open to services only (`site: [SITE_SERVICE]`): the edge
-sends its service token, which the dataplane checks with `SZ_SERVICE_KEY`.
-`BlockIP`, `UnblockIP` and `ListBlockedIPs` take the token of an admin, checked
-with `SZ_SECRET_KEY`. A
-connection that carried nothing for 3 minutes is taken for closed.
+Every call but `Status` is open to services only (`service: true`), with a
+service token the dataplane checks with `SZ_SERVICE_KEY`. The edge sends its own
+with `TrackConnections`. `BlockIP`, `UnblockIP` and `ListBlockedIPs` take the one
+named `operator` (`szservicetoken -name operator`) and refuse the token of an
+edge, which faces the internet. A connection that carried nothing for 3 minutes
+is taken for closed.
 
 ## 5.5 Configuration
 
@@ -278,7 +279,6 @@ connection that carried nothing for 3 minutes is taken for closed.
 | dataplane | `SZ_DATAPLANE_FLOOD_PACKETS` | `0` | Most packets a second of a source; 0: no limit |
 | dataplane | `SZ_DATAPLANE_FLOOD_CONNECTIONS` | `0` | Most new connections a second of a source; 0: no limit |
 | dataplane | `SZ_DATAPLANE_FLOOD_BLOCK` | `60` | Seconds a flood is blocked for, up to a day |
-| dataplane | `SZ_SECRET_KEY` | none | Checks the token of an admin |
 | dataplane | `SZ_KAFKA_URI` | none | Where the events go; unset: only to the logs |
 | dataplane | `SZ_SERVICE_KEY` | none | Checks the token of the edge |
 | edge | `SZ_DATAPLANE_URI` | none | `http://host:port` or `https://host:port` of its dataplane; unset: off |

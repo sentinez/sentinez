@@ -61,7 +61,8 @@ service IdentityAccessManagementService {
 
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
       audit: true
       audit_no_owner: true
     };
@@ -73,7 +74,6 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/accounts"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       audit_no_owner: true
       no_role: true
@@ -84,10 +84,6 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/users"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       no_role: true
@@ -98,7 +94,6 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/status"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       no_role: true
     };
   }
@@ -120,7 +115,6 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/user"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       audit_no_owner: true
       no_role: true
@@ -135,7 +129,6 @@ service IdentityAccessManagementService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       audit_no_owner: true
       no_role: true
@@ -146,7 +139,8 @@ service IdentityAccessManagementService {
     option (google.api.http) = {delete: "/iam/user/{id}"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      permission: PERMISSION_WRITE
+      roles: [ROLE_SUPER_ADMIN]
       audit: true
       audit_no_owner: true
     };
@@ -190,7 +184,6 @@ service IdentityAccessManagementService {
     option (google.api.http) = {get: "/iam/passkey/link/challenge"};
 
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       no_role: true
     };
   }

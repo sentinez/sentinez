@@ -689,13 +689,13 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	"\x05since\x18\x05 \x01(\x03R\x05since\x12\x14\n" +
 	"\x05until\x18\x06 \x01(\x03R\x05until\x12\x18\n" +
 	"\apackets\x18\a \x01(\x03R\apackets\x12\x14\n" +
-	"\x05bytes\x18\b \x01(\x03R\x05bytes2\xde\x04\n" +
+	"\x05bytes\x18\b \x01(\x03R\x05bytes2\xda\x04\n" +
 	"\x10DataPlaneService\x12e\n" +
-	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12\x86\x01\n" +
-	"\x10TrackConnections\x122.sentinez.dmz.dataplane.v1.TrackConnectionsRequest\x1a3.sentinez.dmz.dataplane.v1.TrackConnectionsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03(\x01\x12i\n" +
-	"\aBlockIP\x12).sentinez.dmz.dataplane.v1.BlockIPRequest\x1a*.sentinez.dmz.dataplane.v1.BlockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12o\n" +
-	"\tUnblockIP\x12+.sentinez.dmz.dataplane.v1.UnblockIPRequest\x1a,.sentinez.dmz.dataplane.v1.UnblockIPResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12~\n" +
-	"\x0eListBlockedIPs\x120.sentinez.dmz.dataplane.v1.ListBlockedIPsRequest\x1a1.sentinez.dmz.dataplane.v1.ListBlockedIPsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02B\x84\x01\x8a\xb2\x192\n" +
+	"\x06Status\x12(.sentinez.dmz.dataplane.v1.StatusRequest\x1a).sentinez.dmz.dataplane.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12\x85\x01\n" +
+	"\x10TrackConnections\x122.sentinez.dmz.dataplane.v1.TrackConnectionsRequest\x1a3.sentinez.dmz.dataplane.v1.TrackConnectionsResponse\"\x06\x8a\xb5\x18\x02P\x01(\x01\x12h\n" +
+	"\aBlockIP\x12).sentinez.dmz.dataplane.v1.BlockIPRequest\x1a*.sentinez.dmz.dataplane.v1.BlockIPResponse\"\x06\x8a\xb5\x18\x02P\x01\x12n\n" +
+	"\tUnblockIP\x12+.sentinez.dmz.dataplane.v1.UnblockIPRequest\x1a,.sentinez.dmz.dataplane.v1.UnblockIPResponse\"\x06\x8a\xb5\x18\x02P\x01\x12}\n" +
+	"\x0eListBlockedIPs\x120.sentinez.dmz.dataplane.v1.ListBlockedIPsRequest\x1a1.sentinez.dmz.dataplane.v1.ListBlockedIPsResponse\"\x06\x8a\xb5\x18\x02P\x01B\x84\x01\x8a\xb2\x192\n" +
 	"\x15SENTINEZ // DATAPLANE\x1a\x19sentinez.dmz.dataplane.v1ZLgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/dataplane/v1;dataplanepbb\x06proto3"
 
 var (

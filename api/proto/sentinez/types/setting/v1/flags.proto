@@ -34,4 +34,5 @@ message Flag {
   string cert_file = 5;
   string cert_key_file = 6;
   string engine = 7 [(buf.validate.field).string.pattern = "^(|std|hertz|quic)$"];
+  bool reset_super_admin = 8;
 }

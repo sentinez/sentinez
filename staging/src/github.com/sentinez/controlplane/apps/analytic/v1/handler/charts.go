@@ -32,7 +32,7 @@ func (hdl *AnalyticHandler) ListChartSources(ctx context.Context,
 // events of its resources.
 func (hdl *AnalyticHandler) QueryChart(ctx context.Context,
 	req *pb.QueryChartRequest) (*pb.QueryChartResponse, error) {
-	// the admin site is not scoped: without a resource it would
+	// a member of tnt_sentinez is not scoped: without a resource it would
 	// read every event
 	if len(req.GetResourceIds()) == 0 {
 		return nil, szerror.StatusInvalidArgumentF("resource_ids is required")

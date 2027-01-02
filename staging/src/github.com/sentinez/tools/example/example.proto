@@ -51,7 +51,6 @@ message Scanned {
 service ExampleService {
   rpc Create(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      site: [ SITE_PORTAL ]
       permission: PERMISSION_WRITE
       roles: [ ROLE_SUPER_ADMIN, ROLE_ADMIN ]
       feature: FEATURE_PLAT_TENANT
@@ -60,16 +59,14 @@ service ExampleService {
 
   rpc Delete(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      site: [ SITE_PORTAL, SITE_ADMIN ]
       permission: PERMISSION_WRITE
       roles: [ ROLE_SUPER_ADMIN ]
     };
   }
 
-  rpc Ignored(google.protobuf.Empty) returns (google.protobuf.Empty) {
+  rpc Sync(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
-      no_role: true
+      service: true
     };
   }
 }

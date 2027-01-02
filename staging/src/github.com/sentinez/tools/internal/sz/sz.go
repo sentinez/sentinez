@@ -277,10 +277,6 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 	g.P("func ", funcName, "() *", xmethodType, " {")
 	g.P("\treturn &", xmethodType, "{")
 
-	if xmethod.IgnoreSite {
-		g.P("\t\tIgnoreSite: true,")
-	}
-
 	if xmethod.Public {
 		g.P("\t\tPublic: true,")
 	}
@@ -293,15 +289,11 @@ func writeMethodRequirementGetter(g *protogen.GeneratedFile, service *protogen.S
 		g.P("\t\tAuditNoOwner: true,")
 	}
 
-	writeGrants(g, xmethod)
-
-	if len(xmethod.GetSite()) > 0 {
-		g.P("\t\tSite: []", typeIdent(g, "Site"), "{")
-		for _, c := range xmethod.GetSite() {
-			g.P("\t\t\t", typeIdent(g, "Site_"+c.String()), ",")
-		}
-		g.P("\t\t},")
+	if xmethod.Service {
+		g.P("\t\tService: true,")
 	}
+
+	writeGrants(g, xmethod)
 
 	g.P("\t}")
 	g.P("}")

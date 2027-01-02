@@ -38,7 +38,7 @@ export interface ListNotificationsResponse {
   /**
    * unread counts the notifications of the tenants listed that are newer
    * than the last MarkNotificationsRead of the caller, whatever the page and
-   * the ids; 0 for the admin site, which has no read state.
+   * the ids.
    */
   unread: number;
 }

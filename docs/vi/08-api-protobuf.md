@@ -42,7 +42,7 @@ response trùng type, và tên của chúng theo RPC (`ListNotifications` →
 | `x_meta` (52001) | File | `service_name`, `service_key` | Định danh service: banner console, tên logger, key Consul, `GetMeta<Name>()` |
 | `x_message` (51001) | Message | `database_model`, `export_field`, `scanner` | Sinh hằng tên cột `<Msg>_<Field>` / `X<Msg>_<Field>`; `scanner` sinh thêm row scanner bên dưới |
 | `x_field` (53001) | Field | `flatten`, `ignore`, `codec`, `nullable`, `audit` | Cách một field của model DB ánh xạ ra cột, xem bên dưới; `audit.tenant_id` / `audit.resource_id` đánh dấu id tenant hoặc resource mà audit log lấy |
-| `x_method` (50001) | RPC | `ignore_site`, `site[]`, `public`, `audit`, `audit_no_owner`, `permission`, `roles[]`, `feature`, `no_role` | Sinh `Get<Service><Method>() *XMethod` cho phân quyền; `audit` ghi audit log mỗi lần gọi, kèm các field mà một lần update đã đổi nếu service ghi lại bằng `auditchange.Set`; `permission`, `roles`, `feature` và `no_role` cho biết member nào được gọi ([7.2](07-controlplane.md)) |
+| `x_method` (50001) | RPC | `public`, `service`, `audit`, `audit_no_owner`, `permission`, `roles[]`, `feature`, `no_role` | Sinh `Get<Service><Method>() *XMethod` cho phân quyền; `audit` ghi audit log mỗi lần gọi, kèm các field mà một lần update đã đổi nếu service ghi lại bằng `auditchange.Set`; `permission`, `roles`, `feature` và `no_role` cho biết member nào được gọi, `service` là chỉ service nội bộ được gọi ([7.2](07-controlplane.md)) |
 
 `Zone`: `DEMILITARIZED` (edge, dataplane), `INTERNAL` (domain service),
 `PRIVATE_API` (apiserver, realtime), `PUBLIC_API`.
@@ -121,62 +121,64 @@ thêm struct tag YAML.
 Base URL: địa chỉ apiserver (mặc định `:8080` trong `.env.example`). Xác thực:
 header `Authorization: Bearer <JWT>`.
 
-| Method | Path | RPC | Quyền khai báo |
+| Method | Path | RPC | Vai trò thấp nhất |
 |---|---|---|---|
-| GET | `/greeter/say` | `GreeterService.SayHello` | ignore |
-| GET | `/greeter/status` | `GreeterService.Status` | ignore |
-| PUT | `/iam/login` | `IdentityAccessManagementService.Login` | ignore |
-| POST | `/iam/account` | `...CreateAccount` | ignore |
-| GET | `/iam/accounts` | `...ListAccounts` | ignore (handler vẫn yêu cầu token) |
-| GET | `/iam/users` | `...ListUsers` | PORTAL, ADMIN |
-| GET | `/iam/user` | `...GetUser` | ignore |
-| DELETE | `/iam/user/{id}` | `...DeleteUser` | ignore |
-| GET | `/iam/status` | `...Status` | ignore |
-| GET | `/iam/passkey/register/challenge` | `...PasskeyRegisterChallenge` | ignore |
-| GET | `/iam/passkey/link/challenge` | `...PasskeyLinkChallenge` | ignore (service yêu cầu token) |
-| POST | `/iam/passkey/register/verify` | `...PasskeyRegisterVerify` | ignore |
-| GET | `/iam/passkey/login/challenge` | `...PasskeyLoginChallenge` | ignore |
-| PUT | `/iam/passkey/login/verify` | `...PasskeyLoginVerify` | ignore |
-| GET | `/platform/status` | `PlatformService.Status` | ignore |
-| GET | `/platform/resources` | `PlatformService.ListResource` | PORTAL, ADMIN |
-| POST | `/platform/resource` | `PlatformService.CreateResource` | PORTAL, ADMIN |
-| PUT | `/platform/resource` | `PlatformService.UpdateResource` | PORTAL, ADMIN |
-| DELETE | `/platform/resource` | `PlatformService.DeleteResource` | PORTAL, ADMIN |
-| GET | `/platform/resource` | `PlatformService.GetResource` | PORTAL, ADMIN |
-| GET | `/platform/resource/{resource_domain}` | `PlatformService.GetResourceByDomain` | PORTAL, ADMIN |
-| POST | `/security/secrule` | `SecurityService.CreateSecRule` | — |
-| GET | `/security/secrule/{id}` | `SecurityService.GetSecRule` | — |
-| PUT | `/security/secrule/{id}` | `SecurityService.UpdateSecRule` | — |
-| DELETE | `/security/secrule/{id}` | `SecurityService.DeleteSecRule` | — |
-| GET | `/security/secrules` | `SecurityService.ListSecRules` | — |
-| GET | `/security/status` | `SecurityService.Status` | ignore |
-| GET | `/analytic/activities` | `AnalyticService.ListActivities` | ignore |
-| GET | `/analytic/events/http-ingress` | `AnalyticService.ListHttpIngressEvents` | ignore |
-| GET | `/analytic/events/http-egress` | `AnalyticService.ListHttpEgressEvents` | ignore |
-| GET | `/analytic/events/secrule` | `AnalyticService.ListSecRuleEvents` | ignore |
-| GET | `/analytic/events/secratelimit` | `AnalyticService.ListSecRateLimitEvents` | ignore |
-| GET | `/analytic/events/secruleset` | `AnalyticService.ListSecRulesetEvents` | ignore |
-| GET | `/analytic/events/trafficrule` | `AnalyticService.ListTrafficRuleEvents` | ignore |
-| GET | `/analytic/events/histogram` | `AnalyticService.GetEventHistogram` | ignore |
-| GET | `/analytic/events/top-values` | `AnalyticService.GetEventTopValues` | ignore |
-| GET | `/analytic/events/http-egress/latency` | `AnalyticService.GetEgressLatency` | ignore |
-| GET | `/analytic/chart/sources` | `AnalyticService.ListChartSources` | ignore |
-| POST | `/analytic/chart/query` | `AnalyticService.QueryChart` | ignore |
-| POST | `/analytic/dashboard` | `AnalyticService.CreateDashboard` | ignore |
-| GET | `/analytic/dashboard/{id}` | `AnalyticService.GetDashboard` | ignore |
-| PUT | `/analytic/dashboard/{id}` | `AnalyticService.UpdateDashboard` | ignore |
-| DELETE | `/analytic/dashboard/{id}` | `AnalyticService.DeleteDashboard` | ignore |
-| GET | `/analytic/dashboards` | `AnalyticService.ListDashboards` | ignore |
-| GET | `/analytic/recaps` | `AnalyticService.ListRecaps` | ignore |
-| GET | `/analytic/recap/{id}` | `AnalyticService.GetRecap` | ignore |
-| GET | `/analytic/recap/year/{year}` | `AnalyticService.GetYearRecap` | ignore |
-| GET | `/comms/say` | `CommsService.SayHello` | ignore |
-| GET | `/comms/status` | `CommsService.Status` | ignore |
-| GET | `/comms/notifications` | `CommsService.ListNotifications` | PORTAL, ADMIN |
-| POST | `/comms/notifications/read` | `CommsService.MarkNotificationsRead` | PORTAL |
-| GET | `/comms/notifications/stream` | `CommsService.ServerStreamNotification`, dạng SSE (không qua grpc-gateway, xem [6.1](06-gateway.md#stream-thông-báo-sse)) | PORTAL, ADMIN |
+| GET | `/greeter/say` | `GreeterService.SayHello` | public |
+| GET | `/greeter/status` | `GreeterService.Status` | public |
+| PUT | `/iam/login` | `IdentityAccessManagementService.Login` | public |
+| POST | `/iam/account` | `...CreateAccount` | public |
+| GET | `/iam/accounts` | `...ListAccounts` | mọi user |
+| GET | `/iam/users` | `...ListUsers` | mọi user |
+| GET | `/iam/user` | `...GetUser` | mọi user |
+| DELETE | `/iam/user/{id}` | `...DeleteUser` | `SUPER_ADMIN` |
+| GET | `/iam/status` | `...Status` | mọi user |
+| GET | `/iam/passkey/register/challenge` | `...PasskeyRegisterChallenge` | public |
+| GET | `/iam/passkey/link/challenge` | `...PasskeyLinkChallenge` | mọi user |
+| POST | `/iam/passkey/register/verify` | `...PasskeyRegisterVerify` | public |
+| GET | `/iam/passkey/login/challenge` | `...PasskeyLoginChallenge` | public |
+| PUT | `/iam/passkey/login/verify` | `...PasskeyLoginVerify` | public |
+| GET | `/platform/status` | `PlatformService.Status` | public |
+| GET | `/platform/resources` | `PlatformService.ListResource` | `ASSOCIATE` |
+| POST | `/platform/resource` | `PlatformService.CreateResource` | `LEADER` |
+| PUT | `/platform/resource` | `PlatformService.UpdateResource` | `LEADER` |
+| DELETE | `/platform/resource` | `PlatformService.DeleteResource` | `LEADER` |
+| GET | `/platform/resource` | `PlatformService.GetResource` | `ASSOCIATE` |
+| GET | `/platform/resource/{resource_domain}` | `PlatformService.GetResourceByDomain` | `ASSOCIATE` |
+| POST | `/security/secrule` | `SecurityService.CreateSecRule` | `MEMBER` |
+| GET | `/security/secrule/{id}` | `SecurityService.GetSecRule` | `ASSOCIATE` |
+| PUT | `/security/secrule/{id}` | `SecurityService.UpdateSecRule` | `MEMBER` |
+| DELETE | `/security/secrule/{id}` | `SecurityService.DeleteSecRule` | `MEMBER` |
+| GET | `/security/secrules` | `SecurityService.ListSecRules` | `ASSOCIATE` |
+| GET | `/security/status` | `SecurityService.Status` | public |
+| GET | `/analytic/activities` | `AnalyticService.ListActivities` | `ASSOCIATE` |
+| GET | `/analytic/events/http-ingress` | `AnalyticService.ListHttpIngressEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/http-egress` | `AnalyticService.ListHttpEgressEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/secrule` | `AnalyticService.ListSecRuleEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/secratelimit` | `AnalyticService.ListSecRateLimitEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/secruleset` | `AnalyticService.ListSecRulesetEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/trafficrule` | `AnalyticService.ListTrafficRuleEvents` | `ASSOCIATE` |
+| GET | `/analytic/events/histogram` | `AnalyticService.GetEventHistogram` | `ASSOCIATE` |
+| GET | `/analytic/events/top-values` | `AnalyticService.GetEventTopValues` | `ASSOCIATE` |
+| GET | `/analytic/events/http-egress/latency` | `AnalyticService.GetEgressLatency` | `ASSOCIATE` |
+| GET | `/analytic/chart/sources` | `AnalyticService.ListChartSources` | mọi user |
+| POST | `/analytic/chart/query` | `AnalyticService.QueryChart` | `ASSOCIATE` |
+| POST | `/analytic/dashboard` | `AnalyticService.CreateDashboard` | `MEMBER` |
+| GET | `/analytic/dashboard/{id}` | `AnalyticService.GetDashboard` | `ASSOCIATE` |
+| PUT | `/analytic/dashboard/{id}` | `AnalyticService.UpdateDashboard` | `MEMBER` |
+| DELETE | `/analytic/dashboard/{id}` | `AnalyticService.DeleteDashboard` | `MEMBER` |
+| GET | `/analytic/dashboards` | `AnalyticService.ListDashboards` | `ASSOCIATE` |
+| GET | `/analytic/recaps` | `AnalyticService.ListRecaps` | `ASSOCIATE` |
+| GET | `/analytic/recap/{id}` | `AnalyticService.GetRecap` | `ASSOCIATE` |
+| GET | `/analytic/recap/year/{year}` | `AnalyticService.GetYearRecap` | `ASSOCIATE` |
+| GET | `/comms/say` | `CommsService.SayHello` | public |
+| GET | `/comms/status` | `CommsService.Status` | public |
+| GET | `/comms/notifications` | `CommsService.ListNotifications` | `ASSOCIATE` |
+| POST | `/comms/notifications/read` | `CommsService.MarkNotificationsRead` | `ASSOCIATE` |
+| GET | `/comms/notifications/stream` | `CommsService.ServerStreamNotification`, dạng SSE (không qua grpc-gateway, xem [6.1](06-gateway.md#stream-thông-báo-sse)) | `ASSOCIATE` |
 
-"Quyền khai báo" là option trong proto; interceptor `authz.Unary` thực thi nó và từ chối RPC không khai báo gì (xem
+Vai trò là giá trị option `x_method` của RPC khai báo: `public` không cần token,
+`mọi user` chỉ cần token. Interceptor thực thi nó và từ chối RPC không khai báo gì
+(xem
 [07-controlplane.md](07-controlplane.md#72-xác-thực--phân-quyền)).
 
 `GetEgressLatency` truy vấn độ trễ gom nhóm theo upstream qua `EventSelection`

@@ -48,18 +48,12 @@ func GetCommsServiceServerStreamNotification() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_COMMS_NOTIFICATION,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
 func GetCommsServiceNotify() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_SERVICE,
-		},
+		Service: true,
 	}
 }
 
@@ -74,10 +68,6 @@ func GetCommsServiceListNotifications() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_COMMS_NOTIFICATION,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -92,8 +82,5 @@ func GetCommsServiceMarkNotificationsRead() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_COMMS_NOTIFICATION,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-		},
 	}
 }

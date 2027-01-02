@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/common/szconfig"
 	iamrepos "github.com/sentinez/controlplane/apps/iam/v1/repos"
 	accountmock "github.com/sentinez/controlplane/apps/iam/v1/repos/accounts/mock"
+	usersmock "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/stretchr/testify/assert"
@@ -34,8 +35,8 @@ import (
 )
 
 const (
-	_adminName = "root.admin"
-	_adminPass = "correct horse"
+	_loginName = "root.admin"
+	_loginPass = "correct horse"
 )
 
 // fromAddr is a context of a request the gateway got from addr.
@@ -46,49 +47,51 @@ func fromAddr(t *testing.T, forwarded string) context.Context {
 		metadata.Pairs("x-forwarded-for", forwarded))
 }
 
-func adminService(t *testing.T, password string) *IAMService {
+// loginService is a service with the account of _loginName.
+func loginService(t *testing.T) *IAMService {
 	t.Helper()
 
 	secret := base64.StdEncoding.EncodeToString([]byte("congchualunglinh"))
 	szconfig.SetEnv(settingpb.Sz_SZ_SECRET_KEY, secret)
 
-	return New(&settingpb.Config{Env: map[string]string{
-		settingpb.Sz_SZ_ADMIN_USERNAME.String(): _adminName,
-		settingpb.Sz_SZ_ADMIN_PASSWORD.String(): password,
-	}}, nil, nil, nil, nil, nil, nil)
+	hash, err := hashPassword(_loginPass)
+	require.NoError(t, err)
+
+	accounts := accountmock.NewMockIAccount(t)
+	accounts.EXPECT().GetByProvider(mock.Anything,
+		iampb.Provider_PROVIDER_LOCAL, _loginName).
+		Return(&iamrepos.AccountX{Account: &iampb.Account{
+			UserId: _me, PasswordHash: hash}}, nil).Maybe()
+	users := usersmock.NewMockIUser(t)
+	users.EXPECT().Get(mock.Anything, _me).
+		Return(&iampb.User{Id: _me}, nil).Maybe()
+
+	return New(&settingpb.Config{}, nil, nil, users, accounts, nil, nil)
 }
 
 func loginAs(username, password string) *iampb.LoginRequest {
 	return &iampb.LoginRequest{EmailOrUsername: username, Password: password}
 }
 
-func TestAdminLogin(t *testing.T) {
+func TestLoginPassword(t *testing.T) {
 	tests := []struct {
-		name         string
-		giveConfig   string
-		giveInput    string
-		wantCode     codes.Code
-		wantAdminJwt bool
+		name     string
+		give     string
+		wantCode codes.Code
 	}{
-		{"right password", _adminPass, _adminPass, codes.OK, true},
-		{"wrong password", _adminPass, "wrong password", codes.Unauthenticated,
-			false},
-		{"a prefix of it", _adminPass, "correct", codes.Unauthenticated,
-			false},
-		{"none configured, none given", "", "", codes.Unauthenticated, false},
-		{"none configured, any given", "", "anything", codes.Unauthenticated,
-			false},
+		{"right password", _loginPass, codes.OK},
+		{"wrong password", "wrong password", codes.Unauthenticated},
+		{"a prefix of it", "correct", codes.Unauthenticated},
+		{"none", "", codes.Unauthenticated},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := adminService(t, tt.giveConfig)
-
-			resp, err := svc.Login(t.Context(),
-				loginAs(_adminName, tt.giveInput))
+			resp, err := loginService(t).Login(t.Context(),
+				loginAs(_loginName, tt.give))
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
-			assert.Equal(t, tt.wantAdminJwt, resp.GetAccessToken() != "")
+			assert.Equal(t, err == nil, resp.GetAccessToken() != "")
 		})
 	}
 }
@@ -105,29 +108,29 @@ func wrongPasswords(t *testing.T, svc *IAMService, addr, username string, n int,
 }
 
 func TestLoginBlocksAfterFailures(t *testing.T) {
-	svc := adminService(t, _adminPass)
+	svc := loginService(t)
 
-	wrongPasswords(t, svc, "10.0.0.1", _adminName, _accountFailures)
+	wrongPasswords(t, svc, "10.0.0.1", _loginName, _accountFailures)
 
 	// even the right password: guessing is stopped, not only slowed
 	_, err := svc.Login(fromAddr(t, "10.0.0.1"),
-		loginAs(_adminName, _adminPass))
+		loginAs(_loginName, _loginPass))
 	assert.Equal(t, codes.ResourceExhausted, status.Code(err))
 }
 
 func TestLoginBlockIsPerClient(t *testing.T) {
-	svc := adminService(t, _adminPass)
-	wrongPasswords(t, svc, "10.0.0.1", _adminName, _accountFailures)
+	svc := loginService(t)
+	wrongPasswords(t, svc, "10.0.0.1", _loginName, _accountFailures)
 
 	_, err := svc.Login(fromAddr(t, "10.0.0.2"),
-		loginAs(_adminName, _adminPass))
+		loginAs(_loginName, _loginPass))
 
 	assert.NoError(t, err)
 }
 
 func TestLoginBlockIsPerAccount(t *testing.T) {
-	svc := adminService(t, _adminPass)
-	wrongPasswords(t, svc, "10.0.0.1", _adminName, _accountFailures)
+	svc := loginService(t)
+	wrongPasswords(t, svc, "10.0.0.1", _loginName, _accountFailures)
 
 	// another account from the same client is not locked by that
 	other := attemptOf(fromAddr(t, "10.0.0.1"), "someone.else")
@@ -136,18 +139,18 @@ func TestLoginBlockIsPerAccount(t *testing.T) {
 }
 
 func TestLoginSuccessForgetsTheAccountFailures(t *testing.T) {
-	svc := adminService(t, _adminPass)
+	svc := loginService(t)
 	ctx := fromAddr(t, "10.0.0.1")
 
-	wrongPasswords(t, svc, "10.0.0.1", _adminName, _accountFailures-1)
-	_, err := svc.Login(ctx, loginAs(_adminName, _adminPass))
+	wrongPasswords(t, svc, "10.0.0.1", _loginName, _accountFailures-1)
+	_, err := svc.Login(ctx, loginAs(_loginName, _loginPass))
 	require.NoError(t, err)
 
-	wrongPasswords(t, svc, "10.0.0.1", _adminName, _accountFailures-1)
+	wrongPasswords(t, svc, "10.0.0.1", _loginName, _accountFailures-1)
 }
 
 func TestLoginBlocksAClientSprayingAccounts(t *testing.T) {
-	svc := adminService(t, _adminPass)
+	svc := loginService(t)
 
 	for i := range _clientFailures {
 		svc.limits.fail(attemptOf(fromAddr(t, "10.0.0.1"),
@@ -159,16 +162,16 @@ func TestLoginBlocksAClientSprayingAccounts(t *testing.T) {
 }
 
 func TestLoginCanNotEscapeBySpoofingForwardedFor(t *testing.T) {
-	svc := adminService(t, _adminPass)
+	svc := loginService(t)
 
 	// the client writes the first hops; the last is what the gateway saw
 	for i := range _accountFailures {
 		forged := "1.1.1." + string(rune('0'+i)) + ", 10.0.0.1"
-		_, _ = svc.Login(fromAddr(t, forged), loginAs(_adminName, "wrong one"))
+		_, _ = svc.Login(fromAddr(t, forged), loginAs(_loginName, "wrong one"))
 	}
 
 	_, err := svc.Login(fromAddr(t, "7.7.7.7, 10.0.0.1"),
-		loginAs(_adminName, _adminPass))
+		loginAs(_loginName, _loginPass))
 
 	assert.Equal(t, codes.ResourceExhausted, status.Code(err))
 }

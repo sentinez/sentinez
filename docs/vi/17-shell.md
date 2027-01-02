@@ -93,7 +93,7 @@ do) từ szshell.
 
 | Lớp | Rào chắn |
 |---|---|
-| Người dùng | `ROLE_SUPER_ADMIN` trong `tnt_sentinez` hoặc `SZ_ADMIN_USERNAME`, do API server kiểm tra. szshell chỉ nhận lời gọi mang chứng chỉ `sentinez.apps.apiserver` |
+| Người dùng | `ROLE_SUPER_ADMIN` trong `tnt_sentinez`, do API server kiểm tra. szshell chỉ nhận lời gọi mang chứng chỉ `sentinez.apps.apiserver` |
 | Edge | Relay chỉ chuyển tiếp `Status`, `ListSettings`, `GetSetting` và dry run của `PutSetting`; edge kiểm tra lại đúng như vậy với chứng chỉ `sentinez.apps.shell`. Giá trị các header gửi upstream bị che thành `REDACTED` ([16.5](16-szctl.md#165-quyền-truy-cập)) |
 | Bí mật | Không có gì trong container: chứng chỉ nằm lại ở szshell |
 | Mạng | Mỗi shell một mạng riêng, không có đường ra: không Internet, không Consul, không edge hay shell khác. Container chỉ tới được relay, tên là `edge`: 8443 (gRPC) và 7443 (HTTPS) |

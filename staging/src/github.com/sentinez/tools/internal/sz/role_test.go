@@ -37,18 +37,13 @@ var _ranked = []typepb.Role{
 	typepb.Role_ROLE_ASSOCIATE,
 }
 
-func planes(p ...typepb.Site) []typepb.Site { return p }
-
 func TestRoleErrorValid(t *testing.T) {
 	tests := []struct {
 		name string
 		give *typepb.XMethod
 	}{
 		{"public", &typepb.XMethod{Public: true}},
-		{"admin plane only", &typepb.XMethod{Site: planes(
-			typepb.Site_SITE_ADMIN)}},
-		{"service only", &typepb.XMethod{Site: planes(
-			typepb.Site_SITE_SERVICE)}},
+		{"service", &typepb.XMethod{Service: true}},
 		{"no role", &typepb.XMethod{NoRole: true}},
 		{"every role reads", &typepb.XMethod{
 			Permission: _read, Roles: _ranked, Feature: _rule}},
@@ -72,11 +67,12 @@ func TestRoleErrorInvalid(t *testing.T) {
 		want error
 	}{
 		{"no option", nil, errRoleless},
-		{"ignored plane", &typepb.XMethod{IgnoreSite: true},
-			errRoleless},
+		{"empty option", &typepb.XMethod{}, errRoleless},
 		{"both", &typepb.XMethod{Permission: _read, Roles: top, NoRole: true},
 			errRoleless},
 		{"public with roles", &typepb.XMethod{Public: true, Roles: top},
+			errUnreachable},
+		{"service with roles", &typepb.XMethod{Service: true, Roles: top},
 			errUnreachable},
 		{"feature without roles", &typepb.XMethod{
 			NoRole: true, Feature: _rule}, errStray},

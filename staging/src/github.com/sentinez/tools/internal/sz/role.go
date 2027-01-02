@@ -26,9 +26,9 @@ import (
 
 var (
 	errRoleless = errors.New(
-		"the portal reaches it: set either roles or no_role")
+		"the users call it: set either roles or no_role")
 	errUnreachable = errors.New(
-		"no member reaches it: roles, no_role and feature have no effect")
+		"no user calls it: roles, no_role and feature have no effect")
 	errNoPermission = errors.New("roles need a permission")
 	errStray        = errors.New("permission and feature need roles")
 	errPartner      = errors.New(
@@ -60,7 +60,7 @@ func roleError(xmethod *typepb.XMethod) error {
 	extra := xmethod.GetPermission() != 0 || xmethod.GetFeature() != 0
 
 	switch {
-	case !portalReaches(xmethod):
+	case xmethod.GetPublic() || xmethod.GetService():
 		if hasRoles || extra || xmethod.GetNoRole() {
 			return errUnreachable
 		}
@@ -112,17 +112,4 @@ func closed(roles []typepb.Role) bool {
 	}
 
 	return true
-}
-
-// portalReaches reports whether a caller of the portal site may call
-// the method, so that its roles matter.
-func portalReaches(xmethod *typepb.XMethod) bool {
-	if xmethod.GetPublic() {
-		return false
-	}
-
-	sites := xmethod.GetSite()
-
-	return xmethod.GetIgnoreSite() || len(sites) == 0 ||
-		slices.Contains(sites, typepb.Site_SITE_PORTAL)
 }

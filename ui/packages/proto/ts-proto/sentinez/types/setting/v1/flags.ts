@@ -19,10 +19,20 @@ export interface Flag {
   certFile: string;
   certKeyFile: string;
   engine: string;
+  resetSuperAdmin: boolean;
 }
 
 function createBaseFlag(): Flag {
-  return { envMode: "", logLevel: "", envFile: "", proxyConfig: "", certFile: "", certKeyFile: "", engine: "" };
+  return {
+    envMode: "",
+    logLevel: "",
+    envFile: "",
+    proxyConfig: "",
+    certFile: "",
+    certKeyFile: "",
+    engine: "",
+    resetSuperAdmin: false,
+  };
 }
 
 export const Flag: MessageFns<Flag> = {
@@ -47,6 +57,9 @@ export const Flag: MessageFns<Flag> = {
     }
     if (message.engine !== "") {
       writer.uint32(58).string(message.engine);
+    }
+    if (message.resetSuperAdmin !== false) {
+      writer.uint32(64).bool(message.resetSuperAdmin);
     }
     return writer;
   },
@@ -120,6 +133,14 @@ export const Flag: MessageFns<Flag> = {
             message.engine = reader.string();
             continue;
           }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.resetSuperAdmin = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -165,6 +186,11 @@ export const Flag: MessageFns<Flag> = {
         ? globalThis.String(object.cert_key_file)
         : "",
       engine: isSet(object.engine) ? globalThis.String(object.engine) : "",
+      resetSuperAdmin: isSet(object.resetSuperAdmin)
+        ? globalThis.Boolean(object.resetSuperAdmin)
+        : isSet(object.reset_super_admin)
+        ? globalThis.Boolean(object.reset_super_admin)
+        : false,
     };
   },
 
@@ -191,6 +217,9 @@ export const Flag: MessageFns<Flag> = {
     if (message.engine !== "") {
       obj.engine = message.engine;
     }
+    if (message.resetSuperAdmin !== false) {
+      obj.resetSuperAdmin = message.resetSuperAdmin;
+    }
     return obj;
   },
 
@@ -206,6 +235,7 @@ export const Flag: MessageFns<Flag> = {
     message.certFile = object.certFile ?? "";
     message.certKeyFile = object.certKeyFile ?? "";
     message.engine = object.engine ?? "";
+    message.resetSuperAdmin = object.resetSuperAdmin ?? false;
     return message;
   },
 };

@@ -39,7 +39,6 @@ extend google.protobuf.FieldOptions {
 
 message XMeta {
   string service_name = 1;
-  reserved 2;
   string service_key = 3;
 }
 
@@ -93,10 +92,6 @@ enum ColumnCodec {
 }
 
 message XMethod {
-  // ignore_site skips the site check; a valid token is still required.
-  bool ignore_site = 1;
-  // site are the sites whose callers may call the method.
-  repeated Site site = 2;
   // public lets the method be called without a token. Methods that do not
   // set it require a valid token.
   bool public = 3;
@@ -111,13 +106,16 @@ message XMethod {
   // permission is what the method does with the data of a tenant.
   Permission permission = 6;
   // roles are the roles granted the method, never ROLE_PARTNER. A method
-  // the portal reaches sets either roles or no_role, protoc-gen-go-sz
-  // fails otherwise.
+  // the users call sets either roles or no_role, protoc-gen-go-sz fails
+  // otherwise.
   repeated Role roles = 7;
   // feature is what must be switched on, with permission, for a partner to
   // call the method; without it no partner may.
   Feature feature = 8;
-  // no_role lets any signed-in caller call the method, member of a tenant
-  // or not.
+  // no_role lets any signed-in user call the method, member of a tenant or
+  // not.
   bool no_role = 9;
+  // service leaves the method to the internal services: no user may call
+  // it, and a service may call no other one but the public ones.
+  bool service = 10;
 }

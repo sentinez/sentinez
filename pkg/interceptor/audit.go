@@ -133,7 +133,6 @@ func (c *call) entry() *observepb.AuditLog {
 		Timestamp:  c.start.UnixMilli(),
 		UserId:     c.user.GetUserId(),
 		Name:       c.user.GetName(),
-		Site:       c.user.GetSite(),
 	}
 	if c.err != nil {
 		entry.Error = status.Convert(c.err).Message()

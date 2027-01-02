@@ -27,6 +27,7 @@ import (
 	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants/mock"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/controlplane/pkg/headers"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -64,15 +65,14 @@ func authContext(t *testing.T, userId string) context.Context {
 	return metadata.NewIncomingContext(t.Context(), md)
 }
 
-// asAdmin returns a context of the admin site, which no tenant
-// check applies to.
+// asAdmin returns the context of a super admin, in every tenant.
 func asAdmin(t *testing.T) context.Context {
 	t.Helper()
 
-	return headerstest.Admin(t.Context())
+	return authztest.SuperAdmin(t)
 }
 
-// asUser returns a context of userId signed in to the portal.
+// asUser returns a context of userId signed in.
 func asUser(t *testing.T, userId string) context.Context {
 	t.Helper()
 

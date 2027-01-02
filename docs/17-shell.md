@@ -94,7 +94,7 @@ terminal; the text ones are JSON: `auth` and `resize` from the browser,
 
 | Layer | Guard |
 |---|---|
-| Who | `ROLE_SUPER_ADMIN` in `tnt_sentinez` or `SZ_ADMIN_USERNAME`, checked by the API server. szshell takes calls with the certificate `sentinez.apps.apiserver` only |
+| Who | `ROLE_SUPER_ADMIN` in `tnt_sentinez`, checked by the API server. szshell takes calls with the certificate `sentinez.apps.apiserver` only |
 | Edge | The relay passes on `Status`, `ListSettings`, `GetSetting` and the dry runs of `PutSetting`, and the edge checks the same for the certificate `sentinez.apps.shell`. The values of the upstream headers are `REDACTED` ([16.5](16-szctl.md#165-access)) |
 | Secrets | None in the container: the certificate stays in szshell |
 | Network | One network per shell, without a route out: no Internet, no Consul, no other edge nor shell. The container only reaches the relay, named `edge`: 8443 (gRPC) and 7443 (HTTPS) |

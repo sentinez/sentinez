@@ -80,7 +80,7 @@ func (svc *Service) CreateTenant(ctx context.Context,
 		return nil, err
 	}
 
-	plan, err := newTenantPlan(auth, req.GetPlan())
+	plan, err := svc.newTenantPlan(ctx, req.GetPlan())
 	if err != nil {
 		return nil, err
 	}
@@ -99,21 +99,25 @@ func (svc *Service) CreateTenant(ctx context.Context,
 
 // newTenantPlan returns the plan a new tenant starts on. A tenant starts
 // free, as the plan is what it pays for and only a super admin changes it
-// (see UpdateTenant): only the admin site may create one on
-// another plan.
-func newTenantPlan(auth *headers.Auth, plan typepb.Plan) (typepb.Plan, error) {
-	if auth.IsAdmin() && plan != typepb.Plan_PLAN_UNSPECIFIED {
-		return plan, nil
+// (see UpdateTenant): only it may create one on another plan.
+func (svc *Service) newTenantPlan(ctx context.Context,
+	plan typepb.Plan) (typepb.Plan, error) {
+	if plan == typepb.Plan_PLAN_UNSPECIFIED ||
+		plan == typepb.Plan_PLAN_FREE {
+		return typepb.Plan_PLAN_FREE, nil
 	}
 
-	if plan != typepb.Plan_PLAN_UNSPECIFIED &&
-		plan != typepb.Plan_PLAN_FREE {
+	super, err := svc.authz.IsSuperAdmin(ctx)
+	if err != nil {
+		return 0, err
+	}
 
+	if !super {
 		return 0, szerror.StatusForbiddenF(
 			"a tenant starts on the free plan")
 	}
 
-	return typepb.Plan_PLAN_FREE, nil
+	return plan, nil
 }
 
 // createTenantWithOwner creates tenant and makes userId its admin in one
@@ -150,7 +154,7 @@ func (svc *Service) createTenantWithOwner(ctx context.Context,
 }
 
 // EnsureSentinezTenant creates the tenant that runs the platform when it is
-// missing, without a member: the admin site adds them.
+// missing, without a member: EnsureSuperAdmin of IAM adds the first one.
 func (svc *Service) EnsureSentinezTenant(ctx context.Context) error {
 	_, err := svc.tenant.Get(ctx, authz.SentinezTenantId)
 	if err == nil {

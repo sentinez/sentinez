@@ -21,7 +21,7 @@
 package observepb
 
 import (
-	v1 "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	_ "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"
@@ -44,12 +44,11 @@ type AuditLog struct {
 	// id is prefixed "aud_".
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// method is the full gRPC method, "/pkg.Service/Method".
-	Method     string  `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
-	UserId     string  `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Name       string  `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Site       v1.Site `protobuf:"varint,5,opt,name=site,proto3,enum=sentinez.types.v1.Site" json:"site,omitempty"`
-	RemoteAddr string  `protobuf:"bytes,6,opt,name=remote_addr,json=remoteAddr,proto3" json:"remote_addr,omitempty"`
-	UserAgent  string  `protobuf:"bytes,7,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	Method     string `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
+	UserId     string `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name       string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	RemoteAddr string `protobuf:"bytes,6,opt,name=remote_addr,json=remoteAddr,proto3" json:"remote_addr,omitempty"`
+	UserAgent  string `protobuf:"bytes,7,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	// request is the request as protojson, its debug_redact fields hidden.
 	Request *structpb.Struct `protobuf:"bytes,8,opt,name=request,proto3" json:"request,omitempty"`
 	// code is the grpc code of the call, 0 when it succeeded.
@@ -125,13 +124,6 @@ func (x *AuditLog) GetName() string {
 		return x.Name
 	}
 	return ""
-}
-
-func (x *AuditLog) GetSite() v1.Site {
-	if x != nil {
-		return x.Site
-	}
-	return v1.Site(0)
 }
 
 func (x *AuditLog) GetRemoteAddr() string {
@@ -318,13 +310,12 @@ var File_sentinez_types_observe_v1_audit_proto protoreflect.FileDescriptor
 
 const file_sentinez_types_observe_v1_audit_proto_rawDesc = "" +
 	"\n" +
-	"%sentinez/types/observe/v1/audit.proto\x12\x19sentinez.types.observe.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1fsentinez/types/v1/options.proto\"\x8f\x04\n" +
+	"%sentinez/types/observe/v1/audit.proto\x12\x19sentinez.types.observe.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fsentinez/types/v1/options.proto\"\xe2\x03\n" +
 	"\bAuditLog\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\x12+\n" +
-	"\x04site\x18\x05 \x01(\x0e2\x17.sentinez.types.v1.SiteR\x04site\x12\x1f\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1f\n" +
 	"\vremote_addr\x18\x06 \x01(\tR\n" +
 	"remoteAddr\x12\x1d\n" +
 	"\n" +
@@ -363,24 +354,22 @@ var file_sentinez_types_observe_v1_audit_proto_goTypes = []any{
 	(*AuditLog)(nil),            // 0: sentinez.types.observe.v1.AuditLog
 	(*Change)(nil),              // 1: sentinez.types.observe.v1.Change
 	(*FieldChange)(nil),         // 2: sentinez.types.observe.v1.FieldChange
-	(v1.Site)(0),                // 3: sentinez.types.v1.Site
-	(*structpb.Struct)(nil),     // 4: google.protobuf.Struct
-	(*durationpb.Duration)(nil), // 5: google.protobuf.Duration
-	(*structpb.Value)(nil),      // 6: google.protobuf.Value
+	(*structpb.Struct)(nil),     // 3: google.protobuf.Struct
+	(*durationpb.Duration)(nil), // 4: google.protobuf.Duration
+	(*structpb.Value)(nil),      // 5: google.protobuf.Value
 }
 var file_sentinez_types_observe_v1_audit_proto_depIdxs = []int32{
-	3, // 0: sentinez.types.observe.v1.AuditLog.site:type_name -> sentinez.types.v1.Site
-	4, // 1: sentinez.types.observe.v1.AuditLog.request:type_name -> google.protobuf.Struct
-	5, // 2: sentinez.types.observe.v1.AuditLog.latency:type_name -> google.protobuf.Duration
-	1, // 3: sentinez.types.observe.v1.AuditLog.change:type_name -> sentinez.types.observe.v1.Change
-	2, // 4: sentinez.types.observe.v1.Change.fields:type_name -> sentinez.types.observe.v1.FieldChange
-	6, // 5: sentinez.types.observe.v1.FieldChange.before:type_name -> google.protobuf.Value
-	6, // 6: sentinez.types.observe.v1.FieldChange.after:type_name -> google.protobuf.Value
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	3, // 0: sentinez.types.observe.v1.AuditLog.request:type_name -> google.protobuf.Struct
+	4, // 1: sentinez.types.observe.v1.AuditLog.latency:type_name -> google.protobuf.Duration
+	1, // 2: sentinez.types.observe.v1.AuditLog.change:type_name -> sentinez.types.observe.v1.Change
+	2, // 3: sentinez.types.observe.v1.Change.fields:type_name -> sentinez.types.observe.v1.FieldChange
+	5, // 4: sentinez.types.observe.v1.FieldChange.before:type_name -> google.protobuf.Value
+	5, // 5: sentinez.types.observe.v1.FieldChange.after:type_name -> google.protobuf.Value
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_types_observe_v1_audit_proto_init() }

@@ -18,7 +18,6 @@ package sentinez.apps.iam.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/model.proto";
 import "sentinez/types/v1/options.proto";
 
@@ -99,8 +98,6 @@ message User {
   string full_name = 10 [(buf.validate.field).required = true];
 
   string email = 11 [(buf.validate.field).string.email = true];
-
-  sentinez.types.v1.Site site = 13;
 }
 
 // PasskeyRegistration is a passkey registration that waits for the

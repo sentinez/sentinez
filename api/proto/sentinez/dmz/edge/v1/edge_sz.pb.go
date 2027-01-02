@@ -33,32 +33,24 @@ func GetSentinezEdgeServiceStatus() *v1.XMethod {
 
 func GetSentinezEdgeServiceListSettings() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }
 
 func GetSentinezEdgeServiceGetSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }
 
 func GetSentinezEdgeServicePutSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }
 
 func GetSentinezEdgeServiceDeleteSetting() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }

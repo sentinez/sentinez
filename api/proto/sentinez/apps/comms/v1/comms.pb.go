@@ -205,7 +205,7 @@ type ListNotificationsResponse struct {
 	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	// unread counts the notifications of the tenants listed that are newer
 	// than the last MarkNotificationsRead of the caller, whatever the page and
-	// the ids; 0 for the admin site, which has no read state.
+	// the ids.
 	Unread        int64 `protobuf:"varint,3,opt,name=unread,proto3" json:"unread,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -646,17 +646,17 @@ const file_sentinez_apps_comms_v1_comms_proto_rawDesc = "" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"*\n" +
 	"\x0eStatusResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\x0f\n" +
-	"\rStatusRequest2\xf1\x06\n" +
+	"\rStatusRequest2\xe5\x06\n" +
 	"\fCommsService\x12w\n" +
 	"\bSayHello\x12'.sentinez.apps.comms.v1.SayHelloRequest\x1a(.sentinez.apps.comms.v1.SayHelloResponse\"\x18\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\f\x12\n" +
 	"/comms/say\x12t\n" +
-	"\x06Status\x12%.sentinez.apps.comms.v1.StatusRequest\x1a&.sentinez.apps.comms.v1.StatusResponse\"\x1b\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x0f\x12\r/comms/status\x12\xa4\x01\n" +
-	"\x18ServerStreamNotification\x127.sentinez.apps.comms.v1.ServerStreamNotificationRequest\x1a8.sentinez.apps.comms.v1.ServerStreamNotificationResponse\"\x13\x8a\xb5\x18\x0f\x12\x02\x01\x020\x01:\x05\x01\x02\x03\x04\x05@\n" +
-	"0\x01\x12`\n" +
-	"\x06Notify\x12%.sentinez.apps.comms.v1.NotifyRequest\x1a&.sentinez.apps.comms.v1.NotifyResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03\x12\xa9\x01\n" +
-	"\x11ListNotifications\x120.sentinez.apps.comms.v1.ListNotificationsRequest\x1a1.sentinez.apps.comms.v1.ListNotificationsResponse\"/\x8a\xb5\x18\x0f\x12\x02\x01\x020\x01:\x05\x01\x02\x03\x04\x05@\n" +
-	"\x82\xd3\xe4\x93\x02\x16\x12\x14/comms/notifications\x12\xbc\x01\n" +
-	"\x15MarkNotificationsRead\x124.sentinez.apps.comms.v1.MarkNotificationsReadRequest\x1a5.sentinez.apps.comms.v1.MarkNotificationsReadResponse\"6\x8a\xb5\x18\x0e\x12\x01\x010\x01:\x05\x01\x02\x03\x04\x05@\n" +
+	"\x06Status\x12%.sentinez.apps.comms.v1.StatusRequest\x1a&.sentinez.apps.comms.v1.StatusResponse\"\x1b\x8a\xb5\x18\x02\x18\x01\x82\xd3\xe4\x93\x02\x0f\x12\r/comms/status\x12\xa0\x01\n" +
+	"\x18ServerStreamNotification\x127.sentinez.apps.comms.v1.ServerStreamNotificationRequest\x1a8.sentinez.apps.comms.v1.ServerStreamNotificationResponse\"\x0f\x8a\xb5\x18\v0\x01:\x05\x01\x02\x03\x04\x05@\n" +
+	"0\x01\x12_\n" +
+	"\x06Notify\x12%.sentinez.apps.comms.v1.NotifyRequest\x1a&.sentinez.apps.comms.v1.NotifyResponse\"\x06\x8a\xb5\x18\x02P\x01\x12\xa5\x01\n" +
+	"\x11ListNotifications\x120.sentinez.apps.comms.v1.ListNotificationsRequest\x1a1.sentinez.apps.comms.v1.ListNotificationsResponse\"+\x8a\xb5\x18\v0\x01:\x05\x01\x02\x03\x04\x05@\n" +
+	"\x82\xd3\xe4\x93\x02\x16\x12\x14/comms/notifications\x12\xb9\x01\n" +
+	"\x15MarkNotificationsRead\x124.sentinez.apps.comms.v1.MarkNotificationsReadRequest\x1a5.sentinez.apps.comms.v1.MarkNotificationsReadResponse\"3\x8a\xb5\x18\v0\x01:\x05\x01\x02\x03\x04\x05@\n" +
 	"\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/comms/notifications/readB\xdc\x01\x92Ac\x12\x14\n" +
 	"\rComms Service2\x031.0*\x02\x01\x022\x10application/jsonZ#\n" +
 	"!\n" +

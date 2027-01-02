@@ -49,9 +49,6 @@ const (
 	_login      = _iam + "Login"
 	_deleteUser = _iam + "DeleteUser"
 	_getTenant  = "/sentinez.apps.platform.v1.PlatformService/GetTenant"
-
-	_portal = typepb.Site_SITE_PORTAL
-	_admin  = typepb.Site_SITE_ADMIN
 )
 
 // calls runs the interceptor for fullMethod as a caller sending token, and
@@ -75,7 +72,8 @@ func calls(token, fullMethod string) (context.Context, error) {
 	return seen, err
 }
 
-func tokenOf(t *testing.T, site typepb.Site) string {
+// tokenOf is a token of user_1.
+func tokenOf(t *testing.T) string {
 	t.Helper()
 
 	secret := base64.StdEncoding.EncodeToString([]byte("congchualunglinh"))
@@ -84,7 +82,6 @@ func tokenOf(t *testing.T, site typepb.Site) string {
 	token, err := sztoken.TokenGenerator(&typepb.Context{
 		Name:     "tester",
 		UserId:   "user_1",
-		Site:     site,
 		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
@@ -148,36 +145,19 @@ func TestUnary_PublicNeedsNoToken(t *testing.T) {
 	}
 }
 
-func TestUnary_Site(t *testing.T) {
+func TestUnary_UserOfATenant(t *testing.T) {
 	tests := []struct {
-		name       string
-		giveSite   typepb.Site
-		giveMethod string
-		wantCode   codes.Code
+		give     string
+		wantCode codes.Code
 	}{
-		{
-			name:       "portal on an admin-only method",
-			giveSite:   _portal,
-			giveMethod: _deleteUser,
-			wantCode:   codes.PermissionDenied,
-		},
-		{
-			name:       "admin on an admin-only method",
-			giveSite:   _admin,
-			giveMethod: _deleteUser,
-			wantCode:   codes.OK,
-		},
-		{
-			name:       "portal on a shared method",
-			giveSite:   _portal,
-			giveMethod: _getTenant,
-			wantCode:   codes.OK,
-		},
+		{_getTenant, codes.OK},
+		{_deleteUser, codes.PermissionDenied},
+		{_sync, codes.PermissionDenied},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := calls(tokenOf(t, tt.giveSite), tt.giveMethod)
+		t.Run(tt.give, func(t *testing.T) {
+			_, err := calls(tokenOf(t), tt.give)
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 		})
@@ -191,7 +171,7 @@ func TestUnary_BadToken(t *testing.T) {
 }
 
 func TestUnary_HandlerSeesCaller(t *testing.T) {
-	token := tokenOf(t, _portal)
+	token := tokenOf(t)
 
 	seen, err := calls(token, _getTenant)
 	require.NoError(t, err)
@@ -202,7 +182,7 @@ func TestUnary_HandlerSeesCaller(t *testing.T) {
 }
 
 func TestUnary_PublicSeesValidCaller(t *testing.T) {
-	token := tokenOf(t, _portal)
+	token := tokenOf(t)
 
 	seen, err := calls(token, _login)
 	require.NoError(t, err)

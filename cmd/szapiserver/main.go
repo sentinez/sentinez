@@ -58,9 +58,13 @@ func run() error {
 		return err
 	}
 
+	ctx := context.Background()
+	if conf.GetFlag().GetResetSuperAdmin() {
+		return controlplane.ResetSuperAdmin(ctx, conf)
+	}
+
 	// one set of control plane handlers for the process: the apiserver
 	// serves them, the cron jobs call them.
-	ctx := context.Background()
 	handlers, err := controlplane.NewHandlers(ctx, conf)
 	if err != nil {
 		return fmt.Errorf("controlplane: %w", err)

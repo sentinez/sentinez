@@ -32,7 +32,7 @@ service ShellService {
   // ListNodes lists the edges registered in Consul that answer.
   rpc ListNodes(ListNodesRequest) returns (ListNodesResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
+      service: true
     };
   }
 
@@ -41,7 +41,7 @@ service ShellService {
   // and RESOURCE_EXHAUSTED when the user, or szshell, has too many shells.
   rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
+      service: true
     };
   }
 }

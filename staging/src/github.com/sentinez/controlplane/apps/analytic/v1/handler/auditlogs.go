@@ -22,8 +22,7 @@ import (
 )
 
 // ListAuditLogs implements pb.AnalyticServiceServer: the caller sees the
-// logs of its tenants, all of them and those of no tenant on the admin
-// control plane.
+// logs of its tenants, and those of no tenant for a super admin.
 func (hdl *AnalyticHandler) ListAuditLogs(ctx context.Context,
 	req *pb.ListAuditLogsRequest) (*pb.ListAuditLogsResponse, error) {
 	req, ok, err := authz.ScopedTenantless(ctx, hdl.authz, req)
@@ -35,8 +34,7 @@ func (hdl *AnalyticHandler) ListAuditLogs(ctx context.Context,
 }
 
 // GetAuditLogHistogram implements pb.AnalyticServiceServer: the caller
-// counts the logs of its tenants, all of them and those of no tenant on
-// the admin site.
+// counts the logs of its tenants, and those of no tenant for a super admin.
 func (hdl *AnalyticHandler) GetAuditLogHistogram(ctx context.Context,
 	req *pb.GetAuditLogHistogramRequest,
 ) (*pb.GetAuditLogHistogramResponse, error) {
@@ -49,8 +47,7 @@ func (hdl *AnalyticHandler) GetAuditLogHistogram(ctx context.Context,
 }
 
 // GetAuditLogTopValues implements pb.AnalyticServiceServer: the caller
-// counts the logs of its tenants, all of them and those of no tenant on
-// the admin site.
+// counts the logs of its tenants, and those of no tenant for a super admin.
 func (hdl *AnalyticHandler) GetAuditLogTopValues(ctx context.Context,
 	req *pb.GetAuditLogTopValuesRequest,
 ) (*pb.GetAuditLogTopValuesResponse, error) {

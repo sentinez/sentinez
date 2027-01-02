@@ -256,9 +256,6 @@ func GetExampleServiceCreate() *v1.XMethod {
 			v1.Role_ROLE_ADMIN,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_TENANT,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-		},
 	}
 }
 
@@ -268,16 +265,11 @@ func GetExampleServiceDelete() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
-func GetExampleServiceIgnored() *v1.XMethod {
+func GetExampleServiceSync() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
-		NoRole:     true,
+		Service: true,
 	}
 }

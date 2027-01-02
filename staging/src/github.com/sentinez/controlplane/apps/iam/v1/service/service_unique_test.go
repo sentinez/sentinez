@@ -63,7 +63,7 @@ func newTestService(t *testing.T,
 }
 
 // newLocalTestService is newTestService for lookups limited to the local
-// provider (GetByProvider), with "root" as the reserved admin username.
+// provider (GetByProvider).
 func newLocalTestService(t *testing.T,
 	lookups map[string]lookup) (*IAMService, *usersrepo.MockIUser) {
 	t.Helper()
@@ -74,10 +74,7 @@ func newLocalTestService(t *testing.T,
 			mock.Anything, iampb.Provider_PROVIDER_LOCAL, input).
 			Return(l.acc, l.err)
 	}
-	conf := &settingpb.Config{Env: map[string]string{
-		settingpb.Sz_SZ_ADMIN_USERNAME.String(): "root",
-	}}
-	svc := New(conf, nil, nil, userRepo, accountRepo, nil, nil)
+	svc := New(&settingpb.Config{}, nil, nil, userRepo, accountRepo, nil, nil)
 	return svc, userRepo
 }
 
@@ -123,12 +120,6 @@ func TestUsernameOrEmailMustUnique(t *testing.T) {
 				"alice@x.io": existing("alice@x.io"),
 			},
 			wantCode: codes.AlreadyExists,
-		},
-		{
-			name:         "admin username is reserved",
-			giveUsername: "root",
-			giveEmail:    "alice@x.io",
-			wantCode:     codes.AlreadyExists,
 		},
 		{
 			name:         "lookup failure is returned",

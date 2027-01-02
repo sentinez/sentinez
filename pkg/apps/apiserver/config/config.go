@@ -32,6 +32,7 @@ var _provider = appconfig.New(appconfig.Spec{
 		// with a certificate the apiserver serves HTTPS and HTTP/3,
 		// otherwise plain HTTP
 		szflag.TLS(),
+		szflag.ResetSuperAdmin(),
 	},
 })
 

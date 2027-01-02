@@ -29,6 +29,7 @@ import (
 	deliverysvc "github.com/sentinez/controlplane/apps/delivery/v1/service"
 	greeterfac "github.com/sentinez/controlplane/apps/greeter/v1/factory"
 	iamfac "github.com/sentinez/controlplane/apps/iam/v1/factory"
+	iamsvc "github.com/sentinez/controlplane/apps/iam/v1/service"
 	platformfac "github.com/sentinez/controlplane/apps/platform/v1/factory"
 	platformhdl "github.com/sentinez/controlplane/apps/platform/v1/handler"
 	platformsvc "github.com/sentinez/controlplane/apps/platform/v1/service"
@@ -82,7 +83,16 @@ func (h *Handlers) Run(ctx context.Context) error {
 // Consul is imported into the platform, security and delivery services.
 func NewHandlers(ctx context.Context,
 	conf *settingpb.Config) (*Handlers, error) {
-	imported, err := importedServices(ctx, conf)
+	platform, iam, err := backOffice(ctx, conf)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = iam.EnsureSuperAdmin(ctx); err != nil {
+		return nil, fmt.Errorf("super admin: %w", err)
+	}
+
+	imported, err := importedServices(ctx, conf, platform)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +104,7 @@ func NewHandlers(ctx context.Context,
 
 	h := &Handlers{
 		Greeter:  greeterfac.NewDefaultHandler(conf),
+		IAM:      iamfac.NewHandler(iam, conf),
 		Security: securityhdl.New(imported.security),
 		Delivery: deliveryhdl.New(imported.delivery),
 		Platform: platformhdl.New(imported.platform),
@@ -124,9 +135,37 @@ func (h *Handlers) addDefaults(ctx context.Context,
 
 	h.Comms, h.run = comms, comms.Run
 
-	h.IAM, err = iamfac.NewDefaultHandler(ctx, conf)
+	return nil
+}
 
-	return err
+// backOffice returns the platform service, its database holding the tenant
+// that runs the platform, and the iam service, whose super admins are the
+// members of that tenant.
+func backOffice(ctx context.Context, conf *settingpb.Config,
+) (*platformsvc.Service, *iamsvc.IAMService, error) {
+	platform, err := platformfac.NewDefaultService(ctx, conf)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if err = platform.EnsureSentinezTenant(ctx); err != nil {
+		return nil, nil, fmt.Errorf("sentinez tenant: %w", err)
+	}
+
+	iam, err := iamfac.NewDefaultService(ctx, conf)
+
+	return platform, iam, err
+}
+
+// ResetSuperAdmin gives the super admin of SZ_ADMIN_USERNAME its role and the
+// password of SZ_ADMIN_PASSWORD back, on the database of conf.
+func ResetSuperAdmin(ctx context.Context, conf *settingpb.Config) error {
+	_, iam, err := backOffice(ctx, conf)
+	if err != nil {
+		return err
+	}
+
+	return iam.ResetSuperAdmin(ctx)
 }
 
 // services the services the proxy.yaml is imported into.
@@ -136,10 +175,10 @@ type services struct {
 	platform *platformsvc.Service
 }
 
-// importedServices the security, delivery and platform services of conf,
+// importedServices platform and the security and delivery services of conf,
 // the proxy.yaml of its Consul imported into them.
-func importedServices(ctx context.Context,
-	conf *settingpb.Config) (*services, error) {
+func importedServices(ctx context.Context, conf *settingpb.Config,
+	platform *platformsvc.Service) (*services, error) {
 	security, err := securityfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, err
@@ -148,16 +187,6 @@ func importedServices(ctx context.Context,
 	delivery, err := deliveryfac.NewDefaultService(ctx, conf)
 	if err != nil {
 		return nil, err
-	}
-
-	platform, err := platformfac.NewDefaultService(ctx, conf)
-	if err != nil {
-		return nil, err
-	}
-
-	// without it no one can be made a super admin
-	if err = platform.EnsureSentinezTenant(ctx); err != nil {
-		return nil, fmt.Errorf("sentinez tenant: %w", err)
 	}
 
 	svc := &services{security: security, delivery: delivery, platform: platform}

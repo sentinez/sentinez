@@ -165,7 +165,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 
 | Id | Các bước | Kết quả mong đợi |
 |---|---|---|
-| API-01 | `PUT /iam/login` bằng tài khoản `SZ_ADMIN_USERNAME` | Nhận được JWT |
+| API-01 | Khởi động szapiserver trên database trống với `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL` và `SZ_ADMIN_PASSWORD`, rồi `PUT /iam/login` bằng chúng | JWT của một user là super admin của `tnt_sentinez` |
 | API-02 | `POST /iam/account` (tạo user local mới), rồi đăng nhập | Cả hai thành công. Đăng ký lần hai với cùng email bị từ chối |
 | API-03 | Đăng ký passkey trong console ở http://localhost:3000, đăng xuất, rồi đăng nhập bằng passkey | Cả hai thành công |
 | API-04 | User A tạo một tenant và một resource (domain). User B, không phải thành viên, liệt kê resource | B không thấy resource của A (các lời gọi được giới hạn theo tenant của người gọi) |
@@ -174,8 +174,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | API-07 | CRUD rate limit và ruleset (`/security/sec{ratelimit,ruleset}(s)`) cùng các trang console của chúng | Như API-06 |
 | API-08 | Upload một CA certificate cho một resource | Được lưu dạng đã seal, không đọc được PEM trong bảng. Đọc lại qua API thì được |
 | API-09 | Sửa một resource, rồi mở trang activity | Có một mục audit ghi người gọi và các trường đã thay đổi |
-| API-10 | Gọi một endpoint PORTAL/ADMIN không kèm token, rồi kèm một token đã hết hạn | `401` |
-| API-11 | `POST /platform/edge/cluster` bằng `SZ_ADMIN_USERNAME`, bằng user có `ROLE_SUPER_ADMIN` trong `tnt_sentinez`, rồi bằng admin của tenant | Hai lần đầu tạo được cluster, lần ba nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /platform/edge/clusters`) |
+| API-10 | Gọi một endpoint không public mà không kèm token, rồi kèm một token đã hết hạn | `401` |
+| API-11 | `POST /platform/edge/cluster` bằng super admin, rồi bằng admin của tenant | Lần đầu tạo được cluster, lần hai nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /platform/edge/clusters`) |
 | API-12 | `PUT /platform/edge/route` cho một domain: target weighted tổng 90, rồi 100; sau đó `DELETE /platform/edge/cluster` của một cluster đang được trỏ tới | `400` với 90, route được lưu với 100; lệnh xoá bị từ chối khi route còn trỏ tới cluster |
 | API-13 | `GET /platform/edge/nodes` và `POST /platform/edge/shell` bằng super admin, rồi bằng một member của tenant | Trả về các edge đang chạy, một URL và một ticket; member nhận `403`. Audit log có cả hai |
 | API-14 | Dừng `szshell`, hoặc bỏ `SZ_SHELL_URI`, rồi mở shell | `503`; các endpoint khác vẫn chạy |

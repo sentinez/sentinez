@@ -136,7 +136,6 @@ func signedIn(t *testing.T, userId string) context.Context {
 	token, err := sztoken.TokenGenerator(&typepb.Context{
 		UserId:   userId,
 		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
-		Site:     typepb.Site_SITE_PORTAL,
 	})
 	require.NoError(t, err)
 

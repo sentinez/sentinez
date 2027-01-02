@@ -1,5 +1,4 @@
 import { User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
-import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 
 import { SENTINEZ_ACCESS_TOKEN_KEY, SENTINEZ_TENANT_KEY, SENTINEZ_USER_KEY } from '@/lib/const';
 import { StoredUser } from '@/lib/type/common';
@@ -40,7 +39,6 @@ export function storeUser(user: User | undefined, email = '') {
     id: user?.id ?? '',
     name: user?.fullName || email,
     email: user?.email || email,
-    site: user?.site ?? Site.SITE_UNSPECIFIED,
     createdAt: user?.metadata?.createdAt?.toISOString() ?? '',
     updatedAt: user?.metadata?.updatedAt?.toISOString() ?? '',
     fullName: user?.fullName ?? '',

@@ -54,6 +54,8 @@ func (m *Flag) Validate() error {
 
 	// no validation rules for Engine
 
+	// no validation rules for ResetSuperAdmin
+
 	return nil
 }
 

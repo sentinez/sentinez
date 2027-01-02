@@ -40,7 +40,7 @@ service SentinezEdgeService {
   // source, by namespace.
   rpc ListSettings(ListSettingsRequest) returns (ListSettingsResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 
@@ -49,7 +49,7 @@ service SentinezEdgeService {
   // left out.
   rpc GetSetting(GetSettingRequest) returns (GetSettingResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 
@@ -61,7 +61,7 @@ service SentinezEdgeService {
   // expected_revision is not the stored one.
   rpc PutSetting(PutSettingRequest) returns (PutSettingResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 
@@ -69,7 +69,7 @@ service SentinezEdgeService {
   // back to the setting of proxy.yaml, if any.
   rpc DeleteSetting(DeleteSettingRequest) returns (DeleteSettingResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 }

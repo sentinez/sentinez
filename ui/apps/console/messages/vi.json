@@ -417,9 +417,6 @@
     "fullName": "Họ và tên",
     "email": "Email",
     "userId": "ID người dùng",
-    "site": "Site",
-    "sitePortal": "Portal",
-    "siteAdmin": "Quản trị",
     "tenantId": "ID tenant",
     "createdAt": "Ngày tạo",
     "updatedAt": "Cập nhật lần cuối",
@@ -1314,7 +1311,6 @@
       "tenant": "Tenant",
       "remoteAddr": "Địa chỉ",
       "userAgent": "User agent",
-      "site": "Site",
       "latency": "Độ trễ",
       "error": "Lỗi"
     },

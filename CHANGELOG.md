@@ -141,8 +141,8 @@ web console at one version.
 
 - eBPF programs (XDP and tcx, Linux 6.6 or later): they drop the blocked IPs
   and count the bytes of each connection to the edge, both ways.
-- IP blocking in XDP, IPv4 and IPv6: `SZ_DATAPLANE_BLOCKLIST`, the admin RPCs
-  `BlockIP`, `UnblockIP` and `ListBlockedIPs`, and the IPs that send too many
+- IP blocking in XDP, IPv4 and IPv6: `SZ_DATAPLANE_BLOCKLIST`, the operator
+  RPCs `BlockIP`, `UnblockIP` and `ListBlockedIPs`, and the IPs that send too many
   packets or open too many connections a second (off by default). The
   `SZ_DATAPLANE_ALLOWLIST` is never dropped. Each block is logged when it
   begins, drops packets and ends.
@@ -161,8 +161,11 @@ web console at one version.
   of the control plane calls that records the fields an update changed.
 - `szrealtime`: WebSocket gateway. Browsers connect only from the origins of
   `SZ_CLIENT_ORIGIN`; without it, they are all refused.
-- IAM: local accounts, JWT, passkeys (WebAuthn) and a static admin account.
-  Calls are scoped to the tenants of the caller.
+- IAM: local accounts, JWT and passkeys (WebAuthn). Calls are scoped to the
+  tenants of the caller. There is no built-in account: the first super admin is
+  a user made at startup of `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL` and
+  `SZ_ADMIN_PASSWORD`, and `szapiserver --reset_super_admin` gives it its role and
+  password back.
 - Roles: each RPC declares in its proto the permission it needs (`READ` or
   `WRITE`) and the roles granted it; any other member gets `403`. A
   `MEMBER` writes the rules and the dashboards, an `ASSOCIATE` only reads,
@@ -170,8 +173,8 @@ web console at one version.
   on for it, feature by feature.
 - The tenant `tnt_sentinez`, created at startup, runs the platform: the role
   of a member there holds in every tenant, and it alone has super admins, who
-  manage the edges, their shells, the bots and the plans. Only the static
-  admin account changes its members.
+  manage the edges, their shells, the bots, the plans and the users. Only they
+  change its members, and the last one of them stays.
 - Platform: tenants, members, and resources (domains) with CA certificates
   sealed by `SZ_DATA_KEY`.
 - Security: CRUD for SecRules, rate limits (`SecRateLimit`) and rulesets

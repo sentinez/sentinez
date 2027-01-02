@@ -43,10 +43,6 @@ func GetPlatformServiceListResource() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -60,10 +56,6 @@ func GetPlatformServiceCreateResource() *v1.XMethod {
 			v1.Role_ROLE_LEADER,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -77,10 +69,6 @@ func GetPlatformServiceUpdateResource() *v1.XMethod {
 			v1.Role_ROLE_LEADER,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -94,10 +82,6 @@ func GetPlatformServiceDeleteResource() *v1.XMethod {
 			v1.Role_ROLE_LEADER,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -113,10 +97,6 @@ func GetPlatformServiceGetResource() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -132,10 +112,6 @@ func GetPlatformServiceGetResourceByDomain() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -151,10 +127,6 @@ func GetPlatformServiceListMember() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_MEMBER,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -165,10 +137,6 @@ func GetPlatformServiceCreateMember() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 			v1.Role_ROLE_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -182,10 +150,6 @@ func GetPlatformServiceUpdateMember() *v1.XMethod {
 			v1.Role_ROLE_SUPER_ADMIN,
 			v1.Role_ROLE_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -197,10 +161,6 @@ func GetPlatformServiceDeleteMember() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 			v1.Role_ROLE_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -217,10 +177,6 @@ func GetPlatformServiceGetMember() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_MEMBER,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -236,10 +192,6 @@ func GetPlatformServiceListCaCertificate() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_CERTIFICATE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -253,10 +205,6 @@ func GetPlatformServiceCreateCaCertificate() *v1.XMethod {
 			v1.Role_ROLE_LEADER,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_CERTIFICATE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -272,10 +220,6 @@ func GetPlatformServiceGetCaCertificate() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_CERTIFICATE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -290,10 +234,6 @@ func GetPlatformServiceDeleteCaCertificate() *v1.XMethod {
 			v1.Role_ROLE_LEADER,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_CERTIFICATE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -309,10 +249,6 @@ func GetPlatformServiceListTenant() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_TENANT,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -320,10 +256,6 @@ func GetPlatformServiceCreateTenant() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:  true,
 		NoRole: true,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -335,10 +267,6 @@ func GetPlatformServiceUpdateTenant() *v1.XMethod {
 			v1.Role_ROLE_SUPER_ADMIN,
 			v1.Role_ROLE_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -349,10 +277,6 @@ func GetPlatformServiceDeleteTenant() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 			v1.Role_ROLE_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -369,10 +293,6 @@ func GetPlatformServiceGetTenant() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_TENANT,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -381,10 +301,6 @@ func GetPlatformServiceListEdgeCluster() *v1.XMethod {
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -393,10 +309,6 @@ func GetPlatformServiceGetEdgeCluster() *v1.XMethod {
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -407,10 +319,6 @@ func GetPlatformServiceCreateEdgeCluster() *v1.XMethod {
 		Permission:   v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -423,10 +331,6 @@ func GetPlatformServiceUpdateEdgeCluster() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -437,10 +341,6 @@ func GetPlatformServiceDeleteEdgeCluster() *v1.XMethod {
 		Permission:   v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -453,10 +353,6 @@ func GetPlatformServiceListEdgeNode() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -467,10 +363,6 @@ func GetPlatformServiceOpenEdgeShell() *v1.XMethod {
 		Permission:   v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }
@@ -487,10 +379,6 @@ func GetPlatformServiceListDomainRoute() *v1.XMethod {
 			v1.Role_ROLE_ASSOCIATE,
 		},
 		Feature: v1.Feature_FEATURE_PLAT_RESOURCE,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -501,10 +389,6 @@ func GetPlatformServiceSetDomainRoute() *v1.XMethod {
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
 		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
@@ -514,10 +398,6 @@ func GetPlatformServiceDeleteDomainRoute() *v1.XMethod {
 		Permission: v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
-		},
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
 		},
 	}
 }

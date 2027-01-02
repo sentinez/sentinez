@@ -13,14 +13,14 @@ import {
   ListTenantRequest,
 } from '@sentinez/proto/sentinez/apps/platform/v1/platform';
 import { Resource as EdgeResource, TlsMode } from '@sentinez/proto/sentinez/dmz/edge/v1/types';
-import { Role, Site, Status } from '@sentinez/proto/sentinez/types/v1/known';
+import { Role, Status } from '@sentinez/proto/sentinez/types/v1/known';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 import { DAY_MILLIS } from '@/lib/api/analytic/common';
 import { SENTINEZ_TENANT_ID } from '@/lib/const';
 import { sampleRandom } from '@/lib/faker/random';
 import { SampleStore, byResources } from '@/lib/faker/store';
-import { ALL_SAMPLE_USERS, signedInUser, userStore } from '@/lib/faker/iam';
+import { ALL_SAMPLE_USERS, SAMPLE_ADMIN, signedInUser, userStore } from '@/lib/faker/iam';
 
 // Tenant that owns every sample resource
 export const SAMPLE_TENANT_ID = 'tnt_console-sample';
@@ -170,10 +170,11 @@ const sampleMember = (n: number, userId: string, tenantId: string, roles: string
 const tenantUsers = ALL_SAMPLE_USERS.slice(0, -3);
 const PLAYGROUND_TENANT_ID = 'tnt_0199a6f0-4c1e-7a2b-9d3e-200000000002';
 
-// The members of the tenant that runs the platform, by email: alice manages
-// the edges too, emma and hana are plain members of the sample tenant who
-// reach Playground through it
+// The members of the tenant that runs the platform, by email: admin is in no
+// other one, alice is a super admin too, emma and hana are plain members of
+// the sample tenant who reach Playground through it
 const SENTINEZ_MEMBER_ROLES: Record<string, string> = {
+  [SAMPLE_ADMIN.email]: 'ROLE_SUPER_ADMIN',
   'alice@example.com': 'ROLE_SUPER_ADMIN',
   'emma@example.com': 'ROLE_ADMIN',
   'hana@example.com': 'ROLE_ASSOCIATE',
@@ -195,7 +196,7 @@ const SAMPLE_MEMBERS: Member[] = [
         i === 0 ? 'ROLE_ADMIN' : 'ROLE_MEMBER',
       ]),
     ),
-  ...tenantUsers
+  ...[SAMPLE_ADMIN, ...tenantUsers]
     .filter((user) => user.email in SENTINEZ_MEMBER_ROLES)
     .map((user, i) =>
       sampleMember(tenantUsers.length + i + 4, user.id, SENTINEZ_TENANT_ID, [
@@ -435,10 +436,9 @@ export function filterSampleMembers(req: Partial<ListMemberRequest>): Member[] {
 }
 
 /**
- * The tenants the signed-in user reads, as the API: its own, every one for
- * the admin site and for a member of the tenant that runs the platform. A user
- * that is none of the sample ones reads the sample tenant, so that any name
- * opens the samples.
+ * The tenants the signed-in user reads, as the API: its own, every one for a
+ * member of the tenant that runs the platform. A user that is none of the
+ * sample ones reads the sample tenant, so that any name opens the samples.
  */
 function readableTenants(): Tenant[] {
   const user = signedInUser();
@@ -446,7 +446,7 @@ function readableTenants(): Tenant[] {
     .all()
     .filter((m) => m.userId === user?.id)
     .map((m) => m.tenantId);
-  if (user?.site === Site.SITE_ADMIN || ids.includes(SENTINEZ_TENANT_ID)) return tenantStore.all();
+  if (ids.includes(SENTINEZ_TENANT_ID)) return tenantStore.all();
   if (!user || !userStore.find(user.id)) ids.push(SAMPLE_TENANT_ID);
   return tenantStore.all().filter((t) => ids.includes(t.id));
 }

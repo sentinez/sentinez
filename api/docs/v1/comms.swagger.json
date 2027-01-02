@@ -273,7 +273,7 @@
         "unread": {
           "type": "string",
           "format": "int64",
-          "description": "unread counts the notifications of the tenants listed that are newer\nthan the last MarkNotificationsRead of the caller, whatever the page and\nthe ids; 0 for the admin site, which has no read state."
+          "description": "unread counts the notifications of the tenants listed that are newer\nthan the last MarkNotificationsRead of the caller, whatever the page and\nthe ids."
         }
       }
     },

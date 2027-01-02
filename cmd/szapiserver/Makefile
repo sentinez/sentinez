@@ -3,7 +3,7 @@
 SZAPISERVER_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 .PHONY: sz.apiserver.build sz.apiserver.run sz.apiserver.image.build
-.PHONY: sz.apiserver.cert
+.PHONY: sz.apiserver.cert sz.apiserver.admin.reset
 
 sz.apiserver.build: SENTINEZ_OUT ?= apiserver
 sz.apiserver.build:
@@ -13,6 +13,13 @@ sz.apiserver.build:
 sz.apiserver.run: SENTINEZ_OUT ?= apiserver
 sz.apiserver.run: sz.apiserver.build
 	@$(SZAPISERVER_DIR)/bin/$(SENTINEZ_OUT) --env_file=$(SZAPISERVER_DIR)/.env
+
+# Gives the user of SZ_ADMIN_USERNAME its super admin role and the password of
+# SZ_ADMIN_PASSWORD back, when nobody can sign in as one any more.
+sz.apiserver.admin.reset: SENTINEZ_OUT ?= apiserver
+sz.apiserver.admin.reset: sz.apiserver.build
+	@$(SZAPISERVER_DIR)/bin/$(SENTINEZ_OUT) --env_file=$(SZAPISERVER_DIR)/.env \
+		--reset_super_admin
 
 sz.apiserver.image.build: TAG ?= sentinez/apiserver
 sz.apiserver.image.build:

@@ -123,6 +123,18 @@ var _roleTests = []struct {
 	{"partner of another permission", rolesOf(partner(
 		typepb.Permission_PERMISSION_READ)), _deleteRule,
 		codes.PermissionDenied},
+	{"admin can not delete a user", rolesOf(
+		in(authz.SentinezTenantId, typepb.Role_ROLE_ADMIN)), _deleteUser,
+		codes.PermissionDenied},
+	{"super admin deletes a user", rolesOf(
+		in(authz.SentinezTenantId, typepb.Role_ROLE_SUPER_ADMIN)),
+		_deleteUser, codes.OK},
+	{"super admin of another tenant", rolesOf(
+		in("tnt_a", typepb.Role_ROLE_SUPER_ADMIN)), _deleteUser,
+		codes.PermissionDenied},
+	{"super admin is no service", rolesOf(
+		in(authz.SentinezTenantId, typepb.Role_ROLE_SUPER_ADMIN)), _sync,
+		codes.PermissionDenied},
 	{"no checker", nil, _getRule, codes.PermissionDenied},
 	{"no checker, no role needed", nil, _createTenant, codes.OK},
 	{"undeclared method", associate(), "/sentinez.none.v1.None/None",
@@ -139,12 +151,10 @@ func TestRoles(t *testing.T) {
 	}
 }
 
-func TestRolesDoNotBindTheOtherPlanes(t *testing.T) {
+func TestRolesDoNotBindTheServices(t *testing.T) {
 	members := &memberships{}
 	roles := authz.New(members, nil)
 
-	assert.Equal(t, codes.OK,
-		both(headerstest.Admin(t.Context()), t, roles, _deleteRule))
 	assert.Equal(t, codes.OK,
 		both(headers.WithService(t.Context(), "edge"), t, roles, _sync))
 	assert.Zero(t, members.reads)

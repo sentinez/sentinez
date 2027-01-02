@@ -417,9 +417,6 @@
     "fullName": "Full name",
     "email": "Email",
     "userId": "User ID",
-    "site": "Site",
-    "sitePortal": "Portal",
-    "siteAdmin": "Admin",
     "tenantId": "Tenant ID",
     "createdAt": "Created",
     "updatedAt": "Last updated",
@@ -1314,7 +1311,6 @@
       "tenant": "Tenant",
       "remoteAddr": "Remote address",
       "userAgent": "User agent",
-      "site": "Site",
       "latency": "Latency",
       "error": "Error"
     },

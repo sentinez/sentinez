@@ -71,10 +71,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resources"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -96,10 +92,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -119,10 +111,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -139,10 +127,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/resource"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -158,10 +142,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resource"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -179,10 +159,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/resource/{resource_domain}"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -201,10 +177,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/members"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -226,10 +198,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -247,10 +215,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -266,10 +230,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/member"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -285,10 +245,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/member"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -307,10 +263,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/cacertificates"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -333,10 +285,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -353,10 +301,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/cacertificate"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -375,10 +319,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/cacertificate"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -396,10 +336,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/tenants"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -421,10 +357,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       no_role: true
     };
@@ -440,10 +372,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -458,10 +386,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/tenant"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -476,10 +400,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/tenant"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -497,10 +417,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/clusters"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       no_role: true
@@ -512,10 +428,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/cluster"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       no_role: true
@@ -530,10 +442,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -550,10 +458,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -566,10 +470,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/edge/cluster"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -583,10 +483,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/nodes"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_READ
@@ -605,10 +501,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -621,10 +513,6 @@ service PlatformService {
     option (google.api.http) = {get: "/platform/edge/routes"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_READ
       roles: [
@@ -647,10 +535,6 @@ service PlatformService {
     };
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [ROLE_SUPER_ADMIN]
@@ -662,10 +546,6 @@ service PlatformService {
     option (google.api.http) = {delete: "/platform/edge/route"};
 
     option (sentinez.types.v1.x_method) = {
-      site: [
-        SITE_PORTAL,
-        SITE_ADMIN
-      ]
       audit: true
       permission: PERMISSION_WRITE
       roles: [ROLE_SUPER_ADMIN]

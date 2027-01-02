@@ -37,7 +37,7 @@ service DataPlaneService {
   // skipped.
   rpc TrackConnections(stream TrackConnectionsRequest) returns (TrackConnectionsResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
+      service: true
     };
   }
 
@@ -46,21 +46,21 @@ service DataPlaneService {
   // when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
   rpc BlockIP(BlockIPRequest) returns (BlockIPResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 
   // UnblockIP lifts a block, of BlockIP or of a flood.
   rpc UnblockIP(UnblockIPRequest) returns (UnblockIPResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 
   // ListBlockedIPs lists the blocks, the latest first.
   rpc ListBlockedIPs(ListBlockedIPsRequest) returns (ListBlockedIPsResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
+      service: true
     };
   }
 }

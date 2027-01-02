@@ -146,7 +146,7 @@ Two forms, one per kind of variable:
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` or `unix:///path`, for service discovery; on the edge, the zone leader election ([3.8](03-edge.md#zone-leader-election)), required when the edge is clustered |
 | `SZ_MEMBERSHIP_ADDRESS` | edge | `host:port` memberlist peer to join; together with `SZ_DISCOVERY_ADDRESS` it makes the edge clustered |
 | `SZ_DISCOVERY_ADDRESS` | edge | `host:port` memberlist bind; an unspecified host (`0.0.0.0`, `::`, empty) takes a private IP of the host, like `SZ_OLRIC_ADDRESS`; invalid, the port is `3322` |
-| `SZ_ADMIN_USERNAME` / `SZ_ADMIN_PASSWORD` | IAM | Static admin account |
+| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD` | IAM | The first super admin: a user made of them at startup when `tnt_sentinez` has no super admin, not read after that ([7.3](07-controlplane.md#the-first-super-admin)) |
 | `SZ_OTLP_INTERNAL_URI` | all | OTLP/gRPC collector of the system logs, `http://host:4317` (`https://` for TLS); unset: not exported |
 | `SZ_OTLP_EXTERNAL_URI` | edge, apiserver | OTLP/gRPC collector of the edge traffic logs (func chain `logging` node) and of the audit log, `http(s)://host:4317`; unset: not exported |
 | `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka brokers the edge traffic events (and the audit log of the apiserver) are produced to directly, as raw protos (`common/szmsg/platform/kafka`), and the collector reads from: `kafka://host:9092[,host:9092...]`, or `kafkas://` for TLS (mTLS with `SZ_TLS_*`, else the system roots); takes precedence over `SZ_OTLP_EXTERNAL_URI` |
@@ -198,7 +198,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 
 | Service | Reads |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_SHELL_URI`, `SZ_TLS_*` (`kafkas://`, `szshell`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` and `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_SHELL_URI`, `SZ_TLS_*` (`kafkas://`, `szshell`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_EDGE_GRPC_ADDRESS`, `SZ_EDGE_ADVERTISE_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_CDN_CACHE_SHARE`, `SZ_TENANT_MAX_REQUESTS`, `SZ_TENANT_MAX_UPSTREAM_CONNS`, `SZ_TENANT_MAX_ROOM_PLACES`, `SZ_TENANT_MAX_LIMITERS`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_DATAPLANE_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_DATAPLANE_INTERFACE`, `SZ_DATAPLANE_EDGE_PORT`, `SZ_DATAPLANE_BLOCKLIST`, `SZ_DATAPLANE_ALLOWLIST`, `SZ_DATAPLANE_FLOOD_PACKETS`, `SZ_DATAPLANE_FLOOD_CONNECTIONS`, `SZ_DATAPLANE_FLOOD_BLOCK`, `SZ_KAFKA_URI`, `SZ_SERVICE_KEY`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
@@ -263,7 +263,7 @@ The keys of `shared.env`:
 | `SZ_SYNC_KEY` | centraldata, edge | HMAC key (base64) signing the changes centraldata publishes; the edges drop what is not signed with it. Shared by these two only |
 | `SZ_OLRIC_PASSWORD` | centraldata, edge | Password of the Olric port of the edges |
 | `SZ_GOSSIP_KEY` | edge | AES key of the memberlist gossip of the edges, base64 |
-| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Static admin account |
+| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD` | apiserver | The first super admin |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | PostgreSQL URI |
 | `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine the analytic events are stored in: `timescale` (default), on `SZ_POSTGRES_URI` |
 | `SZ_ANALYTIC_CACHE_SIZE` | apiserver | Most MiB of memory the results of the analytic queries are kept in (default 128, `0`: no cache), see [07-controlplane.md](07-controlplane.md#analytic-cache-of-the-reads) |

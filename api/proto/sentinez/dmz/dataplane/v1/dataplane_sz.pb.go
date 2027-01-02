@@ -33,32 +33,24 @@ func GetDataPlaneServiceStatus() *v1.XMethod {
 
 func GetDataPlaneServiceTrackConnections() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_SERVICE,
-		},
+		Service: true,
 	}
 }
 
 func GetDataPlaneServiceBlockIP() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }
 
 func GetDataPlaneServiceUnblockIP() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }
 
 func GetDataPlaneServiceListBlockedIPs() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
-		},
+		Service: true,
 	}
 }

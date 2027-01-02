@@ -36,7 +36,7 @@ service CentralDataService {
   // the end of the stream; the changes after it come on the Olric channel.
   rpc Sync(SyncRequest) returns (stream SyncResponse) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
+      service: true
     };
   }
 }

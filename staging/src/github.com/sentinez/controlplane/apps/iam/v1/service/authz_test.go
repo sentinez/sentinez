@@ -16,6 +16,7 @@ package iamsvc
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/sentinez/common/szstorage/dbx/dbxtest"
@@ -24,6 +25,7 @@ import (
 	usersmock "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -46,31 +48,31 @@ func callerCtx(t *testing.T) context.Context {
 	return headerstest.User(t.Context(), _me)
 }
 
-func adminCtx(t *testing.T) context.Context {
-	t.Helper()
-
-	return headerstest.Admin(t.Context())
-}
-
 // tenantMembers answers the member lookups: _me and _coMember are in
 // tnt_1, and _stranger in tnt_2.
 func tenantMembers(t *testing.T) *membermock.MockIMember {
 	t.Helper()
 
-	all := []*platformpb.Member{
+	return membersOf(t, &[]*platformpb.Member{
 		{Id: "mem_1", UserId: _me, TenantId: "tnt_1"},
 		{Id: "mem_2", UserId: _coMember, TenantId: "tnt_1"},
 		{Id: "mem_3", UserId: _stranger, TenantId: "tnt_2"},
-	}
+	})
+}
+
+// membersOf is a repo that lists all, as it is at the time of the call.
+func membersOf(t *testing.T, all *[]*platformpb.Member,
+) *membermock.MockIMember {
+	t.Helper()
 
 	repo := membermock.NewMockIMember(t)
 	repo.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, req *platformpb.ListMemberRequest,
 		) (*platformpb.ListMemberResponse, error) {
 			var found []*platformpb.Member
-			for _, m := range all {
+			for _, m := range *all {
 				inTenant := len(req.GetTenantIds()) == 0 ||
-					req.GetTenantIds()[0] == m.GetTenantId()
+					slices.Contains(req.GetTenantIds(), m.GetTenantId())
 				isUser := req.GetUserId() == "" ||
 					req.GetUserId() == m.GetUserId()
 				if inTenant && isUser {
@@ -105,7 +107,7 @@ func TestGetUserVisibility(t *testing.T) {
 		{"itself", callerCtx(t), _me, codes.OK},
 		{"a user of its tenant", callerCtx(t), _coMember, codes.OK},
 		{"a user of another tenant", callerCtx(t), _stranger, codes.NotFound},
-		{"any user, as the admin site", adminCtx(t), _stranger,
+		{"any user, as a super admin", authztest.SuperAdmin(t), _stranger,
 			codes.OK},
 		{"nobody signed in", t.Context(), _me, codes.Unauthenticated},
 	}
@@ -159,7 +161,7 @@ func TestListUsersIsScoped(t *testing.T) {
 		{"a lookup by email goes through", callerCtx(t),
 			&iampb.ListUsersRequest{Emails: []string{"new@example.com"}},
 			nil, []string{"new@example.com"}},
-		{"the admin site lists as asked", adminCtx(t),
+		{"a super admin lists as asked", authztest.SuperAdmin(t),
 			&iampb.ListUsersRequest{}, nil, nil},
 	}
 
@@ -214,7 +216,7 @@ func TestListAccounts(t *testing.T) {
 		{"its own id", callerCtx(t), []string{_me}, []string{_me}, true},
 		{"the accounts of others", callerCtx(t), []string{_stranger}, nil,
 			false},
-		{"the admin site", adminCtx(t), []string{_stranger},
+		{"a super admin", authztest.SuperAdmin(t), []string{_stranger},
 			[]string{_stranger}, true},
 	}
 
@@ -243,7 +245,8 @@ func TestListAccounts(t *testing.T) {
 func TestDeleteUserWithoutId(t *testing.T) {
 	svc := serviceOf(t, nil, nil)
 
-	_, err := svc.DeleteUser(adminCtx(t), &iampb.DeleteUserRequest{})
+	_, err := svc.DeleteUser(authztest.SuperAdmin(t),
+		&iampb.DeleteUserRequest{})
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
@@ -260,7 +263,7 @@ func TestDeleteUserLeavesItsTenants(t *testing.T) {
 	svc := New(nil, tx, nil, users, accounts, members,
 		authz.New(members, nil))
 
-	_, err := svc.DeleteUser(adminCtx(t),
+	_, err := svc.DeleteUser(authztest.SuperAdmin(t),
 		&iampb.DeleteUserRequest{Id: _coMember})
 
 	require.NoError(t, err)

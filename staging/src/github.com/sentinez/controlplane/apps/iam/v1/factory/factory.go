@@ -46,10 +46,16 @@ func NewDefaultHandler(ctx context.Context, appConf *settingpb.Config,
 		return nil, err
 	}
 
+	return NewHandler(service, appConf), nil
+}
+
+// NewHandler returns the IAM handler of service.
+func NewHandler(service *iamsvc.IAMService, appConf *settingpb.Config,
+) iampb.IdentityAccessManagementServiceServer {
 	geeterCli := clients.NewLocalGreeter(
 		greeterfac.NewDefaultHandler(appConf))
 
-	return iamhdl.New(service, geeterCli), nil
+	return iamhdl.New(service, geeterCli)
 }
 
 // NewDefaultService initializes the IAM service; an error only for an

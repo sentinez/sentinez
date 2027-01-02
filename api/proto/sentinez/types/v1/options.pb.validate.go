@@ -328,8 +328,6 @@ func (m *XMethod) Validate() error {
 		return nil
 	}
 
-	// no validation rules for IgnoreSite
-
 	// no validation rules for Public
 
 	// no validation rules for Audit
@@ -341,6 +339,8 @@ func (m *XMethod) Validate() error {
 	// no validation rules for Feature
 
 	// no validation rules for NoRole
+
+	// no validation rules for Service
 
 	return nil
 }
