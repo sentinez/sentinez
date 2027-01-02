@@ -165,7 +165,7 @@ func issued(t *testing.T, domain string) tls.Certificate {
 	return cert
 }
 
-// tlsOf a TLS for _testDomain telling tracker each hello, as the one of
+// tlsOf a TLS of _testDomain telling tracker each hello, as the one of
 // dmzproxy.Proxy does.
 func tlsOf(t *testing.T, tracker *flowTracker) *tls.Config {
 	t.Helper()
@@ -175,7 +175,7 @@ func tlsOf(t *testing.T, tracker *flowTracker) *tls.Config {
 		Certificates: []tls.Certificate{issued(t, _testDomain)},
 		GetConfigForClient: func(chi *tls.ClientHelloInfo) (*tls.Config,
 			error) {
-			tracker.follow(_testDomain, network.HelloConn(chi))
+			tracker.follow(chi.ServerName, network.HelloConn(chi))
 
 			return nil, nil
 		},
@@ -344,15 +344,9 @@ func TestFlowTrackerSharedQUICSocket(t *testing.T) {
 
 	f := &fakeDataplane{}
 	tracker := trackerOf(t, f)
-	conf := tlsOf(t, tracker)
-	conf.GetConfigForClient = func(chi *tls.ClientHelloInfo) (*tls.Config,
-		error) {
-		tracker.follow(chi.ServerName, network.HelloConn(chi))
 
-		return nil, nil
-	}
-
-	lis, err := network.QuicListen("127.0.0.1:0", network.WithTLSConfig(conf))
+	lis, err := network.QuicListen("127.0.0.1:0",
+		network.WithTLSConfig(tlsOf(t, tracker)))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = lis.Close() })
 

@@ -32,7 +32,7 @@ const _idleAfter = 3 * time.Minute
 const _endAfter = 5 * time.Second
 
 // _maxWaiting the most addresses waiting for room in the flowTable, as many
-// as it has.
+// as it has: max_entries of flows, in sz_monitor.h.
 const _maxWaiting = 262144
 
 // flowTable counts the packets of the connections: a

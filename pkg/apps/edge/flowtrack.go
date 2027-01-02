@@ -253,9 +253,11 @@ func (t *flowTracker) join(c *openConn) {
 // the first; t.mu is held.
 func (t *flowTracker) leave(c *openConn) {
 	key := c.key()
-	was := t.tells(c)
+	conns := t.peers[key]
+	// before DeleteFunc, which moves the others in place
+	was := len(conns) != 0 && conns[0] == c
 
-	rest := slices.DeleteFunc(t.peers[key],
+	rest := slices.DeleteFunc(conns,
 		func(o *openConn) bool { return o == c })
 	if len(rest) == 0 {
 		delete(t.peers, key)
@@ -266,13 +268,6 @@ func (t *flowTracker) leave(c *openConn) {
 	if was {
 		t.push(rest[0].told)
 	}
-}
-
-// tells whether c is the connection told of its peer; t.mu is held.
-func (t *flowTracker) tells(c *openConn) bool {
-	conns := t.peers[c.key()]
-
-	return len(conns) != 0 && conns[0] == c
 }
 
 // push has told sent to the dataplane; t.mu is held.
