@@ -53,7 +53,14 @@ func loaded(t *testing.T) *Context {
 func loadedWith(t testing.TB, flood FloodLimits) *Context {
 	t.Helper()
 
-	ctx, err := NewContext(Options{EdgePort: _edgePort, Flood: flood})
+	return loadedOf(t, Options{Flood: flood, IdleAfter: time.Minute})
+}
+
+func loadedOf(t testing.TB, opts Options) *Context {
+	t.Helper()
+
+	opts.EdgePort = _edgePort
+	ctx, err := NewContext(opts)
 	if errors.Is(err, unix.EPERM) {
 		t.Skipf("needs root: %v", err)
 	}
@@ -215,6 +222,47 @@ func TestKernelResumesPending(t *testing.T) {
 	assert.Equal(t, Stats{BytesIn: 2 * size, PacketsIn: 2}, before)
 }
 
+// What a flow carried untracked is no one's once it is idle: its address may
+// be of another connection.
+func TestKernelDropsIdlePending(t *testing.T) {
+	const client, edge = "203.0.113.2:51234", "203.0.113.1:8443"
+	const idleAfter = 200 * time.Millisecond
+
+	flow := Flow{Client: netip.MustParseAddrPort(client), Proto: UDP}
+	in := frame(client, edge, UDP, 100)
+
+	tests := []struct {
+		name string
+		// giveAgain packets after the idle time
+		giveAgain int
+		want      Stats
+	}{
+		{"idle", 0, Stats{}},
+		{"of the next connection", 2, Stats{BytesIn: 256, PacketsIn: 2}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := loadedOf(t, Options{IdleAfter: idleAfter})
+			run(t, ctx.obj.SzIngress, in)
+			time.Sleep(idleAfter)
+
+			for range tt.giveAgain {
+				run(t, ctx.obj.SzIngress, in)
+			}
+
+			var pending Stats
+			require.NoError(t, ctx.Pending(
+				func(_ Flow, s Stats) { pending = s }))
+			assert.Equal(t, tt.want, pending)
+
+			before, err := ctx.Track(flow)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, before)
+		})
+	}
+}
+
 func TestKernelLeavesOutOtherPackets(t *testing.T) {
 	const client, edge = "203.0.113.2:51234", "203.0.113.1:8443"
 
@@ -266,6 +314,17 @@ const (
 	_client6, _edge6 = "[2001:db8:1::2]:51234", "[2001:db8::1]:8443"
 )
 
+// tagged data, a frame, with the VLAN tags of protos, the outer one first.
+func tagged(data []byte, protos ...uint16) []byte {
+	var tags []byte
+	for _, proto := range protos {
+		tags = binary.BigEndian.AppendUint16(tags, proto)
+		tags = append(tags, 0, 0) // VLAN 0
+	}
+
+	return slices.Concat(data[:12], tags, data[12:])
+}
+
 // Packets, and the networks blocked and allowed.
 var _blockTests = []struct {
 	name      string
@@ -291,6 +350,30 @@ var _blockTests = []struct {
 		_xdpPass, 0},
 	{"allowed", "198.51.100.0/24", "198.51.100.2/32",
 		frame(_client4, _edge4, TCP, 100), _xdpPass, 0},
+	{"vlan ip4", "198.51.100.2/32", "", tagged(
+		frame(_client4, _edge4, TCP, 100), unix.ETH_P_8021Q),
+		_xdpDrop, 140},
+	{"two vlans ip6", "2001:db8:1::/48", "", tagged(
+		frame(_client6, _edge6, UDP, 100), unix.ETH_P_8021AD,
+		unix.ETH_P_8021Q), _xdpDrop, 148},
+	{"vlan of another ip4", "198.51.100.3/32", "", tagged(
+		frame(_client4, _edge4, TCP, 100), unix.ETH_P_8021Q), _xdpPass, 0},
+	{"vlan cut short", "198.51.100.2/32", "", tagged(
+		frame(_client4, _edge4, TCP, 100), unix.ETH_P_8021Q)[:16],
+		_xdpPass, 0},
+	{"ip4 is not of ipv6", "::/96", "", frame(_client4, _edge4, TCP, 100),
+		_xdpPass, 0},
+}
+
+// An IPv6 network that has the IPv4 addresses too would drop all of IPv4.
+func TestKernelRefusesIPv6OverIPv4(t *testing.T) {
+	ctx := loaded(t)
+	network := netip.MustParsePrefix("::/64")
+
+	assert.ErrorIs(t, ctx.Block(network), errCoversIPv4)
+	assert.ErrorIs(t, ctx.Allow(network), errCoversIPv4)
+	assert.EqualValues(t, _xdpPass,
+		run(t, ctx.obj.SzMain, frame(_client4, _edge4, TCP, 100)))
 }
 
 func TestKernelDropsBlocked(t *testing.T) {
@@ -350,6 +433,16 @@ func opening(src, dst string, proto uint8) []byte {
 	return data
 }
 
+// quicPacket a packet of QUIC that begins with first, of version.
+func quicPacket(first byte, version uint32) []byte {
+	data := frame(_client4, _edge4, UDP, 100)
+	payload := data[len(data)-100:]
+	payload[0] = first
+	binary.BigEndian.PutUint32(payload[1:], version)
+
+	return data
+}
+
 // Limits, and the packet sent 3 times, then again.
 var _floodTests = []struct {
 	name       string
@@ -364,6 +457,17 @@ var _floodTests = []struct {
 		BanConnections, "198.51.100.2/32"},
 	{"quic initial", FloodLimits{Connections: 3},
 		opening(_client6, _edge6, UDP), BanConnections, "2001:db8:1::/64"},
+	{"quic v1 initial", FloodLimits{Connections: 3}, quicPacket(0xc3, 1),
+		BanConnections, "198.51.100.2/32"},
+	{"quic v2 initial", FloodLimits{Connections: 3},
+		quicPacket(0xd3, 0x6b3343cf), BanConnections, "198.51.100.2/32"},
+	{"quic v1 0-rtt", FloodLimits{Connections: 3}, quicPacket(0xd3, 1),
+		0, ""},
+	{"quic v2 retry", FloodLimits{Connections: 3},
+		quicPacket(0xc3, 0x6b3343cf), 0, ""},
+	{"vlan syn", FloodLimits{Connections: 3}, tagged(
+		opening(_client4, _edge4, TCP), unix.ETH_P_8021Q),
+		BanConnections, "198.51.100.2/32"},
 	{"packets of connections", FloodLimits{Connections: 3},
 		frame(_client4, _edge4, TCP, 1), 0, ""},
 	{"answers of an upstream", FloodLimits{Packets: 3},

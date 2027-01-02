@@ -690,8 +690,9 @@ connection made before the switch to passthrough, gets `421` from
 ### Bandwidth of the connections
 
 With `SZ_DATAPLANE_URI` set, the edge tells its dataplane the resource of
-each connection, at the TLS or QUIC handshake (`configForClient`) or when it
-passes the connection through; the dataplane counts the bytes
+each connection, at the TLS handshake (`configForClient`), once the QUIC one is
+done, or when it passes the connection through, and then that it closed; the
+dataplane counts the bytes
 ([5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource)). A connection of a
 setting without a resource id is not told.
 
@@ -715,7 +716,7 @@ flowchart TB
     passed --> origin["Tenant origin"]
     passed --> tracker
     term --> tracker["flowTracker<br/>open connections, own goroutine"]
-    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant,<br/>ids of the closed ones" --> dataplane["szdataplane"]
 ```
 
 **QUIC over UDP.** UDP has no connection the kernel knows of, and QUIC encrypts
@@ -737,6 +738,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: a context that lives as long as the connection
     Q->>Q: configForClient: SNI → resource
+    Q->>Q: handshake done: the address is not forged
     Q-)D: TrackConnections: id, client ip:port, QUIC, resource, tenant
     D->>K: add the key to flows, take what pending held
     loop while the connection is open
@@ -756,7 +758,8 @@ sequenceDiagram
         D->>K: add the new key to flows, take what pending held
     end
     Q->>Q: closed: the context ends, the edge forgets it
-    Note over D: forgets the key after 3 min without a packet
+    Q-)D: TrackConnections: the id, closed
+    Note over D: forgets the key after 5 s without a packet
 ```
 
 - **Nothing is decrypted.** The eBPF programs read the IP and UDP headers only.
@@ -769,9 +772,16 @@ sequenceDiagram
   (UDP GSO), which tcx sees as one `skb` with one IP and one UDP header. The
   program adds those of the others: `skb->len - 14 + (gso_segs - 1) × (IP +
   UDP headers)`. GRO, on the way in, is counted the same way.
+- **One socket, several connections.** A client may open several QUIC
+  connections from one UDP socket. They have one key, so the edge tells the
+  oldest one only, and the next one when it closes (`flowTracker.peers`). Of two
+  TCP connections of one key the newest is told: the client dropped the other.
 - **The end of the connection.** UDP has no FIN. The edge learns it from the context
-  of the quic-go connection (`network.HelloConn`); the dataplane, told
-  nothing of it, takes a key that carried nothing for 3 minutes for closed.
+  of the quic-go connection (`network.HelloConn`), and tells the dataplane. A
+  key it is told nothing of is taken for closed after 3 minutes without a packet.
+- **Forged addresses.** A QUIC connection is told once it is accepted
+  (`ClientConn.OnOpen`): a ClientHello alone may come from a forged address, and a
+  flood of them would fill the dataplane. `pending` has what it carried before.
 - **Connection migration.** A client that changes network goes on with the
   same connection from another address. Every 5 s, and when a connection
   closes, the edge compares `quic.Conn.RemoteAddr` with the address it told

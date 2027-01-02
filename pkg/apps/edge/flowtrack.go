@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"math/rand/v2"
 	"net"
@@ -59,12 +60,23 @@ const (
 
 // openConn a connection to the edge.
 type openConn struct {
-	// told what the dataplane is told of it: replaced when the client
-	// moves, never changed, for it may be being sent
+	// told what the dataplane is told of it, if it is the one to tell of
+	// its peer: replaced when the client moves, never changed, for it may
+	// be being sent
 	told *dataplanepb.Connection
 	// peer the address in told, conn has the current one
 	peer netip.AddrPort
 	conn network.ClientConn
+}
+
+// peerKey is the end of a client, all the dataplane knows a packet by.
+type peerKey struct {
+	addr     netip.AddrPort
+	protocol transportpb.Protocol
+}
+
+func (c *openConn) key() peerKey {
+	return peerKey{addr: c.peer, protocol: c.told.GetProtocol()}
 }
 
 // flowTracker tells the dataplane the resource of the connections of the
@@ -79,10 +91,15 @@ type flowTracker struct {
 	// open the connections, told all at the start of each call: a dataplane
 	// that restarts forgot them
 	open map[*openConn]struct{}
+	// peers the open connections of each client end: the first one is told,
+	// the others only once it is their turn
+	peers map[peerKey][]*openConn
 	// fresh what is not told yet of them; overflow when it was too much
 	fresh    []*dataplanepb.Connection
 	overflow bool
-	// wake has a value when fresh or overflow changed
+	// closed the ids of those that closed, not told yet
+	closed []uint64
+	// wake has a value when fresh, overflow or closed changed
 	wake chan struct{}
 
 	cancel context.CancelFunc
@@ -122,18 +139,24 @@ func newFlowTracker(conf *settingpb.Config,
 func startFlowTracker(client dataplanepb.DataPlaneServiceClient,
 	setting func(ns string) (*edgepb.Setting, error)) *flowTracker {
 	ctx, cancel := context.WithCancel(context.Background())
-	t := &flowTracker{
-		client:  client,
-		setting: setting,
-		open:    make(map[*openConn]struct{}),
-		wake:    make(chan struct{}, 1),
-		cancel:  cancel,
-		done:    make(chan struct{}),
-	}
+	t := newTracker(setting)
+	t.client, t.cancel = client, cancel
 
 	go t.run(ctx)
 
 	return t
+}
+
+// newTracker a tracker that does not run.
+func newTracker(setting func(ns string) (*edgepb.Setting, error),
+) *flowTracker {
+	return &flowTracker{
+		setting: setting,
+		open:    make(map[*openConn]struct{}),
+		peers:   make(map[peerKey][]*openConn),
+		wake:    make(chan struct{}, 1),
+		done:    make(chan struct{}),
+	}
 }
 
 // close stops telling the connections.
@@ -152,11 +175,13 @@ func (t *flowTracker) close() error {
 	return t.conn.Close()
 }
 
-// follow tells conn, of namespace ns, until it closes.
+// follow tells conn, of namespace ns, from when it is open until it closes.
 func (t *flowTracker) follow(ns string, conn network.ClientConn) {
 	if c := t.connection(ns, conn); c != nil {
-		t.add(c)
-		conn.OnClose(func() { t.remove(c) })
+		conn.OnOpen(func() {
+			t.add(c)
+			conn.OnClose(func() { t.remove(c) })
+		})
 	}
 }
 
@@ -202,7 +227,52 @@ func (t *flowTracker) add(c *openConn) {
 	defer t.mu.Unlock()
 
 	t.open[c] = struct{}{}
-	t.push(c.told)
+	t.join(c)
+}
+
+// join adds c to those of its peer, and tells it when it is the first;
+// t.mu is held. Two TCP connections are of one peer when the client dropped
+// the older, which the edge did not notice yet: the newer is first. Two QUIC
+// ones may be open on one UDP socket: the older stays first, for a packet
+// does not tell which it is of.
+func (t *flowTracker) join(c *openConn) {
+	key := c.key()
+
+	at := 0
+	if key.protocol == transportpb.Protocol_PROTOCOL_QUIC {
+		at = len(t.peers[key])
+	}
+
+	t.peers[key] = slices.Insert(t.peers[key], at, c)
+	if at == 0 {
+		t.push(c.told)
+	}
+}
+
+// leave removes c from those of its peer, and tells the next one when it was
+// the first; t.mu is held.
+func (t *flowTracker) leave(c *openConn) {
+	key := c.key()
+	was := t.tells(c)
+
+	rest := slices.DeleteFunc(t.peers[key],
+		func(o *openConn) bool { return o == c })
+	if len(rest) == 0 {
+		delete(t.peers, key)
+		return
+	}
+
+	t.peers[key] = rest
+	if was {
+		t.push(rest[0].told)
+	}
+}
+
+// tells whether c is the connection told of its peer; t.mu is held.
+func (t *flowTracker) tells(c *openConn) bool {
+	conns := t.peers[c.key()]
+
+	return len(conns) != 0 && conns[0] == c
 }
 
 // push has told sent to the dataplane; t.mu is held.
@@ -213,6 +283,11 @@ func (t *flowTracker) push(told *dataplanepb.Connection) {
 		t.overflow = true
 	}
 
+	t.signal()
+}
+
+// signal wakes sendAll.
+func (t *flowTracker) signal() {
 	select {
 	case t.wake <- struct{}{}:
 	default:
@@ -224,27 +299,33 @@ func (t *flowTracker) followMoves() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	t.moveAll()
+}
+
+// moveAll has the connections told by their current address; t.mu is held.
+func (t *flowTracker) moveAll() {
 	for c := range t.open {
-		if c.move() {
-			t.push(c.told)
-		}
+		t.move(c)
 	}
 }
 
-// move sets told to the current address of the client: whether it is a new
-// one. The id stays, so the bandwidth goes on with the same connection.
-func (c *openConn) move() bool {
+// move sets told to the current address of the client of c, and tells it when
+// it is a new one. The id stays, so the bandwidth goes on with the same
+// connection. t.mu is held.
+func (t *flowTracker) move(c *openConn) {
 	peer, ok := network.PeerAddr(c.conn.RemoteAddr())
 	if !ok || peer == c.peer {
-		return false
+		return
 	}
+
+	t.leave(c)
 
 	told := proto.CloneOf(c.told)
 	told.ClientIp = peer.Addr().AsSlice()
 	told.ClientPort = uint32(peer.Port())
 	c.peer, c.told = peer, told
 
-	return true
+	t.join(c)
 }
 
 // newConnectionId draws the id of a connection, never 0. It is random
@@ -254,55 +335,98 @@ func newConnectionId() uint64 {
 	return rand.Uint64N(math.MaxUint64) + 1
 }
 
-// remove forgets c, closed. Its client may have moved just before.
+// remove forgets c, closed, and tells it. Its client may have moved just
+// before. Of too many closed ones the dataplane finds out by itself, later.
 func (t *flowTracker) remove(c *openConn) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	t.move(c)
+	t.leave(c)
 	delete(t.open, c)
-	if c.move() {
-		t.push(c.told)
+
+	if len(t.closed) < _trackBacklog {
+		t.closed = append(t.closed, c.told.GetConnectionId())
+		t.signal()
 	}
 }
 
-// take the connections to tell: the fresh ones, with all the open ones when
-// all or when there were too many.
-func (t *flowTracker) take(all bool) []*dataplanepb.Connection {
+// news what the dataplane is told at once.
+type news struct {
+	conns []*dataplanepb.Connection
+	// closed ids, of connections told in conns or before
+	closed []uint64
+}
+
+// requests the messages that tell n: all of conns before closed.
+func (n news) requests() []*dataplanepb.TrackConnectionsRequest {
+	var reqs []*dataplanepb.TrackConnectionsRequest
+	for batch := range slices.Chunk(n.conns, _trackBatch) {
+		reqs = append(reqs, &dataplanepb.TrackConnectionsRequest{
+			Connections: batch})
+	}
+
+	for batch := range slices.Chunk(n.closed, _trackBatch) {
+		reqs = append(reqs, &dataplanepb.TrackConnectionsRequest{
+			ClosedConnectionIds: batch})
+	}
+
+	return reqs
+}
+
+// take what to tell: the fresh connections, with all the open ones when all
+// or when there were too many, and the closed ones.
+func (t *flowTracker) take(all bool) news {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	taken := t.fresh
-	if all || t.overflow {
-		// the fresh ones too: those closed meanwhile are not open anymore
-		fresh := make(map[*dataplanepb.Connection]struct{}, len(taken))
-		for _, told := range taken {
-			fresh[told] = struct{}{}
-		}
-
-		for c := range t.open {
-			c.move()
-
-			if _, ok := fresh[c.told]; !ok {
-				taken = append(taken, c.told)
-			}
-		}
+	if all {
+		t.moveAll()
 	}
 
-	t.fresh = nil
+	taken := news{conns: t.fresh, closed: t.closed}
+	if all || t.overflow {
+		taken.conns = t.withOpen(t.fresh)
+	}
+
+	t.fresh, t.closed = nil, nil
 	t.overflow = false
 
 	return taken
 }
 
+// withOpen fresh, where those closed meanwhile are, then the open connections
+// to tell, each once: the last one told of a peer has its packets. t.mu is
+// held.
+func (t *flowTracker) withOpen(
+	fresh []*dataplanepb.Connection) []*dataplanepb.Connection {
+	open := make(map[*dataplanepb.Connection]struct{}, len(t.peers))
+	for _, conns := range t.peers {
+		open[conns[0].told] = struct{}{}
+	}
+
+	conns := slices.DeleteFunc(fresh,
+		func(told *dataplanepb.Connection) bool {
+			_, ok := open[told]
+			return ok
+		})
+
+	return slices.AppendSeq(conns, maps.Keys(open))
+}
+
 // putBack has taken told in the next call: this one broke. Too many are left
 // out, but for the open ones, all told then.
-func (t *flowTracker) putBack(taken []*dataplanepb.Connection) {
+func (t *flowTracker) putBack(taken news) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	if len(taken)+len(t.fresh) <= _trackBacklog {
-		// first: a client may have moved again since
-		t.fresh = append(taken, t.fresh...)
+	// first: a client may have moved again since
+	if len(taken.conns)+len(t.fresh) <= _trackBacklog {
+		t.fresh = append(taken.conns, t.fresh...)
+	}
+
+	if len(taken.closed)+len(t.closed) <= _trackBacklog {
+		t.closed = append(taken.closed, t.closed...)
 	}
 }
 
@@ -381,11 +505,8 @@ func (t *flowTracker) sendAll(
 
 	for all := true; ; all = false {
 		taken := t.take(all)
-		for batch := range slices.Chunk(taken, _trackBatch) {
-			err := stream.Send(&dataplanepb.TrackConnectionsRequest{
-				Connections: batch,
-			})
-			if err != nil {
+		for _, req := range taken.requests() {
+			if err := stream.Send(req); err != nil {
 				t.putBack(taken)
 				return nil
 			}

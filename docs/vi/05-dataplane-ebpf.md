@@ -87,13 +87,28 @@ sequenceDiagram
         D->>D: cộng phần tăng theo resource và giao thức
         D-)A: sentinez.event.network.bandwidth
     end
+    E-)D: TrackConnections: id của kết nối đã đóng
+    D->>K: khi nó hết gói tin, xoá khỏi flows
     Note over A: analytic.bandwidth.events<br/>QueryChart<br/>EVENT_KIND_BANDWIDTH
 ```
 
 Một kết nối chỉ chở một resource (edge trả `421` cho host khác với host lúc
-handshake), nên không phải chia byte. Meter đếm theo connection id do edge cấp:
+handshake), nên không phải chia byte. Ngoại lệ duy nhất: một client có thể mở nhiều
+kết nối QUIC từ cùng một UDP socket (trình duyệt không làm vậy), và địa chỉ của gói
+tin không phân biệt được chúng. Khi đó lưu lượng của socket thuộc về kết nối mở
+trước, và chuyển sang kết nối tiếp theo khi kết nối đó đóng. Cũng vậy khi một client
+bỏ đi mà không đóng kết nối và client khác nhận được địa chỉ của nó: edge vẫn coi kết
+nối đầu là đang mở cho tới khi nó hết idle timeout (30 s). Meter đếm theo connection id do edge cấp:
 client QUIC đổi mạng thì được báo lại với cùng id và địa chỉ mới
 ([3.6](03-edge.md#băng-thông-của-các-kết-nối)).
+
+Edge cũng báo khi kết nối đóng. Dataplane quên địa chỉ của nó sau khi không có gói
+nào trong 5 s, vì kernel có thể còn đang gửi nốt những byte cuối, và muộn nhất là
+sau 3 phút. Kết nối không được báo đóng (edge bản cũ, cuộc gọi bị đứt) được coi là
+đã đóng sau 3 phút không có gói nào. Việc này được xét mỗi 10 s, nên `flows` đủ
+chỗ cho khoảng 13000 kết nối mới mỗi giây. Khi map đầy, dataplane log "connections
+not tracked", giữ lại các kết nối bị từ chối và thử lại mỗi 10 s: có chỗ là chúng
+được đếm, kèm phần `pending` đang giữ.
 
 Số đếm là kích thước gói IP ở cả hai chiều: gồm header IP, TCP/UDP, TLS và gói
 gửi lại, không gồm header Ethernet. Gói được kernel gộp (GSO/GRO) tính đúng
@@ -104,7 +119,10 @@ event ingress (`request_bytes`, `response_bytes`), và có cả domain
 Không tính vào resource nào (mỗi phút dataplane log tổng số, "bytes of no
 known resource"):
 
-- HTTP không TLS, và các handshake edge từ chối;
+- HTTP không TLS, và các handshake edge từ chối hoặc không hoàn tất;
+- kết nối của setting không có resource id. Trong tối đa 3 phút, lưu lượng của
+  chúng có thể bị tính vào một kết nối có cùng địa chỉ và cổng client, được báo
+  ngay trước hoặc ngay sau đó;
 - client đứng sau proxy hoặc SNAT nằm giữa dataplane và edge: hai bên phải
   thấy cùng địa chỉ và cổng của client (DNAT thì không sao);
 - địa chỉ mà client QUIC đã rời đi trong vòng 5 giây, trước khi edge kịp báo;
@@ -155,13 +173,19 @@ flowchart TD
 | Flood | Chương trình XDP, ngay ở gói vượt ngưỡng | `SZ_DATAPLANE_FLOOD_BLOCK` (60 s), rồi chặn tiếp nếu vẫn flood |
 
 - Hỗ trợ IPv4 và IPv6, một địa chỉ hoặc một mạng: rộng nhất là `/8` với IPv4,
-  `/16` với IPv6.
+  `/16` với IPv6. Mạng IPv6 bao trùm `::ffff:0:0/96`, vd `::/64`, bị từ chối, cả
+  trong `SZ_DATAPLANE_ALLOWLIST`: IPv4 được so khớp ở dạng đó, nên mạng này sẽ
+  trùm lên toàn bộ IPv4.
+- `BlockIP` với một mạng của `SZ_DATAPLANE_BLOCKLIST` chỉ đổi lý do, không đổi thời
+  hạn. `UnblockIP` gỡ nó cho tới khi dataplane khởi động lại.
 - `SZ_DATAPLANE_ALLOWLIST` thắng mọi loại chặn. Hãy đặt vào đó load balancer, hệ
   thống giám sát và các địa chỉ bạn dùng để quản trị máy.
 - Ngưỡng flood tính theo từng nguồn, trong một giây:
   `SZ_DATAPLANE_FLOOD_PACKETS` gói tới cổng của edge,
-  `SZ_DATAPLANE_FLOOD_CONNECTIONS` kết nối mới (TCP SYN, QUIC Initial). Một nguồn
-  là một địa chỉ IPv4 hoặc một `/64` IPv6. Cả hai ngưỡng **mặc định tắt**.
+  `SZ_DATAPLANE_FLOOD_CONNECTIONS` kết nối mới (TCP SYN, Initial của QUIC v1 hoặc
+  v2). Một nguồn là một địa chỉ IPv4 hoặc một `/64` IPv6. Cả hai ngưỡng **mặc định
+  tắt**. Một handshake QUIC tốn khoảng ba Initial (ClientHello có khoá hậu lượng tử
+  không vừa một gói, sau đó là một ACK), nên ngưỡng 500 là khoảng 170 kết nối QUIC.
 - `UnblockIP` gỡ được cả chặn do flood; `ListBlockedIPs` liệt kê tất cả kèm số
   gói đã chặn.
 
@@ -177,7 +201,9 @@ Những gì cách này không chặn được:
   người đó sẽ bị chặn oan. Nên để `SZ_DATAPLANE_FLOOD_BLOCK` ngắn, và bật SYN
   cookie của kernel (`net.ipv4.tcp_syncookies`);
 - riêng các ngưỡng: IP fragment, IPv6 extension header và gói tới cổng khác
-  không được đếm. Chặn thủ công thì vẫn bỏ các gói này.
+  không được đếm. Chặn thủ công thì vẫn bỏ các gói này;
+- frame có hơn hai tag VLAN. Tối đa hai tag (802.1Q, 802.1ad) được bỏ qua để đọc địa
+  chỉ, khi driver để nguyên chúng trong frame.
 
 Rate limiter của một domain không chặn ở đây: client của nó vẫn có thể là khách
 hợp lệ trên domain của tenant khác.
@@ -212,7 +238,7 @@ tổng số: không để chính log làm nốt việc của cuộc tấn công.
 | Map | Kiểu | Key → Value | Công dụng |
 |---|---|---|---|
 | `flows` | `HASH`, 262144 | `flow_key` (địa chỉ, cổng client, giao thức) → `flow_stats` (byte và gói, vào và ra) | Các kết nối đã biết resource. Chỉ Go thêm vào, nên flood không đẩy kết nối nào ra |
-| `pending` | `LRU_HASH`, 65536 | như trên | Các kết nối khác: phần đã chạy trước khi edge báo |
+| `pending` | `LRU_HASH`, 65536 | như trên → `pending_flow` (`flow_stats`, lúc có gói cuối) | Các kết nối khác: phần đã chạy trước khi edge báo. Bị bỏ sau 3 phút không có gói nào: lúc đó địa chỉ có thể đã thuộc kết nối khác |
 | `counters` | `PERCPU_ARRAY`, 2 | chỉ số → gói, byte | `0`: bị firewall chặn, `1`: đã đếm vào `pending` |
 | `blocklist` | `LPM_TRIE`, 65536 | `{prefixlen, địa chỉ}` → gói, byte | Các mạng Go chặn, và số đã chặn của từng mạng |
 | `allowlist` | `LPM_TRIE`, 1024 | như trên → `__u8` | Các mạng không bao giờ bị chặn |
@@ -220,9 +246,10 @@ tổng số: không để chính log làm nốt việc của cuộc tấn công.
 | `rates` | `LRU_HASH`, 262144 | nguồn → số gói và kết nối trong giây | Số để so với ngưỡng flood |
 
 Mọi map đều giữ địa chỉ 16 byte, IPv4 ở dạng `::ffff:a.b.c.d`. Map LRU bỏ mục cũ
-nhất khi đầy: flood bằng địa chỉ giả mạo không làm đầy map nào.
+nhất khi đầy: flood bằng địa chỉ giả mạo không làm đầy map nào. `flows` cũng vậy:
+edge chỉ báo kết nối QUIC khi handshake đã xong.
 
-`edge_port` và các ngưỡng flood là hằng số được đặt trước khi nạp chương trình:
+`edge_port`, các ngưỡng flood và thời hạn của `pending` là hằng số được đặt trước khi nạp chương trình:
 đổi giá trị thì phải khởi động lại.
 
 Biên dịch lại, và bản có trace của macro `debug()` (`bpf_printk`, đọc bằng
@@ -262,7 +289,10 @@ Trừ `Status`, mọi lệnh gọi chỉ mở cho service (`internal: true`), v�
 service mà dataplane kiểm tra bằng `SZ_SERVICE_KEY`. Edge gửi token của nó trong
 `TrackConnections`. `BlockIP`, `UnblockIP` và `ListBlockedIPs` chỉ nhận token tên
 `operator` (`szservicetoken -name operator`) và từ chối token của edge, vì edge
-tiếp xúc với internet. Kết nối không có gói nào trong 3 phút được coi là đã đóng.
+tiếp xúc với internet.
+
+Edge và dataplane khác phiên bản vẫn chạy được với nhau: dataplane không biết
+`closed_connection_ids` thì bỏ qua nó, và chờ 3 phút không có gói nào.
 
 ## 5.5 Cấu hình
 
