@@ -31,8 +31,7 @@ func TestConnectionWithout(t *testing.T) {
 		wantOK bool
 	}{
 		{"none", nil, "", false},
-		{"of the client", []string{"keep-alive, X-Mine"},
-			"keep-alive, X-Mine", false},
+		{"of the client", []string{"keep-alive, X-Mine"}, "", false},
 		{"of the edge", []string{"X-Edge-Secret"}, "", true},
 		{"any case and line", []string{"x-edge-secret,X-Mine", "X-Real-IP"},
 			"X-Mine", true},

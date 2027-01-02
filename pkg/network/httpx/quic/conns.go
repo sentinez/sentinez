@@ -96,13 +96,13 @@ func (c *h3Conns) shutdown(ctx context.Context) error {
 	c.drain()
 	c.mu.Unlock()
 
+	defer c.kill()
 	stop := context.AfterFunc(ctx, c.kill)
 	c.conns.Wait()
 
 	if !stop() {
 		return ctx.Err()
 	}
-	c.kill()
 
 	return nil
 }

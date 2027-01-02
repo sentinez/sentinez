@@ -245,7 +245,10 @@ func TestTenantNeverDialsMore(t *testing.T) {
 
 	assert.Positive(t, served.Load())
 	d.end(s)
-	assert.Zero(t, d.tenant.Usage().Conns)
+	// the transport closes the connection of an answer just read on its own
+	assert.Eventually(t, func() bool {
+		return d.tenant.Usage().Conns == 0
+	}, time.Second, time.Millisecond)
 }
 
 func TestTenantWithoutConnLimit(t *testing.T) {

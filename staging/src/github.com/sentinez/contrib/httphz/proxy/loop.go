@@ -30,15 +30,18 @@ func markLoop(ctx szhttp.Context) bool {
 
 	ctx.SetHeader([]byte(httpconst.HeaderCDNLoop), []byte(value))
 
-	// a websocket is sent without the headers Connection names
+	return true
+}
+
+// keepLoop takes CDN-Loop out of the Connection header of a websocket, which
+// is sent without the headers it names.
+func keepLoop(ctx szhttp.Context) {
 	connection, ok := szhttp.ConnectionWithout(
 		headerLines(ctx, httpconst.HeaderConnection), nil)
 	if ok {
 		ctx.SetHeader([]byte(httpconst.HeaderConnection),
 			[]byte(connection))
 	}
-
-	return true
 }
 
 // headerLines a copy of the lines of the request header name.

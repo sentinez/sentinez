@@ -64,12 +64,12 @@ var (
 	_keyXRealIP = textproto.CanonicalMIMEHeaderKey(httpconst.HeaderXRealIP)
 )
 
-// The headers net/http takes out of the http.Header of a request.
-var (
-	_keyHost             = []byte(httpconst.HeaderHost)
-	_keyTransferEncoding = []byte(httpconst.HeaderTransferEncoding)
-	_keyTrailer          = []byte(httpconst.HeaderTrailer)
-)
+// _movedHeaders the headers net/http takes out of the http.Header of a
+// request.
+var _movedHeaders = [...]string{
+	httpconst.HeaderHost, httpconst.HeaderTransferEncoding,
+	httpconst.HeaderTrailer,
+}
 
 // _maxKeptValues the most values a Context of the pool keeps room for.
 const _maxKeptValues = 16
@@ -157,11 +157,14 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 		}
 	}
 
-	for _, key := range [...][]byte{
-		_keyHost, _keyTransferEncoding, _keyTrailer,
-	} {
+	c.visitMoved(visitor)
+}
+
+// visitMoved gives visitor the headers net/http takes out of the map.
+func (c *Context) visitMoved(visitor func(k, v []byte)) {
+	for _, key := range _movedHeaders {
 		for _, v := range c.movedLines(key) {
-			visitor(key, bytesconv.S2b(v))
+			visitor(bytesconv.S2b(key), bytesconv.S2b(v))
 		}
 	}
 }
@@ -172,27 +175,27 @@ func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 // :authority, which nothing reads.
 func (c *Context) lines(k []byte) []string {
 	lines, ok := c.req.Header[string(k)]
-	if ok && len(k) != len(_keyHost) {
+	if ok && string(k) != httpconst.HeaderHost {
 		return lines
 	}
 
 	// looked up only, never kept: k itself, not a copy
 	key := http.CanonicalHeaderKey(bytesconv.B2s(k))
 	if key == httpconst.HeaderHost {
-		return c.movedLines(_keyHost)
+		return c.movedLines(key)
 	}
 
 	if lines, ok = c.req.Header[key]; ok {
 		return lines
 	}
 
-	return c.movedLines(bytesconv.S2b(key))
+	return c.movedLines(key)
 }
 
 // movedLines the lines of the header key, canonical, when it is one net/http
 // takes out of the headers and the headers have none.
-func (c *Context) movedLines(key []byte) []string {
-	switch string(key) {
+func (c *Context) movedLines(key string) []string {
+	switch key {
 	case httpconst.HeaderHost:
 		if c.req.Host == "" {
 			return nil
@@ -260,14 +263,9 @@ func (c *Context) Headers() map[string][][]byte {
 	headers := byteValues(c.req.Header)
 	delete(headers, httpconst.HeaderHost)
 
-	for _, key := range [...][]byte{
-		_keyHost, _keyTransferEncoding, _keyTrailer,
-	} {
-		for _, v := range c.movedLines(key) {
-			headers[string(key)] = append(
-				headers[string(key)], bytesconv.S2b(v))
-		}
-	}
+	c.visitMoved(func(k, v []byte) {
+		headers[string(k)] = append(headers[string(k)], v)
+	})
 
 	return headers
 }
