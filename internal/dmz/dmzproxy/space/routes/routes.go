@@ -187,8 +187,6 @@ func forward(ctx szhttp.Context, r *route) (upstream.Key, error) {
 
 	joinRewrite(remainingPath, rewriteBytes, trimLocation(ctx, locationBytes))
 
-	ctx.SetPath(remainingPath.Bytes())
-
 	// Set default proxy routing headers
 	for _, h := range r.headers {
 		h.SetUpstream(ctx)
@@ -197,6 +195,9 @@ func forward(ctx szhttp.Context, r *route) (upstream.Key, error) {
 	if err := setVariables(ctx, r.variables); err != nil {
 		return upstream.Key{}, err
 	}
+
+	// last: $request_uri is the URI of the request
+	ctx.SetPath(remainingPath.Bytes())
 
 	return target, nil
 }

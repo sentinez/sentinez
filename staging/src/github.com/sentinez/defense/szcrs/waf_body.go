@@ -68,8 +68,10 @@ SecRule ARGS_COMBINED_SIZE "@gt 262144" "t:none"
 // the bodies without a processor read as a form.
 //
 // Coraza also stops collecting arguments at SecArgumentsLimit (1000): 200005
-// refuses the forms and JSON documents beyond it. A body of another type is
-// no list of arguments, only read as one: it may hold any number of "&".
+// refuses the forms and JSON documents beyond it, and the bodies without a type
+// (a count of 0, or an empty value), which the upstream may read as either. A
+// body of another type is no list of arguments, only read as one: it may hold
+// any number of "&", and what follows the 1000th is not inspected.
 //
 //nolint:lll
 const _requestBodyRules = `SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*(?:application/(?:soap\+)?|text/)xml" "id:200000,phase:1,pass,t:none,t:lowercase,nolog,ctl:requestBodyProcessor=XML"
@@ -77,7 +79,8 @@ SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*application/(?:json(?:[\s;,]|$
 SecRule REQBODY_ERROR "!@eq 0" "id:200002,phase:2,deny,status:400,t:none,log,msg:'Failed to parse request body',logdata:'%{reqbody_error_msg}',severity:2"
 SecRule MULTIPART_STRICT_ERROR "!@eq 0" "id:200003,phase:2,deny,status:400,t:none,log,msg:'Multipart request body failed strict validation',severity:2"
 SecRule ARGUMENTS_LIMIT_REACHED "@eq 1" "id:200005,phase:2,deny,status:400,t:none,log,msg:'Too many arguments to inspect',severity:2,chain"
-SecRule REQUEST_HEADERS:Content-Type "@rx ^[^a-z]*(?:application/(?:x-www-form-urlencoded|json(?:[\s;,]|$)|[^\s;,]*\+json)|multipart/form-data)" "t:none,t:lowercase"
+SecRule &REQUEST_HEADERS:Content-Type|REQUEST_HEADERS:Content-Type "@rx ^(?:0?$|[^a-z]*(?:application/(?:x-www-form-urlencoded|json(?:[\s;,]|$)|[^\s;,]*\+json)|multipart/form-data))" "t:none,t:lowercase,chain"
+SecRule REQUEST_BODY_LENGTH "@gt 0" "t:none"
 `
 
 var (

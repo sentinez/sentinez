@@ -150,6 +150,15 @@ func parseSeconds(v []byte) time.Duration {
 	return time.Duration(n) * time.Second
 }
 
+// endless reports whether values, the Content-Type headers of a response,
+// are of server-sent events, a body without end.
+func endless(values [][]byte) bool {
+	return slices.ContainsFunc(values, func(v []byte) bool {
+		media, _, _ := bytes.Cut(v, []byte{';'})
+		return equalFold(bytes.TrimSpace(media), "text/event-stream")
+	})
+}
+
 // variesOnlyOnKey reports whether the Vary headers of a response name
 // nothing but headers of _keyHeaders, already part of the cache key: a
 // response that varies on anything else is not kept.

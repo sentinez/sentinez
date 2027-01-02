@@ -32,7 +32,7 @@ type requestBody struct {
 	// head the bytes Body returns, once it read them.
 	head []byte
 	read bool
-	// replay the stream the request has since, nil when it had none.
+	// replay the stream of the request, nil when it is not followed.
 	replay *replayBody
 }
 
@@ -59,19 +59,42 @@ func (b *requestBody) load(req *protocol.Request, limit int64) []byte {
 
 	// A body cut short gives the bytes that came: the rules still see
 	// them, the upstream gets the same error after them.
-	b.replay = &replayBody{rest: req.BodyStream()}
+	if b.replay == nil {
+		b.follow(req)
+	}
 	_, _ = buf.ReadFrom(io.LimitReader(restReader{b.replay}, limit))
 
 	b.head = buf.Bytes()
 	b.replay.head.Reset(b.head)
-	req.ConstructBodyStream(req.BodyBuffer(), b.replay)
 
 	return b.head
 }
 
+// follow makes the body stream of req a replayBody.
+func (b *requestBody) follow(req *protocol.Request) {
+	b.replay = &replayBody{
+		rest: req.BodyStream(),
+		// nobody reads an empty one
+		eof: req.Header.ContentLength() == 0,
+	}
+	req.ConstructBodyStream(req.BodyBuffer(), b.replay)
+}
+
+// unfollow gives req its own stream back if nothing of it was read: the
+// server then skips it. It reports whether it did.
+func (b *requestBody) unfollow(req *protocol.Request) bool {
+	if b.replay == nil || b.replay.read ||
+		!req.IsBodyStream() || req.BodyStream() != b.replay {
+		return false
+	}
+
+	req.ConstructBodyStream(req.BodyBuffer(), b.replay.rest)
+
+	return true
+}
+
 // cut reports whether bytes of the body are left on the conn of the
-// request, once load took over its stream: the server no longer skips
-// them.
+// request, once its stream is followed: the server no longer skips them.
 func (b *requestBody) cut() bool {
 	return b.replay != nil && !b.replay.eof
 }
@@ -80,8 +103,8 @@ func (b *requestBody) cut() bool {
 type replayBody struct {
 	head bytes.Reader
 	rest io.Reader
-	// eof whether rest was read to its end.
-	eof bool
+	// read whether rest was read, eof whether to its end.
+	read, eof bool
 }
 
 func (r *replayBody) Read(p []byte) (int, error) {
@@ -108,6 +131,7 @@ type restReader struct {
 
 func (r restReader) Read(p []byte) (int, error) {
 	n, err := r.rest.Read(p)
+	r.read = true
 	r.eof = r.eof || err == io.EOF
 
 	return n, err
@@ -129,13 +153,30 @@ func (c *Context) Body() []byte {
 // closeCutBody closes the conn after the response when bytes of the body
 // are left on it, which would be read as the next request. HTTP/2 frames
 // the bodies: nothing is left on its conn.
+//
+// The client of hertz may close a stream it read in part, or not at all: the
+// server then sees none to skip.
 func (c *Context) closeCutBody() {
-	if !c.body.cut() {
-		return
-	}
-
-	switch c.req.GetConn().(type) {
-	case *netstd.Conn, *netstd.TLSConn:
+	if c.onHTTP1() && !c.body.unfollow(&c.req.Request) && c.body.cut() {
 		c.req.SetConnectionClose()
 	}
+}
+
+// trackBody follows the body stream of an HTTP/1.1 request from the start,
+// for closeCutBody.
+func (c *Context) trackBody() {
+	if c.onHTTP1() && c.req.Request.IsBodyStream() {
+		c.body.follow(&c.req.Request)
+	}
+}
+
+// onHTTP1 reports whether the request came on a conn of its own, not on a
+// stream of an HTTP/2 one.
+func (c *Context) onHTTP1() bool {
+	switch c.req.GetConn().(type) {
+	case *netstd.Conn, *netstd.TLSConn:
+		return true
+	}
+
+	return false
 }

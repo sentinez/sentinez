@@ -15,9 +15,11 @@
 package httphz
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"net/http"
+	"sync"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/app/server"
@@ -32,6 +34,7 @@ import (
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	proxyhz "github.com/sentinez/contrib/httphz/proxy"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/variable"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
@@ -88,7 +91,12 @@ func (s *XServer) buildHandler(
 
 	handler := func(c context.Context, ctx *app.RequestContext) {
 		inCtx := NewContext(c, ctx, proxies)
+		defer streamResponse(ctx)
 		defer func() { _ = inCtx.Close() }()
+
+		if refuse(inCtx, ctx) {
+			return
+		}
 
 		if err := fn(inCtx); err != nil {
 			szlog.Errorf("[httpxdmz]: internal err=%v", err)
@@ -98,6 +106,32 @@ func (s *XServer) buildHandler(
 	}
 
 	return WrapHandler(handler)
+}
+
+// refuse answers a request the proxy must not send: CONNECT, whose response
+// the client of hertz cannot read, or a method or a target that HTTP/2
+// carries whole and that would be other parts of the request line of
+// HTTP/1.1. It reports whether it did.
+func refuse(ctx szhttp.Context, rc *app.RequestContext) bool {
+	method := rc.Request.Header.Method()
+
+	switch {
+	case !variable.IsValidHeaderKey(bytesToString(method)), // a token too
+		bytes.ContainsFunc(rc.Request.Header.RequestURI(), breaksLine):
+		_ = szhttp.BadRequest(ctx)
+	case string(method) == http.MethodConnect:
+		_ = szhttp.ErrorPage(ctx, http.StatusMethodNotAllowed)
+	default:
+		return false
+	}
+
+	return true
+}
+
+// breaksLine reports whether r, a space or a control character, may not be
+// part of a request target.
+func breaksLine(r rune) bool {
+	return r <= ' ' || r == 0x7f
 }
 
 // Shutdown implements platform.Server.
@@ -137,8 +171,12 @@ func (s *XServer) TLS(
 	return tlsConfig, nil
 }
 
+// _quietHertz has Hertz log its errors only. Once: its level is global, and
+// the servers that already run read it.
+var _quietHertz = sync.OnceFunc(func() { hlog.SetLevel(hlog.LevelError) })
+
 func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
-	hlog.SetLevel(hlog.LevelError)
+	_quietHertz()
 
 	tlsConf, err := s.TLS(opt.CertFile, opt.CertKeyFile, opt.TLSConfig)
 	if err != nil {
@@ -149,6 +187,8 @@ func (s *XServer) initialize(addr string, opt *szhttp.Option) error {
 		server.WithHostPorts(addr),
 		server.WithTLS(tlsConf),
 		server.WithStreamBody(true),
+		// ends the context of the requests of a client that left
+		server.WithSenseClientDisconnection(true),
 		// else a multipart body is read whole, to files, before the chain
 		server.WithDisablePreParseMultipartForm(true),
 		server.WithTraceLevel(stats.LevelDisabled),

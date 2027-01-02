@@ -96,13 +96,29 @@ func (l *Logging) logServed(ctx szhttp.Context, event *ingress.IngressEvent) {
 		event.Status = int32(ctx.StatusCode())
 		setMeasures(ctx, event)
 		setResponseType(ctx, event)
-		l.log.Info("http: request", event, event)
+		l.logEnded(ctx, event)
 	}
 
 	if x := econtext.Extra(ctx); l.proxied(x) {
 		upstream := newEgressEvent(ctx, x)
 		l.egress.Info("http: upstream", upstream, upstream)
 	}
+}
+
+// logEnded logs event once the response of ctx ended: later, with what was
+// sent by then, when its body still streams.
+func (l *Logging) logEnded(ctx szhttp.Context, event *ingress.IngressEvent) {
+	start := ctx.RequestTime()
+	r, ok := ctx.(szhttp.StreamedResponse)
+	if ok && r.OnResponseEnd(func(sent int64) {
+		event.ResponseBytes = sent
+		event.DurationMicros = time.Since(start).Microseconds()
+		l.log.Info("http: request", event, event)
+	}) {
+		return
+	}
+
+	l.log.Info("http: request", event, event)
 }
 
 func newEvent(ctx szhttp.Context, ip []byte) *ingress.IngressEvent {

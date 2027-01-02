@@ -53,6 +53,11 @@ func (c *StdConn) Hello() *szcontext.Hello {
 	return &c.hello
 }
 
+// NetConn the conn under c, as the one of a *tls.Conn.
+func (c *StdConn) NetConn() net.Conn {
+	return c.Conn
+}
+
 // Read implements net.Conn: the pending bytes, then the conn.
 func (c *StdConn) Read(b []byte) (int, error) {
 	if len(c.pending) != 0 {

@@ -43,12 +43,9 @@ func (d *dialer) DialConnection(n, address string, timeout time.Duration, tlsCon
 		return nil, err
 	}
 	if tlsConfig != nil {
-		cTLS := tls.Client(c, tlsConfig)
-		conn = newTLSConn(cTLS, 0)
-		return
+		return newUpstreamConn(tls.Client(c, tlsConfig)), nil
 	}
-	conn = newConn(c, 0)
-	return
+	return newUpstreamConn(c), nil
 }
 
 func (d *dialer) DialTimeout(network, address string, timeout time.Duration, tlsConfig *tls.Config) (conn net.Conn, err error) {

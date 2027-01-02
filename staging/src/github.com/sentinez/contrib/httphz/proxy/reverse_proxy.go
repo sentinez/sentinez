@@ -61,7 +61,7 @@ func NewReverseProxy(target string,
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithMaxConnDuration(option.maxConnDuration),
-		client.WithResponseBodyStream(option.streamResponseBody),
+		client.WithResponseBodyStream(true),
 		client.WithDialTimeout(option.timeout),
 		client.WithMaxConnsPerHost(option.maxConns),
 		client.WithMaxConnWaitTimeout(option.maxConnWait),
@@ -72,6 +72,7 @@ func NewReverseProxy(target string,
 
 	plainClient, err := client.NewClient(
 		client.WithDialer(dialer),
+		client.WithResponseBodyStream(true),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
 		client.WithDialTimeout(option.timeout),
@@ -142,32 +143,51 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 		return
 	}
 
-	keepEdgeHeaders(ctx, rc)
-	r.ServeHTTP(ctx.Context(), rc)
+	forward(ctx, rc, r)
 }
 
-// keepEdgeHeaders takes the headers the edge set out of the Connection
-// header of the request: the proxy removes the ones it names, which only
-// the client may lose.
-func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
-	x, ok := ctx.X().(*edgepb.ContextExtra)
-	if !ok {
-		return
-	}
+// forward sends the request of rc, the one of ctx, with r, and leaves the
+// response, its body still to be streamed, in rc.
+func forward(ctx szhttp.Context, rc *app.RequestContext,
+	r *reverseproxy.ReverseProxy) {
+	keepEdgeHeaders(ctx, rc)
+	// the origin gets a body without a type as one, as the WAF read it
+	rc.Request.Header.SetNoDefaultContentType(true)
 
+	r.ServeHTTP(ctx.Context(), rc)
+	streamBody(ctx.Context(), &rc.Response)
+}
+
+// _framing the headers Connection never names, though the edge did not set
+// them: hertz keeps the length of the body and the host in them alone.
+var _framing = map[string]string{
+	httpconst.HeaderContentLength: "", "Host": "",
+}
+
+// keepEdgeHeaders takes the headers the edge set, and _framing, out of the
+// Connection header of the request: the proxy removes the ones it names,
+// which only the client may lose.
+func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
 	header := &rc.Request.Header
 	var lines []string
 	for _, line := range header.PeekAll(httpconst.HeaderConnection) {
 		lines = append(lines, string(line))
 	}
 
-	value, ok := szhttp.ConnectionWithout(lines, x.GetSetHeaders())
-	if !ok {
+	named := false
+	x, _ := ctx.X().(*edgepb.ContextExtra)
+	for _, set := range [...]map[string]string{_framing, x.GetSetHeaders()} {
+		if value, ok := szhttp.ConnectionWithout(lines, set); ok {
+			lines, named = []string{value}, true
+		}
+	}
+
+	if !named {
 		return
 	}
 
 	header.Del(httpconst.HeaderConnection)
-	if value != "" {
-		header.Set(httpconst.HeaderConnection, value)
+	if lines[0] != "" {
+		header.Set(httpconst.HeaderConnection, lines[0])
 	}
 }

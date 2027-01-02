@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
 )
 
 // DomainBasedId is the chain stage name of DomainBased.
@@ -90,13 +91,24 @@ func (d *DomainBased) Handle(
 
 	enter(ctx, xctx, s)
 
-	// given back however the request ends, a panic cutting it included
+	// given back however the response ends, a panic cutting it included
 	if !s.Tenant.Enter() {
 		return overloaded(ctx)
 	}
-	defer s.Tenant.Leave()
+	defer leave(ctx, s.Tenant)
 
 	return next.Handle(ctx)
+}
+
+// leave gives the place of the request of ctx in t back, once its response
+// ended.
+func leave(ctx szhttp.Context, t *tenant.Tenant) {
+	r, ok := ctx.(szhttp.StreamedResponse)
+	if ok && r.OnResponseEnd(func(int64) { t.Leave() }) {
+		return
+	}
+
+	t.Leave()
 }
 
 // _retryAfter the seconds a client waits before it asks again a tenant that

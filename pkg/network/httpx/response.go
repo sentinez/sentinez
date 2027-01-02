@@ -39,7 +39,7 @@ const (
 
 // _maxCapturedBody bounds how much of a proxied response is kept for
 // ResponseBody; larger responses are streamed through but not captured.
-const _maxCapturedBody = 4 << 20
+const _maxCapturedBody = szhttp.MaxCapturedBody
 
 // _maxPooledBodyBuf drops oversized buffers instead of pooling them.
 const _maxPooledBodyBuf = 64 << 10

@@ -133,7 +133,8 @@ func (t *transport) serve() (err error) {
 				// Register connection close callback
 				var cancelCtx context.CancelFunc
 				ctx, cancelCtx = context.WithCancel(ctx)
-				stater, err := connstate.ListenConnState(rawConn,
+				defer cancelCtx()
+				stater, err := connstate.ListenConnState(socketOf(rawConn),
 					connstate.WithOnRemoteClosed(connstate.OnRemoteClosed(cancelCtx)),
 				)
 				if err != nil {
@@ -147,6 +148,18 @@ func (t *transport) serve() (err error) {
 			t.handler(ctx, conn)
 			t.updateActive(-1)
 		}(ctx, c)
+	}
+}
+
+// socketOf the conn of the socket under c, a TLS conn or one of the edge.
+func socketOf(c net.Conn) net.Conn {
+	for {
+		w, ok := c.(interface{ NetConn() net.Conn })
+		if !ok {
+			return c
+		}
+
+		c = w.NetConn()
 	}
 }
 

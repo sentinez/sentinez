@@ -34,6 +34,8 @@ const (
 	_typeJSON      = "application/json"
 	_typeXML       = "application/xml"
 	_typeMultipart = "multipart/form-data; boundary=x"
+	// _typeNone no Content-Type at all
+	_typeNone = "none"
 )
 
 const _sqli = "1' union select password from users-- -"
@@ -74,7 +76,9 @@ func postRulesetLog(
 
 	rec := httptest.NewRecorder()
 	req := newTestRequest(http.MethodPost, "/api", body)
-	req.Header.Set("Content-Type", contentType)
+	if contentType != _typeNone {
+		req.Header.Set("Content-Type", contentType)
+	}
 	ctx := httpx.NewContext(req, rec, szhttp.TrustedProxies{})
 
 	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
@@ -179,6 +183,24 @@ func TestSecRulesetRequestBody(t *testing.T) {
 			giveBody: "[" + strings.Repeat("1,", 1000) +
 				`"` + _sqli + `"]`,
 			want: http.StatusBadRequest,
+		},
+		{
+			name:     "no type, more arguments than inspected",
+			giveType: _typeNone,
+			giveBody: strings.Repeat("a=1&", 1000) + "id=" + _sqli,
+			want:     http.StatusBadRequest,
+		},
+		{
+			name:     "empty type, more arguments than inspected",
+			giveType: "",
+			giveBody: strings.Repeat("a=1&", 1000) + "id=" + _sqli,
+			want:     http.StatusBadRequest,
+		},
+		{
+			name:     "no type",
+			giveType: _typeNone,
+			giveBody: "a=1&b=2",
+			want:     http.StatusOK,
 		},
 		{
 			name:     "not a list of arguments",
