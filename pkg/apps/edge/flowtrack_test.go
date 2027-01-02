@@ -20,6 +20,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -49,6 +50,8 @@ type fakeDataplane struct {
 
 	mu    sync.Mutex
 	calls [][]*dataplanepb.Connection
+	// closed the ids told closed, in all the calls
+	closed []uint64
 	// hangUp ends the calls after each message
 	hangUp bool
 }
@@ -74,6 +77,7 @@ func (f *fakeDataplane) TrackConnections(stream grpc.ClientStreamingServer[
 
 		f.mu.Lock()
 		f.calls[call] = append(f.calls[call], req.GetConnections()...)
+		f.closed = append(f.closed, req.GetClosedConnectionIds()...)
 		hangUp := f.hangUp
 		f.hangUp = false
 		f.mu.Unlock()
@@ -94,6 +98,14 @@ func (f *fakeDataplane) told(index int) []*dataplanepb.Connection {
 	}
 
 	return f.calls[index]
+}
+
+// ended the ids of the connections told closed.
+func (f *fakeDataplane) ended() []uint64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return slices.Clone(f.closed)
 }
 
 // settingOf every namespace but "local" has a resource.
@@ -153,7 +165,7 @@ func issued(t *testing.T, domain string) tls.Certificate {
 	return cert
 }
 
-// tlsOf a TLS for _testDomain telling tracker each hello, as the one of
+// tlsOf a TLS of _testDomain telling tracker each hello, as the one of
 // dmzproxy.Proxy does.
 func tlsOf(t *testing.T, tracker *flowTracker) *tls.Config {
 	t.Helper()
@@ -163,7 +175,7 @@ func tlsOf(t *testing.T, tracker *flowTracker) *tls.Config {
 		Certificates: []tls.Certificate{issued(t, _testDomain)},
 		GetConfigForClient: func(chi *tls.ClientHelloInfo) (*tls.Config,
 			error) {
-			tracker.follow(_testDomain, network.HelloConn(chi))
+			tracker.follow(chi.ServerName, network.HelloConn(chi))
 
 			return nil, nil
 		},
@@ -175,8 +187,8 @@ func clientTLS(protos ...string) *tls.Config {
 		InsecureSkipVerify: true} //nolint:gosec // self-signed test cert
 }
 
-// assertTold checks that f was told the one connection of local, and
-// tracker forgets it once closeConn ran.
+// assertTold checks that f was told the one connection of local, and its end
+// once closeConn ran, when tracker forgets it.
 func assertTold(t *testing.T, f *fakeDataplane, tracker *flowTracker,
 	local net.Addr, closeConn func()) {
 	t.Helper()
@@ -204,6 +216,10 @@ func assertTold(t *testing.T, f *fakeDataplane, tracker *flowTracker,
 	closeConn()
 	assert.Eventually(t, func() bool { return openOf(tracker) == 0 },
 		_soon, _tick)
+	assert.Empty(t, tracker.peers)
+	assert.Eventually(t, func() bool {
+		return slices.Equal(f.ended(), []uint64{c.GetConnectionId()})
+	}, _soon, _tick)
 }
 
 func TestFlowTrackerTellsTCP(t *testing.T) {
@@ -255,6 +271,102 @@ func TestFlowTrackerTellsQUIC(t *testing.T) {
 
 	assertTold(t, f, tracker, tr.Conn.LocalAddr(),
 		func() { _ = conn.CloseWithError(0, "") })
+}
+
+// deafConn drops what it receives, as the owner of a forged address does.
+type deafConn struct{ net.PacketConn }
+
+func (c deafConn) ReadFrom(b []byte) (int, net.Addr, error) {
+	for {
+		if n, from, err := c.PacketConn.ReadFrom(b); err != nil {
+			return n, from, err
+		}
+	}
+}
+
+// The ClientHello of a forged address is not told: a flood of them would fill
+// the dataplane.
+func TestFlowTrackerSkipsForgedQUIC(t *testing.T) {
+	f := &fakeDataplane{}
+	tracker := trackerOf(t, f)
+	hellos := make(chan struct{}, 1)
+	conf := tlsOf(t, tracker)
+	follow := conf.GetConfigForClient
+	conf.GetConfigForClient = func(chi *tls.ClientHelloInfo) (*tls.Config,
+		error) {
+		defer func() { hellos <- struct{}{} }()
+
+		return follow(chi)
+	}
+
+	lis, err := network.QuicListen("127.0.0.1:0", network.WithTLSConfig(conf))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = lis.Close() })
+
+	pc, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = pc.Close() })
+
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() {
+		<-hellos
+		cancel()
+	}()
+
+	_, err = (&quic.Transport{Conn: deafConn{pc}}).Dial(ctx, lis.Addr(),
+		clientTLS(http3.NextProtoH3), nil)
+	require.ErrorIs(t, err, context.Canceled)
+
+	assert.Zero(t, openOf(tracker))
+	assert.Empty(t, f.told(0))
+}
+
+// dialFor a connection of tr to lis for domain, accepted.
+func dialFor(t *testing.T, tr *quic.Transport, lis *network.QuicListener,
+	domain string) *quic.Conn {
+	t.Helper()
+
+	conf := clientTLS(http3.NextProtoH3)
+	conf.ServerName = domain
+
+	conn, err := tr.Dial(t.Context(), lis.Addr(), conf, nil)
+	require.NoError(t, err)
+	_, err = lis.Accept(t.Context())
+	require.NoError(t, err)
+
+	return conn
+}
+
+// Two connections of one UDP socket, to two domains: the bytes are of the
+// first one, and of the second once the first closed.
+func TestFlowTrackerSharedQUICSocket(t *testing.T) {
+	const other = "blog.example.com"
+
+	f := &fakeDataplane{}
+	tracker := trackerOf(t, f)
+
+	lis, err := network.QuicListen("127.0.0.1:0",
+		network.WithTLSConfig(tlsOf(t, tracker)))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = lis.Close() })
+
+	tr := transport(t)
+	first := dialFor(t, tr, lis, _testDomain)
+	dialFor(t, tr, lis, other)
+	require.Equal(t, 2, openOf(tracker))
+
+	require.Eventually(t, func() bool { return len(f.told(0)) != 0 },
+		_soon, _tick)
+	require.NoError(t, first.CloseWithError(0, ""))
+	require.Eventually(t, func() bool { return len(f.ended()) == 1 },
+		_soon, _tick)
+
+	told := f.told(0)
+	require.Len(t, told, 2)
+	assert.Equal(t, "rsc_"+_testDomain, told[0].GetResourceId())
+	assert.Equal(t, "rsc_"+other, told[1].GetResourceId())
+	assert.Equal(t, told[0].GetClientPort(), told[1].GetClientPort())
+	assert.Equal(t, []uint64{told[0].GetConnectionId()}, f.ended())
 }
 
 // quicPair a QUIC connection from a client to an edge telling tracker.
@@ -443,12 +555,17 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 type fixedConn struct{ addr net.Addr }
 
 func (c fixedConn) RemoteAddr() net.Addr { return c.addr }
+func (fixedConn) OnOpen(fn func())       { fn() }
 func (fixedConn) OnClose(func())         {}
 
 // connect tells tracker a connection of port, and returns it.
 func connect(tracker *flowTracker, port int) *openConn {
-	c := tracker.connection("shop",
-		fixedConn{&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port}})
+	return connectFrom(tracker,
+		&net.TCPAddr{IP: net.IPv4(203, 0, 113, 2), Port: port})
+}
+
+func connectFrom(tracker *flowTracker, client net.Addr) *openConn {
+	c := tracker.connection("shop", fixedConn{client})
 	tracker.add(c)
 
 	return c
@@ -484,9 +601,7 @@ func TestFlowTrackerTellsAgain(t *testing.T) {
 
 // A connection that closes while the dataplane restarts is told all the same.
 func TestFlowTrackerTellsClosedMeanwhile(t *testing.T) {
-	tracker := &flowTracker{setting: settingOf,
-		open: make(map[*openConn]struct{}),
-		wake: make(chan struct{}, 1)}
+	tracker := newTracker(settingOf)
 
 	closed := connect(tracker, 1)
 	open := connect(tracker, 2)
@@ -495,24 +610,90 @@ func TestFlowTrackerTellsClosedMeanwhile(t *testing.T) {
 	tracker.putBack(tracker.take(true))
 	tracker.remove(closed)
 
+	taken := tracker.take(true)
 	assert.ElementsMatch(t,
 		[]*dataplanepb.Connection{closed.told, open.told},
-		tracker.take(true), "each once")
+		taken.conns, "each once")
+	assert.Equal(t, []uint64{closed.told.GetConnectionId()}, taken.closed)
+
+	// breaks again
+	tracker.putBack(taken)
+	assert.Equal(t, taken.closed, tracker.take(false).closed)
+}
+
+// The packets of two connections of one client end are of the one that is
+// told: the older QUIC one, whose socket both share, and the newer TCP one,
+// the client having dropped the other.
+func TestFlowTrackerTellsOnePerPeer(t *testing.T) {
+	ip := net.IPv4(203, 0, 113, 2)
+	tests := []struct {
+		name string
+		give net.Addr
+		// wantFirst the one told of the two while both are open
+		wantFirst int
+	}{
+		{"quic", &net.UDPAddr{IP: ip, Port: 1}, 0},
+		{"tcp", &net.TCPAddr{IP: ip, Port: 1}, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tracker := newTracker(settingOf)
+			conns := []*openConn{connectFrom(tracker, tt.give),
+				connectFrom(tracker, tt.give)}
+			first, other := conns[tt.wantFirst], conns[1-tt.wantFirst]
+
+			taken := tracker.take(false).conns
+			assert.Same(t, first.told, taken[len(taken)-1])
+			assert.Equal(t, []*dataplanepb.Connection{first.told},
+				tracker.take(true).conns, "told again")
+
+			tracker.remove(first)
+			assert.Equal(t, news{
+				conns:  []*dataplanepb.Connection{other.told},
+				closed: []uint64{first.told.GetConnectionId()},
+			}, tracker.take(false), "its turn")
+
+			tracker.remove(other)
+			assert.Empty(t, tracker.take(false).conns)
+			assert.Empty(t, tracker.peers)
+		})
+	}
+}
+
+// The dataplane reads that a connection closed after that it opened.
+func TestNewsRequests(t *testing.T) {
+	n := news{conns: make([]*dataplanepb.Connection, _trackBatch+1),
+		closed: make([]uint64, _trackBatch+1)}
+
+	var got [][2]int
+	for _, req := range n.requests() {
+		got = append(got, [2]int{len(req.GetConnections()),
+			len(req.GetClosedConnectionIds())})
+	}
+
+	assert.Equal(t, [][2]int{{_trackBatch, 0}, {1, 0},
+		{0, _trackBatch}, {0, 1}}, got)
 }
 
 // Without a dataplane the connections go on, and the backlog is bounded.
 func TestFlowTrackerBoundsBacklog(t *testing.T) {
-	tracker := &flowTracker{setting: settingOf,
-		open: make(map[*openConn]struct{}),
-		wake: make(chan struct{}, 1)}
+	tracker := newTracker(settingOf)
 
 	for port := range _trackBacklog + 10 {
 		connect(tracker, port+1)
 	}
 
 	assert.Len(t, tracker.fresh, _trackBacklog)
-	assert.Len(t, tracker.take(false), _trackBacklog+10, "all the open ones")
-	assert.Empty(t, tracker.take(false))
+	assert.Len(t, tracker.take(false).conns, _trackBacklog+10,
+		"all the open ones")
+	assert.Empty(t, tracker.take(false).conns)
+
+	for c := range tracker.open {
+		tracker.remove(c)
+	}
+
+	assert.Len(t, tracker.closed, _trackBacklog)
 }
 
 func TestFlowTrackerSkipsNoResource(t *testing.T) {

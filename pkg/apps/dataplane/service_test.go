@@ -118,6 +118,26 @@ func TestTrackConnections(t *testing.T) {
 	assert.Equal(t, _shop, m.flows[_first].conn.owner)
 }
 
+// An edge tells in one message that a connection closed and that another has
+// its address.
+func TestTrackConnectionsEndsClosed(t *testing.T) {
+	m, _, _ := newTestMeter()
+	s := &service{meter: m}
+	next := connectionOf("rsc_shop", 1000)
+	next.ConnectionId = 2
+
+	s.read(&dataplanepb.TrackConnectionsRequest{
+		Connections: []*dataplanepb.Connection{
+			connectionOf("rsc_shop", 1000), connectionOf("rsc_shop", 1001)}})
+	s.read(&dataplanepb.TrackConnectionsRequest{
+		Connections:         []*dataplanepb.Connection{next},
+		ClosedConnectionIds: []uint64{1, 9}})
+
+	assert.False(t, m.conns[1].ended.IsZero())
+	assert.Same(t, m.conns[2], m.flows[_first].conn)
+	assert.True(t, m.conns[2].ended.IsZero())
+}
+
 func TestTrackConnectionsRefusesOthers(t *testing.T) {
 	for _, token := range []string{"", "not-a-token"} {
 		t.Run(token, func(t *testing.T) {

@@ -23,10 +23,16 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/central"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/sources"
+	"github.com/sentinez/sentinez/pkg/settingstore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 )
+
+// inStore a store that holds settings.
+func inStore(settings []*edgepb.ManagedSetting) settingstore.Snapshot {
+	return settingstore.Snapshot{Settings: settings}
+}
 
 // namedSetting the setting of resource id for ns, told by its name.
 func namedSetting(id, ns, name string) *edgepb.Setting {
@@ -81,11 +87,11 @@ func (s *tiers) do(t *testing.T, step string) {
 	case "-file":
 		require.NoError(t, s.r.src.Synced.Delete(ctx, "tnt_1"))
 	case "+ctl":
-		s.r.src.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
+		s.r.src.ReplaceManaged(ctx, inStore([]*edgepb.ManagedSetting{
 			ctlSetting("rsrc_1", s.ns, 1),
-		})
+		}))
 	case "-ctl":
-		s.r.src.ReplaceManaged(ctx, nil)
+		s.r.src.ReplaceManaged(ctx, inStore(nil))
 	case "+central":
 		require.NoError(t, s.sink.Replace(s.rows))
 	case "-central":
@@ -149,10 +155,10 @@ func TestPrecedence(t *testing.T) {
 
 func TestReplaceManagedRenames(t *testing.T) {
 	r := newSyncRegistry()
-	r.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
-		ctlSetting("rsrc_1", "old.example", 1)})
-	r.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
-		ctlSetting("rsrc_1", "new.example", 2)})
+	r.src.ReplaceManaged(t.Context(), inStore([]*edgepb.ManagedSetting{
+		ctlSetting("rsrc_1", "old.example", 1)}))
+	r.src.ReplaceManaged(t.Context(), inStore([]*edgepb.ManagedSetting{
+		ctlSetting("rsrc_1", "new.example", 2)}))
 
 	assert.False(t, loadedNs(r, "old.example"))
 	assert.True(t, loadedNs(r, "new.example"))
@@ -163,14 +169,14 @@ func TestReplaceManagedRenames(t *testing.T) {
 func TestReplaceManagedOverDeposed(t *testing.T) {
 	r := newSyncRegistry()
 	all := []*edgepb.ManagedSetting{ctlSetting("rsrc_1", "dep.example", 2)}
-	r.src.ReplaceManaged(t.Context(), all)
+	r.src.ReplaceManaged(t.Context(), inStore(all))
 
 	stale := ctlSetting("rsrc_1", "dep.example", 1)
 	stale.Setting.Ingress.Resource.Name = "stale"
 	require.NoError(t, r.src.Managed.Store(t.Context(), "rsrc_1", stale))
 	require.Equal(t, "stale", nameOf(r, "dep.example"))
 
-	r.src.ReplaceManaged(t.Context(), all)
+	r.src.ReplaceManaged(t.Context(), inStore(all))
 	assert.Equal(t, "ctl", nameOf(r, "dep.example"))
 }
 
@@ -179,8 +185,8 @@ func TestReplaceManagedAfterTheTerm(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	r.src.ReplaceManaged(ctx, []*edgepb.ManagedSetting{
-		ctlSetting("rsrc_1", "term.example", 1)})
+	r.src.ReplaceManaged(ctx, inStore([]*edgepb.ManagedSetting{
+		ctlSetting("rsrc_1", "term.example", 1)}))
 	assert.False(t, loadedNs(r, "term.example"))
 }
 
@@ -221,16 +227,16 @@ func TestCatalogStates(t *testing.T) {
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
 		sources.File: edgepb.SettingState_SETTING_STATE_LOADED,
 		sources.Ctl:  edgepb.SettingState_SETTING_STATE_PENDING,
-	}, statesOf(s.r.Catalog(stored)), "stored, not received")
+	}, statesOf(s.r.Catalog(inStore(stored))), "stored, not received")
 
 	s.do(t, "+ctl")
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
 		sources.File: edgepb.SettingState_SETTING_STATE_SHADOWED,
 		sources.Ctl:  edgepb.SettingState_SETTING_STATE_LOADED,
-	}, statesOf(s.r.Catalog(stored)))
+	}, statesOf(s.r.Catalog(inStore(stored))))
 
 	s.do(t, "+central")
-	entries := s.r.Catalog(stored)
+	entries := s.r.Catalog(inStore(stored))
 	assert.Equal(t, map[edgepb.SettingSource]edgepb.SettingState{
 		sources.File:    edgepb.SettingState_SETTING_STATE_SHADOWED,
 		sources.Ctl:     edgepb.SettingState_SETTING_STATE_SHADOWED,
@@ -245,15 +251,15 @@ func TestCatalogGivesTheStoredSetting(t *testing.T) {
 	const ns = "stale.example"
 
 	r := newSyncRegistry()
-	r.src.ReplaceManaged(t.Context(), []*edgepb.ManagedSetting{
+	r.src.ReplaceManaged(t.Context(), inStore([]*edgepb.ManagedSetting{
 		ctlSetting("rsrc_1", ns, 1),
-	})
+	}))
 	require.Equal(t, "ctl", nameOf(r, ns))
 
 	newer := ctlSetting("rsrc_1", ns, 2)
 	newer.Setting.Ingress.Resource.Name = "newer"
 
-	entries := r.Catalog([]*edgepb.ManagedSetting{newer})
+	entries := r.Catalog(inStore([]*edgepb.ManagedSetting{newer}))
 	require.Len(t, entries, 1)
 	assert.Equal(t, uint64(2), entries[0].Managed.GetRevision())
 	assert.Equal(t, "newer", entries[0].Resource().GetName())
@@ -265,18 +271,18 @@ func TestCatalogRejected(t *testing.T) {
 	r := newSyncRegistry()
 	stored := []*edgepb.ManagedSetting{
 		badRule(ctlSetting("rsrc_1", "rejected.example", 1))}
-	r.src.ReplaceManaged(t.Context(), stored)
+	r.src.ReplaceManaged(t.Context(), inStore(stored))
 
-	entries := r.Catalog(stored)
+	entries := r.Catalog(inStore(stored))
 	require.Len(t, entries, 1)
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_REJECTED,
 		entries[0].State)
 	assert.NotEmpty(t, entries[0].Error)
 
 	stored[0] = ctlSetting("rsrc_1", "rejected.example", 2)
-	r.src.ReplaceManaged(t.Context(), stored)
+	r.src.ReplaceManaged(t.Context(), inStore(stored))
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_LOADED,
-		r.Catalog(stored)[0].State)
+		r.Catalog(inStore(stored))[0].State)
 }
 
 func TestCatalogNewerVersion(t *testing.T) {
@@ -284,11 +290,11 @@ func TestCatalogNewerVersion(t *testing.T) {
 	s := newerSetting("tnt_1", "newer.example")
 	s.Ingress.Resource.Id = "rsrc_1"
 	stored := []*edgepb.ManagedSetting{{Setting: s, Revision: 1}}
-	r.src.ReplaceManaged(t.Context(), stored)
+	r.src.ReplaceManaged(t.Context(), inStore(stored))
 
 	assert.False(t, loadedNs(r, "newer.example"))
 	assert.Equal(t, edgepb.SettingState_SETTING_STATE_REJECTED,
-		r.Catalog(stored)[0].State)
+		r.Catalog(inStore(stored))[0].State)
 }
 
 func TestCatalogHidesTheCertificates(t *testing.T) {
@@ -298,7 +304,7 @@ func TestCatalogHidesTheCertificates(t *testing.T) {
 		UpstreamCas: []*edgepb.Certificate{{Pem: "sealed"}}}
 	r.share(t.Context(), s)
 
-	entries := r.Catalog(nil)
+	entries := r.Catalog(inStore(nil))
 	require.Len(t, entries, 1)
 	assert.Nil(t, entries[0].Managed.GetSetting().GetIngress().GetTls())
 	assert.NotNil(t, s.GetIngress().GetTls(), "the one held is not changed")

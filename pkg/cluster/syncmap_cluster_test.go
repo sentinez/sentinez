@@ -17,6 +17,7 @@ package cluster
 import (
 	"context"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,4 +132,65 @@ func TestSyncMapClusterOnChangeFromPeer(t *testing.T) {
 	case <-time.After(_syncWait):
 		t.Fatal("no change seen on the peer")
 	}
+}
+
+// partsOf the keys of the DMap of m that hold a part.
+func partsOf(t *testing.T, m *serverMap) []string {
+	t.Helper()
+
+	it, err := m.remote.Load().dmap.Scan(t.Context())
+	require.NoError(t, err)
+	defer it.Close()
+
+	var parts []string
+	for it.Next() {
+		if _, _, ok := cutPart(it.Key()); ok {
+			parts = append(parts, it.Key())
+		}
+	}
+
+	return parts
+}
+
+// TestSyncMapClusterLargeValue a value larger than an entry of Olric reaches
+// the other nodes, and one that starts.
+func TestSyncMapClusterLargeValue(t *testing.T) {
+	a, b := startPair(t, "large", nil)
+
+	for _, size := range []int{_maxEntry, 1100 << 10, 3 << 20} {
+		name := strings.Repeat("x", size)
+		require.NoError(t, a.Store(t.Context(), "k",
+			&edgepb.Resource{Name: name}))
+		require.Eventually(t, loaded(b, "k", name), _syncWait,
+			10*time.Millisecond, "%d bytes", size)
+
+		late := startMap(t, b.cluster, "large", nil)
+		assert.True(t, loaded(late, "k", name)(), "%d bytes, by Start", size)
+	}
+
+	require.NoError(t, a.Store(t.Context(), "k",
+		&edgepb.Resource{Name: "small"}))
+	require.Eventually(t, loaded(b, "k", "small"), _syncWait,
+		10*time.Millisecond)
+	assert.Eventually(t, func() bool { return len(partsOf(t, a)) == 0 },
+		_syncWait, 50*time.Millisecond, "the parts are deleted")
+}
+
+// TestSyncMapClusterRepairsLostPart a part lost with the node that had it is
+// stored again.
+func TestSyncMapClusterRepairsLostPart(t *testing.T) {
+	a, b := startPair(t, "lost-part", nil)
+	name := strings.Repeat("x", 1100<<10)
+	require.NoError(t, a.Store(t.Context(), "k",
+		&edgepb.Resource{Name: name}))
+	parts := partsOf(t, a)
+	require.Len(t, parts, 2)
+
+	_, err := a.remote.Load().dmap.Delete(t.Context(), parts[0])
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool { return len(partsOf(t, a)) == 2 },
+		_syncWait, 50*time.Millisecond)
+	late := startMap(t, b.cluster, "lost-part", nil)
+	assert.True(t, loaded(late, "k", name)())
 }

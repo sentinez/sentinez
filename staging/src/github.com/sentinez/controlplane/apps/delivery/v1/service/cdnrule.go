@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/defense/szrule"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	"google.golang.org/protobuf/proto"
@@ -147,6 +148,10 @@ func (srv *DeliveryService) ListCDNRules(ctx context.Context,
 func validateCDNRule(rule *deliverypb.CDNRule) error {
 	if rule == nil {
 		return szerror.StatusInvalidArgumentF("cdnrule is required")
+	}
+
+	if err := rowsize.Check(rule); err != nil {
+		return err
 	}
 
 	if err := szrule.ValidateExpression(rule.GetExpr()); err != nil {

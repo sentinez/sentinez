@@ -162,7 +162,7 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 		return nil, err
 	}
 
-	if storedOf(stored, req.GetResourceId()) == nil {
+	if _, ok := stored.Ids()[req.GetResourceId()]; !ok {
 		return nil, status.Errorf(codes.NotFound,
 			"szctl stored no setting of %q", req.GetResourceId())
 	}
@@ -181,15 +181,15 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 
 // stored the settings of the store, once the edge is ready.
 func (e *SentinezEdgeService) stored(ctx context.Context,
-) ([]*edgepb.ManagedSetting, error) {
+) (settingstore.Snapshot, error) {
 	if !e.ready() {
-		return nil, status.Error(codes.Unavailable,
+		return settingstore.Snapshot{}, status.Error(codes.Unavailable,
 			"the edge is loading its settings")
 	}
 
 	stored, err := e.spaces.Sources().Store().List(ctx)
 	if err != nil {
-		return nil, storeError(err)
+		return settingstore.Snapshot{}, storeError(err)
 	}
 
 	return stored, nil

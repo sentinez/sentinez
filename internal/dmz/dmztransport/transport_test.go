@@ -34,6 +34,32 @@ func TestPrefixKeyKeepsNetwork(t *testing.T) {
 	}
 }
 
+func TestCoversIPv4(t *testing.T) {
+	tests := []struct {
+		give string
+		want bool
+	}{
+		{"::/0", true},
+		{"::/16", true},
+		{"::/64", true},
+		{"::/80", true},
+		{"::ffff:0:0/95", true},
+		{"::ffff:0:0/96", true},
+		{"::/96", false},
+		{"::1/128", false},
+		{"2001:db8::/32", false},
+		{"0.0.0.0/0", false},
+		{"198.51.100.0/24", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.give, func(t *testing.T) {
+			assert.Equal(t, tt.want,
+				CoversIPv4(netip.MustParsePrefix(tt.give)))
+		})
+	}
+}
+
 func TestSourceOf(t *testing.T) {
 	tests := []struct{ give, want string }{
 		{"203.0.113.2", "203.0.113.2/32"},

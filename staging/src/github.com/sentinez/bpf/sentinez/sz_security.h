@@ -32,6 +32,8 @@
 
 #define IP_OFFSET_MASK 0x1fff
 #define SECOND_NS 1000000000ULL
+#define VLAN_TAGS 2 // the most a frame has (802.1ad), before its IP header
+#define QUIC_V2 0x6b3343cf
 
 // The most packets, and new connections (a TCP SYN, a QUIC Initial), a source
 // sends to edge_port in a second; past one it is banned for flood_ban_ns.
@@ -108,6 +110,12 @@ struct {
     __type(value, struct source_rate);
 } rates SEC(".maps");
 
+// vlan_tag what follows the ethertype of a tagged frame.
+struct vlan_tag {
+    __be16 tci;
+    __be16 proto; // the ethertype of what comes next
+};
+
 // source what the firewall reads of a packet.
 struct source {
     struct prefix_key net; // the whole address
@@ -116,6 +124,20 @@ struct source {
     bool to_edge;          // a TCP or UDP packet to edge_port
     bool opens;            // and one that opens a connection
 };
+
+// is_initial whether a UDP payload begins with an Initial of QUIC, the packet
+// that opens a connection: a long header, whose type 0 it is, but in
+// version 2, where it is type 1 (RFC 9369).
+static __always_inline bool is_initial(__u8 *payload, void *data_end)
+{
+    if ((void *)(payload + 5) > data_end)
+        return false;
+
+    __u32 version = (__u32)payload[1] << 24 | (__u32)payload[2] << 16 |
+                    (__u32)payload[3] << 8 | payload[4];
+
+    return (payload[0] & 0xf0) == (version == QUIC_V2 ? 0xd0 : 0xc0);
+}
 
 // parse_transport reads the TCP or UDP header at l4.
 static __always_inline void parse_transport(struct source *s, void *l4,
@@ -134,12 +156,29 @@ static __always_inline void parse_transport(struct source *s, void *l4,
             return;
 
         s->to_edge = udp->dest == bpf_htons(edge_port);
-
-        // the Initial of QUIC v1: a long header of type 0
-        __u8 *first = (void *)(udp + 1);
-        if ((void *)(first + 1) <= data_end)
-            s->opens = (*first & 0xf0) == 0xc0;
+        s->opens = is_initial((void *)(udp + 1), data_end);
     }
+}
+
+// skip_vlan moves next, what follows the Ethernet header, past the VLAN tags
+// the driver left in the frame: the ethertype of what is there.
+static __always_inline __be16 skip_vlan(void **next, void *data_end,
+                                        __be16 proto)
+{
+    for (int i = 0; i < VLAN_TAGS; i++) {
+        struct vlan_tag *tag = *next;
+        if (proto != bpf_htons(ETH_P_8021Q) &&
+            proto != bpf_htons(ETH_P_8021AD))
+            break;
+
+        if ((void *)(tag + 1) > data_end)
+            return 0;
+
+        proto = tag->proto;
+        *next = tag + 1;
+    }
+
+    return proto;
 }
 
 // parse_source fills s, false for a packet that is not of IP.
@@ -152,10 +191,13 @@ static __always_inline bool parse_source(struct xdp_md *ctx, struct source *s)
     if ((void *)(eth + 1) > data_end)
         return false;
 
+    void *next = eth + 1;
+    __be16 proto = skip_vlan(&next, data_end, eth->h_proto);
+
     s->net.prefixlen = 128;
 
-    if (eth->h_proto == bpf_htons(ETH_P_IP)) {
-        struct iphdr *ip = (void *)(eth + 1);
+    if (proto == bpf_htons(ETH_P_IP)) {
+        struct iphdr *ip = next;
         if ((void *)(ip + 1) > data_end)
             return false;
 
@@ -173,8 +215,8 @@ static __always_inline bool parse_source(struct xdp_md *ctx, struct source *s)
         return true;
     }
 
-    if (eth->h_proto == bpf_htons(ETH_P_IPV6)) {
-        struct ipv6hdr *ip6 = (void *)(eth + 1);
+    if (proto == bpf_htons(ETH_P_IPV6)) {
+        struct ipv6hdr *ip6 = next;
         if ((void *)(ip6 + 1) > data_end)
             return false;
 

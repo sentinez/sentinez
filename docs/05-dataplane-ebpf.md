@@ -88,14 +88,30 @@ sequenceDiagram
         D->>D: sum the growth per resource and protocol
         D-)A: sentinez.event.network.bandwidth
     end
+    E-)D: TrackConnections: id of a closed connection
+    D->>K: once it is quiet, remove it from flows
     Note over A: analytic.bandwidth.events<br/>QueryChart<br/>EVENT_KIND_BANDWIDTH
 ```
 
 A connection carries one resource (the edge answers `421` to a host other
-than the one of the handshake), so no byte is split. The meter counts by the
+than the one of the handshake), so no byte is split. One exception: a client may
+open several QUIC connections from one UDP socket (browsers do not), which the
+address of a packet does not tell apart. The traffic of the socket is then of
+the connection that opened first, and of the next one when it closes. So is it when
+a client left without closing its connection and another one got its address: the
+edge takes the first for open until its idle timeout (30 s). The meter counts by the
 connection id the edge gives it: a QUIC client that moves to another network is
 told again, with the same id and its new address
 ([3.6](03-edge.md#bandwidth-of-the-connections)).
+
+The edge tells the end of a connection too. The dataplane forgets its address
+once it carried nothing for 5 s, for the kernel may still be sending its last
+bytes, and after 3 minutes whatever comes. A connection whose end is not told
+(an older edge, a call that broke) is taken for closed after 3 minutes without a
+packet. Each is looked at every 10 s, so `flows` has room for some 13000 new
+connections a second. When it is full the dataplane logs "connections not tracked",
+keeps those it refused and tries them again every 10 s: they are counted once
+there is room, with what `pending` held of them.
 
 What is counted is the size of the IP packets, both ways: IP, TCP/UDP and TLS
 headers and retransmissions included, the Ethernet header left out. A packet
@@ -107,7 +123,10 @@ which have no ingress events.
 Not counted in a resource (the dataplane logs the total each minute, "bytes
 of no known resource"):
 
-- plain HTTP, and the handshakes the edge refuses;
+- plain HTTP, and the handshakes the edge refuses, or that do not end;
+- the connections of a setting without a resource id. For up to 3 minutes their
+  traffic may be counted in a connection of the same client address and port,
+  told just before or after;
 - a client behind a proxy or a SNAT between the dataplane and the edge: both
   must see the same client address and port (a DNAT is fine);
 - an address a QUIC client left within 5 s, before the edge told it;
@@ -157,13 +176,19 @@ flowchart TD
 | Flood | The XDP program, on the packet past a limit | `SZ_DATAPLANE_FLOOD_BLOCK` (60 s), then again if it goes on |
 
 - IPv4 and IPv6, an address or a network: `/8` at the widest in IPv4, `/16` in
-  IPv6.
+  IPv6. An IPv6 network that covers `::ffff:0:0/96`, such as `::/64`, is refused,
+  in `SZ_DATAPLANE_ALLOWLIST` too: IPv4 is matched in that form, so it would
+  cover all of it.
+- `BlockIP` of a network of `SZ_DATAPLANE_BLOCKLIST` changes its reason, never
+  how long it lasts. `UnblockIP` lifts it until the dataplane restarts.
 - `SZ_DATAPLANE_ALLOWLIST` wins over every block. Put in it the load balancers,
   the monitoring and the addresses you administer the host from.
 - The flood limits are per source, in a second: `SZ_DATAPLANE_FLOOD_PACKETS`
   packets to the edge port, `SZ_DATAPLANE_FLOOD_CONNECTIONS` new connections (a
-  TCP SYN, a QUIC Initial). A source is an IPv4 address or an IPv6 `/64`. Both
-  limits are **off by default**.
+  TCP SYN, an Initial of QUIC v1 or v2). A source is an IPv4 address or an IPv6
+  `/64`. Both limits are **off by default**. A QUIC handshake takes about three
+  Initials (a ClientHello with a post-quantum key does not fit in one, then an
+  acknowledgement), so a limit of 500 is some 170 QUIC connections.
 - `UnblockIP` lifts a flood block too; `ListBlockedIPs` lists all of them with
   the packets dropped.
 
@@ -180,7 +205,9 @@ What it does not stop:
   else, who is then blocked. Keep `SZ_DATAPLANE_FLOOD_BLOCK` short, and enable
   the SYN cookies of the kernel (`net.ipv4.tcp_syncookies`);
 - the limits only: IP fragments, IPv6 extension headers and packets to other
-  ports are not counted. The manual blocks drop them.
+  ports are not counted. The manual blocks drop them;
+- a frame with more than two VLAN tags. Up to two (802.1Q, 802.1ad) are skipped
+  to read the address, when the driver leaves them in the frame.
 
 A rate limiter of a domain does not block here: its clients may be welcome on
 the domains of other tenants.
@@ -215,7 +242,7 @@ one, then their number: the logs must not finish what the flood began.
 | Map | Type | Key → Value | Use |
 |---|---|---|---|
 | `flows` | `HASH`, 262144 | `flow_key` (client address, port, protocol) → `flow_stats` (bytes and packets, in and out) | The connections of a known resource. Only Go adds to it, so a flood evicts none |
-| `pending` | `LRU_HASH`, 65536 | same | The others: what a connection carried before the edge told it |
+| `pending` | `LRU_HASH`, 65536 | same → `pending_flow` (`flow_stats`, time of the last packet) | The others: what a connection carried before the edge told it. Dropped after 3 minutes without a packet: the address may be of another connection then |
 | `counters` | `PERCPU_ARRAY`, 2 | index → packets, bytes | `0`: dropped by the firewall, `1`: counted in `pending` |
 | `blocklist` | `LPM_TRIE`, 65536 | `{prefixlen, address}` → packets, bytes | The networks Go blocks, and what was dropped of each |
 | `allowlist` | `LPM_TRIE`, 1024 | same → `__u8` | The networks never dropped |
@@ -223,9 +250,10 @@ one, then their number: the logs must not finish what the flood began.
 | `rates` | `LRU_HASH`, 262144 | source → packets and connections of the second | What the flood limits count |
 
 An address is 16 bytes in every map, IPv4 as `::ffff:a.b.c.d`. The LRU maps drop
-their oldest entries when full: a flood of forged addresses fills none.
+their oldest entries when full: a flood of forged addresses fills none. Nor does
+it fill `flows`: the edge tells a QUIC connection once its handshake is done.
 
-`edge_port` and the flood limits are constants set before the programs are
+`edge_port`, the flood limits and the idle time of `pending` are constants set before the programs are
 loaded: a change takes a restart.
 
 Recompile, then with the traces of the `debug()` macro (`bpf_printk`, read
@@ -265,8 +293,11 @@ Every call but `Status` is open to services only (`internal: true`), with a
 service token the dataplane checks with `SZ_SERVICE_KEY`. The edge sends its own
 with `TrackConnections`. `BlockIP`, `UnblockIP` and `ListBlockedIPs` take the one
 named `operator` (`szservicetoken -name operator`) and refuse the token of an
-edge, which faces the internet. A connection that carried nothing for 3 minutes
-is taken for closed.
+edge, which faces the internet.
+
+An edge and a dataplane of two versions work together: a dataplane that does not
+know `closed_connection_ids` ignores them, and waits for 3 minutes without a
+packet.
 
 ## 5.5 Configuration
 

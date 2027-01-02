@@ -19,6 +19,7 @@ import (
 	"encoding/base64"
 	"io"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,7 @@ import (
 	centraldatasvc "github.com/sentinez/controlplane/apps/centraldata/v1/service"
 	"github.com/sentinez/controlplane/pkg/clients"
 	"github.com/sentinez/controlplane/pkg/identity"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/core/szgrpc"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
@@ -46,6 +48,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -169,6 +172,30 @@ func TestEdgeLoadsAndFollowsCentraldata(t *testing.T) {
 	case <-ctx.Done():
 		require.FailNow(t, "the live change was not applied")
 	}
+}
+
+// TestEdgeLoadsALargeRow a row as large as centraldata sends does not end
+// the sync: gRPC takes 4 MiB by default, the row and its wrapping are more.
+func TestEdgeLoadsALargeRow(t *testing.T) {
+	c := startCentral(t)
+	large := &securitypb.SecRule{Id: "srule_large"}
+	large.Name = strings.Repeat("x", rowsize.MaxSynced-proto.Size(large)-5)
+	require.Equal(t, rowsize.MaxSynced, proto.Size(large))
+	require.NoError(t, c.memory.Upsert(table.SecuritySecRules, large))
+
+	source := pubsub{
+		Source: dmzsync.NewSource(nil,
+			c.dialer(c.ca.Issue(t, "edge-1"), serviceToken(t, "edge-1"))),
+		msgs: make(chan *redis.Message),
+	}
+	sink := collectingSink{events: make(chan string, 1)}
+	f := dmzsync.New(source, sink, _syncKey, time.Hour)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	defer f.Close()
+	require.NoError(t, f.Start(ctx))
+	assert.Equal(t, "replace:3", <-sink.events)
 }
 
 // firstError the error of the first Recv of the Sync of an edge.

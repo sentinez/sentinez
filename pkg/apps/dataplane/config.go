@@ -30,7 +30,8 @@ import (
 // _maxFloodBlock the most seconds of SZ_DATAPLANE_FLOOD_BLOCK, a day.
 const _maxFloodBlock = 24 * 60 * 60
 
-// optionsOf the edge port and the flood limits of conf.
+// optionsOf the edge port and the flood limits of conf, and the _idleAfter of
+// the meter.
 func optionsOf(conf *settingpb.Config) (dmztransport.Options, error) {
 	port, errPort := uintOf(conf, settingpb.Sz_SZ_DATAPLANE_EDGE_PORT,
 		defaults.DataplaneEdgePort, 1, 1<<16-1)
@@ -48,6 +49,7 @@ func optionsOf(conf *settingpb.Config) (dmztransport.Options, error) {
 			Connections: uint32(connections),
 			Ban:         time.Duration(ban) * time.Second,
 		},
+		IdleAfter: _idleAfter,
 	}, errors.Join(errPort, errPackets, errConnections, errBan)
 }
 

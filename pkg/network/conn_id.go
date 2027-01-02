@@ -44,6 +44,11 @@ type ClientConn interface {
 	// connection may move to another (connection migration), told once
 	// quic-go validated it.
 	RemoteAddr() net.Addr
+	// OnOpen calls fn once the address of the client is known to be its own:
+	// at once for TCP, and for QUIC when the handshake is done, as the
+	// address of a datagram may be forged. Never when it fails before. Call
+	// it during the handshake.
+	OnOpen(fn func())
 	// OnClose calls fn once the connection is closed.
 	OnClose(fn func())
 }
@@ -81,6 +86,15 @@ func (c *handshakeConn) RemoteAddr() net.Addr {
 	}
 
 	return c.first
+}
+
+func (c *handshakeConn) OnOpen(fn func()) {
+	if c.quic == nil {
+		fn()
+		return
+	}
+
+	c.quic.onOpen.Store(&fn)
 }
 
 func (c *handshakeConn) OnClose(fn func()) {

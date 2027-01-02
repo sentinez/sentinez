@@ -92,10 +92,10 @@ Trạng thái là của edge được hỏi:
 | Trạng thái | Ý nghĩa |
 |---|---|
 | `LOADED` | Đang phục vụ |
-| `PENDING` | Đã lưu, edge này chưa nhận |
+| `PENDING` | Đã lưu hoặc đã xoá, edge này chưa áp dụng |
 | `SHADOWED` | Một nguồn cao hơn đang được phục vụ |
 | `WAITING` | Resource khác đang giữ namespace hoặc domain, hoặc tenant [vượt hạn mức](03-edge.md#hạn-mức-của-một-tenant) |
-| `REJECTED` | Nạp lỗi, kèm lý do; bản đang phục vụ trước đó được giữ |
+| `REJECTED` | Nạp lỗi, kèm lý do; bản đang phục vụ trước đó được giữ. Cũng là setting mà kho không đọc được: `apply` lại hoặc xoá nó |
 
 ## 16.4 Một lần ghi tới các edge thế nào
 
@@ -118,15 +118,23 @@ sequenceDiagram
 - RPC chỉ ghi Consul và chỉ leader ghi synced map, nên hai lần ghi đồng thời
   không bao giờ để lại bản cũ trên các edge. Leader đưa lại toàn bộ setting
   mỗi 30s, thay cả những gì một leader cũ ghi muộn.
-- `revision` là `ModifyIndex` của key. Ghi ở revision khác bản đang lưu thì
+- `revision` là `ModifyIndex` của key, hoặc thời điểm ghi tính bằng mili-giây
+  với thư mục `settings.d`: nó không bao giờ lùi, kể cả khi setting bị xoá rồi
+  tạo lại. Ghi ở revision khác bản đang lưu thì
   lỗi `ABORTED`; các lệnh sửa một mục sẽ đọc lại setting và thử lại.
 - Setting không nạp được (script, biểu thức hay upstream sai) bị từ chối trước
   khi lưu. Id của rule được suy ra từ tên, lần nào cũng giống nhau, nên apply
   một file hai lần không thay đổi gì.
+- Setting có field mà edge không biết, do `szctl` mới hơn gửi, cũng bị từ
+  chối: nâng cấp các edge trước.
 - Setting vượt [hạn mức của tenant](03-edge.md#hạn-mức-của-một-tenant) trên
   edge trả lời cũng bị từ chối, với `RESOURCE_EXHAUSTED`.
 - Setting được validate như setting của console. `proxy.yaml` thì không: một
   `proxyPass.server` có kèm cổng vẫn nạp được từ file, nhưng `szctl` từ chối.
+- Setting đã xoá vẫn được liệt kê, không kèm revision, cho tới khi edge gỡ nó;
+  `delete --wait` đợi việc này. Trong lúc đó không sửa được các mục của nó.
+- Setting mà kho không đọc được, ví dụ file bị sửa tay, không chặn các setting
+  khác: nó được ghi log, và các edge giữ bản đã nạp.
 - Edge khi khởi động đọc kho một lần trước khi phục vụ.
 - Khi zone chưa có leader (khoảng 30s sau crash), lần ghi đã được lưu nhưng
   chưa tới edge nào: `apply --wait` sẽ cho biết.

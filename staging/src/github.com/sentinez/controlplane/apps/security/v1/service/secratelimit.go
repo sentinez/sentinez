@@ -23,6 +23,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -182,6 +183,9 @@ func (srv *SecurityService) ListSecRateLimits(ctx context.Context,
 func validateRateLimit(rl *securitypb.SecRateLimit) error {
 	if rl == nil {
 		return szerror.StatusInvalidArgumentF("secratelimit is required")
+	}
+	if err := rowsize.CheckRule(rl, rl.GetActionParams()); err != nil {
+		return err
 	}
 	if err := validateExpr(rl.GetExpr()); err != nil {
 		return err

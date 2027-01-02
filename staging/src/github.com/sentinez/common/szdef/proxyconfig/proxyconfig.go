@@ -235,13 +235,25 @@ func textOf(s string) any {
 		return quoted(s)
 	}
 
+	// the encoder leaves it bare, and it reads as the key of a mapping
+	if strings.HasPrefix(s, "? ") {
+		return quoted(s)
+	}
+
 	if multiline && (strings.TrimSpace(first) == "" ||
 		strings.HasPrefix(first, " ") || strings.HasPrefix(first, "\t") ||
-		strings.HasSuffix(s, "\n\n") || strings.HasSuffix(s, " ")) {
+		strings.TrimSpace(lastLine(s)) == "" || strings.HasSuffix(s, " ")) {
 		return quoted(s)
 	}
 
 	return s
+}
+
+// lastLine the last line of s, without the line break that ends it.
+func lastLine(s string) string {
+	s = strings.TrimSuffix(s, "\n")
+
+	return s[strings.LastIndexByte(s, '\n')+1:]
 }
 
 func encode(value any) ([]byte, error) {

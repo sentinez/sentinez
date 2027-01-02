@@ -52,8 +52,8 @@ type Counter struct {
 }
 
 // Track counts the packets of flow on their own, until Untrack, and returns
-// what it carried so far without being tracked. Tracked already, it keeps
-// its Stats.
+// what it carried so far without being tracked, unless it is idle since
+// Options.IdleAfter. Tracked already, it keeps its Stats.
 func (ctx *Context) Track(flow Flow) (Stats, error) {
 	key := keyOf(flow)
 
@@ -70,15 +70,41 @@ func (ctx *Context) Track(flow Flow) (Stats, error) {
 			flow.Client, err)
 	}
 
-	var before sentinezbpf.SzFlowStats
-
-	err = ctx.obj.Pending.LookupAndDelete(&key, &before)
-	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+	before, err := ctx.takePending(&key)
+	if err != nil {
 		return Stats{}, fmt.Errorf("dmztransport: pending %s: %w",
 			flow.Client, err)
 	}
 
-	return statsOf(before), nil
+	return before, nil
+}
+
+// takePending removes the pending Stats of key and returns them, none when
+// they are of a closed connection.
+func (ctx *Context) takePending(key *sentinezbpf.SzFlowKey) (Stats, error) {
+	var before sentinezbpf.SzPendingFlow
+
+	err := ctx.obj.Pending.LookupAndDelete(key, &before)
+	if errors.Is(err, ebpf.ErrKeyNotExist) {
+		return Stats{}, nil
+	}
+
+	if err != nil {
+		return Stats{}, err
+	}
+
+	now, err := monotonic()
+	if err != nil || ctx.idle(before, now) {
+		return Stats{}, err
+	}
+
+	return statsOf(before.Stats), nil
+}
+
+// idle whether p carried nothing for Options.IdleAfter at now. Its last
+// packet may be after now.
+func (ctx *Context) idle(p sentinezbpf.SzPendingFlow, now uint64) bool {
+	return int64(now-p.Last) >= int64(ctx.idleAfter)
 }
 
 // Lookup the Stats of flow since it is tracked, none when it is not.
@@ -127,9 +153,16 @@ func (ctx *Context) Flows(visit func(Flow, Stats)) error {
 // Pending calls visit with the Stats of the flows that are not tracked, what
 // Track would return of them. A flow may come twice.
 func (ctx *Context) Pending(visit func(Flow, Stats)) error {
-	err := eachBatch(ctx.obj.Pending,
-		func(key sentinezbpf.SzFlowKey, value sentinezbpf.SzFlowStats) {
-			visit(flowOf(key), statsOf(value))
+	now, err := monotonic()
+	if err != nil {
+		return err
+	}
+
+	err = eachBatch(ctx.obj.Pending,
+		func(key sentinezbpf.SzFlowKey, value sentinezbpf.SzPendingFlow) {
+			if !ctx.idle(value, now) {
+				visit(flowOf(key), statsOf(value.Stats))
+			}
 		})
 	if err != nil {
 		return fmt.Errorf("dmztransport: pending: %w", err)
@@ -141,10 +174,18 @@ func (ctx *Context) Pending(visit func(Flow, Stats)) error {
 // Resume has flow start with stats, what Pending told of it in another
 // Context. Call it before Attach: it replaces what flow carried since.
 func (ctx *Context) Resume(flow Flow, stats Stats) error {
+	now, err := monotonic()
+	if err != nil {
+		return err
+	}
+
 	key := keyOf(flow)
-	value := sentinezbpf.SzFlowStats{
-		BytesIn: stats.BytesIn, BytesOut: stats.BytesOut,
-		PacketsIn: stats.PacketsIn, PacketsOut: stats.PacketsOut,
+	value := sentinezbpf.SzPendingFlow{
+		Stats: sentinezbpf.SzFlowStats{
+			BytesIn: stats.BytesIn, BytesOut: stats.BytesOut,
+			PacketsIn: stats.PacketsIn, PacketsOut: stats.PacketsOut,
+		},
+		Last: now,
 	}
 
 	if err := ctx.obj.Pending.Put(&key, &value); err != nil {

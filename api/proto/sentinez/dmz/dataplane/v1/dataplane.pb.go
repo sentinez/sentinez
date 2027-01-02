@@ -119,10 +119,14 @@ func (x *StatusResponse) GetMsg() string {
 }
 
 type TrackConnectionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Connections   []*Connection          `protobuf:"bytes,1,rep,name=connections,proto3" json:"connections,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Connections []*Connection          `protobuf:"bytes,1,rep,name=connections,proto3" json:"connections,omitempty"`
+	// closed_connection_ids are the connection_id of those that closed, read
+	// after connections. One the dataplane does not know is skipped; one it is
+	// never told closes once it carried nothing for 3 minutes.
+	ClosedConnectionIds []uint64 `protobuf:"fixed64,2,rep,packed,name=closed_connection_ids,json=closedConnectionIds,proto3" json:"closed_connection_ids,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *TrackConnectionsRequest) Reset() {
@@ -158,6 +162,13 @@ func (*TrackConnectionsRequest) Descriptor() ([]byte, []int) {
 func (x *TrackConnectionsRequest) GetConnections() []*Connection {
 	if x != nil {
 		return x.Connections
+	}
+	return nil
+}
+
+func (x *TrackConnectionsRequest) GetClosedConnectionIds() []uint64 {
+	if x != nil {
+		return x.ClosedConnectionIds
 	}
 	return nil
 }
@@ -289,7 +300,8 @@ func (x *Connection) GetConnectionId() uint64 {
 
 type BlockIPRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16).
+	// cidr is a network or an IP, IPv4 (/8 at the widest) or IPv6 (/16, but
+	// none that covers ::ffff:0:0/96, which IPv4 is matched as).
 	Cidr string `protobuf:"bytes,1,opt,name=cidr,proto3" json:"cidr,omitempty"`
 	// duration_seconds of the block, 0: until it is lifted.
 	DurationSeconds int64 `protobuf:"varint,2,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
@@ -656,9 +668,10 @@ const file_sentinez_dmz_dataplane_v1_dataplane_proto_rawDesc = "" +
 	")sentinez/dmz/dataplane/v1/dataplane.proto\x12\x19sentinez.dmz.dataplane.v1\x1a\x1bbuf/validate/validate.proto\x1a+sentinez/types/net/transport/v1/event.proto\x1a\x1fsentinez/types/v1/options.proto\"\x0f\n" +
 	"\rStatusRequest\"\"\n" +
 	"\x0eStatusResponse\x12\x10\n" +
-	"\x03msg\x18\x01 \x01(\tR\x03msg\"b\n" +
+	"\x03msg\x18\x01 \x01(\tR\x03msg\"\x96\x01\n" +
 	"\x17TrackConnectionsRequest\x12G\n" +
-	"\vconnections\x18\x01 \x03(\v2%.sentinez.dmz.dataplane.v1.ConnectionR\vconnections\"\x1a\n" +
+	"\vconnections\x18\x01 \x03(\v2%.sentinez.dmz.dataplane.v1.ConnectionR\vconnections\x122\n" +
+	"\x15closed_connection_ids\x18\x02 \x03(\x06R\x13closedConnectionIds\"\x1a\n" +
 	"\x18TrackConnectionsResponse\"\xf4\x01\n" +
 	"\n" +
 	"Connection\x12\x1b\n" +

@@ -30,6 +30,10 @@
 #include "sz_helper.h"
 #include "sz_security.h"
 
+// idle_ns how long a client sends and gets nothing before its address may be
+// of another connection. Set before the programs are loaded.
+volatile const __u64 idle_ns = 180 * SECOND_NS;
+
 // flow_key a connection to the edge: the end of the client. The address of
 // the edge is left out, the edge may know another one (DNAT).
 struct flow_key {
@@ -48,6 +52,13 @@ struct flow_stats {
     __u64 packets_out;
 };
 
+// pending_flow what a connection no edge told carried, and the time of its
+// last packet, of the monotonic clock.
+struct pending_flow {
+    struct flow_stats stats;
+    __u64 last;
+};
+
 // flows the connections whose domain is known. Only user space adds to it,
 // so a flood of connections evicts none.
 struct {
@@ -59,12 +70,13 @@ struct {
 } flows SEC(".maps");
 
 // pending the others: what a connection sent before the edge told its
-// domain, moved to flows then.
+// domain, moved to flows then. The stats of an entry idle for idle_ns are of
+// a connection that closed: no one's.
 struct {
     __uint(type, BPF_MAP_TYPE_LRU_HASH);
     __uint(max_entries, 65536);
     __type(key, struct flow_key);
-    __type(value, struct flow_stats);
+    __type(value, struct pending_flow);
 } pending SEC(".maps");
 
 // packet what the monitor reads of a packet.
@@ -159,6 +171,28 @@ static __always_inline void add(struct flow_stats *s, __u64 packets,
     }
 }
 
+// pending_of the pending stats of key, from zero when they are of an earlier
+// connection; NULL when there is no room.
+static __always_inline struct flow_stats *pending_of(struct flow_key *key)
+{
+    __u64 now = bpf_ktime_get_ns();
+
+    // signed: another CPU may have set a last after now
+    struct pending_flow *p = bpf_map_lookup_elem(&pending, key);
+    if (!p || (__s64)(now - p->last) >= (__s64)idle_ns) {
+        struct pending_flow fresh = {.last = now};
+        bpf_map_update_elem(&pending, key, &fresh, p ? BPF_ANY : BPF_NOEXIST);
+
+        p = bpf_map_lookup_elem(&pending, key);
+        if (!p)
+            return NULL;
+    }
+
+    p->last = now;
+
+    return &p->stats;
+}
+
 // bandwidth_handler counts the packets of skb in the flow of its client. It
 // runs in TC, not in XDP: it sees both directions, only what the blocklist
 // let in, and how many packets the kernel merged in skb (GRO, GSO).
@@ -188,12 +222,7 @@ static __always_inline int bandwidth_handler(struct __sk_buff *skb, bool in)
     debug("untracked: port=%d bytes=%llu", bpf_ntohs(p.key.port), bytes);
     count(COUNTER_UNTRACKED, packets, bytes);
 
-    s = bpf_map_lookup_elem(&pending, &p.key);
-    if (!s) {
-        struct flow_stats none = {};
-        bpf_map_update_elem(&pending, &p.key, &none, BPF_NOEXIST);
-        s = bpf_map_lookup_elem(&pending, &p.key);
-    }
+    s = pending_of(&p.key);
     if (s)
         add(s, packets, bytes, in);
 

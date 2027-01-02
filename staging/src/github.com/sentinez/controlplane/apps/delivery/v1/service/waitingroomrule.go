@@ -24,6 +24,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/defense/szrule"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
@@ -159,6 +160,10 @@ func (srv *DeliveryService) ListWaitingRoomRules(ctx context.Context,
 func validateRoomRule(rule *deliverypb.WaitingRoomRule) error {
 	if rule == nil {
 		return szerror.StatusInvalidArgumentF("waitingroomrule is required")
+	}
+
+	if err := rowsize.Check(rule); err != nil {
+		return err
 	}
 
 	if err := szrule.ValidateExpression(rule.GetExpr()); err != nil {

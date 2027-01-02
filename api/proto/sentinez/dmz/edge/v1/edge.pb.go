@@ -110,7 +110,7 @@ const (
 	SettingState_SETTING_STATE_REJECTED SettingState = 3
 	// A higher source holds its namespace.
 	SettingState_SETTING_STATE_SHADOWED SettingState = 4
-	// Stored, but this edge did not receive it yet.
+	// Stored or deleted, but this edge did not apply it yet.
 	SettingState_SETTING_STATE_PENDING SettingState = 5
 )
 
