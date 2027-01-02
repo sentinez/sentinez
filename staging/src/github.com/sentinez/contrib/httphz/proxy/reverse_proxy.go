@@ -109,6 +109,15 @@ func (p *ReverseProxy) CloseIdleConnections() {
 }
 
 func (p *ReverseProxy) Serve(ctx szhttp.Context) {
+	if !markLoop(ctx) {
+		_ = szhttp.LoopDetected(ctx)
+		return
+	}
+
+	p.serve(ctx)
+}
+
+func (p *ReverseProxy) serve(ctx szhttp.Context) {
 
 	upgrade := string(ctx.Header(szbytestr.HeaderUpgrade))
 	if upgrade == "websocket" || upgrade == "WebSocket" {

@@ -77,8 +77,13 @@ cluster. Nó có thể chạy trước hoặc song song với `Start`: việc sy
 [pkg/network/httpx/quic/server.go](../../pkg/network/httpx/quic/server.go)
 (`quichttpx.Server`) phục vụ trên cùng một địa chỉ:
 
-- **HTTP/3 qua UDP** bằng `quic-go/http3` (`ServeListener`, idle timeout
-  120s).
+- **HTTP/3 qua UDP** bằng `quic-go/http3`, idle timeout 120s. `h3Conns`
+  ([conns.go](../../pkg/network/httpx/quic/conns.go)) phục vụ các kết nối thay
+  cho vòng accept của `http3.Server`, vốn không giới hạn thời gian đọc header
+  của request: 10s như qua TCP, quá thì stream bị reset. Header tối đa 64 KiB
+  (`431`). Khi `Shutdown`, request mới bị từ chối bằng `H3_REQUEST_REJECTED`,
+  client có thể gửi lại qua kết nối khác (không có GOAWAY: thư viện giữ riêng
+  control stream), và kết nối đóng 1s sau response cuối cùng của nó.
 - **HTTP/1.1 và HTTP/2 qua TCP** bằng `net/http` (`ServeTLS`, idle 120s,
   read-header 10s). Mọi response TCP đều có header `Alt-Svc`
   (`http3.Server.SetQUICHeaders`) để client chuyển sang HTTP/3 ở request sau
@@ -602,6 +607,16 @@ bị đóng (`ReverseProxy.CloseIdleConnections`), thay vì chờ idle timeout.
   một kết nối). Nó ghi vào response writer của context (3.3), writer này ghi
   lại status, giữ lại hoặc giữ chờ body cho stage cần; `Unwrap` giữ `Flush`/`Hijack`
   cho streaming và upgrade.
+
+Proxy `net/http` chỉ tunnel `Upgrade: websocket`: mọi `Upgrade` khác (`h2c`)
+hoặc một danh sách đều bị bỏ và request được phục vụ như request thường, vì
+các request trong tunnel không đi qua chain. Body bị ngưng giữa chừng khi một
+stage đang đọc nhận `408`, không tới upstream.
+
+Mỗi proxy thêm `sentinez` vào header `CDN-Loop` (RFC 8586) của request.
+Request đã đi qua 5 edge (`szhttp.MaxLoops`) nhận `508 Loop detected`:
+upstream của nó chính là edge. `proxySetHeaders`, `MODIFY_HEADER` và script
+đều không đổi được header này (`econtext.SetUpstreamHeader` bỏ qua nó).
 
 Cả hai xoá header hop-by-hop và các header client nêu tên trong `Connection`,
 nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHeaders`):
@@ -1165,6 +1180,11 @@ timeout của `pkg/network/httpx/timeouts.go`, cho cả HTTP lẫn HTTPS: 10s đ
 timeout đọc hay ghi cho cả request, nên upload, download và SSE chạy bao lâu
 cũng được. Thay vào đó body của request phải tiến triển: mỗi lần đọc chờ tối
 đa 30s cho các byte tiếp theo (`httpx.BodyReadTimeout`, một read deadline
-được dời lên sau mỗi lần đọc qua `http.ResponseController`).
+được dời lên sau mỗi lần đọc qua `http.ResponseController`), và body kết thúc
+ở đó, dù sau đó có gì tới. Response cũng vậy: mỗi lần ghi, tối đa 32 KB, có
+30s (`httpx.ResponseWriteTimeout`), nên client ngừng đọc không giữ kết nối tới
+upstream; stream chưa có gì để gửi thì không có deadline. Qua HTTP/2, kết nối
+mà client không đọc gì trong 30s bị đóng (`WriteByteTimeout`). Websocket, khi
+đã upgrade, không có cả hai.
 `stdhttpx.Server` dùng `ConnContext` cho `OnStdConnect`. `Server.Start` của edge luôn mở cả listener TCP lẫn UDP, bất
 kể dùng engine nào.

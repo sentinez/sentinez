@@ -133,6 +133,20 @@ func TestSetUpstreamHeaderLastWins(t *testing.T) {
 	assert.Equal(t, "gold", ctx.headers["X-Tier"])
 }
 
+// TestSetUpstreamHeaderKeepsCDNLoop the header an edge tells a loop by is no
+// setting nor script's to change.
+func TestSetUpstreamHeaderKeepsCDNLoop(t *testing.T) {
+	x := &edgepb.ContextExtra{}
+	ctx := &sharingContext{newFakeContext(x), map[string][]string{}}
+
+	econtext.SetUpstreamHeader(ctx, "cdn-loop", "")
+	econtext.NewSharedHeader("cdn-loop", "").SetUpstream(ctx)
+
+	assert.Empty(t, ctx.headers)
+	assert.Empty(t, ctx.shared)
+	assert.Empty(t, x.GetSetHeaders())
+}
+
 func TestSetUpstreamHeaderWithoutExtra(t *testing.T) {
 	ctx := newFakeContext(nil)
 

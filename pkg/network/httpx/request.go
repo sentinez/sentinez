@@ -16,9 +16,11 @@ package httpx
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
@@ -36,6 +38,14 @@ type request struct {
 	// Body of the request (reqBodyRead).
 	reqBody     []byte
 	reqBodyRead bool
+	// reqBodyErr what cut the body before Body had read its first bytes.
+	reqBodyErr error
+}
+
+// bodyTimedOut reports whether the client stopped sending the body while
+// Body read it: the rules judged a part of it only.
+func (in *request) bodyTimedOut() bool {
+	return errors.Is(in.reqBodyErr, os.ErrDeadlineExceeded)
 }
 
 // body the first limit bytes of the request body, read once per request.
@@ -69,8 +79,9 @@ func (in *request) readBody(limit int64) []byte {
 
 	// A body cut short (the client left, a read timeout) gives the
 	// bytes that came: the rules still see them, the upstream gets the
-	// same error after them.
-	_, _ = buf.ReadFrom(&replay.limit)
+	// same error after them, never what may still come.
+	_, in.reqBodyErr = buf.ReadFrom(&replay.limit)
+	replay.err = in.reqBodyErr
 	replay.head.Reset(buf.Bytes())
 	in.Body = replay
 
@@ -90,12 +101,18 @@ type replayBody struct {
 	rest io.ReadCloser
 	// limit what Body reads rest through.
 	limit io.LimitedReader
+	// err what cut rest while Body read it.
+	err error
 }
 
 // Read implements io.Reader.
 func (r *replayBody) Read(p []byte) (int, error) {
 	if r.head.Len() > 0 {
 		return r.head.Read(p)
+	}
+
+	if r.err != nil {
+		return 0, r.err
 	}
 
 	return r.rest.Read(p)

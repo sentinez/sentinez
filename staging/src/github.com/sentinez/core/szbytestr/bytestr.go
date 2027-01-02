@@ -32,6 +32,8 @@ var (
 	BadRequest          = []byte("Bad request")
 	MisdirectedRequest  = []byte("Misdirected request")
 	BadGateway          = []byte("Bad gateway")
+	RequestTimeout      = []byte("Request timeout")
+	LoopDetected        = []byte("Loop detected")
 	HitCache            = []byte(httpconst.ValueHitCache)
 	MethodNotAllowed    = []byte(httpconst.ValueMethodNotAllowed)
 )
@@ -61,6 +63,7 @@ var (
 	HeaderLocation         = []byte(httpconst.HeaderLocation)
 	HeaderRetryAfter       = []byte(httpconst.HeaderRetryAfter)
 	HeaderXQueuePosition   = []byte(httpconst.HeaderXQueuePosition)
+	HeaderHost             = []byte(httpconst.HeaderHost)
 
 	ValueAppJSON   = []byte(httpconst.ValueAppJSON)
 	ValueTextPlain = []byte(httpconst.ValueTextPlain)

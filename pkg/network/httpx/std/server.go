@@ -43,6 +43,7 @@ func newCore() *http.Server {
 	return &http.Server{
 		ReadHeaderTimeout: httpx.ReadHeaderTimeout,
 		IdleTimeout:       httpx.IdleTimeout,
+		HTTP2:             httpx.HTTP2Config(),
 	}
 }
 

@@ -16,7 +16,11 @@ package httpx
 
 import (
 	"bytes"
+	"errors"
+	"maps"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/sentinez/core/szhttp"
 )
@@ -73,35 +77,82 @@ type responseWriter struct {
 	bodyOverflow bool
 	// written the body bytes sent to w.
 	written int64
+	// writeTimeout bounds each write to w, see ResponseWriteTimeout.
+	writeTimeout time.Duration
+	// edge the headers set before the response of the upstream, kept by
+	// keepHeader.
+	edge http.Header
+	// informed is set by a 1xx status: httputil.ReverseProxy then clears
+	// every header, and edge has to be put back.
+	informed bool
 }
 
 // Header implements http.ResponseWriter.
 func (o *responseWriter) Header() http.Header {
+	header := o.header
 	if o.state == outPass {
-		return o.w.Header()
+		header = o.w.Header()
 	}
 
-	return o.header
+	if o.informed {
+		o.informed = false
+		maps.Copy(header, o.edge)
+	}
+
+	return header
+}
+
+// keepHeader keeps the headers set so far for the final response: those a
+// reverse proxy clears after a 1xx of the upstream.
+func (o *responseWriter) keepHeader() {
+	if o.edge == nil {
+		o.edge = make(http.Header)
+	}
+
+	clear(o.edge)
+	maps.Copy(o.edge, o.Header())
 }
 
 // WriteHeader implements http.ResponseWriter. Held, the status and the
 // headers wait for the decision of the stage holding them.
 func (o *responseWriter) WriteHeader(code int) {
+	// puts back what a 1xx before it cleared
+	_ = o.Header()
+
 	switch o.state {
 	case outPass:
-		// a status after the final one is superfluous: w ignores it
-		if !o.sent || o.code < http.StatusOK {
-			o.code = code
-			o.beforeHeader(code)
-		}
-
-		o.sent = true
-		o.w.WriteHeader(code)
+		o.passHeader(code)
 	case outHoldHead:
 		o.holdHead(code)
 	case outHoldBody, outDrop:
 		// written already: superfluous, as for http.ResponseWriter
 	}
+}
+
+// passHeader writes the status code and the headers to w.
+func (o *responseWriter) passHeader(code int) {
+	// a status after the final one is superfluous: w ignores it
+	if !o.sent || o.code < http.StatusOK {
+		o.code = code
+		o.beforeHeader(code)
+	}
+
+	o.sent = true
+	if !informational(code) {
+		o.w.WriteHeader(code)
+		return
+	}
+
+	// sent at once, unlike a final one
+	o.setDeadline(time.Now().Add(o.writeTimeout))
+	o.w.WriteHeader(code)
+	o.setDeadline(time.Time{})
+	o.informed = true
+}
+
+// informational reports whether code comes before the final status.
+func informational(code int) bool {
+	return code < http.StatusOK && code != http.StatusSwitchingProtocols
 }
 
 // Write implements http.ResponseWriter.
@@ -135,7 +186,15 @@ func (o *responseWriter) FlushError() error {
 		return nil
 	}
 
-	switch w := o.w.(type) {
+	o.setDeadline(time.Now().Add(o.writeTimeout))
+	err := flush(o.w)
+	o.endWrite(err)
+
+	return err
+}
+
+func flush(w http.ResponseWriter) error {
+	switch w := w.(type) {
 	case interface{ FlushError() error }:
 		return w.FlushError()
 	case http.Flusher:
@@ -193,7 +252,8 @@ func (o *responseWriter) hold(decide func(status int) szhttp.Hold) {
 // status and headers written. An informational status (1xx) is dropped,
 // a protocol switch (101) sent: its connection leaves the server.
 func (o *responseWriter) holdHead(code int) {
-	if code < http.StatusOK && code != http.StatusSwitchingProtocols {
+	if informational(code) {
+		o.informed = true
 		return
 	}
 
@@ -232,12 +292,47 @@ func (o *responseWriter) holdBody(b []byte) (int, error) {
 	return o.send(b)
 }
 
-// send writes b to w, counting the bytes sent.
+// send writes b to w, counting the bytes sent. A large b, as a body the
+// edge holds, goes in parts: the client has writeTimeout for each.
 func (o *responseWriter) send(b []byte) (int, error) {
-	n, err := o.w.Write(b)
-	o.written += int64(n)
+	sent := 0
+	for {
+		part := b[sent:min(sent+_copyBufSize, len(b))]
 
-	return n, err
+		o.setDeadline(time.Now().Add(o.writeTimeout))
+		n, err := o.w.Write(part)
+		o.endWrite(err)
+
+		sent += n
+		o.written += int64(n)
+
+		if err != nil || sent >= len(b) {
+			return sent, err
+		}
+	}
+}
+
+// writeDeadliner a writer whose writes may be bounded: those of the
+// net/http and http3 servers.
+type writeDeadliner interface {
+	SetWriteDeadline(deadline time.Time) error
+}
+
+// setDeadline sets the deadline of the writes to w, if it takes one.
+func (o *responseWriter) setDeadline(deadline time.Time) {
+	if w, ok := o.w.(writeDeadliner); ok {
+		_ = w.SetWriteDeadline(deadline)
+	}
+}
+
+// endWrite clears the deadline of a write that returned err: HTTP/2 resets
+// the stream at the deadline, written to or not, so a stream with nothing
+// to send for a while would be cut. It stays once it passed: what the server
+// still has to send fails at once too.
+func (o *responseWriter) endWrite(err error) {
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		o.setDeadline(time.Time{})
+	}
 }
 
 // release sends what is held: the headers, the status once written, the
@@ -276,7 +371,7 @@ func (o *responseWriter) drop() bool {
 	}
 
 	o.state = outPass
-	o.header, o.decide = nil, nil
+	o.header, o.decide, o.informed = nil, nil, false
 	o.resetBody()
 
 	return true
@@ -304,7 +399,13 @@ func (o *responseWriter) reset(w http.ResponseWriter) {
 		buf = bytes.Buffer{}
 	}
 
-	*o = responseWriter{w: w, code: http.StatusOK, respBuf: buf}
+	edge := o.edge
+	clear(edge)
+
+	*o = responseWriter{
+		w: w, code: http.StatusOK, respBuf: buf, edge: edge,
+		writeTimeout: ResponseWriteTimeout,
+	}
 }
 
 // captureBody keeps a copy of the response body for ResponseBody, after

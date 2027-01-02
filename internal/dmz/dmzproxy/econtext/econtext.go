@@ -19,9 +19,11 @@ package econtext
 
 import (
 	"net/textproto"
+	"strings"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
@@ -38,8 +40,13 @@ func Extra(ctx szhttp.Context) *edgepb.ContextExtra {
 
 // SetUpstreamHeader sets the request header key, sent to the upstream, to
 // value, and records it in the SetHeaders of Extra, if any, for the
-// egress log.
+// egress log. CDN-Loop is left as it is: a setting or a script changing it
+// would hide from the edge that its upstream is itself.
 func SetUpstreamHeader(ctx szhttp.Context, key, value string) {
+	if strings.EqualFold(key, httpconst.HeaderCDNLoop) {
+		return
+	}
+
 	ctx.SetHeader(bytesconv.S2b(key), bytesconv.S2b(value))
 	recordHeader(ctx, key, value)
 }
@@ -74,7 +81,7 @@ func NewSharedHeader(name, value string) SharedHeader {
 // SetUpstreamHeader does.
 func (h SharedHeader) SetUpstream(ctx szhttp.Context) {
 	shared, ok := ctx.(sharedHeaderSetter)
-	if !ok {
+	if !ok || strings.EqualFold(h.key, httpconst.HeaderCDNLoop) {
 		SetUpstreamHeader(ctx, h.name, h.values[0])
 		return
 	}

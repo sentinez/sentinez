@@ -136,4 +136,6 @@ func TestNewCore_Timeouts(t *testing.T) {
 	assert.Equal(t, httpx.IdleTimeout, core.IdleTimeout)
 	assert.Zero(t, core.ReadTimeout)
 	assert.Zero(t, core.WriteTimeout)
+	assert.Equal(t, httpx.ResponseWriteTimeout,
+		core.HTTP2.WriteByteTimeout)
 }

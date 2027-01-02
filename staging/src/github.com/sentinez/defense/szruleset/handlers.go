@@ -15,6 +15,7 @@
 package szruleset
 
 import (
+	"bytes"
 	"fmt"
 	"net"
 	"strconv"
@@ -83,8 +84,8 @@ func processRequestHeader(ctx szhttp.Context,
 		)
 	}
 
-	transferEncoding := ctx.Header(szbytestr.HeaderTransferEncoding)
-	if transferEncoding != nil {
+	for _, transferEncoding := range ctx.HeaderValues(
+		szbytestr.HeaderTransferEncoding) {
 		tx.AddRequestHeader(
 			httpconst.HeaderTransferEncoding,
 			bytesconv.B2s(transferEncoding),
@@ -109,6 +110,12 @@ func processRequestConnection(ctx szhttp.Context, tx types.Transaction) {
 		ctx.Protocol(),
 	)
 	ctx.VisitRequestHeaders(func(k, v []byte) {
+		// added once by processRequestHeader
+		if bytes.EqualFold(k, szbytestr.HeaderHost) ||
+			bytes.EqualFold(k, szbytestr.HeaderTransferEncoding) {
+			return
+		}
+
 		tx.AddRequestHeader(bytesconv.B2s(k), bytesconv.B2s(v))
 	})
 }

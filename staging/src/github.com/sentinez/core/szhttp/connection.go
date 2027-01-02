@@ -32,13 +32,10 @@ var _hopTokens = []string{
 // ConnectionWithout returns lines, the values of the Connection header of a
 // request, as one value without the headers of set, those the edge set on
 // it: a proxy removes the headers Connection names, and the client may
-// only name its own. It reports false when lines name none of set.
+// only name its own. CDN-Loop, which every proxy of the edge sets, is always
+// one of them. It reports false when lines name none of set.
 func ConnectionWithout(lines []string, set map[string]string) (string,
 	bool) {
-	if len(set) == 0 {
-		return "", false
-	}
-
 	var kept []string
 	found := false
 
@@ -60,6 +57,10 @@ func ConnectionWithout(lines []string, set map[string]string) (string,
 // isSet reports whether set has the header name, a hop-by-hop one aside.
 func isSet(set map[string]string, name string) bool {
 	same := func(other string) bool { return strings.EqualFold(other, name) }
+	if same(httpconst.HeaderCDNLoop) {
+		return true
+	}
+
 	if slices.ContainsFunc(_hopTokens, same) {
 		return false
 	}

@@ -97,6 +97,9 @@ Notes:
   operator matches when one value does, `NE`/`NOT_IN` when none is equal. A
   query pair that is not a valid encoding (`a=1%zz`, `a=1;b`) is read as is,
   not skipped.
+- The header `Host` is the one the request is routed by, port included, with
+  one value: over HTTP/2 and HTTP/3, `:authority`, whatever `host` header a
+  client sends beside it. `Transfer-Encoding` exists over HTTP/1.1 only.
 - In YAML, a scalar `value` is matched as a string (numbers and bools are
   converted by `NormalizeEdgeSetting`); the list operators (`IN`/`NOT_IN`)
   take a YAML list, e.g. `value: [GET, HEAD]`.

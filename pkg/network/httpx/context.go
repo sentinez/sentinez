@@ -18,6 +18,7 @@ import (
 	"context"
 	"crypto/tls"
 	"io"
+	"maps"
 	"net/http"
 	"net/textproto"
 	"net/url"
@@ -63,6 +64,13 @@ var (
 	_keyXRealIP = textproto.CanonicalMIMEHeaderKey(httpconst.HeaderXRealIP)
 )
 
+// The headers net/http takes out of the http.Header of a request.
+var (
+	_keyHost             = []byte(httpconst.HeaderHost)
+	_keyTransferEncoding = []byte(httpconst.HeaderTransferEncoding)
+	_keyTrailer          = []byte(httpconst.HeaderTrailer)
+)
+
 // _maxKeptValues the most values a Context of the pool keeps room for.
 const _maxKeptValues = 16
 
@@ -79,6 +87,7 @@ func NewContext(req *http.Request, resp http.ResponseWriter,
 	hctx.SetRequestId(szrand.NewULID(prefix.Request))
 
 	hctx.req.Request = req
+	hctx.trailer = trailerLine(req.Trailer)
 	hctx.proxies = proxies
 	hctx.resp.reset(resp)
 
@@ -116,6 +125,11 @@ type Context struct {
 	ip []byte
 	// values what HeaderValues and QueryValues return, reused by the next.
 	values [][]byte
+	// host the Host of the request as the line of a header.
+	host [1]string
+	// trailer the Trailer header, nil without one: net/http writes the
+	// trailers in its map while the upstream gets the body.
+	trailer []string
 }
 
 // X implements [szhttp.Context].
@@ -133,10 +147,83 @@ func (*Context) ImmutableRequest() {}
 // VisitRequestHeaders implements szhttp.Context.
 func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {
 	for key, values := range c.req.Header {
+		if key == httpconst.HeaderHost {
+			// not the host of the request, see lines
+			continue
+		}
+
 		for _, v := range values {
 			visitor(bytesconv.S2b(key), bytesconv.S2b(v))
 		}
 	}
+
+	for _, key := range [...][]byte{
+		_keyHost, _keyTransferEncoding, _keyTrailer,
+	} {
+		for _, v := range c.movedLines(key) {
+			visitor(key, bytesconv.S2b(v))
+		}
+	}
+}
+
+// lines the lines of the request header k, its name in any case: a canonical
+// one is found without canonicalizing it. Host is the one the request is
+// routed by: HTTP/2 and HTTP/3 clients may send another one beside
+// :authority, which nothing reads.
+func (c *Context) lines(k []byte) []string {
+	lines, ok := c.req.Header[string(k)]
+	if ok && len(k) != len(_keyHost) {
+		return lines
+	}
+
+	// looked up only, never kept: k itself, not a copy
+	key := http.CanonicalHeaderKey(bytesconv.B2s(k))
+	if key == httpconst.HeaderHost {
+		return c.movedLines(_keyHost)
+	}
+
+	if lines, ok = c.req.Header[key]; ok {
+		return lines
+	}
+
+	return c.movedLines(bytesconv.S2b(key))
+}
+
+// movedLines the lines of the header key, canonical, when it is one net/http
+// takes out of the headers and the headers have none.
+func (c *Context) movedLines(key []byte) []string {
+	switch string(key) {
+	case httpconst.HeaderHost:
+		if c.req.Host == "" {
+			return nil
+		}
+
+		c.host[0] = c.req.Host
+
+		return c.host[:]
+	case httpconst.HeaderTransferEncoding:
+		if _, ok := c.req.Header[httpconst.HeaderTransferEncoding]; !ok {
+			return c.req.TransferEncoding
+		}
+	case httpconst.HeaderTrailer:
+		if _, ok := c.req.Header[httpconst.HeaderTrailer]; !ok {
+			return c.trailer
+		}
+	}
+
+	return nil
+}
+
+// trailerLine the Trailer header of a request whose trailers are trailer,
+// nil without any.
+func trailerLine(trailer http.Header) []string {
+	if len(trailer) == 0 {
+		return nil
+	}
+
+	names := slices.Sorted(maps.Keys(trailer))
+
+	return []string{strings.Join(names, ", ")}
 }
 
 // VisitResponseHeaders implements szhttp.Context.
@@ -148,14 +235,9 @@ func (c *Context) VisitResponseHeaders(visitor func(k []byte, v []byte)) {
 	}
 }
 
-// Header implements szhttp.Context. k is case insensitive, as in hertz:
-// a canonical name is found without canonicalizing it.
+// Header implements szhttp.Context. k is case insensitive, as in hertz.
 func (c *Context) Header(k []byte) []byte {
-	values, ok := c.req.Header[string(k)]
-	if !ok {
-		values = c.req.Header.Values(string(k))
-	}
-
+	values := c.lines(k)
 	if len(values) == 0 {
 		return nil
 	}
@@ -165,13 +247,8 @@ func (c *Context) Header(k []byte) []byte {
 
 // HeaderValues implements szhttp.Context: k as Header takes it.
 func (c *Context) HeaderValues(k []byte) [][]byte {
-	lines, ok := c.req.Header[string(k)]
-	if !ok {
-		lines = c.req.Header.Values(string(k))
-	}
-
 	c.values = c.values[:0]
-	for _, v := range lines {
+	for _, v := range c.lines(k) {
 		c.values = append(c.values, bytesconv.S2b(v))
 	}
 
@@ -180,17 +257,29 @@ func (c *Context) HeaderValues(k []byte) [][]byte {
 
 // Headers implements szhttp.Context.
 func (c *Context) Headers() map[string][][]byte {
-	return byteValues(c.req.Header)
+	headers := byteValues(c.req.Header)
+	delete(headers, httpconst.HeaderHost)
+
+	for _, key := range [...][]byte{
+		_keyHost, _keyTransferEncoding, _keyTrailer,
+	} {
+		for _, v := range c.movedLines(key) {
+			headers[string(key)] = append(
+				headers[string(key)], bytesconv.S2b(v))
+		}
+	}
+
+	return headers
 }
 
 // HasHeader implements szhttp.Context.
 func (c *Context) HasHeader(k []byte) bool {
-	if _, ok := c.req.Header[string(k)]; ok {
+	if len(c.lines(k)) > 0 {
 		return true
 	}
 
-	// net/http keeps the canonical names
-	_, ok := c.req.Header[http.CanonicalHeaderKey(string(k))]
+	// one without a value
+	_, ok := c.req.Header[http.CanonicalHeaderKey(bytesconv.B2s(k))]
 
 	return ok
 }
@@ -602,6 +691,7 @@ func (c *Context) Close() error {
 
 	c.ja4, c.start = "", time.Time{}
 	c.proxies, c.ip = szhttp.TrustedProxies{}, nil
+	c.host, c.trailer = [1]string{}, nil
 	c.releaseValues()
 
 	// The map of the headers set is kept, emptied, for the next request:
