@@ -120,3 +120,38 @@ func TestOlricLRU(t *testing.T) {
 
 	assert.Equal(t, cluster.LRU{Name: _olricMap, MaxInuse: 8 << 20}, got)
 }
+
+func TestShare(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		// want the share of a tenant in a shard of the 256 MiB, -1 for an
+		// error
+		want int64
+	}{
+		{"unset", "", 4 << 20},
+		{"one tenant", "100", 16 << 20},
+		{"least", "1", (16 << 20) / 100},
+		{"zero", "0", -1},
+		{"over the whole", "101", -1},
+		{"not a number", "25%", -1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			conf := settingOf("", "")
+			conf.Env[settingpb.Sz_SZ_CDN_CACHE_SHARE.String()] = tt.give
+
+			s, err := New(conf, nil)
+			if tt.want < 0 {
+				require.Error(t, err)
+				return
+			}
+
+			require.NoError(t, err)
+			m, ok := s.(*Memory)
+			require.True(t, ok)
+			assert.Equal(t, tt.want, m.shards[0].share)
+		})
+	}
+}

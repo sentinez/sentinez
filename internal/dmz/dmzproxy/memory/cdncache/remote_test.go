@@ -110,7 +110,7 @@ func TestRemoteWritesInTheBackground(t *testing.T) {
 	r := newRemote("test", b, 0)
 	t.Cleanup(func() { _ = r.Close(context.Background()) })
 
-	r.Set([]byte("k"), entry(8), time.Minute)
+	r.Set("tnt_1", []byte("k"), entry(8), time.Minute)
 
 	require.Eventually(t, func() bool { return b.len() == 1 },
 		time.Second, time.Millisecond)
@@ -155,12 +155,12 @@ func TestRemoteDropsPastMaxPending(t *testing.T) {
 	b := blockedBackend()
 	r := newRemote("test", b, 0)
 
-	r.Set([]byte("first"), entry(1), time.Minute)
+	r.Set("tnt_1", []byte("first"), entry(1), time.Minute)
 	<-b.entered
 
 	const body = 1 << 20
 	for range _maxPending/body + 4 {
-		r.Set([]byte("k"), entry(body), time.Minute)
+		r.Set("tnt_1", []byte("k"), entry(body), time.Minute)
 	}
 
 	r.w.mu.Lock()
@@ -180,13 +180,13 @@ func TestRemoteCloseStopsAHeldWrite(t *testing.T) {
 	b := blockedBackend()
 	r := newRemote("test", b, 0)
 
-	r.Set([]byte("k"), entry(1), time.Minute)
+	r.Set("tnt_1", []byte("k"), entry(1), time.Minute)
 	<-b.entered
 	require.NoError(t, r.Close(context.Background()))
 
 	assert.Zero(t, b.len())
 
-	r.Set([]byte("k"), entry(1), time.Minute)
+	r.Set("tnt_1", []byte("k"), entry(1), time.Minute)
 	assert.Empty(t, r.w.queue, "a closed store queues nothing")
 }
 
@@ -194,8 +194,8 @@ func TestRemoteSkipsAnEntryOverMaxValue(t *testing.T) {
 	b := newMapBackend()
 	r := newRemote("test", b, 1024)
 
-	r.Set([]byte("big"), entry(1024), time.Minute)
-	r.Set([]byte("small"), entry(8), time.Minute)
+	r.Set("tnt_1", []byte("big"), entry(1024), time.Minute)
+	r.Set("tnt_1", []byte("small"), entry(8), time.Minute)
 	require.Eventually(t, func() bool { return b.len() == 1 },
 		time.Second, time.Millisecond)
 	require.NoError(t, r.Close(context.Background()))

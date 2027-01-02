@@ -111,6 +111,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CDN-09 | `SZ_CDN_CACHE_URI=redis://...`, tắt Redis, GET một URL được cache | Response lấy từ upstream, không lỗi; log edge có một cảnh báo mỗi phút |
 | CDN-10 | GET một URL được cache hai lần, collector đang chạy; mở Analytic → Logs → CDN rule của domain | Hai event: lần đầu `Miss`, lần sau `Hit`, mỗi event kèm rule khớp đầu tiên và status; câu trả lời `404` là `Bypass`. Histogram chia theo cache status |
 | CDN-11 | Traffic rule `header X-Beta == "1"` → `MODIFY_HEADER X-Variant: beta` trên một URL được cache: GET với `X-Beta: 1`, rồi không có | Response thứ hai không phải `HIT` của response đầu mà là bản thường. Lặp lại mỗi request thì nhận `HIT` đúng bản của nó |
+| CDN-12 | Hai tenant trên một edge, `SZ_CDN_CACHE_SIZE=16`: GET một URL được cache của tenant thứ nhất, rồi 10.000 query khác nhau trên một URL được cache của tenant thứ hai, rồi lại URL của tenant thứ nhất | Request cuối là `HIT`: tenant thứ hai chỉ đẩy entry của chính nó |
+| CDN-13 | GET một URL được cache của một domain, xoá resource, tạo lại domain đó cho tenant khác với origin khác, GET lại URL trong vòng một giờ | Không có `HIT`: response là của origin mới |
 
 ### ROOM: waiting room
 

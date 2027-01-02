@@ -100,7 +100,7 @@ func TestOlricStoresInTheDMap(t *testing.T) {
 	_, ok := s.Get(context.Background(), []byte("k"))
 	assert.False(t, ok)
 
-	s.Set([]byte("k"), entry(64<<10), time.Minute)
+	s.Set("tnt_1", []byte("k"), entry(64<<10), time.Minute)
 
 	var got *Entry
 	require.Eventually(t, func() bool {
@@ -120,8 +120,8 @@ func TestOlricSkipsAnEntryLargerThanATable(t *testing.T) {
 	s := newOlric(n)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 
-	s.Set([]byte("big"), entry(4<<20), time.Minute)
-	s.Set([]byte("small"), entry(8), time.Minute)
+	s.Set("tnt_1", []byte("big"), entry(4<<20), time.Minute)
+	s.Set("tnt_1", []byte("small"), entry(8), time.Minute)
 
 	require.Eventually(t, func() bool {
 		_, ok := s.Get(context.Background(), []byte("small"))
@@ -145,7 +145,7 @@ func TestOlricMissesUntilReady(t *testing.T) {
 
 	start()
 
-	s.Set([]byte("k"), entry(8), time.Minute)
+	s.Set("tnt_1", []byte("k"), entry(8), time.Minute)
 	require.Eventually(t, func() bool {
 		_, ok = s.Get(context.Background(), []byte("k"))
 		return ok

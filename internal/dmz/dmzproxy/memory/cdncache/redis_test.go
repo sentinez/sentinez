@@ -41,7 +41,7 @@ func TestRedisStoresInTheCluster(t *testing.T) {
 	_, ok := s.Get(context.Background(), []byte("k"))
 	assert.False(t, ok)
 
-	s.Set([]byte("k"), entry(8), time.Minute)
+	s.Set("tnt_1", []byte("k"), entry(8), time.Minute)
 	require.Eventually(t, func() bool {
 		return srv.Exists(_redisPrefix + "k")
 	}, time.Second, time.Millisecond)

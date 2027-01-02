@@ -58,8 +58,10 @@ func (b *Builder) Build(prev *Space, st *edgepb.Setting) (*Space, error) {
 	}
 
 	s := &Space{
-		Setting: st,
-		Routes:  routes.Build(st.GetIngress().GetResource()),
+		Setting:    st,
+		Tenant:     tenantKey(st),
+		CacheScope: cacheScope(st),
+		Routes:     routes.Build(st.GetIngress().GetResource()),
 	}
 
 	err := errors.Join(
@@ -74,10 +76,6 @@ func (b *Builder) Build(prev *Space, st *edgepb.Setting) (*Space, error) {
 	}
 
 	return s, nil
-}
-
-func tenantOf(st *edgepb.Setting) string {
-	return st.GetMetadata().GetTenantId()
 }
 
 // buildSecurity the scripts, the secrules, the limiters and the WAF of s, and

@@ -38,6 +38,7 @@ var _provider = appconfig.New(appconfig.Spec{
 		settingpb.Sz_SZ_UPSTREAM_DENY,
 		settingpb.Sz_SZ_CDN_CACHE_URI,
 		settingpb.Sz_SZ_CDN_CACHE_SIZE,
+		settingpb.Sz_SZ_CDN_CACHE_SHARE,
 		settingpb.Sz_SZ_EDGE_DOMAIN,
 		settingpb.Sz_SZ_PPROF_ADDRESS,
 		settingpb.Sz_SZ_SECRET_KEY,

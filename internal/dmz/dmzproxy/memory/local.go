@@ -28,6 +28,9 @@ import (
 // _localCDNCacheSize is the CDN cache of a local store: 64 MiB.
 const _localCDNCacheSize = 64 << 20
 
+// _localCDNCacheShare is the share of it each tenant may fill, in percent.
+const _localCDNCacheShare = 100
+
 // NewLocal returns a store of this process alone, outside the cluster,
 // serving settings through the reverse proxies maker makes: for the
 // tests and benchmarks of the chain. A setting that fails to load is
@@ -37,7 +40,7 @@ func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 		Upstream: upstream.Maker{
 			Reverse: maker, MaxConns: defaults.UpstreamMaxConns,
 		},
-	}, cdncache.NewMemory(_localCDNCacheSize), "")
+	}, cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), "")
 
 	for _, s := range settings {
 		m.load("", s)

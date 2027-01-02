@@ -177,6 +177,10 @@ enum Sz {
   // SZ_TLS_*, the certificate named sentinez.apps.apiserver), the apiserver
   // opens the shells of the console with; unset: no shells
   SZ_SHELL_URI = 54;
+  // most of SZ_CDN_CACHE_SIZE a tenant holds in memory://, in percent (1 to
+  // 100): past it the tenant evicts its own entries, never those of
+  // another; unset: 25. 100 for an edge of one tenant
+  SZ_CDN_CACHE_SHARE = 55;
 }
 
 message Config {

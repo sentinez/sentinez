@@ -337,9 +337,18 @@ bằng mỗi query string một entry:
 
 | `SZ_CDN_CACHE_URI` | Store | Giới hạn | Kết nối |
 |---|---|---|---|
-| không đặt, `memory://` | Bộ nhớ của edge này, một LRU chia 16 shard | `SZ_CDN_CACHE_SIZE` MiB (mặc định 256); entry lớn hơn 1/16 giới hạn không được giữ | không có |
+| không đặt, `memory://` | Bộ nhớ của edge này, một LRU chia 16 shard | `SZ_CDN_CACHE_SIZE` MiB (mặc định 256), và mỗi tenant `SZ_CDN_CACHE_SHARE` phần trăm của nó (mặc định 25); entry lớn hơn 1/16 phần của tenant không được giữ (khoảng 4 MiB ở mặc định) | không có |
 | `olric://` | DMap `sz.cdn` của cụm Olric các edge, dùng chung giữa các edge | `SZ_CDN_CACHE_SIZE` MiB mỗi node, LRU (`MaxInuse` của Olric); entry trên 1 MiB (một table của Olric) không được giữ | không có: đi qua node Olric mà edge đang chạy, node này tới các node khác bằng kết nối sẵn có của cụm |
 | `redis://h:p[,h:p]`, `rediss://` | Một Redis Cluster, các host là seed; key `sz:cdn:<key>` | `maxmemory` của Redis, đặt kèm một policy LRU | tối đa `pool_size` (mặc định 4) mỗi node, chỉ mở khi dùng, đóng sau 1 phút idle; không đọc replica, không retry |
+
+Với `memory://`, một tenant không chiếm quá phần của mình, dù nó có bao nhiêu
+namespace: vượt mức thì nó đẩy entry ít dùng gần đây nhất của chính nó. Khi
+các phần đang dùng cộng lại lấp đầy cache (hơn bốn tenant ở mặc định), entry
+ít dùng gần đây nhất của tất cả bị đẩy. Entry của một tenant bị xoá khi edge
+không còn phục vụ namespace nào của nó. Setting không có tenant riêng (không
+có, hoặc `tnt_default`) được tính như một tenant riêng lẻ. Edge chỉ có một
+tenant thì chỉ dùng một phần tư cache: hãy đặt `SZ_CDN_CACHE_SHARE=100`. Store
+từ xa không chia phần theo tenant, chỉ có giới hạn của nó.
 
 Store từ xa (Olric, Redis) lỗi thì bỏ qua: lookup lỗi hoặc quá 200 ms là
 miss, request đi tới upstream. Entry được ghi ở background bởi một writer
@@ -347,6 +356,9 @@ duy nhất mỗi edge, nên miss không phải chờ store và việc ghi chỉ 
 kết nối; khi hàng đợi vượt 64 MiB, entry mới bị bỏ. Trước khi node Olric
 sẵn sàng, mọi lookup đều là miss.
 
+- Key bắt đầu bằng tenant, resource và namespace: một domain hay namespace
+  chuyển sang tenant khác không bao giờ nhận lại những gì tenant trước đã
+  cache.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
   kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
@@ -354,7 +366,7 @@ sẵn sàng, mọi lookup đều là miss.
   traffic rule mà nó khớp (`MODIFY_HEADER`, `ROUTE_TO`, `REDIRECT`, được đánh
   giá trước khi lookup) và các header mà hook `http.request/caching` đặt. Hai
   request bị edge thay đổi khác nhau không bao giờ dùng chung entry; request
-  không bị thay đổi giữ key thường. Response của request bị script thay đổi
+  không bị thay đổi giữ key ở trên. Response của request bị script thay đổi
   (`ctx:set_header`) hoặc trả lời ở stage sau đó không được lưu (`BYPASS`):
   hãy đặt header đó trong hook `http.request/caching` để vẫn được cache.
 - Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
