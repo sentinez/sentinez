@@ -370,6 +370,15 @@ sẵn sàng, mọi lookup đều là miss.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, mỗi phần
   kết thúc bằng một byte NUL, nên `/a?b=1` và `/ab=1` là hai key (body được
   lưu nguyên dạng upstream đã nén, ví dụ gzip hoặc br).
+- Mọi dòng `Accept-Encoding` đều nằm trong key, nối bằng dấu phẩy.
+- Các header mà origin có thể dùng làm URL công khai của nó cũng nằm trong key
+  khi request có, bất kể ai gửi (client hay proxy trước edge):
+  `X-Forwarded-Host`, `-Proto`, `-Port`, `-Scheme`, `-Ssl`, `Forwarded`,
+  `X-Host`, `X-Original-URL` và `X-Rewrite-URL`. Upstream nhận chúng nguyên
+  vẹn, nên response tạo cho một giá trị chỉ trả cho request có cùng giá trị.
+  Load balancer gửi cùng giá trị ở mọi request thì không đổi gì; nếu nó ghi
+  client vào `Forwarded` (`for=`) thì mỗi client có entry riêng: hãy dùng
+  `X-Forwarded-For`, header này không nằm trong key.
 - Key còn chứa những gì edge thay đổi ở request trước upstream: action của các
   traffic rule mà nó khớp (`MODIFY_HEADER`, `ROUTE_TO`, `REDIRECT`, được đánh
   giá trước khi lookup) và các header mà hook `http.request/caching` đặt. Hai
@@ -377,6 +386,17 @@ sẵn sàng, mọi lookup đều là miss.
   không bị thay đổi giữ key ở trên. Response của request bị script thay đổi
   (`ctx:set_header`) hoặc trả lời ở stage sau đó không được lưu (`BYPASS`):
   hãy đặt header đó trong hook `http.request/caching` để vẫn được cache.
+- Header response do script đặt (`ctx:set_response_header`) là của riêng
+  request đó, vd. `Access-Control-Allow-Origin` theo `Origin`: không bao giờ
+  được lưu. Đặt ở stage sau thì cả response không được lưu (`BYPASS`). Đặt
+  trong hook `http.request/caching`, vốn chạy cả khi hit, thì response được
+  lưu mà không có header đó; `Cache-Control`, `Vary` hay `Set-Cookie` đặt ở
+  đây vẫn quyết định response có được lưu hay không. Nếu origin cũng gửi
+  header đó, `Standard` và `Quic` gửi cả hai giá trị, Hertz chỉ gửi giá trị
+  của origin khi miss.
+- `GET` mà origin có thể xử lý như một request khác cũng luôn lên upstream
+  (`BYPASS`): có body, hoặc có `X-HTTP-Method-Override`,
+  `X-Method-Override` hay `X-HTTP-Method`.
 - Chỉ cache request `GET`; `HEAD` và các method không an toàn (`POST`,
   `PUT`, ...) luôn đi tới upstream.
 - Chỉ lưu response mà một shared cache được phép trả lại cho client khác

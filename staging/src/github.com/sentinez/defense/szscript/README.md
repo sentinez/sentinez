@@ -75,7 +75,7 @@ of the edge (`TestScriptStagesAreTheChain`) checks them against the chain.
 | `tls_pqc()` | whether that group is post-quantum (`false` without TLS). Prefer it to a list of groups, which a new one outdates |
 | `ip_in(cidr)` | whether the client IP is in the prefix, e.g. `"10.0.0.0/8"` |
 | `set_header(k, v)` | a header of the request sent upstream |
-| `set_response_header(k, v)` | a header of the response |
+| `set_response_header(k, v)` | a header of the response; set after the `caching` stage, the CDN does not store the response |
 | `respond(status, body)` | answers the request (100 to 599) |
 
 The global table `log` writes lines to the logs of the request, with its id

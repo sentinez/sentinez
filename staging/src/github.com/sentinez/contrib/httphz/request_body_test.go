@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -237,4 +238,76 @@ func TestBodyWithoutStream(t *testing.T) {
 	ctx.SetBodyLimit(4)
 
 	assert.Equal(t, "0123", string(ctx.Body()))
+}
+
+// TestHasBody checks a request with a body is told from one without, over
+// HTTP/1.1 and HTTP/2, and that Body and the upstream still get it whole.
+//
+//nolint:funlen
+func TestHasBody(t *testing.T) {
+	proxy, err := AcceptReverse(echoOrigin(t), szhttp.ReverseOptions{})
+	require.NoError(t, err)
+
+	var has, again atomic.Bool
+	var read atomic.Int64
+	addr := serveTLS(t, func(ctx szhttp.Context) error {
+		has.Store(ctx.HasBody())
+		read.Store(int64(len(ctx.Body())))
+		again.Store(ctx.HasBody())
+		proxy.Serve(ctx)
+
+		return nil
+	})
+
+	tests := []struct {
+		name        string
+		giveMethod  string
+		giveBody    string
+		giveChunked bool
+	}{
+		{"none", http.MethodGet, "", false},
+		{"length", http.MethodGet, "abc", false},
+		{"chunks", http.MethodGet, "abc", true},
+		{"empty", http.MethodPost, "", false},
+	}
+
+	for _, h2 := range []bool{false, true} {
+		client := clientOf(t, "a.example.com", h2)
+		for _, tt := range tests {
+			t.Run(tt.name+" h2="+strconv.FormatBool(h2),
+				func(t *testing.T) {
+					got := send(t, client, addr, tt.giveMethod,
+						tt.giveBody, tt.giveChunked)
+
+					want := tt.giveBody != ""
+					assert.Equal(t, want, has.Load())
+					assert.Equal(t, want, again.Load(), "once read")
+					assert.Equal(t, int64(len(tt.giveBody)), read.Load())
+					assert.Equal(t, tt.giveBody, got)
+				})
+		}
+	}
+}
+
+// send the body of the response to a request of method with body, of a
+// declared length unless chunked, to the edge at addr.
+func send(t *testing.T, client *http.Client, addr, method, body string,
+	chunked bool) string {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), method,
+		"https://"+addr+"/", strings.NewReader(body))
+	require.NoError(t, err)
+	if chunked {
+		req.ContentLength = -1
+	}
+
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+
+	got, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+
+	return string(got)
 }

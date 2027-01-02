@@ -213,6 +213,11 @@ func (c *Context) Body() []byte {
 	return c.req.body(limit)
 }
 
+// HasBody implements szhttp.Context.
+func (c *Context) HasBody() bool {
+	return c.req.hasBody()
+}
+
 // RequestIP implements szhttp.Context: the peer of the connection, or,
 // when it is a trusted proxy, the client its forward headers name (see
 // szhttp.TrustedProxies.ClientIP).

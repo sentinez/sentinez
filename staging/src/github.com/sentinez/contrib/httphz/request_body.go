@@ -19,6 +19,7 @@ import (
 	"io"
 
 	"github.com/cloudwego/hertz/pkg/protocol"
+	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	netstd "github.com/sentinez/contrib/httphz/net/std"
 	"github.com/sentinez/core/szhttp"
 )
@@ -26,6 +27,10 @@ import (
 // _maxBodyPrealloc how much of the buffer of a body its Content-Length,
 // which the client chooses, reserves before its bytes come.
 const _maxBodyPrealloc = 64 << 10
+
+// _unknownLength the ContentLength of a request whose body comes in chunks,
+// and of every HTTP/2 one without a Content-Length.
+const _unknownLength = -1
 
 // requestBody the body of a request, streamed by the server.
 type requestBody struct {
@@ -67,6 +72,41 @@ func (b *requestBody) load(req *protocol.Request, limit int64) []byte {
 	req.ConstructBodyStream(req.BodyBuffer(), b.replay)
 
 	return b.head
+}
+
+// present reports whether req has a body. The HTTP/2 server gives the length
+// of no body as unknown, as the one of a body without a Content-Length: a
+// byte is read to tell, and put back.
+func (b *requestBody) present(req *protocol.Request) bool {
+	if b.read && len(b.head) > 0 {
+		return true
+	}
+
+	switch n := req.Header.ContentLength(); {
+	case n != _unknownLength:
+		// negative too: neither a Content-Length nor chunks, no body
+		return n > 0
+	case req.Header.GetProtocol() != consts.HTTP20:
+		return true
+	}
+
+	return !b.read && peek(req)
+}
+
+// peek reads the first byte of the stream of req, which gives it again,
+// and reports whether there is one. An empty stream stays as it is: most
+// requests have no body.
+func peek(req *protocol.Request) bool {
+	first := make([]byte, 1)
+	if n, _ := io.ReadFull(req.BodyStream(), first); n == 0 {
+		return false
+	}
+
+	replay := &replayBody{rest: req.BodyStream()}
+	replay.head.Reset(first)
+	req.ConstructBodyStream(req.BodyBuffer(), replay)
+
+	return true
 }
 
 // cut reports whether bytes of the body are left on the conn of the
@@ -124,6 +164,11 @@ func (c *Context) Body() []byte {
 	}
 
 	return c.body.load(&c.req.Request, limit)
+}
+
+// HasBody implements szhttp.Context.
+func (c *Context) HasBody() bool {
+	return c.body.present(&c.req.Request)
 }
 
 // closeCutBody closes the conn after the response when bytes of the body

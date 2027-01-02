@@ -18,9 +18,12 @@ package exchange
 
 import (
 	"io"
+	"slices"
+	"strings"
 
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsync"
+	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/variable"
 	scriptex "github.com/sentinez/defense/szscript/exchange"
@@ -39,6 +42,13 @@ var (
 // log.
 type Exchange struct {
 	szhttp.Context
+	// set the response headers set, in order (RestoreResponseHeaders).
+	set []header
+}
+
+// header a response header a hook set.
+type header struct {
+	key, value string
 }
 
 // Acquire returns an Exchange of the pool on ctx.
@@ -52,6 +62,8 @@ func Acquire(ctx szhttp.Context) *Exchange {
 // Release resets obj and puts it back in the pool.
 func Release(obj *Exchange) {
 	obj.Context = nil
+	clear(obj.set)
+	obj.set = obj.set[:0]
 	_pool.Put(obj)
 }
 
@@ -79,11 +91,41 @@ func (e *Exchange) String(status int, body []byte) error {
 	return szhttp.String(e.Context, status, body)
 }
 
-// SetResponseHeader sets a header of the response.
+// SetResponseHeader sets a header of the response, which is then the one of
+// this request only, as SetHeader.
 func (e *Exchange) SetResponseHeader(k, v string) {
-	if variable.IsValidHeaderKey(k) {
-		e.Context.SetResponseHeader([]byte(k), []byte(v))
+	if !variable.IsValidHeaderKey(k) {
+		return
 	}
+
+	e.SetVaried(true)
+	e.set = append(e.set, header{key: k, value: v})
+	e.Context.SetResponseHeader([]byte(k), []byte(v))
+}
+
+// RestoreResponseHeaders sets the headers of SetResponseHeader the response
+// has no more: on Hertz, the response of the upstream replaces the one the
+// hooks before it set headers on. One the response has is left as is, a
+// later stage or the upstream having set it. Once the response was sent, as
+// on the other engines, they are all there.
+func (e *Exchange) RestoreResponseHeaders() {
+	// the last value of a header set twice first: it is the one to keep
+	for _, h := range slices.Backward(e.set) {
+		if !e.hasResponseHeader(h.key) {
+			e.Context.SetResponseHeader([]byte(h.key), []byte(h.value))
+		}
+	}
+}
+
+// hasResponseHeader reports whether the response has the header key, in any
+// case.
+func (e *Exchange) hasResponseHeader(key string) bool {
+	found := false
+	e.VisitResponseHeaders(func(k, _ []byte) {
+		found = found || strings.EqualFold(bytesconv.B2s(k), key)
+	})
+
+	return found
 }
 
 // Log writes a line of log.debug or log.info of a script, with the id of

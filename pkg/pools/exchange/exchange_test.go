@@ -55,3 +55,32 @@ func TestLogKeepsOneLine(t *testing.T) {
 	assert.Contains(t, string(got), `/x\nforged\x1b[2J`)
 	assert.Equal(t, 1, strings.Count(string(got), "\n"))
 }
+
+// TestRestoreResponseHeaders checks the headers a hook set come back on a
+// response that replaced them, but the ones it sets itself.
+func TestRestoreResponseHeaders(t *testing.T) {
+	w := httptest.NewRecorder()
+	ctx := httpx.NewContext(
+		httptest.NewRequest(http.MethodGet, "/", nil), w,
+		szhttp.TrustedProxies{})
+	ex := Acquire(ctx)
+
+	ex.SetResponseHeader("x-lost", "first")
+	ex.SetResponseHeader("X-Lost", "last")
+	ex.SetResponseHeader("X-Sent", "hook")
+	assert.True(t, ctx.Varied(), "the response is the one of the request")
+
+	// as the response of an upstream on Hertz
+	clear(w.Header())
+	w.Header().Set("X-Sent", "upstream")
+	ex.RestoreResponseHeaders()
+	assert.Equal(t, http.Header{"X-Lost": {"last"}, "X-Sent": {"upstream"}},
+		w.Header())
+	Release(ex)
+
+	clear(w.Header())
+	ex = Acquire(ctx)
+	ex.RestoreResponseHeaders()
+	assert.Empty(t, w.Header(), "the next hook of the pool has none")
+	Release(ex)
+}

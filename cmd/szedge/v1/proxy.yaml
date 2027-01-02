@@ -446,8 +446,9 @@ setting:
   # log.info(...) and log.debug(...) (or log:info, log:debug) write to
   # the logs of the request.
   # The CDN cache keeps no response to a request a script changed
-  # (set_header) after the caching stage: hook http.request/caching, its
-  # headers are then in the cache key.
+  # (set_header), nor one it set a header of (set_response_header), after
+  # the caching stage: hook http.request/caching, whose request headers
+  # are in the cache key and which runs on the hits too.
   # A script that fails is skipped; each call has a 50ms limit. With a
   # line ---@on_error block it answers 503 instead: for a script that
   # blocks, which a client could otherwise make fail.

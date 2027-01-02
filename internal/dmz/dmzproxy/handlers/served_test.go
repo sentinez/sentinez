@@ -28,6 +28,7 @@ import (
 
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -96,6 +97,22 @@ func serveEdge(t *testing.T, origin http.HandlerFunc,
 	change ...func(*edgepb.Setting)) (string, *logBuffer) {
 	t.Helper()
 
+	chain, logs := newServedChain(t, stdhttpx.AcceptReverse, origin,
+		change...)
+	edge := httptest.NewServer(
+		stdhttpx.Convert(chain.Handle, szhttp.TrustedProxies{}))
+	t.Cleanup(edge.Close)
+
+	return edge.URL, logs
+}
+
+// newServedChain the chain of serveEdge, its proxies to origin built by
+// accept, closed once the servers started after it are, and its records.
+func newServedChain(t *testing.T, accept szhttp.ReverseMaker,
+	origin http.HandlerFunc, change ...func(*edgepb.Setting),
+) (*chains.Chain, *logBuffer) {
+	t.Helper()
+
 	up := httptest.NewServer(origin)
 	t.Cleanup(up.Close)
 
@@ -115,19 +132,14 @@ func serveEdge(t *testing.T, origin http.HandlerFunc,
 		f(st)
 	}
 	logs := &logBuffer{}
-	chain, err := New(space.NewLocal(stdhttpx.AcceptReverse, st),
+	chain, err := New(space.NewLocal(accept, st),
 		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelInfo),
 		option.WithLogWriter(logs))
 	require.NoError(t, err)
 
-	edge := httptest.NewServer(
-		stdhttpx.Convert(chain.Handle, szhttp.TrustedProxies{}))
-	t.Cleanup(func() {
-		edge.Close()
-		_ = chain.Close()
-	})
+	t.Cleanup(func() { _ = chain.Close() })
 
-	return edge.URL, logs
+	return chain, logs
 }
 
 // getEdge a GET of target on the edge at base, with cookie if set.
