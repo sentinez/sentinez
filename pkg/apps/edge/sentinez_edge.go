@@ -40,7 +40,7 @@ func NewSentinezEdgeServer(conf *settingpb.Config, elector *leader.Elector,
 		return nil, err
 	}
 
-	flows, err := newFlowTracker(conf, proxy.Memory().Setting)
+	flows, err := newFlowTracker(conf, proxy.Spaces().Setting)
 	if err != nil {
 		return nil, err
 	}

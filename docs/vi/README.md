@@ -15,7 +15,7 @@ Tài liệu được viết từ việc đọc trực tiếp source code tại c
 |---|---|---|
 | 1 | [Tổng quan kiến trúc](01-architecture.md) | Các service, module, luồng dữ liệu tổng thể |
 | 2 | [Bắt đầu phát triển](02-getting-started.md) | Yêu cầu, build, chạy, biến môi trường, flag |
-| 3 | [Edge proxy](03-edge.md) | Pipeline xử lý request, cấu hình `proxy.yaml`, memory store, cluster |
+| 3 | [Edge proxy](03-edge.md) | Pipeline xử lý request, cấu hình `proxy.yaml`, spaces, cluster |
 | 4 | [Rule engine & WAF](04-rule-engine.md) | SecRule expression, toán tử, CDN rule, Coraza/CRS, rule parser |
 | 5 | [Dataplane eBPF](05-dataplane-ebpf.md) | Chương trình XDP, BPF map, netns dev |
 | 6 | [Gateway: API server & realtime](06-gateway.md) | grpc-gateway, middleware, Swagger, WebSocket, service discovery |

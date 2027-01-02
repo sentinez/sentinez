@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/defense/szscript/phase"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"
 )
 

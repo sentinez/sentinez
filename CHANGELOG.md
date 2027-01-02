@@ -65,6 +65,14 @@ web console at one version.
   what it cached, and holds at most `SZ_CDN_CACHE_SHARE` percent of the memory
   (25 unset): past it, it evicts its own entries. Set 100 on an edge of one
   tenant.
+- Quotas of a tenant on each edge, all its domains together: the requests
+  served at once (`SZ_TENANT_MAX_REQUESTS`, no limit unset, `503` past it),
+  the connections to its upstreams (`SZ_TENANT_MAX_UPSTREAM_CONNS`, no limit
+  unset: past it the idle ones are closed, then `502`), the visitors its
+  waiting rooms admit (`SZ_TENANT_MAX_ROOM_PLACES`, 1,000,000 unset) and its
+  rate limiters (`SZ_TENANT_MAX_LIMITERS`, 500 unset). A setting past the last
+  two waits, and the one before it stays. A waiting room takes no memory when
+  it loads, whatever its `maxConcurrent`.
 - Lua hooks around the chain stages, declared with
   `---@stage http.request|response/<stage>`. The stages are `caching`,
   `secratelimit`, `waitingroom`, `staticassets`, `secrule`, `secruleset`,

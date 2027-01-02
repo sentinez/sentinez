@@ -83,7 +83,15 @@ func (o *wsOrigin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func serveWSProxy(t *testing.T, o *wsOrigin) string {
 	t.Helper()
 
-	proxy, err := AcceptReverse(o.URL, szhttp.ReverseOptions{MaxConns: 2})
+	return serveWSProxyWith(t, o, szhttp.ReverseOptions{MaxConns: 2})
+}
+
+// serveWSProxyWith is serveWSProxy dialing o as opts says.
+func serveWSProxyWith(t *testing.T, o *wsOrigin, opts szhttp.ReverseOptions,
+) string {
+	t.Helper()
+
+	proxy, err := AcceptReverse(o.URL, opts)
 	require.NoError(t, err)
 
 	return serveTLS(t, func(ctx szhttp.Context) error {

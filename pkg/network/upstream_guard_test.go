@@ -56,9 +56,7 @@ func TestTransportRefusesAnAddressNoUpstreamHas(t *testing.T) {
 func TestPassthroughRefusesAnAddressNoUpstreamHas(t *testing.T) {
 	backend, roots := tlsBackend(t)
 	addr := unspecifiedOf(t, backend)
-	lis := listenSNI(t, func(string) ([]string, bool) {
-		return []string{addr}, true
-	})
+	lis := listenSNI(t, passTo(true, addr))
 
 	_, err := getOver(t, lis.Addr().String(), _backendName, roots)
 
@@ -84,7 +82,9 @@ func TestTransportChecksTheResolvedAddress(t *testing.T) {
 	require.NoError(t, err)
 	target := "http://localhost:" + u.Port()
 
-	opts := szhttp.ReverseOptions{Guard: privateGuard(t)}
+	opts := szhttp.ReverseOptions{
+		UpstreamDial: szhttp.UpstreamDial{Guard: privateGuard(t)},
+	}
 	err = get(StandardTransporter(opts), target)
 
 	assert.ErrorIs(t, err, szhttp.ErrUpstreamAddr)
@@ -104,15 +104,15 @@ func TestAltSvcChecksTheAlternative(t *testing.T) {
 
 func TestPassthroughChecksWithTheGuard(t *testing.T) {
 	backend, roots := tlsBackend(t)
-	lis, err := StdListen("127.0.0.1:0", WithTCP(),
-		WithUpstreamGuard(privateGuard(t)),
-		WithPassthrough(func(string) ([]string, bool) {
-			return []string{backend.Listener.Addr().String()}, true
-		}))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = lis.Close() })
+	to := Passthrough{
+		Addrs:        []string{backend.Listener.Addr().String()},
+		UpstreamDial: szhttp.UpstreamDial{Guard: privateGuard(t)},
+	}
+	lis := listenSNI(t, func(string) (Passthrough, bool) {
+		return to, true
+	})
 
-	_, err = getOver(t, lis.Addr().String(), _backendName, roots)
+	_, err := getOver(t, lis.Addr().String(), _backendName, roots)
 
 	assert.Error(t, err)
 }

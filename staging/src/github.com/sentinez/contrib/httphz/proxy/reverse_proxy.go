@@ -53,12 +53,13 @@ func NewReverseProxy(target string,
 		opt.apply(option)
 	}
 
-	dialer := netstd.NewControlDialer(option.guard.Control)
+	dialer := netstd.NewDialer(option.up)
 	tlsClient, err := client.NewClient(
+		client.WithTLSConfig(option.tlsConfig),
+		// after the TLS config, which sets a dialer of its own
 		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
-		client.WithTLSConfig(option.tlsConfig),
 		client.WithMaxConnDuration(option.maxConnDuration),
 		client.WithResponseBodyStream(option.streamResponseBody),
 		client.WithDialTimeout(option.timeout),
@@ -85,7 +86,7 @@ func NewReverseProxy(target string,
 		tlsClient:   tlsClient,
 		plainClient: plainClient,
 		rPrxPool:    szsync.NewPool[reverseproxy.ReverseProxy](),
-		ws:          NewWSReverseProxy(target, option.tlsConfig, option.guard),
+		ws:          NewWSReverseProxy(target, option.tlsConfig, option.up),
 		target:      target,
 	}
 

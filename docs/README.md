@@ -17,7 +17,7 @@ counterpart in [vi/](vi/)).
 |---|---|---|
 | 1 | [Architecture overview](01-architecture.md) | Services, modules, overall data flow |
 | 2 | [Getting started](02-getting-started.md) | Requirements, build, run, environment variables, flags |
-| 3 | [Edge proxy](03-edge.md) | Request pipeline, `proxy.yaml`, memory store, cluster |
+| 3 | [Edge proxy](03-edge.md) | Request pipeline, `proxy.yaml`, spaces, cluster |
 | 4 | [Rule engine & WAF](04-rule-engine.md) | SecRule expressions, operators, CDN rules, Coraza/CRS, rule parser |
 | 5 | [eBPF dataplane](05-dataplane-ebpf.md) | XDP program, BPF maps, dev netns |
 | 6 | [Gateway: API server & realtime](06-gateway.md) | grpc-gateway, middleware, Swagger, WebSocket, service discovery |

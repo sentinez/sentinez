@@ -32,7 +32,7 @@ import (
 	deliverypb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
@@ -115,7 +115,7 @@ func serveEdge(t *testing.T, origin http.HandlerFunc,
 		f(st)
 	}
 	logs := &logBuffer{}
-	chain, err := New(memory.NewLocal(stdhttpx.AcceptReverse, st),
+	chain, err := New(space.NewLocal(stdhttpx.AcceptReverse, st),
 		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelInfo),
 		option.WithLogWriter(logs))
 	require.NoError(t, err)

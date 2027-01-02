@@ -167,15 +167,16 @@ type ReverseOptions struct {
 	// MaxConns bounds the connections to the upstream, the idle ones kept
 	// included: past it a request waits for a free one. 0: unbounded.
 	MaxConns int
-	// Guard refuses the addresses the upstream may not resolve to; the
-	// zero one those no upstream has.
-	Guard UpstreamGuard
+	// UpstreamDial bounds every connection to the upstream, the ones of
+	// the websockets included: a request it refuses one fails (502).
+	UpstreamDial
 }
 
 type ReverseProxy interface {
 	Serve(ctx Context)
 	// CloseIdleConnections closes the connections of the proxy to its
 	// upstream that no request uses; one in use is not cut. A proxy
-	// nothing routes to any more is closed this way.
+	// nothing routes to any more is closed this way. The places they held
+	// of ReverseOptions.Conns are free once it returns.
 	CloseIdleConnections()
 }

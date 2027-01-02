@@ -102,8 +102,9 @@ const (
 	SettingState_SETTING_STATE_UNSPECIFIED SettingState = 0
 	// The edge serves it.
 	SettingState_SETTING_STATE_LOADED SettingState = 1
-	// Another resource holds its namespace or its domain: loaded once they
-	// are released.
+	// Another resource holds its namespace or its domain, or its tenant is
+	// over its quota on the edge: loaded once they are released, or the tenant
+	// takes less.
 	SettingState_SETTING_STATE_WAITING SettingState = 2
 	// It failed to load: the edge keeps the one it served before, if any.
 	SettingState_SETTING_STATE_REJECTED SettingState = 3

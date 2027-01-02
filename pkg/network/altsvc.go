@@ -17,6 +17,7 @@ package network
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"net"
 	"net/http"
 	"strconv"
@@ -51,8 +52,10 @@ var _ http.RoundTripper = (*AltSvcTransport)(nil)
 type AltSvcTransport struct {
 	tcp http.RoundTripper
 	h3  http.RoundTripper
-	// guard refuses the addresses HTTP/3 may not dial; tcp has its own
-	guard szhttp.UpstreamGuard
+	// guard refuses the addresses HTTP/3 may not dial, and places are the
+	// ones its connections hold; tcp has its own
+	guard  szhttp.UpstreamGuard
+	places *quicPlaces
 
 	mu          sync.Mutex
 	altAddr     string
@@ -63,9 +66,11 @@ type AltSvcTransport struct {
 // NewAltSvcTransport returns an [AltSvcTransport] dialing TCP with
 // [StandardTransporter], which bounds the TCP connections; opts.TLS, when
 // not nil, is the TLS config of both TCP and HTTP/3 (which needs TLS 1.3
-// at least). HTTP/3 multiplexes the requests on one QUIC connection.
+// at least). HTTP/3 multiplexes the requests on one QUIC connection, which
+// takes a place of opts.Conns as a TCP one does.
 func NewAltSvcTransport(opts szhttp.ReverseOptions) *AltSvcTransport {
-	t := &AltSvcTransport{tcp: StandardTransporter(opts), guard: opts.Guard}
+	t := &AltSvcTransport{tcp: StandardTransporter(opts), guard: opts.Guard,
+		places: newQuicPlaces(opts.Conns)}
 	t.h3 = &http3.Transport{
 		TLSClientConfig: h3TLSConfig(opts.TLS),
 		QUICConfig: &quic.Config{
@@ -108,7 +113,10 @@ func (t *AltSvcTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			return nil, err
 		}
 
-		t.markBroken()
+		// nor does a connection refused before it was dialed
+		if !errors.Is(err, szhttp.ErrConnQuota) {
+			t.markBroken()
+		}
 
 		if req, err = try.replay(req, err); err != nil {
 			return nil, err
@@ -130,6 +138,8 @@ func (t *AltSvcTransport) CloseIdleConnections() {
 			c.CloseIdleConnections()
 		}
 	}
+
+	t.places.sweep()
 }
 
 // overH3 reports whether req goes over HTTP/3: an https request, not an
@@ -191,17 +201,19 @@ func (t *AltSvcTransport) dialH3(
 	alt := t.altAddr
 	t.mu.Unlock()
 
-	resolved, err := net.ResolveUDPAddr("udp", altDialAddr(addr, alt))
-	if err != nil {
-		return nil, err
-	}
+	return t.places.dial(func() (*quic.Conn, error) {
+		resolved, err := net.ResolveUDPAddr("udp", altDialAddr(addr, alt))
+		if err != nil {
+			return nil, err
+		}
 
-	if err = t.guard.CheckAddr(resolved); err != nil {
-		return nil, err
-	}
+		if err = t.guard.CheckAddr(resolved); err != nil {
+			return nil, err
+		}
 
-	return quic.DialAddrEarly(context.WithoutCancel(ctx),
-		resolved.String(), tlsConf, conf)
+		return quic.DialAddrEarly(context.WithoutCancel(ctx),
+			resolved.String(), tlsConf, conf)
+	})
 }
 
 // altDialAddr resolves an alt-authority such as ":8443" against the origin.

@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szgrpc/validate"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -61,14 +61,14 @@ func (e *SentinezEdgeService) prepare(req *edgepb.PutSettingRequest,
 		return nil, nil, err
 	}
 
-	return next, cur, checkStatus(e.mem.Check(next, stored))
+	return next, cur, checkStatus(e.spaces.Check(next, stored))
 }
 
 // checkTenant fills the tenant an edge alone lets a setting go without, and
 // refuses it in a store shared by edges.
 func (e *SentinezEdgeService) checkTenant(s *edgepb.Setting) error {
 	id := cmp.Or(s.GetMetadata().GetTenantId(), defaults.TenantId)
-	if id == defaults.TenantId && e.mem.Store().Shared() {
+	if id == defaults.TenantId && e.spaces.Sources().Store().Shared() {
 		return status.Errorf(codes.InvalidArgument,
 			"metadata.tenantId is required, other than %s, which is for "+
 				"local use", defaults.TenantId)
@@ -108,15 +108,17 @@ func checkRevision(req *edgepb.PutSettingRequest,
 	return nil
 }
 
-// checkStatus the status of err, of Memory.Check.
+// checkStatus the status of err, of Registry.Check.
 func checkStatus(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, memory.ErrCentral):
+	case errors.Is(err, space.ErrCentral):
 		return status.Error(codes.FailedPrecondition, err.Error())
-	case errors.Is(err, memory.ErrHeld):
+	case errors.Is(err, space.ErrHeld):
 		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, space.ErrQuota):
+		return status.Error(codes.ResourceExhausted, err.Error())
 	default:
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

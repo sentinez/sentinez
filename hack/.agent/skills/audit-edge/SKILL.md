@@ -1,6 +1,6 @@
 ---
 name: audit-edge
-description: Audit the Sentinez edge (szedge request path, memory store, WAF, CDN, limiter, router, engines) for bugs, resuming from _audit/edge/PROGRESS.md, and file a GitHub issue per confirmed finding. Use when asked to audit, re-audit or continue auditing the edge.
+description: Audit the Sentinez edge (szedge request path, spaces, WAF, CDN, limiter, router, engines) for bugs, resuming from _audit/edge/PROGRESS.md, and file a GitHub issue per confirmed finding. Use when asked to audit, re-audit or continue auditing the edge.
 ---
 
 # Audit the edge
@@ -17,7 +17,7 @@ starts where this one stopped. The ledger is `_audit/edge/PROGRESS.md`
    from the layout in [Ledger](#ledger).
    Done when you know the last commit and the next areas.
 2. **Diff.** `git log --oneline <last commit>..HEAD -- internal/dmz/dmzproxy/handlers
-   internal/dmz/dmzproxy/memory internal/dmz/dmzproxy internal/dmz/dmzgrpc pkg/network pkg/apps/edge pkg/apps/dataplane pkg/challenge
+   internal/dmz/dmzproxy/space internal/dmz/dmzproxy internal/dmz/dmzgrpc pkg/network pkg/apps/edge pkg/apps/dataplane pkg/challenge
    staging/src/github.com/sentinez/{core,contrib/httphz}`. Every
    `done` file that changed goes back to `partial`, and the changed code is
    audited first.
@@ -54,10 +54,12 @@ Look for each class at every stage of the chain, on every engine:
 
 - **Fail open.** A load error, a parse error, a nil store or an unexpected
   interruption status that lets a request through with less protection than
-  configured (`internal/dmz/dmzproxy/memory/load.go` `load`, `Builder.Build` of
-  `memory/space` and the `Build` of each part of a `Space`).
+  configured (`internal/dmz/dmzproxy/space/load.go` `load`, `Builder.Build` of
+  `space` and the `Build` of each part of a `Space`).
 - **Unbounded.** A map, cache, buffer or goroutine whose size a client
-  chooses: keyed by IP, query, header or path, with no cap or eviction.
+  chooses: keyed by IP, query, header or path, with no cap or eviction. Or
+  one a setting chooses, that the quota of its tenant (`space.Limits`) does not
+  count.
 - **Trust boundary.** Client-controlled input (headers, path, query, body,
   SNI, cookies, form fields) reaching a decision, a header, a redirect, a log
   or a generated config (SecLang from settings, Lua) without validation.

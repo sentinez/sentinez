@@ -16,16 +16,18 @@ package secure
 
 import (
 	"bytes"
+	"net/http"
 
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 
 	"github.com/sentinez/common/szdef/normalize"
 	"github.com/sentinez/contrib/pkg/bytesconv"
+	"github.com/sentinez/core/szbytestr"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 )
 
 // DomainBasedId is the chain stage name of DomainBased.
@@ -41,19 +43,21 @@ var (
 // the namespace whose setting has it as custom domain
 // (ingress.resource.domain). The stages after it read what the namespace
 // runs from the Space it sets on the request (space.Of). The first stage a
-// request may be refused at, it sets its path to the canonical one too.
+// request may be refused at, it sets its path to the canonical one too, and
+// bounds the requests of a tenant served at once (SZ_TENANT_MAX_REQUESTS), so
+// that one takes the place of no other.
 type DomainBased struct {
-	// space of a namespace (memory.Memory.Space)
+	// space of a namespace (space.Registry.Space)
 	space func(ns string) (*space.Space, bool)
-	// namespace of a host (memory.Memory.Namespace)
+	// namespace of a host (space.Registry.Namespace)
 	namespace func(host string) (string, bool)
 }
 
 func (*DomainBased) ID() string { return DomainBasedId }
 
 func (d *DomainBased) Provision(env *envhandlers.Env) error {
-	d.space = env.Store().Space
-	d.namespace = env.Store().Namespace
+	d.space = env.Spaces().Space
+	d.namespace = env.Spaces().Namespace
 
 	return nil
 }
@@ -86,7 +90,25 @@ func (d *DomainBased) Handle(
 
 	enter(ctx, xctx, s)
 
+	// given back however the request ends, a panic cutting it included
+	if !s.Tenant.Enter() {
+		return overloaded(ctx)
+	}
+	defer s.Tenant.Leave()
+
 	return next.Handle(ctx)
+}
+
+// _retryAfter the seconds a client waits before it asks again a tenant that
+// serves as many requests as it may: a place is free as soon as one ends.
+var _retryAfter = []byte("1")
+
+// overloaded answers 503: the tenant of the request serves as many of them
+// as it may on this edge.
+func overloaded(ctx szhttp.Context) error {
+	ctx.SetResponseHeader(szbytestr.HeaderRetryAfter, _retryAfter)
+
+	return szhttp.ErrorPage(ctx, http.StatusServiceUnavailable)
 }
 
 // enter makes the request ctx, whose edge data is xctx, one of s until it

@@ -34,10 +34,10 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdnrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/trafficrules"
 	"github.com/sentinez/sentinez/pkg/pools/cdnrule"
 )
 
@@ -58,7 +58,7 @@ type Caching struct {
 func (*Caching) ID() string { return CachingId }
 
 func (c *Caching) Provision(env *envhandlers.Env) error {
-	c.cached = env.Store().CDNCache()
+	c.cached = env.Spaces().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
 	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDNRULE)
 	return nil
@@ -105,7 +105,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		}
 	}()
 
-	status, err = c.caching(ctx, next, s.Tenant, keyBuf.Bytes())
+	status, err = c.caching(ctx, next, s.Tenant.Key(), keyBuf.Bytes())
 
 	return err
 }

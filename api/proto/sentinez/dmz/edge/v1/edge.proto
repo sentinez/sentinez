@@ -107,8 +107,9 @@ enum SettingState {
   SETTING_STATE_UNSPECIFIED = 0;
   // The edge serves it.
   SETTING_STATE_LOADED = 1;
-  // Another resource holds its namespace or its domain: loaded once they
-  // are released.
+  // Another resource holds its namespace or its domain, or its tenant is
+  // over its quota on the edge: loaded once they are released, or the tenant
+  // takes less.
   SETTING_STATE_WAITING = 2;
   // It failed to load: the edge keeps the one it served before, if any.
   SETTING_STATE_REJECTED = 3;

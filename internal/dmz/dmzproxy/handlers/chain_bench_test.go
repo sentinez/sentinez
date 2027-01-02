@@ -28,7 +28,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/sentinez/sentinez/pkg/option"
@@ -189,8 +189,8 @@ func BenchmarkChainParallel(b *testing.B) {
 func newBenchChain(b testing.TB, level szlog.Level) *chains.Chain {
 	b.Helper()
 
-	mem := memory.NewLocal(origin{}.AcceptReverse, benchSettings()...)
-	chain, err := New(mem, option.WithSecretKey(_benchKey),
+	spaces := space.NewLocal(origin{}.AcceptReverse, benchSettings()...)
+	chain, err := New(spaces, option.WithSecretKey(_benchKey),
 		option.WithLevel(level), option.WithLogWriter(io.Discard))
 	require.NoError(b, err)
 	b.Cleanup(func() { _ = chain.Close() })

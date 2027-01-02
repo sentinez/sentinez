@@ -45,10 +45,19 @@ const (
 // connections share one, unless one carries the hello of the other.
 type helloKey [_helloKeySize]byte
 
-// PassthroughFunc resolves the server name (SNI) of a client hello to the
-// addresses ("host:port") the edge forwards the connection to untouched,
-// in order of preference; false when the edge terminates its TLS.
-type PassthroughFunc func(serverName string) ([]string, bool)
+// Passthrough where the edge forwards a connection untouched.
+type Passthrough struct {
+	// Addrs the addresses ("host:port") of its upstreams, in order of
+	// preference
+	Addrs []string
+	// UpstreamDial bounds the connection to the upstream, which holds its
+	// place until both are closed
+	szhttp.UpstreamDial
+}
+
+// PassthroughFunc resolves the server name (SNI) of a client hello to where
+// the connection is forwarded; false when the edge terminates its TLS.
+type PassthroughFunc func(serverName string) (Passthrough, bool)
 
 // PassedFunc is told each connection forwarded untouched, and the server name
 // (SNI) of its client hello.
@@ -63,7 +72,6 @@ var errHelloRead = errors.New("client hello read")
 type sniRouter struct {
 	lis     net.Listener
 	resolve PassthroughFunc
-	guard   szhttp.UpstreamGuard
 	passed  PassedFunc // may be nil
 	conns   chan *StdConn
 
@@ -84,7 +92,6 @@ func newSNIRouter(lis net.Listener, opt Option) *sniRouter {
 	r := &sniRouter{
 		lis:     lis,
 		resolve: opt.passthrough,
-		guard:   opt.guard,
 		passed:  opt.onPassed,
 		conns:   make(chan *StdConn),
 		ctx:     ctx,
@@ -158,8 +165,8 @@ func (r *sniRouter) route(conn *StdConn) {
 	defer r.wg.Done()
 	defer r.release(conn)
 
-	if name, addrs, ok := r.passthroughOf(conn); ok {
-		r.passthrough(conn, name, addrs)
+	if name, to, ok := r.passthroughOf(conn); ok {
+		r.passthrough(conn, name, to)
 		return
 	}
 
@@ -171,24 +178,26 @@ func (r *sniRouter) route(conn *StdConn) {
 	}
 }
 
-// passthroughOf the server name of the client hello of conn and its
-// upstreams, when the edge passes its TLS through.
-func (r *sniRouter) passthroughOf(conn *StdConn) (string, []string, bool) {
+// passthroughOf the server name of the client hello of conn and where it
+// goes, when the edge passes its TLS through.
+func (r *sniRouter) passthroughOf(conn *StdConn) (string, Passthrough,
+	bool) {
 	name, err := peekServerName(conn, _helloTimeout)
 	if err != nil || name == "" {
-		return "", nil, false
+		return "", Passthrough{}, false
 	}
 
-	addrs, ok := r.resolve(name)
+	to, ok := r.resolve(name)
 
-	return name, addrs, ok
+	return name, to, ok
 }
 
-// passthrough pipes conn to the first of addrs that answers. An upstream
+// passthrough pipes conn to the first upstream of to that answers. One
 // that leads back to the edge, whatever the address it is reached at (NAT,
 // load balancer, another edge), returns the hello of conn: it is closed
 // there, and the hops before it with it.
-func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
+func (r *sniRouter) passthrough(conn *StdConn, name string,
+	to Passthrough) {
 	var key helloKey
 	copy(key[:], conn.pending)
 	if !r.enter(key) {
@@ -200,9 +209,9 @@ func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
 	}
 	defer r.leave(key)
 
-	up, err := r.dial(addrs)
+	up, err := r.dial(to)
 	if err != nil {
-		szlog.Errorf("network: passthrough %s: %v", name, err)
+		logPassthrough(name, err)
 		_ = conn.Close()
 
 		return
@@ -223,14 +232,33 @@ func (r *sniRouter) passthrough(conn *StdConn, name string, addrs []string) {
 	pipe(conn, up)
 }
 
-// dial the first of addrs that answers.
-func (r *sniRouter) dial(addrs []string) (net.Conn, error) {
-	d := &net.Dialer{
-		Timeout: _passthroughDialTimeout, Control: r.guard.Control,
+// logPassthrough logs err, why a connection to name is not forwarded. One
+// past a quota is not an error of the edge, and a client opening more of them
+// would flood its log: who keeps the quota tells them.
+func logPassthrough(name string, err error) {
+	if errors.Is(err, szhttp.ErrConnQuota) {
+		szlog.Debugf("network: passthrough %s: %v", name, err)
+		return
 	}
 
-	errs := make([]error, 0, len(addrs))
-	for _, addr := range addrs {
+	szlog.Errorf("network: passthrough %s: %v", name, err)
+}
+
+// dial the first upstream of to that answers: one place of its quota is
+// enough to try them all.
+func (r *sniRouter) dial(to Passthrough) (net.Conn, error) {
+	return szhttp.DialIn(to.Conns, func() (net.Conn, error) {
+		return r.dialFirst(to)
+	})
+}
+
+func (r *sniRouter) dialFirst(to Passthrough) (net.Conn, error) {
+	d := &net.Dialer{
+		Timeout: _passthroughDialTimeout, Control: to.Guard.Control,
+	}
+
+	errs := make([]error, 0, len(to.Addrs))
+	for _, addr := range to.Addrs {
 		up, err := d.DialContext(r.ctx, "tcp", addr)
 		if err == nil {
 			return up, nil

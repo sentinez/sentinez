@@ -17,27 +17,24 @@
 package netstd
 
 import (
+	"context"
 	"crypto/tls"
 	"net"
-	"syscall"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/network"
+	"github.com/sentinez/core/szhttp"
 )
 
-// ControlFunc is a net.Dialer.Control: it runs on each resolved address
-// before it is connected to, and an error refuses it.
-type ControlFunc func(network, address string, c syscall.RawConn) error
-
 type dialer struct {
-	control ControlFunc
+	up szhttp.UpstreamDial
 }
 
 func (d *dialer) dial(n, address string,
 	timeout time.Duration) (net.Conn, error) {
-	nd := &net.Dialer{Timeout: timeout, Control: d.control}
+	dial := d.up.Dialer(net.Dialer{Timeout: timeout})
 
-	return nd.Dial(n, address)
+	return dial(context.Background(), n, address)
 }
 
 func (d *dialer) DialConnection(n, address string, timeout time.Duration, tlsConfig *tls.Config) (conn network.Conn, err error) {
@@ -69,11 +66,8 @@ func (d *dialer) AddTLS(conn network.Conn, tlsConfig *tls.Config) (network.Conn,
 	return conn, nil
 }
 
-func NewDialer() network.Dialer {
-	return &dialer{}
-}
-
-// NewControlDialer is NewDialer with control run before each connection.
-func NewControlDialer(control ControlFunc) network.Dialer {
-	return &dialer{control: control}
+// NewDialer the dialer of the connections to an upstream, within the bounds
+// of up.
+func NewDialer(up szhttp.UpstreamDial) network.Dialer {
+	return &dialer{up: up}
 }

@@ -28,7 +28,7 @@ import (
 	httppb "github.com/sentinez/sentinez/api/proto/sentinez/types/net/http/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -120,7 +120,7 @@ func TestShutdown_ExportsTheLastRequests(t *testing.T) {
 				log: szlog.NewLogCloser("test",
 					typepb.LogType_LOG_TYPE_HTTP_INGRESS,
 					szlog.LevelInfo, exporter.Option())}
-			p, err := newProxy(&settingpb.Config{}, &memory.Memory{},
+			p, err := newProxy(&settingpb.Config{}, &space.Registry{},
 				nil)
 			require.NoError(t, err)
 			p.engine.Server, p.exporter = server, exporter

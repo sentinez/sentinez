@@ -25,19 +25,29 @@ dmzproxy/            the HTTP side of the edge
     stage.go         wraps a plugin with the stage error and timing
     hook.go          runs the Lua hooks of a domain around each stage
 
-  memory/            per-namespace runtime state of the edge (MemStore)
-    memory.go        the store: routes, upstreams, rules, limiters, WAF,
-                     CDN, certificates, scripts
-    sync.go          settings shared by the edge nodes (Olric maps)
-    central.go       the settings built from the tables of centraldata
-    terminates.go passthrough.go
-                     TLS modes, upstream TLS and passthrough
-    secrules secratelimits secrulesets cdnrules cdncache routes
-    upstream certificates scripts settings blocklist
-                     one package per kind of state
+  space/             what the edge runs, by namespace
+    space.go builder.go
+                     Space: routes, upstreams, rules, limiters, WAF, CDN,
+                     certificate and scripts of a namespace
+    registry.go      Registry: the Space of each namespace
+    sync.go load.go claim.go
+                     loads a Space on each change of its setting, and
+                     settles who gets a namespace or a domain
+    handshake.go     what the TLS handshake asks: modes, certificates,
+                     passthrough, blocked clients
+    catalog.go       the settings and their states, for szctl
+    sources          the settings of proxy.yaml, szctl and centraldata,
+                     shared by the edge nodes (Olric maps)
+    central          the settings built from the tables of centraldata
+    directory        who holds each namespace and domain, who waits
+    tenant           what a tenant may take of the edge
+    certificates     opens the sealed certificates of a setting
+    secrules secratelimits secrulesets rulechain scripts blocklist
+    cdnrules cdncache trafficrules rooms routes upstream
+                     one package per part of a Space
 
   envhandlers/       Env: what the chain plugins provision themselves
-                     from (memory, options, shared GeoIP databases)
+                     from (spaces, options, shared GeoIP databases)
 
 dmzgrpc/             the gRPC service of the edge (SentinezEdgeService), which
                      szctl manages its settings through; served by

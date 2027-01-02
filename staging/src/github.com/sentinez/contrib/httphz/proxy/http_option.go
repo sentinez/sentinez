@@ -62,8 +62,8 @@ type buildOption struct {
 	// before it fails
 	maxConnWait time.Duration
 
-	// guard refuses the addresses the upstream may not resolve to
-	guard szhttp.UpstreamGuard
+	// up bounds the connections to the upstream
+	up szhttp.UpstreamDial
 }
 
 func defaultBuildOption() *buildOption {
@@ -152,11 +152,12 @@ func WithMaxConns(n int) Option {
 	})
 }
 
-// WithUpstreamGuard sets the addresses the upstream is not dialed at; the
-// ones no upstream has by default.
-func WithUpstreamGuard(guard szhttp.UpstreamGuard) Option {
+// WithUpstreamDial bounds the connections to the upstream, the idle ones and
+// the websockets included: the addresses it is not dialed at, and the quota
+// past which a request fails (502).
+func WithUpstreamDial(up szhttp.UpstreamDial) Option {
 	return newFuncBuildOption(func(o *buildOption) {
-		o.guard = guard
+		o.up = up
 	})
 }
 

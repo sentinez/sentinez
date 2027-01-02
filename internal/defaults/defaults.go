@@ -61,6 +61,10 @@ const (
 	ResourceId = "rsrc_default"
 )
 
+// IsOwnTenant reports whether id is a tenant of its own: neither none nor
+// TenantId, the one of a setting for local use.
+func IsOwnTenant(id string) bool { return id != "" && id != TenantId }
+
 const (
 	SSEPath = "/comms/notifications/stream"
 )
@@ -68,3 +72,11 @@ const (
 // UpstreamMaxConns the bound on the connections of the edge to one
 // upstream when SZ_UPSTREAM_MAX_CONNS is unset.
 const UpstreamMaxConns = 256
+
+// What the settings of a tenant take of one edge at most, when
+// SZ_TENANT_MAX_ROOM_PLACES and SZ_TENANT_MAX_LIMITERS are unset.
+const (
+	// TenantMaxRoomPlaces about 85 MB once every place is taken
+	TenantMaxRoomPlaces = 1_000_000
+	TenantMaxLimiters   = 500
+)

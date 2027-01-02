@@ -47,7 +47,7 @@ func newUnstarted(t *testing.T, engine string) *SentinezEdgeServer {
 	}, nil)
 	require.NoError(t, err)
 	// Olric races with itself when it is stopped while it starts
-	<-s.proxy.Memory().Cluster().Ready()
+	<-s.proxy.Spaces().Cluster().Ready()
 
 	return s
 }

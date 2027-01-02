@@ -71,7 +71,7 @@ type CommonTranslator = ReturnType<typeof useTranslations<'Common'>>;
 type SecurityOptions = ReturnType<typeof useSecurityOptions>;
 
 // An event names no ruleset: the edge runs one per resource, that of the lowest
-// id (CentralSink.security)
+// id (central.Sink.security)
 const EVENTS: RuleEvents = {
   kind: EventKind.EVENT_KIND_SECRULESET,
   logs: 'sec-ruleset',
