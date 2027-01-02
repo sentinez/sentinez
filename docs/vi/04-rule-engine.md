@@ -97,6 +97,9 @@ Ghi chú:
   khi một giá trị khớp, `NE`/`NOT_IN` khớp khi không giá trị nào bằng. Cặp
   query không phải encoding hợp lệ (`a=1%zz`, `a=1;b`) được đọc nguyên văn,
   không bị bỏ qua.
+- Header `Host` là host dùng để định tuyến request, gồm cả port, chỉ có một
+  giá trị: qua HTTP/2 và HTTP/3 là `:authority`, dù client có gửi kèm header
+  `host` nào. `Transfer-Encoding` chỉ có qua HTTP/1.1.
 - Trong YAML, `value` dạng scalar được so khớp như chuỗi (số và bool được
   `NormalizeEdgeSetting` đổi sang chuỗi); các toán tử list (`IN`/`NOT_IN`)
   nhận một list YAML, vd. `value: [GET, HEAD]`.

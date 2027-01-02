@@ -75,6 +75,7 @@ func TestContextHeaders(t *testing.T) {
 	assert.Equal(t, map[string][][]byte{
 		"Accept": {[]byte("a"), []byte("b")},
 		"Cookie": {[]byte("c")},
+		"Host":   {[]byte("a.example.com")},
 	}, got)
 
 	// the lists share an array: appending to one keeps the others

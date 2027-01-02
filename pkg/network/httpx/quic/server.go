@@ -39,15 +39,26 @@ var (
 var errNoCertificate = errors.New("quic: tls certificate required")
 
 func NewServer(appConf *settingpb.Config) szhttp.Server {
-	return szhttp.DecoreServer(appConf, &Server{
-		h3: &http3.Server{IdleTimeout: httpx.IdleTimeout},
+	return szhttp.DecoreServer(appConf, newServer())
+}
+
+func newServer() *Server {
+	h3 := &http3.Server{
+		IdleTimeout:    httpx.IdleTimeout,
+		MaxHeaderBytes: _maxHeaderBytes,
+	}
+
+	return &Server{
+		h3:      h3,
+		h3Conns: newH3Conns(h3, httpx.ReadHeaderTimeout),
 		tcp: &http.Server{
 			IdleTimeout:       httpx.IdleTimeout,
 			ReadHeaderTimeout: httpx.ReadHeaderTimeout,
+			HTTP2:             httpx.HTTP2Config(),
 		},
 		mux:     http.NewServeMux(),
 		drained: make(chan struct{}),
-	})
+	}
 }
 
 // Server serves HTTP/3 over UDP and, on the same address, HTTP/1.1 and
@@ -57,6 +68,9 @@ type Server struct {
 	mdw []func(szhttp.RequestHandler) szhttp.RequestHandler
 	fn  szhttp.RequestHandler
 	h3  *http3.Server
+	// h3Conns serves the connections of h3.
+	h3Conns *h3Conns
+
 	tcp *http.Server
 	mux *http.ServeMux
 	opt szhttp.Option
@@ -117,7 +131,10 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 	var h3Err error
 	var wg sync.WaitGroup
-	wg.Go(func() { h3Err = s.h3.Shutdown(ctx) })
+	wg.Go(func() {
+		// h3 only accepts: it has no connection to wait for
+		h3Err = errors.Join(s.h3.Shutdown(ctx), s.h3Conns.shutdown(ctx))
+	})
 
 	err := s.tcp.Shutdown(ctx)
 	if err != nil {
@@ -158,7 +175,9 @@ func (s *Server) listenAndServe(addr string, tlsConf *tls.Config) error {
 // connections still serving a request.
 func (s *Server) serve(qln http3.QUICListener, sln net.Listener) error {
 	errs := make(chan error, 2)
-	go func() { errs <- s.h3.ServeListener(qln) }()
+	go func() {
+		errs <- s.h3.ServeListener(h3Listener{qln, s.h3Conns})
+	}()
 	go func() { errs <- s.tcp.ServeTLS(sln, "", "") }()
 
 	err := <-errs
@@ -166,6 +185,7 @@ func (s *Server) serve(qln http3.QUICListener, sln net.Listener) error {
 		<-s.drained
 	} else {
 		err = errors.Join(err, s.h3.Close(), s.tcp.Close())
+		s.h3Conns.close()
 	}
 	<-errs
 

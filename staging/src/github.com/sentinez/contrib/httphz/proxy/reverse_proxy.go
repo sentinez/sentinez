@@ -109,9 +109,18 @@ func (p *ReverseProxy) CloseIdleConnections() {
 }
 
 func (p *ReverseProxy) Serve(ctx szhttp.Context) {
+	if !markLoop(ctx) {
+		_ = szhttp.LoopDetected(ctx)
+		return
+	}
 
+	p.serve(ctx)
+}
+
+func (p *ReverseProxy) serve(ctx szhttp.Context) {
 	upgrade := string(ctx.Header(szbytestr.HeaderUpgrade))
 	if upgrade == "websocket" || upgrade == "WebSocket" {
+		keepLoop(ctx)
 		p.ws.Serve(ctx)
 		return
 	}
@@ -150,22 +159,16 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 // header of the request: the proxy removes the ones it names, which only
 // the client may lose.
 func keepEdgeHeaders(ctx szhttp.Context, rc *app.RequestContext) {
-	x, ok := ctx.X().(*edgepb.ContextExtra)
+	// without it, the edge only set CDN-Loop
+	x, _ := ctx.X().(*edgepb.ContextExtra)
+
+	value, ok := szhttp.ConnectionWithout(
+		headerLines(ctx, httpconst.HeaderConnection), x.GetSetHeaders())
 	if !ok {
 		return
 	}
 
 	header := &rc.Request.Header
-	var lines []string
-	for _, line := range header.PeekAll(httpconst.HeaderConnection) {
-		lines = append(lines, string(line))
-	}
-
-	value, ok := szhttp.ConnectionWithout(lines, x.GetSetHeaders())
-	if !ok {
-		return
-	}
-
 	header.Del(httpconst.HeaderConnection)
 	if value != "" {
 		header.Set(httpconst.HeaderConnection, value)

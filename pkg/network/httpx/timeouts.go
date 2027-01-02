@@ -14,7 +14,10 @@
 
 package httpx
 
-import "time"
+import (
+	"net/http"
+	"time"
+)
 
 // The timeouts of the net/http servers of the edge (std and quic engines,
 // both schemes). There is no whole-request ReadTimeout or WriteTimeout: a
@@ -30,4 +33,16 @@ const (
 	// body: the deadline moves on with each read, so an upload that keeps
 	// sending is never cut, a stalled one is.
 	BodyReadTimeout = 30 * time.Second
+	// ResponseWriteTimeout bounds each write of a response, of 32 KB at
+	// most, not the response: a stream or a long download lasts as long as
+	// the client reads it, one that stops reading does not hold its
+	// connection to the upstream.
+	ResponseWriteTimeout = 30 * time.Second
 )
+
+// HTTP2Config the HTTP/2 settings of the net/http servers of the edge: a
+// connection whose client reads nothing at all is closed. The deadline of a
+// write only resets its stream, a frame such a connection never sends.
+func HTTP2Config() *http.HTTP2Config {
+	return &http.HTTP2Config{WriteByteTimeout: ResponseWriteTimeout}
+}

@@ -44,6 +44,10 @@ const (
 	HeaderDate             = "Date"
 	HeaderRetryAfter       = "Retry-After"
 	HeaderXQueuePosition   = "X-Queue-Position"
+	HeaderHost             = "Host"
+	HeaderTrailer          = "Trailer"
+	// HeaderCDNLoop the proxies a request went through (RFC 8586).
+	HeaderCDNLoop = "CDN-Loop"
 
 	ValueNotFound            = "Not found"
 	ValueInternalServerError = "Internal server error"
@@ -58,6 +62,7 @@ const (
 	ValueCacheImmutable      = "public, max-age=3600, immutable"
 	ValueCachePrivate        = "private, max-age=3600, immutable"
 	ValueHitCache            = "HIT"
+	ValueWebsocket           = "websocket"
 
 	SchemeSecure   = "https"
 	SchemeInsecure = "http"

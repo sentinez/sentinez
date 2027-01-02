@@ -108,6 +108,25 @@ func (d *dialing) end(s *Space) {
 	d.stop(s, nil)
 }
 
+// settles waits for the tenant to have conns connections: a transport keeps or
+// closes the one of an answer on its own, right after it was read.
+func (d *dialing) settles(t *testing.T, conns int64) {
+	t.Helper()
+
+	assert.Eventually(t, func() bool {
+		return d.tenant.Usage().Conns == conns
+	}, 5*time.Second, time.Millisecond)
+}
+
+// serves waits for o to answer d: until the connection of the last answer
+// is idle, its place is not given to another one.
+func (d *dialer) serves(t *testing.T) {
+	t.Helper()
+
+	require.Eventually(t, func() bool { return d.get() == nil },
+		5*time.Second, time.Millisecond)
+}
+
 func upstreamOf(o *httptest.Server) *edgepb.Upstream {
 	return &edgepb.Upstream{
 		Server:   strings.TrimPrefix(o.URL, "http://"),
@@ -149,15 +168,15 @@ func TestTenantReclaimsItsIdleConnections(t *testing.T) {
 	other := d.run(t, nil, origins[2])
 
 	for range 5 {
-		require.NoError(t, dialerTo(t, one, origins[0]).get())
-		require.NoError(t, dialerTo(t, one, origins[1]).get())
-		require.NoError(t, dialerTo(t, other, origins[2]).get())
+		dialerTo(t, one, origins[0]).serves(t)
+		dialerTo(t, one, origins[1]).serves(t)
+		dialerTo(t, other, origins[2]).serves(t)
 		assert.LessOrEqual(t, d.tenant.Usage().Conns, int64(2))
 	}
 
 	d.end(one)
 	d.end(other)
-	assert.Zero(t, d.tenant.Usage().Conns)
+	d.settles(t, 0)
 	assert.Zero(t, d.tenant.Usage().Upstreams, "a Space released is not kept")
 }
 
@@ -188,9 +207,7 @@ func TestTenantRefusesPastItsConnections(t *testing.T) {
 	require.NoError(t, <-done)
 	// making room told the transport to keep no connection: it closes this
 	// one right after the answer
-	require.Eventually(t, func() bool {
-		return d.tenant.Usage().Conns == 0
-	}, time.Second, time.Millisecond)
+	d.settles(t, 0)
 	assert.NoError(t, dialerTo(t, s, origins[0]).get())
 }
 
@@ -205,10 +222,10 @@ func TestReloadKeepsTheCount(t *testing.T) {
 
 	s = d.run(t, s, origins[0])
 
-	assert.Equal(t, int64(1), d.tenant.Usage().Conns)
+	d.settles(t, 1)
 	assert.Equal(t, 1, d.tenant.Usage().Upstreams)
 	d.end(s)
-	assert.Zero(t, d.tenant.Usage().Conns)
+	d.settles(t, 0)
 }
 
 // TestTenantNeverDialsMore whatever the order the connections come and go in,
@@ -245,7 +262,7 @@ func TestTenantNeverDialsMore(t *testing.T) {
 
 	assert.Positive(t, served.Load())
 	d.end(s)
-	assert.Zero(t, d.tenant.Usage().Conns)
+	d.settles(t, 0)
 }
 
 func TestTenantWithoutConnLimit(t *testing.T) {

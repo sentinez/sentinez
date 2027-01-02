@@ -21,6 +21,8 @@ import (
 	"testing"
 
 	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/httpconst"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/stretchr/testify/require"
@@ -59,5 +61,13 @@ func BenchmarkReverseProxy(b *testing.B) {
 	require.NoError(b, err)
 
 	req := httptest.NewRequest(http.MethodGet, "http://a.example/", nil)
-	httpxtest.Bench(b, req, proxy.Serve)
+	httpxtest.Bench(b, req, func(ctx szhttp.Context) {
+		// req is the request of every iteration, not one that loops
+		req.Header.Del(httpconst.HeaderCDNLoop)
+		proxy.Serve(ctx)
+
+		if code := ctx.StatusCode(); code != http.StatusOK {
+			b.Fatalf("status %d", code)
+		}
+	})
 }

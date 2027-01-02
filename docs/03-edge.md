@@ -78,8 +78,14 @@ for a normal stop.
 [pkg/network/httpx/quic/server.go](../pkg/network/httpx/quic/server.go)
 (`quichttpx.Server`) serves on the same address:
 
-- **HTTP/3 over UDP** with `quic-go/http3` (`ServeListener`, 120s idle
-  timeout).
+- **HTTP/3 over UDP** with `quic-go/http3`, 120s idle timeout. `h3Conns`
+  ([conns.go](../pkg/network/httpx/quic/conns.go)) serves the connections,
+  not the accept loop of `http3.Server`, which has no time limit on the
+  headers of a request: 10s, as over TCP, then the stream is reset. They are
+  64 KiB at most (`431`). On `Shutdown`, a new request is refused with
+  `H3_REQUEST_REJECTED`, which the client may send again on another
+  connection (no GOAWAY: the library keeps its control stream), and a
+  connection is closed 1s after its last response.
 - **HTTP/1.1 and HTTP/2 over TCP** with `net/http` (`ServeTLS`, 120s idle,
   10s read-header timeout). Every TCP response gets an `Alt-Svc` header
   (`http3.Server.SetQUICHeaders`), so clients switch to HTTP/3 on their next
@@ -630,6 +636,17 @@ timeout.
   It writes to the response writer of the context (3.3), which records the
   status, captures or holds the body for the stages asking for it;
   `Unwrap` keeps `Flush`/`Hijack` reachable for streaming and upgrades.
+
+The `net/http` proxy tunnels `Upgrade: websocket` only: any other `Upgrade`
+(`h2c`), or a list, is dropped and the request served as a plain one, since
+the requests in a tunnel skip the chain. A body that stalled while a stage
+read it gets `408`, without reaching the upstream.
+
+Each proxy adds `sentinez` to the `CDN-Loop` header (RFC 8586) of the request.
+One that went through 5 edges already (`szhttp.MaxLoops`) gets
+`508 Loop detected`: its upstream is the edge itself. Neither
+`proxySetHeaders`, `MODIFY_HEADER` nor a script changes that header
+(`econtext.SetUpstreamHeader` ignores it).
 
 Both remove the hop-by-hop headers and the ones the client names in
 `Connection`, but never a header the edge set on the request
@@ -1210,6 +1227,12 @@ requests, and no whole-request read or write timeout, so uploads, downloads
 and SSE stream for as long as they last. A request body must instead make
 progress: each read waits at most 30s for the next bytes
 (`httpx.BodyReadTimeout`, a read deadline moved on per read through
-`http.ResponseController`). `stdhttpx.Server` uses `ConnContext` for
+`http.ResponseController`), and the body ends there, whatever comes later. So
+must a response: each write, of 32 KB at most, has 30s
+(`httpx.ResponseWriteTimeout`), so a client that stops reading does not hold
+a connection to the upstream; a stream with nothing to send has no deadline
+meanwhile. Over HTTP/2 a connection whose client reads nothing for 30s is
+closed (`WriteByteTimeout`). A websocket, once upgraded, has neither.
+`stdhttpx.Server` uses `ConnContext` for
 `OnStdConnect`. The edge `Server.Start` always
 opens both the TCP and the UDP listener, whichever engine is used.
