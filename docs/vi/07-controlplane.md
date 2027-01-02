@@ -478,7 +478,7 @@ domain.
 
 `CreateResource`, `UpdateResource` và `ImportResource` cũng từ chối những
 gì edge sẽ không nạp, thay vì lưu một resource không bao giờ được phục vụ
-(edge vẫn giữ kiểm tra của nó, `Memory.claim`): namespace hoặc tên miền
+(edge vẫn giữ kiểm tra của nó, `Registry.claim`): namespace hoặc tên miền
 riêng mà resource khác đang giữ (`AlreadyExists`), và tên miền riêng nằm
 dưới domain nội bộ của edge, `SZ_EDGE_DOMAIN` của apiserver, nơi các tên
 thuộc về namespace (`InvalidArgument`, dù resource có namespace hay
@@ -733,7 +733,7 @@ flowchart LR
 - **Chỉ leader theo centraldata.** Follower chạy trong một `leader.Task`
   của leader zone ([03-edge.md](03-edge.md), `Server.Lead`) và dừng khi hết
   term, nên centraldata chỉ phục vụ một `Sync` mỗi zone thay vì mỗi edge.
-  `memory.CentralSink` của nó giữ các row và dựng lại `edgepb.Setting` của
+  `central.Sink` của nó giữ các row và dựng lại `edgepb.Setting` của
   mỗi resource có row thay đổi (server của resource, rule, limiter và core
   ruleset), trên nền setting của file cho namespace đó, nếu có: ruleset của
   file được dùng khi các bảng không có ruleset nào. Chỉ resource
@@ -741,7 +741,7 @@ flowchart LR
   domain nội bộ, và namespace trở về file của edge nếu file giữ nó. Nó ghi
   setting vào `SyncMap` `sentinez.dmz.edge.central` theo
   resource id (setting không đổi thì không ghi lại), và mọi edge, kể cả
-  leader, nạp những gì map giữ (`Memory.applyCentral`); setting từ các
+  leader, nạp những gì map giữ (`Registry.applyCentral`); setting từ các
   bảng chiếm domain của setting từ file. Map nằm trong DMap của Olric, nên
   edge khởi động lúc chưa có leader vẫn nạp được setting ghi gần nhất.
   Leader mới bắt đầu với sink rỗng: lần nạp đầu xoá khỏi map những gì

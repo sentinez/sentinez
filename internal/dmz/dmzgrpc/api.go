@@ -27,7 +27,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,17 +35,17 @@ import (
 
 var _ edgepb.SentinezEdgeServiceServer = (*SentinezEdgeService)(nil)
 
-// NewService returns the service that manages the settings of mem. caller
+// NewService returns the service that manages the settings of spaces. caller
 // names the client of a call.
-func NewService(mem *memory.Memory, conf *settingpb.Config,
+func NewService(spaces *space.Registry, conf *settingpb.Config,
 	caller func(context.Context) string) *SentinezEdgeService {
-	return &SentinezEdgeService{mem: mem, conf: conf, caller: caller}
+	return &SentinezEdgeService{spaces: spaces, conf: conf, caller: caller}
 }
 
 // SentinezEdgeService the gRPC service of the edge. It writes the settings
 // to their store only: the leader of the zone hands them to the edges.
 type SentinezEdgeService struct {
-	mem    *memory.Memory
+	spaces *space.Registry
 	conf   *settingpb.Config
 	caller func(context.Context) string
 }
@@ -55,7 +55,7 @@ func (e *SentinezEdgeService) Status(_ context.Context,
 	_ *edgepb.StatusRequest) (*edgepb.StatusResponse, error) {
 	return &edgepb.StatusResponse{
 		Msg:       "OK",
-		Node:      e.mem.Cluster().Node(),
+		Node:      e.spaces.Cluster().Node(),
 		Zone:      e.conf.Get(settingpb.Sz_SZ_ZONE),
 		Clustered: e.conf.Clustered(),
 		Ready:     e.ready(),
@@ -74,7 +74,7 @@ func (e *SentinezEdgeService) httpPort() uint32 {
 
 func (e *SentinezEdgeService) ready() bool {
 	select {
-	case <-e.mem.Ready():
+	case <-e.spaces.Ready():
 		return true
 	default:
 		return false
@@ -90,7 +90,7 @@ func (e *SentinezEdgeService) ListSettings(ctx context.Context,
 	}
 
 	resp := &edgepb.ListSettingsResponse{}
-	for _, entry := range e.mem.Catalog(stored) {
+	for _, entry := range e.spaces.Catalog(stored) {
 		s := summaryOf(entry)
 		if req.GetTenantId() == "" || req.GetTenantId() == s.GetTenantId() {
 			resp.Settings = append(resp.Settings, s)
@@ -108,7 +108,7 @@ func (e *SentinezEdgeService) GetSetting(ctx context.Context,
 		return nil, err
 	}
 
-	entry := find(e.mem.Catalog(stored), req.GetResource())
+	entry := find(e.spaces.Catalog(stored), req.GetResource())
 	if entry == nil {
 		return nil, status.Errorf(codes.NotFound, "no setting of %q",
 			req.GetResource())
@@ -141,7 +141,7 @@ func (e *SentinezEdgeService) PutSetting(ctx context.Context,
 		return &edgepb.PutSettingResponse{Managed: m}, nil
 	}
 
-	m.Revision, err = e.mem.Sources().Store().Put(ctx, m,
+	m.Revision, err = e.spaces.Sources().Store().Put(ctx, m,
 		req.GetExpectedRevision())
 	if err != nil {
 		return nil, storeError(err)
@@ -167,7 +167,7 @@ func (e *SentinezEdgeService) DeleteSetting(ctx context.Context,
 			"szctl stored no setting of %q", req.GetResourceId())
 	}
 
-	err = e.mem.Sources().Store().Delete(ctx, req.GetResourceId(),
+	err = e.spaces.Sources().Store().Delete(ctx, req.GetResourceId(),
 		req.GetExpectedRevision())
 	if err != nil {
 		return nil, storeError(err)
@@ -187,7 +187,7 @@ func (e *SentinezEdgeService) stored(ctx context.Context,
 			"the edge is loading its settings")
 	}
 
-	stored, err := e.mem.Sources().Store().List(ctx)
+	stored, err := e.spaces.Sources().Store().List(ctx)
 	if err != nil {
 		return nil, storeError(err)
 	}
@@ -211,7 +211,7 @@ func storeError(err error) error {
 
 // find the entry of the higher source of a resource: the one of that id,
 // else of that namespace, else of that domain.
-func find(entries []*memory.Entry, resource string) *memory.Entry {
+func find(entries []*space.Entry, resource string) *space.Entry {
 	keys := []func(*edgepb.Resource) string{
 		(*edgepb.Resource).GetId,
 		(*edgepb.Resource).GetNamespace,
@@ -219,7 +219,7 @@ func find(entries []*memory.Entry, resource string) *memory.Entry {
 	}
 
 	for _, key := range keys {
-		var found *memory.Entry
+		var found *space.Entry
 		for _, e := range entries {
 			if key(e.Resource()) == resource &&
 				(found == nil || e.Source > found.Source) {
@@ -235,7 +235,7 @@ func find(entries []*memory.Entry, resource string) *memory.Entry {
 	return nil
 }
 
-func summaryOf(e *memory.Entry) *edgepb.SettingSummary {
+func summaryOf(e *space.Entry) *edgepb.SettingSummary {
 	res, m := e.Resource(), e.Managed
 
 	return &edgepb.SettingSummary{

@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	stdhttpx "github.com/sentinez/sentinez/pkg/network/httpx/std"
 	"github.com/sentinez/sentinez/pkg/option"
 	"github.com/stretchr/testify/assert"
@@ -57,7 +57,7 @@ func serveAdmin(t *testing.T) (http.Handler, *string) {
 	t.Cleanup(up.Close)
 
 	chain, err := New(
-		memory.NewLocal(stdhttpx.AcceptReverse, blockAdmin(up.URL)),
+		space.NewLocal(stdhttpx.AcceptReverse, blockAdmin(up.URL)),
 		option.WithSecretKey(_benchKey), option.WithLevel(szlog.LevelFatal))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = chain.Close() })

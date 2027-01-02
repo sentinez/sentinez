@@ -182,9 +182,9 @@ function ruleStage(id: StageId, path: string, exits: string, rows?: { status: St
   };
 }
 
-// The ruleset: the first row by id (internal/dmz/dmzproxy/memory/central.go), run when
+// The ruleset: the first row by id (internal/dmz/dmzproxy/space/central/sink.go), run when
 // active, of the OWASP provider (the edge does not load the managed one),
-// with its engine on and a CRS version it embeds (internal/dmz/dmzproxy/memory/secrulesets)
+// with its engine on and a CRS version it embeds (internal/dmz/dmzproxy/space/secrulesets)
 function rulesetStage(rulesets?: SecRuleset[]): Stage {
   const ruleset = rulesets && [...rulesets].sort((a, b) => a.id.localeCompare(b.id))[0];
   const setting = ruleset?.setting;

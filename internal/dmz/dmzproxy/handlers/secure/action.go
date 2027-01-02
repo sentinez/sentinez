@@ -21,7 +21,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/actionparam"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/secrules"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 

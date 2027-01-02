@@ -22,7 +22,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 )
 
 // StandardRouterId is the chain stage name of StandardRouter.

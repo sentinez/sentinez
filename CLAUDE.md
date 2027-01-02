@@ -10,7 +10,7 @@ This is a **multi-module monorepo** using `replace` directives in the root [go.m
 |---|---|
 | `cmd/` | Service entrypoints, one `sz<name>` per binary (`szapiserver` also runs the cron jobs of `pkg/apps/cron`; `szmcp` is the MCP server) |
 | `internal/` | Root-only code: `dmz`, `defaults` |
-| `internal/dmz` | One folder per layer, each package named as its folder: `dmzproxy` (edge engines, chain `handlers`, `memory` stores), `dmzgrpc` (gRPC service of the edge), `dmztransport` (eBPF side), `dmzsync` (keeps the edge equal to the tables of centraldata) |
+| `internal/dmz` | One folder per layer, each package named as its folder: `dmzproxy` (edge engines, chain `handlers`, `space`: what each namespace runs), `dmzgrpc` (gRPC service of the edge), `dmztransport` (eBPF side), `dmzsync` (keeps the edge equal to the tables of centraldata) |
 | `pkg/` | Root shared packages: service wiring (`apps/<name>`, one per service `cmd/sz<name>`, plus `apps/{controlplane,cron}`), `appconfig`, `registrar`, `interceptor`, `network`, `cluster`, `pools`, `option`, `challenge`, `mmdb`, `settingstore` |
 | `pkg/scale` | Enterprise features (package `scale`): private nested repo checked out over the public stubs, see below |
 | `api/` | Module of the protobuf sources (`proto/sentinez/`) and generated code and docs |

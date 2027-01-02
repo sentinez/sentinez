@@ -27,7 +27,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 )
 
 // DomainBasedId is the chain stage name of DomainBased.
@@ -47,17 +47,17 @@ var (
 // bounds the requests of a tenant served at once (SZ_TENANT_MAX_REQUESTS), so
 // that one takes the place of no other.
 type DomainBased struct {
-	// space of a namespace (memory.Memory.Space)
+	// space of a namespace (space.Registry.Space)
 	space func(ns string) (*space.Space, bool)
-	// namespace of a host (memory.Memory.Namespace)
+	// namespace of a host (space.Registry.Namespace)
 	namespace func(host string) (string, bool)
 }
 
 func (*DomainBased) ID() string { return DomainBasedId }
 
 func (d *DomainBased) Provision(env *envhandlers.Env) error {
-	d.space = env.Store().Space
-	d.namespace = env.Store().Namespace
+	d.space = env.Spaces().Space
+	d.namespace = env.Spaces().Namespace
 
 	return nil
 }

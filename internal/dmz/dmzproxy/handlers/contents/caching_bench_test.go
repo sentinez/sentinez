@@ -27,9 +27,9 @@ import (
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/cdnrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 )

@@ -23,7 +23,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/secrulesets"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -28,20 +28,20 @@ import (
 
 // tlsOptions the TLS of the edge: the certificate of the flags, else the
 // ones of the domains. The config is also the one QUIC listens with. The
-// clients a namespace blocks (Memory.Blocked: its limiters, the IP ranges
+// clients a namespace blocks (Registry.Blocked: its limiters, the IP ranges
 // of its secrules) are refused and counted, unless their peer is one of
 // proxies. So are the clients without a post-quantum key exchange, where
-// a secrule blocks them (Memory.BlocksClassical), the proxies included.
+// a secrule blocks them (Registry.BlocksClassical), the proxies included.
 func (p *Proxy) tlsOptions(proxies szhttp.TrustedProxies) (
 	[]szhttp.ServerOption, *tls.Config, error) {
 	certFile := p.conf.GetFlag().GetCertFile()
 	keyFile := p.conf.GetFlag().GetCertKeyFile()
 
 	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
-		getCert:    p.mem.GetCertificate,
-		terminates: p.mem.Terminates,
-		blocked:    blockedPeer(proxies, p.mem.Blocked, p.refused.add),
-		classical:  classicalPeer(p.mem.BlocksClassical, p.classical.add),
+		getCert:    p.spaces.GetCertificate,
+		terminates: p.spaces.Terminates,
+		blocked:    blockedPeer(proxies, p.spaces.Blocked, p.refused.add),
+		classical:  classicalPeer(p.spaces.BlocksClassical, p.classical.add),
 		accepted:   p.onConn,
 	})
 	if err != nil {
@@ -58,7 +58,7 @@ func (p *Proxy) tlsOptions(proxies szhttp.TrustedProxies) (
 type tlsDomains struct {
 	// getCert the certificate of a domain, nil when it has none
 	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
-	// terminates Memory.Terminates
+	// terminates Registry.Terminates
 	terminates func(serverName string) (string, bool)
 	// blocked whether the client at remote is blocked in namespace ns;
 	// nil blocks none
@@ -74,7 +74,7 @@ type tlsDomains struct {
 // errBlocked the handshake of a client a limiter of the namespace blocks.
 var errBlocked = errors.New("client blocked")
 
-// blockedPeer reports whether blocked (Memory.Blocked) blocks the peer of
+// blockedPeer reports whether blocked (Registry.Blocked) blocks the peer of
 // a connection in a namespace, unless the peer is one of proxies: its
 // address is not the one of the client then. Each peer it blocks is told
 // to refused.
@@ -96,7 +96,7 @@ func blockedPeer(proxies szhttp.TrustedProxies,
 }
 
 // classicalPeer reports whether a client supporting groups is refused in a
-// namespace, as it has no hybrid and blocks (Memory.BlocksClassical) says
+// namespace, as it has no hybrid and blocks (Registry.BlocksClassical) says
 // the namespace blocks such clients. Each one refused is told to refused.
 // The address of the client does not matter, not even a trusted proxy:
 // the rule is on the connection, whoever makes it.

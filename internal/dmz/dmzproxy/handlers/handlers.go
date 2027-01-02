@@ -27,19 +27,19 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/routing"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/secure"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/tracing"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/option"
 )
 
 // New builds the edge chain: the plugins, in request order, provision
-// themselves from mem and opts (see option.WithLevel, option.WithExporter,
+// themselves from spaces and opts (see option.WithLevel, option.WithExporter,
 // option.WithSecretKey).
-func New(mem *memory.Memory, opts ...option.Option) (*chains.Chain, error) {
+func New(spaces *space.Registry, opts ...option.Option) (*chains.Chain, error) {
 	wrap := func(id string, h chains.Handler) chains.Handler {
 		return wrapStage(id, wrapHooks(id, h))
 	}
 
-	return chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)
+	return chains.Build(envhandlers.NewEnv(spaces, opts...), wrap, plugins()...)
 }
 
 // plugins returns the edge chain plugins, in request order.

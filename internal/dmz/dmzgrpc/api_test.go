@@ -26,7 +26,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -48,8 +48,8 @@ type sharedStore struct{ settingstore.Store }
 
 func (sharedStore) Shared() bool { return true }
 
-// newService the service of an edge alone, and what hands the store to its
-// memory as the leader does.
+// newService the service of an edge alone, and what hands the settings of the
+// store to the edge as the leader does.
 func newService(t *testing.T) (*SentinezEdgeService, func()) {
 	t.Helper()
 
@@ -59,13 +59,13 @@ func newService(t *testing.T) (*SentinezEdgeService, func()) {
 	store, err := settingstore.New(conf)
 	require.NoError(t, err)
 
-	mem := memory.NewLocalStore(newNoProxy, store)
+	spaces := space.NewLocalStore(newNoProxy, store)
 
-	return NewService(mem, conf,
+	return NewService(spaces, conf,
 			func(context.Context) string { return "tester" }), func() {
 			all, err := store.List(t.Context())
 			require.NoError(t, err)
-			mem.Sources().ReplaceManaged(t.Context(), all)
+			spaces.Sources().ReplaceManaged(t.Context(), all)
 		}
 }
 
@@ -250,8 +250,8 @@ func TestPutSharedNeedsATenant(t *testing.T) {
 	_, err := put(t, e, s, 0)
 	require.NoError(t, err, "an edge alone has the default tenant")
 
-	e.mem = memory.NewLocalStore(newNoProxy,
-		sharedStore{e.mem.Sources().Store()})
+	e.spaces = space.NewLocalStore(newNoProxy,
+		sharedStore{e.spaces.Sources().Store()})
 	_, err = put(t, e, s, 1)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
@@ -260,7 +260,7 @@ func TestDeleteGivesBackTheFile(t *testing.T) {
 	e, sync := newService(t)
 	file := siteSetting("shop")
 	file.Ingress.Resource.Name = "file"
-	e.mem.LoadFile(file)
+	e.spaces.LoadFile(file)
 
 	resp, err := put(t, e, siteSetting("shop"), 0)
 	require.NoError(t, err)
@@ -304,7 +304,7 @@ func TestListByTenant(t *testing.T) {
 
 func TestNotReady(t *testing.T) {
 	e, _ := newService(t)
-	e.mem = memory.NewLocal(newNoProxy)
+	e.spaces = space.NewLocal(newNoProxy)
 
 	_, err := e.ListSettings(t.Context(), &edgepb.ListSettingsRequest{})
 	assert.Equal(t, codes.Unavailable, status.Code(err))
@@ -321,9 +321,9 @@ func TestCheckStatus(t *testing.T) {
 		want codes.Code
 	}{
 		{"none", nil, codes.OK},
-		{"of the console", memory.ErrCentral, codes.FailedPrecondition},
-		{"held", memory.ErrHeld, codes.AlreadyExists},
-		{"over the quota", memory.ErrQuota, codes.ResourceExhausted},
+		{"of the console", space.ErrCentral, codes.FailedPrecondition},
+		{"held", space.ErrHeld, codes.AlreadyExists},
+		{"over the quota", space.ErrQuota, codes.ResourceExhausted},
 		{"does not build", io.ErrUnexpectedEOF, codes.InvalidArgument},
 	}
 

@@ -31,7 +31,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/network"
 	"github.com/sentinez/sentinez/pkg/option"
 )
@@ -48,7 +48,7 @@ type Proxy struct {
 	conf     *settingpb.Config
 	setting  *edgepb.Setting
 	engine   Engine
-	mem      *memory.Memory
+	spaces   *space.Registry
 	exporter *sdklog.Exporter
 	// onConn is told each connection as it opens, nil for none (OnConn)
 	onConn func(ns string, conn network.ClientConn)
@@ -69,21 +69,21 @@ type Proxy struct {
 	ln    *listeners
 }
 
-// NewProxy returns the proxy of conf, on the store of memory.New, which its
+// NewProxy returns the proxy of conf, on space.NewRegistry, which its
 // Shutdown stops. setting is the one of the file of this edge, shared with
 // the cluster.
 func NewProxy(conf *settingpb.Config, setting *edgepb.Setting,
 ) (*Proxy, error) {
-	mem, err := memory.New(conf)
+	spaces, err := space.NewRegistry(conf)
 	if err != nil {
 		return nil, err
 	}
 
-	return newProxy(conf, mem, setting)
+	return newProxy(conf, spaces, setting)
 }
 
-// newProxy NewProxy on mem.
-func newProxy(conf *settingpb.Config, mem *memory.Memory,
+// newProxy NewProxy on spaces.
+func newProxy(conf *settingpb.Config, spaces *space.Registry,
 	setting *edgepb.Setting) (*Proxy, error) {
 	exporter, err := sdklog.New(conf)
 	if err != nil {
@@ -98,15 +98,15 @@ func newProxy(conf *settingpb.Config, mem *memory.Memory,
 		conf:      conf,
 		setting:   setting,
 		engine:    NewEngine(conf),
-		mem:       mem,
+		spaces:    spaces,
 		exporter:  exporter,
 		refused:   newRefusals(_blockedClients),
 		classical: newRefusals(_classicalClients),
 	}, nil
 }
 
-// Memory the store the proxy serves from, which its Shutdown stops.
-func (p *Proxy) Memory() *memory.Memory { return p.mem }
+// Spaces the registry the proxy serves from, which its Shutdown stops.
+func (p *Proxy) Spaces() *space.Registry { return p.spaces }
 
 // OnConn has fn told each connection of namespace ns as it opens: its TLS
 // terminated by the proxy, or passed through untouched. It is called
@@ -154,7 +154,7 @@ func (p *Proxy) Shutdown(ctx context.Context) error {
 
 	err = errors.Join(err, p.exporter.Shutdown(ctx))
 
-	return errors.Join(err, p.mem.Shutdown(ctx))
+	return errors.Join(err, p.spaces.Shutdown(ctx))
 }
 
 // release closes the proxy to Start and returns what it made so far, nil
@@ -195,7 +195,7 @@ func (p *Proxy) sync() error {
 	ctx, cancel := context.WithTimeout(p.ctx, _syncTimeout)
 	defer cancel()
 
-	err := p.mem.Sync(ctx, p.engine.Reverse, p.setting)
+	err := p.spaces.Sync(ctx, p.engine.Reverse, p.setting)
 	if err != nil && p.ctx.Err() != nil {
 		return http.ErrServerClosed
 	}
@@ -207,9 +207,9 @@ func (p *Proxy) sync() error {
 	return nil
 }
 
-// buildChain has the engine serve the chain reading mem.
+// buildChain has the engine serve the chain reading spaces.
 func (p *Proxy) buildChain() error {
-	chain, err := NewHandler(p.mem,
+	chain, err := NewHandler(p.spaces,
 		option.WithNamed(edgepb.GetMetaEdgeServiceKey()),
 		option.WithExporter(p.exporter),
 		option.WithSecretKey(p.conf.Get(settingpb.Sz_SZ_SECRET_KEY)),
@@ -266,9 +266,9 @@ func (p *Proxy) serve(addr string) error {
 // listen on addr, unless Shutdown ran already.
 func (p *Proxy) listen(addr string, tlsConf *tls.Config) (*listeners, error) {
 	ln, err := listen(addr, tlsConf,
-		network.WithPassthrough(p.mem.Passthrough),
+		network.WithPassthrough(p.spaces.Passthrough),
 		network.WithOnPassthrough(p.passed),
-		network.WithUpstreamGuard(p.mem.UpstreamGuard()))
+		network.WithUpstreamGuard(p.spaces.UpstreamGuard()))
 	if err != nil {
 		return nil, err
 	}
@@ -293,7 +293,7 @@ func (p *Proxy) passed(serverName string, conn *network.StdConn) {
 		return
 	}
 
-	if ns, ok := p.mem.Namespace(serverName); ok {
+	if ns, ok := p.spaces.Namespace(serverName); ok {
 		p.onConn(ns, conn)
 	}
 }

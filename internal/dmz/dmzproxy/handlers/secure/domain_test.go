@@ -24,8 +24,8 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/tenant"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,7 +82,7 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 	assert.Equal(t, http.StatusMisdirectedRequest, rec.Code)
 }
 
-// spaces the Space of each namespace, as memory.Memory.Space gives them.
+// spaces the Space of each namespace, as space.Registry.Space gives them.
 type spaces map[string]*space.Space
 
 // spacesOf the spaces of settings, by their namespace.

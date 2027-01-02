@@ -27,7 +27,7 @@ import (
 	centraldatapb "github.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/central"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/central"
 	"github.com/sentinez/sentinez/internal/dmz/dmzsync"
 	"github.com/sentinez/sentinez/pkg/cluster/leader"
 )
@@ -82,7 +82,7 @@ func (s *SentinezEdgeServer) endLead() {
 // written after that only: false when ctx ended first.
 func (s *SentinezEdgeServer) waitSynced(ctx context.Context) bool {
 	select {
-	case <-s.proxy.Memory().Ready():
+	case <-s.proxy.Spaces().Ready():
 		return true
 	case <-ctx.Done():
 		return false
@@ -97,7 +97,7 @@ func (s *SentinezEdgeServer) followStore(ctx context.Context,
 		return nil
 	}
 
-	src := s.proxy.Memory().Sources()
+	src := s.proxy.Spaces().Sources()
 	src.Store().Watch(ctx, func(all []*edgepb.ManagedSetting) {
 		src.ReplaceManaged(ctx, all)
 	})
@@ -143,14 +143,14 @@ func (s *SentinezEdgeServer) newFollower(ctx context.Context,
 		return nil, errors.Join(errCentralConfig, err)
 	}
 
-	cluster := s.proxy.Memory().Cluster()
+	cluster := s.proxy.Spaces().Cluster()
 	if cluster == nil {
 		return nil, errors.Join(errCentralConfig, errors.New("no cluster"))
 	}
 
 	source := dmzsync.NewSource(cluster, s.dialCentralData)
 
-	sink := central.NewSink(ctx, s.proxy.Memory().Sources())
+	sink := central.NewSink(ctx, s.proxy.Spaces().Sources())
 
 	return dmzsync.New(source, sink, key, 0), nil
 }
