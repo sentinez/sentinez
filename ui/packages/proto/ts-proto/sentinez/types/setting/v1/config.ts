@@ -239,6 +239,12 @@ export enum Sz {
    * opens the shells of the console with; unset: no shells
    */
   SZ_SHELL_URI = 54,
+  /**
+   * SZ_CDN_CACHE_SHARE - most of SZ_CDN_CACHE_SIZE a tenant holds in memory://, in percent (1 to
+   * 100): past it the tenant evicts its own entries, never those of
+   * another; unset: 25. 100 for an edge of one tenant
+   */
+  SZ_CDN_CACHE_SHARE = 55,
   UNRECOGNIZED = -1,
 }
 
@@ -409,6 +415,9 @@ export function szFromJSON(object: any): Sz {
     case 54:
     case "SZ_SHELL_URI":
       return Sz.SZ_SHELL_URI;
+    case 55:
+    case "SZ_CDN_CACHE_SHARE":
+      return Sz.SZ_CDN_CACHE_SHARE;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -528,6 +537,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_SHELL_CONTAINER";
     case Sz.SZ_SHELL_URI:
       return "SZ_SHELL_URI";
+    case Sz.SZ_CDN_CACHE_SHARE:
+      return "SZ_CDN_CACHE_SHARE";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

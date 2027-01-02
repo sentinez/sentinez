@@ -24,28 +24,35 @@ import (
 )
 
 // _shards splits a Memory so that its lookups contend less: each shard
-// has its own lock and an equal share of the size.
+// has its own lock and an equal part of the size.
 const _shards = 16
 
 // _entryOverhead is what an entry costs besides its key, headers and
-// body: the list element, the map slot and the Entry.
-const _entryOverhead = 256
+// body: the list elements, the map slot, the item and the Entry.
+const _entryOverhead = 320
+
+// _wholeShare the share, in percent, of a tenant that may fill a Memory.
+const _wholeShare = 100
 
 var _ Store = (*Memory)(nil)
 
 // Memory is a Store in the memory of this edge, holding at most size
-// bytes: the least recently used entries are evicted past it. An entry
-// larger than a shard (size / 16) is not kept.
+// bytes, and at most a share of them per tenant. A tenant past its share
+// evicts its own least recently used entries; once the tenants fill the
+// Memory together, the least recently used entry of them all is evicted. An
+// entry larger than the share of a tenant in a shard (size / 16 * share) is
+// not kept.
 type Memory struct {
 	seed   maphash.Seed
 	shards [_shards]shard
 }
 
-// NewMemory a Memory of size bytes.
-func NewMemory(size int) *Memory {
+// NewMemory a Memory of size bytes, each tenant holding at most share percent
+// of them.
+func NewMemory(size, share int) *Memory {
 	m := &Memory{seed: maphash.MakeSeed()}
 	for i := range m.shards {
-		m.shards[i].init(int64(size / _shards))
+		m.shards[i].init(int64(size/_shards), share)
 	}
 
 	return m
@@ -57,16 +64,24 @@ func (m *Memory) Get(_ context.Context, key []byte) (*Entry, bool) {
 }
 
 // Set implements Store: e is copied, unless it does not fit.
-func (m *Memory) Set(key []byte, e *Entry, ttl time.Duration) {
+func (m *Memory) Set(tenant string, key []byte, e *Entry,
+	ttl time.Duration) {
 	s := m.shard(key)
 
 	size := int64(len(key)) + entrySize(e)
-	if size > s.max {
+	if size > s.share {
 		return
 	}
 
-	s.set(&item{key: string(key), entry: clone(e),
+	s.set(tenant, &item{key: string(key), entry: clone(e),
 		expires: time.Now().Add(ttl), size: size})
+}
+
+// Drop implements Store.
+func (m *Memory) Drop(tenant string) {
+	for i := range m.shards {
+		m.shards[i].drop(tenant)
+	}
 }
 
 // Close implements Store.
@@ -77,27 +92,44 @@ func (m *Memory) shard(key []byte) *shard {
 	return &m.shards[maphash.Bytes(m.seed, key)%_shards]
 }
 
-// shard is an LRU of at most max bytes.
+// shard holds at most max bytes, and share of each tenant.
 type shard struct {
 	mu    sync.Mutex
-	items map[string]*list.Element
-	// lru the items, the most recently used first
-	lru  list.List
-	size int64
-	max  int64
+	items map[string]*item
+	// tenants what each tenant with an entry holds
+	tenants map[string]*holding
+	// lru the items of all the tenants, the most recently used first
+	lru   list.List
+	size  int64
+	max   int64
+	share int64
 }
 
-// item is the value of the elements of shard.lru.
+// holding what a tenant holds of a shard.
+type holding struct {
+	tenant string
+	// lru its items, the most recently used first
+	lru  list.List
+	size int64
+}
+
+// item an entry, in the lists of its shard and of its tenant.
 type item struct {
 	key     string
 	entry   *Entry
 	expires time.Time
 	size    int64
+
+	held    *holding
+	inShard *list.Element
+	inHeld  *list.Element
 }
 
-func (s *shard) init(maxSize int64) {
-	s.items = make(map[string]*list.Element)
+func (s *shard) init(maxSize int64, share int) {
+	s.items = make(map[string]*item)
+	s.tenants = make(map[string]*holding)
 	s.max = maxSize
+	s.share = maxSize * int64(share) / _wholeShare
 }
 
 // get the entry of key, unless it expired at now.
@@ -105,45 +137,88 @@ func (s *shard) get(key []byte, now time.Time) (*Entry, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	el, ok := s.items[string(key)]
+	it, ok := s.items[string(key)]
 	if !ok {
 		return nil, false
 	}
 
-	it, _ := el.Value.(*item)
 	if !now.Before(it.expires) {
-		s.remove(el)
+		s.remove(it)
 		return nil, false
 	}
 
-	s.lru.MoveToFront(el)
+	s.lru.MoveToFront(it.inShard)
+	it.held.lru.MoveToFront(it.inHeld)
 
 	return it.entry, true
 }
 
-// set keeps it, no larger than s, evicting the least recently used
-// entries to make room.
-func (s *shard) set(it *item) {
+// set keeps it, no larger than the share of tenant, evicting the least
+// recently used entries of tenant past its share, then those of all the
+// tenants past the size of s.
+func (s *shard) set(tenant string, it *item) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if el, ok := s.items[it.key]; ok {
-		s.remove(el)
+	if old, ok := s.items[it.key]; ok {
+		s.remove(old)
+	}
+
+	for h := s.tenants[tenant]; h != nil && h.size+it.size > s.share; {
+		s.evict(&h.lru)
 	}
 
 	for s.size+it.size > s.max {
-		s.remove(s.lru.Back())
+		s.evict(&s.lru)
 	}
 
-	s.items[it.key] = s.lru.PushFront(it)
-	s.size += it.size
+	s.add(tenant, it)
 }
 
-// remove drops el.
-func (s *shard) remove(el *list.Element) {
-	it, _ := s.lru.Remove(el).(*item)
+// add puts it first in the lists of s and of tenant.
+func (s *shard) add(tenant string, it *item) {
+	h := s.tenants[tenant]
+	if h == nil {
+		h = &holding{tenant: tenant}
+		s.tenants[tenant] = h
+	}
+
+	it.held = h
+	it.inShard, it.inHeld = s.lru.PushFront(it), h.lru.PushFront(it)
+	s.items[it.key] = it
+	s.size += it.size
+	h.size += it.size
+}
+
+// drop removes the entries of tenant.
+func (s *shard) drop(tenant string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	h := s.tenants[tenant]
+	for h != nil && h.lru.Len() > 0 {
+		s.evict(&h.lru)
+	}
+}
+
+// evict removes the least recently used item of lru, which has one.
+func (s *shard) evict(lru *list.List) {
+	it, _ := lru.Back().Value.(*item)
+	s.remove(it)
+}
+
+// remove drops it, and its tenant with its last entry.
+func (s *shard) remove(it *item) {
+	h := it.held
+	s.lru.Remove(it.inShard)
+	h.lru.Remove(it.inHeld)
 	delete(s.items, it.key)
 	s.size -= it.size
+	h.size -= it.size
+
+	if h.lru.Len() == 0 {
+		delete(s.tenants, h.tenant)
+	}
 }
 
 // entrySize the bytes e holds, roughly.

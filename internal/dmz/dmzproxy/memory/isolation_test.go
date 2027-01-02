@@ -15,12 +15,15 @@
 package memory
 
 import (
+	"context"
 	"crypto/tls"
 	"net/netip"
 	"sync"
 	"testing"
+	"time"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -116,6 +119,35 @@ func handshake(m *Memory, ns string, addr netip.Addr) {
 	if s, ok := m.Space(ns); ok {
 		s.Limiters[0].Limiter.Allow(addr.String())
 	}
+}
+
+// TestCachedResponsesGoWithTheTenant the last Space of a tenant takes its
+// cached responses along: unloaded, or given to another tenant.
+func TestCachedResponsesGoWithTheTenant(t *testing.T) {
+	m, _ := upstreamStore(nil)
+	m.load("rsrc_a", sharedSetting("tnt_a", "a.example"))
+	m.load("rsrc_b", sharedSetting("tnt_a", "b.example"))
+	m.load("rsrc_c", sharedSetting("tnt_c", "c.example"))
+
+	cached := func(tenant string) bool {
+		_, ok := m.CDNCache().Get(context.Background(), []byte(tenant))
+		return ok
+	}
+	for _, tenant := range []string{"tnt_a", "tnt_c"} {
+		m.CDNCache().Set(tenant, []byte(tenant),
+			&cdncache.Entry{Body: []byte("x")}, time.Minute)
+	}
+
+	m.load("rsrc_a", sharedSetting("tnt_a", "a.example"))
+	assert.True(t, cached("tnt_a"), "a reload")
+
+	require.True(t, m.unload("rsrc_a", "a.example"))
+	assert.True(t, cached("tnt_a"), "b.example is left")
+
+	m.load("rsrc_b", sharedSetting("tnt_d", "b.example"))
+	assert.False(t, cached("tnt_a"), "none is left")
+	assert.True(t, cached("tnt_c"), "another tenant")
+	assert.Equal(t, tenants{"tnt_c": 1, "tnt_d": 1}, m.tenants)
 }
 
 // TestHandshakeWhileLoading the handshakes and the requests read the spaces

@@ -85,8 +85,9 @@ func (r *remote) Get(ctx context.Context, key []byte) (*Entry, bool) {
 }
 
 // Set implements Store: e is encoded now, written in the background,
-// unless the backend or the queue has no room for it.
-func (r *remote) Set(key []byte, e *Entry, ttl time.Duration) {
+// unless the backend or the queue has no room for it. The tenants share the
+// backend, which bounds itself.
+func (r *remote) Set(_ string, key []byte, e *Entry, ttl time.Duration) {
 	n := encodedSize(e)
 	if r.maxValue > 0 && n > r.maxValue || !r.w.hasRoom(n) {
 		return
@@ -95,6 +96,9 @@ func (r *remote) Set(key []byte, e *Entry, ttl time.Duration) {
 	r.w.enqueue(write{key: bytes.Clone(key), value: encode(e, n),
 		ttl: ttl})
 }
+
+// Drop implements Store: the entries of the tenant expire.
+func (*remote) Drop(string) {}
 
 // Close implements Store: the writes still queued are dropped.
 func (r *remote) Close(ctx context.Context) error {

@@ -22,6 +22,7 @@ import (
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/cluster"
 )
 
@@ -92,7 +93,7 @@ func (m *Memory) watch() {
 // unchanged, so a restart does not make every edge rebuild it.
 func (m *Memory) share(ctx context.Context, s *edgepb.Setting) {
 	id := s.GetMetadata().GetTenantId()
-	if !ownTenant(id) {
+	if !space.OwnTenant(id) {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", namespace(s))
 		m.LoadFile(s)

@@ -55,7 +55,7 @@ func newBenchSpace() *space.Space {
 // newBenchCache a Cache holding nothing.
 func newBenchCache() *Caching {
 	return &Caching{
-		cached: cdncache.NewMemory(64 << 20),
+		cached: cdncache.NewMemory(64<<20, 100),
 		buf:    szsync.NewPool[bytes.Buffer](),
 		log: szlog.NewLogCloser("bench", typepb.LogType_LOG_TYPE_CDNRULE,
 			szlog.LevelError),

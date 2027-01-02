@@ -126,6 +126,7 @@ func (m *Memory) unload(id, ns string) bool {
 	m.hosts.release(running.Resource().GetDomain(), ns)
 	m.spaces.Delete(ns)
 	running.Release(nil)
+	m.leaveTenant(running)
 
 	return true
 }
@@ -138,9 +139,11 @@ func (m *Memory) swap(ns string, running, next *space.Space) {
 		m.hosts.release(prev, ns)
 	}
 
+	m.tenants.enter(next.Tenant)
 	next.Start()
 	m.spaces.Store(ns, next)
 	running.Release(next)
+	m.leaveTenant(running)
 
 	if next.WAF != nil {
 		szlog.Infof("edge: WAF initialized successfully, ns=%s", ns)

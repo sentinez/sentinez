@@ -115,6 +115,7 @@ func newMemory(shared *cluster.Cluster, builder *space.Builder,
 		builder:  builder,
 		spaces:   szsync.NewMap[string, *space.Space](),
 		cdnCache: cache,
+		tenants:  make(tenants),
 		hosts:    newHosts(edgeDomain, owners),
 		owners:   owners,
 		waiting:  newWaiting(),
@@ -132,6 +133,8 @@ type Memory struct {
 	spaces  *szsync.Map[string, *space.Space]
 	// cdnCache keeps the responses of the CDN rules
 	cdnCache cdncache.Store
+	// tenants the ones of spaces; under applyMu
+	tenants tenants
 
 	// hosts the namespaces of the hosts the edge serves
 	hosts *hosts

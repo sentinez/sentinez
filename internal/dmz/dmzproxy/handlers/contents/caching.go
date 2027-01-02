@@ -84,7 +84,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	keyBuf := c.makeKey(ctx, s.TrafficRules)
+	keyBuf := c.makeKey(ctx, s)
 	// what the scripts changed so far is in the key
 	ctx.SetVaried(false)
 
@@ -105,7 +105,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		}
 	}()
 
-	status, err = c.caching(ctx, next, keyBuf.Bytes())
+	status, err = c.caching(ctx, next, s.Tenant, keyBuf.Bytes())
 
 	return err
 }
@@ -150,11 +150,11 @@ func (c *Caching) logMatched(
 }
 
 // caching serves the response cached under key, else stores the one of
-// next, and returns how the cache answered. key is a pooled buffer: it is
-// only copied when stored. A response to a request a script changed or
-// answered since key was made is not: key no longer tells it.
+// next as one of tenant, and returns how the cache answered. key is a pooled
+// buffer: it is only copied when stored. A response to a request a script
+// changed or answered since key was made is not: key no longer tells it.
 func (c *Caching) caching(
-	ctx szhttp.Context, next chains.Handler, key []byte,
+	ctx szhttp.Context, next chains.Handler, tenant string, key []byte,
 ) (deliveryrulepb.CacheStatus, error) {
 	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
@@ -164,7 +164,7 @@ func (c *Caching) caching(
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
 		}
 
-		if !ctx.Varied() && c.setCache(ctx, key) {
+		if !ctx.Varied() && c.setCache(ctx, tenant, key) {
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
 		}
 
@@ -204,14 +204,15 @@ var (
 	_keyTraffic = []byte("\x00t")
 )
 
-// makeKey the cache key of the request: its method, scheme, host, path,
-// query and _keyHeaders, each ended by _keySep. The path is the escaped
-// one, as the upstream gets it: /a%2Fb and /a/b are two resources. What
-// the edge changes of the request follows, if anything (writeChanges).
-func (c *Caching) makeKey(
-	ctx szhttp.Context, traffic []trafficrules.Entry,
+// makeKey the cache key of the request, which s serves: the scope of s, then
+// the method, scheme, host, path, query and _keyHeaders of the request, each
+// ended by _keySep. The path is the escaped one, as the upstream gets it:
+// /a%2Fb and /a/b are two resources. What the edge changes of the request
+// follows, if anything (writeChanges).
+func (c *Caching) makeKey(ctx szhttp.Context, s *space.Space,
 ) *bytes.Buffer {
 	key := c.buf.Get()
+	_, _ = key.Write(s.CacheScope)
 	writePart(key, ctx.Method())
 	writePart(key, bytesconv.S2b(ctx.Scheme()))
 	writePart(key, ctx.Host())
@@ -222,7 +223,7 @@ func (c *Caching) makeKey(
 		writePart(key, ctx.Header(h))
 	}
 
-	writeChanges(key, ctx, traffic)
+	writeChanges(key, ctx, s.TrafficRules)
 
 	return key
 }
@@ -272,9 +273,10 @@ func writeSized(key *bytes.Buffer, part []byte) {
 	_, _ = key.Write(part)
 }
 
-// setCache stores the response to ctx under key when it may be shared,
-// and reports whether it did.
-func (c *Caching) setCache(ctx szhttp.Context, key []byte) bool {
+// setCache stores the response to ctx under key, as one of tenant, when it
+// may be shared, and reports whether it did.
+func (c *Caching) setCache(ctx szhttp.Context, tenant string, key []byte,
+) bool {
 	// checked before the headers are copied out of the response
 	if ctx.StatusCode() != http.StatusOK || len(ctx.ResponseBody()) == 0 {
 		return false
@@ -292,7 +294,7 @@ func (c *Caching) setCache(ctx szhttp.Context, key []byte) bool {
 	// is a copy, the values are not: the store copies them.
 	delete(headers, httpconst.HeaderAltSvc)
 
-	c.cached.Set(key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
+	c.cached.Set(tenant, key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
 		Headers: headers, Body: ctx.ResponseBody()}, ttl)
 
 	return true

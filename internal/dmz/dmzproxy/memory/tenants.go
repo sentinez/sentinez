@@ -16,13 +16,36 @@ package memory
 
 import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 )
 
-// ownTenant reports whether id is a tenant of its own: neither none nor the
-// one of a setting for local use.
-func ownTenant(id string) bool {
-	return id != "" && id != defaults.TenantId
+// tenants how many spaces each tenant runs on this edge, by Space.Tenant.
+type tenants map[string]int
+
+// enter counts one more Space of tenant.
+func (t tenants) enter(tenant string) { t[tenant]++ }
+
+// leave counts one Space of tenant less, and reports whether it was the last
+// one.
+func (t tenants) leave(tenant string) bool {
+	t[tenant]--
+	if t[tenant] > 0 {
+		return false
+	}
+
+	delete(t, tenant)
+
+	return true
+}
+
+// leaveTenant counts s, which its namespace runs no more, out of its tenant;
+// nil for none. The cached responses of a tenant go with its last Space. One
+// that a request still running on s adds afterwards is served to no other
+// tenant, and ages out.
+func (m *Memory) leaveTenant(s *space.Space) {
+	if s != nil && m.tenants.leave(s.Tenant) {
+		m.cdnCache.Drop(s.Tenant)
+	}
 }
 
 // foreign reports whether lower, a setting of szctl or the file, is of
@@ -33,7 +56,7 @@ func ownTenant(id string) bool {
 func foreign(tenant string, lower *edgepb.Setting) bool {
 	held := lower.GetMetadata().GetTenantId()
 
-	return ownTenant(held) && held != tenant
+	return space.OwnTenant(held) && held != tenant
 }
 
 // foreignLower reports whether the namespace ns of s, a setting of

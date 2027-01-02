@@ -221,8 +221,9 @@ func TestMakeKeySeparatesParts(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &Caching{buf: szsync.NewPool[bytes.Buffer]()}
-			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc), nil).String()
-			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc), nil).String()
+			s := &space.Space{}
+			a := c.makeKey(keyContext(tt.giveA, tt.giveAEnc), s).String()
+			b := c.makeKey(keyContext(tt.giveB, tt.giveBEnc), s).String()
 
 			assert.NotEqual(t, a, b)
 		})
@@ -269,6 +270,32 @@ func TestCacheKeysTheTrafficRulesOfTheSpace(t *testing.T) {
 		require.NoError(t, c.Handle(ctx, next))
 		assert.Equal(t, wantCalls[i], calls, "request %d", i)
 	}
+}
+
+// TestCacheServesNoOtherScope checks a domain that moves to another tenant,
+// resource or namespace is not served what the former one cached (#728).
+func TestCacheServesNoOtherScope(t *testing.T) {
+	c, events := newRecordedCache()
+	w := httpxtest.NewDiscard()
+
+	serve := func(scope string) deliveryrulepb.CacheStatus {
+		s := newBenchSpace()
+		s.CacheScope = []byte(scope)
+		w.Reset()
+		ctx := newBenchContext(w)
+		ctx.SetScope(s)
+		require.NoError(t, c.Handle(ctx, upstream(http.StatusOK)))
+
+		return events.got[len(events.got)-1].GetCacheStatus()
+	}
+
+	const hit, miss = deliveryrulepb.CacheStatus_CACHE_STATUS_HIT,
+		deliveryrulepb.CacheStatus_CACHE_STATUS_MISS
+
+	assert.Equal(t, miss, serve("former"))
+	assert.Equal(t, hit, serve("former"))
+	assert.Equal(t, miss, serve("next"))
+	assert.Equal(t, hit, serve("next"))
 }
 
 // TestCacheSkipsUnsafeMethods checks a POST reaches the upstream every

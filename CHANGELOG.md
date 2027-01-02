@@ -61,7 +61,10 @@ web console at one version.
 - CDN cache with `X-Cache: HIT`, keeping what RFC 9111 lets a shared cache
   keep (GET only, `Vary`, credentials, freshness capped at 1h), in a bounded
   store: the memory of the edge, the Olric cluster of the edges or a Redis
-  Cluster (`SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`).
+  Cluster (`SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`). A tenant is served only
+  what it cached, and holds at most `SZ_CDN_CACHE_SHARE` percent of the memory
+  (25 unset): past it, it evicts its own entries. Set 100 on an edge of one
+  tenant.
 - Lua hooks around the chain stages, declared with
   `---@stage http.request|response/<stage>`. The stages are `caching`,
   `secratelimit`, `waitingroom`, `staticassets`, `secrule`, `secruleset`,

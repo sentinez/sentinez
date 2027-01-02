@@ -341,9 +341,18 @@ entry per query string:
 
 | `SZ_CDN_CACHE_URI` | Store | Bound | Connections |
 |---|---|---|---|
-| unset, `memory://` | The memory of this edge, an LRU in 16 shards | `SZ_CDN_CACHE_SIZE` MiB (default 256); an entry over 1/16 of it is not kept | none |
+| unset, `memory://` | The memory of this edge, an LRU in 16 shards | `SZ_CDN_CACHE_SIZE` MiB (default 256), and per tenant `SZ_CDN_CACHE_SHARE` percent of it (default 25); an entry over 1/16 of the share is not kept (about 4 MiB by default) | none |
 | `olric://` | The DMap `sz.cdn` of the Olric cluster of the edges, shared by them | `SZ_CDN_CACHE_SIZE` MiB per node, LRU (Olric `MaxInuse`); an entry over 1 MiB (an Olric table) is not kept | none: through the Olric node the edge runs, which reaches the other nodes over the connections of the cluster |
 | `redis://h:p[,h:p]`, `rediss://` | A Redis Cluster, the hosts its seeds; keys `sz:cdn:<key>` | the `maxmemory` of Redis, set it with an LRU policy | at most `pool_size` (default 4) per node, opened on use, closed after 1 min idle; no replica read, no retry |
+
+In `memory://` a tenant takes no more than its share, whatever the number of
+its namespaces: past it, it evicts its own least recently used entries. When
+the shares in use fill the cache together (more than four tenants by default),
+the least recently used entry of them all is evicted. The entries of a tenant
+go when the edge serves its last namespace no more. A setting without a tenant
+of its own (none, or `tnt_default`) counts as a tenant by itself. An edge of
+one tenant only uses a quarter of its cache: set `SZ_CDN_CACHE_SHARE=100`. A
+remote store has no share per tenant, only its bound.
 
 A remote store (Olric, Redis) fails open: a lookup that errs or takes over
 200 ms is a miss, the request goes upstream. Entries are written in the
@@ -351,6 +360,9 @@ background by one writer per edge, so a miss does not wait for the store
 and the writes take one connection; past 64 MiB queued, new entries are
 dropped. Before the Olric node is ready, every lookup is a miss.
 
+- The key starts with the tenant, the resource and the namespace: a domain or
+  a namespace moved to another tenant is never served what the former one
+  cached.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
   stored as encoded by the upstream, e.g. gzip or br).
@@ -358,7 +370,7 @@ dropped. Before the Olric node is ready, every lookup is a miss.
   the actions of the traffic rules it matches (`MODIFY_HEADER`, `ROUTE_TO`,
   `REDIRECT`, evaluated before the lookup) and the headers the
   `http.request/caching` hooks set. Two requests the edge changes otherwise
-  never share an entry; one it does not change has the plain key. A response
+  never share an entry; one it does not change has the key above. A response
   to a request a script changed (`ctx:set_header`) or answered in a later
   stage is not stored (`BYPASS`): set such a header in a
   `http.request/caching` hook to keep it cached.

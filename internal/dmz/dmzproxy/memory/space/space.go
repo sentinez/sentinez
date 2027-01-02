@@ -47,6 +47,12 @@ var _empty = &Space{}
 type Space struct {
 	// Setting the one the Space is built from, normalized
 	Setting *edgepb.Setting
+	// Tenant who the edge counts what the Space uses on: the spaces of a
+	// tenant share one part of it (tenantKey)
+	Tenant string
+	// CacheScope starts the keys of the responses the Space caches: none
+	// is served to another tenant, resource or namespace
+	CacheScope []byte
 
 	Routes routes.Table
 	// Upstreams the reverse proxies of Routes; none in passthrough mode

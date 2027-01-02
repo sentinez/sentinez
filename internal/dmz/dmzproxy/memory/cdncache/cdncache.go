@@ -44,6 +44,9 @@ const (
 	_defaultSizeMiB = 256
 	// _maxSizeMiB bounds SZ_CDN_CACHE_SIZE: 1 TiB
 	_maxSizeMiB = 1 << 20
+	// _defaultShare is the share of a tenant, in percent, without
+	// SZ_CDN_CACHE_SHARE
+	_defaultShare = 25
 )
 
 // Entry is a cached response.
@@ -60,9 +63,13 @@ type Store interface {
 	// Get the entry of key; ok is false for none, or when the store
 	// fails. The entry is shared: it must not be written.
 	Get(ctx context.Context, key []byte) (e *Entry, ok bool)
-	// Set keeps e under key for ttl, or drops it when the store is full or
-	// fails: a remote store writes it in the background.
-	Set(key []byte, e *Entry, ttl time.Duration)
+	// Set keeps e, a response of tenant, under key for ttl, or drops it
+	// when the store is full or fails: a remote store writes it in the
+	// background. A key is of one tenant.
+	Set(tenant string, key []byte, e *Entry, ttl time.Duration)
+	// Drop forgets the entries of tenant, which the edge serves no more. A
+	// remote store keeps them until they expire: another edge may serve it.
+	Drop(tenant string)
 	// Close releases the store; the entries it holds in memory are lost.
 	Close(ctx context.Context) error
 }
@@ -82,12 +89,7 @@ func New(conf *settingpb.Config, n node) (Store, error) {
 
 	switch u.Scheme {
 	case _schemeMemory:
-		size, err := Size(conf)
-		if err != nil {
-			return nil, err
-		}
-
-		return NewMemory(size), nil
+		return newMemoryOf(conf)
 	case _schemeOlric:
 		if len(u.Hosts) > 0 {
 			return nil, errOlricHost
@@ -100,6 +102,25 @@ func New(conf *settingpb.Config, n node) (Store, error) {
 
 	return nil, fmt.Errorf("cdn cache uri: %w", u.Want(_schemeMemory,
 		_schemeOlric, _schemeRedis, _schemeRedisTLS))
+}
+
+// newMemoryOf the Memory of conf: SZ_CDN_CACHE_SIZE, shared between the
+// tenants by SZ_CDN_CACHE_SHARE.
+func newMemoryOf(conf *settingpb.Config) (Store, error) {
+	size, err := Size(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	key := settingpb.Sz_SZ_CDN_CACHE_SHARE
+
+	share, err := parseInt(key.String(), conf.Get(key), _defaultShare,
+		_wholeShare)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewMemory(size, share), nil
 }
 
 // Size is the most bytes the cache holds, SZ_CDN_CACHE_SIZE in MiB: the
