@@ -153,6 +153,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | CLS-07 | `szctl apply` lên một resource của console | Bị từ chối; traffic của nó không đổi |
 | CLS-08 | `szctl` dùng chứng chỉ khác `sentinez.szctl` | `PermissionDenied`, trừ `status` |
 | CLS-09 | `szctl delete setting <resource>` khi `proxy.yaml` cũng có resource đó | Setting của file được phục vụ trở lại |
+| CLS-10 | Với `make compose.shell.up` (gVisor), mở shell trên edge.02 trong console: `szctl status`, `szctl apply` một setting đã đổi, `edge-curl <domain>` | Trạng thái là của edge.02, lệnh ghi bị `PermissionDenied`, response là của edge.02 |
+| CLS-11 | Trong shell đó, thử tới Internet, Consul, edge.01 và máy chủ; rồi đóng shell | Không nơi nào trả lời. `docker ps -a` và `docker network ls` không còn gì tên `sentinez-shell-*` |
 
 ### API: control plane qua REST và console
 
@@ -170,6 +172,8 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | API-10 | Gọi một endpoint PORTAL/ADMIN không kèm token, rồi kèm một token đã hết hạn | `401` |
 | API-11 | `POST /platform/edge/cluster` bằng `SZ_ADMIN_USERNAME`, bằng user có `ROLE_SUPER_ADMIN` trong một tenant, rồi bằng admin của tenant | Hai lần đầu tạo được cluster, lần ba nhận `403`. Mọi user đã đăng nhập đều liệt kê được (`GET /platform/edge/clusters`) |
 | API-12 | `PUT /platform/edge/route` cho một domain: target weighted tổng 90, rồi 100; sau đó `DELETE /platform/edge/cluster` của một cluster đang được trỏ tới | `400` với 90, route được lưu với 100; lệnh xoá bị từ chối khi route còn trỏ tới cluster |
+| API-13 | `GET /platform/edge/nodes` và `POST /platform/edge/shell` bằng super admin, rồi bằng một member của tenant | Trả về các edge đang chạy, một URL và một ticket; member nhận `403`. Audit log có cả hai |
+| API-14 | Dừng `szshell`, hoặc bỏ `SZ_SHELL_URI`, rồi mở shell | `503`; các endpoint khác vẫn chạy |
 
 ### EVT: event và analytics
 
@@ -203,6 +207,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | UI-05 | `ui/apps/web` (`pnpm build && pnpm start`) | Trang public hiển thị đúng, các trang docs hoạt động |
 | UI-07 | Đăng nhập, chọn một tenant | Console mở `/d/console/home`. Ctrl+K / ⌘K mở ô tìm trang; các trang mở gần nhất nằm bên dưới |
 | UI-06 | `/d/operations/edge` bằng `admin`, rồi bằng một member của tenant | Admin thấy "Thêm cluster" trên canvas (và ở màn hình trống) cùng nút route trên mỗi dòng domain; thêm cluster và đặt route thì canvas vẽ lại. Member không thấy cả hai |
+| UI-08 | `/d/operations/shell` bằng `admin`: mở shell, đổi kích thước cửa sổ, Ctrl-C, dán, đổi theme, ngắt kết nối, mở lại; rồi đăng nhập bằng một member của tenant | Terminal theo kịp từng thao tác. Member không có nhóm Vận hành và bị trang từ chối |
 
 ### DPL: dataplane (Linux, quyền root)
 

@@ -69,8 +69,10 @@ func Listen(ctx context.Context, addr netip.Addr, subnet netip.Prefix,
 	}
 
 	r := &Relay{grpc: szgrpc.New(
-		grpc.MaxConcurrentStreams(_maxStreams)).AsServer()}
-	edgepb.RegisterSentinezEdgeServiceServer(r.grpc, &reader{t: target})
+		grpc.MaxConcurrentStreams(_maxStreams),
+		grpc.ChainUnaryInterceptor(logCalls(target))).AsServer()}
+	edgepb.RegisterSentinezEdgeServiceServer(r.grpc,
+		&reader{edge: target.Edge})
 
 	if target.HTTP != "" {
 		ln, err := listen(ctx, addr, subnet, HTTPSPort)

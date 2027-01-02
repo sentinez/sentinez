@@ -140,7 +140,7 @@ Two forms, one per kind of variable:
 | `SZ_ADDRESS` | all | Listen address; when empty each service falls back to its constant in [internal/defaults](../internal/defaults/defaults.go): edge `0.0.0.0:443` (TCP and UDP/HTTP/3), apiserver `0.0.0.0:9000`, realtime `0.0.0.0:7778`, dataplane and greeter `0.0.0.0:9001` |
 | `SZ_SECRET_KEY` | IAM | HMAC key for signing JWTs, **must be base64** |
 | `SZ_DATA_KEY` | apiserver | AES-256 key (32 random bytes, **base64**, `openssl rand -base64 32`) that seals the PEM and the private key of the CA certificates in the database. Required: the apiserver does not start without it. Losing or changing it makes the stored certificates unreadable |
-| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime | Origin of the console: the allowed WebAuthn origin and the only one allowed by CORS and by the WebSocket of realtime. Several: separate them with commas |
+| `SZ_CLIENT_ORIGIN` | IAM, apiserver, realtime, shell | Origin of the console: the allowed WebAuthn origin and the only one allowed by CORS and by the WebSockets of realtime and shell (unset, shell refuses every browser). Several: separate them with commas |
 | `SZ_POSTGRES_URI` | control plane | PostgreSQL URI (pgxpool), `postgres://user:password@host:5432/db?sslmode=...`; for the apiserver, add [`max_parallel_workers_per_gather=0`](07-controlplane.md) |
 | `SZ_TIMESCALE_URI`, `SZ_CLICKHOUSE_URI` | — | Declared but unused |
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` or `unix:///path`, for service discovery; on the edge, the zone leader election ([3.8](03-edge.md#zone-leader-election)), required when the edge is clustered |
@@ -173,6 +173,11 @@ Two forms, one per kind of variable:
 | `SZ_EDGE_GRPC_ADDRESS` | edge | gRPC service `szctl` manages the settings through ([16](16-szctl.md)), `host:port`. Unset: `127.0.0.1:8443`. The edge does not start with an address off loopback and no `SZ_TLS_*` |
 | `SZ_EDGE_ADVERTISE_ADDRESS` | edge | `host:port` the other services reach that gRPC service at, registered in Consul (`SZ_CONSUL_URI` is required). Unset: the edge is not registered |
 | `SZ_SHELL_URI` | apiserver | gRPC service of `szshell`, which opens the shells of the console, `http://host:port` or `https://` (mTLS with `SZ_TLS_*`, the certificate named `sentinez.apps.apiserver`). Unset: no shells |
+| `SZ_SHELL_GRPC_ADDRESS` | shell | gRPC service the apiserver opens the shells through, `host:port`. Unset: `127.0.0.1:9006`. szshell does not start with an address off loopback and no `SZ_TLS_*` |
+| `SZ_SHELL_PUBLIC_URL` | shell | Where the browsers reach the WebSocket, `wss://host[:port]` (`ws://` on localhost); required |
+| `SZ_SHELL_IMAGE` | shell | Image of the sandboxes. It is not pulled: have it on the host (`make sz.shell.sandbox.image.build`) |
+| `SZ_SHELL_RUNTIME` | shell | Docker runtime of the sandboxes. Unset: `runsc` (gVisor). szshell does not start when Docker lacks it; `runc` is for development only |
+| `SZ_SHELL_CONTAINER` | shell | Name of the container szshell runs in. Unset: it runs on the host, whose open ports the sandboxes reach |
 | `SZ_SYNC_TABLES` | centraldata | Tables (comma-separated) centraldata syncs to the edges; the default set when empty |
 | `SZ_SYNC_KEY` | centraldata, edge | HMAC key (base64, 32 bytes at least) signing the changes centraldata publishes; the edge verifies them with the same value |
 
@@ -196,6 +201,7 @@ apiserver, the proxy config and certificates. `SZ_CONSUL_URI` is always read.
 | collector (`szcollector`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_KAFKA_URI`, `SZ_POSTGRES_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` (`kafkas://`) |
 | greeter (`szgreeter`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
 | mcp (`szmcp`) | `SZ_ADDRESS`, `SZ_CONSUL_URI` |
+| shell (`szshell`) | `SZ_ADDRESS`, `SZ_CLIENT_ORIGIN`, `SZ_CONSUL_URI`, `SZ_SHELL_GRPC_ADDRESS`, `SZ_SHELL_PUBLIC_URL`, `SZ_SHELL_IMAGE`, `SZ_SHELL_RUNTIME`, `SZ_SHELL_CONTAINER`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY`, `SZ_OTLP_INTERNAL_URI` |
 
 Required, or the service does not start: `SZ_DATA_KEY` (apiserver), and
 `SZ_ZONE` with `SZ_CONSUL_URI` (edge), and a well-formed URI in every

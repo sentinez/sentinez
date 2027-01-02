@@ -9,6 +9,8 @@ make sz.apiserver.image.build    # TAG mặc định sentinez/apiserver
 make sz.edge.image.build         # sentinez/edge
 make sz.greeter.image.build      # sentinez/greeter
 make sz.centraldata.image.build  # sentinez/centraldata
+make sz.shell.image.build        # sentinez/szshell, service của shell
+make sz.shell.sandbox.image.build  # sentinez/shell, sandbox của shell
 ```
 
 Mẫu chung: stage `golang:1.27.1-alpine` (CGO tắt, `go mod tidy`, `go build
@@ -19,6 +21,7 @@ Mẫu chung: stage `golang:1.27.1-alpine` (CGO tắt, `go mod tidy`, `go build
 | apiserver | `docker-entrypoint.sh`: `--log_level info --mode prod --env_file ""` (biến môi trường lấy từ container) |
 | edge | `docker-entrypoint.sh`: thêm `--proxy_config ./proxy.yaml`, `--engine quic`, và `--cert_file`/`--cert_key_file` khi cả `SZ_EDGE_CERT` (mặc định `/etc/sz/ssl/certs/edge.crt`) lẫn `SZ_EDGE_KEY` (mặc định `/etc/sz/ssl/private/edge.key`) tồn tại. Image đóng gói sẵn `proxy.yaml` nhưng không có certificate: mount cặp cert/key lúc chạy (volume hoặc secret); `.dockerignore` loại `*.key`, `*.pem`, `*.crt`, `*.cert` và `.env` khỏi build context |
 | greeter, centraldata | Chạy `/bin/main` |
+| shell | `szshell --env_file=`, chạy bằng root vì dùng socket của Docker (biến môi trường lấy từ container) |
 
 ## 11.2 Docker Compose
 
@@ -41,6 +44,8 @@ Ngoài ra:
   gossip qua cổng 7777, cùng hai Consul server nữa
   (`sentinez.consul.02`/`03`) để bầu leader theo zone
   ([3.8](03-edge.md#bầu-leader-theo-zone)): `make compose.edge.up`.
+- `shell/` chạy `szshell` (`sentinez.apps.shell`), shell của console trên các
+  edge đó ([17](17-shell.md)): `make compose.shell.up`.
 - `mesh/` chạy greeter (`sentinez.apps.greeter`), `telemetry/` chạy Kafka UI.
 
 ## 11.3 Các cấu hình khác trong `deploy/`

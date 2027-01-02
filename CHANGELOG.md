@@ -97,7 +97,8 @@ web console at one version.
   Super admins open them in the console (Operations > Shell), or with
   `OpenEdgeShell`, once the API server has `SZ_SHELL_URI`. Their
   image (`deploy/shell`) has bash, `szctl` set on that edge, and `edge-curl`,
-  which sends a request to it whatever the DNS says.
+  which sends a request to it whatever the DNS says. `make compose.shell.up`
+  runs it in a container beside the edges of `deploy/docker/cluster`.
 - The domain is validated in the TLS handshake: a server name with no
   terminated setting (unknown, none, or passthrough) fails with
   `unrecognized_name` before any request is read.

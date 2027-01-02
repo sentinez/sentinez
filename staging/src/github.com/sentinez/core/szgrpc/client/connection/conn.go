@@ -22,19 +22,22 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+// Conn connects to addr in plaintext.
 func Conn(addr string) (*grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithChainUnaryInterceptor(validate.UnaryClientInterceptor()),
-	)
-
-	return conn, err
+	return ConnWith(addr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
 }
 
 // ConnWith is Conn with the dial options opts instead of the plaintext
 // credentials, ex: TLS.DialOptions and WithBearer.
+//
+// It takes no service config from the DNS: gRPC asks for a TXT record
+// (_grpc_config.<host>) before it connects, which no service has, and a
+// resolver that does not answer it, ex: that of Docker for the name of a
+// container, holds the first call for 20 seconds.
 func ConnWith(addr string, opts ...grpc.DialOption) (*grpc.ClientConn, error) {
 	opts = append([]grpc.DialOption{
+		grpc.WithDisableServiceConfig(),
 		grpc.WithChainUnaryInterceptor(validate.UnaryClientInterceptor()),
 	}, opts...)
 

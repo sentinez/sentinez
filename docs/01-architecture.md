@@ -55,6 +55,8 @@ Thick arrows are the path of a request; the response takes it back.
   leader and `proxy.yaml`. An edge runs without it, standalone, on its local
   `proxy.yaml`.
 - `szdataplane` is optional: without it the edge takes the requests directly.
+- `szshell` is optional too: it runs the shells of the console, apart from the
+  path of the requests ([17](17-shell.md)).
 - `szrealtime` (WebSocket `/ws`, message broadcast), `szmcp` and `szgreeter`
   run on their own.
 
@@ -70,6 +72,7 @@ Thick arrows are the path of a request; the response takes it back.
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Keeps the synced tables in memory, serves them to the edges (`Sync` stream) and publishes their changes on Olric ([7.6](07-controlplane.md#centraldata-sync-of-the-tables-to-the-edges)) |
 | `szcollector/v1` | [cmd/szcollector/v1/main.go](../cmd/szcollector/v1/main.go) | `collector.Collector`, `ingest.Ingest` | Consumes the events of the edges and the dataplanes from Kafka and inserts them in the analytic tables ([7.6](07-controlplane.md#collector-edge-event-ingest)) |
 | `szmcp` | [cmd/szmcp/main.go](../cmd/szmcp/main.go) | `mcp.Server` | MCP server: the tools of `integration/mcp` over streamable HTTP at `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
+| `szshell/v1` | [cmd/szshell/v1/main.go](../cmd/szshell/v1/main.go) | `shell.Server` | Runs the shells of the console, each in a sandbox on one edge it only reads ([17](17-shell.md)) |
 | `szctl` | [cmd/szctl/main.go](../cmd/szctl/main.go) | — | CLI that manages the settings of the edges over gRPC ([16](16-szctl.md)) |
 
 Every binary follows the same pattern:

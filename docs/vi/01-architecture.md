@@ -54,6 +54,8 @@ Mũi tên đậm là đường đi của một request; response đi ngược l�
   `proxy.yaml`. Edge vẫn chạy được khi không có Consul (standalone), với
   `proxy.yaml` trên máy.
 - `szdataplane` là tuỳ chọn: không có nó thì edge nhận request trực tiếp.
+- `szshell` cũng là tuỳ chọn: nó chạy shell của console, nằm ngoài đường đi của
+  request ([17](17-shell.md)).
 - `szrealtime` (WebSocket `/ws`, broadcast tin nhắn), `szmcp` và `szgreeter`
   chạy độc lập.
 
@@ -69,6 +71,7 @@ Mũi tên đậm là đường đi của một request; response đi ngược l�
 | `szcentraldata/v1` | [cmd/szcentraldata/v1/main.go](../../cmd/szcentraldata/v1/main.go) | `centraldata.CentralData` | Giữ các bảng được đồng bộ trong bộ nhớ, phục vụ edge (stream `Sync`) và publish thay đổi lên Olric ([7.6](07-controlplane.md#centraldata-đồng-bộ-các-bảng-xuống-edge)) |
 | `szcollector/v1` | [cmd/szcollector/v1/main.go](../../cmd/szcollector/v1/main.go) | `collector.Collector`, `ingest.Ingest` | Đọc event của các edge và dataplane từ Kafka rồi ghi vào các bảng analytic ([7.6](07-controlplane.md#collector-thu-nạp-event-của-edge)) |
 | `szmcp` | [cmd/szmcp/main.go](../../cmd/szmcp/main.go) | `mcp.Server` | MCP server: các tool của `integration/mcp` qua streamable HTTP tại `127.0.0.1:9004/mcp` ([15](15-mcp.md)) |
+| `szshell/v1` | [cmd/szshell/v1/main.go](../../cmd/szshell/v1/main.go) | `shell.Server` | Chạy shell của console, mỗi shell trong một sandbox trên một edge mà nó chỉ đọc ([17](17-shell.md)) |
 | `szctl` | [cmd/szctl/main.go](../../cmd/szctl/main.go) | — | CLI quản lý setting của các edge qua gRPC ([16](16-szctl.md)) |
 
 Mọi binary đều theo một khuôn:
