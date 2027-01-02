@@ -218,7 +218,7 @@ Hertz adapter for `szhttp`:
 - `Context`: implements `szhttp.Context` on top of `*app.RequestContext`.
 - `proxy`: HTTP(S) and WebSocket reverse proxies built on
   `hertz-contrib/reverseproxy`, with functional options (`WithTLS`,
-  `WithTimeout`, `WithStreamResponseBody`, ...).
+  `WithTimeout`, `WithMaxConns`, ...).
 - `net/std`: transport/connection forked from Hertz (CloudWeGo license) to
   expose `TLSConn` so the original `network.StdConn` can be recovered.
 

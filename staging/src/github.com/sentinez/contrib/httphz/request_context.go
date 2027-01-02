@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/tls"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
@@ -37,6 +38,9 @@ import (
 var (
 	_ szhttp.Context = (*Context)(nil)
 	_ io.Closer      = (*Context)(nil)
+
+	// _querySep what comes before the query of a URI.
+	_querySep = []byte{'?'}
 
 	_ctxPool = szsync.NewPoolCtr(func() *Context {
 		return &Context{
@@ -66,6 +70,7 @@ func NewContext(ctx context.Context, c *app.RequestContext,
 	}
 
 	hctx.start = time.Now()
+	hctx.trackBody()
 
 	return hctx
 }
@@ -143,10 +148,6 @@ func (c *Context) RemoteAddr() []byte {
 	return []byte(c.req.RemoteAddr().String())
 }
 
-func (c *Context) ResponseBody() []byte {
-	return c.req.Response.Body()
-}
-
 func (c *Context) ResponseHeader() map[string][][]byte {
 	headers := make(map[string][][]byte)
 	c.req.Response.Header.VisitAll(func(key, value []byte) {
@@ -197,8 +198,8 @@ func (c *Context) Protocol() string {
 	return c.req.Request.Header.GetProtocol()
 }
 
-// CaptureResponse implements szhttp.Context: fasthttp keeps the response
-// body anyway.
+// CaptureResponse implements szhttp.Context: ResponseBody reads the body
+// anyway.
 func (*Context) CaptureResponse() {}
 
 // OnResponseHeader implements szhttp.Context: fasthttp sends the response
@@ -247,8 +248,17 @@ func (c *Context) ResponseSize() int64 {
 	return int64(len(resp.Body()))
 }
 
+// URI implements szhttp.Context: the path and the query, as the other
+// engines give it.
 func (c *Context) URI() []byte {
-	return []byte(c.req.URI().String())
+	uri := c.req.URI()
+
+	path, query := uri.PathOriginal(), uri.QueryString()
+	if len(query) == 0 {
+		return bytes.Clone(path)
+	}
+
+	return slices.Concat(path, _querySep, query)
 }
 
 func (c *Context) VisitRequestHeaders(visitor func(k []byte, v []byte)) {

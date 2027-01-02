@@ -213,7 +213,7 @@ Adapter Hertz cho `szhttp`:
 - `Context`: cài `szhttp.Context` trên `*app.RequestContext`.
 - `proxy`: reverse proxy HTTP(S) và WebSocket dựa trên
   `hertz-contrib/reverseproxy`, với option kiểu functional (`WithTLS`,
-  `WithTimeout`, `WithStreamResponseBody`, ...).
+  `WithTimeout`, `WithMaxConns`, ...).
 - `net/std`: transport/connection fork từ Hertz (license CloudWeGo) để lộ
   `TLSConn` cho việc lấy `network.StdConn` gốc.
 

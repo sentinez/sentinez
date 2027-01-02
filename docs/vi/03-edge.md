@@ -103,6 +103,9 @@ Server Hertz ([httphz/server.go](../../staging/src/github.com/sentinez/contrib/h
 bật ALPN, H2C, HTTP/2 (`AddProtocol("h2", ...)`), stream body, dùng transport
 `net/std` fork từ Hertz. Mọi route đều đi vào `NoRoute(handler)` — tức một
 handler duy nhất cho mọi path. Chỉ dùng listener TCP (`opt.StdListener`).
+Trước chain, nó trả `405` cho `CONNECT`, và `400` cho method không phải token
+hoặc target có khoảng trắng hay ký tự điều khiển, thứ HTTP/2 chở được và sẽ
+thành phần khác của dòng request gửi lên upstream.
 
 ## 3.2 Fingerprint & context kết nối
 
@@ -209,8 +212,8 @@ setting WAF của namespace (0 = mặc định, `szcrs.DefaultBodyLimitBytes`,
 12.5 MiB, cũng là `SecRequestBodyLimit` của setting không đặt giá trị). Các
 byte đã đọc được trả lại trước phần còn lại của stream, nên upstream nhận
 nguyên vẹn body. `ctx:body()`, nguồn `BODY` của rule và WAF đều đọc qua
-`Body()`. Trên Hertz, request được trả lời khi `Body()` mới đọc một phần body
-thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
+`Body()`. Trên Hertz, request có body chưa được đọc hết, bởi `Body()` hay
+upstream, thì kết nối HTTP/1.1 của nó bị đóng, để phần còn lại không bị hiểu là request
 kế tiếp.
 
 <a id="canonical-path"></a>
@@ -236,10 +239,17 @@ và:
   bỏ nó (trả false khi đã gửi một phần) để stage tự trả lời. `101` luôn được
   gửi, các `1xx` khác bị bỏ.
 
-Trên Hertz các hàm này không làm gì: fasthttp giữ body của response và chỉ
-gửi response khi handler đã trả về, nên response vốn đã được giữ; `decide`
-không bao giờ được gọi, WAF kiểm tra response sau `next`, và `DropResponse`
-reset nó.
+Trên Hertz các hàm này không làm gì: server chỉ gửi response khi handler đã
+trả về, nên response vốn đã được giữ; `decide` không bao giờ được gọi, WAF
+kiểm tra response sau `next`, và `DropResponse` reset nó. Body được proxy chỉ
+được đọc từ upstream trong lúc gửi đi: `ResponseBody()` đọc nó trước, tối đa
+cũng 4 MiB, và trả về `nil` với body lớn hơn (vẫn được stream) hoặc body bị
+upstream cắt ngang (trả `502`). Vì vậy `caching` chỉ hỏi body sau cùng, khi
+các header cho phép lưu response, và không bao giờ với server-sent events:
+response được cache hoặc kiểm tra chỉ tới client khi đã đọc hết, hoặc quá
+4 MiB. Việc phải làm sau response (event ingress
+với kích thước và thời gian, chỗ của tenant) đi qua `szhttp.StreamedResponse`,
+hàm này chờ body như vậy kết thúc.
 
 Context trong pool bỏ buffer body lớn hơn 64 KiB. `SetPath` sao chép path vì caller
 có thể truyền buffer lấy từ pool.
@@ -490,7 +500,10 @@ Ghi chú:
   `Content-Type` (form, multipart, JSON, XML); body WAF không parse được bị từ
   chối với `400`, cũng như form hoặc JSON có hơn 1000 tham số mà Coraza không
   kiểm tra hết (rule 200002, 200003 và 200005, chỉ ghi log khi
-  `ENGINE_MODE_DETECTION_ONLY`).
+  `ENGINE_MODE_DETECTION_ONLY`). Body không có `Content-Type`, được đọc như
+  form, cũng bị từ chối khi có hơn 1000 tham số. Body kiểu khác (`text/plain`,
+  `application/octet-stream`) cũng được đọc như form nhưng không bị từ chối:
+  phần sau tham số thứ 1000 không được kiểm tra.
 - WAF kiểm tra tối đa 128 KiB body, bất kể `bodyLimitBytes`: các rule tốn
   khoảng 9 ms CPU cho mỗi KB khi bật mọi category. Body lớn hơn bị từ chối với
   `413` trước khi CRS đọc nó (rule 200022), cũng như JSON vượt 256 KiB sau khi
@@ -527,7 +540,8 @@ Ghi chú:
   sinh ID còn thiếu `srule_<uuid>` / `cond_<nanoid>`.
 - Biến hỗ trợ trong `proxySetHeaders`
   ([core/szhttp/variable](../../staging/src/github.com/sentinez/core/szhttp/variable/variable.go)):
-  `$host`, `$remote_addr`, `$scheme`, `$request_uri`,
+  `$host`, `$remote_addr`, `$scheme`, `$request_uri` (path và query, trước khi
+  route rewrite),
   `$proxy_add_x_forwarded_for`. Chỉ hỗ trợ khi **toàn bộ giá trị** là một biến;
   chuỗi khác chứa `$` gây lỗi khi route. Header key không hợp lệ (RFC 7230) bị
   bỏ qua với cảnh báo. `$remote_addr` là `RequestIP()`.
@@ -591,7 +605,12 @@ bị đóng (`ReverseProxy.CloseIdleConnections`), thay vì chờ idle timeout.
   (`upstream + URI`) được dựng riêng cho từng request. Nó kiểm tra handshake
   của client trước khi dial, gửi upstream các header của request (cả header
   edge đặt, địa chỉ peer nối vào `X-Forwarded-For`), và đóng kết nối upstream
-  khi request kết thúc. Upstream không trả lời thì `502`.
+  khi request kết thúc. Upstream không trả lời thì `502`. Response được
+  stream. Kết nối upstream của response chưa đọc hết bị đóng: client đã rời đi
+  (server tự nhận biết, trừ khi client reset riêng một stream HTTP/2 lúc
+  upstream không gửi gì, khi đó chỉ biết ở các byte kế tiếp), hoặc upstream cắt
+  ngang, và client thấy được điều đó. Các `1xx` của upstream được bỏ qua, `101`
+  không ai yêu cầu thì trả `502`.
 - `net/http` (`httpx.ReverseProxy`, dùng cho engine `Quic` và `Standard`):
   `httputil.NewSingleHostReverseProxy` với `http.RoundTripper` truyền vào
   (`network.StandardTransporter(opts)`, dial timeout 30s, `MaxConnsPerHost`
@@ -856,8 +875,10 @@ edge tự đếm.
 - **Request.** `domain` đếm một request từ lúc biết `Space` của nó tới khi
   chain trả về. Trên engine standard và QUIC, lúc đó response đã gửi xong, nên
   request dài (tải file, server-sent events, WebSocket) giữ chỗ tới khi kết
-  thúc. Hertz gửi response sau khi chain trả về: nó không tính thời gian client
-  chậm đọc response, cũng không tính WebSocket sau khi upgrade.
+  thúc. Hertz gửi response sau khi chain trả về: body stream từ upstream cũng
+  giữ chỗ tới khi kết thúc, nhưng body nằm trong bộ nhớ (do edge ghi, lấy từ
+  cache hoặc đã kiểm tra) thì không tính thời gian client chậm đọc, cũng không
+  tính WebSocket sau khi upgrade.
 - **Kết nối.** Mỗi lần dial lấy một chỗ trước khi bắt đầu, và kết nối trả chỗ
   khi đóng (`szhttp.DialIn`, `Conns` của `szhttp.UpstreamDial`): TCP và HTTP/3
   trên mọi engine, WebSocket và passthrough. Tenant hết chỗ thì đóng các kết nối idle

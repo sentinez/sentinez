@@ -105,7 +105,10 @@ The Hertz server ([httphz/server.go](../staging/src/github.com/sentinez/contrib/
 enables ALPN, H2C, HTTP/2 (`AddProtocol("h2", ...)`) and body streaming, and
 uses a `net/std` transport forked from Hertz. Every route goes to
 `NoRoute(handler)` — a single handler for all paths. It only uses the TCP
-listener (`opt.StdListener`).
+listener (`opt.StdListener`). Before the chain it answers `405` to `CONNECT`,
+and `400` to a method that is no token or a target with a space or a control
+character, which HTTP/2 can carry and which would be other parts of the
+request line sent upstream.
 
 ## 3.2 Fingerprints & connection context
 
@@ -221,8 +224,8 @@ first `BodyLimit()` bytes, set by the `domain` stage to the
 setting without one). The bytes read are given again before the rest of the
 stream, so the upstream gets the body whole. `ctx:body()`, the `BODY` source
 of the rules and the WAF all read it through `Body()`. On Hertz, a request
-answered before the end of a body `Body()` read in part closes its HTTP/1.1
-connection, so the rest is never taken for the next request.
+whose body was not read to its end, by `Body()` or the upstream, closes its
+HTTP/1.1 connection, so the rest is never taken for the next request.
 
 <a id="canonical-path"></a>
 **Canonical path.** The `domain` stage sets the path of the request to its
@@ -250,10 +253,18 @@ status and:
   once part of it was sent) for the stage to answer instead. A `101`
   is always sent, other `1xx` are dropped.
 
-On Hertz these are no-ops: fasthttp keeps the response body and sends the
-response once the handler returned, so it is held anyway; `decide` is never
-called and the WAF inspects the response after `next`, and `DropResponse`
-resets it.
+On Hertz these are no-ops: the server sends the response once the handler
+returned, so it is held anyway; `decide` is never called and the WAF inspects
+the response after `next`, and `DropResponse` resets it. A proxied body is
+read from the upstream only as it is sent: `ResponseBody()` reads it first, up
+to the same 4 MiB, and gives `nil` for a larger one, still streamed, or for
+one the upstream cut short, answered `502`. `caching` therefore asks for it
+last, once the headers allow storing the response, never for server-sent
+events: a cacheable or inspected response reaches the client once it is whole,
+or past 4 MiB. What must come after the
+response (the ingress event with its size and duration, the place of the
+tenant) goes through `szhttp.StreamedResponse`, which waits for the end of such a
+body.
 
 Pooled contexts drop body buffers larger than 64 KiB. `SetPath` copies the
 path, since callers may pass pooled buffers.
@@ -509,7 +520,10 @@ Notes:
   `Content-Type` (form, multipart, JSON, XML) and one the WAF cannot parse is
   refused with a `400`, as is a form or a JSON document of more than 1000
   arguments, which Coraza would not inspect whole (rules 200002, 200003 and
-  200005, only logged in `ENGINE_MODE_DETECTION_ONLY`).
+  200005, only logged in `ENGINE_MODE_DETECTION_ONLY`). So is a body of more
+  than 1000 arguments without a `Content-Type`, read as a form. A body of any
+  other type (`text/plain`, `application/octet-stream`) is read as a form too
+  but not refused: what follows its 1000th argument is not inspected.
 - The WAF inspects 128 KiB of body at most, whatever `bodyLimitBytes`: the
   rules take about 9 ms of CPU per KB with every category. More is refused
   with a `413` before the CRS reads it (rule 200022), as is a JSON document
@@ -550,7 +564,8 @@ Notes:
   `cond_<nanoid>`.
 - Variables supported in `proxySetHeaders`
   ([core/szhttp/variable](../staging/src/github.com/sentinez/core/szhttp/variable/variable.go)):
-  `$host`, `$remote_addr`, `$scheme`, `$request_uri`,
+  `$host`, `$remote_addr`, `$scheme`, `$request_uri` (path and query, before
+  the rewrite of the route),
   `$proxy_add_x_forwarded_for`. They only work when the **whole value** is
   one variable; any other string containing `$` makes routing fail. Invalid
   header keys (RFC 7230) are dropped with a warning. `$remote_addr` is
@@ -618,7 +633,11 @@ timeout.
   client before dialing, sends the upstream the headers of the request (the
   ones the edge set included, the peer appended to `X-Forwarded-For`), and
   closes the upstream connection with the request. An upstream that does not
-  answer gives `502`.
+  answer gives `502`. Responses are streamed. The upstream connection of one
+  not read to its end is closed: the client left (the server senses it, except
+  the reset of one HTTP/2 stream while the upstream sends nothing, seen at its
+  next bytes), or the upstream cut it, which the client then sees. The `1xx`
+  of an upstream are skipped, and a `101` nobody asked for gives `502`.
 - `net/http` (`httpx.ReverseProxy`, used by the `Quic` and `Standard`
   engines): `httputil.NewSingleHostReverseProxy` with the given
   `http.RoundTripper` (`network.StandardTransporter(opts)`, 30s dial
@@ -892,9 +911,10 @@ edge counts on its own.
 - **Requests.** `domain` counts a request from the moment its `Space` is known
   until the chain returns. On the standard and QUIC engines the response is
   sent by then, so a long one (a download, server-sent events, a WebSocket)
-  keeps its place until it ends. Hertz sends the response after the chain: it
-  counts neither the time a slow client takes to read it, nor a WebSocket once
-  upgraded.
+  keeps its place until it ends. Hertz sends the response after the chain: a
+  body streamed from the upstream keeps its place until it ends too, but not
+  one held in memory (written by the edge, cached or inspected) while a slow
+  client reads it, nor a WebSocket once upgraded.
 - **Connections.** Each dial takes a place before it starts, and the connection
   gives it back when it is closed (`szhttp.DialIn`, the `Conns` of
   `szhttp.UpstreamDial`): TCP and HTTP/3 on every engine, WebSocket and

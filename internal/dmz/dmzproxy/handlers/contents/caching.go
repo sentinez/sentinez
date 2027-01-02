@@ -278,7 +278,7 @@ func writeSized(key *bytes.Buffer, part []byte) {
 func (c *Caching) setCache(ctx szhttp.Context, tenant string, key []byte,
 ) bool {
 	// checked before the headers are copied out of the response
-	if ctx.StatusCode() != http.StatusOK || len(ctx.ResponseBody()) == 0 {
+	if ctx.StatusCode() != http.StatusOK {
 		return false
 	}
 
@@ -289,24 +289,32 @@ func (c *Caching) setCache(ctx szhttp.Context, tenant string, key []byte,
 		return false
 	}
 
+	// last: on Hertz it reads the body of the upstream, which the client
+	// only gets then
+	body := ctx.ResponseBody()
+	if len(body) == 0 {
+		return false
+	}
+
 	// Alt-Svc describes the edge listener, not the content; the server
 	// sets it on every response, so caching it would duplicate it. The map
 	// is a copy, the values are not: the store copies them.
 	delete(headers, httpconst.HeaderAltSvc)
 
 	c.cached.Set(tenant, key, &cdncache.Entry{StatusCode: ctx.StatusCode(),
-		Headers: headers, Body: ctx.ResponseBody()}, ttl)
+		Headers: headers, Body: body}, ttl)
 
 	return true
 }
 
 // keepFor how long a shared cache may keep the response to ctx, with
 // headers, at now; 0 when it may not (RFC 9111 3): it sets a cookie, it
-// varies on a header the key lacks, its Cache-Control forbids it, or the
-// request carries credentials the response does not allow sharing.
+// has no end, it varies on a header the key lacks, its Cache-Control forbids
+// it, or the request carries credentials the response does not allow sharing.
 func keepFor(ctx szhttp.Request, headers map[string][][]byte,
 	now time.Time) time.Duration {
 	if len(headers[httpconst.HeaderSetCookie]) > 0 ||
+		endless(headers[httpconst.HeaderContentType]) ||
 		!variesOnlyOnKey(headers[httpconst.HeaderVary]) {
 		return 0
 	}

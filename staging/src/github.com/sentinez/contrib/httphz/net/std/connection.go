@@ -159,6 +159,7 @@ func (c *Conn) ReadFrom(r io.Reader) (n int64, err error) {
 		return
 	}
 
+	// flushed as it comes: r may be a long body, or a slow one
 	var buf [32 * 1024]byte
 	for {
 		m, rerr := r.Read(buf[:])
@@ -169,6 +170,10 @@ func (c *Conn) ReadFrom(r io.Reader) (n int64, err error) {
 			}
 			copy(dst, buf[:m])
 			n += int64(m)
+
+			if werr = c.Flush(); werr != nil {
+				return n, werr
+			}
 		}
 		if rerr != nil {
 			if rerr != io.EOF {

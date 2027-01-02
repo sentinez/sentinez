@@ -49,6 +49,8 @@ var _keepForTests = []struct {
 	{"no-store", nil, h("Cache-Control", "public, NO-STORE"), 0},
 	{"no-cache", nil, h("Cache-Control", "no-cache"), 0},
 	{"private", nil, h("Cache-Control", `private="X"`), 0},
+	{"events", nil, h("Content-Type", "Text/Event-Stream; charset=utf-8"),
+		0},
 	{"set-cookie", nil, h("Set-Cookie", "a=1"), 0},
 	{"expires", nil, h("Expires", "Wed, 09 Dec 2026 10:05:00 GMT"),
 		5 * time.Minute},
