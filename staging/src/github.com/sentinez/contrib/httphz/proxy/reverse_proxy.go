@@ -118,7 +118,6 @@ func (p *ReverseProxy) Serve(ctx szhttp.Context) {
 }
 
 func (p *ReverseProxy) serve(ctx szhttp.Context) {
-
 	upgrade := string(ctx.Header(szbytestr.HeaderUpgrade))
 	if upgrade == "websocket" || upgrade == "WebSocket" {
 		keepLoop(ctx)
