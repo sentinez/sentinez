@@ -230,7 +230,9 @@ canonical form (`szhttp.CanonicalPath`): dot segments resolved, `%2e` being a
 dot, and repeated slashes collapsed. The other escapes stay, so the upstream
 gets the `%2F` of an object name. A path servers read differently is answered
 `400`: an invalid escape, or a dot segment next to an escaped slash
-(`/x/..%2Fadmin`). `Path()`, what the rules and the routes match, is that path
+(`/x/..%2Fadmin`), next to a backslash (`/x/..\admin`, IIS) or before a
+semicolon (`/x/..;/admin`, Tomcat), the last two escaped or not. Another path
+parameter stays (`/a;b=c`). `Path()`, what the rules and the routes match, is that path
 decoded, the slashes collapsed again (`/%2Fadmin` matches `/admin`);
 `EscapedPath()` is what goes upstream and into the cache key.
 
@@ -313,7 +315,8 @@ function before or after a stage with `---@stage http.request/<stage>` or
 `staticassets`, `secrule`, `secruleset`, `trafficrule` and `router`. A before hook may answer
 the request, which skips the stage; an after hook runs once the stage and
 the ones after it returned. A script that fails or passes its 50 ms, even
-within a Lua pattern, is logged and skipped; with `---@on_error block` in it,
+within a Lua pattern, is logged and skipped (the wait for a body the client
+sends slowly does not count, the engine bounds it); with `---@on_error block` in it,
 the request is answered `503` instead of going on. See
 the [szscript README](../staging/src/github.com/sentinez/defense/szscript/README.md).
 
@@ -518,6 +521,10 @@ Notes:
   fields and part headers do; a file sent as the raw body does count. In
   `ENGINE_MODE_DETECTION_ONLY` the request passes, logged, and its body is
   not inspected further.
+- A multipart body of more than 1000 parts is refused with a `400` (rule
+  200024): Coraza writes a temporary file for each one with a file name. In
+  `ENGINE_MODE_DETECTION_ONLY` the request passes, logged, and its body is not
+  inspected.
 - A query of more than 1000 arguments is refused with a `400` the same way
   (rule 200004), whatever the `categories` and with or without
   `request.bodyAccess`.

@@ -51,10 +51,12 @@ var (
 	errSet        = errors.New("malformed pattern (missing ']')")
 	errBalance    = errors.New("malformed pattern (missing arguments " +
 		"to '%b')")
+	errFrontier = errors.New("malformed pattern (missing '[' after '%f')")
 )
 
 // matcher matches a Lua pattern as the reference implementation does
-// (lstrlib.c of Lua 5.1). The one of gopher-lua recurses on the Go stack
+// (lstrlib.c of Lua 5.1, its undocumented %f included).
+// The one of gopher-lua recurses on the Go stack
 // for each character of the subject, whose overflow ends the process, and
 // never looks at the context: a match takes any time.
 type matcher struct {
@@ -122,14 +124,14 @@ func (m *matcher) items(s, p int) int {
 			return m.openCapture(s, p+1, _capOpen)
 		case rest[0] == ')':
 			return m.closeCapture(s, p+1)
+		case rest == "$" && s == len(m.src):
+			return s
 		case rest == "$":
-			if s == len(m.src) {
-				return s
-			}
-
 			return _noMatch
 		case strings.HasPrefix(rest, "%b"):
 			s, p = m.balance(s, p+2), p+4
+		case strings.HasPrefix(rest, "%f"):
+			s, p = m.frontier(s, p+2)
 		case len(rest) > 1 && rest[0] == '%' && isDigit(rest[1]):
 			s, p = m.captured(s, rest[1]), p+2
 		default:
@@ -318,6 +320,36 @@ func (m *matcher) balance(s, p int) int {
 	m.spend(len(m.src) - s)
 
 	return _noMatch
+}
+
+// frontier matches %f[set], its set at p: no character, where one of the
+// set follows one that is not, both ends of the subject being a \0. It
+// returns s and the end of the set.
+func (m *matcher) frontier(s, p int) (int, int) {
+	if p >= len(m.pat) || m.pat[p] != '[' {
+		return m.fail(errFrontier), p
+	}
+
+	end := m.setEnd(p + 1)
+	if end == _noMatch {
+		return _noMatch, p
+	}
+
+	var prev, next byte
+	if s > 0 {
+		prev = m.src[s-1]
+	}
+
+	if s < len(m.src) {
+		next = m.src[s]
+	}
+
+	set := m.pat[p+1 : end-1]
+	if inSet(prev, set) || !inSet(next, set) {
+		return _noMatch, p
+	}
+
+	return s, end
 }
 
 // classEnd the end of the character class at p.

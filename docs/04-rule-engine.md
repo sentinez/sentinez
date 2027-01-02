@@ -79,6 +79,12 @@ Notes:
   the string sources (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, a `HEADER`
   or `QUERY` value). A side that is not a number never matches.
 - Unknown sources never match (`bypass = false`).
+- The table is what the matchers evaluate. `szrule.Schema` is narrower, and the
+  API, `szctl` and the rule scripts only take a condition it has: a `METHOD`
+  with EQ, NE, IN or NOT_IN and one of the methods it lists, the numeric
+  operators on a `HEADER` or `QUERY` value only. The value is never empty, but
+  for EQ, NE, IN and NOT_IN on `BODY` or a `HEADER` or `QUERY` value: an absent
+  one compares as empty.
 - Prefer `TLS_PQC` to a list of `TLS_GROUP` names: it stays right when Go adds
   a group. Both are the key exchange of the connection, so behind a proxy that
   terminates TLS they are the one of the proxy. The `caching` stage answers a
@@ -258,7 +264,10 @@ values. `not`, `and`, `or` and parentheses nest as deep as the expression
 does, up to 256 conditions (`szscript.MaxConditions`): no group is
 multiplied out into branches. A script outside of the form (a local, a
 loop...) fails the load with an error wrapping `szscript.ErrNotDeclarative`,
-and the previous chain stays.
+and the previous chain stays. So does one with a condition
+`szrule.ValidateScripted` refuses, by the schema of the API
+(`szrule.ErrInvalidCondition`): `ctx:ip():find("10.", 1, true)` would never
+match, nor `ctx:ip() == "ten"`.
 
 For example, to challenge the clients without a post-quantum key exchange on
 a sensitive route:

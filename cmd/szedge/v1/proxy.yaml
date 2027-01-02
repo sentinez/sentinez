@@ -199,13 +199,11 @@ setting:
                 - rules:
                   - condition:
                       source: FIELD_SOURCE_IP
-                      key: "10.0.0.10"
                       operator: OPERATOR_EQ
                       value: "10.0.0.10"
 
                   - condition:
                       source: FIELD_SOURCE_METHOD
-                      key: "POST"
                       operator: OPERATOR_EQ
                       value: "POST"
 
@@ -375,7 +373,6 @@ setting:
               - rules:
                 - condition:
                     source: FIELD_SOURCE_METHOD
-                    key: "GET"
                     operator: OPERATOR_EQ
                     value: "GET"
 
@@ -383,7 +380,6 @@ setting:
                 # before the secrules and would skip the challenge.
                 - condition:
                     source: FIELD_SOURCE_PATH
-                    key: "/login"
                     operator: OPERATOR_NE
                     value: "/login"
 

@@ -175,9 +175,9 @@ func (r *Registry) stateOf(owner, ns string, source edgepb.SettingSource,
 
 // Check reports why the setting s, normalized, would not load as the one of
 // szctl for its resource, stored being the others of the store: a part of it
-// that does not build, a namespace or a domain it cannot have (ErrCentral,
-// ErrHeld), a tenant without room for it (ErrQuota). It changes nothing. One
-// stored already is not built again.
+// that does not build, a condition the schema refuses, a namespace or a
+// domain it cannot have (ErrCentral, ErrHeld), a tenant without room for it
+// (ErrQuota). It changes nothing. One stored already is not built again.
 func (r *Registry) Check(s *edgepb.Setting,
 	stored []*edgepb.ManagedSetting) error {
 	res := s.GetIngress().GetResource()
@@ -197,8 +197,18 @@ func (r *Registry) Check(s *edgepb.Setting,
 		return nil
 	}
 
+	if err := checkExpressions(s); err != nil {
+		return err
+	}
+
+	return r.tryBuild(s)
+}
+
+// tryBuild reports why the setting s does not build, or its tenant has no
+// room for it.
+func (r *Registry) tryBuild(s *edgepb.Setting) error {
 	r.applyMu.Lock()
-	running, _ := r.Space(res.GetNamespace())
+	running, _ := r.Space(s.GetIngress().GetResource().GetNamespace())
 	owner, err := r.tenants.Admit(running.setting(), s)
 	r.applyMu.Unlock()
 	if err != nil {

@@ -39,6 +39,9 @@ type operatorSpec struct {
 	typ  secpb.ValueType
 	list bool
 	enum []string
+	// empty whether the value may be "", the one of an absent field. The
+	// console does not offer it: presence conditions say the same.
+	empty bool
 }
 
 type variant struct {
@@ -106,7 +109,7 @@ var (
 			variants: keyedVariants(),
 		},
 		plain(secpb.FieldSource_FIELD_SOURCE_PATH, _textOps...),
-		plain(secpb.FieldSource_FIELD_SOURCE_BODY, _textOps...),
+		plain(secpb.FieldSource_FIELD_SOURCE_BODY, orEmpty(_textOps)...),
 		plain(
 			secpb.FieldSource_FIELD_SOURCE_IP,
 			membershipOps(_typeIp, nil)...,
@@ -169,7 +172,7 @@ func keyedVariants() []variant {
 	})
 
 	return []variant{
-		{name: _variantValue, key: _keyRequired, ops: value},
+		{name: _variantValue, key: _keyRequired, ops: orEmpty(value)},
 		{
 			name: _variantPresence,
 			key:  _keyNone,
@@ -196,6 +199,21 @@ func membershipOps(typ secpb.ValueType, enum []string) []operatorSpec {
 		list(secpb.Operator_OPERATOR_IN, typ, enum),
 		list(secpb.Operator_OPERATOR_NOT_IN, typ, enum),
 	}
+}
+
+// orEmpty a copy of ops whose equalities take "" too: the source may be
+// absent from the request, and compares as empty then.
+func orEmpty(ops []operatorSpec) []operatorSpec {
+	ops = slices.Clone(ops)
+	for i := range ops {
+		switch ops[i].op {
+		case secpb.Operator_OPERATOR_EQ, secpb.Operator_OPERATOR_NE,
+			secpb.Operator_OPERATOR_IN, secpb.Operator_OPERATOR_NOT_IN:
+			ops[i].empty = true
+		}
+	}
+
+	return ops
 }
 
 func scalar(op secpb.Operator, typ secpb.ValueType) operatorSpec {

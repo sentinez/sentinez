@@ -140,6 +140,10 @@ func writeRequestBody(ctx szhttp.Context,
 		return nil, nil
 	}
 
+	if refused, err := refuseParts(tx, body); refused {
+		return tx.Interruption(), err
+	}
+
 	it, _, err := tx.WriteRequestBody(body)
 	if err != nil {
 		return nil, fmt.Errorf("write request body: %w", err)
