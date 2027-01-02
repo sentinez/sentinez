@@ -22,6 +22,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -185,6 +186,11 @@ func TestTenantRefusesPastItsConnections(t *testing.T) {
 
 	close(release)
 	require.NoError(t, <-done)
+	// making room told the transport to keep no connection: it closes this
+	// one right after the answer
+	require.Eventually(t, func() bool {
+		return d.tenant.Usage().Conns == 0
+	}, time.Second, time.Millisecond)
 	assert.NoError(t, dialerTo(t, s, origins[0]).get())
 }
 
