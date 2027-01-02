@@ -55,10 +55,11 @@ func NewReverseProxy(target string,
 
 	dialer := netstd.NewControlDialer(option.guard.Control)
 	tlsClient, err := client.NewClient(
+		client.WithTLSConfig(option.tlsConfig),
+		// after the TLS config, which sets a dialer of its own
 		client.WithDialer(dialer),
 		client.WithName(_hzHostClientName),
 		client.WithDisablePathNormalizing(true),
-		client.WithTLSConfig(option.tlsConfig),
 		client.WithMaxConnDuration(option.maxConnDuration),
 		client.WithResponseBodyStream(option.streamResponseBody),
 		client.WithDialTimeout(option.timeout),

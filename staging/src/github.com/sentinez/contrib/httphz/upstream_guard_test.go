@@ -15,7 +15,9 @@
 package httphz
 
 import (
+	"crypto/tls"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -55,23 +57,32 @@ func TestWSReverseProxyRefusesAnAddressNoUpstreamHas(t *testing.T) {
 }
 
 func TestReverseProxyChecksWithTheGuard(t *testing.T) {
-	srv, _ := countingOrigin(t, time.Millisecond)
+	plain, _ := countingOrigin(t, time.Millisecond)
+	secure := httptest.NewTLSServer(plain.Config.Handler)
+	t.Cleanup(secure.Close)
 	guard, err := szhttp.ParseUpstreamGuard(szhttp.UpstreamPrivate)
 	require.NoError(t, err)
 
 	tests := []struct {
-		name      string
-		giveGuard szhttp.UpstreamGuard
-		want      int
+		name       string
+		giveTarget string
+		giveGuard  szhttp.UpstreamGuard
+		want       int
 	}{
-		{"default", szhttp.UpstreamGuard{}, http.StatusNoContent},
-		{"private refused", guard, http.StatusBadGateway},
+		{"default", plain.URL, szhttp.UpstreamGuard{},
+			http.StatusNoContent},
+		{"private refused", plain.URL, guard, http.StatusBadGateway},
+		{"default, https", secure.URL, szhttp.UpstreamGuard{},
+			http.StatusNoContent},
+		{"private refused, https", secure.URL, guard,
+			http.StatusBadGateway},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			proxy, err := AcceptReverse(srv.URL,
-				szhttp.ReverseOptions{Guard: tt.giveGuard})
+			proxy, err := AcceptReverse(tt.giveTarget,
+				szhttp.ReverseOptions{Guard: tt.giveGuard,
+					TLS: &tls.Config{InsecureSkipVerify: true}})
 			require.NoError(t, err)
 
 			assert.Equal(t, tt.want, serve(proxy))
