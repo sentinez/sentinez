@@ -44,13 +44,11 @@ func NewClock(ctx context.Context, limit time.Duration) *Clock {
 
 // Err implements context.Context: context.DeadlineExceeded past the limit.
 func (c *Clock) Err() error {
-	err := c.Context.Err()
-	if err != nil && errors.Is(context.Cause(c.Context),
-		context.DeadlineExceeded) {
+	if errors.Is(context.Cause(c.Context), context.DeadlineExceeded) {
 		return context.DeadlineExceeded
 	}
 
-	return err
+	return c.Context.Err()
 }
 
 // Stop ends the call.

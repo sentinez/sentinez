@@ -67,8 +67,9 @@ func refuseParts(tx types.Transaction, body []byte) (bool, error) {
 
 // countParts the most parts the WAF may read in body, 0 when it does not
 // read it as a multipart one: the delimiters of the boundary, as the WAF
-// finds it, wherever they are. The processor and the type are the ones of
-// the transaction, not of the request, which may have several.
+// finds it, wherever they are, the closing one included up to _maxParts. The
+// processor and the type are the ones of the transaction, not of the
+// request, which may have several.
 func countParts(vars plugintypes.TransactionVariables, body []byte) int {
 	if !strings.EqualFold(vars.RequestBodyProcessor().Get(), "multipart") {
 		return 0
@@ -87,7 +88,8 @@ func countParts(vars plugintypes.TransactionVariables, body []byte) int {
 	delimiter := []byte("--" + params["boundary"])
 	n := bytes.Count(body, delimiter)
 
-	if bytes.Contains(body, append(delimiter, "--"...)) {
+	// looked for only when it decides: it is at the end of the body
+	if n > _maxParts && bytes.Contains(body, append(delimiter, "--"...)) {
 		n-- // the closing one
 	}
 

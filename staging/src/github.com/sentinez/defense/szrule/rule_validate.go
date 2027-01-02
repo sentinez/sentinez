@@ -30,6 +30,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -59,9 +60,14 @@ func ValidateExpression(expr *secpb.Expression) error {
 
 // ValidateScripted ValidateExpression for an expression converted from a
 // rule script, where ctx:query("query") == "a" is not ambiguous: a script
-// checks the presence of a field with ctx:has_query.
+// checks the presence of a field with ctx:has_query. An empty group is a
+// return without condition.
 func ValidateScripted(expr *secpb.Expression) error {
-	return validateExpr(expr, validateSchema)
+	groups := slices.DeleteFunc(slices.Clone(expr.GetOrCondition()),
+		func(g *secpb.AndCondition) bool { return proto.Size(g) == 0 })
+
+	return validateExpr(&secpb.Expression{OrCondition: groups},
+		validateSchema)
 }
 
 // checkFunc checks a condition.

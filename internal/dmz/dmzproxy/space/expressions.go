@@ -15,6 +15,7 @@
 package space
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/sentinez/common/szdef/normalize"
@@ -30,7 +31,7 @@ func checkExpressions(s *edgepb.Setting) error {
 	sec, dlv := s.GetSecurity(), s.GetDelivery()
 	crs := sec.GetRuleset().GetCrs()
 
-	for _, err := range []error{
+	return cmp.Or(
 		checkRules("secrule", sec.GetSecrules()),
 		checkRules("rate limit", sec.GetLimiters()),
 		checkRules("ruleset exclusion", crs.GetExclusions()),
@@ -38,13 +39,7 @@ func checkExpressions(s *edgepb.Setting) error {
 		checkRules("cdn rule", normalize.CDNRules(dlv)),
 		checkRules("waiting room", dlv.GetWaitingRooms()),
 		checkRules("traffic rule", dlv.GetTrafficRules()),
-	} {
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
+	)
 }
 
 // checkRules fails on the first invalid expression of rules, of kind.

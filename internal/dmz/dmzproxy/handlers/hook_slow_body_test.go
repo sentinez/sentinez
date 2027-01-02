@@ -37,7 +37,7 @@ func postSlowly(t *testing.T, base, head, tail string,
 
 	conn, err := net.Dial("tcp", strings.TrimPrefix(base, "http://"))
 	require.NoError(t, err)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	_, err = fmt.Fprintf(conn, "POST /login HTTP/1.1\r\nHost: %s\r\n"+
 		"Content-Length: %d\r\n\r\n%s", _servedHost,

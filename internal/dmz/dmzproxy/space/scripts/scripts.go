@@ -20,7 +20,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/defense/szrule/rulescript"
@@ -129,7 +128,7 @@ func checkScript(r *secpb.SecRule) error {
 func converted(r *secpb.SecRule, expr *secpb.Expression,
 	action *secpb.SecurityAction) (*secpb.SecRule, error) {
 
-	if err := validate(expr); err != nil {
+	if err := szrule.ValidateScripted(expr); err != nil {
 		return nil, err
 	}
 
@@ -137,14 +136,4 @@ func converted(r *secpb.SecRule, expr *secpb.Expression,
 	c.Script, c.Expr, c.Action = "", expr, action
 
 	return c, nil
-}
-
-// validate checks expr, converted from a script, against the schema of the
-// conditions. An empty group, which the schema refuses, is a return without
-// condition.
-func validate(expr *secpb.Expression) error {
-	groups := slices.DeleteFunc(slices.Clone(expr.GetOrCondition()),
-		func(g *secpb.AndCondition) bool { return proto.Size(g) == 0 })
-
-	return szrule.ValidateScripted(&secpb.Expression{OrCondition: groups})
 }
