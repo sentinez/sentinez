@@ -143,14 +143,9 @@ func (s *SentinezEdgeServer) newFollower(ctx context.Context,
 		return nil, errors.Join(errCentralConfig, err)
 	}
 
-	cluster := s.proxy.Spaces().Cluster()
-	if cluster == nil {
-		return nil, errors.Join(errCentralConfig, errors.New("no cluster"))
-	}
-
-	source := dmzsync.NewSource(cluster, s.dialCentralData)
-
-	sink := central.NewSink(ctx, s.proxy.Spaces().Sources())
+	spaces := s.proxy.Spaces()
+	source := dmzsync.NewSource(spaces.Cluster(), s.dialCentralData)
+	sink := central.NewSink(ctx, spaces.Sources())
 
 	return dmzsync.New(source, sink, key, 0), nil
 }

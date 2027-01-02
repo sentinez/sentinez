@@ -41,8 +41,7 @@ type refusals struct {
 	// clients what the logs call them
 	clients string
 	counts  *szsync.Map[string, *atomic.Int64]
-	// lastLog unix nanos of the last log
-	lastLog atomic.Int64
+	logged  szlog.Throttle
 	now     func() time.Time
 	logf    func(format string, args ...any)
 }
@@ -54,7 +53,7 @@ func newRefusals(clients string) *refusals {
 		now:     time.Now,
 		logf:    szlog.Infof,
 	}
-	r.lastLog.Store(r.now().UnixNano())
+	r.logged.Restart(r.now())
 
 	return r
 }
@@ -68,14 +67,9 @@ func (r *refusals) add(ns string) {
 
 	r.counter(ns).Add(1)
 
-	now := r.now().UnixNano()
-	last := r.lastLog.Load()
-	if time.Duration(now-last) < _refusalLogEvery ||
-		!r.lastLog.CompareAndSwap(last, now) {
-		return
+	if since, due := r.logged.Due(r.now(), _refusalLogEvery); due {
+		r.flush(since)
 	}
-
-	r.flush(time.Duration(now - last))
 }
 
 // close logs the refusals not logged yet.
@@ -84,8 +78,7 @@ func (r *refusals) close() {
 		return
 	}
 
-	now := r.now().UnixNano()
-	r.flush(time.Duration(now - r.lastLog.Swap(now)))
+	r.flush(r.logged.Restart(r.now()))
 }
 
 // counter the count of namespace ns, created if missing.

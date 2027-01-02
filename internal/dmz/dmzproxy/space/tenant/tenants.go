@@ -16,6 +16,7 @@ package tenant
 
 import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/upstream"
 )
 
 // Tenants the ones with a namespace on this edge, by key, and what their
@@ -57,8 +58,11 @@ func (t *Tenants) Admit(running, st *edgepb.Setting) (*Tenant, error) {
 	return u.tenant, held.Add(size).Check(t.limits.Size)
 }
 
-// Enter counts st, which a namespace of owner runs from now on.
-func (t *Tenants) Enter(owner *Tenant, st *edgepb.Setting) {
+// Run counts st and upstreams, nil for none, which a namespace of owner runs
+// from now on, until Stop: owner may reclaim the idle connections of
+// upstreams.
+func (t *Tenants) Run(owner *Tenant, st *edgepb.Setting,
+	upstreams *upstream.Set) {
 	u, ok := t.byKey[owner.Key()]
 	if !ok {
 		u = &account{tenant: owner}
@@ -67,16 +71,19 @@ func (t *Tenants) Enter(owner *Tenant, st *edgepb.Setting) {
 
 	u.settings++
 	u.size = u.size.Add(SizeOf(st))
+	owner.run(upstreams)
 }
 
-// Leave counts st, which its namespace runs no more, out of owner, and
-// reports whether it was the last one of it.
-func (t *Tenants) Leave(owner *Tenant, st *edgepb.Setting) bool {
+// Stop counts st and upstreams, which their namespace runs no more, out of
+// owner, and reports whether they were the last ones of it.
+func (t *Tenants) Stop(owner *Tenant, st *edgepb.Setting,
+	upstreams *upstream.Set) bool {
 	u, ok := t.byKey[owner.Key()]
 	if !ok {
 		return false
 	}
 
+	owner.stop(upstreams)
 	u.settings--
 	u.size = u.size.Sub(SizeOf(st))
 	if u.settings > 0 {

@@ -347,7 +347,8 @@ func TestApplyDeleteOfTheResourceUnloadsIt(t *testing.T) {
 	}))
 
 	assert.False(t, loadedNs(r, "central-gone.example"))
-	assert.NotContains(t, r.owners.All(), "central-gone.example")
+	_, held := r.owners.Holder("central-gone.example")
+	assert.False(t, held)
 }
 
 func TestReplaceRemovesWhatTheNewSnapshotLacks(t *testing.T) {

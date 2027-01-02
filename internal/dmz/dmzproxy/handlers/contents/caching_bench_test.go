@@ -39,15 +39,13 @@ const _benchNamespace = "bench.example.com"
 // newBenchSpace a Space with a CDN rule matching every request.
 func newBenchSpace() *space.Space {
 	// an expr always builds
-	rules, _ := cdnrules.Build([]*deliveryrulepb.CDN{
-		{Rule: &deliveryrulepb.CDNRule{
-			Id:     "cdn_bench",
-			Status: typepb.Status_STATUS_ACTIVE,
-			Expr: &secpb.Expression{
-				OrCondition: []*secpb.AndCondition{{}},
-			},
-		}},
-	})
+	rules, _ := cdnrules.Build([]*deliveryrulepb.CDNRule{{
+		Id:     "cdn_bench",
+		Status: typepb.Status_STATUS_ACTIVE,
+		Expr: &secpb.Expression{
+			OrCondition: []*secpb.AndCondition{{}},
+		},
+	}})
 
 	return &space.Space{CDNRules: rules}
 }

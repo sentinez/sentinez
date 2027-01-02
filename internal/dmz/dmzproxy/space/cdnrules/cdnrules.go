@@ -31,13 +31,8 @@ type Entry struct {
 	Rule *deliveryrulepb.CDNRule
 }
 
-// Build the rule chain of the rules of cdns (rulechain.Build).
-func Build(cdns []*deliveryrulepb.CDN) ([]Entry, error) {
-	rules := make([]*deliveryrulepb.CDNRule, 0, len(cdns))
-	for _, cdn := range cdns {
-		rules = append(rules, cdn.GetRule())
-	}
-
+// Build the rule chain of rules (rulechain.Build).
+func Build(rules []*deliveryrulepb.CDNRule) ([]Entry, error) {
 	return rulechain.Build(rules, newEntry)
 }
 

@@ -30,12 +30,8 @@ type Rule interface {
 	GetPriority() int32
 }
 
-// Build the chain of the entries of rules. Inactive rules are skipped and
-// the rest are ordered by priority: a higher priority value runs first,
-// ties keep their given order. A rule entry rejects fails it.
-func Build[R Rule, E any](
-	rules []R, entry func(R) (E, error),
-) ([]E, error) {
+// Active the rules of rules a namespace runs, as the others are not built.
+func Active[R Rule](rules []R) []R {
 	active := make([]R, 0, len(rules))
 
 	for _, r := range rules {
@@ -43,6 +39,17 @@ func Build[R Rule, E any](
 			active = append(active, r)
 		}
 	}
+
+	return active
+}
+
+// Build the chain of the entries of rules. Inactive rules are skipped and
+// the rest are ordered by priority: a higher priority value runs first,
+// ties keep their given order. A rule entry rejects fails it.
+func Build[R Rule, E any](
+	rules []R, entry func(R) (E, error),
+) ([]E, error) {
+	active := Active(rules)
 
 	slices.SortStableFunc(active, func(a, b R) int {
 		return cmp.Compare(b.GetPriority(), a.GetPriority())

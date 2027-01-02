@@ -18,7 +18,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"sync/atomic"
 	"time"
 
 	"github.com/sentinez/common/szlog"
@@ -108,16 +107,12 @@ func (r *remote) Close(ctx context.Context) error {
 
 // warner logs the errors of a store, one per _warnEvery.
 type warner struct {
-	name string
-	// last is the unix nano time of the last warning
-	last atomic.Int64
+	name   string
+	warned szlog.Throttle
 }
 
 func (w *warner) warn(err error) {
-	now, last := time.Now().UnixNano(), w.last.Load()
-	if now-last < int64(_warnEvery) || !w.last.CompareAndSwap(last, now) {
-		return
+	if _, due := w.warned.Due(time.Now(), _warnEvery); due {
+		szlog.Warnf("cdn cache %s: %v", w.name, err)
 	}
-
-	szlog.Warnf("cdn cache %s: %v", w.name, err)
 }

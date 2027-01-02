@@ -28,28 +28,34 @@ import (
 func (r *Registry) claim(id, ns string, st *edgepb.Setting) bool {
 	res := st.GetIngress().GetResource()
 	if err := r.checkNames(res); err != nil {
-		r.fail(id, err.Error())
+		r.unserved.Fail(id, err.Error())
+		logNotLoaded(id, err.Error())
 
 		return false
 	}
 
 	if owner, ok := r.claimNamespace(id, ns, st); !ok {
-		r.outheld(id, ns, owner)
-		r.waiting.Add(id, st)
+		r.outheld(id, ns, owner, st)
 
 		return false
 	}
 
 	domain := res.GetDomain()
 	if holder, ok := r.claimDomain(domain, ns); !ok {
-		r.fail(id, fmt.Sprintf("domain %q is held by namespace %q",
-			domain, holder))
-		r.waiting.Add(id, st)
+		reason := fmt.Sprintf("domain %q is held by namespace %q", domain,
+			holder)
+		r.unserved.Wait(id, reason, st)
+		logNotLoaded(id, reason)
 
 		return false
 	}
 
 	return true
+}
+
+// logNotLoaded logs reason, why the setting of id claims no namespace.
+func logNotLoaded(id, reason string) {
+	szlog.Errorf("edge: setting of %q not loaded: %s", id, reason)
 }
 
 // outranks reports whether s, the setting of id, takes namespace ns from
@@ -84,8 +90,7 @@ func (r *Registry) claimNamespace(id, ns string, s *edgepb.Setting,
 			// of another tenant: nothing of it stays, even if s does not
 			// build
 			r.unload(holder, ns)
-			r.waiting.Add(holder, r.src.CentralSetting(holder))
-			r.outheld(holder, ns, id)
+			r.outheld(holder, ns, id, r.src.CentralSetting(holder))
 		}
 
 		r.owners.Take(ns, id)
@@ -94,17 +99,20 @@ func (r *Registry) claimNamespace(id, ns string, s *edgepb.Setting,
 	return r.owners.Claim(ns, id)
 }
 
-// outheld tells that owner holds the namespace ns of the setting of id: as
-// it should, for one of a higher source.
-func (r *Registry) outheld(id, ns, owner string) {
+// outheld keeps st, the setting of id, waiting for its namespace ns, and
+// tells that owner holds it: as it should, for one of a higher source.
+func (r *Registry) outheld(id, ns, owner string, st *edgepb.Setting) {
 	if source := r.src.Of(owner, ns); source > r.src.Of(id, ns) {
+		r.unserved.Wait(id, "", st)
 		szlog.Infof("edge: %s is served from %s, not from the setting of %q",
 			ns, sources.Name(source), id)
 
 		return
 	}
 
-	r.fail(id, fmt.Sprintf("namespace %q is held by %s", ns, owner))
+	reason := fmt.Sprintf("namespace %q is held by %s", ns, owner)
+	r.unserved.Wait(id, reason, st)
+	logNotLoaded(id, reason)
 }
 
 // loadWaiting loads the settings refused on a namespace or a custom domain
@@ -113,7 +121,7 @@ func (r *Registry) outheld(id, ns, owner string) {
 // not accept.
 func (r *Registry) loadWaiting() {
 	for {
-		id, s, ok := r.waiting.Take(r.claimable)
+		id, s, ok := r.unserved.Take(r.claimable)
 		if !ok {
 			return
 		}
@@ -148,7 +156,7 @@ func (r *Registry) claimDomain(domain, ns string) (string, bool) {
 	}
 
 	owner, _ := r.owners.Holder(holder)
-	next := r.waiting.Of(owner)
+	next := r.unserved.Waiting(owner)
 	if next == nil || sources.Namespace(next) != holder ||
 		next.GetIngress().GetResource().GetDomain() == domain {
 		return holder, false

@@ -69,23 +69,10 @@ func (r *Registry) Catalog(stored []*edgepb.ManagedSetting) []*Entry {
 	defer r.applyMu.Unlock()
 
 	var entries []*Entry
-	add := func(owner string, source edgepb.SettingSource,
+	r.src.Each(func(owner string, source edgepb.SettingSource,
 		s *edgepb.Setting) {
 		entries = append(entries, r.entry(owner, source,
 			&edgepb.ManagedSetting{Setting: s}))
-	}
-
-	r.src.Central.Range(func(id string, s *edgepb.Setting) bool {
-		add(id, sources.Central, s)
-		return true
-	})
-	r.src.Synced.Range(func(id string, s *edgepb.Setting) bool {
-		add(id, sources.File, s)
-		return true
-	})
-	r.src.Locals.Range(func(_ string, s *edgepb.Setting) bool {
-		add("", sources.File, s)
-		return true
 	})
 	for _, s := range stored {
 		entries = append(entries, r.managedEntry(s))
@@ -166,8 +153,8 @@ func (r *Registry) stateOf(owner, ns string, source edgepb.SettingSource,
 				r.src.Of(holder, ns))
 	}
 
-	reason, _ := r.failures.Load(owner)
-	if r.waiting.Of(owner) != nil {
+	reason := r.unserved.Reason(owner)
+	if r.unserved.Waiting(owner) != nil {
 		return edgepb.SettingState_SETTING_STATE_WAITING, reason
 	}
 

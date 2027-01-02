@@ -246,7 +246,7 @@ func TestLoadRefusesACertificate(t *testing.T) {
 			r.load("rsrc_1", securedTls(ns, "srule_1", tt.giveCert))
 
 			assert.False(t, loadedNs(r, ns))
-			reason, _ := r.failures.Load("rsrc_1")
+			reason := r.unserved.Reason("rsrc_1")
 			assert.Contains(t, reason, tt.wantReason)
 		})
 	}

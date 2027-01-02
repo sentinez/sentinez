@@ -14,20 +14,17 @@
 
 // Package directory tells which resource holds each namespace and custom
 // domain of the edge, resolves the hosts of the requests by it, and keeps the
-// settings that wait for a name another one holds.
+// settings that are not served, with why. The requests read the holders at
+// any time; who changes the directory takes a lock around it.
 package directory
 
 import (
-	"sync"
-
 	"github.com/sentinez/common/szsync"
 )
 
 // Claims the holder of each key: the resource id of a namespace, the namespace
 // of a custom domain (Hosts).
 type Claims struct {
-	// mu orders the writes; held is read without it
-	mu   sync.Mutex
 	held *szsync.Map[string, string]
 }
 
@@ -41,24 +38,9 @@ func (c *Claims) Holder(key string) (string, bool) {
 	return c.held.Load(key)
 }
 
-// All the holders, by key.
-func (c *Claims) All() map[string]string {
-	all := make(map[string]string)
-	c.held.Range(func(key, holder string) bool {
-		all[key] = holder
-
-		return true
-	})
-
-	return all
-}
-
 // Claim gives key to holder, unless another one holds it: it returns the
 // holder.
 func (c *Claims) Claim(key, holder string) (string, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	if cur, ok := c.held.Load(key); ok && cur != holder {
 		return cur, false
 	}
@@ -70,17 +52,11 @@ func (c *Claims) Claim(key, holder string) (string, bool) {
 
 // Take gives key to holder, whoever held it.
 func (c *Claims) Take(key, holder string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	c.held.Store(key, holder)
 }
 
 // Release frees key if holder holds it, and reports whether it did.
 func (c *Claims) Release(key, holder string) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	if cur, ok := c.held.Load(key); !ok || cur != holder {
 		return false
 	}

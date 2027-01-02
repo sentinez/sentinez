@@ -132,11 +132,9 @@ func (s *Space) Blocked(addr netip.Addr, now time.Time) bool {
 }
 
 // Start makes s, just built, the one its namespace runs next: what it took
-// over from the previous one follows its setting from now on. Its tenant may
-// reclaim its idle connections until it is released.
+// over from the previous one follows its setting from now on.
 func (s *Space) Start() {
 	s.Rooms.Apply()
-	s.Tenant.Run(s.Upstreams)
 }
 
 // Release ends s, which its namespace runs no more, or never did: it closes
@@ -153,7 +151,6 @@ func (s *Space) Release(kept *Space) {
 	}
 
 	s.Upstreams.Release(upstreams)
-	s.Tenant.Stop(s.Upstreams)
 }
 
 func tenantOf(st *edgepb.Setting) string {

@@ -15,7 +15,6 @@
 package proxyhz
 
 import (
-	"context"
 	"crypto/tls"
 	"io"
 	"net"
@@ -41,19 +40,12 @@ const _headerWSProtocol = "Sec-Websocket-Protocol"
 
 // NewWSReverseProxy a proxy of the websockets to target ("http://host" or
 // "https://host"), dialing as websocket.DefaultDialer does, an https one
-// with tlsConfig (nil: the defaults), but at an address guard refuses. Each
-// websocket holds a place of conns (nil: unbounded).
+// with tlsConfig (nil: the defaults), but within the bounds of up.
 func NewWSReverseProxy(target string, tlsConfig *tls.Config,
-	guard szhttp.UpstreamGuard, conns szhttp.ConnQuota) *WSReverseProxy {
-	tcp := &net.Dialer{Control: guard.Control}
+	up szhttp.UpstreamDial) *WSReverseProxy {
 	dialer := *websocket.DefaultDialer
 	dialer.TLSClientConfig = tlsConfig
-	dialer.NetDialContext = func(ctx context.Context, network, addr string,
-	) (net.Conn, error) {
-		return szhttp.DialIn(conns, func() (net.Conn, error) {
-			return tcp.DialContext(ctx, network, addr)
-		})
-	}
+	dialer.NetDialContext = up.Dialer(net.Dialer{})
 
 	return &WSReverseProxy{
 		target:   target,

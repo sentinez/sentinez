@@ -24,6 +24,8 @@ import (
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/connection/connectiontest"
 	"github.com/sentinez/core/szhttp"
+	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/blocklist"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,13 +45,22 @@ func issued(t *testing.T, domain string,
 	return &cert, files
 }
 
+// spaceNamed the Space of namespace ns, which blocks no one.
+func spaceNamed(ns string) *space.Space {
+	return &space.Space{Setting: &edgepb.Setting{
+		Ingress: &edgepb.Ingress{
+			Resource: &edgepb.Resource{Namespace: ns},
+		},
+	}}
+}
+
 // servedBy the domains of getCert, terminating the TLS of _testDomain only.
 func servedBy(getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error),
 ) tlsDomains {
 	return tlsDomains{
 		getCert: getCert,
-		terminates: func(serverName string) (string, bool) {
-			return serverName, serverName == _testDomain
+		terminates: func(serverName string) (*space.Space, bool) {
+			return spaceNamed(serverName), serverName == _testDomain
 		},
 	}
 }
@@ -178,8 +189,8 @@ func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
 		getCert: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			return nil, nil
 		},
-		terminates: func(name string) (string, bool) {
-			return name, served.Load()
+		terminates: func(name string) (*space.Space, bool) {
+			return spaceNamed(name), served.Load()
 		},
 	})
 	require.NoError(t, err)
@@ -197,7 +208,7 @@ func TestTLSConfigRefusesResumingUnservedDomain(t *testing.T) {
 
 func TestTLSConfigRefusesBlockedClient(t *testing.T) {
 	cert, _ := issued(t, _testDomain)
-	conf, err := newTLSConfig("", "", blockedIn(t, cert, _testDomain,
+	conf, err := newTLSConfig("", "", blockedBy(cert,
 		szhttp.TrustedProxies{}, time.Minute))
 	require.NoError(t, err)
 
@@ -213,20 +224,17 @@ func TestTLSConfigServesUnblockedClients(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		giveNs      string
 		giveProxies szhttp.TrustedProxies
 		giveUntil   time.Duration
 	}{
-		{name: "block over", giveNs: _testDomain, giveUntil: -time.Second},
-		{name: "other namespace", giveNs: "other.example.com",
+		{name: "block over", giveUntil: -time.Second},
+		{name: "trusted proxy", giveProxies: trusted,
 			giveUntil: time.Minute},
-		{name: "trusted proxy", giveNs: _testDomain,
-			giveProxies: trusted, giveUntil: time.Minute},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			conf, err := newTLSConfig("", "", blockedIn(t, cert, tt.giveNs,
+			conf, err := newTLSConfig("", "", blockedBy(cert,
 				tt.giveProxies, tt.giveUntil))
 			require.NoError(t, err)
 
@@ -237,33 +245,37 @@ func TestTLSConfigServesUnblockedClients(t *testing.T) {
 	}
 }
 
-// blockedIn servedCert of cert, blocking 127.0.0.1 in namespace ns for
-// until from now, unless it is one of proxies.
-func blockedIn(t *testing.T, cert *tls.Certificate, ns string,
-	proxies szhttp.TrustedProxies, until time.Duration) tlsDomains {
-	t.Helper()
-
-	clients := blocklist.NewClients()
-	clients.Block("127.0.0.1", time.Now().Add(until))
-
+// servedIn servedCert of cert, for the Space s alone.
+func servedIn(cert *tls.Certificate, s *space.Space) tlsDomains {
 	d := servedCert(cert)
-	d.blocked = blockedPeer(proxies, func(of string, addr netip.Addr) bool {
-		return of == ns && clients.Blocked(addr, time.Now())
-	}, func(string) {})
+	d.terminates = func(string) (*space.Space, bool) { return s, true }
+
+	return d
+}
+
+// blockedBy servedIn a Space blocking 127.0.0.1 for until from now, unless
+// it is one of proxies.
+func blockedBy(cert *tls.Certificate, proxies szhttp.TrustedProxies,
+	until time.Duration) tlsDomains {
+	s := spaceNamed(_testDomain)
+	s.Clients = blocklist.NewClients()
+	s.Clients.Block("127.0.0.1", time.Now().Add(until))
+
+	d := servedIn(cert, s)
+	d.blocked = blockedPeer(proxies, func(string) {})
 
 	return d
 }
 
 func TestTLSConfigRefusesBlockedRange(t *testing.T) {
 	cert, _ := issued(t, _testDomain)
-	ranges := blocklist.NewRanges(
+	s := spaceNamed(_testDomain)
+	s.Ranges = blocklist.NewRanges(
 		[]netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")})
 	var refused []string
-	d := servedCert(cert)
+	d := servedIn(cert, s)
 	d.blocked = blockedPeer(szhttp.TrustedProxies{},
-		func(ns string, addr netip.Addr) bool {
-			return ns == _testDomain && ranges.Contains(addr)
-		}, func(ns string) { refused = append(refused, ns) })
+		func(ns string) { refused = append(refused, ns) })
 	conf, err := newTLSConfig("", "", d)
 	require.NoError(t, err)
 

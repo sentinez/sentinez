@@ -27,8 +27,7 @@ import (
 // room for it, the namespace keeps the Space it runs, or is not served if it
 // runs none.
 func (r *Registry) load(id string, s *edgepb.Setting) {
-	r.waiting.Drop(id)
-	r.failures.Delete(id)
+	r.unserved.Forget(id)
 
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	normalize.NormalizeEdgeSetting(st)
@@ -42,9 +41,9 @@ func (r *Registry) load(id string, s *edgepb.Setting) {
 
 	owner, err := r.tenants.Admit(running.setting(), st)
 	if err != nil {
-		// loaded once its tenant takes less (loadWaiting)
-		r.waiting.Add(id, st)
 		r.rejectLoad(id, ns, st, err)
+		// loaded once its tenant takes less (loadWaiting)
+		r.unserved.Wait(id, err.Error(), st)
 
 		return
 	}
@@ -52,17 +51,12 @@ func (r *Registry) load(id string, s *edgepb.Setting) {
 	next, err := r.builder.Build(running, owner, st)
 	if err != nil {
 		r.rejectLoad(id, ns, st, err)
+		r.unserved.Fail(id, err.Error())
+
 		return
 	}
 
 	r.swap(ns, running, next)
-}
-
-// fail logs reason, why the setting of owner id is not loaded, and keeps it
-// for Catalog.
-func (r *Registry) fail(id, reason string) {
-	r.failures.Store(id, reason)
-	szlog.Errorf("edge: setting of %q not loaded: %s", id, reason)
 }
 
 // unload removes the Space of namespace ns if resource id holds it, and
@@ -75,8 +69,7 @@ func (r *Registry) unload(id, ns string) bool {
 	running, _ := r.Space(ns)
 	r.hosts.Release(running.Resource().GetDomain(), ns)
 	r.spaces.Delete(ns)
-	running.Release(nil)
-	r.leaveTenant(running)
+	r.stop(running, nil)
 
 	return true
 }
@@ -89,11 +82,10 @@ func (r *Registry) swap(ns string, running, next *Space) {
 		r.hosts.Release(prev, ns)
 	}
 
-	r.tenants.Enter(next.Tenant, next.Setting)
+	r.tenants.Run(next.Tenant, next.Setting, next.Upstreams)
 	next.Start()
 	r.spaces.Store(ns, next)
-	running.Release(next)
-	r.leaveTenant(running)
+	r.stop(running, next)
 
 	if next.WAF != nil {
 		szlog.Infof("edge: WAF initialized successfully, ns=%s", ns)
@@ -105,7 +97,6 @@ func (r *Registry) swap(ns string, running, next *Space) {
 // domain, else it is not served.
 func (r *Registry) rejectLoad(id, ns string, st *edgepb.Setting, err error) {
 	r.keepDomain(ns, st)
-	r.failures.Store(id, err.Error())
 
 	if _, ok := r.Space(ns); ok {
 		szlog.Errorf("edge: setting of %s for %q rejected, the previous "+
@@ -118,12 +109,17 @@ func (r *Registry) rejectLoad(id, ns string, st *edgepb.Setting, err error) {
 		"%v", id, ns, ns, err)
 }
 
-// leaveTenant counts s, which its namespace runs no more, out of its tenant;
-// nil for none. The cached responses of a tenant go with its last Space. One
-// that a request still running on s adds afterwards is served to no other
-// tenant, and ages out.
-func (r *Registry) leaveTenant(s *Space) {
-	if s != nil && r.tenants.Leave(s.Tenant, s.Setting) {
+// stop ends s, which its namespace runs no more, nil for none; kept is the
+// Space in its place, if any. The cached responses of a tenant go with its
+// last Space. One that a request still running on s adds afterwards is served
+// to no other tenant, and ages out.
+func (r *Registry) stop(s, kept *Space) {
+	if s == nil {
+		return
+	}
+
+	s.Release(kept)
+	if r.tenants.Stop(s.Tenant, s.Setting, s.Upstreams) {
 		r.cdnCache.Drop(s.Tenant.Key())
 	}
 }

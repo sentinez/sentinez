@@ -24,11 +24,11 @@ import (
 )
 
 func TestBuildOrdersByPriority(t *testing.T) {
-	chain, err := Build([]*deliveryrulepb.CDN{
-		cdn("low", typepb.Status_STATUS_ACTIVE, 1),
-		cdn("off", typepb.Status_STATUS_DISABLE, 99),
-		cdn("high", typepb.Status_STATUS_ACTIVE, 10),
-		cdn("low-2", typepb.Status_STATUS_ACTIVE, 1),
+	chain, err := Build([]*deliveryrulepb.CDNRule{
+		rule("low", typepb.Status_STATUS_ACTIVE, 1),
+		rule("off", typepb.Status_STATUS_DISABLE, 99),
+		rule("high", typepb.Status_STATUS_ACTIVE, 10),
+		rule("low-2", typepb.Status_STATUS_ACTIVE, 1),
 	})
 
 	require.NoError(t, err)
@@ -36,18 +36,19 @@ func TestBuildOrdersByPriority(t *testing.T) {
 }
 
 func TestBuildNone(t *testing.T) {
-	chain, err := Build([]*deliveryrulepb.CDN{
-		cdn("off", typepb.Status_STATUS_DISABLE, 0), {},
+	chain, err := Build([]*deliveryrulepb.CDNRule{
+		rule("off", typepb.Status_STATUS_DISABLE, 0), {},
 	})
 
 	require.NoError(t, err)
 	assert.Empty(t, chain)
 }
 
-func cdn(id string, status typepb.Status, priority int32) *deliveryrulepb.CDN {
-	return &deliveryrulepb.CDN{Rule: &deliveryrulepb.CDNRule{
+func rule(id string, status typepb.Status, priority int32,
+) *deliveryrulepb.CDNRule {
+	return &deliveryrulepb.CDNRule{
 		Id: id, Status: status, Priority: priority,
-	}}
+	}
 }
 
 func idsOf(chain []Entry) []string {

@@ -17,6 +17,8 @@ package tenant
 import (
 	"sync/atomic"
 	"time"
+
+	"github.com/sentinez/common/szlog"
 )
 
 // _refusalLogEvery how often, at most, what a gate refuses is logged.
@@ -28,9 +30,9 @@ type gate struct {
 	most int64
 	in   atomic.Int64
 
-	// refused since loggedAt, in unix nanos
-	refused  atomic.Int64
-	loggedAt atomic.Int64
+	// refused since it was last logged
+	refused atomic.Int64
+	logged  szlog.Throttle
 }
 
 // enter takes a place, which leave gives back; false when none is left.
@@ -63,9 +65,7 @@ func (g *gate) leave() {
 func (g *gate) refuse() int64 {
 	g.refused.Add(1)
 
-	now, last := time.Now().UnixNano(), g.loggedAt.Load()
-	if time.Duration(now-last) < _refusalLogEvery ||
-		!g.loggedAt.CompareAndSwap(last, now) {
+	if _, due := g.logged.Due(time.Now(), _refusalLogEvery); !due {
 		return 0
 	}
 

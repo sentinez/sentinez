@@ -56,8 +56,8 @@ func TestNamespacesShareNothing(t *testing.T) {
 			require.False(t, limiter.Allow(client))
 			before := runs(r, b)
 
-			assert.True(t, r.Blocked(a, addr))
-			assert.False(t, r.Blocked(b, addr))
+			assert.True(t, blocks(r, a, addr))
+			assert.False(t, blocks(r, b, addr))
 			assert.True(t, before.Limiters[0].Limiter.Allow(client))
 
 			changed := sharedSetting("tnt_a", a)
@@ -104,17 +104,17 @@ func TestReusedNamespaceStartsAnew(t *testing.T) {
 
 	assert.Equal(t, 1, proxy.closed)
 	assert.NotSame(t, proxy, srv.proxies["http://shared.example.com"])
-	assert.False(t, r.Blocked(ns, netip.MustParseAddr(client)))
+	assert.False(t, blocks(r, ns, netip.MustParseAddr(client)))
 	assert.True(t, runs(r, ns).Limiters[0].Limiter.Allow(client))
 }
 
 // handshake what the handshake of ns by the client at addr reads, then its
 // request.
 func handshake(r *Registry, ns string, addr netip.Addr) {
-	r.Terminates(ns)
 	r.Passthrough(ns)
-	r.Blocked(ns, addr)
-	r.BlocksClassical(ns)
+	if s, ok := r.Terminates(ns); ok {
+		s.Blocked(addr, time.Now())
+	}
 	_, _ = r.GetCertificate(&tls.ClientHelloInfo{ServerName: ns})
 
 	if s, ok := r.Space(ns); ok {

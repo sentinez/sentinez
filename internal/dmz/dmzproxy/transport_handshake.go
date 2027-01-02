@@ -19,19 +19,20 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 	"slices"
+	"time"
 
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space"
 	"github.com/sentinez/sentinez/pkg/network"
 )
 
 // tlsOptions the TLS of the edge: the certificate of the flags, else the
 // ones of the domains. The config is also the one QUIC listens with. The
-// clients a namespace blocks (Registry.Blocked: its limiters, the IP ranges
-// of its secrules) are refused and counted, unless their peer is one of
+// clients a namespace blocks (Space.Blocked: its limiters, the IP ranges of
+// its secrules) are refused and counted, unless their peer is one of
 // proxies. So are the clients without a post-quantum key exchange, where
-// a secrule blocks them (Registry.BlocksClassical), the proxies included.
+// a secrule blocks them (Space.Classical), the proxies included.
 func (p *Proxy) tlsOptions(proxies szhttp.TrustedProxies) (
 	[]szhttp.ServerOption, *tls.Config, error) {
 	certFile := p.conf.GetFlag().GetCertFile()
@@ -40,8 +41,8 @@ func (p *Proxy) tlsOptions(proxies szhttp.TrustedProxies) (
 	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
 		getCert:    p.spaces.GetCertificate,
 		terminates: p.spaces.Terminates,
-		blocked:    blockedPeer(proxies, p.spaces.Blocked, p.refused.add),
-		classical:  classicalPeer(p.spaces.BlocksClassical, p.classical.add),
+		blocked:    blockedPeer(proxies, p.refused.add),
+		classical:  classicalPeer(p.classical.add),
 		accepted:   p.onConn,
 	})
 	if err != nil {
@@ -59,13 +60,12 @@ type tlsDomains struct {
 	// getCert the certificate of a domain, nil when it has none
 	getCert func(*tls.ClientHelloInfo) (*tls.Certificate, error)
 	// terminates Registry.Terminates
-	terminates func(serverName string) (string, bool)
-	// blocked whether the client at remote is blocked in namespace ns;
-	// nil blocks none
-	blocked func(ns string, remote net.Addr) bool
-	// classical whether namespace ns refuses a client supporting groups,
-	// for want of a post-quantum one; nil refuses none
-	classical func(ns string, groups []tls.CurveID) bool
+	terminates func(serverName string) (*space.Space, bool)
+	// blocked whether s blocks the client at remote; nil blocks none
+	blocked func(s *space.Space, remote net.Addr) bool
+	// classical whether s refuses a client supporting groups, for want of
+	// a post-quantum one; nil refuses none
+	classical func(s *space.Space, groups []tls.CurveID) bool
 	// accepted is told each connection terminated, of namespace ns; nil
 	// for none
 	accepted func(ns string, conn network.ClientConn)
@@ -74,45 +74,44 @@ type tlsDomains struct {
 // errBlocked the handshake of a client a limiter of the namespace blocks.
 var errBlocked = errors.New("client blocked")
 
-// blockedPeer reports whether blocked (Registry.Blocked) blocks the peer of
-// a connection in a namespace, unless the peer is one of proxies: its
-// address is not the one of the client then. Each peer it blocks is told
-// to refused.
-func blockedPeer(proxies szhttp.TrustedProxies,
-	blocked func(ns string, addr netip.Addr) bool, refused func(ns string),
-) func(string, net.Addr) bool {
-	return func(ns string, remote net.Addr) bool {
+// blockedPeer reports whether a Space blocks the peer of a connection,
+// unless the peer is one of proxies: its address is not the one of the
+// client then. The namespace of each peer it blocks is told to refused.
+func blockedPeer(proxies szhttp.TrustedProxies, refused func(ns string),
+) func(*space.Space, net.Addr) bool {
+	return func(s *space.Space, remote net.Addr) bool {
 		peer, ok := network.PeerAddr(remote)
 		addr := peer.Addr()
 		// blocked first: nearly always false, it spares the proxies scan
-		if !ok || !blocked(ns, addr) || proxies.TrustsAddr(addr) {
+		if !ok || !s.Blocked(addr, time.Now()) ||
+			proxies.TrustsAddr(addr) {
 			return false
 		}
 
-		refused(ns)
+		refused(s.Resource().GetNamespace())
 
 		return true
 	}
 }
 
-// classicalPeer reports whether a client supporting groups is refused in a
-// namespace, as it has no hybrid and blocks (Registry.BlocksClassical) says
-// the namespace blocks such clients. Each one refused is told to refused.
-// The address of the client does not matter, not even a trusted proxy:
-// the rule is on the connection, whoever makes it.
-func classicalPeer(blocks func(ns string) bool, refused func(ns string),
-) func(string, []tls.CurveID) bool {
+// classicalPeer reports whether a Space refuses a client supporting groups,
+// as it has no hybrid and the Space blocks such clients. The namespace of
+// each one refused is told to refused. The address of the client does not
+// matter, not even a trusted proxy: the rule is on the connection, whoever
+// makes it.
+func classicalPeer(refused func(ns string),
+) func(*space.Space, []tls.CurveID) bool {
 	supported := szhttp.TLSHybrids()
 
-	return func(ns string, groups []tls.CurveID) bool {
-		// hybrid first: true of most clients, it spares the lookup
-		if slices.ContainsFunc(groups, func(g tls.CurveID) bool {
-			return slices.Contains(supported, g)
-		}) || !blocks(ns) {
+	return func(s *space.Space, groups []tls.CurveID) bool {
+		if !s.Classical || slices.ContainsFunc(groups,
+			func(g tls.CurveID) bool {
+				return slices.Contains(supported, g)
+			}) {
 			return false
 		}
 
-		refused(ns)
+		refused(s.Resource().GetNamespace())
 
 		return true
 	}
@@ -161,24 +160,20 @@ func configForClient(conf *tls.Config, d tlsDomains,
 	anyDomain := len(conf.Certificates) != 0
 
 	return func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
-		ns, ok := d.terminates(chi.ServerName)
+		s, ok := d.terminates(chi.ServerName)
 		if !ok {
 			return unserved, nil
 		}
 
-		if d.isBlocked(ns, chi) {
+		if d.isBlocked(s, chi) {
 			return nil, errBlocked
 		}
 
-		if d.classical != nil && d.classical(ns, chi.SupportedCurves) {
+		if d.classical != nil && d.classical(s, chi.SupportedCurves) {
 			return hybridOnly, nil
 		}
 
-		RememberHello(chi, ns)
-		if d.accepted != nil && chi.Conn != nil {
-			d.accepted(ns, network.HelloConn(chi))
-		}
-
+		d.accept(s, chi)
 		if anyDomain {
 			return nil, nil
 		}
@@ -188,6 +183,17 @@ func configForClient(conf *tls.Config, d tlsDomains,
 		}
 
 		return noResume, nil
+	}
+}
+
+// accept lets the client of chi in s: its requests get the fingerprint and
+// the namespace (RememberHello), and accepted its connection.
+func (d tlsDomains) accept(s *space.Space, chi *tls.ClientHelloInfo) {
+	ns := s.Resource().GetNamespace()
+
+	RememberHello(chi, ns)
+	if d.accepted != nil && chi.Conn != nil {
+		d.accepted(ns, network.HelloConn(chi))
 	}
 }
 
@@ -208,8 +214,9 @@ func refusingConfigs() (unserved, hybridOnly *tls.Config) {
 	return unserved, hybridOnly
 }
 
-// isBlocked reports whether the client of chi is blocked in namespace ns.
-func (d tlsDomains) isBlocked(ns string, chi *tls.ClientHelloInfo) bool {
+// isBlocked reports whether s blocks the client of chi.
+func (d tlsDomains) isBlocked(s *space.Space,
+	chi *tls.ClientHelloInfo) bool {
 	return d.blocked != nil && chi.Conn != nil &&
-		d.blocked(ns, chi.Conn.RemoteAddr())
+		d.blocked(s, chi.Conn.RemoteAddr())
 }

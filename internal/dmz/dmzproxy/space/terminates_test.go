@@ -191,10 +191,10 @@ func TestInternalDomainIsOfItsNamespace(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ns, ok := hostRegistry(t, tt.giveSet...).Terminates(domain)
+			s, ok := hostRegistry(t, tt.giveSet...).Terminates(domain)
 
 			require.True(t, ok)
-			assert.Equal(t, tt.wantNs, ns)
+			assert.Equal(t, tt.wantNs, s.Resource().GetNamespace())
 		})
 	}
 }

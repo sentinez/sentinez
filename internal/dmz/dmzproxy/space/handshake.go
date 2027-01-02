@@ -16,8 +16,6 @@ package space
 
 import (
 	"crypto/tls"
-	"net/netip"
-	"time"
 
 	"github.com/sentinez/common/szdef/normalize"
 	"github.com/sentinez/core/szhttp"
@@ -33,30 +31,29 @@ func (r *Registry) Namespace(host string) (string, bool) {
 	return r.hosts.Namespace(host)
 }
 
-// spaceOf the Space of the namespace of host and its name, false when the
-// edge serves none.
-func (r *Registry) spaceOf(host string) (string, *Space, bool) {
+// spaceOf the Space of the namespace of host, false when the edge serves
+// none.
+func (r *Registry) spaceOf(host string) (*Space, bool) {
 	ns, ok := r.Namespace(host)
 	if !ok {
-		return "", nil, false
+		return nil, false
 	}
 
-	s, ok := r.Space(ns)
-
-	return ns, s, ok
+	return r.Space(ns)
 }
 
-// Terminates the namespace of the domain serverName, when the edge
-// terminates its TLS: a namespace it has a setting of, not passed
-// through. The handshake of any other name (unknown, none, passed
-// through) is refused; the requests of the others take the namespace.
-func (r *Registry) Terminates(serverName string) (string, bool) {
-	ns, s, ok := r.spaceOf(serverName)
+// Terminates the Space of the domain serverName, when the edge terminates
+// its TLS: one of a namespace it has a setting of, not passed through. The
+// handshake of any other name (unknown, none, passed through) is refused;
+// the one of the others goes on with the Space it is given, whatever its
+// namespace is reloaded to meanwhile.
+func (r *Registry) Terminates(serverName string) (*Space, bool) {
+	s, ok := r.spaceOf(serverName)
 	if !ok || !s.Terminates() {
-		return "", false
+		return nil, false
 	}
 
-	return ns, true
+	return s, true
 }
 
 // Passthrough implements network.PassthroughFunc: the upstreams of the
@@ -65,13 +62,16 @@ func (r *Registry) Terminates(serverName string) (string, bool) {
 // handshake (Terminates).
 func (r *Registry) Passthrough(serverName string) (network.Passthrough,
 	bool) {
-	_, s, ok := r.spaceOf(serverName)
+	s, ok := r.spaceOf(serverName)
 	if !ok || len(s.Passthrough) == 0 {
 		return network.Passthrough{}, false
 	}
 
 	return network.Passthrough{
-		Addrs: s.Passthrough, Conns: s.Tenant.Conns(),
+		Addrs: s.Passthrough,
+		UpstreamDial: szhttp.UpstreamDial{
+			Guard: r.builder.Upstream.Guard, Conns: s.Tenant.Conns(),
+		},
 	}, true
 }
 
@@ -81,33 +81,11 @@ func (r *Registry) Passthrough(serverName string) (network.Passthrough,
 // tls.Config.Certificates, the one of the flags.
 func (r *Registry) GetCertificate(hello *tls.ClientHelloInfo,
 ) (*tls.Certificate, error) {
-	_, s, ok := r.spaceOf(hello.ServerName)
+	s, ok := r.spaceOf(hello.ServerName)
 	if !ok || s.Resource().GetDomain() !=
 		normalize.ResourceDomain(hello.ServerName) {
 		return nil, nil
 	}
 
 	return s.Cert, nil
-}
-
-// Blocked reports whether namespace ns blocks the client at addr, the peer
-// of a TLS handshake (Space.Blocked).
-func (r *Registry) Blocked(ns string, addr netip.Addr) bool {
-	s, ok := r.Space(ns)
-
-	return ok && s.Blocked(addr, time.Now())
-}
-
-// BlocksClassical reports whether a secrule of namespace ns blocks the
-// clients without a post-quantum key exchange, in the TLS handshake.
-func (r *Registry) BlocksClassical(ns string) bool {
-	s, ok := r.Space(ns)
-
-	return ok && s.Classical
-}
-
-// UpstreamGuard the addresses the edge dials no upstream at, for the
-// connections it passes through; the reverse proxies have it already.
-func (r *Registry) UpstreamGuard() szhttp.UpstreamGuard {
-	return r.builder.Upstream.Guard
 }

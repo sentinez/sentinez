@@ -136,8 +136,10 @@ func (m Maker) proxy(s, prev *Set, mode edgepb.TlsMode, u *edgepb.Upstream,
 	}
 
 	opts := szhttp.ReverseOptions{
-		TLS: how.TLS, MaxConns: m.maxConnsOf(u), Guard: m.Guard,
-		Conns: how.Conns,
+		TLS: how.TLS, MaxConns: m.maxConnsOf(u),
+		UpstreamDial: szhttp.UpstreamDial{
+			Guard: m.Guard, Conns: how.Conns,
+		},
 	}
 
 	p := prev.find(func(p *proxy) bool {

@@ -62,12 +62,8 @@ type buildOption struct {
 	// before it fails
 	maxConnWait time.Duration
 
-	// guard refuses the addresses the upstream may not resolve to
-	guard szhttp.UpstreamGuard
-
-	// conns bounds the connections to the upstream with the ones of other
-	// proxies; nil: unbounded
-	conns szhttp.ConnQuota
+	// up bounds the connections to the upstream
+	up szhttp.UpstreamDial
 }
 
 func defaultBuildOption() *buildOption {
@@ -156,11 +152,12 @@ func WithMaxConns(n int) Option {
 	})
 }
 
-// WithUpstreamGuard sets the addresses the upstream is not dialed at; the
-// ones no upstream has by default.
-func WithUpstreamGuard(guard szhttp.UpstreamGuard) Option {
+// WithUpstreamDial bounds the connections to the upstream, the idle ones and
+// the websockets included: the addresses it is not dialed at, and the quota
+// past which a request fails (502).
+func WithUpstreamDial(up szhttp.UpstreamDial) Option {
 	return newFuncBuildOption(func(o *buildOption) {
-		o.guard = guard
+		o.up = up
 	})
 }
 
@@ -169,14 +166,5 @@ func WithUpstreamGuard(guard szhttp.UpstreamGuard) Option {
 func WithMaxConnWait(d time.Duration) Option {
 	return newFuncBuildOption(func(o *buildOption) {
 		o.maxConnWait = d
-	})
-}
-
-// WithConnQuota bounds the connections to the upstream, the idle ones and the
-// websockets included, with those of every proxy quota is given to; past it
-// a request fails (502). nil leaves them unbounded.
-func WithConnQuota(quota szhttp.ConnQuota) Option {
-	return newFuncBuildOption(func(o *buildOption) {
-		o.conns = quota
 	})
 }

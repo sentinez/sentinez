@@ -68,8 +68,12 @@ func NewLocalStore(maker szhttp.ReverseMaker,
 	return r
 }
 
-// LoadFile loads s as the setting of the proxy.yaml of this edge.
+// LoadFile loads s, a setting of the proxy.yaml of this edge that is not
+// synced.
 func (r *Registry) LoadFile(s *edgepb.Setting) {
-	r.src.Locals.Store(sources.Namespace(s), s)
-	r.loadLocal(s)
+	r.applyMu.Lock()
+	defer r.applyMu.Unlock()
+
+	r.src.KeepLocal(s)
+	r.load("", s)
 }

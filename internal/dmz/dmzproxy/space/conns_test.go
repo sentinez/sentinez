@@ -57,23 +57,22 @@ func (d *dialer) get() error {
 	return err
 }
 
-// dialing builds the spaces of a tenant, whose proxies dial for real.
+// dialing runs the spaces of a tenant, whose proxies dial for real.
 type dialing struct {
-	*Builder
+	*Registry
 
 	tenant *tenant.Tenant
 }
 
 func newDialing(conns int64) *dialing {
-	return &dialing{
-		tenant: tenant.New("tnt_1", tenant.Limits{Conns: conns}),
-		Builder: &Builder{Upstream: upstream.Maker{
-			Reverse: func(target string, opts szhttp.ReverseOptions,
-			) (szhttp.ReverseProxy, error) {
-				return &dialer{network.StandardTransporter(opts), target}, nil
-			},
-		}},
-	}
+	limits := tenant.Limits{Conns: conns}
+	r := NewLocal(func(target string, opts szhttp.ReverseOptions,
+	) (szhttp.ReverseProxy, error) {
+		return &dialer{network.StandardTransporter(opts), target}, nil
+	})
+	r.tenants = tenant.NewTenants(limits)
+
+	return &dialing{Registry: r, tenant: tenant.New("tnt_1", limits)}
 }
 
 // run the Space of a namespace with origins, in place of prev.
@@ -88,12 +87,24 @@ func (d *dialing) run(t *testing.T, prev *Space,
 	}
 	st.Ingress.Resource.Locations[0].ProxyPass = pass
 
-	s, err := d.Build(prev, d.tenant, st)
+	s, err := d.builder.Build(prev, d.tenant, st)
 	require.NoError(t, err)
+
+	d.applyMu.Lock()
+	defer d.applyMu.Unlock()
+	d.tenants.Run(d.tenant, st, s.Upstreams)
 	s.Start()
-	prev.Release(s)
+	d.stop(prev, s)
 
 	return s
+}
+
+// end s, which its namespace runs no more.
+func (d *dialing) end(s *Space) {
+	d.applyMu.Lock()
+	defer d.applyMu.Unlock()
+
+	d.stop(s, nil)
 }
 
 func upstreamOf(o *httptest.Server) *edgepb.Upstream {
@@ -143,8 +154,8 @@ func TestTenantReclaimsItsIdleConnections(t *testing.T) {
 		assert.LessOrEqual(t, d.tenant.Usage().Conns, int64(2))
 	}
 
-	one.Release(nil)
-	other.Release(nil)
+	d.end(one)
+	d.end(other)
 	assert.Zero(t, d.tenant.Usage().Conns)
 	assert.Zero(t, d.tenant.Usage().Upstreams, "a Space released is not kept")
 }
@@ -190,7 +201,7 @@ func TestReloadKeepsTheCount(t *testing.T) {
 
 	assert.Equal(t, int64(1), d.tenant.Usage().Conns)
 	assert.Equal(t, 1, d.tenant.Usage().Upstreams)
-	s.Release(nil)
+	d.end(s)
 	assert.Zero(t, d.tenant.Usage().Conns)
 }
 
@@ -221,13 +232,13 @@ func TestTenantNeverDialsMore(t *testing.T) {
 	}
 	wg.Go(func() {
 		for range each {
-			d.run(t, nil, origins[0]).Release(nil)
+			d.end(d.run(t, nil, origins[0]))
 		}
 	})
 	wg.Wait()
 
 	assert.Positive(t, served.Load())
-	s.Release(nil)
+	d.end(s)
 	assert.Zero(t, d.tenant.Usage().Conns)
 }
 

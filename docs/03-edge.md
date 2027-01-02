@@ -167,7 +167,7 @@ Behind a proxy that terminates TLS, the group is the one of the proxy, as the
 JA4 is.
 
 Where a block rule is "not post-quantum" and nothing else
-(`Registry.BlocksClassical`), `configForClient` refuses the clients that support
+(`Space.Classical`), `configForClient` refuses the clients that support
 none of the hybrids of the edge, trusted proxies included. It gives them a
 config with the hybrids only: no group in common, so the handshake fails with
 `handshake_failure`, where an error would be an `internal_error`. The other
@@ -637,8 +637,8 @@ Both remove the hop-by-hop headers and the ones the client names in
 first.
 
 An upstream is never dialed at an address none has: link-local (the cloud
-metadata service), unspecified, multicast (`szhttp.UpstreamGuard`,
-`ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
+metadata service), unspecified, multicast (`szhttp.UpstreamGuard`, the `Guard`
+of `szhttp.UpstreamDial`). `SZ_UPSTREAM_DENY` adds CIDRs, or `private` for
 loopback and the private networks, which an edge shared by tenants should
 set. The address is checked as resolved, on TCP, HTTP/3, websocket and
 passthrough, so a name changing its address (DNS rebinding) is refused too;
@@ -896,11 +896,11 @@ edge counts on its own.
   counts neither the time a slow client takes to read it, nor a WebSocket once
   upgraded.
 - **Connections.** Each dial takes a place before it starts, and the connection
-  gives it back when it is closed (`szhttp.DialIn`, `szhttp.ConnQuota`): TCP
-  and HTTP/3 on every engine, WebSocket and passthrough. A tenant with no place
-  left closes its idle connections, one upstream after another until there is
-  room (`Tenant.Acquire`), so an upstream it used before does not keep out the
-  next one. A request that finds no room fails at once, while one past
+  gives it back when it is closed (`szhttp.DialIn`, the `Conns` of
+  `szhttp.UpstreamDial`): TCP and HTTP/3 on every engine, WebSocket and
+  passthrough. A tenant with no place left closes its idle connections, one
+  upstream after another until there is room (`Tenant.Acquire`), so an upstream
+  it used before does not keep out the next one. A request that finds no room fails at once, while one past
   `SZ_UPSTREAM_MAX_CONNS` waits: set the quota above `SZ_TENANT_MAX_REQUESTS`,
   so that the requests alone never reach it.
 - **Settings.** A setting past the quota is refused before any of it is built
@@ -1034,8 +1034,8 @@ spaces from it ([internal/dmz/dmzproxy/space/sync.go](../internal/dmz/dmzproxy/s
 - A namespace belongs to one resource: a second resource claiming it is
   not loaded (logged), and cannot unload it. A setting refused because its
   namespace or its custom domain is held waits for it
-  (`space/directory/waiting.go`): it is loaded once the holder releases it, so the
-  order two resources exchange a domain in does not matter. So does one over
+  (`space/directory/unserved.go`): it is loaded once the holder releases it,
+  so the order two resources exchange a domain in does not matter. So does one over
   the [quota of its tenant](#quota-of-a-tenant).
 - A request reads the local map of spaces once, at `domain` (~20 ns); Olric
   is never on the request path.

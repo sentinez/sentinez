@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/sentinez/core/szhttp"
+	"github.com/sentinez/core/szhttp/szhttptest"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -245,15 +246,10 @@ func TestBuildFailureClosesWhatItMade(t *testing.T) {
 	assert.Equal(t, 1, e.made[1].closed)
 }
 
-// seats a quota with nothing to refuse.
-type seats struct{}
-
-func (*seats) Acquire() (func(), error) { return func() {}, nil }
-
 // TestBuildGivesTheQuota every proxy of a set counts on the same one.
 func TestBuildGivesTheQuota(t *testing.T) {
 	m, e := newMaker()
-	quota := &seats{}
+	quota := &szhttptest.Quota{}
 
 	_, err := m.Build(nil, resourceOf(_unspecified, httpTo(_server),
 		httpsTo(_server)), Dial{Conns: quota})

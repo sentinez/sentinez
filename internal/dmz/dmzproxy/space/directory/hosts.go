@@ -101,8 +101,7 @@ func (h *Hosts) Claim(domain, ns string) (string, bool) {
 	return h.byDomain.Claim(domain, ns)
 }
 
-// Release frees the custom domain if namespace ns holds it, and reports
-// whether it did.
-func (h *Hosts) Release(domain, ns string) bool {
-	return domain != "" && h.byDomain.Release(domain, ns)
+// Release frees the custom domain if namespace ns holds it.
+func (h *Hosts) Release(domain, ns string) {
+	h.byDomain.Release(domain, ns)
 }

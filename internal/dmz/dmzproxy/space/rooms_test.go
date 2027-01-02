@@ -15,17 +15,13 @@
 package space
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/rooms"
-	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -61,19 +57,13 @@ func onlyRoom(t *testing.T, r *Registry, ns string) *rooms.Room {
 	return loaded[0]
 }
 
-// newcomer a request carrying no ticket.
-func newcomer() szhttp.Request {
-	return httpx.NewContext(httptest.NewRequest(http.MethodGet, "/", nil),
-		httptest.NewRecorder(), szhttp.TrustedProxies{})
-}
-
 func TestLoadRoomKeepsTheQueue(t *testing.T) {
 	const ns = "room-reload.example"
 	r := newSyncRegistry()
 	r.load("", roomSetting(ns, activeRoom(1, "before")))
 	require.Len(t, runs(r, ns).Rooms, 1)
 
-	first, _ := onlyRoom(t, r, ns).Admit(newcomer(), time.Now())
+	first, _ := onlyRoom(t, r, ns).Admit(newContext(), time.Now())
 	require.True(t, first.Admitted)
 
 	r.load("", roomSetting(ns, activeRoom(1, "after")))
@@ -81,7 +71,7 @@ func TestLoadRoomKeepsTheQueue(t *testing.T) {
 	room := onlyRoom(t, r, ns)
 	assert.Equal(t, "after", room.Message())
 
-	second, _ := room.Admit(newcomer(), time.Now())
+	second, _ := room.Admit(newContext(), time.Now())
 	assert.False(t, second.Admitted, "the reload kept the admitted one")
 	assert.Equal(t, uint64(2), second.Number)
 }
@@ -91,14 +81,14 @@ func TestLoadRoomOfAnotherIdStartsAgain(t *testing.T) {
 	const ns = "room-renamed.example"
 	r := newSyncRegistry()
 	r.load("", roomSetting(ns, activeRoom(1, "")))
-	first, _ := onlyRoom(t, r, ns).Admit(newcomer(), time.Now())
+	first, _ := onlyRoom(t, r, ns).Admit(newContext(), time.Now())
 	require.True(t, first.Admitted)
 
 	renamed := activeRoom(1, "")
 	renamed.Name = "renamed"
 	r.load("", roomSetting(ns, renamed))
 
-	got, _ := onlyRoom(t, r, ns).Admit(newcomer(), time.Now())
+	got, _ := onlyRoom(t, r, ns).Admit(newContext(), time.Now())
 	assert.True(t, got.Admitted)
 }
 

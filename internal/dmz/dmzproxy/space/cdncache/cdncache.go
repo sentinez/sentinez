@@ -21,9 +21,9 @@ package cdncache
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 
+	"github.com/sentinez/common/szconfig"
 	"github.com/sentinez/common/sznet/uri"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/pkg/cluster"
@@ -114,7 +114,7 @@ func newMemoryOf(conf *settingpb.Config) (Store, error) {
 
 	key := settingpb.Sz_SZ_CDN_CACHE_SHARE
 
-	share, err := parseInt(key.String(), conf.Get(key), _defaultShare,
+	share, err := szconfig.ParseInt(key.String(), conf.Get(key), _defaultShare,
 		_wholeShare)
 	if err != nil {
 		return nil, err
@@ -128,7 +128,7 @@ func newMemoryOf(conf *settingpb.Config) (Store, error) {
 func Size(conf *settingpb.Config) (int, error) {
 	key := settingpb.Sz_SZ_CDN_CACHE_SIZE
 
-	n, err := parseInt(key.String(), conf.Get(key), _defaultSizeMiB,
+	n, err := szconfig.ParseInt(key.String(), conf.Get(key), _defaultSizeMiB,
 		_maxSizeMiB)
 	if err != nil {
 		return 0, err
@@ -146,18 +146,4 @@ func OlricLRU(conf *settingpb.Config) (cluster.LRU, error) {
 	}
 
 	return cluster.LRU{Name: _olricMap, MaxInuse: size}, nil
-}
-
-// parseInt value, an int of 1 to maxN named name; def when empty.
-func parseInt(name, value string, def, maxN int) (int, error) {
-	if value == "" {
-		return def, nil
-	}
-
-	n, err := strconv.Atoi(value)
-	if err != nil || n < 1 || n > maxN {
-		return 0, fmt.Errorf("%s: %q: want 1 to %d", name, value, maxN)
-	}
-
-	return n, nil
 }

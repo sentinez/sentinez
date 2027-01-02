@@ -17,8 +17,8 @@ package space
 import (
 	"fmt"
 	"math"
-	"strconv"
 
+	"github.com/sentinez/common/szconfig"
 	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -94,17 +94,7 @@ func tenantLimits(conf *settingpb.Config) (tenant.Limits, error) {
 // count the value of key in conf, 1 to most; unset when it has none.
 func count(conf *settingpb.Config, key settingpb.Sz, unset, most int,
 ) (int, error) {
-	value := conf.Get(key)
-	if value == "" {
-		return unset, nil
-	}
-
-	n, err := strconv.Atoi(value)
-	if err != nil || n < 1 || n > most {
-		return 0, fmt.Errorf("%s: %q: want 1 to %d", key, value, most)
-	}
-
-	return n, nil
+	return szconfig.ParseInt(key.String(), conf.Get(key), unset, most)
 }
 
 // _maxConnsLimit the highest bound on the connections to an upstream, as

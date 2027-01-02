@@ -99,7 +99,7 @@ type shareTest struct {
 	giveDelete string // a resource id, or none
 	wantLoaded []string
 	wantGone   []string
-	wantOwners map[string]string
+	wantOwners map[string]string // by namespace
 }
 
 func shareTests() []shareTest {
@@ -124,7 +124,6 @@ func shareTests() []shareTest {
 			giveShares: []*edgepb.Setting{newSetting("res-1", "ns-del")},
 			giveDelete: "res-1",
 			wantGone:   []string{"ns-del"},
-			wantOwners: map[string]string{},
 		},
 		{
 			name: "namespace held by another resource",
@@ -139,8 +138,7 @@ func shareTests() []shareTest {
 }
 
 // refusedShareTests the shareTests of the settings this edge does not
-// understand (refusals.go); each namespace its own, as the cases share
-// the stores of the package.
+// understand (sources/refusals.go).
 func refusedShareTests() []shareTest {
 	return []shareTest{
 		{
@@ -157,7 +155,6 @@ func refusedShareTests() []shareTest {
 			name:       "refuses the first setting",
 			giveShares: []*edgepb.Setting{newerSetting("res-1", "ns-r2")},
 			wantGone:   []string{"ns-r2"},
-			wantOwners: map[string]string{},
 		},
 	}
 }
@@ -185,7 +182,6 @@ func inForceShareTests() []shareTest {
 			},
 			giveDelete: "res-1",
 			wantGone:   []string{"ns-r4-old", "ns-r4-new"},
-			wantOwners: map[string]string{},
 		},
 	}
 }
@@ -209,9 +205,14 @@ func TestShareAppliesChanges(t *testing.T) {
 
 			for _, ns := range tt.wantGone {
 				assert.False(t, loadedNs(r, ns), ns)
+				_, held := r.owners.Holder(ns)
+				assert.False(t, held, ns)
 			}
 
-			assert.Equal(t, tt.wantOwners, r.owners.All())
+			for ns, want := range tt.wantOwners {
+				owner, _ := r.owners.Holder(ns)
+				assert.Equal(t, want, owner, ns)
+			}
 		})
 	}
 }

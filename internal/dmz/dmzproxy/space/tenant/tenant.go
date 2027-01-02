@@ -163,10 +163,10 @@ func (t *Tenant) reclaim() bool {
 	})
 }
 
-// Run adds s, the upstreams a namespace of t runs from now on, to those whose
-// idle connections it reclaims, until Stop; nil for none.
-func (t *Tenant) Run(s *upstream.Set) {
-	if t == nil || s == nil {
+// run adds s, the upstreams a namespace of t runs from now on, to those whose
+// idle connections it reclaims, until stop; nil for none.
+func (t *Tenant) run(s *upstream.Set) {
+	if s == nil {
 		return
 	}
 
@@ -176,29 +176,19 @@ func (t *Tenant) Run(s *upstream.Set) {
 	t.upstreams[s] = struct{}{}
 }
 
-// Stop takes s out of the upstreams of t; it may have never run.
-func (t *Tenant) Stop(s *upstream.Set) {
-	if t == nil {
-		return
-	}
-
+// stop takes s out of the upstreams of t.
+func (t *Tenant) stop(s *upstream.Set) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	delete(t.upstreams, s)
 }
 
-// IsOwn reports whether id is a tenant of its own: neither none nor the one of
-// a setting for local use.
-func IsOwn(id string) bool {
-	return id != "" && id != defaults.TenantId
-}
-
 // Key who the edge counts what st uses on: the tenant of st, or its
 // namespace alone without one of its own: two such settings have nothing in
 // common.
 func Key(st *edgepb.Setting) string {
-	if id := st.GetMetadata().GetTenantId(); IsOwn(id) {
+	if id := st.GetMetadata().GetTenantId(); defaults.IsOwnTenant(id) {
 		return id
 	}
 

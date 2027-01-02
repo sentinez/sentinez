@@ -34,7 +34,6 @@ import (
 var (
 	_registry *Registry
 	_lock     sync.Mutex
-	_shared   *cluster.Cluster
 )
 
 // NewRegistry the registry of conf: one per process, which the next calls
@@ -67,12 +66,11 @@ func NewRegistry(conf *settingpb.Config) (*Registry, error) {
 		return nil, err
 	}
 
-	// assigned, not declared: Shutdown stops the global cluster
-	_shared = shared
-	_shared.Start()
+	shared.Start()
 
 	_registry = newRegistry(sources.New(shared, store), builder, limits, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
+	_registry.cluster = shared
 
 	return _registry, nil
 }
@@ -114,8 +112,7 @@ func newRegistry(src *sources.Sources, builder *Builder,
 		tenants:  tenant.NewTenants(limits),
 		hosts:    directory.NewHosts(edgeDomain, owners),
 		owners:   owners,
-		waiting:  directory.NewWaiting(),
-		failures: szsync.NewMap[string, string](),
+		unserved: directory.NewUnserved(),
 		ready:    make(chan struct{}),
 	}
 }
@@ -123,6 +120,8 @@ func newRegistry(src *sources.Sources, builder *Builder,
 // Registry the spaces of the namespaces this edge serves, and the settings they
 // are built from.
 type Registry struct {
+	// cluster the one src and cdnCache share, nil outside of one
+	cluster *cluster.Cluster
 	// src the settings the spaces are built from: each change of one
 	// rebuilds its Space (sync.go)
 	src *sources.Sources
@@ -138,13 +137,11 @@ type Registry struct {
 	hosts *directory.Hosts
 	// owners the resource id holding each namespace
 	owners *directory.Claims
-	// waiting the settings refused on a namespace or domain still held
-	waiting *directory.Waiting
-	// failures why the setting of an owner is not loaded, until it is
-	failures *szsync.Map[string, string]
+	// unserved the settings refused, until they are loaded; under applyMu
+	unserved *directory.Unserved
 
-	// applyMu orders the changes of the synced maps: a waiting
-	// setting is not loaded over a newer one
+	// applyMu orders the changes of the synced maps, and of what the
+	// spaces are found by: a waiting setting is not loaded over a newer one
 	applyMu sync.Mutex
 	// ready is closed once Sync loaded the settings of the cluster
 	ready     chan struct{}
@@ -153,7 +150,7 @@ type Registry struct {
 
 // Shutdown stops following the sources, then the cluster.
 func (r *Registry) Shutdown(ctx context.Context) error {
-	if _shared == nil {
+	if r.cluster == nil {
 		return nil
 	}
 
@@ -164,10 +161,11 @@ func (r *Registry) Shutdown(ctx context.Context) error {
 		szlog.Warnf("edge: close cdn cache: %v", err)
 	}
 
-	return _shared.Shutdown(ctx)
+	return r.cluster.Shutdown(ctx)
 }
 
-// Ready is closed once the settings of the cluster are loaded.
+// Ready is closed once the settings of the cluster are loaded; never for a nil
+// Registry, the one of a proxy without any.
 func (r *Registry) Ready() <-chan struct{} {
 	if r == nil {
 		return nil
@@ -177,31 +175,13 @@ func (r *Registry) Ready() <-chan struct{} {
 }
 
 // Sources the settings the spaces are built from, by where they come from.
-func (r *Registry) Sources() *sources.Sources {
-	if r == nil {
-		return nil
-	}
+func (r *Registry) Sources() *sources.Sources { return r.src }
 
-	return r.src
-}
-
-// Cluster the Olric cluster this edge belongs to.
-func (r *Registry) Cluster() *cluster.Cluster {
-	if r == nil {
-		return nil
-	}
-
-	return _shared
-}
+// Cluster the Olric cluster this edge belongs to, nil for a local registry.
+func (r *Registry) Cluster() *cluster.Cluster { return r.cluster }
 
 // CDNCache the store of the responses the CDN rules cache.
-func (r *Registry) CDNCache() cdncache.Store {
-	if r == nil {
-		return nil
-	}
-
-	return r.cdnCache
-}
+func (r *Registry) CDNCache() cdncache.Store { return r.cdnCache }
 
 // Space what namespace ns runs, false when the edge serves none.
 func (r *Registry) Space(ns string) (*Space, bool) {

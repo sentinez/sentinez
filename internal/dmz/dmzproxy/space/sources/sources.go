@@ -28,7 +28,7 @@ import (
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
+	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 )
@@ -79,9 +79,9 @@ type Sources struct {
 	// Managed holds the settings of szctl, by resource id; the leader
 	// writes it from the store (ReplaceManaged)
 	Managed *ManagedMap
-	// Locals the settings of this edge's file that are not synced, by
+	// locals the settings of this edge's file that are not synced, by
 	// namespace: loaded back when a higher source releases the namespace
-	Locals *szsync.Map[string, *edgepb.Setting]
+	locals *szsync.Map[string, *edgepb.Setting]
 
 	// store the one of the settings of szctl, nil without one
 	store settingstore.Store
@@ -101,7 +101,7 @@ func New(c *cluster.Cluster, store settingstore.Store) *Sources {
 		Synced:  cluster.NewSyncMap[edgepb.Setting](c, _settingsMap),
 		Central: cluster.NewSyncMap[edgepb.Setting](c, _centralMap),
 		Managed: cluster.NewSyncMap[edgepb.ManagedSetting](c, _managedMap),
-		Locals:  szsync.NewMap[string, *edgepb.Setting](),
+		locals:  szsync.NewMap[string, *edgepb.Setting](),
 		store:   store,
 
 		syncedRefusals:  newRefusals("synced"),
@@ -159,6 +159,31 @@ func (s *Sources) Close() {
 	}
 }
 
+// KeepLocal keeps st, a setting of this edge's file that is not synced.
+func (s *Sources) KeepLocal(st *edgepb.Setting) {
+	s.locals.Store(Namespace(st), st)
+}
+
+// Each calls fn with every setting of centraldata and of the files, as
+// received, and its owner. Those of szctl are read from its store: this edge
+// may not have the last ones yet.
+func (s *Sources) Each(fn func(owner string, source edgepb.SettingSource,
+	st *edgepb.Setting)) {
+	each := func(source edgepb.SettingSource,
+	) func(string, *edgepb.Setting) bool {
+		return func(owner string, st *edgepb.Setting) bool {
+			fn(owner, source, st)
+			return true
+		}
+	}
+
+	s.Central.Range(each(Central))
+	s.Synced.Range(each(File))
+	s.locals.Range(func(_ string, st *edgepb.Setting) bool {
+		return each(File)("", st)
+	})
+}
+
 // Lower the setting under the one of centraldata for namespace ns, and its
 // owner: the one of szctl, else of the file; nil for none.
 func (s *Sources) Lower(ns string) (string, *edgepb.Setting) {
@@ -172,7 +197,7 @@ func (s *Sources) Lower(ns string) (string, *edgepb.Setting) {
 // fileSetting the setting of the file that holds namespace ns and its id:
 // this edge's own, whose id is "", or a synced one; nil for none.
 func (s *Sources) fileSetting(ns string) (string, *edgepb.Setting) {
-	if st, ok := s.Locals.Load(ns); ok {
+	if st, ok := s.locals.Load(ns); ok {
 		return "", st
 	}
 
@@ -218,14 +243,21 @@ func (s *Sources) Of(owner, ns string) edgepb.SettingSource {
 // Refused reports whether the last setting of owner from source is refused as
 // one of a newer version (refusals.go).
 func (s *Sources) Refused(owner string, source edgepb.SettingSource) bool {
-	refused := map[edgepb.SettingSource]*refusals{
-		File:    s.syncedRefusals,
-		Ctl:     s.managedRefusals,
-		Central: s.centralRefusals,
-	}[source]
-	_, ok := refused.inForce.Load(strings.TrimPrefix(owner, _ctlOwner))
+	id := strings.TrimPrefix(owner, _ctlOwner)
+	_, ok := s.refusalsOf(source).inForce.Load(id)
 
 	return ok
+}
+
+func (s *Sources) refusalsOf(source edgepb.SettingSource) *refusals {
+	switch source {
+	case Central:
+		return s.centralRefusals
+	case Ctl:
+		return s.managedRefusals
+	default:
+		return s.syncedRefusals
+	}
 }
 
 // ForeignLower reports whether the namespace ns of st, a setting of
@@ -244,7 +276,7 @@ func (s *Sources) ForeignLower(ns string, st *edgepb.Setting) bool {
 func Foreign(tenantId string, lower *edgepb.Setting) bool {
 	held := lower.GetMetadata().GetTenantId()
 
-	return tenant.IsOwn(held) && held != tenantId
+	return defaults.IsOwnTenant(held) && held != tenantId
 }
 
 // Namespace of the raw (not normalized) st, as

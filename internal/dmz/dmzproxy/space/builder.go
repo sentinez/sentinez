@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/sentinez/common/szdef/normalize"
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/defense/szcrypto/certs"
@@ -159,7 +160,7 @@ func (s *Space) buildDelivery(prev *Space) error {
 
 	s.Rooms, errRoom = rooms.Build(prev.Rooms, d.GetWaitingRooms())
 	s.TrafficRules, errTraffic = trafficrules.Build(d.GetTrafficRules())
-	s.CDNRules, errCDN = cdnrules.Build(d.GetCdn())
+	s.CDNRules, errCDN = cdnrules.Build(normalize.CDNRules(d))
 
 	return errors.Join(errRoom, errTraffic, errCDN)
 }

@@ -267,8 +267,7 @@ func (p *Proxy) serve(addr string) error {
 func (p *Proxy) listen(addr string, tlsConf *tls.Config) (*listeners, error) {
 	ln, err := listen(addr, tlsConf,
 		network.WithPassthrough(p.spaces.Passthrough),
-		network.WithOnPassthrough(p.passed),
-		network.WithUpstreamGuard(p.spaces.UpstreamGuard()))
+		network.WithOnPassthrough(p.passed))
 	if err != nil {
 		return nil, err
 	}

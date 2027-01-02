@@ -61,6 +61,10 @@ const (
 	ResourceId = "rsrc_default"
 )
 
+// IsOwnTenant reports whether id is a tenant of its own: neither none nor
+// TenantId, the one of a setting for local use.
+func IsOwnTenant(id string) bool { return id != "" && id != TenantId }
+
 const (
 	SSEPath = "/comms/notifications/stream"
 )

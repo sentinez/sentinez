@@ -44,13 +44,7 @@ type ManagedMap = cluster.SyncMap[edgepb.ManagedSetting,
 	*edgepb.ManagedSetting]
 
 // Store the store of the settings of szctl, nil without one.
-func (s *Sources) Store() settingstore.Store {
-	if s == nil {
-		return nil
-	}
-
-	return s.store
-}
+func (s *Sources) Store() settingstore.Store { return s.store }
 
 // seed loads the settings of the store this edge lacks; see SeedManaged.
 func (s *Sources) seed(ctx context.Context) error {

@@ -159,7 +159,7 @@ cả hai (`TLS_GROUP`, `TLS_PQC`, xem [04-rule-engine.md](04-rule-engine.md)).
 Sau một proxy terminate TLS, nhóm là của proxy, giống như JA4.
 
 Khi một rule chặn chỉ là "không hậu lượng tử" và không gì khác
-(`Registry.BlocksClassical`), `configForClient` từ chối các client không hỗ trợ
+(`Space.Classical`), `configForClient` từ chối các client không hỗ trợ
 nhóm hybrid nào của edge, kể cả proxy tin cậy. Nó trả cho chúng một config chỉ
 có các nhóm hybrid: không có nhóm chung nên handshake lỗi `handshake_failure`,
 còn trả về error thì thành `internal_error`. Các client khác giữ nguyên config.
@@ -609,11 +609,11 @@ nhưng không bao giờ xoá header mà edge đã đặt cho request (`X().SetHe
 
 Upstream không bao giờ được dial tới địa chỉ mà không upstream nào có:
 link-local (metadata service của cloud), unspecified, multicast
-(`szhttp.UpstreamGuard`, `ReverseOptions.Guard`). `SZ_UPSTREAM_DENY` thêm các
-CIDR, hoặc `private` cho loopback và mạng riêng, nên đặt với edge dùng chung
-cho nhiều tenant. Địa chỉ được kiểm tra sau khi phân giải, trên TCP, HTTP/3,
-websocket và passthrough, nên tên miền đổi địa chỉ (DNS rebinding) cũng bị từ
-chối; request nhận `502`.
+(`szhttp.UpstreamGuard`, là `Guard` của `szhttp.UpstreamDial`).
+`SZ_UPSTREAM_DENY` thêm các CIDR, hoặc `private` cho loopback và mạng riêng,
+nên đặt với edge dùng chung cho nhiều tenant. Địa chỉ được kiểm tra sau khi
+phân giải, trên TCP, HTTP/3, websocket và passthrough, nên tên miền đổi địa chỉ
+(DNS rebinding) cũng bị từ chối; request nhận `502`.
 
 ### TLS mode
 
@@ -859,8 +859,8 @@ edge tự đếm.
   thúc. Hertz gửi response sau khi chain trả về: nó không tính thời gian client
   chậm đọc response, cũng không tính WebSocket sau khi upgrade.
 - **Kết nối.** Mỗi lần dial lấy một chỗ trước khi bắt đầu, và kết nối trả chỗ
-  khi đóng (`szhttp.DialIn`, `szhttp.ConnQuota`): TCP và HTTP/3 trên mọi
-  engine, WebSocket và passthrough. Tenant hết chỗ thì đóng các kết nối idle
+  khi đóng (`szhttp.DialIn`, `Conns` của `szhttp.UpstreamDial`): TCP và HTTP/3
+  trên mọi engine, WebSocket và passthrough. Tenant hết chỗ thì đóng các kết nối idle
   của mình, lần lượt từng upstream cho tới khi có chỗ (`Tenant.Acquire`), nên
   upstream dùng trước không chặn upstream dùng sau. Request không tìm được chỗ
   thì lỗi ngay, còn request vượt `SZ_UPSTREAM_MAX_CONNS` thì chờ: hãy đặt hạn
@@ -993,7 +993,8 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
 - Một namespace thuộc về một resource: resource thứ hai nhận cùng namespace
   sẽ không được nạp (có log), và không gỡ được namespace đó. Setting bị từ
   chối vì namespace hoặc tên miền riêng đang có người giữ sẽ chờ
-  (`space/directory/waiting.go`): nó được nạp ngay khi bên giữ nhả ra, nên thứ tự hai
+  (`space/directory/unserved.go`): nó được nạp ngay khi bên giữ nhả ra, nên
+  thứ tự hai
   resource đổi domain cho nhau không ảnh hưởng. Setting vượt
   [hạn mức của tenant](#hạn-mức-của-một-tenant) cũng vậy.
 - Request đọc map các space ở local một lần, tại `domain` (~20 ns); Olric

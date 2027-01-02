@@ -20,8 +20,8 @@ import (
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/sources"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/tenant"
 )
 
 // Sync loads the settings of the cluster and shares local with it, then
@@ -60,7 +60,7 @@ func (r *Registry) watch() {
 // unchanged, so a restart does not make every edge rebuild it.
 func (r *Registry) share(ctx context.Context, s *edgepb.Setting) {
 	id := s.GetMetadata().GetTenantId()
-	if !tenant.IsOwn(id) {
+	if !defaults.IsOwnTenant(id) {
 		szlog.Warnf("edge: setting %q has no tenant id of its own, "+
 			"not synced", sources.Namespace(s))
 		r.LoadFile(s)
@@ -73,14 +73,6 @@ func (r *Registry) share(ctx context.Context, s *edgepb.Setting) {
 	}
 }
 
-// loadLocal loads s, a setting of this edge's file that is not synced.
-func (r *Registry) loadLocal(s *edgepb.Setting) {
-	r.applyMu.Lock()
-	defer r.applyMu.Unlock()
-
-	r.load("", s)
-}
-
 // applySetting rebuilds the Space of the setting of resource id when
 // it changes: a removed or renamed namespace is unloaded first, and what
 // the change releases goes to the settings waiting for it.
@@ -89,9 +81,7 @@ func (r *Registry) applySetting(id string, prev, next *edgepb.Setting) {
 	defer r.applyMu.Unlock()
 	defer r.loadWaiting()
 
-	r.waiting.Drop(id)
-	r.failures.Delete(id)
-	r.unloadMoved(id, prev, next)
+	r.retire(id, prev, next)
 
 	if next != nil {
 		r.load(id, next)
@@ -112,9 +102,7 @@ func (r *Registry) applyCentral(id string, prev, next *edgepb.Setting) {
 	defer r.applyMu.Unlock()
 	defer r.loadWaiting()
 
-	r.waiting.Drop(id)
-	r.failures.Delete(id)
-	if ns, held := r.unloadMoved(id, prev, next); held {
+	if ns, held := r.retire(id, prev, next); held {
 		r.restore(ns)
 	}
 
@@ -149,11 +137,9 @@ func (r *Registry) applyManaged(id string, prev, next *edgepb.Setting) {
 	defer r.loadWaiting()
 
 	owner := sources.CtlOwner(id)
-	r.waiting.Drop(owner)
-	r.failures.Delete(owner)
 	// even if centraldata held it: the setting of the file may be of
 	// another tenant
-	if ns, _ := r.unloadMoved(owner, prev, next); ns != "" {
+	if ns, _ := r.retire(owner, prev, next); ns != "" {
 		r.restore(ns)
 	}
 
@@ -185,10 +171,13 @@ func (r *Registry) debugCentral(id string, prev, next *edgepb.Setting) {
 		"the leader %s", op, id, ns, node)
 }
 
-// unloadMoved unloads the namespace of prev when next removes or renames
-// it. It returns that namespace, "" for none, and whether id held it.
-func (r *Registry) unloadMoved(id string, prev, next *edgepb.Setting,
+// retire prev, the setting of id, before next takes over: it forgets what
+// became of it, and unloads its namespace when next removes or renames it. It
+// returns that namespace, "" for none, and whether id held it.
+func (r *Registry) retire(id string, prev, next *edgepb.Setting,
 ) (string, bool) {
+	r.unserved.Forget(id)
+
 	if prev == nil {
 		return "", false
 	}

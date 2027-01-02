@@ -52,12 +52,9 @@ func (*fakeProxy) Serve(szhttp.Context) {}
 func (p *fakeProxy) CloseIdleConnections() { p.closed++ }
 
 func newTestBuilder() *Builder {
-	return &Builder{Upstream: upstream.Maker{
-		Reverse: func(string, szhttp.ReverseOptions,
-		) (szhttp.ReverseProxy, error) {
-			return &fakeProxy{}, nil
-		},
-	}}
+	return &Builder{
+		Upstream: upstream.Maker{Reverse: newAcceptServer().AcceptReverse},
+	}
 }
 
 // settingOf a setting of tenant with all that outlives a reload: an upstream,

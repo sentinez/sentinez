@@ -15,7 +15,6 @@
 package network
 
 import (
-	"context"
 	"net"
 	"net/http"
 	"time"
@@ -41,7 +40,10 @@ func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	}
 	transport := base.Clone()
 
-	transport.DialContext = dialUpstream(opts)
+	transport.DialContext = opts.Dialer(net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+	})
 
 	idle := _idleConnsUnbounded
 	if opts.MaxConns > 0 {
@@ -62,23 +64,6 @@ func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	}
 
 	return transport
-}
-
-// dialUpstream the dialer of the TCP connections to the upstream of opts.
-func dialUpstream(opts szhttp.ReverseOptions,
-) func(ctx context.Context, network, addr string) (net.Conn, error) {
-	dialer := &net.Dialer{
-		Timeout:   30 * time.Second,
-		KeepAlive: 30 * time.Second,
-		Control:   opts.Guard.Control,
-	}
-
-	return func(ctx context.Context, network, addr string) (net.Conn,
-		error) {
-		return szhttp.DialIn(opts.Conns, func() (net.Conn, error) {
-			return dialer.DialContext(ctx, network, addr)
-		})
-	}
 }
 
 func GetInterface(name string) (*net.Interface, error) {

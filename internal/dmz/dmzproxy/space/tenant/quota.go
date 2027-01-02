@@ -21,7 +21,7 @@ import (
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/rulechain"
 )
 
 // ErrQuota a setting with which its tenant would take more of this edge than
@@ -52,18 +52,11 @@ type Size struct {
 // SizeOf the size of st: of its active rooms and limiters, the others are not
 // built.
 func SizeOf(st *edgepb.Setting) Size {
-	var s Size
+	limiters := rulechain.Active(st.GetSecurity().GetLimiters())
+	s := Size{Limiters: int64(len(limiters))}
 
-	for _, r := range st.GetDelivery().GetWaitingRooms() {
-		if r.GetStatus() == typepb.Status_STATUS_ACTIVE {
-			s.RoomPlaces = add(s.RoomPlaces, r.GetMaxConcurrent())
-		}
-	}
-
-	for _, l := range st.GetSecurity().GetLimiters() {
-		if l.GetStatus() == typepb.Status_STATUS_ACTIVE {
-			s.Limiters++
-		}
+	for _, r := range rulechain.Active(st.GetDelivery().GetWaitingRooms()) {
+		s.RoomPlaces = add(s.RoomPlaces, r.GetMaxConcurrent())
 	}
 
 	return s

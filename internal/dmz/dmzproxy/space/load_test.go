@@ -17,6 +17,7 @@ package space
 import (
 	"net/netip"
 	"testing"
+	"time"
 
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -122,6 +123,11 @@ func TestLoadSwapsEveryStore(t *testing.T) {
 	assert.Equal(t, "srlim_2", limiter)
 }
 
+// blocks whether ns blocks the client at addr now, in the TLS handshake.
+func blocks(r *Registry, ns string, addr netip.Addr) bool {
+	return runs(r, ns).Blocked(addr, time.Now())
+}
+
 // TestLoadBlocksTheLimitedClients the clients a limiter of every request
 // blocks are turned away in the TLS handshake, until the namespace has no
 // such limiter.
@@ -134,18 +140,17 @@ func TestLoadBlocksTheLimitedClients(t *testing.T) {
 	limiter := runs(r, ns).Limiters[0].Limiter
 	require.True(t, limiter.Allow(client))
 	require.False(t, limiter.Allow(client))
-	require.True(t, r.Blocked(ns, addr))
-	assert.False(t, r.Blocked("other.example", addr))
+	require.True(t, blocks(r, ns, addr))
 
 	r.load("", all)
-	assert.True(t, r.Blocked(ns, addr), "a reload unblocks no one")
+	assert.True(t, blocks(r, ns, addr), "a reload unblocks no one")
 
 	path := securedSetting(ns, "srule_1", "srlim_1", false)
 	path.Security.Limiters[0].Expr = exprOf(condRule(
 		secpb.FieldSource_FIELD_SOURCE_PATH,
 		secpb.Operator_OPERATOR_PREFIX, "/login"))
 	r.load("", path)
-	assert.False(t, r.Blocked(ns, addr), "no longer in the handshake")
+	assert.False(t, blocks(r, ns, addr), "no longer in the handshake")
 }
 
 func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
@@ -161,10 +166,10 @@ func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {
 		"10.0.0.0/8"))
 
 	r.load("", blocking)
-	require.True(t, r.Blocked(ns, addr))
+	require.True(t, blocks(r, ns, addr))
 
 	r.load("", securedSetting(ns, "srule_2", "srlim_2", false))
-	assert.False(t, r.Blocked(ns, addr))
+	assert.False(t, blocks(r, ns, addr))
 }
 
 func TestLoadBlocksTheClassicalClientsOfSecrules(t *testing.T) {
@@ -179,14 +184,8 @@ func TestLoadBlocksTheClassicalClientsOfSecrules(t *testing.T) {
 		secpb.Operator_OPERATOR_EQ, "false"))
 
 	r.load("", blocking)
-	require.True(t, r.BlocksClassical(ns))
-	assert.False(t, r.BlocksClassical("other.example"))
+	require.True(t, runs(r, ns).Classical)
 
 	r.load("", securedSetting(ns, "srule_2", "srlim_2", false))
-	assert.False(t, r.BlocksClassical(ns), "the rule is gone")
-
-	r.load("", blocking)
-	require.True(t, r.BlocksClassical(ns))
-	require.True(t, r.unload("", ns))
-	assert.False(t, r.BlocksClassical(ns), "the namespace is gone")
+	assert.False(t, runs(r, ns).Classical, "the rule is gone")
 }

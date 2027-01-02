@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"github.com/sentinez/common/szconfig"
 	"github.com/sentinez/common/sznet/uri"
 	"github.com/sentinez/common/szsecurity/tls"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
@@ -123,8 +124,8 @@ func clusterOptions(hosts []string, pool int) *redis.ClusterOptions {
 
 // poolSize the ?pool_size of u, _defaultPoolSize without.
 func poolSize(u uri.URI) (int, error) {
-	return parseInt("cdn cache uri: pool_size", u.Query.Get("pool_size"),
-		_defaultPoolSize, _maxPoolSize)
+	return szconfig.ParseInt("cdn cache uri: pool_size",
+		u.Query.Get("pool_size"), _defaultPoolSize, _maxPoolSize)
 }
 
 func (b *redisBackend) get(ctx context.Context, key []byte) ([]byte,
