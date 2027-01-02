@@ -113,7 +113,8 @@ func TestLoadsARefusedDomainOnceReleased(t *testing.T) {
 				ns, _ := m.Namespace(domain)
 				assert.Equal(t, want, ns, domain)
 				if want != "" {
-					assert.Equal(t, domain, runningDomain(m.setting, ns))
+					assert.Equal(t, domain,
+						runs(m, ns).Resource().GetDomain())
 				}
 			}
 		})

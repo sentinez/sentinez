@@ -19,6 +19,8 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 )
@@ -31,9 +33,11 @@ const _localCDNCacheSize = 64 << 20
 // tests and benchmarks of the chain. A setting that fails to load is
 // logged and not served, as on an edge.
 func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
-	m := newMemory(&cluster.Cluster{}, nil, defaults.UpstreamMaxConns,
-		cdncache.NewMemory(_localCDNCacheSize), "")
-	m.proxy.maker = maker
+	m := newMemory(&cluster.Cluster{}, &space.Builder{
+		Upstream: upstream.Maker{
+			Reverse: maker, MaxConns: defaults.UpstreamMaxConns,
+		},
+	}, cdncache.NewMemory(_localCDNCacheSize), "")
 
 	for _, s := range settings {
 		m.load("", s)

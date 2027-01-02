@@ -17,41 +17,31 @@ package cdnrules
 import (
 	"testing"
 
-	"github.com/sentinez/common/szsync"
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestStoreOrdersByPriority(t *testing.T) {
-	rc := newTestRule()
-
-	rc.Store("ns", delivery(
+func TestBuildOrdersByPriority(t *testing.T) {
+	chain, err := Build([]*deliveryrulepb.CDN{
 		cdn("low", typepb.Status_STATUS_ACTIVE, 1),
 		cdn("off", typepb.Status_STATUS_DISABLE, 99),
 		cdn("high", typepb.Status_STATUS_ACTIVE, 10),
 		cdn("low-2", typepb.Status_STATUS_ACTIVE, 1),
-	))
+	})
 
-	assert.Equal(t, []string{"high", "low", "low-2"}, idsOf(rc.Load("ns")))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"high", "low", "low-2"}, idsOf(chain))
 }
 
-func TestStoreEmptyDeletes(t *testing.T) {
-	rc := newTestRule()
-	rc.Store("ns", delivery(cdn("a", typepb.Status_STATUS_ACTIVE, 0)))
+func TestBuildNone(t *testing.T) {
+	chain, err := Build([]*deliveryrulepb.CDN{
+		cdn("off", typepb.Status_STATUS_DISABLE, 0), {},
+	})
 
-	rc.Store("ns", delivery(cdn("off", typepb.Status_STATUS_DISABLE, 0)))
-
-	assert.Nil(t, rc.Load("ns"))
-}
-
-func newTestRule() *Rule {
-	return &Rule{chains: szsync.NewMap[string, []Entry]()}
-}
-
-func delivery(cdns ...*deliveryrulepb.CDN) *edgepb.Delivery {
-	return &edgepb.Delivery{Cdn: cdns}
+	require.NoError(t, err)
+	assert.Empty(t, chain)
 }
 
 func cdn(id string, status typepb.Status, priority int32) *deliveryrulepb.CDN {

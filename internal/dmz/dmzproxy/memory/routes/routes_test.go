@@ -77,7 +77,7 @@ func TestJoinRewrite(t *testing.T) {
 }
 
 func TestPick(t *testing.T) {
-	// Sorted longest first, as Store keeps them.
+	// Sorted longest first, as Build gives them.
 	routes := newRoutes("/local", "/api", "/")
 
 	tests := []struct {
@@ -95,7 +95,7 @@ func TestPick(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := pick(routes, tt.giveLocation, []byte(tt.givePath))
+			got := routes.pick(tt.giveLocation, []byte(tt.givePath))
 
 			assert.Equal(t, tt.want, got.loc.GetLocation())
 		})
@@ -105,31 +105,32 @@ func TestPick(t *testing.T) {
 func TestPickNone(t *testing.T) {
 	routes := newRoutes("/api")
 
-	assert.Nil(t, pick(routes, "", []byte("/web")))
+	assert.Nil(t, routes.pick("", []byte("/web")))
 }
 
 // TestMatchNoneEscapesThePath the path of an unmatched route is logged with
 // its error: it writes no line of its own.
 func TestMatchNoneEscapesThePath(t *testing.T) {
-	const ns = "test-escaped-path"
-	router := New()
-	router.Store(&edgepb.Resource{
-		Namespace: ns,
-		Locations: []*edgepb.Location{{
-			Location:  "/api",
-			ProxyPass: []*edgepb.Upstream{{Server: "http://a"}},
-		}},
-	})
-	t.Cleanup(func() { router.Delete(ns) })
+	tests := []struct {
+		name string
+		give Table
+	}{
+		{"other location", Build(&edgepb.Resource{
+			Locations: []*edgepb.Location{{
+				Location:  "/api",
+				ProxyPass: []*edgepb.Upstream{{Server: "http://a"}},
+			}},
+		})},
+		{"no route", nil},
+	}
 
-	for _, namespace := range []string{ns, "test-unknown"} {
-		t.Run(namespace, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
 				"/x%0aforged%1b[2J", nil), httptest.NewRecorder(),
 				szhttp.TrustedProxies{})
-			econtext.Extra(ctx).Namespace = namespace
 
-			_, err := router.Match(ctx)
+			_, err := tt.give.Match(ctx)
 
 			assert.ErrorContains(t, err, `not found: "/x\nforged\x1b[2J"`)
 		})
@@ -166,11 +167,8 @@ func TestRouteUpstreamNone(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestStoreSkipsLocationWithoutUpstream(t *testing.T) {
-	router := New()
-	router.Store(&edgepb.Resource{
-		Domain:    "test-no-upstream",
-		Namespace: "test-no-upstream",
+func TestBuildSkipsLocationWithoutUpstream(t *testing.T) {
+	routes := Build(&edgepb.Resource{
 		Locations: []*edgepb.Location{
 			{Location: "/api"},
 			{
@@ -179,16 +177,34 @@ func TestStoreSkipsLocationWithoutUpstream(t *testing.T) {
 			},
 		},
 	})
-	t.Cleanup(func() { router.Delete("test-no-upstream") })
 
-	routes, ok := router.routes.Load("test-no-upstream")
-	require.True(t, ok)
 	require.Len(t, routes, 1)
 	assert.Equal(t, "/", routes[0].loc.GetLocation())
 }
 
-func newRoutes(locations ...string) []*route {
-	routes := make([]*route, 0, len(locations))
+// TestBuildRoutable a route has its valid headers only, is rewritten to its
+// location by default, and the longest ones come first.
+func TestBuildRoutable(t *testing.T) {
+	pass := []*edgepb.Upstream{{Server: "http://a"}}
+
+	routes := Build(&edgepb.Resource{Locations: []*edgepb.Location{
+		{Location: "/", ProxyPass: pass, ProxyRewrite: "/root"},
+		{Location: "/api", ProxyPass: pass, ProxySetHeaders: map[string]string{
+			"X-Env": "prod", "X Bad": "1",
+		}},
+	}})
+
+	require.Len(t, routes, 2)
+	api, root := routes[0].loc, routes[1].loc
+	assert.Equal(t, "/api", api.GetLocation())
+	assert.Equal(t, "/api", api.GetProxyRewrite())
+	assert.Equal(t, map[string]string{"X-Env": "prod"},
+		api.GetProxySetHeaders())
+	assert.Equal(t, "/root", root.GetProxyRewrite())
+}
+
+func newRoutes(locations ...string) Table {
+	routes := make(Table, 0, len(locations))
 	for _, loc := range locations {
 		routes = append(routes, newRoute(&edgepb.Location{Location: loc}))
 	}

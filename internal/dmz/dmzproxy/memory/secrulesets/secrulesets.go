@@ -12,116 +12,30 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package secrulesets builds the WAF of a namespace: the OWASP CRS of its
+// ruleset setting.
 package secrulesets
 
 import (
 	"fmt"
 	"io/fs"
-	"sync"
 
 	"github.com/corazawaf/coraza/v3"
-	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/common/szsync"
-	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szcrs"
 	"github.com/sentinez/defense/szmodsec/catalog"
 	"github.com/sentinez/sentinez"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 )
 
-var (
-	_once         sync.Once
-	_rulesetsInst *Rulesets
-)
-
-func New() *Rulesets {
-	_once.Do(func() {
-		_rulesetsInst = &Rulesets{
-			space: szsync.NewMap[string, coraza.WAF](),
-		}
-	})
-
-	return _rulesetsInst
-}
-
-type Rulesets struct {
-	// key: namespace, the resource domain of the server (dev.sentinez.vn)
-	space *szsync.Map[string, coraza.WAF]
-}
-
-// Store replaces the WAF of namespace with Build of setting. A WAF that
-// fails to build leaves the previous one in place.
-func (rs *Rulesets) Store(
-	namespace string, setting *secpb.Setting,
-) error {
-
-	if rs == nil {
-		return nil
-	}
-
-	waf, err := Build(setting)
-	if err != nil {
-		return err
-	}
-
-	rs.Swap(namespace, waf)
-
-	return nil
-}
-
-// Build the WAF of setting, stored nowhere; nil when setting runs no CRS:
-// the request then skips the WAF.
+// Build the WAF of setting; nil when setting runs no CRS: the request then
+// skips the WAF.
 func Build(setting *secpb.Setting) (coraza.WAF, error) {
 	if !runsCrs(setting) {
 		return nil, nil
 	}
 
 	return newWAF(setting.GetCrs())
-}
-
-// Swap replaces the WAF of namespace with waf, built by Build; nil
-// removes it.
-func (rs *Rulesets) Swap(namespace string, waf coraza.WAF) {
-	if rs == nil {
-		return
-	}
-
-	if waf == nil {
-		rs.space.Delete(namespace)
-		return
-	}
-
-	rs.space.Store(namespace, waf)
-	szlog.Infof("edge: WAF initialized successfully, ns=%s", namespace)
-}
-
-func (rs *Rulesets) Load(namespace string) (coraza.WAF, bool) {
-	if rs == nil {
-		return nil, false
-	}
-
-	value, ok := rs.space.Load(namespace)
-	if !ok {
-		return nil, false
-	}
-
-	return value, true
-}
-
-func (rs *Rulesets) LoadContext(ctx szhttp.Context) (coraza.WAF, bool) {
-	if rs == nil {
-		return nil, false
-	}
-
-	ns := econtext.Extra(ctx).GetNamespace()
-	// checked first: boxing ns allocates, logged or not
-	if szlog.Enabled(szlog.LevelDebug) {
-		szlog.Debugf("edge: namespace: hit WAF cached %s", ns)
-	}
-
-	return rs.Load(ns)
 }
 
 // runsCrs reports whether the edge runs the OWASP CRS of setting: it is
@@ -161,13 +75,4 @@ func crsMap(version secpb.CRSVersion) (fs.FS, error) {
 	}
 
 	return nil, fmt.Errorf("waf: ruleset version invalid")
-}
-
-// Delete removes what namespace holds.
-func (rs *Rulesets) Delete(namespace string) {
-	if rs == nil {
-		return
-	}
-
-	rs.space.Delete(namespace)
 }

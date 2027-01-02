@@ -17,22 +17,22 @@ package memory
 import (
 	"testing"
 
-	"github.com/sentinez/common/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// loadMode loads st into a fresh store through loadReverseProxy, its
-// domain resolving to its namespace.
+// _passthrough the mode of the resources the listener forwards the
+// connections of.
+const _passthrough = edgepb.TlsMode_TLS_MODE_PASSTHROUGH
+
+// loadMode loads st into a fresh store.
 func loadMode(t *testing.T, st *edgepb.Setting) *Memory {
 	t.Helper()
 
-	m, _ := upstreamStore(t, nil)
-	domain := normalize.ResourceDomain(
-		st.GetIngress().GetResource().GetDomain())
-	m.hosts.claim(domain, domain)
-	require.NoError(t, m.loadReverseProxy(st))
+	m, _ := upstreamStore(nil)
+	m.load("rsrc_1", st)
+	require.True(t, loadedNs(m, _upstreamNs))
 
 	return m
 }
@@ -80,9 +80,8 @@ func TestPassthroughDroppedWhenModeChanges(t *testing.T) {
 	m := loadMode(t, modeSetting(_passthrough,
 		edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS))
 
-	require.NoError(t, m.loadReverseProxy(modeSetting(
-		edgepb.TlsMode_TLS_MODE_REENCRYPT,
-		edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS)))
+	m.load("rsrc_1", modeSetting(edgepb.TlsMode_TLS_MODE_REENCRYPT,
+		edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS))
 
 	_, ok := m.Passthrough(_upstreamNs)
 	assert.False(t, ok)

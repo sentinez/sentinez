@@ -27,8 +27,8 @@ import (
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
@@ -38,8 +38,8 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// TestCacheSkipsSystemPaths runs a Cache without a rule store: reaching
-// the store or the cache would panic, so passing means both were skipped.
+// TestCacheSkipsSystemPaths runs a Cache without a store: reaching it would
+// panic, so passing means it was skipped.
 func TestCacheSkipsSystemPaths(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -53,6 +53,7 @@ func TestCacheSkipsSystemPaths(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tt.givePath, nil)
 			ctx := httpx.NewContext(req, httptest.NewRecorder(),
 				szhttp.TrustedProxies{})
+			ctx.SetScope(newBenchSpace())
 
 			called := false
 			next := chains.HandlerFunc(func(szhttp.Context) error {
@@ -175,7 +176,7 @@ func TestHandleNoRuleLogsNothing(t *testing.T) {
 
 	w := httpxtest.NewDiscard()
 	ctx := newBenchContext(w)
-	econtext.Extra(ctx).Namespace = "other.example.com"
+	ctx.SetScope(&space.Space{})
 
 	require.NoError(t, c.Handle(ctx, upstream(http.StatusOK)))
 
@@ -241,35 +242,33 @@ func keyContext(target, enc string) szhttp.Context {
 		szhttp.TrustedProxies{})
 }
 
-// TestCacheSkipsReloadedTrafficRules checks a response is not stored when
-// the traffic rules were replaced after the lookup: the key tells the ones
-// of before, the request met the others.
-func TestCacheSkipsReloadedTrafficRules(t *testing.T) {
+// TestCacheKeysTheTrafficRulesOfTheSpace checks a response is served to the
+// requests its traffic rules make the same of: once a reload changes them, the
+// requests of the new Space get their own.
+func TestCacheKeysTheTrafficRulesOfTheSpace(t *testing.T) {
 	c, w := newBenchCache(), httpxtest.NewDiscard()
-	c.traffic = trafficrules.New()
-	ctx := newBenchContext(w)
+	before, after := newBenchSpace(), newBenchSpace()
+	after.TrafficRules = []trafficrules.Entry{{
+		Eval: func(szhttp.Request, *secpb.MatchedRules) bool {
+			return true
+		},
+		Key: []byte("route"),
+	}}
 
 	calls := 0
 	next := chains.HandlerFunc(func(ctx szhttp.Context) error {
 		calls++
-		if calls == 1 {
-			c.traffic.Swap(_benchNamespace, []trafficrules.Entry{{
-				Eval: func(szhttp.Request, *secpb.MatchedRules) bool {
-					return false
-				},
-			}})
-		}
-
 		return upstream(http.StatusOK).Handle(ctx)
 	})
 
-	for range 3 {
+	wantCalls := []int{1, 1, 2, 2, 2}
+	for i, s := range []*space.Space{before, before, after, after, before} {
 		w.Reset()
-		ctx.ResetResponse()
+		ctx := newBenchContext(w)
+		ctx.SetScope(s)
 		require.NoError(t, c.Handle(ctx, next))
+		assert.Equal(t, wantCalls[i], calls, "request %d", i)
 	}
-
-	assert.Equal(t, 2, calls, "stored by the second, once reloaded")
 }
 
 // TestCacheSkipsUnsafeMethods checks a POST reaches the upstream every
@@ -279,7 +278,7 @@ func TestCacheSkipsUnsafeMethods(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost,
 		"https://"+_benchNamespace+"/form", nil)
 	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = _benchNamespace
+	ctx.SetScope(newBenchSpace())
 
 	calls := 0
 	next := chains.HandlerFunc(func(ctx szhttp.Context) error {

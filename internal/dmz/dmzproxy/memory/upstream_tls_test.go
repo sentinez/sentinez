@@ -39,24 +39,17 @@ var _upstreamKey = upstream.Key{
 	Protocol: edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS,
 }
 
-// _testMaxConns the edge-wide bound on the connections to an upstream of
-// the stores of the tests.
-const _testMaxConns = 64
-
 // acceptServer a szhttp.ReverseMaker, by AcceptReverse, keeping the TLS
-// config, the bound on the connections and the proxy it made last for
-// each target.
+// config and the proxy it made last for each target.
 type acceptServer struct {
-	confs    map[string]*tls.Config
-	maxConns map[string]int
-	proxies  map[string]*closeProxy
+	confs   map[string]*tls.Config
+	proxies map[string]*closeProxy
 }
 
 func newAcceptServer() *acceptServer {
 	return &acceptServer{
-		confs:    map[string]*tls.Config{},
-		maxConns: map[string]int{},
-		proxies:  map[string]*closeProxy{},
+		confs:   map[string]*tls.Config{},
+		proxies: map[string]*closeProxy{},
 	}
 }
 
@@ -64,7 +57,6 @@ func (s *acceptServer) AcceptReverse(target string,
 	opts szhttp.ReverseOptions) (szhttp.ReverseProxy, error) {
 	p := &closeProxy{}
 	s.confs[target] = opts.TLS
-	s.maxConns[target] = opts.MaxConns
 	s.proxies[target] = p
 
 	return p, nil
@@ -95,39 +87,37 @@ func upstreamSetting(t *edgepb.Tls) *edgepb.Setting {
 	return st
 }
 
-func upstreamStore(t *testing.T, sealer *seal.Sealer,
-) (*Memory, *acceptServer) {
-	t.Helper()
-
+// upstreamStore a store opening the certificates with sealer, whose proxies
+// the returned server makes.
+func upstreamStore(sealer *seal.Sealer) (*Memory, *acceptServer) {
 	m := newSyncStore()
 	srv := newAcceptServer()
-	m.cert.sealer = sealer
-	m.proxy.maker = srv.AcceptReverse
-	t.Cleanup(func() { m.proxy.rev.Delete(_upstreamNs) })
+	m.builder.Sealer = sealer
+	m.builder.Upstream.Reverse = srv.AcceptReverse
 
 	return m, srv
 }
 
-func TestLoadReverseProxyWithoutUpstreamTLS(t *testing.T) {
-	m, srv := upstreamStore(t, nil)
+func TestLoadWithoutUpstreamTLS(t *testing.T) {
+	m, srv := upstreamStore(nil)
 
-	require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
+	m.load("rsrc_1", upstreamSetting(nil))
 
 	conf, ok := srv.confs["https://"+_upstreamServer]
 	require.True(t, ok)
 	assert.Nil(t, conf, "the defaults of the transport")
-	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamKey)
+	_, ok = runs(m, _upstreamNs).Upstreams.Load(_upstreamKey)
 	assert.True(t, ok)
 }
 
-func TestLoadReverseProxyDialsWithUpstreamTLS(t *testing.T) {
+func TestLoadDialsWithUpstreamTLS(t *testing.T) {
 	sealer := newTestSealer(t)
 	ca := issue(t, caTmpl(1, "upstream root"), nil)
 	root, inter, leaf := chain(t, "edge.example.com",
 		time.Now().Add(time.Hour))
-	m, srv := upstreamStore(t, sealer)
+	m, srv := upstreamStore(sealer)
 
-	err := m.loadReverseProxy(upstreamSetting(&edgepb.Tls{
+	m.load("rsrc_1", upstreamSetting(&edgepb.Tls{
 		UpstreamCas: []*edgepb.Certificate{
 			sealed(t, sealer, "cacrt_ca", ca, false),
 		},
@@ -137,7 +127,6 @@ func TestLoadReverseProxyDialsWithUpstreamTLS(t *testing.T) {
 			sealed(t, sealer, "cacrt_leaf", leaf, true),
 		},
 	}))
-	require.NoError(t, err)
 
 	conf := srv.confs["https://"+_upstreamServer]
 	require.NotNil(t, conf)
@@ -182,32 +171,27 @@ func failClosedCases(t *testing.T, sealer *seal.Sealer) []failClosedCase {
 	}
 }
 
-func TestLoadReverseProxyFailsClosed(t *testing.T) {
+// TestLoadUpstreamTLSFailsClosed a setting whose upstream certificates fail
+// is refused: its upstreams are never dialed without them.
+func TestLoadUpstreamTLSFailsClosed(t *testing.T) {
 	tests := failClosedCases(t, newTestSealer(t))
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m, _ := upstreamStore(t, tt.giveSealer)
-			require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
+			m, srv := upstreamStore(tt.giveSealer)
 
-			err := m.loadReverseProxy(upstreamSetting(tt.giveTls))
+			m.load("rsrc_1", upstreamSetting(tt.giveTls))
 
-			require.Error(t, err)
-			_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
-			assert.False(t, ok, "the previous proxy is dropped")
+			assert.False(t, loadedNs(m, _upstreamNs))
+			assert.Empty(t, srv.proxies)
+
+			m.load("rsrc_1", upstreamSetting(nil))
+			before := runs(m, _upstreamNs)
+			m.load("rsrc_1", upstreamSetting(tt.giveTls))
+
+			assert.Same(t, before, runs(m, _upstreamNs),
+				"the setting it runs stays")
+			assert.Zero(t, srv.proxies["https://"+_upstreamServer].closed)
 		})
 	}
-}
-
-func TestUnloadDropsReverseProxy(t *testing.T) {
-	m, _ := upstreamStore(t, nil)
-
-	m.load("rsrc_1", upstreamSetting(nil))
-	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
-	require.True(t, ok)
-
-	m.unload("rsrc_1", _upstreamNs)
-
-	_, ok = m.proxy.rev.Load(_upstreamNs, _upstreamKey)
-	assert.False(t, ok)
 }

@@ -328,7 +328,7 @@ delivery:
 ## 4.4 CDN rules
 
 `types.delivery.v1.CDN{rule: CDNRule}` lives in
-`setting.delivery.cdn`. As for SecRules, each namespace keeps a **chain**
+`setting.delivery.cdn`. As for SecRules, each namespace has its own **chain**
 of CDN rules
 ([internal/dmz/dmzproxy/memory/cdnrules](../internal/dmz/dmzproxy/memory/cdnrules/cdnrules.go)): only
 `STATUS_ACTIVE` rules, sorted by **descending priority**, stable (equal

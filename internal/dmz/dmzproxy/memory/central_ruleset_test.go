@@ -53,7 +53,7 @@ func rulesetRow(
 func rulesetLevel(t *testing.T, m *Memory, ns string) uint32 {
 	t.Helper()
 
-	st, err := m.setting.Load(ns)
+	st, err := m.Setting(ns)
 	require.NoError(t, err)
 
 	return st.GetSecurity().GetRuleset().GetCrs().GetParanoiaLevel()

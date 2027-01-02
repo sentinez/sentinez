@@ -12,31 +12,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package memory ...
+// Package memory keeps what the edge runs: a space.Space by namespace, built
+// from the settings of its sources (sync.go, central.go, managed.go), and the
+// directory resolving the hosts of the requests to them.
 package memory
 
 import (
 	"context"
 	"sync"
 
+	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/common/szsync"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/blocklist"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/certificates"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/rooms"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/routes"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/settings"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/sentinez/sentinez/pkg/settingstore"
 )
@@ -55,17 +46,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return _store, nil
 	}
 
-	sealer, err := newSealer(conf)
-	if err != nil {
-		return nil, err
-	}
-
-	maxConns, err := upstreamMaxConns(conf)
-	if err != nil {
-		return nil, err
-	}
-
-	guard, err := upstreamGuard(conf)
+	builder, err := newBuilder(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -79,9 +60,9 @@ func New(conf *settingpb.Config) (*Memory, error) {
 	_shared = shared
 	_shared.Start()
 
-	_store = newMemory(shared, sealer, maxConns, cache,
+	_store = newMemory(shared, builder, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
-	_store.proxy.guard, _store.src.store = guard, store
+	_store.src.store = store
 
 	return _store, nil
 }
@@ -122,82 +103,57 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 	return shared, cache, nil
 }
 
-// newMemory the store of shared; maxConns bounds the connections to an
-// upstream that sets no bound of its own, cache keeps the CDN responses,
-// edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains only).
-func newMemory(shared *cluster.Cluster, sealer *seal.Sealer,
-	maxConns int, cache cdncache.Store, edgeDomain string) *Memory {
+// newMemory the store of shared; builder builds its spaces, cache keeps the
+// CDN responses, edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains
+// only).
+func newMemory(shared *cluster.Cluster, builder *space.Builder,
+	cache cdncache.Store, edgeDomain string) *Memory {
 	owners := newClaims()
 
 	return &Memory{
 		src:      newSources(shared),
-		ready:    make(chan struct{}),
-		failures: szsync.NewMap[string, string](),
-		owners:   owners,
-		hosts:    newHosts(edgeDomain, owners),
-		setting:  settings.New(),
-		route:    routes.New(),
-		cdnRules: cdnrules.New(),
+		builder:  builder,
+		spaces:   szsync.NewMap[string, *space.Space](),
 		cdnCache: cache,
-		proxy: proxies{
-			rev:         upstream.New(),
-			pool:        newProxyPool(),
-			maxConns:    maxConns,
-			passthrough: szsync.NewMap[string, []string](),
-		},
-		secRule:   secrules.New(),
-		scripts:   scripts.New(),
-		limiter:   secratelimits.New(),
-		blocklist: blocklist.New(),
-		rulesets:  secrulesets.New(),
-		rooms:     rooms.New(),
-		traffic:   trafficrules.New(),
-		waiting:   newWaiting(),
-		cert:      certStore{byDomain: certificates.New(), sealer: sealer},
+		hosts:    newHosts(edgeDomain, owners),
+		owners:   owners,
+		waiting:  newWaiting(),
+		failures: szsync.NewMap[string, string](),
+		ready:    make(chan struct{}),
 	}
 }
 
+// Memory the spaces of the namespaces this edge serves, and the settings they
+// are built from.
 type Memory struct {
-	src   sources
-	proxy proxies
-	cert  certStore
-	// ready is closed once Sync loaded the settings of the cluster
-	ready     chan struct{}
-	readyOnce sync.Once
-	// failures why the setting of an owner is not loaded, until it is
-	failures *szsync.Map[string, string]
+	src sources
+	// builder builds spaces, what each namespace runs
+	builder *space.Builder
+	spaces  *szsync.Map[string, *space.Space]
+	// cdnCache keeps the responses of the CDN rules
+	cdnCache cdncache.Store
+
+	// hosts the namespaces of the hosts the edge serves
+	hosts *hosts
 	// owners the resource id holding each namespace
 	owners *claims
 	// waiting the settings refused on a namespace or domain still held
 	waiting *waiting
+	// failures why the setting of an owner is not loaded, until it is
+	failures *szsync.Map[string, string]
+
 	// applyMu orders the changes of the synced maps: a waiting
 	// setting is not loaded over a newer one
 	applyMu sync.Mutex
-	// hosts the namespaces of the hosts the edge serves
-	hosts *hosts
-	// cdnCache keeps the responses of the CDN rules
-	cdnCache cdncache.Store
-
-	setting  *settings.Setting
-	route    *routes.Router
-	cdnRules *cdnrules.Rule
-	secRule  *secrules.SecRule
-	scripts  *scripts.Scripts
-	limiter  *secratelimits.Limiter
-	// blocklist the clients the limiters and the secrules block in the
-	// TLS handshake
-	blocklist *blocklist.Blocklist
-	rulesets  *secrulesets.Rulesets
-	// rooms the waiting rooms of the namespaces
-	rooms *rooms.Rooms
-	// traffic the traffic rules of the namespaces
-	traffic *trafficrules.TrafficRules
+	// ready is closed once Sync loaded the settings of the cluster
+	ready     chan struct{}
+	readyOnce sync.Once
 }
 
-// sources the settings the stores are built from.
+// sources the settings the spaces are built from.
 type sources struct {
 	// synced holds the settings of every edge of the cluster, by
-	// resource id; each change rebuilds the stores (sync.go)
+	// resource id; each change rebuilds their spaces (sync.go)
 	synced *settingSync
 	// central holds the settings built from centraldata, by resource id;
 	// the leader writes it through CentralSink (central.go)
@@ -230,15 +186,7 @@ func newSources(shared *cluster.Cluster) sources {
 	}
 }
 
-// certStore the certificates of the custom domains and the key that
-// opens the sealed ones.
-type certStore struct {
-	byDomain *certificates.Certificates
-	// sealer opens the certificates of the settings; nil without
-	// SZ_DATA_KEY
-	sealer *seal.Sealer
-}
-
+// Shutdown stops following the sources, then the cluster.
 func (m *Memory) Shutdown(ctx context.Context) error {
 	if _shared == nil {
 		return nil
@@ -264,46 +212,6 @@ func (m *Memory) Shutdown(ctx context.Context) error {
 	return _shared.Shutdown(ctx)
 }
 
-func (m *Memory) Rulesets() *secrulesets.Rulesets {
-	if m == nil {
-		return nil
-	}
-
-	return m.rulesets
-}
-
-func (m *Memory) SecRule() *secrules.SecRule {
-	if m == nil {
-		return nil
-	}
-
-	return m.secRule
-}
-
-func (m *Memory) Scripts() *scripts.Scripts {
-	if m == nil {
-		return nil
-	}
-
-	return m.scripts
-}
-
-func (m *Memory) Route() *routes.Router {
-	if m == nil {
-		return nil
-	}
-
-	return m.route
-}
-
-func (m *Memory) ReverseProxy() *upstream.ReverseProxy {
-	if m == nil {
-		return nil
-	}
-
-	return m.proxy.rev
-}
-
 // Cluster the Olric cluster this edge belongs to.
 func (m *Memory) Cluster() *cluster.Cluster {
 	if m == nil {
@@ -311,49 +219,6 @@ func (m *Memory) Cluster() *cluster.Cluster {
 	}
 
 	return _shared
-}
-
-func (m *Memory) Limiter() *secratelimits.Limiter {
-	if m == nil {
-		return nil
-	}
-
-	return m.limiter
-}
-
-// Rooms returns the waiting rooms of the namespaces.
-func (m *Memory) Rooms() *rooms.Rooms {
-	if m == nil {
-		return nil
-	}
-
-	return m.rooms
-}
-
-// TrafficRules returns the traffic rules of the namespaces.
-func (m *Memory) TrafficRules() *trafficrules.TrafficRules {
-	if m == nil {
-		return nil
-	}
-
-	return m.traffic
-}
-
-func (m *Memory) Setting() *settings.Setting {
-	if m == nil {
-		return nil
-	}
-
-	return m.setting
-}
-
-// Certificates the certificates the edge serves, by domain.
-func (m *Memory) Certificates() *certificates.Certificates {
-	if m == nil {
-		return nil
-	}
-
-	return m.cert.byDomain
 }
 
 // CDNCache the store of the responses the CDN rules cache.
@@ -365,10 +230,18 @@ func (m *Memory) CDNCache() cdncache.Store {
 	return m.cdnCache
 }
 
-func (m *Memory) CDNRules() *cdnrules.Rule {
-	if m == nil {
-		return nil
+// Space what namespace ns runs, false when the edge serves none.
+func (m *Memory) Space(ns string) (*space.Space, bool) {
+	return m.spaces.Load(ns)
+}
+
+// Setting the setting namespace ns runs, szerror.ErrNotFound when the edge
+// serves none. It is shared and must not be modified.
+func (m *Memory) Setting(ns string) (*edgepb.Setting, error) {
+	s, ok := m.Space(ns)
+	if !ok {
+		return nil, szerror.ErrNotFound
 	}
 
-	return m.cdnRules
+	return s.Setting, nil
 }

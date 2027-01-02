@@ -26,6 +26,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
@@ -142,13 +143,13 @@ func TestRedirect(t *testing.T) {
 }
 
 func TestHandleRedirects(t *testing.T) {
-	tr, events := storeOf(t, &deliveryrulepb.TrafficRule{
+	rec := httptest.NewRecorder()
+	tr, events, ctx := trafficOf(t, &deliveryrulepb.TrafficRule{
 		Id:     "trule_1",
 		Action: newAction(t, _redirect, map[string]any{"location": "/b"}),
-	})
-	rec := httptest.NewRecorder()
+	}, rec)
 
-	err := tr.Handle(newTestContext(rec), failNext(t))
+	err := tr.Handle(ctx, failNext(t))
 
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusFound, rec.Code)
@@ -163,14 +164,14 @@ func TestHandleRedirects(t *testing.T) {
 }
 
 func TestHandleNoMatchLogsNothing(t *testing.T) {
-	tr, events := storeOf(t, &deliveryrulepb.TrafficRule{
+	tr, events, ctx := trafficOf(t, &deliveryrulepb.TrafficRule{
 		Id:     "trule_1",
 		Action: newAction(t, _redirect, map[string]any{"location": "/b"}),
 		Expr:   noMatchExpr(),
-	})
+	}, nil)
 	called := false
 
-	err := tr.Handle(newTestContext(nil),
+	err := tr.Handle(ctx,
 		chains.HandlerFunc(func(szhttp.Context) error {
 			called = true
 			return nil
@@ -182,11 +183,10 @@ func TestHandleNoMatchLogsNothing(t *testing.T) {
 }
 
 func TestHandleRoutesOn(t *testing.T) {
-	tr, events := storeOf(t, &deliveryrulepb.TrafficRule{
+	tr, events, ctx := trafficOf(t, &deliveryrulepb.TrafficRule{
 		Id:     "trule_1",
 		Action: newAction(t, _routeTo, map[string]any{"location": "/api"}),
-	})
-	ctx := newTestContext(nil)
+	}, nil)
 	called := false
 
 	err := tr.Handle(ctx, chains.HandlerFunc(func(szhttp.Context) error {
@@ -201,26 +201,28 @@ func TestHandleRoutesOn(t *testing.T) {
 	assert.Equal(t, _routeTo, events.got[0].GetAction())
 }
 
-// storeOf a TrafficRule running the active rule r for every request of
-// the namespace of newTestContext, and the events it logs.
-func storeOf(
+// trafficOf a TrafficRule, the events it logs, and a request of a Space
+// running the active rule r, answered into rec.
+func trafficOf(
 	t *testing.T, r *deliveryrulepb.TrafficRule,
-) (*TrafficRule, *eventRecorder[*deliveryrulepb.TrafficRuleEvent]) {
+	rec *httptest.ResponseRecorder,
+) (*TrafficRule, *eventRecorder[*deliveryrulepb.TrafficRuleEvent],
+	szhttp.Context) {
 	t.Helper()
 
 	r.Status = typepb.Status_STATUS_ACTIVE
 	chain, err := trafficrules.Build([]*deliveryrulepb.TrafficRule{r})
 	require.NoError(t, err)
 
-	store := trafficrules.New()
-	store.Swap("", chain)
+	ctx := newTestContext(rec)
+	ctx.SetScope(&space.Space{TrafficRules: chain})
 
 	events := &eventRecorder[*deliveryrulepb.TrafficRuleEvent]{}
 	log := szlog.NewLogCloser("test",
 		typepb.LogType_LOG_TYPE_TRAFFICRULE, szlog.LevelInfo,
 		szlog.WithEventExporter(events))
 
-	return &TrafficRule{store: store, log: log}, events
+	return &TrafficRule{log: log}, events, ctx
 }
 
 // eventRecorder a szlog.EventExporter keeping a copy of each event of

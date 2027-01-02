@@ -36,6 +36,7 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/pools/cdnrule"
 )
@@ -49,11 +50,6 @@ var (
 )
 
 type Caching struct {
-	store *cdnrules.Rule
-	// traffic the rules the trafficrule stage runs, after this one: what
-	// they make of a request is in its key.
-	traffic *trafficrules.TrafficRules
-
 	cached cdncache.Store
 	buf    *szsync.Pool[bytes.Buffer]
 	log    szlog.LogCloser
@@ -62,8 +58,6 @@ type Caching struct {
 func (*Caching) ID() string { return CachingId }
 
 func (c *Caching) Provision(env *envhandlers.Env) error {
-	c.store = env.Store().CDNRules()
-	c.traffic = env.Store().TrafficRules()
 	c.cached = env.Store().CDNCache()
 	c.buf = szsync.NewPool[bytes.Buffer]()
 	c.log = env.Logger(typepb.LogType_LOG_TYPE_CDNRULE)
@@ -83,13 +77,14 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	rule := matchFirst(ctx, c.store.LoadContext(ctx))
+	s := space.Of(ctx)
+
+	rule := matchFirst(ctx, s.CDNRules)
 	if rule == nil {
 		return next.Handle(ctx)
 	}
 
-	traffic := c.traffic.LoadContext(ctx)
-	keyBuf := c.makeKey(ctx, traffic)
+	keyBuf := c.makeKey(ctx, s.TrafficRules)
 	// what the scripts changed so far is in the key
 	ctx.SetVaried(false)
 
@@ -110,7 +105,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		}
 	}()
 
-	status, err = c.caching(ctx, next, keyBuf.Bytes(), traffic)
+	status, err = c.caching(ctx, next, keyBuf.Bytes())
 
 	return err
 }
@@ -156,10 +151,10 @@ func (c *Caching) logMatched(
 
 // caching serves the response cached under key, else stores the one of
 // next, and returns how the cache answered. key is a pooled buffer: it is
-// only copied when stored. traffic is the chain key was made with.
+// only copied when stored. A response to a request a script changed or
+// answered since key was made is not: key no longer tells it.
 func (c *Caching) caching(
 	ctx szhttp.Context, next chains.Handler, key []byte,
-	traffic []trafficrules.Entry,
 ) (deliveryrulepb.CacheStatus, error) {
 	resp, ok := c.cached.Get(ctx.Context(), key)
 	if !ok {
@@ -169,7 +164,7 @@ func (c *Caching) caching(
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
 		}
 
-		if c.keyed(ctx, traffic) && c.setCache(ctx, key) {
+		if !ctx.Varied() && c.setCache(ctx, key) {
 			return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
 		}
 
@@ -190,19 +185,6 @@ func (c *Caching) caching(
 	ctx.SetBody(resp.Body)
 
 	return deliveryrulepb.CacheStatus_CACHE_STATUS_HIT, nil
-}
-
-// keyed reports whether the key of ctx, made with traffic, still tells the
-// request sent upstream: no script changed or answered it since, and the
-// traffic rules it met are those of the key, not of a setting loaded
-// meanwhile, which replaces the chain.
-func (c *Caching) keyed(
-	ctx szhttp.Context, traffic []trafficrules.Entry,
-) bool {
-	now := c.traffic.LoadContext(ctx)
-
-	return !ctx.Varied() && len(now) == len(traffic) &&
-		(len(now) == 0 || &now[0] == &traffic[0])
 }
 
 // _keySep ends each part of a cache key: no part holds a NUL (a request

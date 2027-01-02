@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package scripts holds the compiled Lua scripts of each namespace.
+// Package scripts compiles the Lua scripts of a namespace, and converts the
+// ones of its rules.
 package scripts
 
 import (
@@ -20,13 +21,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/sentinez/common/szsync"
-	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szrule/rulescript"
 	"github.com/sentinez/defense/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -35,36 +33,12 @@ var (
 	ErrExprAndScript = errors.New("expr and script are exclusive")
 )
 
-// Scripts the compiled scripts by namespace.
-type Scripts struct {
-	sets *szsync.Map[string, []*szscript.Program]
-}
-
-func New() *Scripts {
-	return &Scripts{sets: szsync.NewMap[string, []*szscript.Program]()}
-}
-
-// Store replaces the scripts of namespace with Build of scripts. A script
-// that does not compile fails the whole call and leaves the previous
-// scripts in place.
-func (s *Scripts) Store(namespace string, scripts []*edgepb.Script) error {
-	programs, err := s.Build(namespace, scripts)
-	if err != nil {
-		return err
-	}
-
-	s.Swap(namespace, programs)
-
-	return nil
-}
-
-// Build compiles the enabled scripts of namespace, in their given order,
-// storing nothing. A script whose name and source did not change is kept
-// as compiled, with its warm Lua states. A script that does not compile
-// fails it.
-func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
+// Build compiles the enabled scripts of scripts, in their given order. A
+// script of prev, the ones the namespace runs, whose name and source did not
+// change is kept as compiled, with its warm Lua states. A script that does
+// not compile fails it.
+func Build(prev []*szscript.Program, scripts []*edgepb.Script,
 ) ([]*szscript.Program, error) {
-	held := s.Load(namespace)
 	programs := make([]*szscript.Program, 0, len(scripts))
 
 	for _, sc := range scripts {
@@ -72,7 +46,7 @@ func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
 			continue
 		}
 
-		p, err := compiled(held, cmp.Or(sc.GetName(), sc.GetId()),
+		p, err := compiled(prev, cmp.Or(sc.GetName(), sc.GetId()),
 			sc.GetSource())
 		if err != nil {
 			return nil, fmt.Errorf("scripts: %w", err)
@@ -84,50 +58,17 @@ func (s *Scripts) Build(namespace string, scripts []*edgepb.Script,
 	return programs, nil
 }
 
-// Swap replaces the scripts of namespace with programs, built by Build;
-// none removes them.
-func (s *Scripts) Swap(namespace string, programs []*szscript.Program) {
-	if len(programs) == 0 {
-		s.sets.Delete(namespace)
-		return
-	}
-
-	s.sets.Store(namespace, programs)
-}
-
-// compiled the program of held with name and source, or a new one.
-func compiled(held []*szscript.Program, name,
+// compiled the program of prev with name and source, or a new one.
+func compiled(prev []*szscript.Program, name,
 	source string) (*szscript.Program, error) {
 
-	for _, p := range held {
+	for _, p := range prev {
 		if p.Name() == name && p.Source() == source {
 			return p, nil
 		}
 	}
 
 	return szscript.Compile(name, source)
-}
-
-// Load returns the scripts of namespace. The result is shared and must not
-// be modified.
-func (s *Scripts) Load(namespace string) []*szscript.Program {
-	programs, _ := s.sets.Load(namespace)
-
-	return programs
-}
-
-// LoadContext returns the scripts of the namespace of the request.
-func (s *Scripts) LoadContext(ctx szhttp.Context) []*szscript.Program {
-	if s == nil || ctx == nil {
-		return nil
-	}
-
-	return s.Load(econtext.Extra(ctx).GetNamespace())
-}
-
-// Delete removes what namespace holds.
-func (s *Scripts) Delete(namespace string) {
-	s.sets.Delete(namespace)
 }
 
 // Rule r with its secrule script converted by rulescript.FromScript to the

@@ -12,9 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package rooms holds the waiting rooms of the namespaces: the requests
-// each matches, its queue, and the cookie its visitors carry their ticket
-// in.
+// Package rooms holds the waiting rooms of a namespace: the requests each
+// matches, its queue, and the cookie its visitors carry their ticket in.
 package rooms
 
 import (
@@ -33,7 +32,6 @@ import (
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szrule"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 )
 
 const (
@@ -44,30 +42,21 @@ const (
 	_keySize = 32
 )
 
-// Config the setting of a waiting room.
-type Config struct {
-	// Id the id of the room, which keeps its queue across the swaps
-	Id string
-	// Name the name of the room, for its events
-	Name string
-	// Eval matches the requests of the room
-	Eval   szrule.EvalFunc
-	Limits szqueue.Limits
-	// Message the text of the waiting page
-	Message string
-	// Refresh how often the waiting page refreshes itself
-	Refresh time.Duration
-}
+// Rooms the waiting rooms of a namespace, in the order they match.
+type Rooms []*Room
 
 // Room a waiting room of a namespace.
 type Room struct {
-	id      string
-	name    string
-	eval    szrule.EvalFunc
-	cookie  string
+	id     string
+	name   string
+	eval   szrule.EvalFunc
+	cookie string
+	// queue, signer outlive the room: the next one of its id has them
 	queue   *szqueue.Queue
 	signer  *signer
+	limits  szqueue.Limits
 	message string
+	// refresh how often the waiting page refreshes itself
 	refresh time.Duration
 }
 
@@ -78,59 +67,24 @@ type signer struct {
 	macs *szsync.Pool[hash.Hash]
 }
 
-// Rooms the waiting rooms, by namespace, in the order they match.
-type Rooms struct {
-	space *szsync.Map[string, []*Room]
-}
-
-// New returns an empty Rooms.
-func New() *Rooms {
-	return &Rooms{space: szsync.NewMap[string, []*Room]()}
-}
-
-// Swap puts the rooms of cs, in their order, in place of the ones of
-// namespace ns; a room keeps the queue and the tickets of the one of its
-// id before. No cs removes them.
-func (rs *Rooms) Swap(ns string, cs []Config) {
-	if len(cs) == 0 {
-		rs.space.Delete(ns)
-		return
+// Apply gives the queues the limits of their rooms, once rs is the one the
+// namespace runs: a queue it took over keeps the ones of before until then.
+func (rs Rooms) Apply() {
+	for _, room := range rs {
+		room.queue.SetLimits(room.limits)
 	}
-
-	prev, _ := rs.space.Load(ns)
-	rooms := make([]*Room, 0, len(cs))
-	for _, c := range cs {
-		rooms = append(rooms, newRoom(c, find(prev, c.Id)))
-	}
-
-	rs.space.Store(ns, rooms)
 }
 
-// Load returns the rooms of namespace ns, nil when it has none.
-func (rs *Rooms) Load(ns string) []*Room {
-	if rs == nil {
-		return nil
-	}
-
-	rooms, _ := rs.space.Load(ns)
-	return rooms
-}
-
-// Match returns the first room of the namespace of ctx that matches it,
-// nil when none does.
-func (rs *Rooms) Match(ctx szhttp.Context) *Room {
-	for _, room := range rs.Load(econtext.Extra(ctx).GetNamespace()) {
+// Match returns the first room that matches the request ctx, nil when none
+// does.
+func (rs Rooms) Match(ctx szhttp.Context) *Room {
+	for _, room := range rs {
 		if room.eval(ctx, nil) {
 			return room
 		}
 	}
 
 	return nil
-}
-
-// Delete removes the rooms of namespace ns.
-func (rs *Rooms) Delete(ns string) {
-	rs.space.Delete(ns)
 }
 
 // Id the id of the room.
@@ -179,40 +133,6 @@ func (r *Room) Message() string {
 // seconds; at least 1.
 func (r *Room) RefreshSeconds() int {
 	return max(int(r.refresh/time.Second), 1)
-}
-
-// newRoom the room of c, with the queue and the signer of prev when there
-// is one.
-func newRoom(c Config, prev *Room) *Room {
-	room := &Room{
-		id:      c.Id,
-		name:    c.Name,
-		eval:    c.Eval,
-		cookie:  CookiePrefix + c.Id,
-		message: c.Message,
-		refresh: c.Refresh,
-	}
-
-	if prev == nil {
-		room.queue, room.signer = szqueue.New(c.Limits), newSigner()
-		return room
-	}
-
-	room.queue, room.signer = prev.queue, prev.signer
-	room.queue.SetLimits(c.Limits)
-
-	return room
-}
-
-// find the room of id among rooms, nil when there is none.
-func find(rooms []*Room, id string) *Room {
-	for _, room := range rooms {
-		if room.id == id {
-			return room
-		}
-	}
-
-	return nil
 }
 
 // newSigner a signer under a new random key; crypto/rand never fails.

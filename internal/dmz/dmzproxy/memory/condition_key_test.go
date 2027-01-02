@@ -98,7 +98,7 @@ func TestLoadConditionKey(t *testing.T) {
 
 			m := newSyncStore()
 			m.load("", st)
-			chain := m.secRule.Load(ns)
+			chain := runs(m, ns).SecRules
 			require.Len(t, chain, 1)
 
 			ctx := httpx.NewContext(

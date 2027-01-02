@@ -35,9 +35,8 @@ import (
 // themselves from mem and opts (see option.WithLevel, option.WithExporter,
 // option.WithSecretKey).
 func New(mem *memory.Memory, opts ...option.Option) (*chains.Chain, error) {
-	hooks := newScriptHooks(mem.Scripts())
 	wrap := func(id string, h chains.Handler) chains.Handler {
-		return wrapStage(id, hooks.wrap(id, h))
+		return wrapStage(id, wrapHooks(id, h))
 	}
 
 	return chains.Build(envhandlers.NewEnv(mem, opts...), wrap, plugins()...)

@@ -24,8 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestStore(t *testing.T) {
-	s := New()
+func TestBuild(t *testing.T) {
 	good := &edgepb.Script{
 		Id: "a",
 		Source: "---@stage http.request/router\n" +
@@ -33,21 +32,26 @@ func TestStore(t *testing.T) {
 	}
 	off := &edgepb.Script{Id: "b", Source: "syntax error (", Disabled: true}
 
-	require.NoError(t, s.Store("ns", []*edgepb.Script{good, off}))
-	assert.Len(t, s.Load("ns"), 1, "a disabled script is not compiled")
+	first, err := Build(nil, []*edgepb.Script{good, off})
+	require.NoError(t, err)
+	require.Len(t, first, 1, "a disabled script is not compiled")
 
-	first := s.Load("ns")[0]
-	require.NoError(t, s.Store("ns", []*edgepb.Script{good}))
-	assert.Same(t, first, s.Load("ns")[0], "an unchanged script is kept")
+	again, err := Build(first, []*edgepb.Script{good})
+	require.NoError(t, err)
+	require.Len(t, again, 1)
+	assert.Same(t, first[0], again[0], "an unchanged script is kept")
+
+	other, err := Build(nil, []*edgepb.Script{good})
+	require.NoError(t, err)
+	assert.NotSame(t, first[0], other[0], "of another namespace")
 
 	bad := &edgepb.Script{Id: "c", Source: "function ("}
-	require.Error(t, s.Store("ns", []*edgepb.Script{bad}))
-	assert.Len(t, s.Load("ns"), 1, "the previous scripts stay")
+	_, err = Build(first, []*edgepb.Script{bad})
+	require.Error(t, err)
 
-	require.NoError(t, s.Store("ns", nil))
-	assert.Empty(t, s.Load("ns"))
-
-	assert.Empty(t, (*Scripts)(nil).LoadContext(nil))
+	none, err := Build(first, nil)
+	require.NoError(t, err)
+	assert.Empty(t, none)
 }
 
 const (

@@ -153,7 +153,7 @@ func TestNamespaceOfAnotherTenant(t *testing.T) {
 			}
 
 			assert.Equal(t, tt.wantOwner, heldBy(c.m.owners, _victimNs))
-			st, err := c.m.setting.Load(_victimNs)
+			st, err := c.m.Setting(_victimNs)
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantTenant, st.GetMetadata().GetTenantId())
 		})

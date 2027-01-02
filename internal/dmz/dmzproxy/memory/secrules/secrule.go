@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package secrules builds the secrules of a namespace.
 package secrules
 
 import (
@@ -25,13 +26,6 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
 )
 
-var _ruleInst = rulechain.New[Entry]()
-
-// New the store of the process.
-func New() *SecRule {
-	return _ruleInst
-}
-
 // Entry is a rule ready to be evaluated: a script rule is converted to its
 // expr and action when it loads (scripts.Rule), no Lua runs.
 type Entry struct {
@@ -39,12 +33,8 @@ type Entry struct {
 	Rule *secpb.SecRule
 }
 
-// SecRule the rule chain of each namespace.
-type SecRule = rulechain.Store[Entry]
-
-// Build the rule chain of rules (rulechain.Build), stored nowhere. A script
-// out of the declarative form, or a rule with both an expr and a script,
-// fails it.
+// Build the rule chain of rules (rulechain.Build). A script out of the
+// declarative form, or a rule with both an expr and a script, fails it.
 func Build(rules []*secpb.SecRule) ([]Entry, error) {
 	return rulechain.Build(rules, newEntry)
 }

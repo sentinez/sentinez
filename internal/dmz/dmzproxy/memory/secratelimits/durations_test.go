@@ -12,24 +12,21 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package secratelimits
 
 import (
 	"testing"
 
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// TestBuildLimitersDurations a limiter that cannot run is refused when it
+// TestBuildDurations a limiter that cannot run is refused when it
 // is loaded, not by a panic on each request.
 //
 //nolint:funlen
-func TestBuildLimitersDurations(t *testing.T) {
+func TestBuildDurations(t *testing.T) {
 	tests := []struct {
 		name        string
 		giveWindow  string
@@ -60,13 +57,10 @@ func TestBuildLimitersDurations(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := &Memory{limiter: secratelimits.New()}
-			l := newRateLimit("a", typepb.Status_STATUS_ACTIVE, 1)
+			l := newRateLimit("a", _active, 1)
 			l.TimeWindow, l.Timeout = tt.giveWindow, tt.giveTimeout
 
-			entries, err := m.buildLimiters("durations", &edgepb.Setting{
-				Security: &edgepb.Security{Limiters: []*secpb.RateLimit{l}},
-			})
+			entries, err := Build(nil, []*secpb.RateLimit{l}, ignore)
 
 			if tt.wantErr {
 				require.Error(t, err)

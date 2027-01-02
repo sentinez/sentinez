@@ -243,12 +243,12 @@ func blockedIn(t *testing.T, cert *tls.Certificate, ns string,
 	proxies szhttp.TrustedProxies, until time.Duration) tlsDomains {
 	t.Helper()
 
-	list := blocklist.New()
-	list.Block(ns, "127.0.0.1", time.Now().Add(until))
+	clients := blocklist.NewClients()
+	clients.Block("127.0.0.1", time.Now().Add(until))
 
 	d := servedCert(cert)
-	d.blocked = blockedPeer(proxies, func(ns string, addr netip.Addr) bool {
-		return list.Blocked(ns, addr, time.Now())
+	d.blocked = blockedPeer(proxies, func(of string, addr netip.Addr) bool {
+		return of == ns && clients.Blocked(addr, time.Now())
 	}, func(string) {})
 
 	return d
@@ -256,14 +256,13 @@ func blockedIn(t *testing.T, cert *tls.Certificate, ns string,
 
 func TestTLSConfigRefusesBlockedRange(t *testing.T) {
 	cert, _ := issued(t, _testDomain)
-	list := blocklist.New()
-	list.StoreRanges(_testDomain,
+	ranges := blocklist.NewRanges(
 		[]netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")})
 	var refused []string
 	d := servedCert(cert)
 	d.blocked = blockedPeer(szhttp.TrustedProxies{},
 		func(ns string, addr netip.Addr) bool {
-			return list.Blocked(ns, addr, time.Now())
+			return ns == _testDomain && ranges.Contains(addr)
 		}, func(ns string) { refused = append(refused, ns) })
 	conf, err := newTLSConfig("", "", d)
 	require.NoError(t, err)

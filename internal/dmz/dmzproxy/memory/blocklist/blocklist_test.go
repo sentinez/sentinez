@@ -27,117 +27,111 @@ import (
 //nolint:funlen
 func TestBlocked(t *testing.T) {
 	now := time.Now()
-	b := New()
-	b.Block("ns", szlimiter.ClientKey("192.0.2.1"), now.Add(time.Minute))
-	b.Block("ns", szlimiter.ClientKey("2001:db8:1:2::1"),
-		now.Add(time.Minute))
+	c := NewClients()
+	c.Block(szlimiter.ClientKey("192.0.2.1"), now.Add(time.Minute))
+	c.Block(szlimiter.ClientKey("2001:db8:1:2::1"), now.Add(time.Minute))
 
 	tests := []struct {
 		name     string
-		giveNs   string
 		giveAddr string
 		giveAt   time.Time
 		want     bool
 	}{
-		{name: "blocked", giveNs: "ns", giveAddr: "192.0.2.1",
+		{name: "blocked", giveAddr: "192.0.2.1",
 			giveAt: now, want: true},
-		{name: "ipv4 mapped", giveNs: "ns", giveAddr: "::ffff:192.0.2.1",
+		{name: "ipv4 mapped", giveAddr: "::ffff:192.0.2.1",
 			giveAt: now, want: true},
-		{name: "same /64", giveNs: "ns", giveAddr: "2001:db8:1:2::9",
+		{name: "same /64", giveAddr: "2001:db8:1:2::9",
 			giveAt: now, want: true},
-		{name: "same /64 with zone", giveNs: "ns",
-			giveAddr: "2001:db8:1:2::9%eth0", giveAt: now, want: true},
-		{name: "other /64", giveNs: "ns", giveAddr: "2001:db8:1:3::1",
+		{name: "same /64 with zone", giveAddr: "2001:db8:1:2::9%eth0",
+			giveAt: now, want: true},
+		{name: "other /64", giveAddr: "2001:db8:1:3::1",
 			giveAt: now},
-		{name: "other client", giveNs: "ns", giveAddr: "192.0.2.2",
+		{name: "other client", giveAddr: "192.0.2.2",
 			giveAt: now},
-		{name: "other namespace", giveNs: "other", giveAddr: "192.0.2.1",
-			giveAt: now},
-		{name: "expired", giveNs: "ns", giveAddr: "192.0.2.1",
+		{name: "expired", giveAddr: "192.0.2.1",
 			giveAt: now.Add(time.Minute)},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			addr := netip.MustParseAddr(tt.giveAddr)
-			assert.Equal(t, tt.want, b.Blocked(tt.giveNs, addr, tt.giveAt))
+			assert.Equal(t, tt.want, c.Blocked(addr, tt.giveAt))
 		})
 	}
 }
 
 func TestBlockedSharedBit(t *testing.T) {
 	now := time.Now()
-	b := New()
-	b.Block("ns", "192.0.2.1", now.Add(time.Minute))
+	c := NewClients()
+	c.Block("192.0.2.1", now.Add(time.Minute))
 
 	// another client hashed to a set bit
-	innocent := key{ns: "ns", addr: netip.MustParseAddr("192.0.2.2")}
-	b.bits.Load().set(b.bit(innocent))
+	innocent := netip.MustParseAddr("192.0.2.2")
+	c.bits.Load().set(c.bit(innocent))
 
-	assert.False(t, b.Blocked("ns", innocent.addr, now))
+	assert.False(t, c.Blocked(innocent, now))
 }
 
 func TestBlockDropsExpired(t *testing.T) {
 	nowMillis := time.Now().UnixMilli()
-	b := New()
-	gone := key{ns: "ns", addr: netip.MustParseAddr("192.0.2.1")}
-	kept := key{ns: "ns", addr: netip.MustParseAddr("192.0.2.2")}
+	c := NewClients()
+	gone := netip.MustParseAddr("192.0.2.1")
+	kept := netip.MustParseAddr("192.0.2.2")
 
-	b.block(gone, nowMillis+10, nowMillis)
-	b.block(kept, nowMillis+_rebuildMillis*10, nowMillis)
-	require.True(t, b.bits.Load().has(b.bit(gone)))
+	c.block(gone, nowMillis+10, nowMillis)
+	c.block(kept, nowMillis+_rebuildMillis*10, nowMillis)
+	require.True(t, c.bits.Load().has(c.bit(gone)))
 
 	// past the rebuild interval: gone expired, its bit is cleared
-	later := key{ns: "ns", addr: netip.MustParseAddr("192.0.2.3")}
-	b.block(later, nowMillis+_rebuildMillis*10, nowMillis+_rebuildMillis)
+	later := netip.MustParseAddr("192.0.2.3")
+	c.block(later, nowMillis+_rebuildMillis*10, nowMillis+_rebuildMillis)
 
-	_, ok := b.until.Load(gone)
+	_, ok := c.until.Load(gone)
 	assert.False(t, ok)
-	_, ok = b.until.Load(kept)
+	_, ok = c.until.Load(kept)
 	assert.True(t, ok)
-	assert.Equal(t, b.bit(gone) == b.bit(kept) || b.bit(gone) == b.bit(later),
-		b.bits.Load().has(b.bit(gone)))
-	assert.True(t, b.bits.Load().has(b.bit(kept)))
-}
-
-func TestUnblockClients(t *testing.T) {
-	now := time.Now()
-	addr := netip.MustParseAddr("192.0.2.1")
-	b := New()
-	b.Block("a", "192.0.2.1", now.Add(time.Minute))
-	b.Block("b", "192.0.2.1", now.Add(time.Minute))
-
-	b.UnblockClients("a")
-
-	assert.False(t, b.Blocked("a", addr, now))
-	assert.True(t, b.Blocked("b", addr, now))
+	assert.Equal(t, c.bit(gone) == c.bit(kept) || c.bit(gone) == c.bit(later),
+		c.bits.Load().has(c.bit(gone)))
+	assert.True(t, c.bits.Load().has(c.bit(kept)))
 }
 
 func TestBlockIgnoresNotAnIP(t *testing.T) {
-	b := New()
-	b.Block("ns", "unknown", time.Now().Add(time.Minute))
+	c := NewClients()
+	c.Block("unknown", time.Now().Add(time.Minute))
 
-	assert.Empty(t, b.until.Keys())
+	assert.Empty(t, c.until.Keys())
 }
 
 func TestNil(t *testing.T) {
-	var b *Blocklist
-	b.Block("ns", "192.0.2.1", time.Now().Add(time.Minute))
-	b.UnblockClients("ns")
-	b.StoreRanges("ns", []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")})
+	addr := netip.MustParseAddr("192.0.2.1")
+	var c *Clients
+	c.Block("192.0.2.1", time.Now().Add(time.Minute))
 
-	assert.False(t, b.Blocked("ns", netip.MustParseAddr("192.0.2.1"),
-		time.Now()))
+	assert.False(t, c.Blocked(addr, time.Now()))
+	assert.False(t, (*Ranges)(nil).Contains(addr))
+}
+
+// TestNoBitsUntilAClientIsBlocked a namespace blocking no client, as most,
+// costs no bitset.
+func TestNoBitsUntilAClientIsBlocked(t *testing.T) {
+	c := NewClients()
+	require.False(t, c.Blocked(netip.MustParseAddr("192.0.2.1"), time.Now()))
+	assert.Nil(t, c.bits.Load())
+
+	c.Block("192.0.2.1", time.Now().Add(time.Minute))
+
+	assert.NotNil(t, c.bits.Load())
 }
 
 func TestBlockedNoAlloc(t *testing.T) {
 	now := time.Now()
-	b := New()
-	b.Block("ns", "192.0.2.1", now.Add(time.Minute))
+	c := NewClients()
+	c.Block("192.0.2.1", now.Add(time.Minute))
 	addr := netip.MustParseAddr("192.0.2.2")
 
 	allocs := testing.AllocsPerRun(100, func() {
-		b.Blocked("ns", addr, now)
+		c.Blocked(addr, now)
 	})
 
 	assert.Zero(t, allocs)
@@ -145,8 +139,8 @@ func TestBlockedNoAlloc(t *testing.T) {
 
 func BenchmarkBlocked(b *testing.B) {
 	now := time.Now()
-	list := New()
-	list.Block("ns", "192.0.2.1", now.Add(time.Hour))
+	list := NewClients()
+	list.Block("192.0.2.1", now.Add(time.Hour))
 
 	tests := []struct {
 		name     string
@@ -162,7 +156,7 @@ func BenchmarkBlocked(b *testing.B) {
 			b.ReportAllocs()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					list.Blocked("ns", addr, now)
+					list.Blocked(addr, now)
 				}
 			})
 		})

@@ -15,26 +15,15 @@
 package memory
 
 import (
+	"net/netip"
 	"testing"
 
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// _plainTarget the target of the upstream of maxConnsSetting.
-const _plainTarget = "http://" + _upstreamServer
-
-// maxConnsSetting the setting of ns proxying to _upstreamServer over
-// http, which bounds its connections to n.
-func maxConnsSetting(ns string, n uint32) *edgepb.Setting {
-	st := proxySetting(ns, _upstreamServer)
-	st.Ingress.Resource.Locations[0].ProxyPass[0].MaxConns = n
-
-	return st
-}
 
 func TestUpstreamMaxConns(t *testing.T) {
 	tests := []struct {
@@ -77,43 +66,26 @@ func TestUpstreamMaxConnsRejectsInvalid(t *testing.T) {
 	}
 }
 
-func TestLoadReverseProxyMaxConns(t *testing.T) {
-	tests := []struct {
-		name      string
-		giveConns uint32
-		wantConns int
-	}{
-		{"edge-wide", 0, _testMaxConns},
-		{"of the upstream", 8, 8},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			m, srv := closeStore(t, _upstreamNs)
-
-			err := m.loadReverseProxy(maxConnsSetting(_upstreamNs,
-				tt.giveConns))
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.wantConns, srv.maxConns[_plainTarget])
-		})
-	}
+func denyConfig(value string) *settingpb.Config {
+	return &settingpb.Config{Env: map[string]string{
+		settingpb.Sz_SZ_UPSTREAM_DENY.String(): value,
+	}}
 }
 
-func TestLoadReverseProxySharesByBound(t *testing.T) {
-	m, srv := closeStore(t, "a.example", "b.example", "c.example")
+func TestUpstreamGuardRejectsInvalid(t *testing.T) {
+	_, err := upstreamGuard(denyConfig("everything"))
 
-	require.NoError(t, m.loadReverseProxy(maxConnsSetting("a.example", 8)))
-	require.NoError(t, m.loadReverseProxy(maxConnsSetting("b.example", 8)))
-	shared := srv.proxies[_plainTarget]
-	require.NoError(t, m.loadReverseProxy(maxConnsSetting("c.example", 0)))
+	assert.ErrorContains(t, err, "SZ_UPSTREAM_DENY")
+}
 
-	assert.Equal(t, 2, m.proxy.pool.shared[sharedKey{
-		target: _plainTarget, maxConns: 8,
-	}].refs, "a and b share the proxy of their bound")
-	assert.NotSame(t, shared, srv.proxies[_plainTarget],
-		"c, of another bound, has its own")
-	assert.Len(t, m.proxy.pool.shared, 2)
+func TestNewBuilder(t *testing.T) {
+	b, err := newBuilder(denyConfig("10.0.0.0/8"))
+
+	require.NoError(t, err)
+	assert.Equal(t, defaults.UpstreamMaxConns, b.Upstream.MaxConns)
+	assert.ErrorIs(t, b.Upstream.Guard.Check(
+		netip.MustParseAddr("10.0.0.1")), szhttp.ErrUpstreamAddr)
+	assert.Nil(t, b.Sealer, "without SZ_DATA_KEY")
 }
 
 // maxConnsConfig the config of the edge whose SZ_UPSTREAM_MAX_CONNS is

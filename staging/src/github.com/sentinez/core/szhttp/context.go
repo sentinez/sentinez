@@ -168,6 +168,12 @@ type RequestContext interface {
 	Varied() bool
 	// SetVaried sets Varied.
 	SetVaried(v bool)
+
+	// Scope what the host resolved the request to, for the stages after
+	// the one that did, of a type only the host knows; nil until SetScope.
+	Scope() any
+	// SetScope sets Scope.
+	SetScope(v any)
 }
 
 type Context interface {

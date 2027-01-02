@@ -23,6 +23,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // securedSetting the setting of ns with secrule ruleId and limiter
@@ -31,7 +32,7 @@ func securedSetting(ns, ruleId, limiterId string, bad bool,
 ) *edgepb.Setting {
 	st := newSetting("", ns)
 	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
-	limiter := newRateLimit(limiterId, typepb.Status_STATUS_ACTIVE, 1)
+	limiter := newRateLimit(limiterId, 1)
 	if bad {
 		limiter.Expr = nil
 	}
@@ -46,13 +47,40 @@ func securedSetting(ns, ruleId, limiterId string, bad bool,
 	return st
 }
 
+// newRateLimit a limiter of every request, limit a second.
+func newRateLimit(id string, limit int64) *secpb.RateLimit {
+	return &secpb.RateLimit{
+		Id:          id,
+		Status:      typepb.Status_STATUS_ACTIVE,
+		Expr:        &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}},
+		TimeWindow:  "1s",
+		Timeout:     "1s",
+		MaxRequests: limit,
+	}
+}
+
+// condRule the rule of a condition on source with a string value.
+func condRule(source secpb.FieldSource, op secpb.Operator, value string,
+) *secpb.Rule {
+	return &secpb.Rule{Condition: &secpb.Condition{
+		Source: source, Operator: op, Value: structpb.NewStringValue(value),
+	}}
+}
+
+// exprOf the expression of one group of rules.
+func exprOf(rules ...*secpb.Rule) *secpb.Expression {
+	return &secpb.Expression{
+		OrCondition: []*secpb.AndCondition{{Rules: rules}},
+	}
+}
+
 func storeIds(m *Memory, ns string) (string, string) {
 	var rule, limiter string
-	if chain := m.secRule.Load(ns); len(chain) == 1 {
+	if chain := runs(m, ns).SecRules; len(chain) == 1 {
 		rule = chain[0].Rule.GetId()
 	}
 
-	if entries := m.limiter.Load(ns); len(entries) == 1 {
+	if entries := runs(m, ns).Limiters; len(entries) == 1 {
 		limiter = entries[0].Rule.GetId()
 	}
 
@@ -66,7 +94,7 @@ func TestLoadRejectsANewNamespaceWithABadStore(t *testing.T) {
 	m.load("", securedSetting(ns, "srule_1", "srlim_1", true))
 
 	assert.False(t, loadedNs(m, ns), "the namespace is not served")
-	assert.Empty(t, m.secRule.Load(ns), "no store is swapped in")
+	assert.Empty(t, runs(m, ns).SecRules, "no store is swapped in")
 }
 
 func TestLoadKeepsThePreviousSettingOnABadStore(t *testing.T) {
@@ -92,6 +120,32 @@ func TestLoadSwapsEveryStore(t *testing.T) {
 	rule, limiter := storeIds(m, ns)
 	assert.Equal(t, "srule_2", rule)
 	assert.Equal(t, "srlim_2", limiter)
+}
+
+// TestLoadBlocksTheLimitedClients the clients a limiter of every request
+// blocks are turned away in the TLS handshake, until the namespace has no
+// such limiter.
+func TestLoadBlocksTheLimitedClients(t *testing.T) {
+	const ns, client = "load-limited.example", "192.0.2.1"
+	addr := netip.MustParseAddr(client)
+	m := newSyncStore()
+	all := securedSetting(ns, "srule_1", "srlim_1", false)
+	m.load("", all)
+	limiter := runs(m, ns).Limiters[0].Limiter
+	require.True(t, limiter.Allow(client))
+	require.False(t, limiter.Allow(client))
+	require.True(t, m.Blocked(ns, addr))
+	assert.False(t, m.Blocked("other.example", addr))
+
+	m.load("", all)
+	assert.True(t, m.Blocked(ns, addr), "a reload unblocks no one")
+
+	path := securedSetting(ns, "srule_1", "srlim_1", false)
+	path.Security.Limiters[0].Expr = exprOf(condRule(
+		secpb.FieldSource_FIELD_SOURCE_PATH,
+		secpb.Operator_OPERATOR_PREFIX, "/login"))
+	m.load("", path)
+	assert.False(t, m.Blocked(ns, addr), "no longer in the handshake")
 }
 
 func TestLoadBlocksTheRangesOfSecrules(t *testing.T) {

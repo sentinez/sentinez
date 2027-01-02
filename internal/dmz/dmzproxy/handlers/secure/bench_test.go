@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/defense/szcrypto/pow"
@@ -28,11 +29,10 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/settings"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -41,20 +41,17 @@ import (
 // BenchmarkSecLimiterAllowed a request counted by a limiter of its
 // namespace, under the limit.
 func BenchmarkSecLimiterAllowed(b *testing.B) {
-	const namespace = "bench.example.com"
-
 	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
-	store := secratelimits.New()
-	store.Store(namespace, []secratelimits.Entry{{
+	scope := &space.Space{Limiters: []secratelimits.Entry{{
 		Eval:    szrule.NewEval("srlim_bench", expr),
 		Rule:    &secpb.SecRule{Id: "srlim_bench", Expr: expr},
 		Limiter: szlimiter.NewRateLimiter(time.Second, time.Second, 1<<62),
-	}})
+	}}}
 
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	econtext.Extra(ctx).Namespace = namespace
+	ctx.SetScope(scope)
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
-	plugin := &SecLimiter{store: store}
+	plugin := &SecLimiter{}
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -65,20 +62,17 @@ func BenchmarkSecLimiterAllowed(b *testing.B) {
 // BenchmarkSecLimiterExceeded a request over the limit: the event is
 // built and logged, and the 429 answered.
 func BenchmarkSecLimiterExceeded(b *testing.B) {
-	const namespace = "bench-exceeded.example.com"
-
 	expr := &secpb.Expression{OrCondition: []*secpb.AndCondition{{}}}
-	store := secratelimits.New()
-	store.Store(namespace, []secratelimits.Entry{{
+	scope := &space.Space{Limiters: []secratelimits.Entry{{
 		Eval:    szrule.NewEval("srlim_bench", expr),
 		Rule:    &secpb.SecRule{Id: "srlim_bench", Expr: expr},
 		Limiter: szlimiter.NewRateLimiter(time.Hour, time.Hour, 0),
-	}})
+	}}}
 
-	plugin := &SecLimiter{store: store, log: benchLog(
+	plugin := &SecLimiter{log: benchLog(
 		typepb.LogType_LOG_TYPE_SECRATELIMIT)}
 
-	benchAnswer(b, namespace, "/", func(ctx szhttp.Context) {
+	benchAnswer(b, scope, "/", func(ctx szhttp.Context) {
 		_ = plugin.Handle(ctx, benchNext())
 	})
 }
@@ -86,8 +80,8 @@ func BenchmarkSecLimiterExceeded(b *testing.B) {
 // BenchmarkSecLimiterNoRules a request of a namespace without limiters.
 func BenchmarkSecLimiterNoRules(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	econtext.Extra(ctx).Namespace = "bench-none.example.com"
-	plugin := &SecLimiter{store: secratelimits.New()}
+	ctx.SetScope(&space.Space{})
+	plugin := &SecLimiter{}
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -98,8 +92,8 @@ func BenchmarkSecLimiterNoRules(b *testing.B) {
 // BenchmarkSecRuleNoRules a request of a namespace without rules.
 func BenchmarkSecRuleNoRules(b *testing.B) {
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	econtext.Extra(ctx).Namespace = "bench-none.example.com"
-	plugin := &SecRule{store: secrules.New()}
+	ctx.SetScope(&space.Space{})
+	plugin := &SecRule{}
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -109,19 +103,19 @@ func BenchmarkSecRuleNoRules(b *testing.B) {
 
 // BenchmarkSecRuleNoMatch rules evaluated, none matching.
 func BenchmarkSecRuleNoMatch(b *testing.B) {
-	benchSecRule(b, "bench-nomatch.example.com", neverMatches(), _block)
+	benchSecRule(b, neverMatches(), _block)
 }
 
 // BenchmarkSecRuleBlock a matching BLOCK rule: the event is logged and
 // the 403 answered.
 func BenchmarkSecRuleBlock(b *testing.B) {
-	benchSecRuleAnswer(b, "bench-block.example.com", _block)
+	benchSecRuleAnswer(b, _block)
 }
 
 // BenchmarkSecRuleActions a matching non-terminal rule: its action is
 // applied and logged, then the chain goes on.
 func BenchmarkSecRuleActions(b *testing.B) {
-	benchSecRule(b, "bench-tag.example.com", &secpb.Expression{
+	benchSecRule(b, &secpb.Expression{
 		OrCondition: []*secpb.AndCondition{{}},
 	}, _tag)
 }
@@ -129,22 +123,21 @@ func BenchmarkSecRuleActions(b *testing.B) {
 // BenchmarkSecRuleChallenge a matching CHALLENGE rule of a client
 // without a pass: the challenge page is served.
 func BenchmarkSecRuleChallenge(b *testing.B) {
-	benchSecRuleAnswer(b, "bench-challenge.example.com", _challenge)
+	benchSecRuleAnswer(b, _challenge)
 }
 
 // benchSecRule a rule of expr taking action typ, on a request it does not
 // answer: one context for every iteration.
 func benchSecRule(
 	b *testing.B,
-	ns string,
 	expr *secpb.Expression,
 	typ secpb.SecurityActionType,
 ) {
 	b.Helper()
 
-	plugin := newBenchSecRule(b, ns, expr, typ)
+	plugin, scope := newBenchSecRule(b, expr, typ)
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	econtext.Extra(ctx).Namespace = ns
+	ctx.SetScope(scope)
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -154,28 +147,25 @@ func benchSecRule(
 
 // benchSecRuleAnswer a rule matching every request, answering it with
 // action typ.
-func benchSecRuleAnswer(
-	b *testing.B, ns string, typ secpb.SecurityActionType,
-) {
+func benchSecRuleAnswer(b *testing.B, typ secpb.SecurityActionType) {
 	b.Helper()
 
-	plugin := newBenchSecRule(b, ns, &secpb.Expression{
+	plugin, scope := newBenchSecRule(b, &secpb.Expression{
 		OrCondition: []*secpb.AndCondition{{}},
 	}, typ)
 
-	benchAnswer(b, ns, "/", func(ctx szhttp.Context) {
+	benchAnswer(b, scope, "/", func(ctx szhttp.Context) {
 		_ = plugin.Handle(ctx, benchNext())
 	})
 }
 
-// newBenchSecRule the SecRule stage of namespace ns running one rule of
-// expr taking action typ.
+// newBenchSecRule the SecRule stage, and a Space running one rule of expr
+// taking action typ.
 func newBenchSecRule(
 	b *testing.B,
-	ns string,
 	expr *secpb.Expression,
 	typ secpb.SecurityActionType,
-) *SecRule {
+) (*SecRule, *space.Space) {
 	b.Helper()
 
 	chain, err := secrules.Build([]*secpb.SecRule{{
@@ -186,15 +176,10 @@ func newBenchSecRule(
 	}})
 	require.NoError(b, err)
 
-	store := secrules.New()
-	store.Swap(ns, chain)
-	b.Cleanup(func() { store.Delete(ns) })
-
 	return &SecRule{
-		store: store,
-		pow:   pow.New([]byte("bench-secret"), 1, time.Minute),
-		log:   benchLog(typepb.LogType_LOG_TYPE_SECRULE),
-	}
+		pow: pow.New([]byte("bench-secret"), 1, time.Minute),
+		log: benchLog(typepb.LogType_LOG_TYPE_SECRULE),
+	}, &space.Space{SecRules: chain}
 }
 
 // neverMatches is an expression no request of the benchmarks matches.
@@ -212,14 +197,15 @@ func neverMatches() *secpb.Expression {
 func BenchmarkDomainBased(b *testing.B) {
 	const ns = "a.example.com"
 
-	store := settings.New()
-	store.Store(&edgepb.Setting{Ingress: &edgepb.Ingress{
-		Resource: &edgepb.Resource{Namespace: ns, Domain: ns},
+	store := szsync.NewMap[string, *space.Space]()
+	store.Store(ns, &space.Space{Setting: &edgepb.Setting{
+		Ingress: &edgepb.Ingress{
+			Resource: &edgepb.Resource{Namespace: ns, Domain: ns},
+		},
 	}})
-	b.Cleanup(func() { store.Delete(ns) })
 
 	ctx := newTestContext(http.MethodGet, "/", "", httpxtest.NewDiscard())
-	plugin := &DomainBased{settings: store, namespace: byDomain}
+	plugin := &DomainBased{space: store.Load, namespace: byDomain}
 	b.ReportAllocs()
 
 	for b.Loop() {
@@ -239,10 +225,7 @@ func BenchmarkMisdirected(b *testing.B) {
 
 // BenchmarkSecRuleset a request through the OWASP CRS.
 func BenchmarkSecRuleset(b *testing.B) {
-	const ns = "bench-crs.example.com"
-
-	store := secrulesets.New()
-	err := store.Store(ns, &secpb.Setting{
+	waf, err := secrulesets.Build(&secpb.Setting{
 		Status: typepb.Status_STATUS_ACTIVE,
 		Crs: &secpb.Crs{
 			Version: secpb.CRSVersion_CRS_VERSION_V4_17_0,
@@ -252,31 +235,30 @@ func BenchmarkSecRuleset(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	b.Cleanup(func() { store.Delete(ns) })
 
+	scope := &space.Space{WAF: waf}
 	plugin := &SecRuleset{
-		store: store,
-		log:   benchLog(typepb.LogType_LOG_TYPE_SECRULESET),
+		log: benchLog(typepb.LogType_LOG_TYPE_SECRULESET),
 	}
 
 	b.Run("clean", func(b *testing.B) {
-		benchRuleset(b, plugin, ns, "/index.html?a=1")
+		benchRuleset(b, plugin, scope, "/index.html?a=1")
 	})
 	b.Run("attack", func(b *testing.B) {
-		benchRuleset(b, plugin, ns, "/?q=%3Cscript%3Ealert(1)%3C/script%3E")
+		benchRuleset(b, plugin, scope, "/?q=%3Cscript%3Ealert(1)%3C/script%3E")
 	})
 }
 
 // BenchmarkSecRulesetNoWAF a request of a namespace without a WAF.
 func BenchmarkSecRulesetNoWAF(b *testing.B) {
-	plugin := &SecRuleset{store: secrulesets.New()}
-	benchRuleset(b, plugin, "bench-nowaf.example.com", "/")
+	benchRuleset(b, &SecRuleset{}, &space.Space{}, "/")
 }
 
-func benchRuleset(b *testing.B, p *SecRuleset, ns, target string) {
+func benchRuleset(b *testing.B, p *SecRuleset, scope *space.Space,
+	target string) {
 	b.Helper()
 
-	benchAnswer(b, ns, target, func(ctx szhttp.Context) {
+	benchAnswer(b, scope, target, func(ctx szhttp.Context) {
 		_ = p.Handle(ctx, benchNext())
 	})
 }
@@ -336,16 +318,16 @@ func benchNext() chains.Handler {
 	return chains.HandlerFunc(func(szhttp.Context) error { return nil })
 }
 
-// benchAnswer runs handle on a request of target of namespace ns, on a
+// benchAnswer runs handle on a request of target of scope, on a
 // context of its own each iteration (httpxtest.Bench), for a stage
 // answering the request: a context answered once is not a new request.
-func benchAnswer(b *testing.B, ns, target string,
+func benchAnswer(b *testing.B, scope *space.Space, target string,
 	handle func(szhttp.Context)) {
 	b.Helper()
 
 	httpxtest.Bench(b, newTestRequest(http.MethodGet, target, ""),
 		func(ctx szhttp.Context) {
-			econtext.Extra(ctx).Namespace = ns
+			ctx.SetScope(scope)
 			handle(ctx)
 		})
 }

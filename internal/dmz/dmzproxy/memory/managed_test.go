@@ -23,6 +23,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // namedSetting the setting of resource id for ns, told by its name.
@@ -43,7 +44,7 @@ func ctlSetting(id, ns string, revision uint64) *edgepb.ManagedSetting {
 
 // running the name of the setting ns runs, "" for none.
 func running(m *Memory, ns string) string {
-	st, err := m.setting.Load(ns)
+	st, err := m.Setting(ns)
 	if err != nil {
 		return ""
 	}
@@ -335,17 +336,26 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-// TestCheckStoresNothing the proxies it builds go back to the pool.
+// TestCheckStoresNothing the proxies it builds are closed, and what the
+// namespace runs is not changed.
 func TestCheckStoresNothing(t *testing.T) {
-	m, _ := closeStore(t)
-	st := proxySetting("check.example", "upstream.example")
-	st.Ingress.Resource.Namespace = "check.example"
+	const ns, target = "check.example", "http://upstream.example"
+	m, srv := upstreamStore(nil)
+	st := proxySetting(ns, "upstream.example")
+	st.Ingress.Resource.Namespace = ns
 
 	require.NoError(t, m.Check(st, nil))
-	assert.Empty(t, m.proxy.pool.shared)
-	assert.False(t, loadedNs(m, "check.example"))
+	assert.Equal(t, 1, srv.proxies[target].closed)
+	assert.False(t, loadedNs(m, ns))
 
-	bad := badRule(&edgepb.ManagedSetting{Setting: st})
+	bad := badRule(&edgepb.ManagedSetting{Setting: proto.CloneOf(st)})
 	require.Error(t, m.Check(bad.GetSetting(), nil))
-	assert.Empty(t, m.proxy.pool.shared)
+	assert.Equal(t, 1, srv.proxies[target].closed)
+
+	m.load("", st)
+	before := runs(m, ns)
+
+	require.NoError(t, m.Check(st, nil))
+	assert.Same(t, before, runs(m, ns))
+	assert.Zero(t, srv.proxies[target].closed, "the one serving")
 }

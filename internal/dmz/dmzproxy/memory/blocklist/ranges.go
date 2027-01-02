@@ -20,10 +20,10 @@ import (
 	"slices"
 )
 
-// prefixSet the IP ranges a namespace blocks, built once and never
-// changed. Looking an address up costs one map lookup per distinct
-// prefix length of its family.
-type prefixSet struct {
+// Ranges the IP ranges the secrules of a namespace block, never changed
+// once built. Looking an address up costs one map lookup per distinct
+// prefix length of its family. A nil Ranges has none.
+type Ranges struct {
 	// lengths4, lengths6 the distinct lengths of the IPv4 and IPv6
 	// ranges, longest first
 	lengths4, lengths6 []int
@@ -31,20 +31,20 @@ type prefixSet struct {
 	masked map[netip.Prefix]struct{}
 }
 
-// newPrefixSet the set of prefixes, nil when there is none.
-func newPrefixSet(prefixes []netip.Prefix) *prefixSet {
+// NewRanges the ranges of prefixes, nil when there is none.
+func NewRanges(prefixes []netip.Prefix) *Ranges {
 	if len(prefixes) == 0 {
 		return nil
 	}
 
-	s := &prefixSet{masked: make(map[netip.Prefix]struct{}, len(prefixes))}
+	r := &Ranges{masked: make(map[netip.Prefix]struct{}, len(prefixes))}
 	for _, p := range prefixes {
 		p = p.Masked()
-		s.masked[p] = struct{}{}
+		r.masked[p] = struct{}{}
 
-		lengths := &s.lengths6
+		lengths := &r.lengths6
 		if p.Addr().Is4() {
-			lengths = &s.lengths4
+			lengths = &r.lengths4
 		}
 
 		if !slices.Contains(*lengths, p.Bits()) {
@@ -52,18 +52,23 @@ func newPrefixSet(prefixes []netip.Prefix) *prefixSet {
 		}
 	}
 
-	slices.SortFunc(s.lengths4, descending)
-	slices.SortFunc(s.lengths6, descending)
+	slices.SortFunc(r.lengths4, descending)
+	slices.SortFunc(r.lengths6, descending)
 
-	return s
+	return r
 }
 
-// contains reports whether addr, unmapped and without zone, is in one of
-// the ranges.
-func (s *prefixSet) contains(addr netip.Addr) bool {
-	lengths := s.lengths6
+// Contains reports whether addr is in one of the ranges.
+func (r *Ranges) Contains(addr netip.Addr) bool {
+	if r == nil || !addr.IsValid() {
+		return false
+	}
+
+	addr = addr.Unmap().WithZone("")
+
+	lengths := r.lengths6
 	if addr.Is4() {
-		lengths = s.lengths4
+		lengths = r.lengths4
 	}
 
 	for _, n := range lengths {
@@ -72,7 +77,7 @@ func (s *prefixSet) contains(addr netip.Addr) bool {
 			continue
 		}
 
-		if _, ok := s.masked[p]; ok {
+		if _, ok := r.masked[p]; ok {
 			return true
 		}
 	}

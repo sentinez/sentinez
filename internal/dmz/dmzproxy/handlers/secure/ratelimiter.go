@@ -23,7 +23,7 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/pools/matchedrule"
 )
 
@@ -40,14 +40,12 @@ var (
 const _rateLimited = secpb.SecurityActionType_SECURITY_ACTION_TYPE_RATE_LIMIT
 
 type SecLimiter struct {
-	store *secratelimits.Limiter
-	log   szlog.LogCloser
+	log szlog.LogCloser
 }
 
 func (*SecLimiter) ID() string { return SecLimiterId }
 
 func (l *SecLimiter) Provision(env *envhandlers.Env) error {
-	l.store = env.Store().Limiter()
 	l.log = env.Logger(typepb.LogType_LOG_TYPE_SECRATELIMIT)
 	return nil
 }
@@ -57,7 +55,7 @@ func (l *SecLimiter) Provision(env *envhandlers.Env) error {
 // client (its IP, the /64 of an IPv6 one), and the first one over its
 // limit rejects it.
 func (l *SecLimiter) Handle(ctx szhttp.Context, next chains.Handler) error {
-	chain := l.store.LoadContext(ctx)
+	chain := space.Of(ctx).Limiters
 	if len(chain) == 0 {
 		return next.Handle(ctx)
 	}

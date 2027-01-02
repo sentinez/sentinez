@@ -26,7 +26,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
+func scriptRule(t *testing.T, src string) []secrules.Entry {
 	t.Helper()
 
 	chain, err := secrules.Build([]*secpb.SecRule{{
@@ -37,11 +37,7 @@ func scriptRule(t *testing.T, ns, src string) []secrules.Entry {
 	}})
 	require.NoError(t, err)
 
-	store := secrules.New()
-	store.Swap(ns, chain)
-	t.Cleanup(func() { store.Delete(ns) })
-
-	return store.Load(ns)
+	return chain
 }
 
 type scriptEvalTest struct {
@@ -70,7 +66,7 @@ func TestEvaluateScript(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			chain := scriptRule(t, "script-"+tt.name, tt.give)
+			chain := scriptRule(t, tt.give)
 			ctx := newTestContext(http.MethodGet, "/x", "", nil)
 			mr := &secpb.MatchedRules{}
 
@@ -89,7 +85,7 @@ func TestEvaluateScript(t *testing.T) {
 }
 
 func TestEvaluateScriptParams(t *testing.T) {
-	chain := scriptRule(t, "script-params", `function match(ctx)
+	chain := scriptRule(t, `function match(ctx)
 		return {type = "set_tag", params = {bot = "yes"}}
 	end`)
 	ctx := newTestContext(http.MethodGet, "/", "", nil)

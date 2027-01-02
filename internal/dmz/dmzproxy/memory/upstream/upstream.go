@@ -1,10 +1,10 @@
-// Copyright 2025 Sentinéz Labs.
+// Copyright 2026 Duc-Hung Ho.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -12,19 +12,30 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package upstream keeps the reverse proxies of the upstreams, by
-// namespace: each namespace dials its upstreams with its own TLS settings
-// (CAs and client certificate), so a proxy is never shared between two.
+// Package upstream keeps the reverse proxies of the upstreams of a
+// namespace: its own, so that no other one uses up its connections.
 package upstream
 
 import (
-	"github.com/sentinez/common/szsync"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"slices"
+
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 )
 
-var _reverseProxyInst = &ReverseProxy{
-	space: szsync.NewMap[string, map[Key]szhttp.ReverseProxy](),
+const (
+	_protocolHTTP  = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP
+	_protocolHTTPS = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS
+)
+
+// _modeProtocol the protocol a TLS mode dials every upstream with; a mode
+// left out follows the protocol of each upstream.
+var _modeProtocol = map[edgepb.TlsMode]edgepb.ProxyProtocol{
+	edgepb.TlsMode_TLS_MODE_TERMINATE: _protocolHTTP,
+	edgepb.TlsMode_TLS_MODE_REENCRYPT: _protocolHTTPS,
 }
 
 // Key an upstream of a namespace: a server is dialed with the protocol of
@@ -39,42 +50,190 @@ func KeyOf(u *edgepb.Upstream) Key {
 	return Key{Server: u.GetServer(), Protocol: u.GetProtocol()}
 }
 
-// New returns the process-wide reverse proxy store.
-func New() *ReverseProxy {
-	return _reverseProxyInst
+// Set the reverse proxies of the upstreams of a namespace, never changed
+// once built. A nil Set has none.
+type Set struct {
+	byKey map[Key]szhttp.ReverseProxy
+	// proxies the ones of byKey, each once: the upstreams of one target
+	// share one
+	proxies []*proxy
 }
 
-// ReverseProxy is a concurrent map of namespace to the proxies of its
-// upstreams, by upstream Key. The map of a namespace is never changed
-// once stored, only replaced.
-type ReverseProxy struct {
-	space *szsync.Map[string, map[Key]szhttp.ReverseProxy]
+// proxy a reverse proxy and what it dials.
+type proxy struct {
+	szhttp.ReverseProxy
+
+	target   string
+	maxConns int
+	// ownTLS dials with the TLS settings of its Set: no other one takes it
+	// over
+	ownTLS bool
 }
 
-// Store sets the proxies of namespace ns, by upstream, in place of the
-// previous ones.
-func (rp *ReverseProxy) Store(ns string,
-	proxies map[Key]szhttp.ReverseProxy) {
-	rp.space.Store(ns, proxies)
+// Maker makes the proxies of the sets.
+type Maker struct {
+	// Reverse makes a reverse proxy: the AcceptReverse of the engine the
+	// edge serves on
+	Reverse szhttp.ReverseMaker
+	// MaxConns bounds the connections to an upstream that sets no bound
+	// of its own (SZ_UPSTREAM_MAX_CONNS)
+	MaxConns int
+	// Guard refuses the addresses an upstream may not resolve to
+	// (SZ_UPSTREAM_DENY)
+	Guard szhttp.UpstreamGuard
 }
 
-// Load returns the proxy of namespace ns to its upstream target.
-func (rp *ReverseProxy) Load(ns string, target Key,
-) (szhttp.ReverseProxy, bool) {
-	proxies, ok := rp.space.Load(ns)
+// Build the proxies of the upstreams of res, dialing with conf, nil for the
+// defaults of the transport. A proxy of prev, the set the namespace runs, to
+// the same target under the same bound is kept, with its connections, unless
+// it has TLS settings of its own. The error joins the one of every upstream
+// that fails; the proxies made are then closed.
+func (m Maker) Build(prev *Set, res *edgepb.Resource, conf *tls.Config,
+) (*Set, error) {
+	upstreams := Of(res)
+	s := &Set{byKey: make(map[Key]szhttp.ReverseProxy, len(upstreams))}
+
+	var errs []error
+	for _, u := range upstreams {
+		p, err := m.proxy(s, prev, res.GetTlsMode(), u, conf)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+
+		s.byKey[KeyOf(u)] = p.ReverseProxy
+	}
+
+	if err := errors.Join(errs...); err != nil {
+		s.Release(prev)
+		return nil, err
+	}
+
+	return s, nil
+}
+
+// proxy the one to u in mode: the one s has for its target, else the one of
+// prev, else a new one, added to s.
+func (m Maker) proxy(s, prev *Set, mode edgepb.TlsMode, u *edgepb.Upstream,
+	conf *tls.Config) (*proxy, error) {
+	target, err := targetOf(mode, u)
+	if err != nil {
+		return nil, fmt.Errorf("reverse proxy: target: %w", err)
+	}
+
+	dials := func(p *proxy) bool { return p.target == target }
+	if p := s.find(dials); p != nil {
+		return p, nil
+	}
+
+	opts := szhttp.ReverseOptions{
+		TLS: conf, MaxConns: m.maxConnsOf(u), Guard: m.Guard,
+	}
+
+	p := prev.find(func(p *proxy) bool {
+		return conf == nil && !p.ownTLS && dials(p) &&
+			p.maxConns == opts.MaxConns
+	})
+	if p == nil {
+		rev, err := m.Reverse(target, opts)
+		if err != nil {
+			return nil, fmt.Errorf("reverse proxy: create: %w", err)
+		}
+
+		p = &proxy{ReverseProxy: rev, target: target,
+			maxConns: opts.MaxConns, ownTLS: conf != nil}
+	}
+
+	s.proxies = append(s.proxies, p)
+
+	return p, nil
+}
+
+// maxConnsOf the bound on the connections to u: its own, else the edge-wide
+// one.
+func (m Maker) maxConnsOf(u *edgepb.Upstream) int {
+	if n := u.GetMaxConns(); n > 0 {
+		return int(n)
+	}
+
+	return m.MaxConns
+}
+
+// Load returns the proxy to the upstream key.
+func (s *Set) Load(key Key) (szhttp.ReverseProxy, bool) {
+	if s == nil {
+		return nil, false
+	}
+
+	p, ok := s.byKey[key]
+
+	return p, ok
+}
+
+// Release closes the idle connections of the proxies of s that kept has not,
+// rather than leave them to their idle timeout. A request in flight on one is
+// not cut.
+func (s *Set) Release(kept *Set) {
+	if s == nil {
+		return
+	}
+
+	for _, p := range s.proxies {
+		if kept == nil || !slices.Contains(kept.proxies, p) {
+			p.CloseIdleConnections()
+		}
+	}
+}
+
+// find the first proxy of s is reports, nil for none.
+func (s *Set) find(is func(*proxy) bool) *proxy {
+	if s == nil {
+		return nil
+	}
+
+	if i := slices.IndexFunc(s.proxies, is); i >= 0 {
+		return s.proxies[i]
+	}
+
+	return nil
+}
+
+// targetOf the target of the proxy to u, of the protocol mode asks for.
+func targetOf(mode edgepb.TlsMode, u *edgepb.Upstream) (string, error) {
+	protocol, ok := _modeProtocol[mode]
 	if !ok {
-		return nil, false
+		protocol = u.GetProtocol()
 	}
 
-	proxy, ok := proxies[target]
-	if !ok || proxy == nil {
-		return nil, false
+	switch protocol {
+	case _protocolHTTP:
+		return "http://" + u.GetServer(), nil
+	case _protocolHTTPS:
+		return "https://" + u.GetServer(), nil
+	default:
+		return "", fmt.Errorf("unsupported protocol: %v", protocol)
 	}
-
-	return proxy, true
 }
 
-// Delete drops the proxies of namespace ns.
-func (rp *ReverseProxy) Delete(ns string) {
-	rp.space.Delete(ns)
+// Of the upstreams of res with a server, each server once per protocol, in
+// the order of its locations: the first one gives the bound.
+func Of(res *edgepb.Resource) []*edgepb.Upstream {
+	var (
+		upstreams []*edgepb.Upstream
+		seen      = make(map[Key]struct{})
+	)
+
+	for _, loc := range res.GetLocations() {
+		for _, u := range loc.GetProxyPass() {
+			key := KeyOf(u)
+			if _, ok := seen[key]; ok || key.Server == "" {
+				continue
+			}
+
+			seen[key] = struct{}{}
+			upstreams = append(upstreams, u)
+		}
+	}
+
+	return upstreams
 }
