@@ -21,7 +21,13 @@ import (
 	"time"
 )
 
-const _recordDeleted byte = 1
+// The flags of a record.
+const (
+	_recordDeleted byte = 1 << iota
+	// _recordSplit the payload is in parts, under keys of their own
+	// (syncmap_parts.go): the record holds their number only.
+	_recordSplit
+)
 
 var errBadRecord = errors.New("cluster: malformed sync record")
 
@@ -33,6 +39,9 @@ type record struct {
 	origin  string
 	deleted bool
 	payload []byte
+	// parts how many parts the DMap holds the payload in, 0 when the
+	// record has it.
+	parts int
 }
 
 // newer reports whether r orders after o.
@@ -56,11 +65,17 @@ func (r record) encode() []byte {
 		flags = _recordDeleted
 	}
 
+	payload := r.payload
+	if r.parts > 0 {
+		flags |= _recordSplit
+		payload = binary.AppendUvarint(nil, uint64(r.parts))
+	}
+
 	buf = append(buf, flags)
 	buf = binary.AppendUvarint(buf, uint64(len(r.origin)))
 	buf = append(buf, r.origin...)
 
-	return append(buf, r.payload...)
+	return append(buf, payload...)
 }
 
 func decodeRecord(buf []byte) (record, error) {
@@ -79,7 +94,18 @@ func decodeRecord(buf []byte) (record, error) {
 	}
 
 	r.origin = string(origin)
-	r.payload = rest
+	if buf[8]&_recordSplit == 0 {
+		r.payload = rest
+
+		return r, nil
+	}
+
+	parts, size := binary.Uvarint(rest)
+	if size <= 0 || parts == 0 || parts > _maxParts {
+		return record{}, errBadRecord
+	}
+
+	r.parts = int(parts)
 
 	return r, nil
 }

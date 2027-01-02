@@ -45,7 +45,8 @@ type optionFunc func(*Program)
 
 func (f optionFunc) apply(p *Program) { f(p) }
 
-// WithTimeout limits the time of each Call, 50ms by default.
+// WithTimeout limits the time of each Call, 50ms by default. The wait for
+// the request body does not count: the engine bounds it.
 func WithTimeout(d time.Duration) Option {
 	return optionFunc(func(p *Program) { p.timeout = d })
 }
@@ -139,10 +140,10 @@ func (p *Program) Call(ctx context.Context, at phase.Phase, stage string,
 		return false, fmt.Errorf("script %s: %w", p.name, err)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, p.timeout)
-	defer cancel()
+	clock := api.NewClock(ctx, p.timeout)
+	defer clock.Stop()
 
-	responded, err := api.Run(ctx, L, funcs, ex, p.name, at)
+	responded, err := api.Run(clock, L, funcs, ex, p.name, at)
 	if err != nil {
 		L.Close()
 
@@ -186,10 +187,10 @@ func (p *Program) Invoke(ctx context.Context, fn string,
 		return Value{}, fmt.Errorf("script %s: %w", p.name, err)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, p.timeout)
-	defer cancel()
+	clock := api.NewClock(ctx, p.timeout)
+	defer clock.Stop()
 
-	res, err := api.Invoke(ctx, L, fn, ex, p.name)
+	res, err := api.Invoke(clock, L, fn, ex, p.name)
 	if err != nil {
 		L.Close()
 

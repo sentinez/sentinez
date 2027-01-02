@@ -568,3 +568,18 @@ func TestMutualTLS(t *testing.T) {
 
 	require.ErrorContains(t, c.run(args[:3]...).err, "all required")
 }
+
+// TestEditDeleting a part of a setting szctl deleted is not changed, which
+// would bring the rest back; a whole one is stored anew.
+func TestEditDeleting(t *testing.T) {
+	f := newFakeEdge()
+	id := f.hold(_sourceCtl, shop())
+	// as an edge that has not applied the deletion gives it
+	f.records[id].revision = 0
+	f.state = edgepb.SettingState_SETTING_STATE_PENDING
+
+	c := newCLI(t, serve(t, f))
+	r := c.run("disable", "secrule", "one", "-r", "shop")
+	require.ErrorIs(t, r.err, errDeleting)
+	assert.Zero(t, f.puts)
+}

@@ -28,6 +28,7 @@ import (
 	platformrepos "github.com/sentinez/controlplane/apps/platform/v1/repos"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	shellpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -181,7 +182,8 @@ func resourceOf(srv *edgepb.Resource) (*platformpb.Resource, error) {
 }
 
 // normalizeResource sets the namespace and the domain of rsc as the edge
-// keys and matches them, errNoNamespace without either.
+// keys and matches them, errNoNamespace without either, and refuses one too
+// large for the edges (rowsize).
 func normalizeResource(rsc *platformpb.Resource) error {
 	rsc.Namespace = normalize.NamespaceLabel(rsc.GetNamespace())
 	rsc.Domain = normalize.ResourceDomain(rsc.GetDomain())
@@ -189,7 +191,7 @@ func normalizeResource(rsc *platformpb.Resource) error {
 		return errNoNamespace
 	}
 
-	return nil
+	return rowsize.Check(rsc)
 }
 
 // claim fails when the edge would not serve rsc: another resource holds

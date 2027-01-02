@@ -16,6 +16,7 @@ package clients
 
 import (
 	"github.com/sentinez/controlplane/pkg/identity"
+	"github.com/sentinez/controlplane/pkg/rowsize"
 	"github.com/sentinez/core/szgrpc/client/connection"
 	"github.com/sentinez/core/szgrpc/client/discovery"
 	"github.com/sentinez/core/szgrpc/grpcgateway"
@@ -60,12 +61,15 @@ func NewCentralData(tls connection.TLS, token string,
 }
 
 // DialCentralData is NewCentralData for a known address. The server
-// certificate is verified against identity.CentralData.
+// certificate is verified against identity.CentralData. A message may have
+// rowsize.MaxMessage bytes.
 func DialCentralData(addr string, tls connection.TLS, token string,
 ) (centraldatapb.CentralDataServiceClient, *grpc.ClientConn, error) {
 
 	conn, err := dialService(addr, identity.CentralData, tls,
-		connection.WithBearer(token, tls.Enabled()))
+		connection.WithBearer(token, tls.Enabled()),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(rowsize.MaxMessage)))
 	if err != nil {
 		return nil, nil, err
 	}

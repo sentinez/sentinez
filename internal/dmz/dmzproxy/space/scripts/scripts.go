@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/defense/szrule/rulescript"
 	"github.com/sentinez/defense/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
@@ -75,7 +76,8 @@ func compiled(prev []*szscript.Program, name,
 // expr and action it declares: the runtime evaluates every rule by szrule
 // and runs no Lua. r itself when it has no script. A rule with an expr too
 // fails with ErrExprAndScript, a script outside of the declarative form
-// with an error wrapping szscript.ErrNotDeclarative.
+// with an error wrapping szscript.ErrNotDeclarative, a condition the schema
+// refuses, which would never match, with szrule.ErrInvalidCondition.
 func Rule(r *secpb.SecRule) (*secpb.SecRule, error) {
 	if err := checkScript(r); err != nil {
 		return nil, err
@@ -90,7 +92,7 @@ func Rule(r *secpb.SecRule) (*secpb.SecRule, error) {
 		return nil, err
 	}
 
-	return converted(r, expr, action), nil
+	return converted(r, expr, action)
 }
 
 // KeyRule r with its rate limiter script converted like Rule, by
@@ -110,7 +112,7 @@ func KeyRule(r *secpb.SecRule) (*secpb.SecRule, error) {
 		return nil, err
 	}
 
-	return converted(r, expr, r.GetAction()), nil
+	return converted(r, expr, r.GetAction())
 }
 
 func checkScript(r *secpb.SecRule) error {
@@ -121,12 +123,17 @@ func checkScript(r *secpb.SecRule) error {
 	return nil
 }
 
-// converted a copy of r with expr and action in place of its script.
+// converted a copy of r with expr and action in place of its script, once
+// expr is valid.
 func converted(r *secpb.SecRule, expr *secpb.Expression,
-	action *secpb.SecurityAction) *secpb.SecRule {
+	action *secpb.SecurityAction) (*secpb.SecRule, error) {
+
+	if err := szrule.ValidateScripted(expr); err != nil {
+		return nil, err
+	}
 
 	c := proto.CloneOf(r)
 	c.Script, c.Expr, c.Action = "", expr, action
 
-	return c
+	return c, nil
 }

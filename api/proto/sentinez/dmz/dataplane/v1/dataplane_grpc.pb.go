@@ -46,15 +46,17 @@ const (
 type DataPlaneServiceClient interface {
 	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
 	// TrackConnections tells the dataplane the resource of the connections of
-	// an edge, as they open: it counts their bytes for it. An edge keeps one
-	// call open, and starts it with its open connections; an invalid one is
-	// skipped.
+	// an edge, as they open, and which of them closed: it counts their bytes for
+	// it. An edge keeps one call open, and starts it with its open connections;
+	// an invalid one is skipped.
 	TrackConnections(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[TrackConnectionsRequest, TrackConnectionsResponse], error)
 	// BlockIP drops every packet of a network, before the kernel handles it.
-	// Blocked already, it takes the new duration and reason. It is forgotten
-	// when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+	// Blocked already, it takes the new duration and reason; one of
+	// SZ_DATAPLANE_BLOCKLIST takes no duration. It is forgotten when the
+	// dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
 	BlockIP(ctx context.Context, in *BlockIPRequest, opts ...grpc.CallOption) (*BlockIPResponse, error)
-	// UnblockIP lifts a block, of BlockIP or of a flood.
+	// UnblockIP lifts a block, of BlockIP or of a flood; one of
+	// SZ_DATAPLANE_BLOCKLIST until the dataplane restarts.
 	UnblockIP(ctx context.Context, in *UnblockIPRequest, opts ...grpc.CallOption) (*UnblockIPResponse, error)
 	// ListBlockedIPs lists the blocks, the latest first.
 	ListBlockedIPs(ctx context.Context, in *ListBlockedIPsRequest, opts ...grpc.CallOption) (*ListBlockedIPsResponse, error)
@@ -127,15 +129,17 @@ func (c *dataPlaneServiceClient) ListBlockedIPs(ctx context.Context, in *ListBlo
 type DataPlaneServiceServer interface {
 	Status(context.Context, *StatusRequest) (*StatusResponse, error)
 	// TrackConnections tells the dataplane the resource of the connections of
-	// an edge, as they open: it counts their bytes for it. An edge keeps one
-	// call open, and starts it with its open connections; an invalid one is
-	// skipped.
+	// an edge, as they open, and which of them closed: it counts their bytes for
+	// it. An edge keeps one call open, and starts it with its open connections;
+	// an invalid one is skipped.
 	TrackConnections(grpc.ClientStreamingServer[TrackConnectionsRequest, TrackConnectionsResponse]) error
 	// BlockIP drops every packet of a network, before the kernel handles it.
-	// Blocked already, it takes the new duration and reason. It is forgotten
-	// when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
+	// Blocked already, it takes the new duration and reason; one of
+	// SZ_DATAPLANE_BLOCKLIST takes no duration. It is forgotten when the
+	// dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
 	BlockIP(context.Context, *BlockIPRequest) (*BlockIPResponse, error)
-	// UnblockIP lifts a block, of BlockIP or of a flood.
+	// UnblockIP lifts a block, of BlockIP or of a flood; one of
+	// SZ_DATAPLANE_BLOCKLIST until the dataplane restarts.
 	UnblockIP(context.Context, *UnblockIPRequest) (*UnblockIPResponse, error)
 	// ListBlockedIPs lists the blocks, the latest first.
 	ListBlockedIPs(context.Context, *ListBlockedIPsRequest) (*ListBlockedIPsResponse, error)

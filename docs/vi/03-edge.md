@@ -218,7 +218,9 @@ kế tiếp.
 (`szhttp.CanonicalPath`): bỏ dot segment, `%2e` cũng là dấu chấm, và gộp các
 `/` lặp. Các escape khác giữ nguyên, nên upstream vẫn nhận `%2F` trong tên
 object. Path mà mỗi server hiểu một kiểu được trả `400`: escape sai, hoặc dot
-segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`). `Path()`, thứ rule và
+segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`), cạnh `\`
+(`/x/..\admin`, IIS) hoặc trước `;` (`/x/..;/admin`, Tomcat), hai ký tự sau dù
+có mã hoá hay không. Path parameter khác giữ nguyên (`/a;b=c`). `Path()`, thứ rule và
 route so khớp, là path đó đã decode và gộp `/` lần nữa (`/%2Fadmin` khớp
 `/admin`); `EscapedPath()` là path gửi lên upstream và nằm trong cache key.
 
@@ -298,7 +300,8 @@ global vào trước hoặc sau một stage bằng `---@stage http.request/<stag
 `staticassets`, `secrule`, `secruleset`, `trafficrule` và `router`. Hook `before` có thể trả
 lời request, khi đó stage bị bỏ qua; hook `after` chạy khi stage và các
 stage sau nó đã trả về. Script lỗi hoặc quá 50 ms, kể cả bên trong một Lua
-pattern, được log rồi bỏ qua; nếu có `---@on_error block` thì request nhận
+pattern, được log rồi bỏ qua (thời gian chờ body mà client gửi chậm không
+tính, engine giới hạn việc chờ đó); nếu có `---@on_error block` thì request nhận
 `503` thay vì đi tiếp. Xem
 [README của szscript](../../staging/src/github.com/sentinez/defense/szscript/README.md).
 
@@ -498,6 +501,9 @@ Ghi chú:
   file trong body multipart không tính, còn field và header của các phần thì
   có; file gửi thẳng làm body cũng bị tính. Khi `ENGINE_MODE_DETECTION_ONLY`,
   request vẫn đi qua, có ghi log, và body không được kiểm tra tiếp.
+- Body multipart có hơn 1000 phần bị từ chối với `400` (rule 200024): Coraza
+  ghi một file tạm cho mỗi phần có tên file. Khi `ENGINE_MODE_DETECTION_ONLY`,
+  request vẫn đi qua, có ghi log, và body không được kiểm tra.
 - Query có hơn 1000 tham số cũng bị từ chối với `400` (rule 200004), với mọi
   `categories` và dù có bật `request.bodyAccess` hay không.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request
@@ -659,8 +665,8 @@ nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 ### Băng thông của các kết nối
 
 Khi có `SZ_DATAPLANE_URI`, edge báo cho dataplane resource của từng kết nối,
-lúc handshake TLS hoặc QUIC (`configForClient`) hoặc khi chuyển tiếp nguyên kết
-nối (passthrough); dataplane là bên đếm byte
+lúc handshake TLS (`configForClient`), khi handshake QUIC đã xong, hoặc khi chuyển
+tiếp nguyên kết nối (passthrough), rồi báo khi nó đóng; dataplane là bên đếm byte
 ([5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource)). Kết nối của
 setting không có resource id thì không được báo.
 
@@ -683,7 +689,7 @@ flowchart TB
     passed --> origin["Origin của tenant"]
     passed --> tracker
     term --> tracker["flowTracker<br/>các kết nối đang mở, goroutine riêng"]
-    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant,<br/>id các kết nối đã đóng" --> dataplane["szdataplane"]
 ```
 
 **QUIC trên UDP.** Với UDP, kernel không biết kết nối nào cả, còn QUIC mã hoá nội
@@ -704,6 +710,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: context sống cùng kết nối
     Q->>Q: configForClient: SNI → resource
+    Q->>Q: handshake xong: địa chỉ không phải giả mạo
     Q-)D: TrackConnections: id, ip:port client, QUIC, resource, tenant
     D->>K: thêm key vào flows, lấy số pending đang giữ
     loop khi kết nối còn mở
@@ -723,7 +730,8 @@ sequenceDiagram
         D->>K: thêm key mới vào flows, lấy số pending đang giữ
     end
     Q->>Q: đóng: context kết thúc, edge quên kết nối
-    Note over D: quên key sau 3 phút không có gói nào
+    Q-)D: TrackConnections: id đã đóng
+    Note over D: quên key sau 5 s không có gói nào
 ```
 
 - **Không giải mã gì.** Chương trình eBPF chỉ đọc header IP và UDP. Header QUIC,
@@ -735,9 +743,16 @@ sequenceDiagram
   và tcx thấy chúng là một `skb` chỉ có một header IP và một header UDP. Chương
   trình cộng thêm header của các datagram còn lại: `skb->len - 14 +
   (gso_segs - 1) × (header IP + UDP)`. GRO ở chiều vào cũng tính như vậy.
+- **Một socket, nhiều kết nối.** Client có thể mở nhiều kết nối QUIC từ cùng một
+  UDP socket. Chúng có chung một key, nên edge chỉ báo kết nối cũ nhất, rồi báo
+  kết nối tiếp theo khi nó đóng (`flowTracker.peers`). Với hai kết nối TCP chung
+  key thì kết nối mới nhất được báo: client đã bỏ kết nối kia.
 - **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
-  quic-go (`network.HelloConn`); dataplane không được báo, nên coi key không
-  có gói nào trong 3 phút là đã đóng.
+  quic-go (`network.HelloConn`) và báo cho dataplane. Key không được báo gì thì
+  được coi là đã đóng sau 3 phút không có gói nào.
+- **Địa chỉ giả mạo.** Kết nối QUIC chỉ được báo khi đã được accept
+  (`ClientConn.OnOpen`): riêng một ClientHello có thể đến từ địa chỉ giả mạo, và
+  flood bằng chúng sẽ làm đầy dataplane. `pending` giữ phần đã chạy trước đó.
 - **Đổi mạng (connection migration).** Client đổi mạng vẫn dùng tiếp kết nối cũ
   từ một địa chỉ khác. Cứ 5 giây, và khi kết nối đóng, edge so
   `quic.Conn.RemoteAddr` với địa chỉ đã báo (`flowTracker.followMoves`), rồi báo
@@ -923,7 +938,7 @@ nóng), và key do node khác giữ còn tốn thêm một round trip mạng.
 | `Load`, `Range` | Chỉ đọc `szsync.Map` local: không lock, không bao giờ qua Olric |
 | `Store(ctx, key, v)`, `Delete(ctx, key)` | Áp dụng local, `Put` record vào DMap `<name>`, rồi `Publish` nó lên kênh PubSub Olric `sentinez.sync.<name>` |
 | `Start(ctx)` | Đợi `Cluster.Ready()`, subscribe, rồi nạp toàn bộ DMap (`Scan` + `Get`) |
-| mỗi 30s | Đối soát: lấy các record trong DMap mới hơn bản local, ghi lại các bản local mà DMap thiếu hoặc giữ bản cũ hơn |
+| mỗi 30s | Đối soát: lấy các record trong DMap mới hơn bản local, ghi lại các bản local mà DMap thiếu, giữ bản cũ hơn hoặc thiếu phần |
 | `Close()` | Dừng đồng bộ; giá trị local vẫn giữ |
 
 - **Thứ tự.** Mỗi lần ghi là một record `{version, origin, deleted,
@@ -942,6 +957,13 @@ nóng), và key do node khác giữ còn tốn thêm một round trip mạng.
 - **Xoá** là tombstone: giữ 24h trong DMap (`EX`) và ở local, để giá trị cũ
   không quay lại.
 - **Ghi trước `Start`** chỉ ở local; lần nạp đầu tiên sẽ chia sẻ chúng.
+- **Giá trị lớn** được lưu thành nhiều phần
+  ([syncmap_parts.go](../../pkg/cluster/syncmap_parts.go)): một entry của
+  Olric phải nằm gọn trong table 1 MiB. Các phần được ghi trước, dưới key kèm
+  version của record; lần đối soát xoá phần của các giá trị đã bị thay. Không
+  tăng cỡ table vì Olric dùng một cỡ cho mọi DMap, kể cả `sz.cdn`, và mỗi
+  partition một table: khi một DMap có dữ liệu ở mọi partition, table 1 MiB
+  tốn 262 MiB heap Go, table 4 MiB tốn 1045 MiB.
 
 Không dùng cho: bộ đếm (hai lần tăng cùng lúc sẽ mất một: dùng `Incr` của
 Olric), và state cần thứ tự chặt giữa các node (đồng hồ lệch quá giới hạn

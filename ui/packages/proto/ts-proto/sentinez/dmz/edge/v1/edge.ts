@@ -78,7 +78,7 @@ export enum SettingState {
   SETTING_STATE_REJECTED = 3,
   /** SETTING_STATE_SHADOWED - A higher source holds its namespace. */
   SETTING_STATE_SHADOWED = 4,
-  /** SETTING_STATE_PENDING - Stored, but this edge did not receive it yet. */
+  /** SETTING_STATE_PENDING - Stored or deleted, but this edge did not apply it yet. */
   SETTING_STATE_PENDING = 5,
   UNRECOGNIZED = -1,
 }

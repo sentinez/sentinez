@@ -17,6 +17,9 @@ package central
 import (
 	"context"
 
+	"github.com/sentinez/common/szdef/normalize"
+	sztable "github.com/sentinez/common/szstorage/table"
+	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/space/sources"
 	"google.golang.org/protobuf/proto"
@@ -27,7 +30,8 @@ import (
 func NewSink(ctx context.Context, src *sources.Sources) *Sink {
 	return &Sink{src: src, term: ctx, rows: make(rows),
 		unknown: make(map[rowKey][]string),
-		settled: make(map[string]*edgepb.Setting)}
+		settled: make(map[string]*edgepb.Setting),
+		bases:   make(map[string]*edgepb.Setting)}
 }
 
 // store writes st as the setting of resource id, and keeps what the map
@@ -52,6 +56,36 @@ func (c *Sink) store(ctx context.Context, id string,
 func (c *Sink) markOverwritten(dirty map[string]struct{}) {
 	for id, st := range c.settled {
 		if cur, _ := c.src.Central.Load(id); cur != st {
+			dirty[id] = struct{}{}
+		}
+	}
+}
+
+// keepBase returns the lower setting res, the resource id, is built over, and
+// keeps it for markRebased.
+func (c *Sink) keepBase(id string, res *platformpb.Resource,
+	live bool) *edgepb.Setting {
+	if !live {
+		delete(c.bases, id)
+
+		return nil
+	}
+
+	_, base := c.src.Lower(normalize.TenantNamespace(res))
+	c.bases[id] = base
+
+	return base
+}
+
+// markRebased adds to dirty the resources of next whose lower setting, the
+// one of szctl or the file, changed since they were built: they have its
+// scripts and its ruleset, and their rows did not change, so diff misses it.
+func (c *Sink) markRebased(dirty map[string]struct{}, next rows) {
+	lowers := c.src.Lowers()
+
+	for id := range next[sztable.PlatformResources] {
+		res, live := liveResource(next, id)
+		if live && c.bases[id] != lowers[normalize.TenantNamespace(res)] {
 			dirty[id] = struct{}{}
 		}
 	}

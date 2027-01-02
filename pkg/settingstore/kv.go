@@ -60,38 +60,48 @@ func newKV(client kvClient) *kv {
 
 func (*kv) Shared() bool { return true }
 
-func (s *kv) List(ctx context.Context) ([]*edgepb.ManagedSetting, error) {
-	settings, _, err := s.list(ctx, 0)
+func (s *kv) List(ctx context.Context) (Snapshot, error) {
+	pairs, _, err := s.client.ListPairs(ctx, _prefix, 0, s.refresh)
 
-	return settings, err
+	return decode(pairs), err
 }
 
-// list the settings and the index of the answer, waiting for a change past
-// after when it is not 0.
-func (s *kv) list(ctx context.Context, after uint64,
-) ([]*edgepb.ManagedSetting, uint64, error) {
-	pairs, index, err := s.client.ListPairs(ctx, _prefix, after, s.refresh)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	settings := make([]*edgepb.ManagedSetting, 0, len(pairs))
+// decode the settings of pairs, and those that cannot be.
+func decode(pairs []consul.Pair) Snapshot {
+	var snap Snapshot
 	for _, p := range pairs {
-		m := &edgepb.ManagedSetting{}
-		if err := proto.Unmarshal(p.Value, m); err != nil {
-			return nil, 0, fmt.Errorf("decode %q: %w", p.Key, err)
+		// not written by a Store, ex: the key of the folder itself
+		if checkId(p.Key) != nil {
+			continue
 		}
 
-		if id, _ := idOf(m); id != p.Key {
-			return nil, 0, fmt.Errorf("%q holds the setting of %q",
-				p.Key, id)
+		m, err := decodePair(p)
+		if err != nil {
+			snap.Unreadable = append(snap.Unreadable,
+				Unreadable{Id: p.Key, Revision: p.Index, Err: err})
+
+			continue
 		}
 
-		m.Revision = p.Index
-		settings = append(settings, m)
+		snap.Settings = append(snap.Settings, m)
 	}
 
-	return settings, index, nil
+	return snap
+}
+
+func decodePair(p consul.Pair) (*edgepb.ManagedSetting, error) {
+	m := &edgepb.ManagedSetting{}
+	if err := proto.Unmarshal(p.Value, m); err != nil {
+		return nil, fmt.Errorf("decode %q: %w", p.Key, err)
+	}
+
+	if id, _ := idOf(m); id != p.Key {
+		return nil, fmt.Errorf("%q holds the setting of %q", p.Key, id)
+	}
+
+	m.Revision = p.Index
+
+	return m, nil
 }
 
 func (s *kv) Put(ctx context.Context, m *edgepb.ManagedSetting,
@@ -136,11 +146,12 @@ func conflictOf(err error) error {
 	return err
 }
 
-func (s *kv) Watch(ctx context.Context, fn func([]*edgepb.ManagedSetting)) {
+func (s *kv) Watch(ctx context.Context, fn WatchFunc) {
 	var after uint64
 
-	follow(ctx, s.retry, func() ([]*edgepb.ManagedSetting, error) {
-		settings, index, err := s.list(ctx, after)
+	follow(ctx, s.retry, func() (Snapshot, error) {
+		pairs, index, err := s.client.ListPairs(ctx, _prefix, after,
+			s.refresh)
 		// an index going back is the one of a restored Consul: read anew;
 		// so is a failure
 		if index < after {
@@ -148,6 +159,6 @@ func (s *kv) Watch(ctx context.Context, fn func([]*edgepb.ManagedSetting)) {
 		}
 		after = index
 
-		return settings, err
+		return decode(pairs), err
 	}, fn)
 }

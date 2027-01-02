@@ -770,6 +770,14 @@ flowchart LR
   of its resource as it is until a row it understands replaces it; the
   other resources keep changing. When nothing tells its resource (never
   held, and no owner to read), the row is skipped with an error in the log.
+- **A large row stops nothing else either.** A row is one gRPC message of a
+  stream that carries the rows of every tenant
+  ([rowsize](../staging/src/github.com/sentinez/controlplane/pkg/rowsize/rowsize.go)).
+  The control plane refuses, with `INVALID_ARGUMENT`, a rule, a ruleset or a
+  resource over 1 MiB encoded, and `action_params` over 16 KiB. centraldata
+  leaves out a row over 4 MiB, written otherwise, with an error in its log at
+  each reconcile: the edges go on as if it was deleted, even if they had an
+  older version of it. The client takes messages of 8 MiB.
 - **Only the leader follows.** The follower runs in a `leader.Task` of the
   zone leader ([03-edge.md](03-edge.md), `Server.Lead`) and stops with the
   term, so centraldata serves one `Sync` per zone, not one per edge. Its
@@ -797,7 +805,8 @@ flowchart LR
   Without `SZ_SERVICE_TOKEN` the leader does not follow
   centraldata, and if it cannot reach it, the edges serve with the file and
   the cluster, and it keeps trying. A resync rebuilds only the resources
-  whose rows changed, those whose setting another node wrote since, and
+  whose rows changed, those whose setting another node wrote since,
+  those whose lower setting (of `szctl` or the file) changed since, and
   those the map holds but the snapshot no longer has; the writes of one rebuild share a 30s timeout, past which they apply
   on the leader only and the reconcile of the map shares them.
 - **Latency.** A change reaches the leader through Olric pub/sub, then the

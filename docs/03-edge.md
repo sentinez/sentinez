@@ -230,7 +230,9 @@ canonical form (`szhttp.CanonicalPath`): dot segments resolved, `%2e` being a
 dot, and repeated slashes collapsed. The other escapes stay, so the upstream
 gets the `%2F` of an object name. A path servers read differently is answered
 `400`: an invalid escape, or a dot segment next to an escaped slash
-(`/x/..%2Fadmin`). `Path()`, what the rules and the routes match, is that path
+(`/x/..%2Fadmin`), next to a backslash (`/x/..\admin`, IIS) or before a
+semicolon (`/x/..;/admin`, Tomcat), the last two escaped or not. Another path
+parameter stays (`/a;b=c`). `Path()`, what the rules and the routes match, is that path
 decoded, the slashes collapsed again (`/%2Fadmin` matches `/admin`);
 `EscapedPath()` is what goes upstream and into the cache key.
 
@@ -313,7 +315,8 @@ function before or after a stage with `---@stage http.request/<stage>` or
 `staticassets`, `secrule`, `secruleset`, `trafficrule` and `router`. A before hook may answer
 the request, which skips the stage; an after hook runs once the stage and
 the ones after it returned. A script that fails or passes its 50 ms, even
-within a Lua pattern, is logged and skipped; with `---@on_error block` in it,
+within a Lua pattern, is logged and skipped (the wait for a body the client
+sends slowly does not count, the engine bounds it); with `---@on_error block` in it,
 the request is answered `503` instead of going on. See
 the [szscript README](../staging/src/github.com/sentinez/defense/szscript/README.md).
 
@@ -518,6 +521,10 @@ Notes:
   fields and part headers do; a file sent as the raw body does count. In
   `ENGINE_MODE_DETECTION_ONLY` the request passes, logged, and its body is
   not inspected further.
+- A multipart body of more than 1000 parts is refused with a `400` (rule
+  200024): Coraza writes a temporary file for each one with a file name. In
+  `ENGINE_MODE_DETECTION_ONLY` the request passes, logged, and its body is not
+  inspected.
 - A query of more than 1000 arguments is refused with a `400` the same way
   (rule 200004), whatever the `categories` and with or without
   `request.bodyAccess`.
@@ -690,8 +697,9 @@ connection made before the switch to passthrough, gets `421` from
 ### Bandwidth of the connections
 
 With `SZ_DATAPLANE_URI` set, the edge tells its dataplane the resource of
-each connection, at the TLS or QUIC handshake (`configForClient`) or when it
-passes the connection through; the dataplane counts the bytes
+each connection, at the TLS handshake (`configForClient`), once the QUIC one is
+done, or when it passes the connection through, and then that it closed; the
+dataplane counts the bytes
 ([5.1](05-dataplane-ebpf.md#51-bandwidth-of-a-resource)). A connection of a
 setting without a resource id is not told.
 
@@ -715,7 +723,7 @@ flowchart TB
     passed --> origin["Tenant origin"]
     passed --> tracker
     term --> tracker["flowTracker<br/>open connections, own goroutine"]
-    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, client ip:port,<br/>TCP or QUIC, resource, tenant,<br/>ids of the closed ones" --> dataplane["szdataplane"]
 ```
 
 **QUIC over UDP.** UDP has no connection the kernel knows of, and QUIC encrypts
@@ -737,6 +745,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: a context that lives as long as the connection
     Q->>Q: configForClient: SNI → resource
+    Q->>Q: handshake done: the address is not forged
     Q-)D: TrackConnections: id, client ip:port, QUIC, resource, tenant
     D->>K: add the key to flows, take what pending held
     loop while the connection is open
@@ -756,7 +765,8 @@ sequenceDiagram
         D->>K: add the new key to flows, take what pending held
     end
     Q->>Q: closed: the context ends, the edge forgets it
-    Note over D: forgets the key after 3 min without a packet
+    Q-)D: TrackConnections: the id, closed
+    Note over D: forgets the key after 5 s without a packet
 ```
 
 - **Nothing is decrypted.** The eBPF programs read the IP and UDP headers only.
@@ -769,9 +779,16 @@ sequenceDiagram
   (UDP GSO), which tcx sees as one `skb` with one IP and one UDP header. The
   program adds those of the others: `skb->len - 14 + (gso_segs - 1) × (IP +
   UDP headers)`. GRO, on the way in, is counted the same way.
+- **One socket, several connections.** A client may open several QUIC
+  connections from one UDP socket. They have one key, so the edge tells the
+  oldest one only, and the next one when it closes (`flowTracker.peers`). Of two
+  TCP connections of one key the newest is told: the client dropped the other.
 - **The end of the connection.** UDP has no FIN. The edge learns it from the context
-  of the quic-go connection (`network.HelloConn`); the dataplane, told
-  nothing of it, takes a key that carried nothing for 3 minutes for closed.
+  of the quic-go connection (`network.HelloConn`), and tells the dataplane. A
+  key it is told nothing of is taken for closed after 3 minutes without a packet.
+- **Forged addresses.** A QUIC connection is told once it is accepted
+  (`ClientConn.OnOpen`): a ClientHello alone may come from a forged address, and a
+  flood of them would fill the dataplane. `pending` has what it carried before.
 - **Connection migration.** A client that changes network goes on with the
   same connection from another address. Every 5 s, and when a connection
   closes, the edge compares `quic.Conn.RemoteAddr` with the address it told
@@ -962,7 +979,7 @@ trip on top.
 | `Load`, `Range` | Read the local `szsync.Map` only: lock-free, never Olric |
 | `Store(ctx, key, v)`, `Delete(ctx, key)` | Apply locally, `Put` the record in the DMap `<name>`, then `Publish` it on the Olric PubSub channel `sentinez.sync.<name>` |
 | `Start(ctx)` | Wait for `Cluster.Ready()`, subscribe, then load the whole DMap (`Scan` + `Get`) |
-| every 30s | Reconcile: take the DMap records newer than the local ones, write back the local ones the DMap lacks or holds older |
+| every 30s | Reconcile: take the DMap records newer than the local ones, write back the local ones the DMap lacks, holds older or without all their parts |
 | `Close()` | Stop syncing; the local values stay |
 
 - **Ordering.** Each write is a record `{version, origin, deleted,
@@ -981,6 +998,14 @@ trip on top.
 - **Deletes** are tombstones: kept 24h in the DMap (`EX`) and locally, so an
   older value cannot come back.
 - **Writes before `Start`** stay local; the first load shares them.
+- **Large values** are stored in parts
+  ([syncmap_parts.go](../pkg/cluster/syncmap_parts.go)): an entry of Olric
+  must fit its table of 1 MiB. The parts are written first, under keys with
+  the version of the record, and the reconcile deletes those of the replaced
+  values. The table is not larger because Olric has one size for all its
+  DMaps, `sz.cdn` included, and a table per partition: with data in every
+  partition of one DMap, 1 MiB tables take 262 MiB of Go heap, 4 MiB ones
+  1045 MiB.
 
 What it is not for: counters (two increments at once lose one: use
 Olric `Incr` instead), and state that must be strictly ordered across nodes

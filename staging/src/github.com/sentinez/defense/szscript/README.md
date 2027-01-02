@@ -41,7 +41,8 @@ end
   `http.request` hook of it fails on (an error, the time limit) is answered
   `503`. Without it, or with `---@on_error skip`, the hook is skipped and the
   request goes on. Set it on a script that blocks: a client may make it fail,
-  e.g. with a body too long to check in time.
+  e.g. with a body too long to check in time. A body sent slowly does not: the
+  time limit does not count the wait for it.
 
 The stages, in the order of the edge chain
 (`internal/dmz/dmzproxy/handlers/handlers.go`):
@@ -196,17 +197,22 @@ without TLS, not even `~=`.
 `not` applies to the equalities, `ip_in`, `has_*`, `tls` and `tls_pqc` only. A script
 out of that form returns `ErrNotDeclarative`. The edge converts its protobuf expressions with them
 (`defense/szrule/rulescript`), and its rule scripts to expressions: it refuses
-a rule script out of that form.
+a rule script out of that form, and one with a condition the schema of the
+expressions (`szrule.Schema`) does not have, as `ctx:ip():find("10.", 1, true)`
+in place of `ctx:ip_in("10.0.0.0/8")`, which would never match. `ctx:ip()` and
+`ctx:method()` only compare with `==` and `~=`, to an address and to a method in
+upper case.
 
 ## Sandbox
 
 The sandbox opens `base`, `table`, `string` and `math` only: there is no
 `os`, `io`, `load` or `require`. Each call is limited to 50ms (`WithTimeout`),
-and a script that fails or times out is skipped by the edge, unless it says
+the first read of `ctx:body()` aside, which waits for the client as long as the
+engine does, and a script that fails or times out is skipped by the edge, unless it says
 `---@on_error block`. The limit also stops `string.find`, `match`, `gmatch` and
 `gsub` within a match: a pattern may take a time that grows with a power of the
 subject. On a client input prefer `re.match`, which is linear, or a plain
-`find(s, 1, true)`.
+`find(s, 1, true)`. The patterns are those of Lua 5.1, with its `%f[set]`.
 
 ## Usage
 

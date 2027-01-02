@@ -39,7 +39,8 @@ const _maxBlockLogs = 100
 // one.
 const _sweepPeriod = time.Second
 
-// The widest networks to block: a mistake does not cut everyone off.
+// The widest networks to block: a mistake does not cut everyone off. Nor does
+// an IPv6 one that covers IPv4 (dmztransport.CoversIPv4).
 const (
 	_minBlockBits4 = 8
 	_minBlockBits6 = 16
@@ -87,6 +88,8 @@ type block struct {
 	logged dmztransport.Counter
 	// silent one of too many to log
 	silent bool
+	// configured one of SZ_DATAPLANE_BLOCKLIST
+	configured bool
 	// banId the dmztransport.Ban.Id of a flood
 	banId uint64
 }
@@ -166,8 +169,23 @@ func (f *firewall) run(ctx context.Context) {
 	}
 }
 
+// configure drops the packets of network, of the setting by, as long as the
+// dataplane runs: block does not shorten it, only unblock lifts it.
+func (f *firewall) configure(network netip.Prefix, by string) error {
+	if err := f.block(network, 0, "", by); err != nil {
+		return err
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.manual[network].configured = true
+
+	return nil
+}
+
 // block drops the packets of network for ttl, or until unblock when 0.
-// Blocked already, it takes the new ttl, reason and by.
+// Blocked already, it takes the new ttl, reason and by, but no ttl when it is
+// a configured one.
 func (f *firewall) block(network netip.Prefix, ttl time.Duration,
 	reason, by string) error {
 	least := _minBlockBits6
@@ -175,7 +193,7 @@ func (f *firewall) block(network netip.Prefix, ttl time.Duration,
 		least = _minBlockBits4
 	}
 
-	if network.Bits() < least {
+	if network.Bits() < least || dmztransport.CoversIPv4(network) {
 		return errWideBlock
 	}
 
@@ -196,7 +214,7 @@ func (f *firewall) block(network netip.Prefix, ttl time.Duration,
 	}
 
 	b.reason, b.by, b.until = reason, by, time.Time{}
-	if ttl > 0 {
+	if ttl > 0 && !b.configured {
 		b.until = f.now().Add(ttl)
 	}
 

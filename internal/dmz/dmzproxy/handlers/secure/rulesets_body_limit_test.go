@@ -124,7 +124,7 @@ func TestSecRulesetBodyLimit(t *testing.T) {
 			name:     "multipart, large headers",
 			giveType: _typeMultipart,
 			giveBody: strings.Repeat(
-				part(`name="f"; filename="a"`, ""), 2500,
+				part(`name="f"; filename="`+long[:150]+`"`, ""), 900,
 			) + _sqliPart,
 			want: _bodyLimitRule,
 		},
@@ -160,6 +160,41 @@ func TestSecRulesetBodyLimit(t *testing.T) {
 			assert.Equal(t, http.StatusRequestEntityTooLarge, on)
 			assert.Equal(t, []int32{tt.want}, onLog.rules)
 			assert.Equal(t, []int32{tt.want}, detectLog.rules)
+		})
+	}
+}
+
+// TestSecRulesetPartsLimit a multipart body of more than 1000 parts is
+// refused, its event naming the rule.
+func TestSecRulesetPartsLimit(t *testing.T) {
+	const partsRule = 200024
+
+	tests := []struct {
+		name  string
+		give  int
+		want  int
+		rules []int32
+	}{
+		{"at the limit", 1000, http.StatusOK, nil},
+		{"over the limit", 1001, http.StatusBadRequest,
+			[]int32{partsRule}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := strings.Repeat(
+				part(`name="f"; filename="a"`, ""), tt.give) + "--x--\r\n"
+
+			on, onLog := postRulesetLog(t,
+				secpb.EngineMode_ENGINE_MODE_ON, _typeMultipart, body)
+			detect, detectLog := postRulesetLog(t,
+				secpb.EngineMode_ENGINE_MODE_DETECTION_ONLY,
+				_typeMultipart, body)
+
+			assert.Equal(t, tt.want, on)
+			assert.Equal(t, tt.rules, onLog.rules)
+			assert.Equal(t, http.StatusOK, detect)
+			assert.Equal(t, tt.rules, detectLog.rules)
 		})
 	}
 }

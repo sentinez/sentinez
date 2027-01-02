@@ -40,10 +40,13 @@ const (
 // the context of the Lua state, for the log table.
 type call struct {
 	ex        exchange.Exchange
+	clock     *Clock
 	script    string
 	phase     phase.Phase
 	responded bool
 	logged    int
+	// bodyRead whether ctx:body() was called.
+	bodyRead bool
 	// readonly a rule call: ctx reads the request, it may not change or
 	// answer it.
 	readonly bool
@@ -51,14 +54,14 @@ type call struct {
 
 // Run calls the global functions funcs of L, the hooks of script at
 // phase at, with a ctx on ex, until one answers the request, and reports
-// whether one did, even if it failed afterwards. ctx bounds the time of
+// whether one did, even if it failed afterwards. clock bounds the time of
 // the calls.
-func Run(ctx context.Context, L *lua.LState, funcs []string,
+func Run(clock *Clock, L *lua.LState, funcs []string,
 	ex exchange.Exchange, script string, at phase.Phase) (bool, error) {
 
-	c := &call{ex: ex, script: script, phase: at}
+	c := &call{ex: ex, clock: clock, script: script, phase: at}
 
-	ud := bind(ctx, L, c)
+	ud := bind(L, c)
 	defer unbind(L, ud)
 
 	for _, fn := range funcs {
@@ -81,14 +84,15 @@ func Run(ctx context.Context, L *lua.LState, funcs []string,
 }
 
 // Invoke calls the global function fn of L, a rule of script, with a
-// read-only ctx on ex, and returns its first result. ctx bounds the time
+// read-only ctx on ex, and returns its first result. clock bounds the time
 // of the call; fn is the name of a function the caller checked.
-func Invoke(ctx context.Context, L *lua.LState, fn string,
+func Invoke(clock *Clock, L *lua.LState, fn string,
 	ex exchange.Exchange, script string) (lua.LValue, error) {
 
-	c := &call{ex: ex, script: script, phase: phase.Request, readonly: true}
+	c := &call{ex: ex, clock: clock, script: script, phase: phase.Request,
+		readonly: true}
 
-	ud := bind(ctx, L, c)
+	ud := bind(L, c)
 	defer unbind(L, ud)
 
 	f, ok := L.GetGlobal(fn).(*lua.LFunction)
@@ -108,11 +112,11 @@ func Invoke(ctx context.Context, L *lua.LState, fn string,
 }
 
 // bind the ctx userdata of c, the call of L until unbind.
-func bind(ctx context.Context, L *lua.LState, c *call) *lua.LUserData {
+func bind(L *lua.LState, c *call) *lua.LUserData {
 	ud := L.NewUserData()
 	ud.Value = c
 	L.SetMetatable(ud, L.GetTypeMetatable(_ctxType))
-	L.SetContext(context.WithValue(ctx, callKey{}, c))
+	L.SetContext(context.WithValue(c.clock, callKey{}, c))
 
 	return ud
 }
@@ -193,7 +197,22 @@ func ip(c *call) []byte     { return c.ex.RequestIP() }
 
 func header(c *call, k string) []byte { return c.ex.Header([]byte(k)) }
 func query(c *call, k string) []byte  { return c.ex.Query([]byte(k)) }
-func body(c *call) []byte             { return c.ex.Body() }
+
+// body the request body, whose first read may wait for the client: it does
+// not count in the time limit, or a client that sends its body slowly would
+// have the hook skipped. The engine bounds the wait.
+func body(c *call) []byte {
+	if c.bodyRead {
+		return c.ex.Body()
+	}
+
+	c.bodyRead = true
+
+	var b []byte
+	c.clock.Exclude(func() { b = c.ex.Body() })
+
+	return b
+}
 
 func headerValues(c *call, k string) [][]byte {
 	return c.ex.HeaderValues([]byte(k))

@@ -34,6 +34,10 @@ func TestRecordCodec(t *testing.T) {
 			name: "tombstone",
 			give: record{version: 7, origin: "edge-b", deleted: true},
 		},
+		{
+			name: "in parts",
+			give: record{version: 9, origin: "edge-a", parts: 3},
+		},
 	}
 
 	for _, tt := range tests {
@@ -46,6 +50,7 @@ func TestRecordCodec(t *testing.T) {
 			assert.Equal(t, tt.give.origin, got.origin)
 			assert.Equal(t, tt.give.deleted, got.deleted)
 			assert.Equal(t, string(tt.give.payload), string(got.payload))
+			assert.Equal(t, tt.give.parts, got.parts)
 		})
 	}
 }
@@ -57,6 +62,9 @@ func TestDecodeRecordMalformed(t *testing.T) {
 	}{
 		{name: "short", give: []byte{1, 2}},
 		{name: "origin past end", give: append(make([]byte, 9), 50)},
+		{name: "no parts", give: append(make([]byte, 8), _recordSplit, 0)},
+		{name: "zero parts",
+			give: append(make([]byte, 8), _recordSplit, 0, 0)},
 	}
 
 	for _, tt := range tests {

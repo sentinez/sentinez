@@ -30,6 +30,14 @@ type immutableContext struct{ httpContext }
 
 func (immutableContext) ImmutableRequest() {}
 
+// cookieContext a request with this Cookie header.
+type cookieContext struct {
+	httpContext
+	cookie string
+}
+
+func (c cookieContext) Header([]byte) []byte { return []byte(c.cookie) }
+
 // reusedContext a context whose getters return reused buffers.
 type reusedContext struct{ httpContext }
 
@@ -51,6 +59,41 @@ func TestKeep(t *testing.T) {
 
 			assert.Equal(t, "a.example.com", got)
 			assert.Equal(t, tt.wantSame, unsafe.StringData(got) == &b[0])
+		})
+	}
+}
+
+// TestCookie a malformed cookie hides none of the others.
+func TestCookie(t *testing.T) {
+	tests := []struct {
+		name   string
+		give   string
+		want   string
+		wantOk bool
+	}{
+		{"alone", "sz-pass=x", "x", true},
+		{"between others", "a=1; sz-pass=x; b=2", "x", true},
+		{"first of two", "sz-pass=x; sz-pass=y", "x", true},
+		{"quoted", `sz-pass="x"`, "x", true},
+		{"empty value", "sz-pass=", "", true},
+		{"after JSON", `prefs={"a":1}; sz-pass=x`, "x", true},
+		{"after a flag", "flag; sz-pass=x", "x", true},
+		{"after text", "name=Nguyễn; sz-pass=x", "x", true},
+		{"after a bad one of its name", `sz-pass="; sz-pass=x`, "x", true},
+		{"trailing semicolon", "sz-pass=x;", "x", true},
+		{"no space", "flag;sz-pass=x", "x", true},
+		{"none", "a=1", "", false},
+		{"no header", "", "", false},
+		{"malformed", "sz-pass=ễ", "", false},
+		{"in another name", "xsz-pass=x; a=sz-pass=x", "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := Cookie(cookieContext{cookie: tt.give}, "sz-pass")
+
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.wantOk, ok)
 		})
 	}
 }

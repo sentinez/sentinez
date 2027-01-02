@@ -42,6 +42,9 @@ type StdConn struct {
 	onClose atomic.Pointer[func()]
 }
 
+// OnOpen calls fn at once: the TCP handshake is done.
+func (*StdConn) OnOpen(fn func()) { fn() }
+
 // OnClose calls fn, instead of the one before, when the conn is closed.
 func (c *StdConn) OnClose(fn func()) {
 	c.onClose.Store(&fn)

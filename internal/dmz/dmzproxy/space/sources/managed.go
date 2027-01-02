@@ -55,30 +55,38 @@ func (s *Sources) seed(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, _seedTimeout)
 	defer cancel()
 
-	settings, err := s.store.List(ctx)
+	stored, err := s.store.List(ctx)
 	if err != nil {
 		return err
 	}
+	logUnreadable(stored.Unreadable)
 
-	s.SeedManaged(ctx, settings)
+	s.SeedManaged(ctx, stored.Settings)
 
 	return nil
 }
 
-// ReplaceManaged makes settings, all those of the store, the ones of the
-// cluster, until ctx ends. Called again unchanged, it puts back what a
-// deposed leader wrote since: the map keeps the last write.
+// ReplaceManaged makes the settings of stored, what the store holds, the ones
+// of the cluster, until ctx ends. What the cluster has of an unreadable one
+// stays. Called again unchanged, it puts back what a deposed leader wrote
+// since: the map keeps the last write.
 func (s *Sources) ReplaceManaged(ctx context.Context,
-	settings []*edgepb.ManagedSetting) {
+	stored settingstore.Snapshot) {
 	ctx, cancel := context.WithTimeout(ctx, WriteTimeout)
 	defer cancel()
 
-	live := make(map[string]struct{}, len(settings))
-	for _, st := range settings {
-		live[ManagedId(st)] = struct{}{}
+	logUnreadable(stored.Unreadable)
+
+	for _, st := range stored.Settings {
 		s.storeManaged(ctx, st)
 	}
 
+	s.removeManaged(ctx, stored.Ids())
+}
+
+// removeManaged removes the settings of the cluster that are not of live.
+func (s *Sources) removeManaged(ctx context.Context,
+	live map[string]struct{}) {
 	var gone []string
 	s.Managed.Range(func(id string, _ *edgepb.ManagedSetting) bool {
 		if _, ok := live[id]; !ok {
@@ -96,6 +104,13 @@ func (s *Sources) ReplaceManaged(ctx context.Context,
 		if err := s.Managed.Delete(ctx, id); err != nil {
 			szlog.Warnf("edge: setting of szctl %s: %v", id, err)
 		}
+	}
+}
+
+func logUnreadable(unreadable []settingstore.Unreadable) {
+	for _, u := range unreadable {
+		szlog.Errorf("edge: setting of szctl %s cannot be read, the one "+
+			"loaded, if any, stays: %v", u.Id, u.Err)
 	}
 }
 
