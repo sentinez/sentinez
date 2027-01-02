@@ -16,6 +16,7 @@ package szhttp
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/sentinez/contrib/pkg/bytesconv"
 	"github.com/sentinez/core/szbytestr"
@@ -40,17 +41,18 @@ func Keep(req Request, b []byte) string {
 	return string(b)
 }
 
-// Cookie returns the value of the named request cookie.
+// Cookie returns the value of the named request cookie. The malformed ones
+// are skipped, as http.Request.Cookies does: a site may set one.
 func Cookie(req Request, name string) (string, bool) {
 	header := bytesconv.B2s(req.Header(szbytestr.HeaderCookie))
-	cookies, err := http.ParseCookie(header)
-	if err != nil {
-		return "", false
-	}
+	for pair := range strings.SplitSeq(header, ";") {
+		key, _, _ := strings.Cut(pair, "=")
+		if strings.Trim(key, " \t") != name {
+			continue
+		}
 
-	for _, c := range cookies {
-		if c.Name == name {
-			return c.Value, true
+		if c, err := http.ParseCookie(pair); err == nil {
+			return c[0].Value, true
 		}
 	}
 

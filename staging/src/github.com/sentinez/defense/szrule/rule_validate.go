@@ -30,6 +30,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/defense/szscript"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -54,7 +55,27 @@ const (
 // condition, e.g. "orCondition[0].rules[1]". An empty expression is
 // valid: it matches every request.
 func ValidateExpression(expr *secpb.Expression) error {
-	if err := validateOr(expr.GetOrCondition(), "orCondition", 1); err != nil {
+	return validateExpr(expr, ValidateCondition)
+}
+
+// ValidateScripted ValidateExpression for an expression converted from a
+// rule script, where ctx:query("query") == "a" is not ambiguous: a script
+// checks the presence of a field with ctx:has_query. An empty group is a
+// return without condition.
+func ValidateScripted(expr *secpb.Expression) error {
+	groups := slices.DeleteFunc(slices.Clone(expr.GetOrCondition()),
+		func(g *secpb.AndCondition) bool { return proto.Size(g) == 0 })
+
+	return validateExpr(&secpb.Expression{OrCondition: groups},
+		validateSchema)
+}
+
+// checkFunc checks a condition.
+type checkFunc func(c *secpb.Condition) error
+
+func validateExpr(expr *secpb.Expression, check checkFunc) error {
+	err := validateOr(expr.GetOrCondition(), "orCondition", 1, check)
+	if err != nil {
 		return err
 	}
 
@@ -82,6 +103,18 @@ func countOr(or []*secpb.AndCondition) int {
 // one of its variants, an operator of that variant and a value of the
 // kind of that operator. The error wraps ErrInvalidCondition.
 func ValidateCondition(c *secpb.Condition) error {
+	// the edge migrates it when it loads the rule
+	if presence.IsLegacy(c) {
+		return conditionErrorf("the key %q with %q is ambiguous: leave the "+
+			"key empty to check the presence of fields, or compare the "+
+			"value with %q", c.GetKey(), operatorName(c.GetOperator()),
+			operatorName(secpb.Operator_OPERATOR_MATCHES))
+	}
+
+	return validateSchema(c)
+}
+
+func validateSchema(c *secpb.Condition) error {
 	if c == nil {
 		return conditionErrorf("missing")
 	}
@@ -97,14 +130,6 @@ func ValidateCondition(c *secpb.Condition) error {
 		return err
 	}
 
-	// the edge migrates it when it loads the rule
-	if presence.IsLegacy(c) {
-		return conditionErrorf("the key %q with %q is ambiguous: leave the "+
-			"key empty to check the presence of fields, or compare the "+
-			"value with %q", c.GetKey(), operatorName(c.GetOperator()),
-			operatorName(secpb.Operator_OPERATOR_MATCHES))
-	}
-
 	op, ok := v.operator(c.GetOperator())
 	if !ok {
 		return conditionErrorf("operator %q does not apply to %s",
@@ -114,7 +139,9 @@ func ValidateCondition(c *secpb.Condition) error {
 	return op.validate(src.source, c.GetValue())
 }
 
-func validateOr(or []*secpb.AndCondition, path string, depth int) error {
+func validateOr(or []*secpb.AndCondition, path string, depth int,
+	check checkFunc) error {
+
 	if len(or) > 0 && depth > _maxDepth {
 		return fmt.Errorf("%s: %w: groups nested deeper than %d",
 			path, ErrInvalidCondition, _maxDepth)
@@ -122,7 +149,7 @@ func validateOr(or []*secpb.AndCondition, path string, depth int) error {
 
 	for i, and := range or {
 		p := path + "[" + strconv.Itoa(i) + "]"
-		if err := validateAnd(and, p, depth); err != nil {
+		if err := validateAnd(and, p, depth, check); err != nil {
 			return err
 		}
 	}
@@ -130,26 +157,30 @@ func validateOr(or []*secpb.AndCondition, path string, depth int) error {
 	return nil
 }
 
-func validateAnd(and *secpb.AndCondition, path string, depth int) error {
+func validateAnd(and *secpb.AndCondition, path string, depth int,
+	check checkFunc) error {
+
 	if len(and.GetRules()) == 0 && len(and.GetOrCondition()) == 0 &&
 		len(and.GetAndCondition()) == 0 {
 		return fmt.Errorf("%s: %w: empty group", path, ErrInvalidCondition)
 	}
 
 	for i, rule := range and.GetRules() {
-		if err := ValidateCondition(rule.GetCondition()); err != nil {
+		if err := check(rule.GetCondition()); err != nil {
 			return fmt.Errorf("%s.rules[%d]: %w", path, i, err)
 		}
 	}
 
-	err := validateOr(and.GetOrCondition(), path+".orCondition", depth+1)
+	err := validateOr(and.GetOrCondition(), path+".orCondition", depth+1,
+		check)
 	if err != nil {
 		return err
 	}
 
 	// the and groups are the or groups of the same level: they nest
 	// one deeper as well
-	return validateOr(and.GetAndCondition(), path+".andCondition", depth+1)
+	return validateOr(and.GetAndCondition(), path+".andCondition", depth+1,
+		check)
 }
 
 // variantFor the variant of the key: the one of its key mode, checked
@@ -243,6 +274,10 @@ func (o operatorSpec) checkList(source secpb.FieldSource,
 }
 
 func (o operatorSpec) check(source secpb.FieldSource, s string) error {
+	if s == "" && o.empty {
+		return nil
+	}
+
 	if s == "" || len(s) > _maxValueLen {
 		return fmt.Errorf("the value must be 1 to %d bytes", _maxValueLen)
 	}

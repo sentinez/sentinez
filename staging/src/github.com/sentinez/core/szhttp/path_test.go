@@ -66,6 +66,9 @@ func TestCanonicalPathKeepsEscapes(t *testing.T) {
 		{"escaped slashes", "/%2F%2fa"},
 		{"dots in a name", "/..a/b../.c/..."},
 		{"escaped twice", "/x/%252e%252e/a"},
+		{"parameter", "/a;b=c/d;e"},
+		{"dots in a parameter", "/a;../b;v=1.."},
+		{"backslash in a name", `/a\b%5C.c`},
 	}
 
 	for _, tt := range tests {
@@ -88,6 +91,17 @@ func TestCanonicalPathRefuses(t *testing.T) {
 		{"escaped slashes around self", "/x%2F%2e%2Fadmin"},
 		{"invalid escape", "/a%zz"},
 		{"cut escape", "/a%2"},
+		{"parent with a parameter", "/x/..;/admin"},
+		{"parent with a named parameter", "/x/..;a=b/admin"},
+		{"escaped parent with a parameter", "/%2e%2e;/admin"},
+		{"parent with an escaped semicolon", "/x/..%3B/admin"},
+		{"self with a parameter", "/.;/admin"},
+		{"last parent with a parameter", "/x/..;"},
+		{"escaped backslash after parent", "/x/..%5cadmin"},
+		{"backslash after parent", `/x/..\admin`},
+		{"backslash before parent", `/x\../admin`},
+		{"backslashes around self", `/x\.%5Cadmin`},
+		{"parent after a parameter and a backslash", `/x;a\../admin`},
 	}
 
 	for _, tt := range tests {
@@ -110,7 +124,8 @@ func TestCanonicalPathAllocs(t *testing.T) {
 // FuzzCanonicalPath a canonical path is its own canonical form, and has no
 // dot segment once decoded, whatever the escapes.
 func FuzzCanonicalPath(f *testing.F) {
-	for _, s := range []string{"/a/../b", "/%2e%2e/%2Fa", "a//./", "/%25"} {
+	for _, s := range []string{"/a/../b", "/%2e%2e/%2Fa", "a//./", "/%25",
+		"/x/..;/a", "/x/..%5ca"} {
 		f.Add(s)
 	}
 
@@ -126,7 +141,7 @@ func FuzzCanonicalPath(f *testing.F) {
 
 		decoded, err := url.PathUnescape(string(got))
 		require.NoError(t, err)
-		require.NotRegexp(t, `(?s)(^|/)\.\.?(/|$)`, decoded)
+		require.NotRegexp(t, `(?s)(^|[/\\])\.\.?([/\\;]|$)`, decoded)
 		require.Equal(t, byte('/'), decoded[0])
 	})
 }

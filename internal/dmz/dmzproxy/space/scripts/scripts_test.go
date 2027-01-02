@@ -17,6 +17,7 @@ package scripts
 import (
 	"testing"
 
+	"github.com/sentinez/defense/szrule"
 	"github.com/sentinez/defense/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
@@ -118,4 +119,59 @@ func TestKeyRule(t *testing.T) {
 		Script: `function key(ctx) return ctx:header("K") end`,
 	})
 	require.ErrorIs(t, err, szscript.ErrNotDeclarative)
+}
+
+// _conditions a condition in Lua, and whether a rule may have it: one the
+// schema refuses never matches.
+var _conditions = []struct {
+	give    string
+	wantErr error
+}{
+	{`ctx:ip():find("10.", 1, true)`, szrule.ErrInvalidCondition},
+	{`ctx:ip():sub(1, 3) == "10."`, szrule.ErrInvalidCondition},
+	{`ctx:ip():sub(-2) == ".3"`, szrule.ErrInvalidCondition},
+	{`re.match(ctx:ip(), "^10\\.")`, szrule.ErrInvalidCondition},
+	{`tonumber(ctx:ip()) > 1`, szrule.ErrInvalidCondition},
+	{`ctx:ip() == "ten"`, szrule.ErrInvalidCondition},
+	{`ctx:method() == "get"`, szrule.ErrInvalidCondition},
+	{`ctx:header("X Y") == "1"`, szrule.ErrInvalidCondition},
+
+	{`ctx:ip() == "10.1.2.3"`, nil},
+	{`ctx:ip_in("10.0.0.0/8") and not ctx:ip_in("10.1.0.0/16")`, nil},
+	{`ctx:header("User-Agent") == ""`, nil},
+	{`ctx:query("query") == "a" or ctx:header("header") ~= "a"`, nil},
+	{`ctx:header("X-Debug") ~= "" or ctx:query("a") == ""`, nil},
+	{`tonumber(ctx:header("Content-Length")) > 10`, nil},
+	{`ctx:method() == "GET" and ctx:path():sub(1, 2) == "/a"`, nil},
+	{`not ctx:has_header("X-Key") and ctx:tls()`, nil},
+}
+
+func TestRuleConditions(t *testing.T) {
+	for _, tt := range _conditions {
+		t.Run(tt.give, func(t *testing.T) {
+			_, err := Rule(&secpb.SecRule{Script: "function match(ctx) " +
+				"if " + tt.give + " then return SZ_BLOCK end end"})
+			assert.ErrorIs(t, err, tt.wantErr)
+
+			_, err = KeyRule(&secpb.SecRule{Script: "function key(ctx) " +
+				"if " + tt.give + " then return true end end"})
+			assert.ErrorIs(t, err, tt.wantErr)
+		})
+	}
+}
+
+// TestRuleEveryRequest a script without condition matches every request.
+func TestRuleEveryRequest(t *testing.T) {
+	_, err := Rule(&secpb.SecRule{
+		Script: `function match(ctx) return SZ_LOG end`})
+	require.NoError(t, err)
+
+	_, err = Rule(&secpb.SecRule{Script: `function match(ctx)
+		if ctx:path() == "/a" then return SZ_LOG end
+		return SZ_LOG end`})
+	require.NoError(t, err)
+
+	_, err = KeyRule(&secpb.SecRule{
+		Script: `function key(ctx) return true end`})
+	require.NoError(t, err)
 }

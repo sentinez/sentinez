@@ -79,6 +79,12 @@ Ghi chú:
   nguồn dạng chuỗi (`PATH`, `BODY`, `HOST`, `METHOD`, `JA4`, giá trị một
   `HEADER` hoặc `QUERY`). Vế nào không phải số thì không khớp.
 - Source không xác định → không khớp (`bypass = false`).
+- Bảng trên là những gì matcher so được. `szrule.Schema` hẹp hơn, và API,
+  `szctl` cùng rule script chỉ nhận điều kiện có trong đó: `METHOD` với EQ, NE,
+  IN hoặc NOT_IN và một trong các method nó liệt kê, toán tử số chỉ trên giá
+  trị của `HEADER` hoặc `QUERY`. Giá trị không được rỗng, trừ EQ, NE, IN và
+  NOT_IN trên `BODY` hoặc giá trị của `HEADER`, `QUERY`: nguồn không có được so
+  như chuỗi rỗng.
 - Nên dùng `TLS_PQC` thay cho một list tên `TLS_GROUP`: nó vẫn đúng khi Go thêm
   nhóm mới. Cả hai là trao đổi khoá của kết nối, nên sau một proxy terminate
   TLS thì chúng là của proxy. Stage `caching` trả lời cache hit trước khi
@@ -255,7 +261,9 @@ thành một `or` của các giá trị. `not`, `and`, `or` và ngoặc lồng b
 tùy biểu thức, tối đa 256 điều kiện (`szscript.MaxConditions`): không nhóm
 nào bị nhân ra thành nhiều nhánh. Script ngoài dạng đó (biến local, vòng
 lặp...) làm việc nạp thất bại với lỗi bọc `szscript.ErrNotDeclarative`,
-chain cũ được giữ.
+chain cũ được giữ. Script có điều kiện mà `szrule.ValidateScripted` từ chối
+cũng vậy, theo schema của API (`szrule.ErrInvalidCondition`):
+`ctx:ip():find("10.", 1, true)` hay `ctx:ip() == "ten"` không bao giờ khớp.
 
 Ví dụ, để challenge các client không có trao đổi khoá hậu lượng tử trên một
 route nhạy cảm:

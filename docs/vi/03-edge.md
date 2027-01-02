@@ -218,7 +218,9 @@ kế tiếp.
 (`szhttp.CanonicalPath`): bỏ dot segment, `%2e` cũng là dấu chấm, và gộp các
 `/` lặp. Các escape khác giữ nguyên, nên upstream vẫn nhận `%2F` trong tên
 object. Path mà mỗi server hiểu một kiểu được trả `400`: escape sai, hoặc dot
-segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`). `Path()`, thứ rule và
+segment nằm cạnh `/` được mã hoá (`/x/..%2Fadmin`), cạnh `\`
+(`/x/..\admin`, IIS) hoặc trước `;` (`/x/..;/admin`, Tomcat), hai ký tự sau dù
+có mã hoá hay không. Path parameter khác giữ nguyên (`/a;b=c`). `Path()`, thứ rule và
 route so khớp, là path đó đã decode và gộp `/` lần nữa (`/%2Fadmin` khớp
 `/admin`); `EscapedPath()` là path gửi lên upstream và nằm trong cache key.
 
@@ -298,7 +300,8 @@ global vào trước hoặc sau một stage bằng `---@stage http.request/<stag
 `staticassets`, `secrule`, `secruleset`, `trafficrule` và `router`. Hook `before` có thể trả
 lời request, khi đó stage bị bỏ qua; hook `after` chạy khi stage và các
 stage sau nó đã trả về. Script lỗi hoặc quá 50 ms, kể cả bên trong một Lua
-pattern, được log rồi bỏ qua; nếu có `---@on_error block` thì request nhận
+pattern, được log rồi bỏ qua (thời gian chờ body mà client gửi chậm không
+tính, engine giới hạn việc chờ đó); nếu có `---@on_error block` thì request nhận
 `503` thay vì đi tiếp. Xem
 [README của szscript](../../staging/src/github.com/sentinez/defense/szscript/README.md).
 
@@ -498,6 +501,9 @@ Ghi chú:
   file trong body multipart không tính, còn field và header của các phần thì
   có; file gửi thẳng làm body cũng bị tính. Khi `ENGINE_MODE_DETECTION_ONLY`,
   request vẫn đi qua, có ghi log, và body không được kiểm tra tiếp.
+- Body multipart có hơn 1000 phần bị từ chối với `400` (rule 200024): Coraza
+  ghi một file tạm cho mỗi phần có tên file. Khi `ENGINE_MODE_DETECTION_ONLY`,
+  request vẫn đi qua, có ghi log, và body không được kiểm tra.
 - Query có hơn 1000 tham số cũng bị từ chối với `400` (rule 200004), với mọi
   `categories` và dù có bật `request.bodyAccess` hay không.
 - `exclusions[].expr` và `overrides[].expr` giới hạn mục đó trong các request

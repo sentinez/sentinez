@@ -30,8 +30,11 @@ var (
 // %2F. path itself is returned when it is canonical.
 //
 // It reports false when the servers do not agree on what path names: with
-// an invalid escape, or a dot segment next to an escaped slash
-// (/x/..%2Fadmin), resolved only by those which decode the slash first.
+// an invalid escape, or a dot segment only some of them resolve: next to an
+// escaped slash (/x/..%2Fadmin), for those which decode it first, next to a
+// backslash (/x/..\admin), for those which read it as a slash, or before a
+// semicolon (/x/..;/admin), for those which drop the path parameters. The
+// escaped ones (%5C, %3B) count as well.
 func CanonicalPath(path []byte) ([]byte, bool) {
 	if len(path) == 0 || string(path) == "*" {
 		return path, true
@@ -131,9 +134,9 @@ func resolve(path []byte) []byte {
 
 // dotSegment returns the dots of segment when it is a dot segment, 1 or 2,
 // else 0. It reports false when segment has an invalid escape, or is one
-// only once its escaped slashes are decoded.
+// only for some servers (see CanonicalPath).
 func dotSegment(segment []byte) (int, bool) {
-	// the part since the last escaped slash
+	// the part since the last escaped slash or backslash
 	size, dots, split := 0, 0, false
 
 	for i := 0; i < len(segment); i++ {
@@ -148,19 +151,18 @@ func dotSegment(segment []byte) (int, bool) {
 		}
 
 		// a slash of segment is an escaped one
-		if c == _slash {
+		switch c {
+		case _slash, '\\', ';':
 			if isDots(size, dots) {
 				return 0, false
 			}
-
-			size, dots, split = 0, 0, true
-
-			continue
+		case '.':
+			dots++
 		}
 
 		size++
-		if c == '.' {
-			dots++
+		if c == _slash || c == '\\' {
+			size, dots, split = 0, 0, true
 		}
 	}
 

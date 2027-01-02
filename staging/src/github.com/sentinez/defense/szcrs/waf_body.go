@@ -48,12 +48,17 @@ const _queryArgumentsRule = `SecRule ARGUMENTS_LIMIT_REACHED "@eq 1" "id:200004,
 // refuses the documents beyond 256 KiB of arguments, twice the limit: an
 // ordinary document stays well under twice its size (Coraza, readJSON).
 //
+// Coraza creates a file for each file of a multipart body, which 200024
+// keeps to 1000 parts: szruleset counts them, and runs phase 2 with
+// TX:sz_parts, only set beyond them, in place of the body.
+//
 // They come first in phase 2. The skipAfter names no marker, so it skips the
 // rest of the phase: DetectionOnly, which goes on past a deny, does not pay
 // for the inspection either.
 //
 //nolint:lll
-const _bodyLimitRules = `SecAction "id:200020,phase:2,pass,t:none,nolog,setvar:tx.sz_body=%{request_body_length}"
+const _bodyLimitRules = `SecRule TX:sz_parts "@gt 0" "id:200024,phase:2,deny,status:400,t:none,log,msg:'Too many parts in the multipart request body',logdata:'%{tx.sz_parts} parts',severity:2,skipAfter:SZ_END_PHASE"
+SecAction "id:200020,phase:2,pass,t:none,nolog,setvar:tx.sz_body=%{request_body_length}"
 SecRule REQBODY_PROCESSOR "@streq MULTIPART" "id:200021,phase:2,pass,t:none,nolog,setvar:tx.sz_body=-%{files_combined_size},setvar:tx.sz_body=+%{args_combined_size}"
 SecRule TX:sz_body "@gt 131072" "id:200022,phase:2,deny,status:413,t:none,log,msg:'Request body too large to inspect',logdata:'%{tx.sz_body} bytes',severity:2,skipAfter:SZ_END_PHASE"
 SecRule REQBODY_PROCESSOR "@streq JSON" "id:200023,phase:2,deny,status:413,t:none,log,msg:'JSON request body too large to inspect',logdata:'%{args_combined_size} bytes',severity:2,skipAfter:SZ_END_PHASE,chain"
