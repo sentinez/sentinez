@@ -19,24 +19,22 @@ import {
 } from '@sentinez/ui/components/sidebar';
 import { Skeleton } from '@sentinez/ui/components/skeleton';
 
-import { useApi } from '@/hooks/use-api';
 import { usePlanLabel } from '@/hooks/use-plan-label';
 import { useTenantId } from '@/hooks/use-tenant-id';
-import { listTenants } from '@/lib/api/platform';
+import { useTenants } from '@/hooks/use-tenants';
 import { Link } from '@/lib/navigation';
 
 export function TeamSwitcher() {
   const t = useTranslations('Sidebar');
   const planLabel = usePlanLabel();
   const { isMobile } = useSidebar();
-  const { data, isLoading } = useApi(listTenants, {});
+  const { tenants, isLoading } = useTenants();
   const [tenantId, selectTenant] = useTenantId();
 
-  const tenants = data?.tenants ?? [];
   // Falls back to the first tenant when nothing was picked yet
   const activeTenant = tenants.find((tenant) => tenant.id === tenantId) ?? tenants[0];
 
-  if (isLoading && !data) {
+  if (isLoading) {
     return <TeamSwitcherSkeleton />;
   }
 

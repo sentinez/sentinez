@@ -37,7 +37,7 @@ type fakeShell struct {
 func (f *fakeShell) ListNodes(context.Context, *shellpb.ListNodesRequest,
 	...grpc.CallOption) (*shellpb.ListNodesResponse, error) {
 	return &shellpb.ListNodesResponse{Nodes: []*shellpb.Node{
-		{Name: "edge-1", Zone: "SGN", Ready: true},
+		{Name: "edge-1", Zone: "SGN", Ready: true, Address: "192.0.2.1"},
 	}}, f.err
 }
 
@@ -65,6 +65,7 @@ func TestListEdgeNode(t *testing.T) {
 	assert.Equal(t, "edge-1", node.GetName())
 	assert.Equal(t, "SGN", node.GetZone())
 	assert.True(t, node.GetReady())
+	assert.Equal(t, "192.0.2.1", node.GetAddress())
 }
 
 func TestOpenEdgeShell(t *testing.T) {

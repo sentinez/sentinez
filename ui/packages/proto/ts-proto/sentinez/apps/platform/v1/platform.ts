@@ -347,6 +347,8 @@ export interface EdgeNode {
   zone: string;
   /** Whether the edge loaded its settings. */
   ready: boolean;
+  /** The host it registered at: an IP, or a name. */
+  address: string;
 }
 
 export interface ListEdgeNodeRequest {
@@ -4599,7 +4601,7 @@ export const DeleteEdgeClusterResponse: MessageFns<DeleteEdgeClusterResponse> = 
 };
 
 function createBaseEdgeNode(): EdgeNode {
-  return { name: "", zone: "", ready: false };
+  return { name: "", zone: "", ready: false, address: "" };
 }
 
 export const EdgeNode: MessageFns<EdgeNode> = {
@@ -4612,6 +4614,9 @@ export const EdgeNode: MessageFns<EdgeNode> = {
     }
     if (message.ready !== false) {
       writer.uint32(24).bool(message.ready);
+    }
+    if (message.address !== "") {
+      writer.uint32(34).string(message.address);
     }
     return writer;
   },
@@ -4653,6 +4658,14 @@ export const EdgeNode: MessageFns<EdgeNode> = {
             message.ready = reader.bool();
             continue;
           }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.address = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4670,6 +4683,7 @@ export const EdgeNode: MessageFns<EdgeNode> = {
       name: isSet(object.name) ? globalThis.String(object.name) : "",
       zone: isSet(object.zone) ? globalThis.String(object.zone) : "",
       ready: isSet(object.ready) ? globalThis.Boolean(object.ready) : false,
+      address: isSet(object.address) ? globalThis.String(object.address) : "",
     };
   },
 
@@ -4684,6 +4698,9 @@ export const EdgeNode: MessageFns<EdgeNode> = {
     if (message.ready !== false) {
       obj.ready = message.ready;
     }
+    if (message.address !== "") {
+      obj.address = message.address;
+    }
     return obj;
   },
 
@@ -4695,6 +4712,7 @@ export const EdgeNode: MessageFns<EdgeNode> = {
     message.name = object.name ?? "";
     message.zone = object.zone ?? "";
     message.ready = object.ready ?? false;
+    message.address = object.address ?? "";
     return message;
   },
 };

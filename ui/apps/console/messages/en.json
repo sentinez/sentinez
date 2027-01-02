@@ -72,6 +72,7 @@
     "domains": "Domains",
     "edges": "Edges",
     "operations": "Operations",
+    "shell": "Shell",
     "member": "Member",
     "tenant": "Tenant",
     "resource": "Resource",
@@ -1594,6 +1595,42 @@
         "name": "Origin",
         "description": "Your servers behind the edge"
       }
+    }
+  },
+  "Shell": {
+    "title": "Edge shell",
+    "subtitle": "A terminal in a sandbox on one edge, to look at what it serves",
+    "noZone": "No zone",
+    "notReady": "Not ready",
+    "reconnect": "New shell",
+    "disconnect": "Disconnect",
+    "terminal": "Shell on {node}",
+    "superAdminOnly": "Only a super admin opens a shell on an edge",
+    "loadFailed": "The edges could not be listed: the shell service may be down or not configured",
+    "empty": "No edge is registered: an edge needs SZ_EDGE_ADVERTISE_ADDRESS",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "ended": "Ended",
+    "readOnly": "Read-only: nothing changes on the edge",
+    "edges": "Change edge",
+    "ready": "Ready",
+    "last": "Last opened",
+    "open": "Open a shell on {node}",
+    "pick": "Pick an edge to open a shell on it",
+    "sampleNote": "Sample mode: sample edges, with a shell that runs in this page, show when the API fails",
+    "ends": {
+      "exited": "The shell exited",
+      "idle": "Closed after too long without typing",
+      "expired": "Closed at the end of its longest life",
+      "stopping": "The shell service is restarting",
+      "ticket": "The ticket was used or too old: open a new shell",
+      "failed": "The shell could not run",
+      "closed": "You closed it",
+      "lost": "The connection was lost",
+      "forbidden": "Only a super admin opens a shell",
+      "notFound": "This edge is gone: refresh the list",
+      "tooMany": "Too many shells are open: close one first",
+      "unavailable": "The shell service does not answer"
     }
   },
   "Edges": {

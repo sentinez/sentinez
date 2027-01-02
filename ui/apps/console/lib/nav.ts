@@ -1,14 +1,17 @@
 import { dashboard, NavItem, NavTitleKey } from '@/lib/default';
 
-/** Drops the items marked `hidden`, at every level. */
-function visible(items: NavItem[]): NavItem[] {
+/** Drops the items marked `hidden`, and `superAdmin` unless for one, at every level. */
+function visible(items: NavItem[], superAdmin = false): NavItem[] {
   return items
-    .filter((item) => !item.hidden)
-    .map((item) => (item.items ? { ...item, items: visible(item.items) } : item));
+    .filter((item) => !item.hidden && (superAdmin || !item.superAdmin))
+    .map((item) => (item.items ? { ...item, items: visible(item.items, superAdmin) } : item));
 }
 
 /** The tabs of the tenant-level pages (`/d/console/(root)`, `/d/analytic`, `/d/operations`, `/d/setting`). */
 export const ROOT_NAV = visible(dashboard.rootNavMain);
+
+/** ROOT_NAV with the tabs of the super admins. */
+export const SUPER_ADMIN_NAV = visible(dashboard.rootNavMain, true);
 
 /** The tabs of the domain pages, with `/d/console/<path>` urls. */
 export const DOMAIN_NAV = visible(dashboard.domainNavMain);

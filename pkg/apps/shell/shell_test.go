@@ -50,7 +50,7 @@ type fakes struct{}
 
 func (fakes) List(context.Context) ([]nodes.Node, error) {
 	return []nodes.Node{{Name: "edge-1", Zone: "HAN", Ready: true,
-		GRPC: "127.0.0.1:1"}}, nil
+		Address: "127.0.0.1", GRPC: "127.0.0.1:1"}}, nil
 }
 
 func (f fakes) Find(ctx context.Context, name string) (nodes.Node, error) {
@@ -198,6 +198,7 @@ func TestService(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, list.GetNodes(), 1)
 	assert.Equal(t, "edge-1", list.GetNodes()[0].GetName())
+	assert.Equal(t, "127.0.0.1", list.GetNodes()[0].GetAddress())
 
 	open := func(node string) error {
 		_, err := svc.OpenSession(t.Context(),

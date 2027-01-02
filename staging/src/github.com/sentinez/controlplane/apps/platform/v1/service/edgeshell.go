@@ -68,6 +68,7 @@ func (svc *Service) ListEdgeNode(ctx context.Context,
 	for _, n := range found.GetNodes() {
 		resp.Nodes = append(resp.Nodes, &platformpb.EdgeNode{
 			Name: n.GetName(), Zone: n.GetZone(), Ready: n.GetReady(),
+			Address: n.GetAddress(),
 		})
 	}
 

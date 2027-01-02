@@ -8,6 +8,7 @@ import {
   ChartColumn,
   ShieldAlert,
   SquareActivity,
+  SquareTerminal,
   Users,
   Gamepad2,
   Truck,
@@ -44,6 +45,8 @@ export interface NavItem {
   isActive?: boolean;
   /** Left out of the sidebar (the page stays reachable by its url) */
   hidden?: boolean;
+  /** Shown to the super admins alone (useSuperAdmin) */
+  superAdmin?: boolean;
   /** false: left out of the recent pages of the home */
   recent?: boolean;
   items?: NavItem[];
@@ -130,14 +133,21 @@ export const dashboard: {
     {
       titleKey: 'operations',
       url: '/d/operations',
-      hidden: true,
+      superAdmin: true,
       icon: ServerCog,
       isActive: false,
       items: [
         {
           titleKey: 'edges',
           url: '/d/operations/edge',
+          hidden: true,
           icon: Network,
+          items: [],
+        },
+        {
+          titleKey: 'shell',
+          url: '/d/operations/shell',
+          icon: SquareTerminal,
           items: [],
         },
       ],

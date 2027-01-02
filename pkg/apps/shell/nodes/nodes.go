@@ -49,6 +49,8 @@ type Node struct {
 	Name  string
 	Zone  string
 	Ready bool
+	// Address the host it registered at: an IP, or a name.
+	Address string
 	// GRPC the address of its gRPC service.
 	GRPC string
 	// HTTP the address of its HTTP traffic, "" when it tells none.
@@ -146,7 +148,7 @@ func (f *Finder) askAll(ctx context.Context) (<-chan answer, error) {
 			strconv.Itoa(instance.Port))
 		go func() {
 			node, err := f.ask(ctx, addr, opts)
-			node.GRPC = addr
+			node.Address, node.GRPC = instance.Address, addr
 			answers <- answer{node: node, err: err}
 		}()
 	}

@@ -2627,7 +2627,9 @@ type EdgeNode struct {
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Zone string `protobuf:"bytes,2,opt,name=zone,proto3" json:"zone,omitempty"`
 	// Whether the edge loaded its settings.
-	Ready         bool `protobuf:"varint,3,opt,name=ready,proto3" json:"ready,omitempty"`
+	Ready bool `protobuf:"varint,3,opt,name=ready,proto3" json:"ready,omitempty"`
+	// The host it registered at: an IP, or a name.
+	Address       string `protobuf:"bytes,4,opt,name=address,proto3" json:"address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2681,6 +2683,13 @@ func (x *EdgeNode) GetReady() bool {
 		return x.Ready
 	}
 	return false
+}
+
+func (x *EdgeNode) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
 }
 
 type ListEdgeNodeRequest struct {
@@ -3287,11 +3296,12 @@ const file_sentinez_apps_platform_v1_platform_proto_rawDesc = "" +
 	"\acluster\x18\x01 \x01(\v2&.sentinez.apps.platform.v1.EdgeClusterR\acluster\":\n" +
 	"\x18DeleteEdgeClusterRequest\x12\x1e\n" +
 	"\x02id\x18\x01 \x01(\tB\x0e\xbaH\v\xc8\x01\x01r\x06:\x04ecl_R\x02id\"\x1b\n" +
-	"\x19DeleteEdgeClusterResponse\"H\n" +
+	"\x19DeleteEdgeClusterResponse\"b\n" +
 	"\bEdgeNode\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04zone\x18\x02 \x01(\tR\x04zone\x12\x14\n" +
-	"\x05ready\x18\x03 \x01(\bR\x05ready\"\x15\n" +
+	"\x05ready\x18\x03 \x01(\bR\x05ready\x12\x18\n" +
+	"\aaddress\x18\x04 \x01(\tR\aaddress\"\x15\n" +
 	"\x13ListEdgeNodeRequest\"Q\n" +
 	"\x14ListEdgeNodeResponse\x129\n" +
 	"\x05nodes\x18\x01 \x03(\v2#.sentinez.apps.platform.v1.EdgeNodeR\x05nodes\"6\n" +

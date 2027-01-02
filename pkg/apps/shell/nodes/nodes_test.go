@@ -85,6 +85,7 @@ func TestList(t *testing.T) {
 	}
 	assert.Equal(t, []string{"edge-1", "edge-2", "edge-3"}, names)
 	assert.Equal(t, "127.0.0.1:7443", got[0].HTTP)
+	assert.Equal(t, "127.0.0.1", got[0].Address)
 
 	found, err := f.Find(t.Context(), "edge-3")
 	require.NoError(t, err)

@@ -68,6 +68,7 @@ func (s *service) ListNodes(ctx context.Context, _ *shellpb.ListNodesRequest,
 	for _, n := range found {
 		resp.Nodes = append(resp.Nodes, &shellpb.Node{
 			Name: n.Name, Zone: n.Zone, Ready: n.Ready,
+			Address: n.Address,
 		})
 	}
 

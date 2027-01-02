@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import axios from 'axios';
 import { Site, Role } from '@sentinez/proto/sentinez/types/v1/known';
 
 import { useLocalUser } from '@/components/user-menu';
 import { listMembers } from '@/lib/api/platform';
+
+const SuperAdminContext = createContext(false);
 
 /**
  * Whether the signed-in user may write what belongs to no tenant (the edge
@@ -13,7 +15,10 @@ import { listMembers } from '@/lib/api/platform';
  * holding the super admin role in any tenant. False until known, and when
  * the memberships fail to load.
  */
-export function useSuperAdmin(): boolean {
+export const useSuperAdmin = () => useContext(SuperAdminContext);
+
+/** Asks it once for all the pages, above the section layouts */
+export function SuperAdminProvider({ children }: { children: ReactNode }) {
   const { id, site } = useLocalUser();
   const admin = site === Site.SITE_ADMIN;
   const [member, setMember] = useState<{ id: string; superAdmin: boolean } | null>(null);
@@ -33,5 +38,7 @@ export function useSuperAdmin(): boolean {
   }, [admin, id]);
 
   // the answer of an earlier user does not hold for this one
-  return admin || (member?.id === id && member.superAdmin);
+  const superAdmin = admin || (member?.id === id && member.superAdmin);
+
+  return <SuperAdminContext value={superAdmin}>{children}</SuperAdminContext>;
 }

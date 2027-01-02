@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { PageLayout, PageLayoutContent, PageLayoutHeader } from '@/components/page-layout';
 import { useApi } from '@/hooks/use-api';
 import { useTenantId } from '@/hooks/use-tenant-id';
+import { useTenants } from '@/hooks/use-tenants';
 import { getTenant } from '@/lib/api/platform';
 import { Link } from '@/lib/navigation';
 
@@ -18,6 +19,13 @@ export default function View() {
   const [tenantId] = useTenantId();
   // null skips the call when no tenant was picked
   const { data, isLoading, refresh } = useApi(getTenant, tenantId ? { id: tenantId } : null);
+
+  const { refresh: refreshTenants } = useTenants();
+  const onSaved = () => {
+    void refresh();
+    // the sidebar shows its name
+    void refreshTenants();
+  };
 
   // A tenant switched in the sidebar shows the spinner, not the previous one
   const tenant = data?.tenant?.id === tenantId ? data.tenant : undefined;
@@ -38,7 +46,7 @@ export default function View() {
         {tenant ? (
           <>
             {/* keyed: another tenant starts from its own name and description */}
-            <ProfileCard key={tenant.id} tenant={tenant} onSaved={refresh} />
+            <ProfileCard key={tenant.id} tenant={tenant} onSaved={onSaved} />
             <OverviewCard tenant={tenant} />
             <DangerCard tenant={tenant} />
           </>

@@ -72,6 +72,7 @@
     "domains": "Tên miền",
     "edges": "Edges",
     "operations": "Vận hành",
+    "shell": "Shell",
     "member": "Thành viên",
     "tenant": "Tenant",
     "resource": "Tài nguyên",
@@ -1594,6 +1595,42 @@
         "name": "Origin",
         "description": "Server của bạn phía sau edge"
       }
+    }
+  },
+  "Shell": {
+    "title": "Shell của edge",
+    "subtitle": "Terminal trong sandbox, gắn với một edge, để xem edge đó đang phục vụ gì",
+    "noZone": "Không có zone",
+    "notReady": "Chưa sẵn sàng",
+    "reconnect": "Mở shell mới",
+    "disconnect": "Ngắt kết nối",
+    "terminal": "Shell trên {node}",
+    "superAdminOnly": "Chỉ super admin mở được shell trên edge",
+    "loadFailed": "Không liệt kê được edge: dịch vụ shell có thể chưa chạy hoặc chưa cấu hình",
+    "empty": "Chưa có edge nào đăng ký: edge cần SZ_EDGE_ADVERTISE_ADDRESS",
+    "connecting": "Đang kết nối",
+    "connected": "Đã kết nối",
+    "ended": "Đã đóng",
+    "readOnly": "Chỉ đọc: không thay đổi gì trên edge",
+    "edges": "Đổi edge",
+    "ready": "Sẵn sàng",
+    "last": "Vừa mở",
+    "open": "Mở shell trên {node}",
+    "pick": "Chọn một edge để mở shell",
+    "sampleNote": "Chế độ mẫu: khi API lỗi, trang hiện các edge mẫu, với shell chạy ngay trong trang",
+    "ends": {
+      "exited": "Shell đã thoát",
+      "idle": "Tự đóng vì lâu không gõ",
+      "expired": "Tự đóng vì hết thời hạn phiên",
+      "stopping": "Dịch vụ shell đang khởi động lại",
+      "ticket": "Ticket đã dùng hoặc quá hạn: hãy mở shell mới",
+      "failed": "Không chạy được shell",
+      "closed": "Bạn đã đóng shell",
+      "lost": "Mất kết nối",
+      "forbidden": "Chỉ super admin mở được shell",
+      "notFound": "Edge này không còn: hãy làm mới danh sách",
+      "tooMany": "Đang mở quá nhiều shell: hãy đóng bớt",
+      "unavailable": "Dịch vụ shell không trả lời"
     }
   },
   "Edges": {
