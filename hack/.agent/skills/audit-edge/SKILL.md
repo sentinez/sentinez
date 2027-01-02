@@ -57,7 +57,9 @@ Look for each class at every stage of the chain, on every engine:
   configured (`internal/dmz/dmzproxy/memory/load.go` `load`, `Builder.Build` of
   `memory/space` and the `Build` of each part of a `Space`).
 - **Unbounded.** A map, cache, buffer or goroutine whose size a client
-  chooses: keyed by IP, query, header or path, with no cap or eviction.
+  chooses: keyed by IP, query, header or path, with no cap or eviction. Or
+  one a setting chooses, that the quota of its tenant (`space.Limits`) does not
+  count.
 - **Trust boundary.** Client-controlled input (headers, path, query, body,
   SNI, cookies, form fields) reaching a decision, a header, a redirect, a log
   or a generated config (SecLang from settings, Lua) without validation.

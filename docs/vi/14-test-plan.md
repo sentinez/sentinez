@@ -76,6 +76,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | EDG-03 | `curl -k --http3 https://$EDGE/local/` | Được phục vụ qua HTTP/3. Log của request có JA4 fingerprint |
 | EDG-04 | Làm cho mọi upstream của một location không truy cập được | Trang `502` |
 | EDG-05 | Xem log của một request | Dòng log có request id, `tenant_id`, `resource_id`, và các trường GeoIP nếu là IP public |
+| EDG-06 | `SZ_TENANT_MAX_REQUESTS=2`, hai tenant trên một edge, upstream mất 5 giây mới trả lời: gửi 3 request cùng lúc tới hai domain của tenant đầu, rồi một request tới domain của tenant thứ hai | Hai request của tenant đầu được phục vụ, request thứ ba nhận trang `503` kèm `Retry-After`. Request của tenant thứ hai được phục vụ. Khi hai request kia xong, tenant đầu lại được phục vụ |
 
 ### SEC: SecRule, limiter và CRS
 
@@ -125,6 +126,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | ROOM-05 | Sửa hoặc xoá cookie `sz-room-<id>` | Một vé mới ở cuối hàng |
 | ROOM-06 | Trên console, thêm một phòng chờ `maxConcurrent: 1` có điều kiện path bắt đầu bằng `/checkout`, priority cao hơn một phòng của cả site; mở `/checkout` trên hai trình duyệt, rồi `/` trên trình duyệt thứ ba | Khách `/checkout` thứ hai phải chờ; khách thứ ba vào qua phòng của cả site, với cookie `sz-room-<id>` riêng |
 | ROOM-07 | Với ROOM-01 và collector đang chạy, mở Analytic → Logs → Waiting room của domain | Một event `Admitted` cho trình duyệt đầu (không có vị trí), mỗi trang chờ của trình duyệt thứ hai có một event `Queued` kèm vị trí; trình duyệt đầu quay lại với vé của nó không log gì |
+| ROOM-08 | `SZ_TENANT_MAX_ROOM_PLACES=100`, một tenant có hai domain, mỗi domain một phòng active `maxConcurrent: 60`; sau đó hạ phòng của domain đầu xuống 40 | Một domain được phục vụ. Setting của domain kia là `WAITING` (`szctl get settings`), lý do và log của edge nêu hạn mức, và được phục vụ khi domain đầu đã hạ. `szctl apply` thêm một phòng vượt mức thì bị từ chối |
 
 ### LUA: hook scripting
 

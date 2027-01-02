@@ -181,6 +181,17 @@ enum Sz {
   // 100): past it the tenant evicts its own entries, never those of
   // another; unset: 25. 100 for an edge of one tenant
   SZ_CDN_CACHE_SHARE = 55;
+  // most requests of a tenant an edge serves at once, all its namespaces
+  // together: past it they are answered 503 with Retry-After; unset: no
+  // limit
+  SZ_TENANT_MAX_REQUESTS = 56;
+  // most places the active waiting rooms of a tenant have on an edge, the
+  // sum of their maxConcurrent: a setting past it is not loaded; unset:
+  // 1000000
+  SZ_TENANT_MAX_ROOM_PLACES = 58;
+  // most active rate limiters of a tenant on an edge: a setting past it is
+  // not loaded; unset: 500
+  SZ_TENANT_MAX_LIMITERS = 59;
 }
 
 message Config {

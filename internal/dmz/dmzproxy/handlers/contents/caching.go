@@ -105,7 +105,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		}
 	}()
 
-	status, err = c.caching(ctx, next, s.Tenant, keyBuf.Bytes())
+	status, err = c.caching(ctx, next, s.Tenant.Key(), keyBuf.Bytes())
 
 	return err
 }

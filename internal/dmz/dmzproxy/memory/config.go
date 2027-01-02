@@ -16,6 +16,7 @@ package memory
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/sentinez/common/szsecurity/seal"
@@ -61,6 +62,50 @@ func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
 	return seal.NewSealer(key)
 }
 
+// tenantLimits the most a tenant takes of this edge, of the SZ_TENANT_MAX_*
+// of conf. Unset: no limit on its requests, the right one depends on the
+// host, and the defaults for the size of its settings.
+func tenantLimits(conf *settingpb.Config) (space.Limits, error) {
+	var l space.Limits
+
+	for _, e := range []struct {
+		key   settingpb.Sz
+		unset int
+		limit *int64
+	}{
+		{settingpb.Sz_SZ_TENANT_MAX_REQUESTS, 0, &l.Requests},
+		{settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES,
+			defaults.TenantMaxRoomPlaces, &l.Size.RoomPlaces},
+		{settingpb.Sz_SZ_TENANT_MAX_LIMITERS,
+			defaults.TenantMaxLimiters, &l.Size.Limiters},
+	} {
+		n, err := count(conf, e.key, e.unset, math.MaxInt32)
+		if err != nil {
+			return space.Limits{}, err
+		}
+
+		*e.limit = int64(n)
+	}
+
+	return l, nil
+}
+
+// count the value of key in conf, 1 to most; unset when it has none.
+func count(conf *settingpb.Config, key settingpb.Sz, unset, most int,
+) (int, error) {
+	value := conf.Get(key)
+	if value == "" {
+		return unset, nil
+	}
+
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > most {
+		return 0, fmt.Errorf("%s: %q: want 1 to %d", key, value, most)
+	}
+
+	return n, nil
+}
+
 // _maxConnsLimit the highest bound on the connections to an upstream, as
 // Upstream.max_conns validates it.
 const _maxConnsLimit = 65535
@@ -68,20 +113,8 @@ const _maxConnsLimit = 65535
 // upstreamMaxConns the bound on the connections to an upstream of
 // SZ_UPSTREAM_MAX_CONNS; unset: defaults.UpstreamMaxConns.
 func upstreamMaxConns(conf *settingpb.Config) (int, error) {
-	key := settingpb.Sz_SZ_UPSTREAM_MAX_CONNS
-
-	value := conf.Get(key)
-	if value == "" {
-		return defaults.UpstreamMaxConns, nil
-	}
-
-	n, err := strconv.Atoi(value)
-	if err != nil || n < 1 || n > _maxConnsLimit {
-		return 0, fmt.Errorf("%s: %q: want 1 to %d", key, value,
-			_maxConnsLimit)
-	}
-
-	return n, nil
+	return count(conf, settingpb.Sz_SZ_UPSTREAM_MAX_CONNS,
+		defaults.UpstreamMaxConns, _maxConnsLimit)
 }
 
 // upstreamGuard the addresses SZ_UPSTREAM_DENY refuses for the upstreams,

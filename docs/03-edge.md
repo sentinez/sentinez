@@ -292,7 +292,7 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted). An event keeps 8 KiB of a value (path, query, user agent, one header), then `[truncated]`, and 32 KiB of headers, whose last line is then `[truncated]: <n> bytes`; the rule events cut theirs the same way |
-| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `dmzproxy`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting and pins the `Space` of the namespace on the request (`SetScope`), which every later stage reads with `space.Of(ctx)`: a reload in the middle of a request does not change what it runs on (3.7) |
+| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `dmzproxy`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting and pins the `Space` of the namespace on the request (`SetScope`), which every later stage reads with `space.Of(ctx)`: a reload in the middle of a request does not change what it runs on (3.7). Past `SZ_TENANT_MAX_REQUESTS` requests of the tenant at once → `503` with `Retry-After: 1` ([Quota of a tenant](#quota-of-a-tenant)) |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by the tenant, resource and namespace, then `method+scheme+host+escaped path+query+Accept-Encoding`, plus what the traffic rules and the scripts make of the request; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, package `memory/rooms`, queue `common/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
@@ -363,7 +363,7 @@ sequenceDiagram
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`delivery.waitingRooms`) or the rows of the delivery service (`delivery.waitingroomrules`, set by the central sink); `normalize.NormalizeEdgeSetting` fills 5m and 10s, and the id a room of `proxy.yaml` lacks, derived from its name so that a reload keeps its queue |
 | Build | [memory/rooms/build.go](../internal/dmz/dmzproxy/memory/rooms/build.go) | `rooms.Build`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
 | Rooms | [memory/rooms](../internal/dmz/dmzproxy/memory/rooms/) | The `Room`s of a `Space` in their order; `Match` returns the first whose expr matches the request. A reload takes the queue and the HMAC key of the room of the same id from the previous `Space`, and `Apply` only calls `SetLimits` once the new one takes its place, so the line survives a setting change; a room gone, inactive, or of a namespace unloaded or given to another tenant loses it |
-| Queue | [common/szruntime/queue](../staging/src/github.com/sentinez/common/szruntime/queue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
+| Queue | [common/szruntime/queue](../staging/src/github.com/sentinez/common/szruntime/queue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`), and a room takes none when it loads. Expired places are swept on the request path, at most once a second |
 | Ticket | cookie `sz-room-<room id>` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
 | Stage | [handlers/delivery](../internal/dmz/dmzproxy/handlers/delivery/room.go) | No matching room: `next`, after the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
 | Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
@@ -858,6 +858,36 @@ as they are.
 The CDN cache is the one store the namespaces share: each tenant has its keys
 and a share of it (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)).
 
+### Quota of a tenant
+
+The spaces of a tenant share one `Tenant`
+([tenant.go](../internal/dmz/dmzproxy/memory/space/tenant.go)), so its domains
+add up: more of them do not raise what it may take. A setting without a
+`metadata.tenantId` of its own (none, or `tnt_default`) counts by namespace.
+The quotas are the same for every tenant, set by the env of the edge, and each
+edge counts on its own.
+
+| Env | Bounds, for each tenant on each edge | Unset | Past it |
+|---|---|---|---|
+| `SZ_CDN_CACHE_SHARE` | Percent of `SZ_CDN_CACHE_SIZE`, with `memory://` | 25 | The tenant evicts its oldest entries |
+| `SZ_TENANT_MAX_REQUESTS` | Requests served at once | no limit | `503` with `Retry-After: 1`, and a warning in the log at most every 10s |
+| `SZ_TENANT_MAX_ROOM_PLACES` | Sum of `maxConcurrent` of the active waiting rooms | 1,000,000 | The setting is not loaded |
+| `SZ_TENANT_MAX_LIMITERS` | Active rate limiters | 500 | The setting is not loaded |
+
+- **Requests.** `domain` counts a request from the moment its `Space` is known
+  until the chain returns. On the standard and QUIC engines the response is
+  sent by then, so a long one (a download, server-sent events, a WebSocket)
+  keeps its place until it ends. Hertz sends the response after the chain: it
+  counts neither the time a slow client takes to read it, nor a WebSocket once
+  upgraded.
+- **Settings.** A setting past the quota is refused before any of it is built
+  ([tenants.go](../internal/dmz/dmzproxy/memory/tenants.go)): the namespace
+  keeps the `Space` it runs, or is not served if it runs none. The setting is
+  `WAITING` with the reason (`szctl get settings`), and loads by itself once
+  the tenant takes less. `szctl` refuses to store one (`RESOURCE_EXHAUSTED`).
+- **Order.** The quota goes to the settings loaded first. When the settings of
+  a tenant are over it together, two edges may serve different ones.
+
 ## 3.8 Cluster (Olric)
 
 [pkg/cluster](../pkg/cluster/):
@@ -982,7 +1012,8 @@ spaces from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/
   not loaded (logged), and cannot unload it. A setting refused because its
   namespace or its custom domain is held waits for it
   (`memory/waiting.go`): it is loaded once the holder releases it, so the
-  order two resources exchange a domain in does not matter.
+  order two resources exchange a domain in does not matter. So does one over
+  the [quota of its tenant](#quota-of-a-tenant).
 - A request reads the local map of spaces once, at `domain` (~20 ns); Olric
   is never on the request path.
 

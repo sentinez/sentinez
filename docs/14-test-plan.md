@@ -77,6 +77,7 @@ because later tests reuse the state that earlier ones create.
 | EDG-03 | `curl -k --http3 https://$EDGE/local/` | Served over HTTP/3. A JA4 fingerprint is in the log of the request |
 | EDG-04 | Make every upstream of a location unreachable | `502` page |
 | EDG-05 | Request with an id in the log | The log line has the request id, `tenant_id` and `resource_id`, and GeoIP fields for a public IP |
+| EDG-06 | `SZ_TENANT_MAX_REQUESTS=2`, two tenants on one edge, an upstream that takes 5 s to answer: send 3 requests at once to two domains of the first, then one to a domain of the second | Two of the first tenant are served, the third gets a `503` page with `Retry-After`. The one of the second is served. One more of the first is served once the two end |
 
 ### SEC: SecRule, limiter and CRS
 
@@ -126,6 +127,7 @@ because later tests reuse the state that earlier ones create.
 | ROOM-05 | Edit or drop the `sz-room-<id>` cookie | A new ticket at the end of the line |
 | ROOM-06 | In the console, add a waiting room of `maxConcurrent: 1` whose condition is the path prefix `/checkout`, above a room of the whole site; open `/checkout` in two browsers, then `/` in a third | The second `/checkout` visitor waits; the third gets in through the room of the whole site, its own `sz-room-<id>` cookie |
 | ROOM-07 | With ROOM-01 and the collector running, open Analytic → Logs → Waiting room of the domain | One `Admitted` event for the first browser (no position), a `Queued` one with its position on each waiting page of the second; the first browser coming back with its ticket logs nothing |
+| ROOM-08 | `SZ_TENANT_MAX_ROOM_PLACES=100`, a tenant with two domains, each with an active room of `maxConcurrent: 60`; then set the first one to 40 | One domain is served. The setting of the other is `WAITING` (`szctl get settings`), with the quota in its reason and in the log of the edge, and is served once the first is lowered. `szctl apply` of a third room over the quota is refused |
 
 ### LUA: scripting hooks
 

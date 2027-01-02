@@ -69,8 +69,9 @@ export enum SettingState {
   /** SETTING_STATE_LOADED - The edge serves it. */
   SETTING_STATE_LOADED = 1,
   /**
-   * SETTING_STATE_WAITING - Another resource holds its namespace or its domain: loaded once they
-   * are released.
+   * SETTING_STATE_WAITING - Another resource holds its namespace or its domain, or its tenant is
+   * over its quota on the edge: loaded once they are released, or the tenant
+   * takes less.
    */
   SETTING_STATE_WAITING = 2,
   /** SETTING_STATE_REJECTED - It failed to load: the edge keeps the one it served before, if any. */

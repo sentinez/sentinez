@@ -44,7 +44,7 @@ func TestTenantKey(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := tenantKey(scopedSetting(tt.give, "rsrc_1", "shop"))
+			got := TenantKey(scopedSetting(tt.give, "rsrc_1", "shop"))
 			assert.Equal(t, tt.want, got)
 		})
 	}
