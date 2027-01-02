@@ -52,6 +52,9 @@ type Request interface {
 	EscapedPath() []byte
 	URI() []byte
 	Body() []byte
+	// HasBody reports whether the request has a body, reading a byte of
+	// it at most, which Body and the upstream still get.
+	HasBody() bool
 	JA4() string
 	TLS() bool
 	// ServerName is the name the client asked for in the TLS handshake

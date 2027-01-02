@@ -365,7 +365,17 @@ dropped. Before the Olric node is ready, every lookup is a miss.
   cached.
 - Key: `method + scheme + host + path + query + Accept-Encoding`, each part
   ended by a NUL byte, so `/a?b=1` and `/ab=1` are two keys (the body is
-  stored as encoded by the upstream, e.g. gzip or br).
+  stored as encoded by the upstream, e.g. gzip or br). Every
+  `Accept-Encoding` line counts, joined by commas.
+- The headers an origin may take its public URL from are in the key when the
+  request has them, whoever sent them, a client or a proxy in front of the
+  edge: `X-Forwarded-Host`, `-Proto`, `-Port`, `-Scheme` and `-Ssl`,
+  `Forwarded`, `X-Host`, `X-Original-URL` and `X-Rewrite-URL`. The upstream
+  gets them as they came, so a response made for one value is only served to
+  the requests with the same. A load balancer that sets them the same on
+  every request changes nothing; one that puts the client in `Forwarded`
+  (`for=`) gives each client entries of its own: have it send
+  `X-Forwarded-For` instead, which is not in the key.
 - The key also holds what the edge makes of the request before the upstream:
   the actions of the traffic rules it matches (`MODIFY_HEADER`, `ROUTE_TO`,
   `REDIRECT`, evaluated before the lookup) and the headers the
@@ -374,8 +384,18 @@ dropped. Before the Olric node is ready, every lookup is a miss.
   to a request a script changed (`ctx:set_header`) or answered in a later
   stage is not stored (`BYPASS`): set such a header in a
   `http.request/caching` hook to keep it cached.
+- A response header a script sets (`ctx:set_response_header`) is the one of
+  its request, e.g. the `Access-Control-Allow-Origin` of its `Origin`: it is
+  never stored. Set in a later stage, the whole response is not
+  (`BYPASS`). Set in a `http.request/caching` hook, which runs on the hits
+  too, the response is stored without it; a `Cache-Control`, `Vary` or
+  `Set-Cookie` set there still counts for whether it may be. When the origin
+  sends the same header, `Standard` and `Quic` send both values, Hertz the
+  one of the origin on a miss.
 - Only `GET` requests are cached; `HEAD` and the unsafe methods (`POST`,
-  `PUT`, ...) always reach the upstream.
+  `PUT`, ...) always reach the upstream. So does (`BYPASS`) a `GET` an
+  origin may answer as another request: one with a body, or with
+  `X-HTTP-Method-Override`, `X-Method-Override` or `X-HTTP-Method`.
 - Only responses a shared cache may replay to other clients are stored
   (RFC 9111): status exactly `200`, a non-empty captured body (bodies over
   4 MiB are not captured), no `Set-Cookie`, no `Cache-Control` directive

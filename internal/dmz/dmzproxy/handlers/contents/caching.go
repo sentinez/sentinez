@@ -84,15 +84,6 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return next.Handle(ctx)
 	}
 
-	keyBuf := c.makeKey(ctx, s)
-	// what the scripts changed so far is in the key
-	ctx.SetVaried(false)
-
-	defer func() {
-		keyBuf.Reset()
-		c.buf.Put(keyBuf)
-	}()
-
 	// taken before next: the router rewrites the host and the path
 	req := econtext.RuleRequestOf(ctx)
 
@@ -105,7 +96,7 @@ func (c *Caching) Handle(ctx szhttp.Context, next chains.Handler) error {
 		}
 	}()
 
-	status, err = c.caching(ctx, next, s.Tenant.Key(), keyBuf.Bytes())
+	status, err = c.caching(ctx, next, s)
 
 	return err
 }
@@ -149,28 +140,79 @@ func (c *Caching) logMatched(
 	c.log.Info("cdnrule: matched", event, event)
 }
 
-// caching serves the response cached under key, else stores the one of
-// next as one of tenant, and returns how the cache answered. key is a pooled
-// buffer: it is only copied when stored. A response to a request a script
-// changed or answered since key was made is not: key no longer tells it.
+// _overrideHeaders are the request headers an origin may take the method
+// from: the request is then not the GET it says, so it always reaches the
+// upstream, as the other methods.
+var _overrideHeaders = [][]byte{
+	[]byte("X-Http-Method-Override"),
+	[]byte("X-Method-Override"),
+	[]byte("X-Http-Method"),
+}
+
+// keyable reports whether the cache key tells the request of ctx whole:
+// it has no body, which an origin may answer a GET by, nor another method
+// than GET (_overrideHeaders).
+func keyable(ctx szhttp.Context) bool {
+	return !ctx.HasBody() &&
+		!slices.ContainsFunc(_overrideHeaders, ctx.HasHeader)
+}
+
+// caching serves the response cached for the request, which s serves, else
+// the one of next, stored if it may be, and returns how the cache answered.
 func (c *Caching) caching(
-	ctx szhttp.Context, next chains.Handler, tenant string, key []byte,
+	ctx szhttp.Context, next chains.Handler, s *space.Space,
 ) (deliveryrulepb.CacheStatus, error) {
-	resp, ok := c.cached.Get(ctx.Context(), key)
-	if !ok {
-		// the body of the response to store
-		ctx.CaptureResponse()
-		if err := next.Handle(ctx); err != nil {
-			return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
-		}
-
-		if !ctx.Varied() && c.setCache(ctx, tenant, key) {
-			return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
-		}
-
-		return deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, nil
+	if !keyable(ctx) {
+		return deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS,
+			next.Handle(ctx)
 	}
 
+	key := c.makeKey(ctx, s)
+	defer func() {
+		key.Reset()
+		c.buf.Put(key)
+	}()
+
+	resp, ok := c.cached.Get(ctx.Context(), key.Bytes())
+	if !ok {
+		return c.miss(ctx, next, s.Tenant.Key(), key.Bytes())
+	}
+
+	serve(ctx, resp)
+
+	return deliveryrulepb.CacheStatus_CACHE_STATUS_HIT, nil
+}
+
+// miss answers ctx by next, and stores the response under key as one of
+// tenant, if it may be. key is a pooled buffer: it is only copied when
+// stored. The response to a request a script changed or answered since key
+// was made is not: key no longer tells it.
+func (c *Caching) miss(
+	ctx szhttp.Context, next chains.Handler, tenant string, key []byte,
+) (deliveryrulepb.CacheStatus, error) {
+	var hooked *hookHeaders
+	if ctx.Varied() {
+		// by the hooks of this stage: what they changed of the request
+		// is in the key, what they set on the response is not stored
+		hooked = takeHookHeaders(ctx)
+		ctx.SetVaried(false)
+	}
+
+	// the body of the response to store
+	ctx.CaptureResponse()
+	if err := next.Handle(ctx); err != nil {
+		return deliveryrulepb.CacheStatus_CACHE_STATUS_UNSPECIFIED, err
+	}
+
+	if !ctx.Varied() && c.setCache(ctx, tenant, key, hooked) {
+		return deliveryrulepb.CacheStatus_CACHE_STATUS_MISS, nil
+	}
+
+	return deliveryrulepb.CacheStatus_CACHE_STATUS_BYPASS, nil
+}
+
+// serve answers ctx with resp, the response cached.
+func serve(ctx szhttp.Context, resp *cdncache.Entry) {
 	for k, vs := range resp.Headers {
 		for _, v := range vs {
 			ctx.AddResponseHeader(bytesconv.S2b(k), v)
@@ -183,8 +225,6 @@ func (c *Caching) caching(
 	ctx.SetStatusCode(resp.StatusCode)
 	// SetBody copies the body: the cached one is shared, never written.
 	ctx.SetBody(resp.Body)
-
-	return deliveryrulepb.CacheStatus_CACHE_STATUS_HIT, nil
 }
 
 // _keySep ends each part of a cache key: no part holds a NUL (a request
@@ -197,9 +237,29 @@ const _keySep = 0
 // encoded by the upstream (gzip, br, ...).
 var _keyHeaders = [][]byte{szbytestr.HeaderAcceptEncoding}
 
-// What a change of the request in the cache key is of. Neither is a header
-// name, nor a value: the headers of the scripts end at _keyTraffic.
+// _forwardHeaders are the request headers an origin may take its public
+// URL from, and repeat in the response. The client may send them as well as
+// a proxy in front of the edge, and the upstream gets them as they came:
+// they are in the key when present, whoever sent them, so that a response
+// made for one value is only served to the requests with the same. In the
+// key rather than never cached: a load balancer adds the same ones to every
+// request.
+var _forwardHeaders = [][]byte{
+	[]byte("X-Forwarded-Host"),
+	[]byte("X-Forwarded-Proto"),
+	[]byte("X-Forwarded-Port"),
+	[]byte("X-Forwarded-Scheme"),
+	[]byte("X-Forwarded-Ssl"),
+	[]byte("Forwarded"),
+	[]byte("X-Host"),
+	[]byte("X-Original-Url"),
+	[]byte("X-Rewrite-Url"),
+}
+
+// What the sized parts at the end of the cache key are of. None is a header
+// name, nor a value: the values of a header end at the next one.
 var (
+	_keyForward = []byte("\x00f")
 	_keyScript  = []byte("\x00s")
 	_keyTraffic = []byte("\x00t")
 )
@@ -207,8 +267,8 @@ var (
 // makeKey the cache key of the request, which s serves: the scope of s, then
 // the method, scheme, host, path, query and _keyHeaders of the request, each
 // ended by _keySep. The path is the escaped one, as the upstream gets it:
-// /a%2Fb and /a/b are two resources. What the edge changes of the request
-// follows, if anything (writeChanges).
+// /a%2Fb and /a/b are two resources. The _forwardHeaders of the request and
+// what the edge changes of it follow, if any (writeForwarded, writeChanges).
 func (c *Caching) makeKey(ctx szhttp.Context, s *space.Space,
 ) *bytes.Buffer {
 	key := c.buf.Get()
@@ -220,12 +280,31 @@ func (c *Caching) makeKey(ctx szhttp.Context, s *space.Space,
 	writePart(key, ctx.QueryStr())
 
 	for _, h := range _keyHeaders {
-		writePart(key, ctx.Header(h))
+		writeLines(key, ctx.HeaderValues(h))
 	}
 
+	writeForwarded(key, ctx)
 	writeChanges(key, ctx, s.TrafficRules)
 
 	return key
+}
+
+// writeForwarded writes to key the _forwardHeaders of ctx, each line of them:
+// an origin may read the first, the last or all. Nothing when it has none.
+func writeForwarded(key *bytes.Buffer, ctx szhttp.Context) {
+	for _, name := range _forwardHeaders {
+		values := ctx.HeaderValues(name)
+		if len(values) == 0 {
+			continue
+		}
+
+		writeSized(key, _keyForward)
+		writeSized(key, name)
+
+		for _, v := range values {
+			writeSized(key, v)
+		}
+	}
 }
 
 // writeChanges writes to key what the edge makes of the request, which the
@@ -265,6 +344,20 @@ func writePart(key *bytes.Buffer, part []byte) {
 	_ = key.WriteByte(_keySep)
 }
 
+// writeLines writes the lines of a header to key as the one they mean,
+// joined by commas (RFC 9110 5.3), then _keySep.
+func writeLines(key *bytes.Buffer, lines [][]byte) {
+	for i, line := range lines {
+		if i > 0 {
+			_ = key.WriteByte(',')
+		}
+
+		_, _ = key.Write(line)
+	}
+
+	_ = key.WriteByte(_keySep)
+}
+
 // writeSized writes the length of part to key, then part, which may hold
 // any byte.
 func writeSized(key *bytes.Buffer, part []byte) {
@@ -274,9 +367,10 @@ func writeSized(key *bytes.Buffer, part []byte) {
 }
 
 // setCache stores the response to ctx under key, as one of tenant, when it
-// may be shared, and reports whether it did.
+// may be shared, and reports whether it did. The headers hooked, nil for
+// none, are not stored: the hooks set them on each request, hits included.
 func (c *Caching) setCache(ctx szhttp.Context, tenant string, key []byte,
-) bool {
+	hooked *hookHeaders) bool {
 	// checked before the headers are copied out of the response
 	if ctx.StatusCode() != http.StatusOK || len(ctx.ResponseBody()) == 0 {
 		return false
@@ -284,10 +378,12 @@ func (c *Caching) setCache(ctx szhttp.Context, tenant string, key []byte,
 
 	headers := ctx.ResponseHeader()
 
-	ttl := keepFor(ctx, headers, time.Now())
+	ttl := keepFor(ctx, hooked.with(headers), time.Now())
 	if ttl <= 0 {
 		return false
 	}
+
+	hooked.remove(headers)
 
 	// Alt-Svc describes the edge listener, not the content; the server
 	// sets it on every response, so caching it would duplicate it. The map

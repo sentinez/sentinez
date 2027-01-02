@@ -50,6 +50,22 @@ func (in *request) body(limit int64) []byte {
 	return in.reqBody
 }
 
+// hasBody reports whether the request has a body. The HTTP/3 server gives
+// the length of no body as unknown, as the one of a body without a
+// Content-Length: a byte is read to tell, and put back.
+func (in *request) hasBody() bool {
+	switch {
+	case in.reqBodyRead && len(in.reqBody) > 0:
+		return true
+	case in.ContentLength >= 0:
+		return in.ContentLength > 0
+	case in.ProtoMajor < 3:
+		return true
+	}
+
+	return !in.reqBodyRead && len(in.readBody(1)) > 0
+}
+
 // readBody reads the first limit bytes of the request body, and puts them
 // back in front of the rest.
 func (in *request) readBody(limit int64) []byte {

@@ -5,7 +5,8 @@
 -- @keywords headers, hsts, csp
 
 ---Sets HSTS, nosniff, the frame and referrer policies on the response.
----@stage http.request/router
+---Before the CDN cache, so that its hits get them and it still stores.
+---@stage http.request/caching
 ---@param ctx sz.Context
 function security_headers(ctx)
   ctx:set_response_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")

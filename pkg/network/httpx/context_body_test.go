@@ -16,6 +16,7 @@ package httpx
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -201,4 +202,49 @@ func TestContextCaptureResponseReset(t *testing.T) {
 	next.SetBody([]byte("ok"))
 
 	assert.Nil(t, next.ResponseBody())
+}
+
+// TestContextHasBody checks what tells a request has a body by its length,
+// and that the upstream gets it whole.
+//
+//nolint:funlen
+func TestContextHasBody(t *testing.T) {
+	tests := []struct {
+		name       string
+		giveBody   string
+		giveLength int64
+		giveMajor  int
+		want       bool
+	}{
+		{"none", "", 0, 1, false},
+		{"length", "abc", 3, 1, true},
+		{"chunks", "abc", -1, 1, true},
+		{"HTTP/2, unknown", "abc", -1, 2, true},
+		{"HTTP/3, none", "", -1, 3, false},
+		{"HTTP/3, unknown", "abc", -1, 3, true},
+		{"HTTP/3, length", "abc", 3, 3, true},
+	}
+
+	for _, tt := range tests {
+		for _, readFirst := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, read %t", tt.name, readFirst),
+				func(t *testing.T) {
+					ctx, _ := newBodyContext(t, tt.giveBody)
+					ctx.req.ContentLength = tt.giveLength
+					ctx.req.ProtoMajor = tt.giveMajor
+
+					if readFirst {
+						_ = ctx.Body()
+					}
+
+					assert.Equal(t, tt.want, ctx.HasBody())
+					assert.Equal(t, tt.want, ctx.HasBody(), "again")
+					assert.Equal(t, tt.giveBody, string(ctx.Body()))
+
+					rest, err := io.ReadAll(ctx.Request().Body)
+					require.NoError(t, err)
+					assert.Equal(t, tt.giveBody, string(rest))
+				})
+		}
+	}
 }

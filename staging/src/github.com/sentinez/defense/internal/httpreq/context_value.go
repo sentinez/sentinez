@@ -303,6 +303,11 @@ func (c *RequestContext) Body() []byte {
 	return c.req.GetBody()
 }
 
+// HasBody implements szhttp.Request.
+func (c *RequestContext) HasBody() bool {
+	return len(c.req.GetBody()) > 0
+}
+
 func (c *RequestContext) Context() context.Context {
 	return c.ctx
 }

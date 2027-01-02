@@ -64,6 +64,7 @@ func (h *hooked) Handle(ctx szhttp.Context) error {
 	}
 
 	err := h.next.Handle(ctx)
+	ex.RestoreResponseHeaders()
 	h.run(ctx, programs, phase.Response, ex)
 
 	return err
