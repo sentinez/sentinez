@@ -18,68 +18,49 @@ import (
 	"net/netip"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 )
 
-func TestBlockedRanges(t *testing.T) {
-	b := New()
-	b.StoreRanges("ns", parsePrefixes("10.0.0.0/8", "192.0.2.7/32",
+func TestContains(t *testing.T) {
+	r := NewRanges(parsePrefixes("10.0.0.0/8", "192.0.2.7/32",
 		"2001:db8:1::/48"))
 
 	tests := []struct {
 		name     string
-		giveNs   string
 		giveAddr string
 		want     bool
 	}{
-		{name: "in cidr", giveNs: "ns", giveAddr: "10.200.1.1", want: true},
-		{name: "address", giveNs: "ns", giveAddr: "192.0.2.7", want: true},
-		{name: "mapped", giveNs: "ns", giveAddr: "::ffff:10.0.0.1",
+		{name: "in cidr", giveAddr: "10.200.1.1", want: true},
+		{name: "address", giveAddr: "192.0.2.7", want: true},
+		{name: "mapped", giveAddr: "::ffff:10.0.0.1",
 			want: true},
-		{name: "ipv6 /48", giveNs: "ns", giveAddr: "2001:db8:1:ff::1",
+		{name: "ipv6 /48", giveAddr: "2001:db8:1:ff::1",
 			want: true},
-		{name: "ipv6 zone", giveNs: "ns", giveAddr: "2001:db8:1::1%eth0",
+		{name: "ipv6 zone", giveAddr: "2001:db8:1::1%eth0",
 			want: true},
-		{name: "outside", giveNs: "ns", giveAddr: "192.0.2.8"},
-		{name: "ipv6 outside", giveNs: "ns", giveAddr: "2001:db8:2::1"},
-		{name: "other namespace", giveNs: "other", giveAddr: "10.0.0.1"},
+		{name: "outside", giveAddr: "192.0.2.8"},
+		{name: "ipv6 outside", giveAddr: "2001:db8:2::1"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			addr := netip.MustParseAddr(tt.giveAddr)
-			assert.Equal(t, tt.want,
-				b.Blocked(tt.giveNs, addr, time.Now()))
+			assert.Equal(t, tt.want, r.Contains(addr))
 		})
 	}
 }
 
-func TestStoreRangesReplaces(t *testing.T) {
-	addr := netip.MustParseAddr("10.0.0.1")
-	b := New()
-	b.StoreRanges("ns", parsePrefixes("10.0.0.0/8"))
+func TestNewRangesNone(t *testing.T) {
+	r := NewRanges(nil)
 
-	b.StoreRanges("ns", nil)
-
-	assert.False(t, b.Blocked("ns", addr, time.Now()))
+	assert.Nil(t, r)
+	assert.False(t, r.Contains(netip.MustParseAddr("10.0.0.1")))
+	assert.False(t, NewRanges(parsePrefixes("::/0")).Contains(netip.Addr{}))
 }
 
-func TestUnblockClientsKeepsRanges(t *testing.T) {
-	addr := netip.MustParseAddr("10.0.0.1")
-	b := New()
-	b.StoreRanges("ns", parsePrefixes("10.0.0.0/8"))
-
-	b.UnblockClients("ns")
-
-	assert.True(t, b.Blocked("ns", addr, time.Now()))
-}
-
-func TestBlockedRangesNoAlloc(t *testing.T) {
-	now := time.Now()
-	b := New()
-	b.StoreRanges("ns", parsePrefixes("10.0.0.0/8", "2001:db8::/32"))
+func TestContainsNoAlloc(t *testing.T) {
+	r := NewRanges(parsePrefixes("10.0.0.0/8", "2001:db8::/32"))
 	addrs := []netip.Addr{
 		netip.MustParseAddr("10.0.0.1"),
 		netip.MustParseAddr("192.0.2.1"),
@@ -88,16 +69,14 @@ func TestBlockedRangesNoAlloc(t *testing.T) {
 
 	allocs := testing.AllocsPerRun(100, func() {
 		for _, a := range addrs {
-			b.Blocked("ns", a, now)
+			r.Contains(a)
 		}
 	})
 
 	assert.Zero(t, allocs)
 }
 
-func BenchmarkBlockedRanges(b *testing.B) {
-	now := time.Now()
-	list := New()
+func BenchmarkContains(b *testing.B) {
 	// 1000 ranges of 3 lengths
 	var prefixes []netip.Prefix
 	for i := range 1000 {
@@ -106,13 +85,13 @@ func BenchmarkBlockedRanges(b *testing.B) {
 			strconv.Itoa(bits)
 		prefixes = append(prefixes, netip.MustParsePrefix(s))
 	}
-	list.StoreRanges("ns", prefixes)
+	r := NewRanges(prefixes)
 	addr := netip.MustParseAddr("192.0.2.1")
 
 	b.ReportAllocs()
 	b.RunParallel(func(pb *testing.PB) {
 		for pb.Next() {
-			list.Blocked("ns", addr, now)
+			r.Contains(addr)
 		}
 	})
 }

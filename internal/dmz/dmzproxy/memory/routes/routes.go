@@ -12,11 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package routes picks the upstream of the requests of a namespace by its
+// locations.
 package routes
 
 import (
 	"bytes"
-	"sort"
+	"cmp"
+	"slices"
 	"sync/atomic"
 
 	"github.com/sentinez/common/szerror"
@@ -31,20 +34,10 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 )
 
-var (
-	_inst = &Router{
-		routes: szsync.NewMap[string, []*route](),
-	}
-	_buffer = szsync.NewPool[bytes.Buffer]()
-)
+var _buffer = szsync.NewPool[bytes.Buffer]()
 
-func New() *Router {
-	return _inst
-}
-
-type Router struct {
-	routes *szsync.Map[string, []*route]
-}
+// Table the routes of a namespace, longest location first.
+type Table []*route
 
 // route is a location with its upstream balancing state.
 type route struct {
@@ -73,86 +66,69 @@ func (r *route) upstream() (upstream.Key, error) {
 	return upstream.KeyOf(upstreams[i]), nil
 }
 
-// nolint:funlen
-func (r *Router) Store(server *edgepb.Resource) {
-	// normalized: normalize.NormalizeEdgeSetting fills it
+// Build the routes of the locations of server, normalized
+// (normalize.NormalizeEdgeSetting fills its namespace); a location without
+// upstream is left out.
+func Build(server *edgepb.Resource) Table {
 	ns := server.GetNamespace()
 
-	// an update without locations drops the previous routes
-	if len(server.GetLocations()) == 0 {
-		r.Delete(ns)
-		return
-	}
-
-	var validRoutes []*route
-	for _, routeConfig := range server.GetLocations() {
-		if len(routeConfig.GetProxyPass()) == 0 {
+	var table Table
+	for _, loc := range server.GetLocations() {
+		if len(loc.GetProxyPass()) == 0 {
 			szlog.Warnf("no proxyPass in ns=%q location=%q, ignoring",
-				ns, routeConfig.GetLocation())
+				ns, loc.GetLocation())
 			continue
 		}
 
 		szlog.Debugf(
 			"edge: ns=%s %s -> %s (rewrite: %s)",
-			ns, routeConfig.GetLocation(),
-			routeConfig.GetProxyPass(), routeConfig.GetProxyRewrite(),
+			ns, loc.GetLocation(), loc.GetProxyPass(), loc.GetProxyRewrite(),
 		)
 
-		route := &edgepb.Location{
-			Location:        routeConfig.GetLocation(),
-			ProxyPass:       routeConfig.GetProxyPass(),
-			ProxyRewrite:    routeConfig.GetProxyRewrite(),
-			BalanceStrategy: routeConfig.GetBalanceStrategy(),
-			ProxySetHeaders: make(map[string]string),
-		}
-
-		for k, v := range routeConfig.GetProxySetHeaders() {
-			if variable.IsValidHeaderKey(k) {
-				route.ProxySetHeaders[k] = v
-			} else {
-				szlog.Warnf(
-					"invalid proxy header %q in ns=%q location=%q, ignoring",
-					k, ns, routeConfig.GetLocation(),
-				)
-			}
-		}
-
-		if route.GetProxyRewrite() == "" {
-			route.ProxyRewrite = route.GetLocation()
-		}
-
-		validRoutes = append(validRoutes, newRoute(route))
+		table = append(table, newRoute(routable(ns, loc)))
 	}
 
-	if len(validRoutes) == 0 {
-		r.Delete(ns)
-		return
-	}
-
-	// sort routes descending by location
-	// length for longest-prefix match (like nginx)
-	sort.Slice(validRoutes, func(i, j int) bool {
-		return len(validRoutes[i].loc.GetLocation()) >
-			len(validRoutes[j].loc.GetLocation())
+	// longest-prefix match (like nginx)
+	slices.SortStableFunc(table, func(a, b *route) int {
+		return cmp.Compare(len(b.loc.GetLocation()), len(a.loc.GetLocation()))
 	})
 
-	r.routes.Store(ns, validRoutes)
+	return table
 }
 
-// nolint:funlen
+// routable what a route of namespace ns needs of loc: its valid headers, and
+// its rewrite, the location itself by default.
+func routable(ns string, loc *edgepb.Location) *edgepb.Location {
+	headers := make(map[string]string)
+	for k, v := range loc.GetProxySetHeaders() {
+		if !variable.IsValidHeaderKey(k) {
+			szlog.Warnf(
+				"invalid proxy header %q in ns=%q location=%q, ignoring",
+				k, ns, loc.GetLocation(),
+			)
+			continue
+		}
+
+		headers[k] = v
+	}
+
+	return &edgepb.Location{
+		Location:        loc.GetLocation(),
+		ProxyPass:       loc.GetProxyPass(),
+		ProxyRewrite:    cmp.Or(loc.GetProxyRewrite(), loc.GetLocation()),
+		BalanceStrategy: loc.GetBalanceStrategy(),
+		ProxySetHeaders: headers,
+	}
+}
+
 // Match picks the route of the request and rewrites it for the upstream:
 // the location a SecRule ROUTE_TO action chose (ContextExtra.route_location)
 // when the namespace has it, else the longest location prefixing the path.
-func (r *Router) Match(ctx szhttp.Context) (upstream.Key, error) {
+func (t Table) Match(ctx szhttp.Context) (upstream.Key, error) {
 	x := econtext.Extra(ctx)
 	path := ctx.Path()
 
-	routes, ok := r.routes.Load(x.GetNamespace())
-	if !ok {
-		return upstream.Key{}, szerror.F("not found: %q", path)
-	}
-
-	route := pick(routes, x.GetRouteLocation(), path)
+	route := t.pick(x.GetRouteLocation(), path)
 	if route == nil {
 		return upstream.Key{}, szerror.F("not found: %q", path)
 	}
@@ -170,17 +146,17 @@ func (r *Router) Match(ctx szhttp.Context) (upstream.Key, error) {
 }
 
 // pick returns the route named location, else the longest one prefixing
-// path (routes are sorted longest first), or nil.
-func pick(routes []*route, location string, path []byte) *route {
+// path (t is sorted longest first), or nil.
+func (t Table) pick(location string, path []byte) *route {
 	if location != "" {
-		for _, route := range routes {
+		for _, route := range t {
 			if route.loc.GetLocation() == location {
 				return route
 			}
 		}
 	}
 
-	for _, route := range routes {
+	for _, route := range t {
 		if matchLocation(path, bytesconv.S2b(route.loc.GetLocation())) {
 			return route
 		}
@@ -326,9 +302,4 @@ func joinRewrite(dst *bytes.Buffer, rewrite, rest []byte) {
 
 	dst.Write(rewrite)
 	dst.Write(rest)
-}
-
-// Delete removes what namespace holds.
-func (r *Router) Delete(namespace string) {
-	r.routes.Delete(namespace)
 }

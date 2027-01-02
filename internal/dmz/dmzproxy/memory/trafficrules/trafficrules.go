@@ -12,9 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package trafficrules holds the traffic rules of the namespaces
+// Package trafficrules builds the traffic rules of a namespace
 // (types.delivery.v1.TrafficRule): the redirects, upstream headers and
-// routes of their Delivery, in priority order.
+// routes of its Delivery, in priority order.
 package trafficrules
 
 import (
@@ -55,17 +55,9 @@ func (e Entry) Redirects() bool {
 		secpb.TrafficActionType_TRAFFIC_ACTION_TYPE_REDIRECT
 }
 
-// TrafficRules the rule chain of each namespace.
-type TrafficRules = rulechain.Store[Entry]
-
-// New an empty store.
-func New() *TrafficRules {
-	return rulechain.New[Entry]()
-}
-
-// Build the rule chain of rules (rulechain.Build), stored nowhere. An active
-// rule without an action type fails it; a redirect with a missing or unsafe
-// location is left out, as it could not answer.
+// Build the rule chain of rules (rulechain.Build). An active rule without an
+// action type fails it; a redirect with a missing or unsafe location is left
+// out, as it could not answer.
 func Build(rules []*deliveryrulepb.TrafficRule) ([]Entry, error) {
 	chain, err := rulechain.Build(rules, newEntry)
 	if err != nil {

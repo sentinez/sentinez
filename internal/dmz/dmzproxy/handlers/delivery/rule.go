@@ -32,6 +32,7 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/handlers/actionparam"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
 	"github.com/sentinez/sentinez/pkg/pools/matchedrule"
 	"github.com/sentinez/sentinez/pkg/pools/trafficrule"
@@ -68,14 +69,12 @@ var (
 // TrafficRule runs the traffic rules of the namespace of a request, and
 // logs a traffic rule event for each request they match.
 type TrafficRule struct {
-	log   szlog.LogCloser
-	store *trafficrules.TrafficRules
+	log szlog.LogCloser
 }
 
 func (*TrafficRule) ID() string { return TrafficRuleId }
 
 func (tr *TrafficRule) Provision(env *envhandlers.Env) error {
-	tr.store = env.Store().TrafficRules()
 	tr.log = env.Logger(typepb.LogType_LOG_TYPE_TRAFFICRULE)
 	return nil
 }
@@ -85,7 +84,7 @@ func (tr *TrafficRule) Provision(env *envhandlers.Env) error {
 // headers and routes of the matched rules apply and the request goes on.
 // A request matching any rule is logged.
 func (tr *TrafficRule) Handle(ctx szhttp.Context, next chains.Handler) error {
-	chain := tr.store.LoadContext(ctx)
+	chain := space.Of(ctx).TrafficRules
 	if len(chain) == 0 {
 		return next.Handle(ctx)
 	}

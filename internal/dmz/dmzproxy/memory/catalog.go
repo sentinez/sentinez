@@ -135,8 +135,8 @@ func (m *Memory) shown(ns string, e *Entry,
 	st := proto.CloneOf(raw)
 	if e.Source != _sourceCtl &&
 		e.State == edgepb.SettingState_SETTING_STATE_LOADED {
-		if running, err := m.setting.Load(ns); err == nil {
-			st = proto.CloneOf(running)
+		if running, ok := m.Space(ns); ok {
+			st = proto.CloneOf(running.Setting)
 		}
 	}
 
@@ -209,7 +209,7 @@ func sourceName(source edgepb.SettingSource) string {
 }
 
 // Check reports why the setting s, normalized, would not load as the one of
-// szctl for its resource, stored being the others of the store: a store
+// szctl for its resource, stored being the others of the store: a part of it
 // that does not build, a namespace or a domain it cannot have (ErrCentral,
 // ErrHeld). It changes nothing. One stored already is not built again.
 func (m *Memory) Check(s *edgepb.Setting,
@@ -231,12 +231,14 @@ func (m *Memory) Check(s *edgepb.Setting,
 		return nil
 	}
 
-	b, err := m.build(res.GetNamespace(), s)
+	running, _ := m.Space(res.GetNamespace())
+
+	draft, err := m.builder.Build(running, s)
 	if err != nil {
 		return err
 	}
 
-	m.proxy.pool.release(b.proxies.held)
+	draft.Release(running)
 
 	return nil
 }

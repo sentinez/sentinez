@@ -21,14 +21,12 @@ import (
 	"time"
 
 	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/common/szruntime/queue"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	"github.com/sentinez/defense/szrule"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/rooms"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,32 +57,63 @@ func (v visit) cookie() string {
 	return ""
 }
 
+// stage a WaitingRoom and the spaces its requests are of, by namespace.
+type stage struct {
+	*WaitingRoom
+	spaces map[string]*space.Space
+}
+
 // testRoom a stage whose namespace _ns has the rooms before, then room
 // _roomId, of every request, that admits one visitor, idle for a minute
 // at most; its clock is *now.
-func testRoom(now *time.Time, before ...rooms.Config) *WaitingRoom {
-	rs := rooms.New()
-	rs.Swap(_ns, append(before, rooms.Config{
-		Id:   _roomId,
-		Name: "Shop sale",
-		Eval: szrule.NewUntaggedEval(_roomId, nil),
-		Limits: queue.Limits{
-			Max: 1, Idle: time.Minute, Claim: 30 * time.Second,
-		},
-		Message: "Server is busy",
-		Refresh: 5 * time.Second,
-	}))
+func testRoom(t *testing.T, now *time.Time,
+	before ...*deliveryrulepb.WaitingRoomRule) *stage {
+	t.Helper()
 
-	return &WaitingRoom{
-		rooms: rs,
-		log: szlog.NewLogCloser("test", typepb.LogType_LOG_TYPE_WAITINGROOM,
-			szlog.LevelError),
-		now: func() time.Time { return *now },
+	return stageOf(t, now, append(before, &deliveryrulepb.WaitingRoomRule{
+		Id:              _roomId,
+		Name:            "Shop sale",
+		Status:          typepb.Status_STATUS_ACTIVE,
+		MaxConcurrent:   1,
+		SessionDuration: "1m",
+		RefreshInterval: "5s",
+		Message:         "Server is busy",
+	})...)
+}
+
+// stageOf a stage whose namespace _ns has the rooms of rules, its clock
+// *now.
+func stageOf(t *testing.T, now *time.Time,
+	rules ...*deliveryrulepb.WaitingRoomRule) *stage {
+	t.Helper()
+
+	built, err := rooms.Build(nil, rules)
+	require.NoError(t, err)
+
+	return &stage{
+		WaitingRoom: &WaitingRoom{
+			log: szlog.NewLogCloser("test",
+				typepb.LogType_LOG_TYPE_WAITINGROOM, szlog.LevelError),
+			now: func() time.Time { return *now },
+		},
+		spaces: map[string]*space.Space{_ns: {Rooms: built}},
+	}
+}
+
+// postRoom a room of the POST requests, admitting one.
+func postRoom() *deliveryrulepb.WaitingRoomRule {
+	return &deliveryrulepb.WaitingRoomRule{
+		Id:              "wroom_post",
+		Status:          typepb.Status_STATUS_ACTIVE,
+		MaxConcurrent:   1,
+		SessionDuration: "1m",
+		RefreshInterval: "5s",
+		Expr:            noMatchExpr(),
 	}
 }
 
 // recorded makes w log to the returned recorder.
-func recorded(w *WaitingRoom) *eventRecorder[*deliveryrulepb.WaitingRoomEvent] {
+func recorded(w *stage) *eventRecorder[*deliveryrulepb.WaitingRoomEvent] {
 	events := &eventRecorder[*deliveryrulepb.WaitingRoomEvent]{}
 	w.log = szlog.NewLogCloser("test", typepb.LogType_LOG_TYPE_WAITINGROOM,
 		szlog.LevelInfo, szlog.WithEventExporter(events))
@@ -93,7 +122,7 @@ func recorded(w *WaitingRoom) *eventRecorder[*deliveryrulepb.WaitingRoomEvent] {
 }
 
 // serve a request of namespace ns, carrying cookie unless it is "".
-func serve(t *testing.T, w *WaitingRoom, ns, cookie string) visit {
+func serve(t *testing.T, w *stage, ns, cookie string) visit {
 	t.Helper()
 
 	req := httptest.NewRequest(http.MethodGet, "https://"+_ns+"/", nil)
@@ -103,7 +132,7 @@ func serve(t *testing.T, w *WaitingRoom, ns, cookie string) visit {
 
 	v := visit{rec: httptest.NewRecorder()}
 	ctx := httpx.NewContext(req, v.rec, szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = ns
+	ctx.SetScope(w.spaces[ns])
 
 	next := chains.HandlerFunc(func(szhttp.Context) error {
 		v.passed = true
@@ -116,7 +145,7 @@ func serve(t *testing.T, w *WaitingRoom, ns, cookie string) visit {
 
 func TestWaitingRoomNoRoomPasses(t *testing.T) {
 	now := time.Now()
-	v := serve(t, testRoom(&now), "other.example.com", "")
+	v := serve(t, testRoom(t, &now), "other.example.com", "")
 
 	assert.True(t, v.passed)
 	assert.Empty(t, v.cookie())
@@ -126,11 +155,7 @@ func TestWaitingRoomNoRoomPasses(t *testing.T) {
 // POST requests leaves the GET ones to the next.
 func TestWaitingRoomTakesTheFirstMatchingRoom(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now, rooms.Config{
-		Id:     "wroom_post",
-		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
-		Limits: queue.Limits{Max: 1, Idle: time.Minute},
-	})
+	w := testRoom(t, &now, postRoom())
 
 	first := serve(t, w, _ns, "")
 	require.True(t, first.passed)
@@ -141,13 +166,8 @@ func TestWaitingRoomTakesTheFirstMatchingRoom(t *testing.T) {
 }
 
 func TestWaitingRoomNoMatchingRoomPasses(t *testing.T) {
-	rs := rooms.New()
-	rs.Swap(_ns, []rooms.Config{{
-		Id:     "wroom_post",
-		Eval:   szrule.NewUntaggedEval("wroom_post", noMatchExpr()),
-		Limits: queue.Limits{Max: 1, Idle: time.Minute},
-	}})
-	w := &WaitingRoom{rooms: rs, now: time.Now}
+	now := time.Now()
+	w := stageOf(t, &now, postRoom())
 
 	for range 2 {
 		v := serve(t, w, _ns, "")
@@ -158,7 +178,7 @@ func TestWaitingRoomNoMatchingRoomPasses(t *testing.T) {
 
 func TestWaitingRoomAdmitsUpToTheLimit(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 
 	first := serve(t, w, _ns, "")
 	require.True(t, first.passed)
@@ -183,7 +203,7 @@ func TestWaitingRoomAdmitsUpToTheLimit(t *testing.T) {
 // or queued with its place, and the admitted visitor coming back is not.
 func TestWaitingRoomLogsTheVisits(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	events := recorded(w)
 
 	first := serve(t, w, _ns, "")
@@ -210,7 +230,7 @@ func TestWaitingRoomLogsTheVisits(t *testing.T) {
 // every refresh of the waiting page.
 func TestWaitingRoomLogsEachWaitingPage(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	events := recorded(w)
 
 	serve(t, w, _ns, "")
@@ -224,7 +244,7 @@ func TestWaitingRoomLogsEachWaitingPage(t *testing.T) {
 
 func TestWaitingRoomNoRoomLogsNothing(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	events := recorded(w)
 
 	serve(t, w, "other.example.com", "")
@@ -234,7 +254,7 @@ func TestWaitingRoomNoRoomLogsNothing(t *testing.T) {
 
 func TestWaitingRoomForgedCookieEntersAgain(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	first := serve(t, w, _ns, "")
 
 	// the ticket of first, under another MAC
@@ -245,9 +265,9 @@ func TestWaitingRoomForgedCookieEntersAgain(t *testing.T) {
 
 func TestWaitingRoomCookieOfAnotherRoom(t *testing.T) {
 	now := time.Now()
-	other := serve(t, testRoom(&now), _ns, "")
+	other := serve(t, testRoom(t, &now), _ns, "")
 
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	serve(t, w, _ns, "")
 
 	v := serve(t, w, _ns, other.cookie())
@@ -256,7 +276,7 @@ func TestWaitingRoomCookieOfAnotherRoom(t *testing.T) {
 
 func TestWaitingRoomAdmitsOnceAPlaceFrees(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 	serve(t, w, _ns, "")
 	waiting := serve(t, w, _ns, "")
 	require.False(t, waiting.passed)
@@ -269,12 +289,12 @@ func TestWaitingRoomAdmitsOnceAPlaceFrees(t *testing.T) {
 
 func TestWaitingRoomKeepsTheUpstreamCookies(t *testing.T) {
 	now := time.Now()
-	w := testRoom(&now)
+	w := testRoom(t, &now)
 
 	rec := httptest.NewRecorder()
 	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
 		"https://"+_ns+"/", nil), rec, szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = _ns
+	ctx.SetScope(w.spaces[_ns])
 
 	next := chains.HandlerFunc(func(c szhttp.Context) error {
 		c.AddResponseHeader([]byte("Set-Cookie"), []byte("up=1"))

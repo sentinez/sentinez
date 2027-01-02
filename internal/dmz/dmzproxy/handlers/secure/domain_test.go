@@ -24,7 +24,7 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/settings"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -58,15 +58,13 @@ func TestMisdirected(t *testing.T) {
 
 func TestDomainRefusesPassthroughRequest(t *testing.T) {
 	const ns = "pass.example.com"
-	store := settings.New()
-	store.Store(&edgepb.Setting{Ingress: &edgepb.Ingress{
+	store := spacesOf(&edgepb.Setting{Ingress: &edgepb.Ingress{
 		Resource: &edgepb.Resource{
 			Namespace: ns,
 			Domain:    ns,
 			TlsMode:   edgepb.TlsMode_TLS_MODE_PASSTHROUGH,
 		},
 	}})
-	t.Cleanup(func() { store.Delete(ns) })
 
 	rec := httptest.NewRecorder()
 	ctx := httpx.NewContext(
@@ -78,9 +76,28 @@ func TestDomainRefusesPassthroughRequest(t *testing.T) {
 		return nil
 	})
 
-	plugin := &DomainBased{settings: store, namespace: byDomain}
+	plugin := &DomainBased{space: store.load, namespace: byDomain}
 	require.NoError(t, plugin.Handle(ctx, next))
 	assert.Equal(t, http.StatusMisdirectedRequest, rec.Code)
+}
+
+// spaces the Space of each namespace, as memory.Memory.Space gives them.
+type spaces map[string]*space.Space
+
+// spacesOf the spaces of settings, by their namespace.
+func spacesOf(settings ...*edgepb.Setting) spaces {
+	m := make(spaces, len(settings))
+	for _, st := range settings {
+		m[st.GetIngress().GetResource().GetNamespace()] =
+			&space.Space{Setting: st}
+	}
+
+	return m
+}
+
+func (m spaces) load(ns string) (*space.Space, bool) {
+	s, ok := m[ns]
+	return s, ok
 }
 
 // byDomain the namespace of a host as before SZ_EDGE_DOMAIN: the host.
@@ -90,14 +107,12 @@ func byDomain(host string) (string, bool) {
 
 func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
 	const ns = "hello-ns"
-	store := settings.New()
-	store.Store(&edgepb.Setting{
+	store := spacesOf(&edgepb.Setting{
 		Metadata: &edgepb.Metadata{TenantId: "tnt_hello"},
 		Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
 			Namespace: ns, Domain: "shop.example.com",
 		}},
 	})
-	t.Cleanup(func() { store.Delete(ns) })
 
 	// https: the TLS of the request names its host
 	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
@@ -105,7 +120,7 @@ func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
 		szhttp.TrustedProxies{})
 	econtext.Extra(ctx).Namespace = ns
 
-	plugin := &DomainBased{settings: store,
+	plugin := &DomainBased{space: store.load,
 		namespace: func(string) (string, bool) {
 			t.Fatal("the handshake resolved the namespace")
 			return "", false
@@ -118,4 +133,67 @@ func TestDomainTakesTheNamespaceOfTheHandshake(t *testing.T) {
 
 	require.NoError(t, plugin.Handle(ctx, next))
 	assert.Equal(t, ns, got)
+}
+
+func TestDomainRefusesAnUnknownNamespace(t *testing.T) {
+	rec := httptest.NewRecorder()
+	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+		"http://unknown.example.com/", nil), rec, szhttp.TrustedProxies{})
+
+	plugin := &DomainBased{space: spaces{}.load, namespace: byDomain}
+	require.NoError(t, plugin.Handle(ctx, benchNext()))
+
+	assert.Equal(t, http.StatusForbidden, rec.Code)
+	assert.Nil(t, ctx.Scope())
+}
+
+// ownedSetting the setting of ns, whose tenant and resource are named id.
+func ownedSetting(ns, id string) *edgepb.Setting {
+	return &edgepb.Setting{
+		Metadata: &edgepb.Metadata{TenantId: "tnt_" + id},
+		Ingress: &edgepb.Ingress{Resource: &edgepb.Resource{
+			Id: "rsrc_" + id, Namespace: ns, Domain: ns,
+		}},
+	}
+}
+
+// TestDomainPinsTheSpace a request runs on the Space it entered until it
+// ends: its namespace reloaded or unloaded meanwhile changes none of its next
+// stages.
+func TestDomainPinsTheSpace(t *testing.T) {
+	const ns = "pin.example.com"
+	store := spacesOf(ownedSetting(ns, "before"))
+	before, after := store[ns], spacesOf(ownedSetting(ns, "after"))[ns]
+	plugin := &DomainBased{space: store.load, namespace: byDomain}
+	tests := []struct {
+		name   string
+		want   *space.Space
+		wantId string
+		change func()
+	}{
+		{"reloaded meanwhile", before, "rsrc_before",
+			func() { store[ns] = after }},
+		{"unloaded meanwhile", after, "rsrc_after",
+			func() { delete(store, ns) }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+				"http://"+ns+"/", nil), httptest.NewRecorder(),
+				szhttp.TrustedProxies{})
+			called := false
+
+			err := plugin.Handle(ctx, chains.HandlerFunc(
+				func(c szhttp.Context) error {
+					called = true
+					tt.change()
+					assert.Same(t, tt.want, space.Of(c))
+					assert.Equal(t, tt.wantId, c.ResourceId())
+					return nil
+				}))
+			require.NoError(t, err)
+			assert.True(t, called)
+		})
+	}
 }

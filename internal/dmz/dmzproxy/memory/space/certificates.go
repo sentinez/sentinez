@@ -12,81 +12,53 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package space
 
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 
 	"github.com/sentinez/common/szlog"
 	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/defense/szcrypto/certs"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 )
 
-// newSealer the sealer of SZ_DATA_KEY, nil when it is not set: the edge
-// then serves no certificate of centraldata.
-func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
-	key := conf.Get(settingpb.Sz_SZ_DATA_KEY)
-	if key == "" {
-		return nil, nil
+// buildCertificate the certificate s serves for its custom domain: none
+// without one or in passthrough mode, which serve none, and none, logged,
+// when no server certificate of its setting is valid now. That takes time
+// alone, and must not keep the changes of the namespace, its block rules
+// included, off the edge.
+func (b *Builder) buildCertificate(s *Space) error {
+	domain := s.Resource().GetDomain()
+	sealed := s.Setting.GetIngress().GetTls().GetCertificates()
+	if len(sealed) == 0 || domain == "" || !s.Terminates() {
+		return nil
 	}
 
-	return seal.NewSealer(key)
-}
+	cert, err := b.openCertificate(domain, sealed)
+	if errors.Is(err, certs.ErrNoValidCertificate) {
+		szlog.Errorf("edge: %q is loaded without the certificate of its "+
+			"custom domain: %v", s.Resource().GetNamespace(), err)
 
-// loadCertificate stores the certificate s serves for its custom domain;
-// a setting without one, or whose certificates fail, drops the previous
-// one.
-func (m *Memory) loadCertificate(s *edgepb.Setting) error {
-	cert, err := m.buildCertificate(s)
-	m.swapCertificate(s.GetIngress().GetResource().GetDomain(), cert)
+		return nil
+	}
+
+	s.Cert = cert
 
 	return err
 }
 
-// buildCertificate the certificate s serves for its custom domain, stored
-// nowhere; nil when s has none or its certificates fail, and without a
-// custom domain or in passthrough mode, which serve none.
-func (m *Memory) buildCertificate(s *edgepb.Setting,
-) (*tls.Certificate, error) {
-	res := s.GetIngress().GetResource()
-	sealed := s.GetIngress().GetTls().GetCertificates()
-	if len(sealed) == 0 || res.GetDomain() == "" ||
-		res.GetTlsMode() == _passthrough {
-		return nil, nil
-	}
-
-	return m.openCertificate(res.GetDomain(), sealed)
-}
-
-// swapCertificate replaces the certificate of the custom domain with
-// cert; nil removes it. The internal domains are served the certificate
-// of the flags: without a custom domain, cert is stored nowhere.
-func (m *Memory) swapCertificate(domain string, cert *tls.Certificate) {
-	if domain == "" {
-		return
-	}
-
-	if cert == nil {
-		m.cert.byDomain.Delete(domain)
-		return
-	}
-
-	m.cert.byDomain.Store(domain, cert)
-	szlog.Debugf("edge: certificate of %s loaded", domain)
-}
-
 // openCertificate the certificate out of sealed valid now for domain.
-func (m *Memory) openCertificate(domain string, sealed []*edgepb.Certificate,
-) (*tls.Certificate, error) {
-	if m.cert.sealer == nil {
+func (b *Builder) openCertificate(domain string,
+	sealed []*edgepb.Certificate) (*tls.Certificate, error) {
+	if b.Sealer == nil {
 		return nil, seal.ErrNoDataKey
 	}
 
-	pairs, pool, err := openAll(m.cert.sealer, sealed)
+	pairs, pool, err := openAll(b.Sealer, sealed)
 	if err != nil {
 		return nil, err
 	}

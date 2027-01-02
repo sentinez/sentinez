@@ -123,7 +123,7 @@ func managedId(s *edgepb.ManagedSetting) string {
 	return s.GetSetting().GetIngress().GetResource().GetId()
 }
 
-// watchManaged rebuilds the stores on each change of the settings of szctl.
+// watchManaged rebuilds the spaces on each change of the settings of szctl.
 func (m *Memory) watchManaged() {
 	apply := m.src.managedRefusals.gate(m.applyManaged)
 
@@ -133,7 +133,7 @@ func (m *Memory) watchManaged() {
 		})
 }
 
-// applyManaged rebuilds the stores of the setting of szctl for resource id:
+// applyManaged rebuilds the Space of the setting of szctl for resource id:
 // it outranks the setting of the file that holds the namespace, and the one
 // of centraldata only when that is of another tenant.
 func (m *Memory) applyManaged(id string, prev, next *edgepb.Setting) {

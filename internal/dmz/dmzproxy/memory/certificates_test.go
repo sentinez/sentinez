@@ -18,6 +18,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
@@ -149,58 +150,104 @@ func chain(t *testing.T, domain string, notAfter time.Time,
 	return root, inter, leaf
 }
 
+// servedCert the certificate m serves the clients asking for serverName, nil
+// when it is the one of the flags.
+func servedCert(t *testing.T, m *Memory, serverName string) *tls.Certificate {
+	t.Helper()
+
+	cert, err := m.GetCertificate(&tls.ClientHelloInfo{
+		ServerName: serverName,
+	})
+	require.NoError(t, err)
+
+	return cert
+}
+
 func TestLoadCertificateServesChain(t *testing.T) {
 	sealer := newTestSealer(t)
 	root, inter, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
-	m := newSyncStore()
-	m.cert.sealer = sealer
-	t.Cleanup(m.cert.byDomain.Clear)
+	m, _ := upstreamStore(sealer)
 
-	err := m.loadCertificate(tlsSetting("tls.example.com",
+	m.load("rsrc_1", tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", root, false),
 		sealed(t, sealer, "cacrt_b", inter, false),
 		sealed(t, sealer, "cacrt_c", leaf, true),
 	))
-	require.NoError(t, err)
 
-	got, ok := m.cert.byDomain.Load("tls.example.com")
-	require.True(t, ok)
+	got := servedCert(t, m, "tls.example.com")
+	require.NotNil(t, got)
 	assert.Equal(t, [][]byte{leaf.cert.Raw, inter.cert.Raw},
 		got.Certificate, "leaf then intermediate, no root")
 }
 
-func TestLoadCertificateDropsInvalid(t *testing.T) {
+// TestGetCertificateOfTheServerName checks the names a certificate is served
+// to: the custom domain of its namespace alone.
+func TestGetCertificateOfTheServerName(t *testing.T) {
+	const domain = "shop.example.com"
 	sealer := newTestSealer(t)
-	_, _, expired := chain(t, "tls.example.com", time.Now().Add(-time.Hour))
-	_, _, other := chain(t, "other.example.com", time.Now().Add(time.Hour))
-	_, _, valid := chain(t, "tls.example.com", time.Now().Add(time.Hour))
+	_, _, leaf := chain(t, domain, time.Now().Add(time.Hour))
+	m := hostStore(t, nsSetting("rsrc_other", "other", "other.example.com",
+		edgepb.TlsMode_TLS_MODE_TERMINATE))
+	m.builder.Sealer = sealer
+	st := nsSetting("rsrc_cert", "cshop", domain,
+		edgepb.TlsMode_TLS_MODE_TERMINATE)
+	st.Ingress.Tls = &edgepb.Tls{Certificates: []*edgepb.Certificate{
+		sealed(t, sealer, "cacrt_a", leaf, true),
+	}}
+	m.load("rsrc_cert", st)
+
+	tests := []struct {
+		name     string
+		giveName string
+		want     bool
+	}{
+		{"custom domain", domain, true},
+		{"case and dot", "Shop.Example.Com.", true},
+		{"internal domain", "cshop." + _edgeDomain, false},
+		{"another namespace", "other.example.com", false},
+		{"unknown domain", "www.example.com", false},
+		{"no server name", "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want,
+				servedCert(t, m, tt.giveName) != nil)
+		})
+	}
+}
+
+// TestLoadRefusesACertificate checks that only a certificate not valid now
+// is left out (TestLoadWithoutValidCertificate): the others, which the edge
+// cannot open or serve, refuse the setting.
+func TestLoadRefusesACertificate(t *testing.T) {
+	const ns = "tls.example.com"
+	sealer := newTestSealer(t)
+	_, _, valid := chain(t, ns, time.Now().Add(time.Hour))
 	// sealed for another record: it does not open as cacrt_a
 	moved := sealed(t, sealer, "cacrt_b", valid, true)
 	moved.Id = "cacrt_a"
 
 	tests := []struct {
-		name     string
-		giveCert *edgepb.Certificate
+		name       string
+		giveSealer *seal.Sealer
+		giveCert   *edgepb.Certificate
+		wantReason string
 	}{
-		{"expired", sealed(t, sealer, "cacrt_a", expired, true)},
-		{"other domain", sealed(t, sealer, "cacrt_a", other, true)},
-		{"no key", sealed(t, sealer, "cacrt_a", valid, false)},
-		{"other aad", moved},
+		{"other aad", sealer, moved, "cacrt_a"},
+		{"no data key", nil, sealed(t, sealer, "cacrt_a", valid, true),
+			seal.ErrNoDataKey.Error()},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := newSyncStore()
-			m.cert.sealer = sealer
-			t.Cleanup(m.cert.byDomain.Clear)
-			m.cert.byDomain.Store("tls.example.com", nil)
+			m, _ := upstreamStore(tt.giveSealer)
 
-			err := m.loadCertificate(tlsSetting("tls.example.com",
-				tt.giveCert))
+			m.load("rsrc_1", securedTls(ns, "srule_1", tt.giveCert))
 
-			require.Error(t, err)
-			_, ok := m.cert.byDomain.Load("tls.example.com")
-			assert.False(t, ok, "the previous certificate is dropped")
+			assert.False(t, loadedNs(m, ns))
+			reason, _ := m.failures.Load("rsrc_1")
+			assert.Contains(t, reason, tt.wantReason)
 		})
 	}
 }
@@ -231,8 +278,7 @@ func TestLoadChecksTheCertificateAgainstTheDomain(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := hostStore(t)
-			m.cert.sealer = sealer
-			t.Cleanup(func() { m.unload("rsrc_cert", "cshop") })
+			m.builder.Sealer = sealer
 			st := nsSetting("rsrc_cert", "cshop", tt.giveDomain, tt.giveMode)
 			st.Ingress.Tls = &edgepb.Tls{Certificates: []*edgepb.Certificate{
 				sealed(t, sealer, "cacrt_a", tt.giveCert, true),
@@ -240,22 +286,9 @@ func TestLoadChecksTheCertificateAgainstTheDomain(t *testing.T) {
 
 			m.load("rsrc_cert", st)
 			assert.True(t, loadedNs(m, "cshop"))
-			_, ok := m.cert.byDomain.Load(domain)
-			assert.Equal(t, tt.wantServed, ok)
+			assert.Equal(t, tt.wantServed, servedCert(t, m, domain) != nil)
 		})
 	}
-}
-
-func TestLoadCertificateNeedsDataKey(t *testing.T) {
-	sealer := newTestSealer(t)
-	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
-	m := newSyncStore()
-	t.Cleanup(m.cert.byDomain.Clear)
-
-	err := m.loadCertificate(tlsSetting("tls.example.com",
-		sealed(t, sealer, "cacrt_a", leaf, true)))
-
-	require.ErrorIs(t, err, seal.ErrNoDataKey)
 }
 
 // securedTls the setting of securedSetting with the rule ruleId and the
@@ -268,79 +301,59 @@ func securedTls(ns, ruleId string, cert *edgepb.Certificate,
 	return st
 }
 
-// TestLoadWithoutValidCertificate checks that a setting whose server
-// certificate is not valid now is loaded without it, on an edge that runs
-// the previous one or has just started.
+// TestLoadWithoutValidCertificate checks that a setting none of whose server
+// certificates is valid now is loaded without one, on an edge that runs the
+// previous one or has just started.
 func TestLoadWithoutValidCertificate(t *testing.T) {
 	const ns = "tls.example.com"
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, ns, time.Now().Add(time.Hour))
 	_, _, old := chain(t, ns, time.Now().Add(-time.Hour))
-	valid := sealed(t, sealer, "cacrt_a", leaf, true)
-	expired := sealed(t, sealer, "cacrt_a", old, true)
+	_, _, other := chain(t, "other.example.com", time.Now().Add(time.Hour))
+	running := securedTls(ns, "srule_1",
+		sealed(t, sealer, "cacrt_a", leaf, true))
 
 	tests := []struct {
 		name     string
 		givePrev *edgepb.Setting
+		giveCert *edgepb.Certificate
 	}{
-		{"running", securedTls(ns, "srule_1", valid)},
-		{"restarted", nil},
+		{"expired, running", running,
+			sealed(t, sealer, "cacrt_a", old, true)},
+		{"expired, restarted", nil, sealed(t, sealer, "cacrt_a", old, true)},
+		{"other domain", running, sealed(t, sealer, "cacrt_a", other, true)},
+		{"no key", running, sealed(t, sealer, "cacrt_a", leaf, false)},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := newSyncStore()
-			m.cert.sealer = sealer
-			t.Cleanup(func() { m.unload("rsrc_1", ns) })
+			m, _ := upstreamStore(sealer)
 			if tt.givePrev != nil {
 				m.load("rsrc_1", tt.givePrev)
+				require.NotNil(t, servedCert(t, m, ns))
 			}
 
-			m.load("rsrc_1", securedTls(ns, "srule_2", expired))
-
+			m.load("rsrc_1", securedTls(ns, "srule_2", tt.giveCert))
 			require.True(t, loadedNs(m, ns))
 			rule, _ := storeIds(m, ns)
 			assert.Equal(t, "srule_2", rule)
-			_, ok := m.cert.byDomain.Load(ns)
-			assert.False(t, ok, "no certificate is served")
+			assert.Nil(t, servedCert(t, m, ns), "no certificate is served")
 		})
 	}
-}
-
-// TestLoadRefusesACertificateItCannotOpen checks that only a certificate
-// not valid now is left out: the others still refuse the setting.
-func TestLoadRefusesACertificateItCannotOpen(t *testing.T) {
-	const ns = "tls.example.com"
-	sealer := newTestSealer(t)
-	_, _, leaf := chain(t, ns, time.Now().Add(time.Hour))
-	// sealed for another record: it does not open as cacrt_a
-	moved := sealed(t, sealer, "cacrt_b", leaf, true)
-	moved.Id = "cacrt_a"
-	m := newSyncStore()
-	m.cert.sealer = sealer
-	t.Cleanup(func() { m.unload("rsrc_1", ns) })
-
-	m.load("rsrc_1", securedTls(ns, "srule_1", moved))
-
-	assert.False(t, loadedNs(m, ns))
 }
 
 func TestUnloadDropsCertificate(t *testing.T) {
 	sealer := newTestSealer(t)
 	_, _, leaf := chain(t, "tls.example.com", time.Now().Add(time.Hour))
-	m := newSyncStore()
-	m.cert.sealer = sealer
-	t.Cleanup(m.cert.byDomain.Clear)
+	m, _ := upstreamStore(sealer)
 
 	m.load("rsrc_1", tlsSetting("tls.example.com",
 		sealed(t, sealer, "cacrt_a", leaf, true)))
-	_, ok := m.cert.byDomain.Load("tls.example.com")
-	require.True(t, ok)
+	require.NotNil(t, servedCert(t, m, "tls.example.com"))
 
 	m.unload("rsrc_1", "tls.example.com")
 
-	_, ok = m.cert.byDomain.Load("tls.example.com")
-	assert.False(t, ok)
+	assert.Nil(t, servedCert(t, m, "tls.example.com"))
 }
 
 func TestCentralSettingCarriesCertificatesByUsage(t *testing.T) {

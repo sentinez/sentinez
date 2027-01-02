@@ -13,7 +13,7 @@ Relevant source:
 | [internal/dmz/dmzproxy/engine.go](../internal/dmz/dmzproxy/engine.go) | HTTP engine constructors, chosen by `NewEngine` from `--engine`: `Quic` (default, HTTP/3 + HTTP/1.1/2), `Hertz` or `Standard` (`net/http`) |
 | [internal/dmz/dmzproxy/handlers/](../internal/dmz/dmzproxy/handlers/) | Middleware chain plugins |
 | [internal/dmz/dmzproxy/transport_*.go](../internal/dmz/dmzproxy/) | TLS handshake (`configForClient`), JA4 and OnConnect hooks |
-| [internal/dmz/dmzproxy/memory/](../internal/dmz/dmzproxy/memory/) | Per-namespace runtime state (routes, proxies, rules, limiters, WAF, CDN) |
+| [internal/dmz/dmzproxy/memory/](../internal/dmz/dmzproxy/memory/) | The runtime state: a `Space` per namespace, which owns its routes, proxies, rules, limiters and WAF (3.7) |
 | [pkg/cluster/](../pkg/cluster/) | Embedded Olric + `SyncMap[T]` (memory synced between edges) |
 | [pkg/cluster/leader/](../pkg/cluster/leader/) | Zone leader election (Consul session lock) |
 | [contrib/httphz](../staging/src/github.com/sentinez/contrib/httphz/) | Hertz server + `szhttp.Context` + reverse proxy |
@@ -281,8 +281,8 @@ Built in [internal/dmz/dmzproxy/handlers/handlers.go](../internal/dmz/dmzproxy/h
 plugin implements `chains.Plugin` (`ID()`, `Handle(ctx, next)`) and, when it
 needs dependencies, `Provision(*envhandlers.Env)`: the
 [Env](../internal/dmz/dmzproxy/envhandlers/envhandlers.go) resolves the options once and hands out
-the sub-stores of `memory.Memory`, the secret key and event loggers
-(`Env.Logger(kind)`), so plugins take no constructor arguments. Every plugin
+`memory.Memory`, the secret key and event loggers (`Env.Logger(kind)`), so
+plugins take no constructor arguments. Every plugin
 is wrapped by `wrapStage` ([internal/dmz/dmzproxy/handlers/stage.go](../internal/dmz/dmzproxy/handlers/stage.go)), which tags errors with the plugin `ID()`
 (`sztracer.StageError{Stage, Elapsed, Err}`) and logs them once, at the
 stage that produced them; the stage names are exported constants (e.g.
@@ -292,14 +292,14 @@ stage that produced them; the stage names are exported constants (e.g.
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Generates request ID `sz:req:<xid>` when the context has none |
 | 1 | `logging` | `logging.Logging` | Calls `next` first, then (also when the client or the origin cut the response short) logs an `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, the ingress) and, when `router` proxied the request, an `httppb.EgressEvent` of the proxy → upstream origin leg (kind `LOG_TYPE_HTTP_EGRESS`: upstream, origin status, content type/length, latency, and the headers the edge set on the upstream request via `econtext.SetUpstreamHeader`, sorted by name with credential headers omitted). An event keeps 8 KiB of a value (path, query, user agent, one header), then `[truncated]`, and 32 KiB of headers, whose last line is then `[truncated]: <n> bytes`; the rule events cut theirs the same way |
-| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `dmzproxy`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting |
+| 2 | `domain` | `secure.DomainBased` | The domain and its namespace are validated by the TLS handshake (`configForClient` of `dmzproxy`, `Memory.Terminates`, see 3.7): a server name that resolves to no namespace with a loaded setting, none, or a namespace in `TLS_MODE_PASSTHROUGH` fails with `unrecognized_name`, before any request. The handshake keeps the namespace on the connection (`szcontext.Hello`, with the JA4), and the transport puts it in `X().Namespace`. The stage: a host (port stripped, lower case) other than the SNI → `421` (connection coalescing); without TLS, it resolves the host itself (`Memory.Namespace`), none → `403`; no setting (removed since the handshake) → `403`; a namespace switched to `TLS_MODE_PASSTHROUGH` since → `421` (see 3.6). Sets the tenant/resource ids of the setting and pins the `Space` of the namespace on the request (`SetScope`), which every later stage reads with `space.Of(ctx)`: a reload in the middle of a request does not change what it runs on (3.7) |
 | 3 | `caching` | `contents.Caching` | If the namespace has an active CDN rule whose expression matches: look up the cache by `method+scheme+host+escaped path+query+Accept-Encoding`, plus what the traffic rules and the scripts make of the request; hit → return the cached response with `X-Cache: HIT`; `GET` only; miss → continue and store the responses a shared cache may keep, for their freshness capped at 1h (see [04-rule-engine.md](04-rule-engine.md#44-cdn-rules)). A `GET` a rule matches logs one `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): the first matched rule, the response status and the cache status, `HIT`, `MISS` (stored) or `BYPASS` (not storable) |
 | 4 | `secratelimit` | `secure.SecLimiter` | for each limiter, in priority order like `secrule`: an `ingress.expr` that matches counts the client IP, an `ingress.script` (`key(ctx)`, converted to its expr at load) counts it too, see [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` exceeded → `429` |
-| 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, store `memory/rooms`, queue `common/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
+| 5 | `waitingroom` | `delivery.WaitingRoom` | If an active waiting room of the namespace (`delivery.waitingRooms`, package `memory/rooms`, queue `common/szruntime/queue`) matches the request, the first by descending priority (a room without `expr` matches every request): at most `maxConcurrent` active visitors of that room per edge, each keeping its place until it sends no request for `sessionDuration` (default 5m). The others get a ticket in the `sz-room-<room id>` cookie (HMAC under a random key per room, so a restart or another edge starts it again) and a `503` waiting page with their position, `Retry-After` and a gopher run mini-game, whose script polls the page with `HEAD` every `refreshInterval` (default 10s), reading the position from the `X-Queue-Position` header and reloading once a response is no waiting room (a meta refresh without JavaScript); tickets are admitted in order, an admitted one not claimed within 3 refreshes loses its place. A client dropping the cookie takes a new ticket on each request: pair the room with a limiter. Cache hits (`caching`) run before it. The console manages the rooms on the Delivery → Waiting room pages of the domain, rows of the delivery service (`delivery.waitingroomrules`) that the central sink sets in place of the ones of `proxy.yaml`. A visitor admitted with a new ticket (`ADMITTED`) and each waiting page served (`QUEUED`, with its position) log one `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); the requests of an admitted ticket are not logged |
 | 6 | `staticassets` | `contents.StaticAssets` | If the path has a static extension (`.css .js .png ...`), sets `Cache-Control: public, max-age=3600, immutable` on a 2xx response the origin sent no `Cache-Control` with, `private` instead of `public` when the request has a `Cookie` or `Authorization`, so that `caching` never stores a page of a user served under such a path; set before the response is sent (`OnResponseHeader`; on Hertz after the rest of the chain), so the client and `caching` see the same one |
 | 7 | `secrule` | `secure.SecRule` | Walks the active SecRules (an `expr` + `action`, or a `match(ctx)` script converted to them at load) by descending priority and applies the matched actions, see [04-rule-engine.md](04-rule-engine.md#43-secrule) |
 | 8 | `secruleset` | `secure.SecRuleset` | Coraza transaction: `ExecIngress` (phases 1–2 on the headers and the `Body()` of the request, then holds the response) → rest of chain → `ExecEgress` (phases 3–4 on the held response). An interruption of either side is answered the error page of its status, the client never getting the upstream response. Finally logs a `secpb.SecRulesetEvent` (`LOG_TYPE_SECRULESET`) if the transaction was interrupted, see [04-rule-engine.md](04-rule-engine.md#per-request-processing) |
-| 9 | `trafficrule` | `delivery.TrafficRule` | Walks the active traffic rules of `delivery.trafficRules` (store `memory/trafficrules`) by descending priority: the first matched `REDIRECT` answers the request, the `MODIFY_HEADER` and `ROUTE_TO` of the others apply, see [04-rule-engine.md](04-rule-engine.md#traffic-rules). The console sets them on the Delivery → Traffic rule page of the domain, rows of the delivery service (`delivery.trafficrules`) that centraldata puts in `delivery.trafficRules`. A request matching any rule logs one `deliveryrulepb.TrafficRuleEvent` (`LOG_TYPE_TRAFFICRULE`): the matched rules, and the redirect, else the action of the matched rule of the higher priority |
+| 9 | `trafficrule` | `delivery.TrafficRule` | Walks the active traffic rules of `delivery.trafficRules` (package `memory/trafficrules`) by descending priority: the first matched `REDIRECT` answers the request, the `MODIFY_HEADER` and `ROUTE_TO` of the others apply, see [04-rule-engine.md](04-rule-engine.md#traffic-rules). The console sets them on the Delivery → Traffic rule page of the domain, rows of the delivery service (`delivery.trafficrules`) that centraldata puts in `delivery.trafficRules`. A request matching any rule logs one `deliveryrulepb.TrafficRuleEvent` (`LOG_TYPE_TRAFFICRULE`): the matched rules, and the redirect, else the action of the matched rule of the higher priority |
 | 10 | `router` | `routing.StandardRouter` | Ends the chain: finds the route, rewrites the path, sets headers, calls `ReverseProxy.Serve` of the namespace's proxy to the upstream; none → `502` |
 
 The stages after `domain` also run the Lua hooks of the namespace: the wrap
@@ -361,11 +361,11 @@ sequenceDiagram
 | Layer | Where | Role |
 |---|---|---|
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; from `proxy.yaml` (`delivery.waitingRooms`) or the rows of the delivery service (`delivery.waitingroomrules`, set by the central sink); `normalize.NormalizeEdgeSetting` fills 5m and 10s, and the id a room of `proxy.yaml` lacks, derived from its name so that a reload keeps its queue |
-| Build | [memory/rooms.go](../internal/dmz/dmzproxy/memory/rooms.go) | `buildRooms`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
-| Store | [memory/rooms](../internal/dmz/dmzproxy/memory/rooms/) | The `Room`s of a namespace in their order; `Match` returns the first whose expr matches the request. `Swap` on a reload keeps the queue and the HMAC key of the room of the same id and only calls `SetLimits`, so the line survives a setting change; a room gone, inactive, or `unload` deletes it |
+| Build | [memory/rooms/build.go](../internal/dmz/dmzproxy/memory/rooms/build.go) | `rooms.Build`: the `STATUS_ACTIVE` rooms by descending priority (`rulechain.Build`), each with the eval of its `expr`, its parsed durations, `Claim` = 3 × `refreshInterval`; a bad room rejects the whole setting, like a bad limiter |
+| Rooms | [memory/rooms](../internal/dmz/dmzproxy/memory/rooms/) | The `Room`s of a `Space` in their order; `Match` returns the first whose expr matches the request. A reload takes the queue and the HMAC key of the room of the same id from the previous `Space`, and `Apply` only calls `SetLimits` once the new one takes its place, so the line survives a setting change; a room gone, inactive, or of a namespace unloaded or given to another tenant loses it |
 | Queue | [common/szruntime/queue](../staging/src/github.com/sentinez/common/szruntime/queue/) | Two counters, `issued` and `admitted`, and `active` (admitted ticket → when it loses its place). A waiting ticket costs nothing: memory grows with the admitted visitors only (at most `maxConcurrent`). Expired places are swept on the request path, at most once a second |
 | Ticket | cookie `sz-room-<room id>` | `<number>.<hex HMAC-SHA256>` under a random 32-byte key per room, so a restart or another edge does not accept it; `HttpOnly`, `SameSite=Lax`, `Secure` on TLS. Set only for a new ticket, added after the upstream ones (`chains.BeforeResponse`) |
-| Stage | [handlers/delivery](../internal/dmz/dmzproxy/handlers/delivery/room.go) | No matching room: `next`, one map lookup and the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
+| Stage | [handlers/delivery](../internal/dmz/dmzproxy/handlers/delivery/room.go) | No matching room: `next`, after the evals of the rooms. Admitted: `next`. Waiting: `szhttp.WaitingRoom` |
 | Page | [core/internal/render](../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compiled once with markers (`pages.go`); a request only copies it and fills the request id, message, position and refresh, without allocating. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
 | Client | script of the page | Polls `HEAD` every `refreshInterval`: a `503` with `X-Queue-Position` updates the position, anything else reloads the page. Without JavaScript a `<noscript>` meta refresh reloads it. A canvas mini-game (the CC0 gopher sprite of egonelbre/gophers) keeps the visitor company, its best score in `localStorage` |
 
@@ -565,11 +565,11 @@ Notes:
 
 [internal/dmz/dmzproxy/memory/routes/routes.go](../internal/dmz/dmzproxy/memory/routes/routes.go):
 
-- `Store(server)`: copies locations, skips (with a warning) those without
-  `proxyPass`, filters valid headers, sets the default `proxyRewrite`, and
-  **sorts by `location` length, descending**, for nginx-style
-  longest-prefix matching. A server left with no location is unloaded.
-- `Match(ctx)`: loads the routes for the namespace, finds the first location
+- `Build(server)`: the `Table` of a namespace. It copies locations, skips
+  (with a warning) those without `proxyPass`, filters valid headers, sets the
+  default `proxyRewrite`, and **sorts by `location` length, descending**, for
+  nginx-style longest-prefix matching.
+- `Table.Match(ctx)`: finds the first location
   that matches the path **on a segment boundary** (`/api` matches `/api` and
   `/api/x` but not `/apix`; a location ending in `/` matches any path under
   it), sets the new path to `rewrite + (path − location)` without doubling
@@ -588,25 +588,24 @@ Examples:
 | `/api` | `/v1/` | `/api/users` | `/v1/users` |
 | `/api` | — | `/apix` | not matched by `/api` |
 
-Each load builds the proxies of a namespace (`Memory.buildProxies`,
-[internal/dmz/dmzproxy/memory/proxies.go](../internal/dmz/dmzproxy/memory/proxies.go)), one per
+Each load builds the proxies of a namespace
+([internal/dmz/dmzproxy/memory/upstream](../internal/dmz/dmzproxy/memory/upstream/upstream.go)), one per
 `upstream.server` and protocol (a server behind an HTTP and an HTTPS
-location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`, swapped in
-place of the previous ones with the other stores. `opts.TLS` is the
-upstream TLS of the setting (below), nil without one; `opts.MaxConns`
-bounds the connections to the upstream, the idle ones kept included: the
-`max_conns` of the upstream (the first one of its server and protocol), else
-`SZ_UPSTREAM_MAX_CONNS` (`256` unset). A proxy without TLS is shared by
-every namespace dialing that target with that bound (`proxyPool`,
-[internal/dmz/dmzproxy/memory/proxy_pool.go](../internal/dmz/dmzproxy/memory/proxy_pool.go)), so its
-connection pool lives across loads; one with TLS belongs to its
-namespace. The bound is per proxy: the namespaces of different bounds, or
-with their own TLS, each open up to theirs to the same origin. A shared
-proxy counts the namespaces using it: once the last one unloads or stops
-routing to it, its idle connections are closed
-(`ReverseProxy.CloseIdleConnections`) and it is deleted. The own proxies
-of a namespace are closed that way once a reload or an unload replaces
-them, rather than left to the idle timeout of their connections.
+location is dialed with the protocol of each), via `server.AcceptReverse(target, opts)`.
+`opts.TLS` is the upstream TLS of the setting (below), nil without one;
+`opts.MaxConns` bounds the connections to the upstream, the idle ones kept
+included: the `max_conns` of the upstream (the first one of its server and
+protocol), else `SZ_UPSTREAM_MAX_CONNS` (`256` unset).
+
+A proxy belongs to its namespace, never shared with another one: the
+requests of a namespace take no connection another one waits for. So the
+namespaces routing to the same origin each open up to their bound to it; size
+the origin for the sum, or lower the bound. A reload keeps the proxies of the
+upstreams that did not change (same server, protocol and bound, without an
+upstream TLS of the setting), with their connections; the others are made
+again, and the idle connections of those a reload or an unload leaves out are
+closed (`ReverseProxy.CloseIdleConnections`), rather than left to their idle
+timeout.
 
 - Hertz (`proxyhz.ReverseProxy`): two clients (TLS / plain), each bounded
   to `MaxConns` (`WithMaxConns`): a request waits 5s for a free connection
@@ -666,7 +665,7 @@ reads the client hello of each connection in its own goroutine
 `GetConfigForClient` once it has the SNI; 10s timeout).
 
 - `fn` (`Memory.Passthrough`) resolves the SNI to the upstream addresses
-  the namespace's load stored (`proxies.passthrough`, each server once, in
+  of the namespace (`Space.Passthrough`, each server once, in
   location order). Those connections are dialed in order (first that
   answers, 10s each) and piped both ways, with half-close.
 - An upstream that leads back to the edge (its own domain or address, also
@@ -783,7 +782,7 @@ sequenceDiagram
 
 ### Upstream TLS (custom CA, mTLS)
 
-`Memory.upstreamTLS` ([internal/dmz/dmzproxy/memory/upstream_tls.go](../internal/dmz/dmzproxy/memory/upstream_tls.go))
+`Builder.upstreamTLS` ([internal/dmz/dmzproxy/memory/space/upstream_tls.go](../internal/dmz/dmzproxy/memory/space/upstream_tls.go))
 builds the `tls.Config` the namespace dials its HTTPS upstreams with, from
 `ingress.tls`:
 
@@ -802,10 +801,10 @@ certificate it asks for.
 
 ## 3.7 Memory store
 
-`memory.Memory` (a singleton) groups stores keyed by **namespace**
+`memory.Memory` maps each **namespace**
 (`ingress.resource.namespace`, a DNS label; a setting without one, stored
 before it, is keyed by its `ingress.resource.domain`, lower case, no
-trailing dot).
+trailing dot) to its `Space`, which owns all the edge runs for it.
 
 A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
 
@@ -820,26 +819,44 @@ A host resolves to its namespace (`Memory.Namespace`, `memory/hosts.go`):
   under it is not loaded, but the one of a setting without a namespace,
   served only while no resource holds the namespace it names. The internal
   domains are served with the certificate of
-  `--cert_file` (a wildcard `*.<SZ_EDGE_DOMAIN>`); the certificates of a
-  resource are stored by its custom domain (`certificates.Certificates`).
+  `--cert_file` (a wildcard `*.<SZ_EDGE_DOMAIN>`); the certificate of a
+  resource is served for its custom domain only (`Memory.GetCertificate`).
 
 
-| Store | Type | Contents |
+A `Space` ([memory/space](../internal/dmz/dmzproxy/memory/space/space.go)) is
+built from one setting and never changed after: a reload builds another one
+and puts it in its place, an unload deletes it. Two namespaces share nothing
+but the edge itself, so loading, unloading or filling one leaves the others
+as they are.
+
+| Field of `Space` | Package | Contents |
 |---|---|---|
-| `settings.Setting` | `Map[string,*edgepb.Setting]` | Normalized Settings by namespace, rebuilt from the synced settings (3.8) |
-| `routes.Router` | `Map[string,[]*route]` | Sorted locations |
-| `upstream.ReverseProxy` | `Map[string,map[string]szhttp.ReverseProxy]` | The proxies of a namespace, by upstream server and protocol (3.6) |
-| `secrules.SecRule` | `Map[string,[]Entry]` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
-| `scripts.Scripts` | `Map[string,[]*szscript.Program]` | The Lua programs of the hooks |
-| `secratelimits.Limiter` | `Map[string,[]Entry]` | The limiters of the namespace |
-| `blocklist.Blocklist` | `Map[key,int64]` + `Map[string,*prefixSet]` + `Map[string,struct{}]` | The clients the limiters block, the ranges of the IP block rules, and the namespaces blocking the clients without a post-quantum key exchange: refused in the TLS handshake |
-| `secrulesets.Rulesets` | `Map[string,coraza.WAF]` | One WAF instance per namespace |
-| `cdnrules.Rule` | `Map[string,[]Entry]` | The CDN rules of the namespace |
-| `trafficrules.TrafficRules` | `rulechain` of `Entry` | The traffic rules, sorted by priority |
-| `rooms.Rooms` | `Map[string,[]*Room]` | The waiting rooms |
-| `certificates.Certificates` | `Map[string,*tls.Certificate]` | The certificate of each custom domain, checked against that domain; none in passthrough mode |
+| `Setting` | | The normalized setting, rebuilt from the synced ones (3.8) |
+| `Routes` | `routes` | Sorted locations |
+| `Upstreams` | `upstream` | The reverse proxies, by upstream server and protocol (3.6) |
+| `Passthrough` | | The upstream addresses in passthrough mode, in place of the proxies |
+| `Cert` | | The certificate of the custom domain, checked against that domain; none in passthrough mode |
+| `Scripts` | `scripts` | The Lua programs of the hooks |
+| `SecRules` | `secrules` | Compiled `Entry{Eval, Rule}`, active only, sorted by priority |
+| `Limiters` | `secratelimits` | The limiters, with their counters |
+| `WAF` | `secrulesets` | The WAF instance |
+| `CDNRules`, `TrafficRules` | `cdnrules`, `trafficrules` | The CDN and traffic rules, sorted by priority |
+| `Rooms` | `rooms` | The waiting rooms, with their queues |
+| `Clients`, `Ranges`, `Classical` | `blocklist` | What the TLS handshake refuses: the clients the limiters block, the ranges of the IP block rules, and whether the clients without a post-quantum key exchange are blocked |
 
-All maps use `common/szsync.Map[K,V]` (a generic wrapper around `sync.Map`).
+- **One `Space` per request.** `domain` looks it up once and pins it on the
+  request; a request that a reload overlaps ends on the setting it started
+  with. The handshake looks it up by the server name.
+- **A reload keeps what is running**: the counters of the limiters (same rule
+  id, limit and window), the clients they block, the queues and keys of the
+  waiting rooms (same id), the warm Lua states and the connections to the
+  upstreams. Building changes nothing of the `Space` in place, so a setting
+  that fails, or is only checked (`Memory.Check`), leaves no trace.
+- **Another tenant starts anew**: when a namespace is given to another
+  tenant, nothing of the previous one is taken over.
+
+The CDN cache is the one store the namespaces share (see
+[04-rule-engine.md](04-rule-engine.md#44-cdn-rules)).
 
 ## 3.8 Cluster (Olric)
 
@@ -926,11 +943,11 @@ and whether it is this one (the debug logs of the centraldata map tell
 
 ### Settings between edges
 
-The hot-path stores (routes, reverse proxies, CDN, SecRule, limiter, WAF)
-hold compiled values that cannot cross the network (`coraza.WAF`, proxies
+A `Space` (routes, reverse proxies, CDN rules, SecRules, limiters, WAF)
+holds compiled values that cannot cross the network (`coraza.WAF`, proxies
 with their transports, limiters with their counters). So the edges sync
 the **source**, the raw `edgepb.Setting`, and each node compiles its own
-stores from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/memory/sync.go)):
+spaces from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/memory/sync.go)):
 
 - `Memory` holds a `SyncMap` `sentinez.dmz.edge.settings` keyed by
   `metadata.tenant_id`, the id of the `proxy.yaml`. A setting without one is
@@ -948,14 +965,15 @@ stores from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/
   skips a value equal to the one it holds (same deterministic encoding), so
   a restart does not make every edge rebuild it.
 - On each change (`OnChange`), the node normalizes a copy
-  (`normalize.NormalizeEdgeSetting`) and rebuilds the stores of its
+  (`normalize.NormalizeEdgeSetting`) and rebuilds the `Space` of its
   namespace (`ingress.resource.namespace`, else `domain`), which requests still route by. A namespace
   that changed name, or a deleted resource, is unloaded first.
-- Every store that can fail (proxies, secrules, scripts, limiters, WAF,
-  certificate) is built before any is swapped in, the setting last. When
-  one fails (logged with every error), the namespace keeps the setting it
-  runs, or is not served (`403` at `DomainBased`) if it runs none: it never
-  runs with a security store missing or a mix of two versions. A server
+- The new `Space` is built in full before it takes the place of the previous
+  one, in one atomic store. When a part of it fails (proxies, secrules,
+  scripts, limiters, WAF, certificate; logged with every error), the
+  namespace keeps the `Space` it runs, or is not served (`403` at
+  `DomainBased`) if it runs none: it never runs with a security part missing
+  or a mix of two versions. A server
   certificate that is not valid now (expired, or of another domain) is the
   exception: it is logged and the rest is loaded without it, so its expiry
   holds back no change of the resource, and the custom domain gets the
@@ -965,8 +983,8 @@ stores from it ([internal/dmz/dmzproxy/memory/sync.go](../internal/dmz/dmzproxy/
   namespace or its custom domain is held waits for it
   (`memory/waiting.go`): it is loaded once the holder releases it, so the
   order two resources exchange a domain in does not matter.
-- Requests keep reading the local `szsync.Map`s (~20 ns); Olric is never on
-  the request path.
+- A request reads the local map of spaces once, at `domain` (~20 ns); Olric
+  is never on the request path.
 
 Rate-limiter counters and JA4 fingerprints are not synced: each edge limits
 its own share of the traffic, and a TLS connection only lands on one edge.

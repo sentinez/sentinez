@@ -15,53 +15,19 @@
 package memory
 
 import (
-	"crypto/tls"
-	"errors"
 	"fmt"
-	"net/netip"
 
-	"github.com/corazawaf/coraza/v3"
 	"github.com/sentinez/common/szdef/normalize"
 	"github.com/sentinez/common/szlog"
-	"github.com/sentinez/defense/szcrypto/certs"
-	"github.com/sentinez/defense/szscript"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/rooms"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secratelimits"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/settings"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/trafficrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"google.golang.org/protobuf/proto"
 )
 
-// stores the stores of one namespace that can fail to build, built from
-// its setting before any of them is swapped in: a namespace never runs
-// some stores of a setting and some of the one before, or a setting with
-// a store missing.
-type stores struct {
-	proxies  proxySet
-	secrules []secrules.Entry
-	scripts  []*szscript.Program
-	limiters []secratelimits.Entry
-	// ranges the IP ranges the secrules block in the TLS handshake
-	ranges []netip.Prefix
-	// classical whether the secrules block the clients without a
-	// post-quantum key exchange there
-	classical bool
-	waf       coraza.WAF
-	cert      *tls.Certificate
-	// rooms the waiting rooms, by priority
-	rooms []rooms.Config
-	// traffic the traffic rule chain
-	traffic []trafficrules.Entry
-}
-
-// load normalizes a copy of s and rebuilds the stores of its namespace,
-// unless another resource holds the namespace or its custom domain. Every
-// store is built before any is swapped in: when one fails the namespace
-// keeps the setting it runs, or is not served if it runs none.
+// load normalizes a copy of s and puts the Space built from it in place of
+// the one of its namespace, unless another resource holds the namespace or
+// its custom domain. When a part of it does not build the namespace keeps the
+// Space it runs, or is not served if it runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
 	m.waiting.drop(id)
 	m.failures.Delete(id)
@@ -69,13 +35,14 @@ func (m *Memory) load(id string, s *edgepb.Setting) {
 	st, _ := proto.Clone(s).(*edgepb.Setting)
 	normalize.NormalizeEdgeSetting(st)
 
-	// the stores key st by it too
 	ns := st.GetIngress().GetResource().GetNamespace()
 	if !m.claim(id, ns, st) {
 		return
 	}
 
-	b, err := m.build(ns, st)
+	running, _ := m.Space(ns)
+
+	next, err := m.builder.Build(running, st)
 	if err != nil {
 		m.rejectLoad(id, ns, err)
 		m.keepDomain(ns, st)
@@ -83,7 +50,7 @@ func (m *Memory) load(id string, s *edgepb.Setting) {
 		return
 	}
 
-	m.swap(ns, st, b)
+	m.swap(ns, running, next)
 }
 
 // claim namespace ns and its custom domain for resource id, logging why
@@ -140,128 +107,44 @@ func (m *Memory) fail(id, reason string) {
 // swapped in, unless the setting ns runs has it.
 func (m *Memory) keepDomain(ns string, st *edgepb.Setting) {
 	domain := st.GetIngress().GetResource().GetDomain()
-	if domain == runningDomain(m.setting, ns) {
+	running, _ := m.Space(ns)
+	if domain == running.Resource().GetDomain() {
 		return
 	}
 
 	m.hosts.release(domain, ns)
 }
 
-// dropDomain releases the custom domain and its certificate, if namespace
-// ns holds it.
-func (m *Memory) dropDomain(domain, ns string) {
-	if m.hosts.release(domain, ns) {
-		m.swapCertificate(domain, nil)
-	}
-}
-
-// runningDomain the custom domain of the setting namespace ns runs.
-func runningDomain(s *settings.Setting, ns string) string {
-	st, err := s.Load(ns)
-	if err != nil {
-		return ""
-	}
-
-	return st.GetIngress().GetResource().GetDomain()
-}
-
-// unload removes namespace from the stores if resource id holds it, and
+// unload removes the Space of namespace ns if resource id holds it, and
 // reports whether it did.
 func (m *Memory) unload(id, ns string) bool {
 	if !m.owners.release(ns, id) {
 		return false
 	}
 
-	m.dropDomain(runningDomain(m.setting, ns), ns)
-	m.setting.Delete(ns)
-	m.route.Delete(ns)
-	m.proxy.swap(ns, proxySet{})
-	m.cdnRules.Delete(ns)
-	m.secRule.Delete(ns)
-	m.scripts.Delete(ns)
-	m.limiter.Delete(ns)
-	m.blocklist.UnblockClients(ns)
-	m.blocklist.StoreRanges(ns, nil)
-	m.blocklist.StoreClassical(ns, false)
-	m.rulesets.Delete(ns)
-	m.rooms.Delete(ns)
-	m.traffic.Delete(ns)
+	running, _ := m.Space(ns)
+	m.hosts.release(running.Resource().GetDomain(), ns)
+	m.spaces.Delete(ns)
+	running.Release(nil)
 
 	return true
 }
 
-// build the stores of st, the setting of namespace ns, storing nothing:
-// the error joins the one of every store that fails.
-func (m *Memory) build(ns string, st *edgepb.Setting) (*stores, error) {
-	var (
-		b                            stores
-		errProxy, errRule, errScript error
-		errLimiter, errWAF, errCert  error
-		errRoom, errTraffic          error
-	)
-
-	b.proxies, errProxy = m.buildProxies(st)
-	b.secrules, errRule = secrules.Build(secRules(st))
-	b.ranges = secrules.BlockedPrefixes(b.secrules)
-	b.classical = secrules.BlocksClassical(b.secrules)
-	b.scripts, errScript = m.scripts.Build(ns, st.GetScripting().GetScripts())
-	b.limiters, errLimiter = m.buildLimiters(ns, st)
-	b.waf, errWAF = buildRulesets(st)
-	b.cert, errCert = m.certificateOf(ns, st)
-	b.rooms, errRoom = buildRooms(st)
-	b.traffic, errTraffic = trafficrules.Build(
-		st.GetDelivery().GetTrafficRules())
-
-	err := errors.Join(errProxy, errRule, errScript, errLimiter, errWAF,
-		errCert, errRoom, errTraffic)
-	if err != nil {
-		// not swapped in: the proxies it holds are released
-		m.proxy.pool.release(b.proxies.held)
-		return nil, err
+// swap puts next in place of running, the Space of namespace ns, nil for
+// none. The requests in flight end on the one they started on.
+func (m *Memory) swap(ns string, running, next *space.Space) {
+	domain := next.Resource().GetDomain()
+	if prev := running.Resource().GetDomain(); prev != domain {
+		m.hosts.release(prev, ns)
 	}
 
-	return &b, nil
-}
+	next.Start()
+	m.spaces.Store(ns, next)
+	running.Release(next)
 
-// certificateOf the certificate st, the setting of namespace ns, is loaded
-// with: none, logged, when no server certificate of st is valid now. That
-// takes time alone, and must not keep the changes of ns, its block rules
-// included, off the edge.
-func (m *Memory) certificateOf(ns string, st *edgepb.Setting,
-) (*tls.Certificate, error) {
-	cert, err := m.buildCertificate(st)
-	if errors.Is(err, certs.ErrNoValidCertificate) {
-		szlog.Errorf("edge: %q is loaded without the certificate of its "+
-			"custom domain: %v", ns, err)
-
-		return nil, nil
+	if next.WAF != nil {
+		szlog.Infof("edge: WAF initialized successfully, ns=%s", ns)
 	}
-
-	return cert, err
-}
-
-// swap puts st and the stores b built from it in place of the ones of
-// namespace ns. The setting goes last: the domain stage serves a new
-// namespace only once all its stores are in.
-func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
-	domain := st.GetIngress().GetResource().GetDomain()
-	if prev := runningDomain(m.setting, ns); prev != domain {
-		m.dropDomain(prev, ns)
-	}
-
-	m.route.Store(st.GetIngress().GetResource())
-	m.cdnRules.Store(ns, st.GetDelivery())
-	m.proxy.swap(ns, b.proxies)
-	m.secRule.Swap(ns, b.secrules)
-	m.blocklist.StoreRanges(ns, b.ranges)
-	m.blocklist.StoreClassical(ns, b.classical)
-	m.scripts.Swap(ns, b.scripts)
-	m.storeLimiters(ns, b.limiters)
-	m.rulesets.Swap(ns, b.waf)
-	m.swapCertificate(domain, b.cert)
-	m.rooms.Swap(ns, b.rooms)
-	m.traffic.Swap(ns, b.traffic)
-	m.setting.Store(st)
 }
 
 // rejectLoad logs why the setting of namespace ns of resource id was not
@@ -270,7 +153,7 @@ func (m *Memory) swap(ns string, st *edgepb.Setting, b *stores) {
 func (m *Memory) rejectLoad(id, ns string, err error) {
 	m.failures.Store(id, err.Error())
 
-	if _, errPrev := m.setting.Load(ns); errPrev == nil {
+	if _, ok := m.Space(ns); ok {
 		szlog.Errorf("edge: setting of %s for %q rejected, the previous "+
 			"one stays: %v", id, ns, err)
 
@@ -279,19 +162,4 @@ func (m *Memory) rejectLoad(id, ns string, err error) {
 
 	szlog.Errorf("edge: setting of %s for %q rejected, %q is not served: "+
 		"%v", id, ns, ns, err)
-}
-
-// buildRulesets the WAF of s, stored nowhere; nil when it runs no CRS.
-func buildRulesets(s *edgepb.Setting) (coraza.WAF, error) {
-	waf, err := secrulesets.Build(s.GetSecurity().GetRuleset())
-	if err != nil {
-		return nil, fmt.Errorf("rulesets: init coraza waf: %w", err)
-	}
-
-	return waf, nil
-}
-
-// secRules the rules of the secrules of s.
-func secRules(s *edgepb.Setting) []*secpb.SecRule {
-	return s.GetSecurity().GetSecrules()
 }

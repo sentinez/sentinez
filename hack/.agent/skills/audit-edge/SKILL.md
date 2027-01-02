@@ -54,7 +54,8 @@ Look for each class at every stage of the chain, on every engine:
 
 - **Fail open.** A load error, a parse error, a nil store or an unexpected
   interruption status that lets a request through with less protection than
-  configured (`internal/dmz/dmzproxy/memory/sync.go` `load`, the `Store` of each store).
+  configured (`internal/dmz/dmzproxy/memory/load.go` `load`, `Builder.Build` of
+  `memory/space` and the `Build` of each part of a `Space`).
 - **Unbounded.** A map, cache, buffer or goroutine whose size a client
   chooses: keyed by IP, query, header or path, with no cap or eviction.
 - **Trust boundary.** Client-controlled input (headers, path, query, body,

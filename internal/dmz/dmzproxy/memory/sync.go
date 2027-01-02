@@ -43,7 +43,7 @@ func newSettingSync(c *cluster.Cluster, name string) *settingSync {
 }
 
 // Sync loads the settings of the cluster and shares local with it, then
-// keeps the hot-path stores in step: every setting a node stores, here
+// keeps the spaces in step: every setting a node stores, here
 // or on another edge, is rebuilt here. A setting is synced by its
 // metadata.tenant_id; one without, or with the default one, stays on
 // this edge only. The settings of centraldata are loaded the same way,
@@ -52,7 +52,7 @@ func newSettingSync(c *cluster.Cluster, name string) *settingSync {
 func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	local ...*edgepb.Setting,
 ) error {
-	m.proxy.maker = maker
+	m.builder.Upstream.Reverse = maker
 	m.watch()
 
 	if err := m.src.synced.Start(ctx); err != nil {
@@ -80,7 +80,7 @@ func (m *Memory) Sync(ctx context.Context, maker szhttp.ReverseMaker,
 	return nil
 }
 
-// watch rebuilds the stores on each change of the synced maps, but for
+// watch rebuilds the spaces on each change of the synced maps, but for
 // the settings this edge does not understand.
 func (m *Memory) watch() {
 	m.src.synced.OnChange(m.src.syncedRefusals.gate(m.applySetting))
@@ -113,7 +113,7 @@ func (m *Memory) loadLocal(s *edgepb.Setting) {
 	m.load("", s)
 }
 
-// applySetting rebuilds the stores of the setting of resource id when
+// applySetting rebuilds the Space of the setting of resource id when
 // it changes: a removed or renamed namespace is unloaded first, and what
 // the change releases goes to the settings waiting for it.
 func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
@@ -130,7 +130,7 @@ func (m *Memory) applySetting(id string, prev, next *edgepb.Setting) {
 	}
 }
 
-// applyCentral rebuilds the stores of the setting centraldata holds for
+// applyCentral rebuilds the Space of the setting centraldata holds for
 // resource id: like applySetting, but it outranks the setting of the
 // file that holds the namespace, and gives the namespace back to it once
 // centraldata releases it. The namespace of a setting of another tenant

@@ -22,51 +22,37 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/routes"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 )
 
 // StandardRouterId is the chain stage name of StandardRouter.
 const StandardRouterId = "router"
 
-var (
-	_ chains.Plugin                        = (*StandardRouter)(nil)
-	_ chains.Provisioner[*envhandlers.Env] = (*StandardRouter)(nil)
-)
+var _ chains.Plugin = (*StandardRouter)(nil)
 
 // StandardRouter proxies the request to the upstream of its route,
 // recording the upstream and its latency in econtext.Extra(ctx) for the
 // egress log (logging.Logging). It ends the chain: next is never called.
-type StandardRouter struct {
-	route *routes.Router
-	proxy *upstream.ReverseProxy
-}
+type StandardRouter struct{}
 
 func (*StandardRouter) ID() string { return StandardRouterId }
 
-func (r *StandardRouter) Provision(env *envhandlers.Env) error {
-	r.route = env.Store().Route()
-	r.proxy = env.Store().ReverseProxy()
-	return nil
-}
+func (*StandardRouter) Handle(ctx szhttp.Context, _ chains.Handler) error {
+	s := space.Of(ctx)
 
-func (r *StandardRouter) Handle(ctx szhttp.Context, _ chains.Handler) error {
-	target, err := r.route.Match(ctx)
+	target, err := s.Routes.Match(ctx)
 	if err != nil {
 		szlog.Error("[edge] routing match error: ", err)
 		return szhttp.NotFound(ctx)
 	}
 
-	x := econtext.Extra(ctx)
-
-	rprx, ok := r.proxy.Load(x.GetNamespace(), target)
+	rprx, ok := s.Upstreams.Load(target)
 	if !ok {
 		szlog.Errorf("[edge] no reverse proxy to %s", target.Server)
 		return szhttp.BadGateway(ctx)
 	}
 
-	serve(ctx, x, target.Server, rprx)
+	serve(ctx, econtext.Extra(ctx), target.Server, rprx)
 
 	return nil
 }

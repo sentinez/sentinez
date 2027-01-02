@@ -23,46 +23,35 @@ import (
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/defense/szscript"
 	"github.com/sentinez/defense/szscript/phase"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/pools/exchange"
 )
 
-var _ chains.WrapFunc = (*scriptHooks)(nil).wrap
+var _ chains.WrapFunc = wrapHooks
 
-// scriptHooks wraps the handlers of the plugins to call the hooks of the
-// Lua scripts of the namespace of the request.
-type scriptHooks struct {
-	store *scripts.Scripts
-}
-
-func newScriptHooks(store *scripts.Scripts) *scriptHooks {
-	return &scriptHooks{store: store}
-}
-
-// wrap returns h, the handler running the plugin id, with the hooks of
-// the stage id around it. A stage scripts may not hook (szscript.Stages) is
-// returned as is.
+// wrapHooks returns next, the handler running the plugin id, with the hooks
+// of the stage id around it: those of the Lua scripts of the Space of the
+// request. A stage scripts may not hook (szscript.Stages) is returned as is.
 //
 // The hooks of ---@stage http.request/<stage> run before the plugin: a
 // script answering the request ends it there. The ones of
 // http.response/<stage> run when the plugin, and the ones after it,
 // returned: the response is written, they only observe.
-func (h *scriptHooks) wrap(id string, next chains.Handler) chains.Handler {
+func wrapHooks(id string, next chains.Handler) chains.Handler {
 	if !slices.Contains(szscript.Stages(), id) {
 		return next
 	}
 
-	return &hooked{store: h.store, stage: id, next: next}
+	return &hooked{stage: id, next: next}
 }
 
 type hooked struct {
-	store *scripts.Scripts
 	stage string
 	next  chains.Handler
 }
 
 func (h *hooked) Handle(ctx szhttp.Context) error {
-	programs := h.store.LoadContext(ctx)
+	programs := space.Of(ctx).Scripts
 	if !h.hooks(programs) {
 		return h.next.Handle(ctx)
 	}

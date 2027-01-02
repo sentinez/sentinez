@@ -19,9 +19,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/sentinez/common/szsecurity/seal"
 	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,67 +38,106 @@ func modeSetting(mode edgepb.TlsMode,
 	return st
 }
 
-func TestLoadReverseProxyTargetOfTlsMode(t *testing.T) {
-	const (
-		http  = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP
-		https = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS
-	)
+// proxySetting the setting of ns proxying to server over http.
+func proxySetting(ns, server string) *edgepb.Setting {
+	st := upstreamSetting(nil)
+	st.Ingress.Resource.Domain = ns
+	upstream := st.Ingress.Resource.Locations[0].ProxyPass[0]
+	upstream.Server = server
+	upstream.Protocol = edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP
 
-	tests := []struct {
-		name         string
-		giveMode     edgepb.TlsMode
-		giveProtocol edgepb.ProxyProtocol
-		wantTarget   string
-	}{
-		{"unspecified, http", edgepb.TlsMode_TLS_MODE_UNSPECIFIED, http,
-			"http://" + _upstreamServer},
-		{"unspecified, https", edgepb.TlsMode_TLS_MODE_UNSPECIFIED, https,
-			"https://" + _upstreamServer},
-		{"terminate", edgepb.TlsMode_TLS_MODE_TERMINATE, https,
-			"http://" + _upstreamServer},
-		{"re-encrypt", edgepb.TlsMode_TLS_MODE_REENCRYPT, http,
-			"https://" + _upstreamServer},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			m, srv := upstreamStore(t, nil)
-
-			err := m.loadReverseProxy(modeSetting(tt.giveMode, tt.giveProtocol))
-
-			require.NoError(t, err)
-			assert.Contains(t, srv.confs, tt.wantTarget)
-			assert.Len(t, srv.confs, 1)
-		})
-	}
+	return st
 }
 
-func TestLoadReverseProxyPassthroughHasNone(t *testing.T) {
-	m, _ := upstreamStore(t, nil)
-	require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
+func TestLoadPassthroughHasNoProxy(t *testing.T) {
+	m, srv := upstreamStore(nil)
+	m.load("rsrc_1", upstreamSetting(nil))
 
-	err := m.loadReverseProxy(modeSetting(_passthrough,
+	m.load("rsrc_1", modeSetting(_passthrough,
 		edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS))
 
-	require.NoError(t, err)
-	_, ok := m.proxy.rev.Load(_upstreamNs, _upstreamKey)
+	_, ok := runs(m, _upstreamNs).Upstreams.Load(_upstreamKey)
 	assert.False(t, ok, "the previous proxy is dropped")
+	assert.Equal(t, 1, srv.proxies["https://"+_upstreamServer].closed)
 }
 
-func TestLoadReverseProxySharesPlainProxies(t *testing.T) {
-	m, srv := upstreamStore(t, nil)
-	other := upstreamSetting(nil)
-	other.Ingress.Resource.Domain = "other.example.com"
-	t.Cleanup(func() { m.proxy.rev.Delete("other.example.com") })
+// TestNamespacesHaveTheirOwnProxies two namespaces of one origin share no
+// connection: unloading or reloading one leaves those of the other.
+func TestNamespacesHaveTheirOwnProxies(t *testing.T) {
+	const target = "http://shared.example.com"
+	m, srv := upstreamStore(nil)
+	m.load("rsrc_a", proxySetting("a.example", "shared.example.com"))
+	a := srv.proxies[target]
+	m.load("rsrc_b", proxySetting("b.example", "shared.example.com"))
+	b := srv.proxies[target]
+	require.NotSame(t, a, b)
 
-	require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
-	clear(srv.confs)
-	require.NoError(t, m.loadReverseProxy(upstreamSetting(nil)))
-	require.NoError(t, m.loadReverseProxy(other))
+	require.True(t, m.unload("rsrc_a", "a.example"))
 
-	assert.Empty(t, srv.confs, "built once, then reused")
-	_, ok := m.proxy.rev.Load("other.example.com", _upstreamKey)
-	assert.True(t, ok)
+	assert.Equal(t, 1, a.closed)
+	assert.Zero(t, b.closed)
+
+	m.load("rsrc_b", proxySetting("b.example", "shared.example.com"))
+	assert.Same(t, b, srv.proxies[target], "kept across the reload")
+}
+
+func TestReloadReleasesTheProxyItNoLongerUses(t *testing.T) {
+	const ns = "reload-proxy.example"
+	m, srv := upstreamStore(nil)
+	m.load("", proxySetting(ns, "old.example.com"))
+	old := srv.proxies["http://old.example.com"]
+
+	m.load("", proxySetting(ns, "new.example.com"))
+	m.load("", proxySetting(ns, "new.example.com"))
+
+	assert.Equal(t, 1, old.closed)
+	assert.Zero(t, srv.proxies["http://new.example.com"].closed,
+		"kept across the reload")
+}
+
+func TestRejectedLoadReleasesItsProxies(t *testing.T) {
+	const ns = "rejected-proxy.example"
+	m, srv := upstreamStore(nil)
+	st := securedSetting(ns, "srule_1", "srlim_1", true)
+	st.Ingress.Resource = proxySetting(ns, "x.example.com").GetIngress().
+		GetResource()
+
+	m.load("", st)
+
+	require.False(t, loadedNs(m, ns))
+	assert.Equal(t, 1, srv.proxies["http://x.example.com"].closed)
+}
+
+// ownSetting a setting of _upstreamNs dialing _upstreamServer with its
+// own upstream CA.
+func ownSetting(t *testing.T, sealer *seal.Sealer) *edgepb.Setting {
+	t.Helper()
+
+	ca := issue(t, caTmpl(1, "upstream root"), nil)
+
+	return upstreamSetting(&edgepb.Tls{
+		UpstreamCas: []*edgepb.Certificate{
+			sealed(t, sealer, "cacrt_ca", ca, false),
+		},
+	})
+}
+
+func TestReloadAndUnloadCloseTheProxiesOfAnUpstreamCA(t *testing.T) {
+	const target = "https://" + _upstreamServer
+	sealer := newTestSealer(t)
+	m, srv := upstreamStore(sealer)
+	m.load("rsrc_1", ownSetting(t, sealer))
+	first := srv.proxies[target]
+
+	m.load("rsrc_1", ownSetting(t, sealer))
+
+	second := srv.proxies[target]
+	assert.Equal(t, 1, first.closed)
+	assert.Zero(t, second.closed, "the one serving now")
+
+	m.unload("rsrc_1", _upstreamNs)
+
+	assert.Equal(t, 1, second.closed)
 }
 
 // TestEachLocationDialsWithItsProtocol checks one server behind an HTTP
@@ -120,14 +159,16 @@ func TestEachLocationDialsWithItsProtocol(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m, srv := closeStore(t, _upstreamNs)
-			st := modeSetting(tt.giveMode, _protocolHTTPS)
+			m, srv := upstreamStore(nil)
+			st := modeSetting(tt.giveMode,
+				edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTPS)
 			login := st.Ingress.Resource.Locations[0]
 			login.Location = "/login"
 			st.Ingress.Resource.Locations = []*edgepb.Location{{
 				Location: "/",
 				ProxyPass: []*edgepb.Upstream{{
-					Server: _upstreamServer, Protocol: _protocolHTTP,
+					Server:   _upstreamServer,
+					Protocol: edgepb.ProxyProtocol_PROXY_PROTOCOL_HTTP,
 				}},
 			}, login}
 
@@ -147,10 +188,10 @@ func proxyOf(t *testing.T, m *Memory, path string) szhttp.ReverseProxy {
 	ctx := httpx.NewContext(
 		httptest.NewRequest(http.MethodGet, "http://a"+path, nil),
 		httptest.NewRecorder(), szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = _upstreamNs
-	target, err := m.route.Match(ctx)
+	s := runs(m, _upstreamNs)
+	target, err := s.Routes.Match(ctx)
 	require.NoError(t, err)
-	proxy, ok := m.proxy.rev.Load(_upstreamNs, target)
+	proxy, ok := s.Upstreams.Load(target)
 	require.True(t, ok)
 
 	return proxy

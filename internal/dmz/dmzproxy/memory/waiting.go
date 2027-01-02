@@ -121,7 +121,7 @@ func (m *Memory) claimDomain(domain, ns string) (string, bool) {
 		return holder, false
 	}
 
-	m.dropDomain(domain, holder)
+	m.hosts.release(domain, holder)
 
 	return m.hosts.claim(domain, ns)
 }

@@ -24,34 +24,37 @@ import (
 	"github.com/sentinez/common/szsync"
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	deliveryrulepb "github.com/sentinez/sentinez/api/proto/sentinez/types/delivery/v1"
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdnrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/sentinez/sentinez/pkg/network/httpx/httpxtest"
 )
 
 const _benchNamespace = "bench.example.com"
 
-// newBenchCache a Cache whose namespace has a rule matching every request.
-func newBenchCache() *Caching {
-	store := cdnrules.New()
-	store.Store(_benchNamespace, &edgepb.Delivery{
-		Cdn: []*deliveryrulepb.CDN{{Rule: &deliveryrulepb.CDNRule{
+// newBenchSpace a Space with a CDN rule matching every request.
+func newBenchSpace() *space.Space {
+	// an expr always builds
+	rules, _ := cdnrules.Build([]*deliveryrulepb.CDN{
+		{Rule: &deliveryrulepb.CDNRule{
 			Id:     "cdn_bench",
 			Status: typepb.Status_STATUS_ACTIVE,
 			Expr: &secpb.Expression{
 				OrCondition: []*secpb.AndCondition{{}},
 			},
-		}}},
+		}},
 	})
 
+	return &space.Space{CDNRules: rules}
+}
+
+// newBenchCache a Cache holding nothing.
+func newBenchCache() *Caching {
 	return &Caching{
-		store:  store,
 		cached: cdncache.NewMemory(64 << 20),
 		buf:    szsync.NewPool[bytes.Buffer](),
 		log: szlog.NewLogCloser("bench", typepb.LogType_LOG_TYPE_CDNRULE,
@@ -59,14 +62,14 @@ func newBenchCache() *Caching {
 	}
 }
 
-// newBenchContext a request of the namespace, answered into w.
+// newBenchContext a request of newBenchSpace, answered into w.
 func newBenchContext(w http.ResponseWriter) szhttp.Context {
 	req := httptest.NewRequest(http.MethodGet,
 		"https://"+_benchNamespace+"/app.js?v=1", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 
 	ctx := httpx.NewContext(req, w, szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = _benchNamespace
+	ctx.SetScope(newBenchSpace())
 
 	return ctx
 }

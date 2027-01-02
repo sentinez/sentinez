@@ -25,7 +25,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/settings"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 )
 
 // DomainBasedId is the chain stage name of DomainBased.
@@ -39,10 +39,12 @@ var (
 // DomainBased resolves the namespace of the request from its host: the
 // first label of the internal domain <namespace>.<SZ_EDGE_DOMAIN>, else
 // the namespace whose setting has it as custom domain
-// (ingress.resource.domain). The first stage a request may be refused at,
-// it sets its path to the canonical one too, for the stages after it.
+// (ingress.resource.domain). The stages after it read what the namespace
+// runs from the Space it sets on the request (space.Of). The first stage a
+// request may be refused at, it sets its path to the canonical one too.
 type DomainBased struct {
-	settings *settings.Setting
+	// space of a namespace (memory.Memory.Space)
+	space func(ns string) (*space.Space, bool)
 	// namespace of a host (memory.Memory.Namespace)
 	namespace func(host string) (string, bool)
 }
@@ -50,7 +52,7 @@ type DomainBased struct {
 func (*DomainBased) ID() string { return DomainBasedId }
 
 func (d *DomainBased) Provision(env *envhandlers.Env) error {
-	d.settings = env.Store().Setting()
+	d.space = env.Store().Space
 	d.namespace = env.Store().Namespace
 
 	return nil
@@ -71,28 +73,35 @@ func (d *DomainBased) Handle(
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	// the setting may have changed since the handshake
-	st, err := d.settings.Load(d.namespaceOf(xctx, host))
-	if err != nil {
+	// it may have changed since the handshake
+	s, ok := d.space(d.namespaceOf(xctx, host))
+	if !ok {
 		return szhttp.Forbidden(ctx)
 	}
 
 	// switched to passthrough since the handshake
-	if st.GetIngress().GetResource().GetTlsMode() ==
-		edgepb.TlsMode_TLS_MODE_PASSTHROUGH {
+	if !s.Terminates() {
 		return szhttp.MisdirectedRequest(ctx)
 	}
 
-	xctx.Namespace = st.GetIngress().GetResource().GetNamespace()
-	// the ids the next stages fill into their logs
-	ctx.SetTenantId(st.GetMetadata().GetTenantId())
-	ctx.SetResourceId(st.GetIngress().GetResource().GetId())
-	// how much of the body ctx:body() and the BODY source of the rules
-	// read: the one of the WAF
-	ctx.SetBodyLimit(st.GetSecurity().GetRuleset().GetCrs().
-		GetRequest().GetBodyLimitBytes())
+	enter(ctx, xctx, s)
 
 	return next.Handle(ctx)
+}
+
+// enter makes the request ctx, whose edge data is xctx, one of s until it
+// ends, even if its namespace is reloaded meanwhile.
+func enter(ctx szhttp.Context, xctx *edgepb.ContextExtra, s *space.Space) {
+	ctx.SetScope(s)
+
+	xctx.Namespace = s.Resource().GetNamespace()
+	// the ids the next stages fill into their logs
+	ctx.SetTenantId(s.Setting.GetMetadata().GetTenantId())
+	ctx.SetResourceId(s.Resource().GetId())
+	// how much of the body ctx:body() and the BODY source of the rules
+	// read: the one of the WAF
+	ctx.SetBodyLimit(s.Setting.GetSecurity().GetRuleset().GetCrs().
+		GetRequest().GetBodyLimitBytes())
 }
 
 // canonicalizePath sets the path of the request to its canonical form

@@ -55,7 +55,7 @@ func activeRoom(maxConcurrent int64,
 func onlyRoom(t *testing.T, m *Memory, ns string) *rooms.Room {
 	t.Helper()
 
-	loaded := m.rooms.Load(ns)
+	loaded := runs(m, ns).Rooms
 	require.Len(t, loaded, 1)
 
 	return loaded[0]
@@ -67,58 +67,11 @@ func newcomer() szhttp.Request {
 		httptest.NewRecorder(), szhttp.TrustedProxies{})
 }
 
-// durationRoom an active room admitting one visitor, with the session
-// duration and refresh interval normalization would leave.
-func durationRoom(session, refresh string) *deliveryrulepb.WaitingRoomRule {
-	return &deliveryrulepb.WaitingRoomRule{
-		Status:          typepb.Status_STATUS_ACTIVE,
-		MaxConcurrent:   1,
-		SessionDuration: session,
-		RefreshInterval: refresh,
-	}
-}
-
-func TestBuildRooms(t *testing.T) {
-	tests := []struct {
-		name      string
-		give      *deliveryrulepb.WaitingRoomRule
-		wantEmpty bool
-		wantErr   bool
-	}{
-		{"disabled", &deliveryrulepb.WaitingRoomRule{MaxConcurrent: 1},
-			true, false},
-		{"active", durationRoom("5m", "10s"), false, false},
-		{"no max", &deliveryrulepb.WaitingRoomRule{
-			Status:          typepb.Status_STATUS_ACTIVE,
-			SessionDuration: "5m",
-			RefreshInterval: "10s",
-		}, true, true},
-		{"bad duration", durationRoom("soon", "10s"), true, true},
-		{"zero refresh", durationRoom("5m", "0s"), true, true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := buildRooms(roomSetting("x.example", tt.give))
-
-			assert.Equal(t, tt.wantErr, err != nil, "error: %v", err)
-			assert.Equal(t, tt.wantEmpty, len(got) == 0)
-		})
-	}
-}
-
-func TestBuildRoomsNone(t *testing.T) {
-	got, err := buildRooms(roomSetting("x.example"))
-
-	require.NoError(t, err)
-	assert.Empty(t, got)
-}
-
 func TestLoadRoomKeepsTheQueue(t *testing.T) {
 	const ns = "room-reload.example"
 	m := newSyncStore()
 	m.load("", roomSetting(ns, activeRoom(1, "before")))
-	require.Len(t, m.rooms.Load(ns), 1)
+	require.Len(t, runs(m, ns).Rooms, 1)
 
 	first, _ := onlyRoom(t, m, ns).Admit(newcomer(), time.Now())
 	require.True(t, first.Admitted)
@@ -158,7 +111,7 @@ func TestLoadRoomsByPriority(t *testing.T) {
 
 	m.load("", roomSetting(ns, low, high))
 
-	loaded := m.rooms.Load(ns)
+	loaded := runs(m, ns).Rooms
 	require.Len(t, loaded, 2)
 	assert.Equal(t, "high", loaded[0].Message())
 	assert.Equal(t, "low", loaded[1].Message())
@@ -172,7 +125,7 @@ func TestLoadRoomRejectsABadRoom(t *testing.T) {
 	m.load("", roomSetting(ns, activeRoom(0, "")))
 
 	assert.False(t, loadedNs(m, ns))
-	assert.Empty(t, m.rooms.Load(ns))
+	assert.Empty(t, runs(m, ns).Rooms)
 }
 
 func TestLoadRoomDisabledRemovesIt(t *testing.T) {
@@ -182,16 +135,16 @@ func TestLoadRoomDisabledRemovesIt(t *testing.T) {
 
 	m.load("", roomSetting(ns))
 
-	assert.Empty(t, m.rooms.Load(ns))
+	assert.Empty(t, runs(m, ns).Rooms)
 }
 
 func TestUnloadRemovesTheRoom(t *testing.T) {
 	const ns = "room-unload.example"
 	m := newSyncStore()
 	m.load("", roomSetting(ns, activeRoom(1, "")))
-	require.Len(t, m.rooms.Load(ns), 1)
+	require.Len(t, runs(m, ns).Rooms, 1)
 
 	require.True(t, m.unload("", ns))
 
-	assert.Empty(t, m.rooms.Load(ns))
+	assert.Empty(t, runs(m, ns).Rooms)
 }

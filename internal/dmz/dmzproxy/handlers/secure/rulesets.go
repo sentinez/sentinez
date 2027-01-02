@@ -28,7 +28,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrulesets"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	secrulesetpool "github.com/sentinez/sentinez/pkg/pools/secruleset"
 )
 
@@ -41,21 +41,19 @@ var (
 )
 
 type SecRuleset struct {
-	log   szlog.LogCloser
-	store *secrulesets.Rulesets
+	log szlog.LogCloser
 }
 
 func (*SecRuleset) ID() string { return SecRulesetId }
 
 func (rs *SecRuleset) Provision(env *envhandlers.Env) error {
-	rs.store = env.Store().Rulesets()
 	rs.log = env.Logger(typepb.LogType_LOG_TYPE_SECRULESET)
 	return nil
 }
 
 func (rs *SecRuleset) Handle(ctx szhttp.Context, next chains.Handler) error {
-	waf, ok := rs.store.LoadContext(ctx)
-	if !ok {
+	waf := space.Of(ctx).WAF
+	if waf == nil {
 		return next.Handle(ctx)
 	}
 

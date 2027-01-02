@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package memory
+package space
 
 import (
 	"crypto/tls"
@@ -35,7 +35,7 @@ var errNoCertificate = errors.New("no certificate in pem")
 // its CAs in place of the system ones, and its client certificate (mTLS).
 // nil when s has neither, or dials its upstreams in plain HTTP
 // (terminate): the defaults of the transport.
-func (m *Memory) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
+func (b *Builder) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 	t := s.GetIngress().GetTls()
 	cas, clients := t.GetUpstreamCas(), t.GetUpstreamCertificates()
 	if len(cas) == 0 && len(clients) == 0 || s.GetIngress().GetResource().
@@ -43,7 +43,7 @@ func (m *Memory) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 		return nil, nil
 	}
 
-	if m.cert.sealer == nil {
+	if b.Sealer == nil {
 		return nil, seal.ErrNoDataKey
 	}
 
@@ -51,13 +51,13 @@ func (m *Memory) upstreamTLS(s *edgepb.Setting) (*tls.Config, error) {
 
 	var err error
 	if len(cas) != 0 {
-		if conf.RootCAs, err = openRoots(m.cert.sealer, cas); err != nil {
+		if conf.RootCAs, err = openRoots(b.Sealer, cas); err != nil {
 			return nil, err
 		}
 	}
 
 	if len(clients) != 0 {
-		cert, err := openClientCertificate(m.cert.sealer, clients)
+		cert, err := openClientCertificate(b.Sealer, clients)
 		if err != nil {
 			return nil, err
 		}

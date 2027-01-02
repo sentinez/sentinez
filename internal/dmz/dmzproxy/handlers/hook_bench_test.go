@@ -22,38 +22,26 @@ import (
 	"github.com/sentinez/core/szhttp"
 	"github.com/sentinez/core/szhttp/chains"
 	"github.com/sentinez/defense/szscript"
-	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
-	"github.com/stretchr/testify/require"
 )
 
 // BenchmarkHooksOneStage a namespace whose script hooks one stage, the
 // request going through every stage scripts may hook.
 func BenchmarkHooksOneStage(b *testing.B) {
-
-	store := scripts.New()
-	require.NoError(b, store.Store(_ns, []*edgepb.Script{{
-		Id: "s1",
-		Source: `
----@stage http.request/secrule
-function noop(ctx) end`,
-	}}))
-
-	hooks := newScriptHooks(store)
 	var h chains.Handler = chains.HandlerFunc(
 		func(szhttp.Context) error { return nil })
 
 	stages := szscript.Stages()
 	for i := len(stages) - 1; i >= 0; i-- {
-		h = hooks.wrap(stages[i], h)
+		h = wrapHooks(stages[i], h)
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
 	ctx := httpx.NewContext(req, httptest.NewRecorder(),
 		szhttp.TrustedProxies{})
-	econtext.Extra(ctx).Namespace = _ns
+	ctx.SetScope(spaceOf(b, `
+---@stage http.request/secrule
+function noop(ctx) end`))
 	b.ReportAllocs()
 
 	for b.Loop() {

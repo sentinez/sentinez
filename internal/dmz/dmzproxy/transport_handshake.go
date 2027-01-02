@@ -38,7 +38,7 @@ func (p *Proxy) tlsOptions(proxies szhttp.TrustedProxies) (
 	keyFile := p.conf.GetFlag().GetCertKeyFile()
 
 	conf, err := newTLSConfig(certFile, keyFile, tlsDomains{
-		getCert:    p.mem.Certificates().GetCertificate,
+		getCert:    p.mem.GetCertificate,
 		terminates: p.mem.Terminates,
 		blocked:    blockedPeer(proxies, p.mem.Blocked, p.refused.add),
 		classical:  classicalPeer(p.mem.BlocksClassical, p.classical.add),

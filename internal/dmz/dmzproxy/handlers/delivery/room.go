@@ -28,6 +28,7 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/rooms"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/pools/waitingroom"
 )
 
@@ -50,8 +51,7 @@ var (
 // waiting room event for each visitor it admits with a new ticket and each
 // waiting page it serves.
 type WaitingRoom struct {
-	rooms *rooms.Rooms
-	log   szlog.LogCloser
+	log szlog.LogCloser
 	// now the clock of the queues
 	now func() time.Time
 }
@@ -59,7 +59,6 @@ type WaitingRoom struct {
 func (*WaitingRoom) ID() string { return WaitingRoomId }
 
 func (w *WaitingRoom) Provision(env *envhandlers.Env) error {
-	w.rooms = env.Store().Rooms()
 	w.log = env.Logger(typepb.LogType_LOG_TYPE_WAITINGROOM)
 	w.now = time.Now
 
@@ -70,7 +69,7 @@ func (w *WaitingRoom) Provision(env *envhandlers.Env) error {
 // an admitted visitor; it answers the others with the waiting page,
 // their position in it. A visitor given a new ticket gets its cookie.
 func (w *WaitingRoom) Handle(ctx szhttp.Context, next chains.Handler) error {
-	room := w.rooms.Match(ctx)
+	room := space.Of(ctx).Rooms.Match(ctx)
 	if room == nil {
 		return next.Handle(ctx)
 	}

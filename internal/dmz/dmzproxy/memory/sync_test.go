@@ -23,13 +23,15 @@ import (
 	secpb "github.com/sentinez/sentinez/api/proto/sentinez/types/security/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/cdncache"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/upstream"
 	"github.com/sentinez/sentinez/pkg/cluster"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
-// newSyncStore is a MemStore whose synced map is not started: its writes
+// newSyncStore is a Memory whose synced map is not started: its writes
 // apply locally, which runs the same change hook as a synced write.
 func newSyncStore() *Memory {
 	return newSyncStoreOf("")
@@ -37,8 +39,9 @@ func newSyncStore() *Memory {
 
 // newSyncStoreOf newSyncStore with the internal domain edgeDomain.
 func newSyncStoreOf(edgeDomain string) *Memory {
-	m := newMemory(&cluster.Cluster{}, nil, _testMaxConns,
-		cdncache.NewMemory(_localCDNCacheSize), edgeDomain)
+	m := newMemory(&cluster.Cluster{}, &space.Builder{
+		Upstream: upstream.Maker{MaxConns: defaults.UpstreamMaxConns},
+	}, cdncache.NewMemory(_localCDNCacheSize), edgeDomain)
 	m.watch()
 
 	return m
@@ -75,8 +78,17 @@ func newerSetting(id, ns string) *edgepb.Setting {
 }
 
 func loadedNs(m *Memory, ns string) bool {
-	_, err := m.setting.Load(ns)
-	return err == nil
+	_, ok := m.Space(ns)
+	return ok
+}
+
+// runs the Space of namespace ns, an empty one when the edge serves none.
+func runs(m *Memory, ns string) *space.Space {
+	if s, ok := m.Space(ns); ok {
+		return s
+	}
+
+	return &space.Space{}
 }
 
 type shareTest struct {
@@ -288,7 +300,7 @@ func TestCentralReleaseRestoresSettingInForce(t *testing.T) {
 
 	require.NoError(t, m.src.central.Delete(ctx, "rsrc_1"))
 
-	st, err := m.setting.Load("rel-in-force")
+	st, err := m.Setting("rel-in-force")
 	require.NoError(t, err)
 	assert.Empty(t, st.GetSecurity().GetSecrules(),
 		"the setting in force, not the refused one")

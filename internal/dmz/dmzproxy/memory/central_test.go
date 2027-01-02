@@ -82,7 +82,7 @@ func ruleRow(t *testing.T, id, resource string,
 
 func ruleIds(m *Memory, ns string) []string {
 	var ids []string
-	for _, e := range m.secRule.Load(ns) {
+	for _, e := range runs(m, ns).SecRules {
 		ids = append(ids, e.Rule.GetId())
 	}
 
@@ -101,7 +101,7 @@ func TestReplaceLoadsTheResource(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	st, err := m.setting.Load("central-load.example")
+	st, err := m.Setting("central-load.example")
 	require.NoError(t, err)
 	assert.Equal(t, "tnt_1", st.GetMetadata().GetTenantId())
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-load.example"),
@@ -179,7 +179,7 @@ func TestReplaceKeepsTheActionParams(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	rules := m.secRule.Load("central-params.example")
+	rules := runs(m, "central-params.example").SecRules
 	require.Len(t, rules, 1)
 	action := rules[0].Rule.GetAction()
 	assert.Equal(t, _setTag,
@@ -209,7 +209,7 @@ func TestReplaceLoadsTheTrafficRules(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	rules := m.traffic.Load("central-traffic.example")
+	rules := runs(m, "central-traffic.example").TrafficRules
 	require.Len(t, rules, 1)
 	assert.Equal(t, "trule_1", rules[0].Rule.GetId())
 	action := rules[0].Rule.GetAction()
@@ -236,7 +236,7 @@ func TestReplaceLoadsTheCDNRules(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	rules := m.cdnRules.Load("central-cdn.example")
+	rules := runs(m, "central-cdn.example").CDNRules
 	require.Len(t, rules, 1)
 	assert.Equal(t, "cdnr_1", rules[0].Rule.GetId())
 	assert.Equal(t, int32(4), rules[0].Rule.GetPriority())
@@ -261,7 +261,7 @@ func TestReplaceLoadsTheWaitingRoomRules(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	rooms := m.rooms.Load("central-room.example")
+	rooms := runs(m, "central-room.example").Rooms
 	require.Len(t, rooms, 1)
 	assert.Equal(t, "wroom_1", rooms[0].Id())
 	assert.Equal(t, "busy", rooms[0].Message())
@@ -276,7 +276,7 @@ func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 		resourceRow(t, "rsrc_2", "tnt_1", "central-b.example"),
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
 	}))
-	before, err := m.setting.Load("central-b.example")
+	before, err := m.Setting("central-b.example")
 	require.NoError(t, err)
 
 	require.NoError(t, sink.Apply(
@@ -284,7 +284,7 @@ func TestApplyRebuildsOnlyTheChangedResource(t *testing.T) {
 
 	assert.Equal(t, []string{"srule_1", "srule_2"},
 		ruleIds(m, "central-a.example"))
-	after, err := m.setting.Load("central-b.example")
+	after, err := m.Setting("central-b.example")
 	require.NoError(t, err)
 	assert.Same(t, before, after, "the other resource is not rebuilt")
 }
@@ -385,12 +385,12 @@ func TestReplaceSameSnapshotRebuildsNothing(t *testing.T) {
 		ruleRow(t, "srule_1", "rsrc_1", typepb.Status_STATUS_ACTIVE),
 	}
 	require.NoError(t, sink.Replace(snapshot))
-	before, err := m.setting.Load("central-same.example")
+	before, err := m.Setting("central-same.example")
 	require.NoError(t, err)
 
 	require.NoError(t, sink.Replace(snapshot))
 
-	after, err := m.setting.Load("central-same.example")
+	after, err := m.Setting("central-same.example")
 	require.NoError(t, err)
 	assert.Same(t, before, after)
 }
@@ -445,7 +445,7 @@ func TestTakesOverTheFileWithTheCDNOfTheRows(t *testing.T) {
 
 	assert.Equal(t, "rsrc_1", heldBy(m.owners, "central-file.example"))
 	assert.Equal(t, []string{"srule_1"}, ruleIds(m, "central-file.example"))
-	st, err := m.setting.Load("central-file.example")
+	st, err := m.Setting("central-file.example")
 	require.NoError(t, err)
 	require.Len(t, st.GetDelivery().GetCdn(), 1)
 	assert.Equal(t, "cdnr_1", st.GetDelivery().GetCdn()[0].GetRule().GetId())

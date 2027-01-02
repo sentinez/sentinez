@@ -107,6 +107,12 @@ web console at one version.
   `domain` becomes an optional custom domain resolved to the namespace. The
   handshake resolves the namespace once per connection. Resources stored
   before it keep their domain as namespace.
+- The namespaces are isolated on the edge: each one owns its routes, rules,
+  limiters, WAF, waiting rooms, blocked clients and connections to its
+  upstreams, shares none of them, and starts anew when it is given to another
+  tenant. A reload replaces them as one, and a request ends on the setting it
+  started with. `SZ_UPSTREAM_MAX_CONNS` bounds the connections of a namespace
+  to an upstream: those routing to one origin each open up to it.
 - The client IP is the peer of the connection. `X-Forwarded-For` and
   `X-Real-IP` count only from the proxies of `SZ_TRUSTED_PROXIES` (none by
   default): set it when a load balancer or a CDN is in front of the edge.

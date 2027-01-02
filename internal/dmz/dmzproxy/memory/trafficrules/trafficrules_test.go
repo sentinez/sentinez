@@ -70,18 +70,6 @@ func TestBuildRejectsNoAction(t *testing.T) {
 	require.ErrorIs(t, err, errNoAction)
 }
 
-func TestSwap(t *testing.T) {
-	store := New()
-	chain, err := Build([]*deliveryrulepb.TrafficRule{ruleOf("a", _active, 1)})
-	require.NoError(t, err)
-
-	store.Swap("ns", chain)
-	assert.Equal(t, []string{"a"}, idsOf(store.Load("ns")))
-
-	store.Swap("ns", nil)
-	assert.Empty(t, store.Load("ns"))
-}
-
 func TestBuildSkipsUnusableRedirect(t *testing.T) {
 	tests := []struct {
 		name         string

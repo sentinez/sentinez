@@ -26,6 +26,7 @@ import (
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/scripts"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/network/httpx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -40,13 +41,15 @@ type fixture struct {
 	next   chains.Handler
 }
 
-func newFixture(t *testing.T, ns string) *fixture {
+// newFixture a request of a namespace running the script source, "" for
+// none.
+func newFixture(t *testing.T, source string) *fixture {
 	t.Helper()
 
 	f := &fixture{rec: httptest.NewRecorder()}
 	req := httptest.NewRequest(http.MethodGet, "http://"+_ns+"/api", nil)
 	f.ctx = httpx.NewContext(req, f.rec, szhttp.TrustedProxies{})
-	econtext.Extra(f.ctx).Namespace = ns
+	f.ctx.SetScope(spaceOf(t, source))
 	f.next = chains.HandlerFunc(func(szhttp.Context) error {
 		f.called = true
 
@@ -56,36 +59,39 @@ func newFixture(t *testing.T, ns string) *fixture {
 	return f
 }
 
-func storeOf(t *testing.T, source string) *scripts.Scripts {
-	t.Helper()
+// spaceOf a Space running the script source, "" for none.
+func spaceOf(tb testing.TB, source string) *space.Space {
+	tb.Helper()
 
-	s := scripts.New()
-	require.NoError(t, s.Store(_ns, []*edgepb.Script{
+	if source == "" {
+		return &space.Space{}
+	}
+
+	programs, err := scripts.Build(nil, []*edgepb.Script{
 		{Id: "s1", Source: source},
-	}))
+	})
+	require.NoError(tb, err)
 
-	return s
+	return &space.Space{Scripts: programs}
 }
 
 func TestWrapSkipsStagesWithoutHooks(t *testing.T) {
 	next := chains.HandlerFunc(func(szhttp.Context) error { return nil })
-	h := newScriptHooks(scripts.New())
 
 	ids := []string{"tracing", "logging", "domain"}
 	for _, id := range ids {
-		wrapped := h.wrap(id, next)
+		wrapped := wrapHooks(id, next)
 		assert.IsType(t, next, wrapped, id)
 	}
 }
 
 func TestBeforeRespondEndsRequest(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.request/secrule
 function deny(ctx) ctx:respond(403, "no") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("secrule", f.next).Handle(f.ctx)
+	err := wrapHooks("secrule", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.False(t, f.called, "the stage is skipped")
@@ -94,13 +100,12 @@ function deny(ctx) ctx:respond(403, "no") end
 }
 
 func TestBeforeSetsHeaderAndContinues(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.request/router
 function tag(ctx) ctx:set_header("X-Edge", "sz") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("router", f.next).Handle(f.ctx)
+	err := wrapHooks("router", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
@@ -109,39 +114,33 @@ function tag(ctx) ctx:set_header("X-Edge", "sz") end
 }
 
 func TestHookOfAnotherStageDoesNotRun(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.request/secrule
 function deny(ctx) ctx:respond(403, "no") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("router", f.next).Handle(f.ctx)
+	err := wrapHooks("router", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
 }
 
 func TestOtherNamespaceHasNoHooks(t *testing.T) {
-	store := storeOf(t, `
----@stage http.request/secrule
-function deny(ctx) ctx:respond(403, "no") end
-`)
-	f := newFixture(t, "other.example.com")
+	f := newFixture(t, "")
 
-	err := newScriptHooks(store).wrap("secrule", f.next).Handle(f.ctx)
+	err := wrapHooks("secrule", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
 }
 
 func TestFailingScriptFailsOpen(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.request/secrule
 function boom(ctx) error("boom") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("secrule", f.next).Handle(f.ctx)
+	err := wrapHooks("secrule", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
@@ -183,11 +182,11 @@ function f(ctx) error("boom") end`, true, http.StatusOK},
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f := newFixture(t, _ns)
+			f := newFixture(t, tt.give)
 			f.ctx.Request().Body = io.NopCloser(
 				strings.NewReader(strings.Repeat(" ", 1<<20)))
 
-			h := newScriptHooks(storeOf(t, tt.give)).wrap("secrule", f.next)
+			h := wrapHooks("secrule", f.next)
 			require.NoError(t, h.Handle(f.ctx))
 
 			assert.Equal(t, tt.wantCalled, f.called)
@@ -197,13 +196,12 @@ function f(ctx) error("boom") end`, true, http.StatusOK},
 }
 
 func TestAfterRunsAfterStageAndCannotRespond(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.response/secrule
 function late(ctx) ctx:respond(500, "late") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("secrule", f.next).Handle(f.ctx)
+	err := wrapHooks("secrule", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)
@@ -211,13 +209,12 @@ function late(ctx) ctx:respond(500, "late") end
 }
 
 func TestLogReachesTheEdge(t *testing.T) {
-	store := storeOf(t, `
+	f := newFixture(t, `
 ---@stage http.request/router
 function f(ctx) log.info("hello", ctx:path()) log:debug("dbg") end
 `)
-	f := newFixture(t, _ns)
 
-	err := newScriptHooks(store).wrap("router", f.next).Handle(f.ctx)
+	err := wrapHooks("router", f.next).Handle(f.ctx)
 
 	require.NoError(t, err)
 	assert.True(t, f.called)

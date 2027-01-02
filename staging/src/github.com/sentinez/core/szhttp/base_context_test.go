@@ -99,3 +99,18 @@ func TestBaseContextVaried(t *testing.T) {
 	b.Reset()
 	assert.False(t, b.Varied(), "a context of the pool starts anew")
 }
+
+func TestBaseContextScope(t *testing.T) {
+	type space struct{ name string }
+
+	b := NewBaseContext("tnt_d", "rsrc_d")
+	assert.Nil(t, b.Scope())
+
+	first := &space{name: "first"}
+	b.SetScope(first)
+	assert.Same(t, first, b.Scope())
+
+	// a pooled context keeps nothing of the namespace it served
+	b.Reset()
+	assert.Nil(t, b.Scope())
+}

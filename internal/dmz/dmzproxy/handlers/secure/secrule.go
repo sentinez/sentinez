@@ -31,7 +31,7 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/econtext"
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/envhandlers"
-	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/secrules"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/sentinez/sentinez/pkg/challenge"
 	"github.com/sentinez/sentinez/pkg/pools/matchedrule"
 	"github.com/sentinez/sentinez/pkg/pools/secrule"
@@ -46,9 +46,8 @@ var (
 )
 
 type SecRule struct {
-	log   szlog.LogCloser
-	store *secrules.SecRule
-	pow   *pow.Challenge
+	log szlog.LogCloser
+	pow *pow.Challenge
 }
 
 func (*SecRule) ID() string { return SecRuleId }
@@ -60,7 +59,6 @@ func (sr *SecRule) Provision(env *envhandlers.Env) error {
 	}
 
 	sr.pow = challenge
-	sr.store = env.Store().SecRule()
 	sr.log = env.Logger(typepb.LogType_LOG_TYPE_SECRULE)
 	return nil
 }
@@ -77,7 +75,7 @@ func (sr *SecRule) Handle(ctx szhttp.Context, next chains.Handler) error {
 		return sr.verify(ctx)
 	}
 
-	chain := sr.store.LoadContext(ctx)
+	chain := space.Of(ctx).SecRules
 	if len(chain) == 0 {
 		return next.Handle(ctx)
 	}
