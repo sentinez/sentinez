@@ -198,6 +198,17 @@ const (
 	// 100): past it the tenant evicts its own entries, never those of
 	// another; unset: 25. 100 for an edge of one tenant
 	Sz_SZ_CDN_CACHE_SHARE Sz = 55
+	// most requests of a tenant an edge serves at once, all its namespaces
+	// together: past it they are answered 503 with Retry-After; unset: no
+	// limit
+	Sz_SZ_TENANT_MAX_REQUESTS Sz = 56
+	// most places the active waiting rooms of a tenant have on an edge, the
+	// sum of their maxConcurrent: a setting past it is not loaded; unset:
+	// 1000000
+	Sz_SZ_TENANT_MAX_ROOM_PLACES Sz = 58
+	// most active rate limiters of a tenant on an edge: a setting past it is
+	// not loaded; unset: 500
+	Sz_SZ_TENANT_MAX_LIMITERS Sz = 59
 )
 
 // Enum value maps for Sz.
@@ -259,6 +270,9 @@ var (
 		53: "SZ_SHELL_CONTAINER",
 		54: "SZ_SHELL_URI",
 		55: "SZ_CDN_CACHE_SHARE",
+		56: "SZ_TENANT_MAX_REQUESTS",
+		58: "SZ_TENANT_MAX_ROOM_PLACES",
+		59: "SZ_TENANT_MAX_LIMITERS",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":                 0,
@@ -317,6 +331,9 @@ var (
 		"SZ_SHELL_CONTAINER":             53,
 		"SZ_SHELL_URI":                   54,
 		"SZ_CDN_CACHE_SHARE":             55,
+		"SZ_TENANT_MAX_REQUESTS":         56,
+		"SZ_TENANT_MAX_ROOM_PLACES":      58,
+		"SZ_TENANT_MAX_LIMITERS":         59,
 	}
 )
 
@@ -418,7 +435,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xfc\t\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xd3\n" +
+	"\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -478,7 +496,10 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x10SZ_SHELL_RUNTIME\x104\x12\x16\n" +
 	"\x12SZ_SHELL_CONTAINER\x105\x12\x10\n" +
 	"\fSZ_SHELL_URI\x106\x12\x16\n" +
-	"\x12SZ_CDN_CACHE_SHARE\x107BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x12SZ_CDN_CACHE_SHARE\x107\x12\x1a\n" +
+	"\x16SZ_TENANT_MAX_REQUESTS\x108\x12\x1d\n" +
+	"\x19SZ_TENANT_MAX_ROOM_PLACES\x10:\x12\x1a\n" +
+	"\x16SZ_TENANT_MAX_LIMITERS\x10;BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

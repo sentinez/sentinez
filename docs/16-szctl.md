@@ -95,7 +95,7 @@ The state of a setting is the one of the edge asked:
 | `LOADED` | Served |
 | `PENDING` | Stored, not received by this edge yet |
 | `SHADOWED` | A higher source is served |
-| `WAITING` | Another resource holds its namespace or domain |
+| `WAITING` | Another resource holds its namespace or domain, or its tenant is [over its quota](03-edge.md#quota-of-a-tenant) |
 | `REJECTED` | It failed to load, with the reason; the one served before stays |
 
 ## 16.4 How a write reaches the edges
@@ -126,6 +126,8 @@ sequenceDiagram
 - A setting that would not load (a bad script, an expression, an upstream)
   is refused before it is stored. The rules get ids derived from their name,
   the same each time, so applying a file twice changes nothing.
+- So is one over the [quota of its tenant](03-edge.md#quota-of-a-tenant) on the
+  edge that answers, with `RESOURCE_EXHAUSTED`.
 - A setting is validated as the one of the console is. `proxy.yaml` is not:
   one whose `proxyPass.server` has a port loads from the file, but `szctl`
   refuses it.

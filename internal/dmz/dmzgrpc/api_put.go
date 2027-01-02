@@ -117,6 +117,8 @@ func checkStatus(err error) error {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, memory.ErrHeld):
 		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, memory.ErrQuota):
+		return status.Error(codes.ResourceExhausted, err.Error())
 	default:
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

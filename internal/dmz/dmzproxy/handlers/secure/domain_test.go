@@ -197,3 +197,74 @@ func TestDomainPinsTheSpace(t *testing.T) {
 		})
 	}
 }
+
+// serveTo runs a request of ns through plugin, then next, and returns its
+// answer.
+func serveTo(t *testing.T, plugin *DomainBased, ns string,
+	next chains.HandlerFunc) *http.Response {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+		"http://"+ns+"/", nil), rec, szhttp.TrustedProxies{})
+	require.NoError(t, plugin.Handle(ctx, next))
+
+	return rec.Result()
+}
+
+// TestDomainBoundsTheRequestsOfATenant a tenant serving all it may is
+// answered 503, in every namespace of it, and no other tenant is.
+func TestDomainBoundsTheRequestsOfATenant(t *testing.T) {
+	const a, a2, b = "a.example.com", "a2.example.com", "b.example.com"
+	store := spacesOf(ownedSetting(a, "a"), ownedSetting(a2, "a"),
+		ownedSetting(b, "b"))
+	full := space.NewTenant("tnt_a", space.Limits{Requests: 1})
+	store[a].Tenant, store[a2].Tenant = full, full
+	store[b].Tenant = space.NewTenant("tnt_b", space.Limits{Requests: 1})
+	plugin := &DomainBased{space: store.load, namespace: byDomain}
+
+	ok := func(szhttp.Context) error { return nil }
+	resp := serveTo(t, plugin, a, func(szhttp.Context) error {
+		for _, ns := range []string{a, a2} {
+			refused := serveTo(t, plugin, ns, func(szhttp.Context) error {
+				t.Error("served past the limit")
+				return nil
+			})
+			assert.Equal(t, http.StatusServiceUnavailable,
+				refused.StatusCode)
+			assert.Equal(t, "1", refused.Header.Get("Retry-After"))
+		}
+
+		assert.Equal(t, http.StatusOK,
+			serveTo(t, plugin, b, ok).StatusCode, "another tenant")
+
+		return nil
+	})
+
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, http.StatusOK, serveTo(t, plugin, a2, ok).StatusCode,
+		"once it ended")
+}
+
+// TestDomainGivesThePlaceBack a request that fails, or that the reverse proxy
+// cuts with a panic, holds its place no longer.
+func TestDomainGivesThePlaceBack(t *testing.T) {
+	const ns = "cut.example.com"
+	store := spacesOf(ownedSetting(ns, "cut"))
+	store[ns].Tenant = space.NewTenant("tnt_cut", space.Limits{Requests: 1})
+	plugin := &DomainBased{space: store.load, namespace: byDomain}
+
+	ctx := httpx.NewContext(httptest.NewRequest(http.MethodGet,
+		"http://"+ns+"/", nil), httptest.NewRecorder(),
+		szhttp.TrustedProxies{})
+	assert.PanicsWithValue(t, http.ErrAbortHandler, func() {
+		_ = plugin.Handle(ctx, chains.HandlerFunc(
+			func(szhttp.Context) error { panic(http.ErrAbortHandler) }))
+	})
+	assert.ErrorIs(t, plugin.Handle(ctx, chains.HandlerFunc(
+		func(szhttp.Context) error { return http.ErrBodyNotAllowed })),
+		http.ErrBodyNotAllowed)
+
+	resp := serveTo(t, plugin, ns, func(szhttp.Context) error { return nil })
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+}

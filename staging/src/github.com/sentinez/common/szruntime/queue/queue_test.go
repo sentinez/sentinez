@@ -152,3 +152,12 @@ func TestQueueLowerLimitAdmitsNoOne(t *testing.T) {
 	assert.Equal(t, Ticket{Number: 3, Position: 1}, q.Enter(_t0))
 	assert.True(t, q.Visit(2, _t0).Admitted)
 }
+
+// TestNewMakesNoRoomForMax the places are allocated as they are taken: Max
+// comes from a setting, and more of them than the memory holds is no reason
+// to fail.
+func TestNewMakesNoRoomForMax(t *testing.T) {
+	q := New(testLimits(1_000_000_000_000))
+
+	assert.True(t, q.Enter(_t0).Admitted)
+}

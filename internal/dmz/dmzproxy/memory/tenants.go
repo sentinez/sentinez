@@ -19,21 +19,71 @@ import (
 	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 )
 
-// tenants how many spaces each tenant runs on this edge, by Space.Tenant.
-type tenants map[string]int
+// tenants the ones with a Space on this edge, by key, and what their settings
+// take of it together. The requests do not read it: applyMu guards it.
+type tenants struct {
+	limits space.Limits
+	byKey  map[string]*usage
+}
 
-// enter counts one more Space of tenant.
-func (t tenants) enter(tenant string) { t[tenant]++ }
+// usage what a tenant runs on this edge.
+type usage struct {
+	tenant *space.Tenant
+	spaces int
+	size   space.Size
+}
 
-// leave counts one Space of tenant less, and reports whether it was the last
-// one.
-func (t tenants) leave(tenant string) bool {
-	t[tenant]--
-	if t[tenant] > 0 {
+func newTenants(limits space.Limits) *tenants {
+	return &tenants{limits: limits, byKey: make(map[string]*usage)}
+}
+
+// admit returns the tenant of st, a setting to run in place of running, nil
+// for none. It fails with ErrQuota when the settings of the tenant would take
+// more than they may with st. It changes nothing.
+func (t *tenants) admit(running *space.Space, st *edgepb.Setting,
+) (*space.Tenant, error) {
+	key, size := space.TenantKey(st), space.SizeOf(st)
+
+	u, ok := t.byKey[key]
+	if !ok {
+		return space.NewTenant(key, t.limits), size.Check(t.limits.Size)
+	}
+
+	held := u.size
+	if running != nil && running.Tenant == u.tenant {
+		held = held.Sub(space.SizeOf(running.Setting))
+	}
+
+	return u.tenant, held.Add(size).Check(t.limits.Size)
+}
+
+// enter counts s, which its namespace runs from now on.
+func (t *tenants) enter(s *space.Space) {
+	u, ok := t.byKey[s.Tenant.Key()]
+	if !ok {
+		u = &usage{tenant: s.Tenant}
+		t.byKey[s.Tenant.Key()] = u
+	}
+
+	u.spaces++
+	u.size = u.size.Add(space.SizeOf(s.Setting))
+}
+
+// leave counts s, which its namespace runs no more, out, and reports whether
+// it was the last one of its tenant.
+func (t *tenants) leave(s *space.Space) bool {
+	u, ok := t.byKey[s.Tenant.Key()]
+	if !ok {
 		return false
 	}
 
-	delete(t, tenant)
+	u.spaces--
+	u.size = u.size.Sub(space.SizeOf(s.Setting))
+	if u.spaces > 0 {
+		return false
+	}
+
+	delete(t.byKey, s.Tenant.Key())
 
 	return true
 }
@@ -43,9 +93,18 @@ func (t tenants) leave(tenant string) bool {
 // that a request still running on s adds afterwards is served to no other
 // tenant, and ages out.
 func (m *Memory) leaveTenant(s *space.Space) {
-	if s != nil && m.tenants.leave(s.Tenant) {
-		m.cdnCache.Drop(s.Tenant)
+	if s != nil && m.tenants.leave(s) {
+		m.cdnCache.Drop(s.Tenant.Key())
 	}
+}
+
+// admitted reports whether the tenant of s, the setting of namespace ns, has
+// room for it.
+func (m *Memory) admitted(ns string, s *edgepb.Setting) bool {
+	running, _ := m.Space(ns)
+	_, err := m.tenants.admit(running, s)
+
+	return err == nil
 }
 
 // foreign reports whether lower, a setting of szctl or the file, is of

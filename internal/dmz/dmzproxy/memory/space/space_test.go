@@ -135,7 +135,7 @@ func TestNone(t *testing.T) {
 func running(t *testing.T, b *Builder, tenant string) *Space {
 	t.Helper()
 
-	s, err := b.Build(nil, settingOf(tenant))
+	s, err := b.Build(nil, nil, settingOf(tenant))
 	require.NoError(t, err)
 	s.Start()
 
@@ -182,7 +182,7 @@ func TestBuildTakesOver(t *testing.T) {
 			b := newTestBuilder()
 			prev := running(t, b, "tnt_1")
 
-			next, err := b.Build(prev, settingOf(tt.giveTenant))
+			next, err := b.Build(prev, nil, settingOf(tt.giveTenant))
 			require.NoError(t, err)
 			next.Start()
 			prev.Release(next)
@@ -224,7 +224,7 @@ func TestBuildChangesNothingOfPrev(t *testing.T) {
 			b := newTestBuilder()
 			prev := running(t, b, "tnt_1")
 
-			draft, err := b.Build(prev, tt.give)
+			draft, err := b.Build(prev, nil, tt.give)
 			require.Equal(t, tt.wantErr, err != nil, "error: %v", err)
 			draft.Release(prev)
 
@@ -248,7 +248,7 @@ func TestBuildRefusedReleasesItsProxies(t *testing.T) {
 	st := settingOf("tnt_1")
 	st.Security.Limiters[0].TimeWindow = "0s"
 
-	s, err := b.Build(nil, st)
+	s, err := b.Build(nil, nil, st)
 
 	require.Error(t, err)
 	assert.Nil(t, s)
@@ -262,7 +262,7 @@ func TestBuildJoinsTheErrors(t *testing.T) {
 	st.Delivery.WaitingRooms[0].MaxConcurrent = 0
 	st.Scripting.Scripts[0].Source = "function ("
 
-	_, err := newTestBuilder().Build(nil, st)
+	_, err := newTestBuilder().Build(nil, nil, st)
 
 	for _, want := range []string{"rate limiter", "waiting room", "scripts"} {
 		assert.ErrorContains(t, err, want)

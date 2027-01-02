@@ -51,6 +51,11 @@ func New(conf *settingpb.Config) (*Memory, error) {
 		return nil, err
 	}
 
+	limits, err := tenantLimits(conf)
+	if err != nil {
+		return nil, err
+	}
+
 	store, shared, cache, err := newStores(conf)
 	if err != nil {
 		return nil, err
@@ -60,7 +65,7 @@ func New(conf *settingpb.Config) (*Memory, error) {
 	_shared = shared
 	_shared.Start()
 
-	_store = newMemory(shared, builder, cache,
+	_store = newMemory(shared, builder, limits, cache,
 		conf.Get(settingpb.Sz_SZ_EDGE_DOMAIN))
 	_store.src.store = store
 
@@ -103,11 +108,11 @@ func newShared(conf *settingpb.Config) (*cluster.Cluster, cdncache.Store,
 	return shared, cache, nil
 }
 
-// newMemory the store of shared; builder builds its spaces, cache keeps the
-// CDN responses, edgeDomain is SZ_EDGE_DOMAIN ("" serves the custom domains
-// only).
+// newMemory the store of shared; builder builds its spaces, limits bound what
+// each tenant takes of it, cache keeps the CDN responses, edgeDomain is
+// SZ_EDGE_DOMAIN ("" serves the custom domains only).
 func newMemory(shared *cluster.Cluster, builder *space.Builder,
-	cache cdncache.Store, edgeDomain string) *Memory {
+	limits space.Limits, cache cdncache.Store, edgeDomain string) *Memory {
 	owners := newClaims()
 
 	return &Memory{
@@ -115,7 +120,7 @@ func newMemory(shared *cluster.Cluster, builder *space.Builder,
 		builder:  builder,
 		spaces:   szsync.NewMap[string, *space.Space](),
 		cdnCache: cache,
-		tenants:  make(tenants),
+		tenants:  newTenants(limits),
 		hosts:    newHosts(edgeDomain, owners),
 		owners:   owners,
 		waiting:  newWaiting(),
@@ -134,7 +139,7 @@ type Memory struct {
 	// cdnCache keeps the responses of the CDN rules
 	cdnCache cdncache.Store
 	// tenants the ones of spaces; under applyMu
-	tenants tenants
+	tenants *tenants
 
 	// hosts the namespaces of the hosts the edge serves
 	hosts *hosts

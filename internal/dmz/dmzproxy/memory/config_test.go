@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/core/szhttp"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -98,4 +99,50 @@ func maxConnsConfig(value string) *settingpb.Config {
 	return &settingpb.Config{Env: map[string]string{
 		settingpb.Sz_SZ_UPSTREAM_MAX_CONNS.String(): value,
 	}}
+}
+
+// tenantConfig the config of an edge with the limits of a tenant, each unset
+// when empty.
+func tenantConfig(requests, places, limiters string) *settingpb.Config {
+	return &settingpb.Config{Env: map[string]string{
+		settingpb.Sz_SZ_TENANT_MAX_REQUESTS.String():    requests,
+		settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES.String(): places,
+		settingpb.Sz_SZ_TENANT_MAX_LIMITERS.String():    limiters,
+	}}
+}
+
+func TestTenantLimits(t *testing.T) {
+	got, err := tenantLimits(tenantConfig("", "", ""))
+	require.NoError(t, err)
+	assert.Equal(t, space.Limits{Size: space.Size{
+		RoomPlaces: defaults.TenantMaxRoomPlaces,
+		Limiters:   defaults.TenantMaxLimiters,
+	}}, got, "unset")
+
+	got, err = tenantLimits(tenantConfig("7", "8", "9"))
+	require.NoError(t, err)
+	assert.Equal(t, space.Limits{Requests: 7,
+		Size: space.Size{RoomPlaces: 8, Limiters: 9}}, got)
+}
+
+func TestTenantLimitsRejectsInvalid(t *testing.T) {
+	tests := []struct {
+		name string
+		give *settingpb.Config
+		want string
+	}{
+		{"zero requests", tenantConfig("0", "", ""),
+			"SZ_TENANT_MAX_REQUESTS"},
+		{"places not a number", tenantConfig("", "1e6", ""),
+			"SZ_TENANT_MAX_ROOM_PLACES"},
+		{"negative limiters", tenantConfig("", "", "-1"),
+			"SZ_TENANT_MAX_LIMITERS"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := tenantLimits(tt.give)
+			assert.ErrorContains(t, err, tt.want)
+		})
+	}
 }

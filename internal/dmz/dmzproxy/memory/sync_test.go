@@ -41,7 +41,8 @@ func newSyncStore() *Memory {
 func newSyncStoreOf(edgeDomain string) *Memory {
 	m := newMemory(&cluster.Cluster{}, &space.Builder{
 		Upstream: upstream.Maker{MaxConns: defaults.UpstreamMaxConns},
-	}, cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), edgeDomain)
+	}, space.Limits{},
+		cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), edgeDomain)
 	m.watch()
 
 	return m

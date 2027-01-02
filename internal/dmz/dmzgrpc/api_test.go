@@ -16,6 +16,8 @@ package dmzgrpc
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -309,4 +311,25 @@ func TestNotReady(t *testing.T) {
 	_, err = e.GetSetting(t.Context(),
 		&edgepb.GetSettingRequest{Resource: "shop"})
 	assert.Equal(t, codes.Unavailable, status.Code(err))
+}
+
+func TestCheckStatus(t *testing.T) {
+	tests := []struct {
+		name string
+		give error
+		want codes.Code
+	}{
+		{"none", nil, codes.OK},
+		{"of the console", memory.ErrCentral, codes.FailedPrecondition},
+		{"held", memory.ErrHeld, codes.AlreadyExists},
+		{"over the quota", memory.ErrQuota, codes.ResourceExhausted},
+		{"does not build", io.ErrUnexpectedEOF, codes.InvalidArgument},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := checkStatus(errors.Join(tt.give))
+			assert.Equal(t, tt.want, status.Code(err))
+		})
+	}
 }

@@ -40,7 +40,8 @@ func NewLocal(maker szhttp.ReverseMaker, settings ...*edgepb.Setting) *Memory {
 		Upstream: upstream.Maker{
 			Reverse: maker, MaxConns: defaults.UpstreamMaxConns,
 		},
-	}, cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), "")
+	}, space.Limits{},
+		cdncache.NewMemory(_localCDNCacheSize, _localCDNCacheShare), "")
 
 	for _, s := range settings {
 		m.load("", s)

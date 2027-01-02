@@ -43,23 +43,24 @@ type Builder struct {
 	Sealer *seal.Sealer
 }
 
-// Build the Space of st, a normalized setting, for the namespace prev serves
-// now, nil for none. It takes over from prev what a reload must not lose:
-// the counters of the limiters and the clients they block, the queues of the
-// waiting rooms, the warm Lua states and the connections to the upstreams. A
-// prev of another tenant gives nothing.
+// Build the Space of st, a normalized setting of tenant, for the namespace
+// prev serves now, nil for none. It takes over from prev what a reload must
+// not lose: the counters of the limiters and the clients they block, the
+// queues of the waiting rooms, the warm Lua states and the connections to the
+// upstreams. A prev of another tenant gives nothing.
 //
 // It changes nothing of prev, which keeps serving: the Space has to be
 // started (Space.Start) to take its place, or released otherwise. The error
 // joins the one of every part that fails.
-func (b *Builder) Build(prev *Space, st *edgepb.Setting) (*Space, error) {
+func (b *Builder) Build(prev *Space, tenant *Tenant, st *edgepb.Setting,
+) (*Space, error) {
 	if prev == nil || tenantOf(prev.Setting) != tenantOf(st) {
 		prev = _empty
 	}
 
 	s := &Space{
 		Setting:    st,
-		Tenant:     tenantKey(st),
+		Tenant:     tenant,
 		CacheScope: cacheScope(st),
 		Routes:     routes.Build(st.GetIngress().GetResource()),
 	}

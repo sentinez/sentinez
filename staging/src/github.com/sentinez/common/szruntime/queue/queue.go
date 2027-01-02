@@ -62,12 +62,10 @@ type Queue struct {
 	limits           Limits
 }
 
-// New returns an empty Queue with limits l.
+// New returns an empty Queue with limits l. It makes no room for l.Max places,
+// which a setting chooses: they are allocated as visitors take them.
 func New(l Limits) *Queue {
-	return &Queue{
-		active: make(map[uint64]time.Time, max(l.Max, 0)),
-		limits: l,
-	}
+	return &Queue{active: make(map[uint64]time.Time), limits: l}
 }
 
 // SetLimits replaces the limits of q, keeping its tickets: a lower Max

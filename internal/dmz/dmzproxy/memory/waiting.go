@@ -23,8 +23,9 @@ import (
 )
 
 // waiting the settings refused because another resource holds their
-// namespace or custom domain: nothing sends them again once it is
-// released, the synced maps skipping a value they hold.
+// namespace or custom domain, or because their tenant has no room for them:
+// nothing sends them again once it is released, the synced maps skipping a
+// value they hold.
 type waiting struct {
 	mu   sync.Mutex
 	byId map[string]*edgepb.Setting
@@ -76,8 +77,9 @@ func (w *waiting) take(free func(id string, s *edgepb.Setting) bool,
 }
 
 // loadWaiting loads the settings refused on a namespace or a custom domain
-// no other resource holds any more. It ends: each turn takes one out, and
-// one refused again is held by another.
+// no other resource holds any more, or on a quota that has room for them. It
+// ends: each turn takes one out, and what load refuses again claimable does
+// not accept.
 func (m *Memory) loadWaiting() {
 	for {
 		id, s, ok := m.waiting.take(m.claimable)
@@ -90,7 +92,7 @@ func (m *Memory) loadWaiting() {
 }
 
 // claimable reports whether claim would give resource id the namespace and
-// the custom domain of s.
+// the custom domain of s, and its tenant has room for it.
 func (m *Memory) claimable(id string, s *edgepb.Setting) bool {
 	ns := namespace(s)
 	if owner, held := m.owners.holder(ns); held && owner != id &&
@@ -101,7 +103,7 @@ func (m *Memory) claimable(id string, s *edgepb.Setting) bool {
 	domain := s.GetIngress().GetResource().GetDomain()
 	holder, held := m.hosts.byDomain.holder(domain)
 
-	return !held || holder == ns
+	return (!held || holder == ns) && m.admitted(ns, s)
 }
 
 // claimDomain gives the custom domain to namespace ns, unless another one

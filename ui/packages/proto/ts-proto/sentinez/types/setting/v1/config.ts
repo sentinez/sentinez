@@ -245,6 +245,23 @@ export enum Sz {
    * another; unset: 25. 100 for an edge of one tenant
    */
   SZ_CDN_CACHE_SHARE = 55,
+  /**
+   * SZ_TENANT_MAX_REQUESTS - most requests of a tenant an edge serves at once, all its namespaces
+   * together: past it they are answered 503 with Retry-After; unset: no
+   * limit
+   */
+  SZ_TENANT_MAX_REQUESTS = 56,
+  /**
+   * SZ_TENANT_MAX_ROOM_PLACES - most places the active waiting rooms of a tenant have on an edge, the
+   * sum of their maxConcurrent: a setting past it is not loaded; unset:
+   * 1000000
+   */
+  SZ_TENANT_MAX_ROOM_PLACES = 58,
+  /**
+   * SZ_TENANT_MAX_LIMITERS - most active rate limiters of a tenant on an edge: a setting past it is
+   * not loaded; unset: 500
+   */
+  SZ_TENANT_MAX_LIMITERS = 59,
   UNRECOGNIZED = -1,
 }
 
@@ -418,6 +435,15 @@ export function szFromJSON(object: any): Sz {
     case 55:
     case "SZ_CDN_CACHE_SHARE":
       return Sz.SZ_CDN_CACHE_SHARE;
+    case 56:
+    case "SZ_TENANT_MAX_REQUESTS":
+      return Sz.SZ_TENANT_MAX_REQUESTS;
+    case 58:
+    case "SZ_TENANT_MAX_ROOM_PLACES":
+      return Sz.SZ_TENANT_MAX_ROOM_PLACES;
+    case 59:
+    case "SZ_TENANT_MAX_LIMITERS":
+      return Sz.SZ_TENANT_MAX_LIMITERS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -539,6 +565,12 @@ export function szToJSON(object: Sz): string {
       return "SZ_SHELL_URI";
     case Sz.SZ_CDN_CACHE_SHARE:
       return "SZ_CDN_CACHE_SHARE";
+    case Sz.SZ_TENANT_MAX_REQUESTS:
+      return "SZ_TENANT_MAX_REQUESTS";
+    case Sz.SZ_TENANT_MAX_ROOM_PLACES:
+      return "SZ_TENANT_MAX_ROOM_PLACES";
+    case Sz.SZ_TENANT_MAX_LIMITERS:
+      return "SZ_TENANT_MAX_LIMITERS";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

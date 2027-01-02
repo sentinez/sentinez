@@ -94,7 +94,7 @@ Trạng thái là của edge được hỏi:
 | `LOADED` | Đang phục vụ |
 | `PENDING` | Đã lưu, edge này chưa nhận |
 | `SHADOWED` | Một nguồn cao hơn đang được phục vụ |
-| `WAITING` | Resource khác đang giữ namespace hoặc domain |
+| `WAITING` | Resource khác đang giữ namespace hoặc domain, hoặc tenant [vượt hạn mức](03-edge.md#hạn-mức-của-một-tenant) |
 | `REJECTED` | Nạp lỗi, kèm lý do; bản đang phục vụ trước đó được giữ |
 
 ## 16.4 Một lần ghi tới các edge thế nào
@@ -123,6 +123,8 @@ sequenceDiagram
 - Setting không nạp được (script, biểu thức hay upstream sai) bị từ chối trước
   khi lưu. Id của rule được suy ra từ tên, lần nào cũng giống nhau, nên apply
   một file hai lần không thay đổi gì.
+- Setting vượt [hạn mức của tenant](03-edge.md#hạn-mức-của-một-tenant) trên
+  edge trả lời cũng bị từ chối, với `RESOURCE_EXHAUSTED`.
 - Setting được validate như setting của console. `proxy.yaml` thì không: một
   `proxyPass.server` có kèm cổng vẫn nạp được từ file, nhưng `szctl` từ chối.
 - Edge khi khởi động đọc kho một lần trước khi phục vụ.

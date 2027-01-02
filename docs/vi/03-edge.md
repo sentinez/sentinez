@@ -277,7 +277,7 @@ gây lỗi; tên stage là hằng exported (vd `secure.SecRuleId`). Panic của 
 |---|---|---|---|
 | 0 | `tracing` | `tracing.Tracer` | Sinh request ID `sz:req:<xid>` nếu context chưa có |
 | 1 | `logging` | `logging.Logging` | Gọi `next` trước, sau đó (kể cả khi client hoặc origin ngắt response giữa chừng) log `httppb.IngressEvent` (JSON, kind `LOG_TYPE_HTTP_INGRESS`, chiều ingress) và, nếu `router` đã proxy request, một `httppb.EgressEvent` cho chặng proxy → upstream origin (kind `LOG_TYPE_HTTP_EGRESS`: upstream, status của origin, content type/length, latency, cùng các header do edge thiết lập gửi tới upstream qua `econtext.SetUpstreamHeader`, được sắp xếp theo tên và lược bỏ header nhạy cảm). Một event giữ 8 KiB cho mỗi giá trị (path, query, user agent, một header), sau đó là `[truncated]`, và 32 KiB header, khi đó dòng cuối là `[truncated]: <n> bytes`; các event của rule cũng cắt như vậy |
-| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `dmzproxy`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting và ghim `Space` của namespace vào request (`SetScope`); mọi stage sau đọc nó bằng `space.Of(ctx)`, nên reload giữa chừng không đổi thứ request đang chạy (3.7) |
+| 2 | `domain` | `secure.DomainBased` | Domain và namespace của nó được kiểm tra ở TLS handshake (`configForClient` của `dmzproxy`, `Memory.Terminates`, xem 3.7): server name không ra namespace nào có setting đã nạp, không có SNI, hoặc namespace ở `TLS_MODE_PASSTHROUGH` thì handshake lỗi `unrecognized_name`, trước mọi request. Handshake giữ namespace trên connection (`szcontext.Hello`, cùng JA4), transport đặt nó vào `X().Namespace`. Stage: host (bỏ port, chữ thường) khác SNI → `421` (connection coalescing); không có TLS thì tự phân giải host (`Memory.Namespace`), không ra → `403`; không có setting (bị xoá sau handshake) → `403`; namespace chuyển sang `TLS_MODE_PASSTHROUGH` sau đó → `421` (xem 3.6). Gán tenant/resource id của setting và ghim `Space` của namespace vào request (`SetScope`); mọi stage sau đọc nó bằng `space.Of(ctx)`, nên reload giữa chừng không đổi thứ request đang chạy (3.7). Tenant đã có `SZ_TENANT_MAX_REQUESTS` request cùng lúc → `503` kèm `Retry-After: 1` ([Hạn mức của một tenant](#hạn-mức-của-một-tenant)) |
 | 3 | `caching` | `contents.Caching` | Nếu có CDN rule active cho namespace và expression khớp: tra cache theo tenant, resource và namespace, rồi `method+scheme+host+path đã escape+query+Accept-Encoding`, cộng những gì traffic rule và script thay đổi ở request; hit → trả response với `X-Cache: HIT`; chỉ `GET`; miss → chạy tiếp và lưu response mà shared cache được giữ, theo thời gian fresh của nó, tối đa 1h (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)). Một `GET` khớp rule log một `deliveryrulepb.CDNRuleEvent` (`LOG_TYPE_CDNRULE`): rule khớp đầu tiên, status của response và cache status, `HIT`, `MISS` (đã lưu) hoặc `BYPASS` (không lưu được) |
 | 4 | `secratelimit` | `secure.SecLimiter` | với mỗi limiter, theo priority như `secrule`: `ingress.expr` khớp thì đếm theo IP client, `ingress.script` (`key(ctx)`, chuyển thành expr lúc nạp) cũng vậy, xem [04-rule-engine.md](04-rule-engine.md#45-rate-limiter)); `limiter.Allow(key)` vượt → `429` |
 | 5 | `waitingroom` | `delivery.WaitingRoom` | Nếu một phòng chờ active của namespace (`delivery.waitingRooms`, package `memory/rooms`, hàng đợi `common/szruntime/queue`) khớp request, phòng đầu tiên theo priority giảm dần (phòng không có `expr` khớp mọi request): tối đa `maxConcurrent` khách active của phòng đó trên mỗi edge, mỗi khách giữ chỗ tới khi không gửi request nào trong `sessionDuration` (mặc định 5m). Những khách khác nhận một vé trong cookie `sz-room-<id phòng>` (HMAC với key ngẫu nhiên của mỗi room, nên restart hay edge khác sẽ bắt đầu lại) và trang chờ `503` kèm vị trí, `Retry-After` và một mini-game gopher chạy, script của trang poll lại trang bằng `HEAD` mỗi `refreshInterval` (mặc định 10s), đọc vị trí từ header `X-Queue-Position` và tải lại khi response không còn là trang chờ (không có JavaScript thì meta refresh); vé được nhận theo thứ tự, vé đã được nhận mà không quay lại trong 3 lần refresh sẽ mất chỗ. Client bỏ cookie sẽ lấy vé mới mỗi request: nên dùng kèm limiter. Cache hit (`caching`) chạy trước stage này. Console quản lý các phòng ở các trang Phân phối → Phòng chờ của domain, là các row của delivery service (`delivery.waitingroomrules`) mà central sink đặt thay cho các phòng của `proxy.yaml`. Khách được cho vào bằng vé mới (`ADMITTED`) và mỗi trang chờ đã trả (`QUEUED`, kèm vị trí) log một `deliveryrulepb.WaitingRoomEvent` (`LOG_TYPE_WAITINGROOM`); các request của một vé đã được vào không log |
@@ -347,7 +347,7 @@ sequenceDiagram
 | Setting | `dmz.edge.v1.Delivery.waiting_rooms` | `types.delivery.v1.WaitingRoomRule`: `id`, `name`, `expr`, `status`, `priority`, `maxConcurrent`, `sessionDuration`, `refreshInterval`, `message`; từ `proxy.yaml` (`delivery.waitingRooms`) hoặc các row của delivery service (`delivery.waitingroomrules`, central sink đặt vào); `normalize.NormalizeEdgeSetting` điền 5m và 10s, và id mà phòng của `proxy.yaml` thiếu, suy ra từ tên của nó để reload vẫn giữ hàng đợi |
 | Build | [memory/rooms/build.go](../../internal/dmz/dmzproxy/memory/rooms/build.go) | `rooms.Build`: các phòng `STATUS_ACTIVE` theo priority giảm dần (`rulechain.Build`), mỗi phòng có eval của `expr`, các duration đã parse, `Claim` = 3 × `refreshInterval`; room sai làm cả setting bị từ chối, như limiter sai |
 | Phòng | [memory/rooms](../../internal/dmz/dmzproxy/memory/rooms/) | Các `Room` của một `Space` theo thứ tự; `Match` trả phòng đầu tiên có expr khớp request. Khi reload, phòng cùng id lấy lại hàng đợi và key HMAC từ `Space` trước, và `Apply` chỉ gọi `SetLimits` khi `Space` mới vào thay, nên hàng chờ còn nguyên khi setting đổi; phòng bị bỏ, không active, hoặc thuộc namespace bị gỡ hay chuyển sang tenant khác thì mất hàng đợi |
-| Hàng đợi | [common/szruntime/queue](../../staging/src/github.com/sentinez/common/szruntime/queue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`). Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
+| Hàng đợi | [common/szruntime/queue](../../staging/src/github.com/sentinez/common/szruntime/queue/) | Hai bộ đếm `issued` và `admitted`, cùng `active` (vé đã vào → lúc mất chỗ). Vé đang chờ không tốn gì: bộ nhớ chỉ tăng theo số khách đã vào (tối đa `maxConcurrent`), và phòng không chiếm gì khi nạp. Chỗ hết hạn được dọn trên đường đi của request, tối đa mỗi giây một lần |
 | Vé | cookie `sz-room-<id phòng>` | `<số>.<hex HMAC-SHA256>` với key ngẫu nhiên 32 byte mỗi room, nên restart hay edge khác không nhận; `HttpOnly`, `SameSite=Lax`, `Secure` khi có TLS. Chỉ đặt khi cấp vé mới, thêm sau các cookie của upstream (`chains.BeforeResponse`) |
 | Stage | [handlers/delivery](../../internal/dmz/dmzproxy/handlers/delivery/room.go) | Không có phòng khớp: `next`, sau khi eval các phòng. Được vào: `next`. Phải chờ: `szhttp.WaitingRoom` |
 | Trang | [core/internal/render](../../staging/src/github.com/sentinez/core/internal/render/) | `waitingroom.templ` compile một lần với marker (`pages.go`); mỗi request chỉ chép và điền request id, message, vị trí và refresh, không cấp phát. `503`, `Cache-Control: no-store`, `Retry-After`, `X-Queue-Position` |
@@ -822,6 +822,35 @@ namespace khác.
 CDN cache là kho duy nhất các namespace dùng chung: mỗi tenant có key riêng và
 một phần của nó (xem [04-rule-engine.md](04-rule-engine.md#44-cdn-rule)).
 
+### Hạn mức của một tenant
+
+Các space của một tenant dùng chung một `Tenant`
+([tenant.go](../../internal/dmz/dmzproxy/memory/space/tenant.go)), nên các
+domain được tính gộp: thêm domain không tăng phần tenant được dùng. Setting
+không có `metadata.tenantId` riêng (không đặt, hoặc `tnt_default`) tính theo
+namespace. Hạn mức giống nhau cho mọi tenant, đặt bằng env của edge, và mỗi
+edge tự đếm.
+
+| Env | Giới hạn cho mỗi tenant trên mỗi edge | Không đặt | Khi vượt |
+|---|---|---|---|
+| `SZ_CDN_CACHE_SHARE` | Phần trăm của `SZ_CDN_CACHE_SIZE`, với `memory://` | 25 | Tenant đẩy entry cũ nhất của chính nó |
+| `SZ_TENANT_MAX_REQUESTS` | Số request phục vụ cùng lúc | không giới hạn | `503` kèm `Retry-After: 1`, và một dòng cảnh báo trong log, tối đa mỗi 10s một lần |
+| `SZ_TENANT_MAX_ROOM_PLACES` | Tổng `maxConcurrent` của các phòng chờ active | 1.000.000 | Setting không được nạp |
+| `SZ_TENANT_MAX_LIMITERS` | Số rate limiter active | 500 | Setting không được nạp |
+
+- **Request.** `domain` đếm một request từ lúc biết `Space` của nó tới khi
+  chain trả về. Trên engine standard và QUIC, lúc đó response đã gửi xong, nên
+  request dài (tải file, server-sent events, WebSocket) giữ chỗ tới khi kết
+  thúc. Hertz gửi response sau khi chain trả về: nó không tính thời gian client
+  chậm đọc response, cũng không tính WebSocket sau khi upgrade.
+- **Setting.** Setting vượt mức bị từ chối trước khi dựng bất cứ phần nào
+  ([tenants.go](../../internal/dmz/dmzproxy/memory/tenants.go)): namespace giữ
+  `Space` đang chạy, hoặc không được phục vụ nếu chưa có. Setting ở trạng thái
+  `WAITING` kèm lý do (`szctl get settings`), và tự nạp khi tenant dùng ít đi.
+  `szctl` không lưu setting như vậy (`RESOURCE_EXHAUSTED`).
+- **Thứ tự.** Hạn mức thuộc về các setting nạp trước. Khi tổng các setting của
+  một tenant vượt mức, hai edge có thể phục vụ những setting khác nhau.
+
 ## 3.8 Cluster (Olric)
 
 [pkg/cluster](../../pkg/cluster/):
@@ -942,7 +971,8 @@ transport, limiter kèm bộ đếm). Vì vậy các edge đồng bộ **nguồn
   sẽ không được nạp (có log), và không gỡ được namespace đó. Setting bị từ
   chối vì namespace hoặc tên miền riêng đang có người giữ sẽ chờ
   (`memory/waiting.go`): nó được nạp ngay khi bên giữ nhả ra, nên thứ tự hai
-  resource đổi domain cho nhau không ảnh hưởng.
+  resource đổi domain cho nhau không ảnh hưởng. Setting vượt
+  [hạn mức của tenant](#hạn-mức-của-một-tenant) cũng vậy.
 - Request đọc map các space ở local một lần, tại `domain` (~20 ns); Olric
   không bao giờ nằm trên đường đi của request.
 

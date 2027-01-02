@@ -24,6 +24,7 @@ import (
 
 	"github.com/sentinez/common/szdef/normalize"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
+	"github.com/sentinez/sentinez/internal/dmz/dmzproxy/memory/space"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -33,6 +34,8 @@ var (
 		"console")
 	// ErrHeld another resource holds the namespace or the domain.
 	ErrHeld = errors.New("held by another resource")
+	// ErrQuota its tenant would take more of this edge than it may.
+	ErrQuota = space.ErrQuota
 	// errInternalDomain the custom domain is one of the namespaces.
 	errInternalDomain = errors.New("the domain is under the internal " +
 		"domain of the edge")
@@ -211,7 +214,8 @@ func sourceName(source edgepb.SettingSource) string {
 // Check reports why the setting s, normalized, would not load as the one of
 // szctl for its resource, stored being the others of the store: a part of it
 // that does not build, a namespace or a domain it cannot have (ErrCentral,
-// ErrHeld). It changes nothing. One stored already is not built again.
+// ErrHeld), a tenant without room for it (ErrQuota). It changes nothing. One
+// stored already is not built again.
 func (m *Memory) Check(s *edgepb.Setting,
 	stored []*edgepb.ManagedSetting) error {
 	res := s.GetIngress().GetResource()
@@ -231,9 +235,15 @@ func (m *Memory) Check(s *edgepb.Setting,
 		return nil
 	}
 
+	m.applyMu.Lock()
 	running, _ := m.Space(res.GetNamespace())
+	tenant, err := m.tenants.admit(running, s)
+	m.applyMu.Unlock()
+	if err != nil {
+		return err
+	}
 
-	draft, err := m.builder.Build(running, s)
+	draft, err := m.builder.Build(running, tenant, s)
 	if err != nil {
 		return err
 	}

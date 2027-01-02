@@ -26,8 +26,9 @@ import (
 
 // load normalizes a copy of s and puts the Space built from it in place of
 // the one of its namespace, unless another resource holds the namespace or
-// its custom domain. When a part of it does not build the namespace keeps the
-// Space it runs, or is not served if it runs none.
+// its custom domain. When a part of it does not build, or its tenant has no
+// room for it, the namespace keeps the Space it runs, or is not served if it
+// runs none.
 func (m *Memory) load(id string, s *edgepb.Setting) {
 	m.waiting.drop(id)
 	m.failures.Delete(id)
@@ -42,11 +43,18 @@ func (m *Memory) load(id string, s *edgepb.Setting) {
 
 	running, _ := m.Space(ns)
 
-	next, err := m.builder.Build(running, st)
+	tenant, err := m.tenants.admit(running, st)
 	if err != nil {
-		m.rejectLoad(id, ns, err)
-		m.keepDomain(ns, st)
+		// loaded once its tenant takes less (loadWaiting)
+		m.waiting.add(id, st)
+		m.rejectLoad(id, ns, st, err)
 
+		return
+	}
+
+	next, err := m.builder.Build(running, tenant, st)
+	if err != nil {
+		m.rejectLoad(id, ns, st, err)
 		return
 	}
 
@@ -139,7 +147,7 @@ func (m *Memory) swap(ns string, running, next *space.Space) {
 		m.hosts.release(prev, ns)
 	}
 
-	m.tenants.enter(next.Tenant)
+	m.tenants.enter(next)
 	next.Start()
 	m.spaces.Store(ns, next)
 	running.Release(next)
@@ -150,10 +158,11 @@ func (m *Memory) swap(ns string, running, next *space.Space) {
 	}
 }
 
-// rejectLoad logs why the setting of namespace ns of resource id was not
-// loaded: the namespace keeps the setting it runs, if any, else it is not
-// served.
-func (m *Memory) rejectLoad(id, ns string, err error) {
+// rejectLoad logs why st, the setting of namespace ns of resource id, was not
+// loaded: the namespace keeps the setting it runs, if any, with its custom
+// domain, else it is not served.
+func (m *Memory) rejectLoad(id, ns string, st *edgepb.Setting, err error) {
+	m.keepDomain(ns, st)
 	m.failures.Store(id, err.Error())
 
 	if _, ok := m.Space(ns); ok {
