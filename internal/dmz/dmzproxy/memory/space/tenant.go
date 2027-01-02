@@ -16,10 +16,13 @@ package space
 
 import (
 	"encoding/binary"
-	"sync/atomic"
-	"time"
+	"fmt"
+	"maps"
+	"slices"
+	"sync"
 
 	"github.com/sentinez/common/szlog"
+	"github.com/sentinez/core/szhttp"
 	edgepb "github.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1"
 	"github.com/sentinez/sentinez/internal/defaults"
 )
@@ -28,26 +31,29 @@ import (
 // no tenant id does.
 const _noTenant = "ns:"
 
-// _refusalLogEvery how often, at most, the requests refused to a tenant are
-// logged.
-const _refusalLogEvery = 10 * time.Second
-
 // Tenant what the spaces of a tenant share of an edge, and how much of it
 // they use. A nil Tenant has no limit.
 type Tenant struct {
-	key    string
-	limits Limits
+	key string
 
 	// requests the ones being served
-	requests atomic.Int64
-	// refused the requests refused since loggedAt, in unix nanos
-	refused  atomic.Int64
-	loggedAt atomic.Int64
+	requests gate
+	// conns the connections to the upstreams
+	conns gate
+
+	// mu guards spaces, reclaiming is held while room is made in conns: a
+	// connection that waits for it finds what is left of the one before
+	mu         sync.Mutex
+	spaces     map[*Space]struct{}
+	reclaiming sync.Mutex
 }
 
 // NewTenant the tenant key (TenantKey), which uses nothing yet.
 func NewTenant(key string, limits Limits) *Tenant {
-	return &Tenant{key: key, limits: limits}
+	t := &Tenant{key: key, spaces: make(map[*Space]struct{})}
+	t.requests.most, t.conns.most = limits.Requests, limits.Conns
+
+	return t
 }
 
 // Key of t (TenantKey), "" for nil.
@@ -63,46 +69,96 @@ func (t *Tenant) Key() string {
 // served. It reports false when the tenant has none left: the request is
 // refused, and has nothing to give back.
 func (t *Tenant) Enter() bool {
-	if t == nil || t.limits.Requests == 0 {
+	if t == nil || t.requests.enter() {
 		return true
 	}
 
-	// counted only once let in: the refused ones take no place, not even
-	// for an instant
-	for n := t.requests.Load(); n < t.limits.Requests; {
-		if t.requests.CompareAndSwap(n, n+1) {
-			return true
-		}
-
-		n = t.requests.Load()
+	// the ingress event of each request tells its 503
+	if n := t.requests.refuse(); n > 0 {
+		szlog.Warnf("edge: refused %d requests of tenant %q: it has %d "+
+			"served at once already", n, t.key, t.requests.most)
 	}
-
-	t.refuse()
 
 	return false
 }
 
 // Leave gives back the place Enter took.
 func (t *Tenant) Leave() {
-	if t != nil && t.limits.Requests != 0 {
-		t.requests.Add(-1)
+	if t != nil {
+		t.requests.leave()
 	}
 }
 
-// refuse counts a request refused, and logs the count at most once per
-// _refusalLogEvery: a flood writes a line per interval, not one per request.
-// The ingress event of each request tells its 503.
-func (t *Tenant) refuse() {
-	t.refused.Add(1)
+var _ szhttp.ConnQuota = (*Tenant)(nil)
 
-	now, last := time.Now().UnixNano(), t.loggedAt.Load()
-	if time.Duration(now-last) < _refusalLogEvery ||
-		!t.loggedAt.CompareAndSwap(last, now) {
+// Conns the quota of the connections to the upstreams of t, nil when they
+// have no limit.
+func (t *Tenant) Conns() szhttp.ConnQuota {
+	if t == nil || t.conns.most == 0 {
+		return nil
+	}
+
+	return t
+}
+
+// Acquire implements szhttp.ConnQuota. A tenant with no place left gets the
+// one of a connection no request uses, if any: the idle ones are kept for
+// speed only.
+func (t *Tenant) Acquire() (func(), error) {
+	if t.conns.enter() || t.reclaim() {
+		return t.conns.leave, nil
+	}
+
+	if n := t.conns.refuse(); n > 0 {
+		szlog.Warnf("edge: refused %d connections to the upstreams of "+
+			"tenant %q: it has %d in use already", n, t.key, t.conns.most)
+	}
+
+	return nil, fmt.Errorf("tenant %q: %w", t.key, szhttp.ErrConnQuota)
+}
+
+// reclaim closes the idle connections of the spaces of t, an upstream after
+// another, until the caller has the place of one; false when none is idle.
+func (t *Tenant) reclaim() bool {
+	t.reclaiming.Lock()
+	defer t.reclaiming.Unlock()
+
+	// the one before closed the connections of a whole upstream
+	if t.conns.enter() {
+		return true
+	}
+
+	t.mu.Lock()
+	running := slices.Collect(maps.Keys(t.spaces))
+	t.mu.Unlock()
+
+	return slices.ContainsFunc(running, func(s *Space) bool {
+		return s.Upstreams.Reclaim(t.conns.enter)
+	})
+}
+
+// run adds s to the spaces of t.
+func (t *Tenant) run(s *Space) {
+	if t == nil {
 		return
 	}
 
-	szlog.Warnf("edge: refused %d requests of tenant %q: it has %d served "+
-		"at once already", t.refused.Swap(0), t.key, t.limits.Requests)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.spaces[s] = struct{}{}
+}
+
+// stop takes s out of the spaces of t.
+func (t *Tenant) stop(s *Space) {
+	if t == nil {
+		return
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	delete(t.spaces, s)
 }
 
 // OwnTenant reports whether id is a tenant of its own: neither none nor the

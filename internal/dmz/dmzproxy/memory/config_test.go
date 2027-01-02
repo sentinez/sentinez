@@ -103,25 +103,27 @@ func maxConnsConfig(value string) *settingpb.Config {
 
 // tenantConfig the config of an edge with the limits of a tenant, each unset
 // when empty.
-func tenantConfig(requests, places, limiters string) *settingpb.Config {
+func tenantConfig(requests, conns, places, limiters string,
+) *settingpb.Config {
 	return &settingpb.Config{Env: map[string]string{
-		settingpb.Sz_SZ_TENANT_MAX_REQUESTS.String():    requests,
-		settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES.String(): places,
-		settingpb.Sz_SZ_TENANT_MAX_LIMITERS.String():    limiters,
+		settingpb.Sz_SZ_TENANT_MAX_REQUESTS.String():       requests,
+		settingpb.Sz_SZ_TENANT_MAX_UPSTREAM_CONNS.String(): conns,
+		settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES.String():    places,
+		settingpb.Sz_SZ_TENANT_MAX_LIMITERS.String():       limiters,
 	}}
 }
 
 func TestTenantLimits(t *testing.T) {
-	got, err := tenantLimits(tenantConfig("", "", ""))
+	got, err := tenantLimits(tenantConfig("", "", "", ""))
 	require.NoError(t, err)
 	assert.Equal(t, space.Limits{Size: space.Size{
 		RoomPlaces: defaults.TenantMaxRoomPlaces,
 		Limiters:   defaults.TenantMaxLimiters,
 	}}, got, "unset")
 
-	got, err = tenantLimits(tenantConfig("7", "8", "9"))
+	got, err = tenantLimits(tenantConfig("7", "6", "8", "9"))
 	require.NoError(t, err)
-	assert.Equal(t, space.Limits{Requests: 7,
+	assert.Equal(t, space.Limits{Requests: 7, Conns: 6,
 		Size: space.Size{RoomPlaces: 8, Limiters: 9}}, got)
 }
 
@@ -131,11 +133,14 @@ func TestTenantLimitsRejectsInvalid(t *testing.T) {
 		give *settingpb.Config
 		want string
 	}{
-		{"zero requests", tenantConfig("0", "", ""),
+		{"zero requests", tenantConfig("0", "", "", ""),
 			"SZ_TENANT_MAX_REQUESTS"},
-		{"places not a number", tenantConfig("", "1e6", ""),
+		{"connections past an int32",
+			tenantConfig("", "2147483648", "", ""),
+			"SZ_TENANT_MAX_UPSTREAM_CONNS"},
+		{"places not a number", tenantConfig("", "", "1e6", ""),
 			"SZ_TENANT_MAX_ROOM_PLACES"},
-		{"negative limiters", tenantConfig("", "", "-1"),
+		{"negative limiters", tenantConfig("", "", "", "-1"),
 			"SZ_TENANT_MAX_LIMITERS"},
 	}
 

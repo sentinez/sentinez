@@ -78,6 +78,7 @@ because later tests reuse the state that earlier ones create.
 | EDG-04 | Make every upstream of a location unreachable | `502` page |
 | EDG-05 | Request with an id in the log | The log line has the request id, `tenant_id` and `resource_id`, and GeoIP fields for a public IP |
 | EDG-06 | `SZ_TENANT_MAX_REQUESTS=2`, two tenants on one edge, an upstream that takes 5 s to answer: send 3 requests at once to two domains of the first, then one to a domain of the second | Two of the first tenant are served, the third gets a `503` page with `Retry-After`. The one of the second is served. One more of the first is served once the two end |
+| EDG-07 | `SZ_TENANT_MAX_UPSTREAM_CONNS=4`, two domains of one tenant with an origin each, and one of another tenant; an origin that takes 2 s to answer: send 6 requests at once to the first domain, one to each other domain meanwhile, then one to the second domain once they end | Four of the six are served, two get `502`, and so does the second domain; the other tenant is served. Once they end the second domain is served: it takes the place of an idle connection |
 
 ### SEC: SecRule, limiter and CRS
 

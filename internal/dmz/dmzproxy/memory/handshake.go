@@ -64,13 +64,16 @@ func (m *Memory) Terminates(serverName string) (string, bool) {
 // domain serverName, on port 443, when its TLS mode is passthrough. A
 // domain without upstreams is not passed through: the edge refuses its
 // handshake (Terminates).
-func (m *Memory) Passthrough(serverName string) ([]string, bool) {
+func (m *Memory) Passthrough(serverName string) (network.Passthrough,
+	bool) {
 	_, s, ok := m.spaceOf(serverName)
 	if !ok || len(s.Passthrough) == 0 {
-		return nil, false
+		return network.Passthrough{}, false
 	}
 
-	return s.Passthrough, true
+	return network.Passthrough{
+		Addrs: s.Passthrough, Conns: s.Tenant.Conns(),
+	}, true
 }
 
 // GetCertificate implements tls.Config.GetCertificate: the certificate the

@@ -40,6 +40,7 @@ var _provider = appconfig.New(appconfig.Spec{
 		settingpb.Sz_SZ_CDN_CACHE_SIZE,
 		settingpb.Sz_SZ_CDN_CACHE_SHARE,
 		settingpb.Sz_SZ_TENANT_MAX_REQUESTS,
+		settingpb.Sz_SZ_TENANT_MAX_UPSTREAM_CONNS,
 		settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES,
 		settingpb.Sz_SZ_TENANT_MAX_LIMITERS,
 		settingpb.Sz_SZ_EDGE_DOMAIN,

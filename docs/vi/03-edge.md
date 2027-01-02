@@ -575,7 +575,9 @@ không thì `SZ_UPSTREAM_MAX_CONNS` (`256` khi không đặt).
 Proxy thuộc riêng namespace của nó, không bao giờ dùng chung với namespace
 khác: request của một namespace không chiếm kết nối mà namespace khác đang
 chờ. Vì vậy các namespace cùng route tới một origin, mỗi cái mở tối đa theo
-giới hạn của mình; hãy tính origin theo tổng, hoặc hạ giới hạn xuống. Reload
+giới hạn của mình; hãy tính origin theo tổng, hoặc hạ giới hạn xuống.
+`opts.Conns` giới hạn tổng số kết nối tới mọi upstream của một tenant
+([Hạn mức của một tenant](#hạn-mức-của-một-tenant)). Reload
 giữ proxy của các upstream không đổi (cùng server, giao thức và giới hạn,
 setting không có upstream TLS) cùng kết nối của chúng; các proxy khác được
 dựng lại, và kết nối idle của proxy mà một lần reload hoặc gỡ namespace bỏ đi
@@ -835,6 +837,7 @@ edge tự đếm.
 |---|---|---|---|
 | `SZ_CDN_CACHE_SHARE` | Phần trăm của `SZ_CDN_CACHE_SIZE`, với `memory://` | 25 | Tenant đẩy entry cũ nhất của chính nó |
 | `SZ_TENANT_MAX_REQUESTS` | Số request phục vụ cùng lúc | không giới hạn | `503` kèm `Retry-After: 1`, và một dòng cảnh báo trong log, tối đa mỗi 10s một lần |
+| `SZ_TENANT_MAX_UPSTREAM_CONNS` | Số kết nối tới các upstream của tenant, gồm cả kết nối idle, WebSocket và passthrough | không giới hạn | Đóng một kết nối idle để lấy chỗ; không còn kết nối idle thì `502`, và kết nối passthrough bị đóng. Một dòng cảnh báo trong log, tối đa mỗi 10s một lần |
 | `SZ_TENANT_MAX_ROOM_PLACES` | Tổng `maxConcurrent` của các phòng chờ active | 1.000.000 | Setting không được nạp |
 | `SZ_TENANT_MAX_LIMITERS` | Số rate limiter active | 500 | Setting không được nạp |
 
@@ -843,6 +846,14 @@ edge tự đếm.
   request dài (tải file, server-sent events, WebSocket) giữ chỗ tới khi kết
   thúc. Hertz gửi response sau khi chain trả về: nó không tính thời gian client
   chậm đọc response, cũng không tính WebSocket sau khi upgrade.
+- **Kết nối.** Mỗi lần dial lấy một chỗ trước khi bắt đầu, và kết nối trả chỗ
+  khi đóng (`szhttp.DialIn`, `szhttp.ConnQuota`): TCP và HTTP/3 trên mọi
+  engine, WebSocket và passthrough. Tenant hết chỗ thì đóng các kết nối idle
+  của mình, lần lượt từng upstream cho tới khi có chỗ (`Tenant.Acquire`), nên
+  upstream dùng trước không chặn upstream dùng sau. Request không tìm được chỗ
+  thì lỗi ngay, còn request vượt `SZ_UPSTREAM_MAX_CONNS` thì chờ: hãy đặt hạn
+  mức cao hơn `SZ_TENANT_MAX_REQUESTS`, để riêng request không bao giờ chạm
+  tới nó.
 - **Setting.** Setting vượt mức bị từ chối trước khi dựng bất cứ phần nào
   ([tenants.go](../../internal/dmz/dmzproxy/memory/tenants.go)): namespace giữ
   `Space` đang chạy, hoặc không được phục vụ nếu chưa có. Setting ở trạng thái

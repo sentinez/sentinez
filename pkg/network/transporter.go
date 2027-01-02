@@ -15,6 +15,7 @@
 package network
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"time"
@@ -31,8 +32,8 @@ const _idleConnsUnbounded = 256
 // else the default. It opens at most opts.MaxConns connections, and keeps
 // them all idle (until the idle timeout), so a burst reuses the ones of
 // the last one instead of dialing again: past the bound, a request waits
-// for a free connection until its context is done. An address opts.Guard
-// refuses is not dialed.
+// for a free connection until its context is done. Past opts.Conns it fails.
+// An address opts.Guard refuses is not dialed.
 func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	base, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {
@@ -40,11 +41,7 @@ func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	}
 	transport := base.Clone()
 
-	transport.DialContext = (&net.Dialer{
-		Timeout:   30 * time.Second,
-		KeepAlive: 30 * time.Second,
-		Control:   opts.Guard.Control,
-	}).DialContext
+	transport.DialContext = dialUpstream(opts)
 
 	idle := _idleConnsUnbounded
 	if opts.MaxConns > 0 {
@@ -65,6 +62,23 @@ func StandardTransporter(opts szhttp.ReverseOptions) http.RoundTripper {
 	}
 
 	return transport
+}
+
+// dialUpstream the dialer of the TCP connections to the upstream of opts.
+func dialUpstream(opts szhttp.ReverseOptions,
+) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	dialer := &net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+		Control:   opts.Guard.Control,
+	}
+
+	return func(ctx context.Context, network, addr string) (net.Conn,
+		error) {
+		return szhttp.DialIn(opts.Conns, func() (net.Conn, error) {
+			return dialer.DialContext(ctx, network, addr)
+		})
+	}
 }
 
 func GetInterface(name string) (*net.Interface, error) {

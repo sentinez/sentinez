@@ -600,7 +600,9 @@ protocol), else `SZ_UPSTREAM_MAX_CONNS` (`256` unset).
 A proxy belongs to its namespace, never shared with another one: the
 requests of a namespace take no connection another one waits for. So the
 namespaces routing to the same origin each open up to their bound to it; size
-the origin for the sum, or lower the bound. A reload keeps the proxies of the
+the origin for the sum, or lower the bound. `opts.Conns` bounds the
+connections to all the upstreams of a tenant together
+([Quota of a tenant](#quota-of-a-tenant)). A reload keeps the proxies of the
 upstreams that did not change (same server, protocol and bound, without an
 upstream TLS of the setting), with their connections; the others are made
 again, and the idle connections of those a reload or an unload leaves out are
@@ -871,6 +873,7 @@ edge counts on its own.
 |---|---|---|---|
 | `SZ_CDN_CACHE_SHARE` | Percent of `SZ_CDN_CACHE_SIZE`, with `memory://` | 25 | The tenant evicts its oldest entries |
 | `SZ_TENANT_MAX_REQUESTS` | Requests served at once | no limit | `503` with `Retry-After: 1`, and a warning in the log at most every 10s |
+| `SZ_TENANT_MAX_UPSTREAM_CONNS` | Connections to its upstreams, the idle ones, the WebSockets and the passthrough included | no limit | An idle one is closed to make room; when none is, `502`, and a passthrough connection is closed. A warning in the log at most every 10s |
 | `SZ_TENANT_MAX_ROOM_PLACES` | Sum of `maxConcurrent` of the active waiting rooms | 1,000,000 | The setting is not loaded |
 | `SZ_TENANT_MAX_LIMITERS` | Active rate limiters | 500 | The setting is not loaded |
 
@@ -880,6 +883,14 @@ edge counts on its own.
   keeps its place until it ends. Hertz sends the response after the chain: it
   counts neither the time a slow client takes to read it, nor a WebSocket once
   upgraded.
+- **Connections.** Each dial takes a place before it starts, and the connection
+  gives it back when it is closed (`szhttp.DialIn`, `szhttp.ConnQuota`): TCP
+  and HTTP/3 on every engine, WebSocket and passthrough. A tenant with no place
+  left closes its idle connections, one upstream after another until there is
+  room (`Tenant.Acquire`), so an upstream it used before does not keep out the
+  next one. A request that finds no room fails at once, while one past
+  `SZ_UPSTREAM_MAX_CONNS` waits: set the quota above `SZ_TENANT_MAX_REQUESTS`,
+  so that the requests alone never reach it.
 - **Settings.** A setting past the quota is refused before any of it is built
   ([tenants.go](../internal/dmz/dmzproxy/memory/tenants.go)): the namespace
   keeps the `Space` it runs, or is not served if it runs none. The setting is

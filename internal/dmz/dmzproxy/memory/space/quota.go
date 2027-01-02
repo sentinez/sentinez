@@ -33,6 +33,8 @@ var ErrQuota = errors.New("over the quota of the tenant on this edge")
 type Limits struct {
 	// Requests the ones served at once
 	Requests int64
+	// Conns the connections to its upstreams, the idle ones included
+	Conns int64
 	// Size of its settings
 	Size Size
 }

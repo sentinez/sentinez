@@ -202,6 +202,11 @@ const (
 	// together: past it they are answered 503 with Retry-After; unset: no
 	// limit
 	Sz_SZ_TENANT_MAX_REQUESTS Sz = 56
+	// most connections of an edge to the upstreams of a tenant, all its
+	// namespaces together, the idle ones, the websockets and the passthrough
+	// included: past it the idle ones are closed, then a request is answered
+	// 502; unset: no limit
+	Sz_SZ_TENANT_MAX_UPSTREAM_CONNS Sz = 57
 	// most places the active waiting rooms of a tenant have on an edge, the
 	// sum of their maxConcurrent: a setting past it is not loaded; unset:
 	// 1000000
@@ -271,6 +276,7 @@ var (
 		54: "SZ_SHELL_URI",
 		55: "SZ_CDN_CACHE_SHARE",
 		56: "SZ_TENANT_MAX_REQUESTS",
+		57: "SZ_TENANT_MAX_UPSTREAM_CONNS",
 		58: "SZ_TENANT_MAX_ROOM_PLACES",
 		59: "SZ_TENANT_MAX_LIMITERS",
 	}
@@ -332,6 +338,7 @@ var (
 		"SZ_SHELL_URI":                   54,
 		"SZ_CDN_CACHE_SHARE":             55,
 		"SZ_TENANT_MAX_REQUESTS":         56,
+		"SZ_TENANT_MAX_UPSTREAM_CONNS":   57,
 		"SZ_TENANT_MAX_ROOM_PLACES":      58,
 		"SZ_TENANT_MAX_LIMITERS":         59,
 	}
@@ -435,7 +442,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xd3\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xf5\n" +
 	"\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
@@ -497,7 +504,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x12SZ_SHELL_CONTAINER\x105\x12\x10\n" +
 	"\fSZ_SHELL_URI\x106\x12\x16\n" +
 	"\x12SZ_CDN_CACHE_SHARE\x107\x12\x1a\n" +
-	"\x16SZ_TENANT_MAX_REQUESTS\x108\x12\x1d\n" +
+	"\x16SZ_TENANT_MAX_REQUESTS\x108\x12 \n" +
+	"\x1cSZ_TENANT_MAX_UPSTREAM_CONNS\x109\x12\x1d\n" +
 	"\x19SZ_TENANT_MAX_ROOM_PLACES\x10:\x12\x1a\n" +
 	"\x16SZ_TENANT_MAX_LIMITERS\x10;BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 

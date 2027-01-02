@@ -151,7 +151,8 @@ func (b *Builder) buildUpstreams(s, prev *Space) error {
 		return fmt.Errorf("reverse proxy: upstream tls: %w", err)
 	}
 
-	s.Upstreams, err = b.Upstream.Build(prev.Upstreams, res, conf)
+	s.Upstreams, err = b.Upstream.Build(prev.Upstreams, res,
+		upstream.Dial{TLS: conf, Conns: s.Tenant.Conns()})
 
 	return err
 }

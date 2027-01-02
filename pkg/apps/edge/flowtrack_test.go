@@ -421,8 +421,10 @@ func TestFlowTrackerTellsPassthrough(t *testing.T) {
 	}()
 
 	lis, err := network.StdListen("127.0.0.1:0",
-		network.WithPassthrough(func(string) ([]string, bool) {
-			return []string{upstream.Addr().String()}, true
+		network.WithPassthrough(func(string) (network.Passthrough, bool) {
+			return network.Passthrough{
+				Addrs: []string{upstream.Addr().String()},
+			}, true
 		}),
 		network.WithOnPassthrough(
 			func(ns string, conn *network.StdConn) {

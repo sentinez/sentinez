@@ -185,6 +185,11 @@ enum Sz {
   // together: past it they are answered 503 with Retry-After; unset: no
   // limit
   SZ_TENANT_MAX_REQUESTS = 56;
+  // most connections of an edge to the upstreams of a tenant, all its
+  // namespaces together, the idle ones, the websockets and the passthrough
+  // included: past it the idle ones are closed, then a request is answered
+  // 502; unset: no limit
+  SZ_TENANT_MAX_UPSTREAM_CONNS = 57;
   // most places the active waiting rooms of a tenant have on an edge, the
   // sum of their maxConcurrent: a setting past it is not loaded; unset:
   // 1000000

@@ -126,5 +126,5 @@ func TestTenantNeverServesMore(t *testing.T) {
 	wg.Wait()
 
 	assert.Zero(t, over.Load())
-	assert.Zero(t, tenant.requests.Load())
+	assert.Zero(t, tenant.requests.in.Load())
 }

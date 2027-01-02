@@ -50,6 +50,13 @@ func tlsBackend(t *testing.T) (*httptest.Server, *x509.CertPool) {
 	return srv, roots
 }
 
+// passTo forwards every name to addrs if ok, else none.
+func passTo(ok bool, addrs ...string) PassthroughFunc {
+	return func(string) (Passthrough, bool) {
+		return Passthrough{Addrs: addrs}, ok
+	}
+}
+
 func listenSNI(t *testing.T, fn PassthroughFunc) *StdListener {
 	t.Helper()
 
@@ -86,9 +93,10 @@ func getOver(t *testing.T, addr, name string, roots *x509.CertPool,
 
 func TestPassthroughForwardsTLSUntouched(t *testing.T) {
 	backend, roots := tlsBackend(t)
-	lis := listenSNI(t, func(name string) ([]string, bool) {
-		return []string{backend.Listener.Addr().String()},
-			name == _backendName
+	lis := listenSNI(t, func(name string) (Passthrough, bool) {
+		return Passthrough{
+			Addrs: []string{backend.Listener.Addr().String()},
+		}, name == _backendName
 	})
 
 	code, err := getOver(t, lis.Addr().String(), _backendName, roots)
@@ -102,10 +110,8 @@ func TestPassthroughFailsOverToNextUpstream(t *testing.T) {
 	down, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	require.NoError(t, down.Close())
-	lis := listenSNI(t, func(string) ([]string, bool) {
-		return []string{down.Addr().String(),
-			backend.Listener.Addr().String()}, true
-	})
+	lis := listenSNI(t, passTo(true, down.Addr().String(),
+		backend.Listener.Addr().String()))
 
 	code, err := getOver(t, lis.Addr().String(), _backendName, roots)
 
@@ -115,7 +121,7 @@ func TestPassthroughFailsOverToNextUpstream(t *testing.T) {
 
 func TestPassthroughHandsTerminatedConnToAccept(t *testing.T) {
 	backend, roots := tlsBackend(t)
-	lis := listenSNI(t, func(string) ([]string, bool) { return nil, false })
+	lis := listenSNI(t, passTo(false))
 	// the edge terminates: it serves the hello it is handed again
 	go func() {
 		_ = (&http.Server{
@@ -133,7 +139,7 @@ func TestPassthroughHandsTerminatedConnToAccept(t *testing.T) {
 }
 
 func TestPassthroughHandsPlainConnToAccept(t *testing.T) {
-	lis := listenSNI(t, func(string) ([]string, bool) { return nil, true })
+	lis := listenSNI(t, passTo(true))
 	const sent = "GET / HTTP/1.1\r\nHost: a\r\n\r\n"
 
 	client, err := net.Dial("tcp", lis.Addr().String())
@@ -153,7 +159,7 @@ func TestPassthroughHandsPlainConnToAccept(t *testing.T) {
 }
 
 func TestPassthroughAcceptFailsOnceClosed(t *testing.T) {
-	lis := listenSNI(t, func(string) ([]string, bool) { return nil, false })
+	lis := listenSNI(t, passTo(false))
 
 	require.NoError(t, lis.Close())
 	_, err := lis.Accept()
@@ -170,10 +176,10 @@ func TestPassthroughCutsALoop(t *testing.T) {
 		self atomic.Value
 	)
 	self.Store("")
-	lis := listenSNI(t, func(string) ([]string, bool) {
+	lis := listenSNI(t, func(string) (Passthrough, bool) {
 		addr, _ := self.Load().(string)
 
-		return []string{addr}, hops.Add(1) <= maxHops
+		return Passthrough{Addrs: []string{addr}}, hops.Add(1) <= maxHops
 	})
 	self.Store(lis.Addr().String())
 
@@ -192,9 +198,7 @@ func TestPassthroughCutsALoop(t *testing.T) {
 // several clients to one name are not taken for a loop.
 func TestPassthroughForwardsClientsTogether(t *testing.T) {
 	backend, roots := tlsBackend(t)
-	lis := listenSNI(t, func(string) ([]string, bool) {
-		return []string{backend.Listener.Addr().String()}, true
-	})
+	lis := listenSNI(t, passTo(true, backend.Listener.Addr().String()))
 	addr := lis.Addr().String()
 	open, err := tls.Dial("tcp", addr,
 		&tls.Config{ServerName: _backendName, RootCAs: roots})

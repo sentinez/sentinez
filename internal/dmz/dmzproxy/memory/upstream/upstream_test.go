@@ -100,7 +100,7 @@ func build(t *testing.T, m Maker, prev *Set, res *edgepb.Resource,
 	conf *tls.Config) *Set {
 	t.Helper()
 
-	s, err := m.Build(prev, res, conf)
+	s, err := m.Build(prev, res, Dial{TLS: conf})
 	require.NoError(t, err)
 
 	return s
@@ -236,13 +236,49 @@ func TestBuildFailureClosesWhatItMade(t *testing.T) {
 
 	_, err := m.Build(running, resourceOf(_unspecified, httpTo(_server),
 		httpTo("new.example.com"), httpTo("refused.example.com"),
-		&edgepb.Upstream{Server: "none.example.com"}), nil)
+		&edgepb.Upstream{Server: "none.example.com"}), Dial{})
 
 	require.ErrorIs(t, err, errRefused)
 	require.ErrorContains(t, err, "unsupported protocol")
 	require.Len(t, e.made, 2)
 	assert.Zero(t, e.made[0].closed, "of the running set")
 	assert.Equal(t, 1, e.made[1].closed)
+}
+
+// seats a quota with nothing to refuse.
+type seats struct{}
+
+func (*seats) Acquire() (func(), error) { return func() {}, nil }
+
+// TestBuildGivesTheQuota every proxy of a set counts on the same one.
+func TestBuildGivesTheQuota(t *testing.T) {
+	m, e := newMaker()
+	quota := &seats{}
+
+	_, err := m.Build(nil, resourceOf(_unspecified, httpTo(_server),
+		httpsTo(_server)), Dial{Conns: quota})
+
+	require.NoError(t, err)
+	require.Len(t, e.made, 2)
+	for _, p := range e.made {
+		assert.Same(t, quota, p.opts.Conns)
+	}
+}
+
+// TestReclaimStopsAtEnough no more connections are closed than needed.
+func TestReclaimStopsAtEnough(t *testing.T) {
+	m, e := newMaker()
+	s := build(t, m, nil, resourceOf(_unspecified, httpTo("a.example.com"),
+		httpTo("b.example.com"), httpTo("c.example.com")), nil)
+	closed := func() int {
+		return e.made[0].closed + e.made[1].closed + e.made[2].closed
+	}
+
+	assert.True(t, s.Reclaim(func() bool { return closed() == 2 }))
+	assert.Equal(t, 2, closed())
+
+	assert.False(t, s.Reclaim(func() bool { return false }))
+	assert.Equal(t, 5, closed(), "every one tried")
 }
 
 func TestNilSet(t *testing.T) {
@@ -252,6 +288,7 @@ func TestNilSet(t *testing.T) {
 
 	assert.False(t, ok)
 	assert.NotPanics(t, func() { s.Release(nil) })
+	assert.False(t, s.Reclaim(func() bool { return true }))
 }
 
 func TestOf(t *testing.T) {

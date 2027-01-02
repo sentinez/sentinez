@@ -83,19 +83,28 @@ type Maker struct {
 	Guard szhttp.UpstreamGuard
 }
 
-// Build the proxies of the upstreams of res, dialing with conf, nil for the
-// defaults of the transport. A proxy of prev, the set the namespace runs, to
-// the same target under the same bound is kept, with its connections, unless
-// it has TLS settings of its own. The error joins the one of every upstream
-// that fails; the proxies made are then closed.
-func (m Maker) Build(prev *Set, res *edgepb.Resource, conf *tls.Config,
+// Dial how the proxies of a set dial their upstreams.
+type Dial struct {
+	// TLS settings of the set, nil for the defaults of the transport
+	TLS *tls.Config
+	// Conns bounds the connections of the proxies together, with those of
+	// every set it is given to; nil: unbounded
+	Conns szhttp.ConnQuota
+}
+
+// Build the proxies of the upstreams of res, dialing as how says. A proxy of
+// prev, the set the namespace runs under the same how.Conns, to the same
+// target under the same bound is kept, with its connections, unless it has
+// TLS settings of its own. The error joins the one of every upstream that
+// fails; the proxies made are then closed.
+func (m Maker) Build(prev *Set, res *edgepb.Resource, how Dial,
 ) (*Set, error) {
 	upstreams := Of(res)
 	s := &Set{byKey: make(map[Key]szhttp.ReverseProxy, len(upstreams))}
 
 	var errs []error
 	for _, u := range upstreams {
-		p, err := m.proxy(s, prev, res.GetTlsMode(), u, conf)
+		p, err := m.proxy(s, prev, res.GetTlsMode(), u, how)
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -115,7 +124,7 @@ func (m Maker) Build(prev *Set, res *edgepb.Resource, conf *tls.Config,
 // proxy the one to u in mode: the one s has for its target, else the one of
 // prev, else a new one, added to s.
 func (m Maker) proxy(s, prev *Set, mode edgepb.TlsMode, u *edgepb.Upstream,
-	conf *tls.Config) (*proxy, error) {
+	how Dial) (*proxy, error) {
 	target, err := targetOf(mode, u)
 	if err != nil {
 		return nil, fmt.Errorf("reverse proxy: target: %w", err)
@@ -127,11 +136,12 @@ func (m Maker) proxy(s, prev *Set, mode edgepb.TlsMode, u *edgepb.Upstream,
 	}
 
 	opts := szhttp.ReverseOptions{
-		TLS: conf, MaxConns: m.maxConnsOf(u), Guard: m.Guard,
+		TLS: how.TLS, MaxConns: m.maxConnsOf(u), Guard: m.Guard,
+		Conns: how.Conns,
 	}
 
 	p := prev.find(func(p *proxy) bool {
-		return conf == nil && !p.ownTLS && dials(p) &&
+		return how.TLS == nil && !p.ownTLS && dials(p) &&
 			p.maxConns == opts.MaxConns
 	})
 	if p == nil {
@@ -141,7 +151,7 @@ func (m Maker) proxy(s, prev *Set, mode edgepb.TlsMode, u *edgepb.Upstream,
 		}
 
 		p = &proxy{ReverseProxy: rev, target: target,
-			maxConns: opts.MaxConns, ownTLS: conf != nil}
+			maxConns: opts.MaxConns, ownTLS: how.TLS != nil}
 	}
 
 	s.proxies = append(s.proxies, p)
@@ -183,6 +193,21 @@ func (s *Set) Release(kept *Set) {
 			p.CloseIdleConnections()
 		}
 	}
+}
+
+// Reclaim closes the idle connections of the proxies of s, one proxy after
+// another until enough reports that no more are needed, and returns whether
+// it did.
+func (s *Set) Reclaim(enough func() bool) bool {
+	if s == nil {
+		return false
+	}
+
+	return slices.ContainsFunc(s.proxies, func(p *proxy) bool {
+		p.CloseIdleConnections()
+
+		return enough()
+	})
 }
 
 // find the first proxy of s is reports, nil for none.
