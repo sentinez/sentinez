@@ -117,13 +117,16 @@ func (s *Space) Blocked(addr netip.Addr, now time.Time) bool {
 }
 
 // Start makes s, just built, the one its namespace runs next: what it took
-// over from the previous one follows its setting from now on.
+// over from the previous one follows its setting from now on. Its tenant may
+// reclaim its idle connections until it is released.
 func (s *Space) Start() {
 	s.Rooms.Apply()
+	s.Tenant.run(s)
 }
 
-// Release closes the idle connections of s to its upstreams, but for what
-// kept, the Space in its place, took over; nil for none.
+// Release ends s, which its namespace runs no more, or never did: it closes
+// its idle connections to its upstreams, but for what kept, the Space in its
+// place, took over; nil for none.
 func (s *Space) Release(kept *Space) {
 	if s == nil {
 		return
@@ -135,4 +138,5 @@ func (s *Space) Release(kept *Space) {
 	}
 
 	s.Upstreams.Release(upstreams)
+	s.Tenant.stop(s)
 }

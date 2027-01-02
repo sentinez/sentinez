@@ -56,9 +56,7 @@ func TestTransportRefusesAnAddressNoUpstreamHas(t *testing.T) {
 func TestPassthroughRefusesAnAddressNoUpstreamHas(t *testing.T) {
 	backend, roots := tlsBackend(t)
 	addr := unspecifiedOf(t, backend)
-	lis := listenSNI(t, func(string) ([]string, bool) {
-		return []string{addr}, true
-	})
+	lis := listenSNI(t, passTo(true, addr))
 
 	_, err := getOver(t, lis.Addr().String(), _backendName, roots)
 
@@ -106,9 +104,7 @@ func TestPassthroughChecksWithTheGuard(t *testing.T) {
 	backend, roots := tlsBackend(t)
 	lis, err := StdListen("127.0.0.1:0", WithTCP(),
 		WithUpstreamGuard(privateGuard(t)),
-		WithPassthrough(func(string) ([]string, bool) {
-			return []string{backend.Listener.Addr().String()}, true
-		}))
+		WithPassthrough(passTo(true, backend.Listener.Addr().String())))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = lis.Close() })
 

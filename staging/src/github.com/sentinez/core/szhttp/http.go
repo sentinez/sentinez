@@ -170,6 +170,10 @@ type ReverseOptions struct {
 	// Guard refuses the addresses the upstream may not resolve to; the
 	// zero one those no upstream has.
 	Guard UpstreamGuard
+	// Conns, when not nil, bounds the connections to the upstream with
+	// those of every other proxy it is given to: past it a request fails
+	// (502).
+	Conns ConnQuota
 }
 
 type ReverseProxy interface {

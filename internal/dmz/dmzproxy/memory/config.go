@@ -63,8 +63,8 @@ func newSealer(conf *settingpb.Config) (*seal.Sealer, error) {
 }
 
 // tenantLimits the most a tenant takes of this edge, of the SZ_TENANT_MAX_*
-// of conf. Unset: no limit on its requests, the right one depends on the
-// host, and the defaults for the size of its settings.
+// of conf. Unset: no limit on its requests nor its connections, the right one
+// depends on the host, and the defaults for the size of its settings.
 func tenantLimits(conf *settingpb.Config) (space.Limits, error) {
 	var l space.Limits
 
@@ -74,6 +74,7 @@ func tenantLimits(conf *settingpb.Config) (space.Limits, error) {
 		limit *int64
 	}{
 		{settingpb.Sz_SZ_TENANT_MAX_REQUESTS, 0, &l.Requests},
+		{settingpb.Sz_SZ_TENANT_MAX_UPSTREAM_CONNS, 0, &l.Conns},
 		{settingpb.Sz_SZ_TENANT_MAX_ROOM_PLACES,
 			defaults.TenantMaxRoomPlaces, &l.Size.RoomPlaces},
 		{settingpb.Sz_SZ_TENANT_MAX_LIMITERS,

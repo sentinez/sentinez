@@ -48,7 +48,9 @@ func TestPassthroughResolvesUpstreams(t *testing.T) {
 	got, ok := m.Passthrough("MTLS.example.com")
 
 	require.True(t, ok)
-	assert.Equal(t, []string{_upstreamServer + ":443", "10.0.0.2:443"}, got)
+	assert.Equal(t, []string{_upstreamServer + ":443", "10.0.0.2:443"},
+		got.Addrs)
+	assert.Nil(t, got.Conns, "no limit")
 }
 
 func TestPassthroughSkipsOtherDomains(t *testing.T) {

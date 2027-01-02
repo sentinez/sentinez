@@ -77,6 +77,7 @@ sau dùng lại trạng thái mà các test trước tạo ra.
 | EDG-04 | Làm cho mọi upstream của một location không truy cập được | Trang `502` |
 | EDG-05 | Xem log của một request | Dòng log có request id, `tenant_id`, `resource_id`, và các trường GeoIP nếu là IP public |
 | EDG-06 | `SZ_TENANT_MAX_REQUESTS=2`, hai tenant trên một edge, upstream mất 5 giây mới trả lời: gửi 3 request cùng lúc tới hai domain của tenant đầu, rồi một request tới domain của tenant thứ hai | Hai request của tenant đầu được phục vụ, request thứ ba nhận trang `503` kèm `Retry-After`. Request của tenant thứ hai được phục vụ. Khi hai request kia xong, tenant đầu lại được phục vụ |
+| EDG-07 | `SZ_TENANT_MAX_UPSTREAM_CONNS=4`, hai domain của một tenant, mỗi domain một origin, và một domain của tenant khác; origin mất 2 giây mới trả lời: gửi 6 request cùng lúc tới domain đầu, trong lúc đó gửi một request tới mỗi domain còn lại, rồi một request tới domain thứ hai khi chúng xong | Bốn trong sáu request được phục vụ, hai nhận `502`, domain thứ hai cũng vậy; tenant kia được phục vụ. Khi chúng xong, domain thứ hai được phục vụ: nó lấy chỗ của một kết nối idle |
 
 ### SEC: SecRule, limiter và CRS
 

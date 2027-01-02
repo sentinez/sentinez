@@ -252,6 +252,13 @@ export enum Sz {
    */
   SZ_TENANT_MAX_REQUESTS = 56,
   /**
+   * SZ_TENANT_MAX_UPSTREAM_CONNS - most connections of an edge to the upstreams of a tenant, all its
+   * namespaces together, the idle ones, the websockets and the passthrough
+   * included: past it the idle ones are closed, then a request is answered
+   * 502; unset: no limit
+   */
+  SZ_TENANT_MAX_UPSTREAM_CONNS = 57,
+  /**
    * SZ_TENANT_MAX_ROOM_PLACES - most places the active waiting rooms of a tenant have on an edge, the
    * sum of their maxConcurrent: a setting past it is not loaded; unset:
    * 1000000
@@ -438,6 +445,9 @@ export function szFromJSON(object: any): Sz {
     case 56:
     case "SZ_TENANT_MAX_REQUESTS":
       return Sz.SZ_TENANT_MAX_REQUESTS;
+    case 57:
+    case "SZ_TENANT_MAX_UPSTREAM_CONNS":
+      return Sz.SZ_TENANT_MAX_UPSTREAM_CONNS;
     case 58:
     case "SZ_TENANT_MAX_ROOM_PLACES":
       return Sz.SZ_TENANT_MAX_ROOM_PLACES;
@@ -567,6 +577,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_CDN_CACHE_SHARE";
     case Sz.SZ_TENANT_MAX_REQUESTS:
       return "SZ_TENANT_MAX_REQUESTS";
+    case Sz.SZ_TENANT_MAX_UPSTREAM_CONNS:
+      return "SZ_TENANT_MAX_UPSTREAM_CONNS";
     case Sz.SZ_TENANT_MAX_ROOM_PLACES:
       return "SZ_TENANT_MAX_ROOM_PLACES";
     case Sz.SZ_TENANT_MAX_LIMITERS:

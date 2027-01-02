@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/network"
+	"github.com/sentinez/core/szhttp"
 )
 
 // ControlFunc is a net.Dialer.Control: it runs on each resolved address
@@ -31,13 +32,18 @@ type ControlFunc func(network, address string, c syscall.RawConn) error
 
 type dialer struct {
 	control ControlFunc
+	// conns gives each connection a place, held until it is closed; nil:
+	// unbounded
+	conns szhttp.ConnQuota
 }
 
 func (d *dialer) dial(n, address string,
 	timeout time.Duration) (net.Conn, error) {
 	nd := &net.Dialer{Timeout: timeout, Control: d.control}
 
-	return nd.Dial(n, address)
+	return szhttp.DialIn(d.conns, func() (net.Conn, error) {
+		return nd.Dial(n, address)
+	})
 }
 
 func (d *dialer) DialConnection(n, address string, timeout time.Duration, tlsConfig *tls.Config) (conn network.Conn, err error) {
@@ -73,7 +79,9 @@ func NewDialer() network.Dialer {
 	return &dialer{}
 }
 
-// NewControlDialer is NewDialer with control run before each connection.
-func NewControlDialer(control ControlFunc) network.Dialer {
-	return &dialer{control: control}
+// NewControlDialer is NewDialer with control run before each connection, each
+// holding a place of conns (nil: unbounded).
+func NewControlDialer(control ControlFunc, conns szhttp.ConnQuota,
+) network.Dialer {
+	return &dialer{control: control, conns: conns}
 }
