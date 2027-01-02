@@ -242,25 +242,7 @@ func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 		return 0, 0, err
 	}
 
-	var changed []proto.Message
-	for _, row := range rows {
-		id := idOf(row)
-		old, ok := held[id]
-		same := ok && proto.Equal(old, row)
-
-		// what the memory holds fits; else it stays in held, to delete
-		if !same && !fits(table.Name(), row) {
-			continue
-		}
-		delete(held, id)
-
-		if !same {
-			debugDiff(table.Name(), id, old, row)
-
-			changed = append(changed, row)
-		}
-	}
-
+	changed := changedRows(table.Name(), rows, held)
 	if err := s.upsert(ctx, table.Name(), changed, publish); err != nil {
 		return 0, 0, err
 	}
@@ -274,6 +256,32 @@ func (s *Syncer) diff(ctx context.Context, table centraldatarepos.Table,
 	}
 
 	return len(changed), len(held), nil
+}
+
+// changedRows the rows that fit and that held, by id, lacks or has different.
+// It takes the rows kept out of held, which then has the ones to delete.
+func changedRows(table dbx.Table, rows []proto.Message,
+	held map[string]proto.Message) []proto.Message {
+	var changed []proto.Message
+	for _, row := range rows {
+		id := idOf(row)
+		old, ok := held[id]
+		same := ok && proto.Equal(old, row)
+
+		// what the memory holds fits; else it stays in held, to delete
+		if !same && !fits(table, row) {
+			continue
+		}
+		delete(held, id)
+
+		if !same {
+			debugDiff(table, id, old, row)
+
+			changed = append(changed, row)
+		}
+	}
+
+	return changed
 }
 
 // tableSync what the sync of a table read and changed in the memory.
