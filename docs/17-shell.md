@@ -44,7 +44,8 @@ SZ_TLS_CERT=deploy/certs/internal/sentinez.apps.apiserver.pem
 SZ_TLS_KEY=deploy/certs/internal/sentinez.apps.apiserver-key.pem
 ```
 
-Log in to the console as a super admin and open Operations > Shell. An edge is
+Log in to the console as a super admin, select the tenant `sentinez` and open
+Operations > Shell. An edge is
 listed when it has `SZ_CONSUL_URI` and `SZ_EDGE_ADVERTISE_ADDRESS`, the
 `host:port` of its gRPC service as szshell reaches it.
 
@@ -93,7 +94,7 @@ terminal; the text ones are JSON: `auth` and `resize` from the browser,
 
 | Layer | Guard |
 |---|---|
-| Who | `ROLE_SUPER_ADMIN` or `SZ_ADMIN_USERNAME`, checked by the API server. szshell takes calls with the certificate `sentinez.apps.apiserver` only |
+| Who | `ROLE_SUPER_ADMIN` in `tnt_sentinez` or `SZ_ADMIN_USERNAME`, checked by the API server. szshell takes calls with the certificate `sentinez.apps.apiserver` only |
 | Edge | The relay passes on `Status`, `ListSettings`, `GetSetting` and the dry runs of `PutSetting`, and the edge checks the same for the certificate `sentinez.apps.shell`. The values of the upstream headers are `REDACTED` ([16.5](16-szctl.md#165-access)) |
 | Secrets | None in the container: the certificate stays in szshell |
 | Network | One network per shell, without a route out: no Internet, no Consul, no other edge nor shell. The container only reaches the relay, named `edge`: 8443 (gRPC) and 7443 (HTTPS) |
@@ -125,8 +126,8 @@ In production:
 
 ## 17.5 Known limits
 
-- **A super admin of any tenant reads the settings of every tenant** on the
-  edge. Do not give `ROLE_SUPER_ADMIN` to a customer.
+- **A super admin reads the settings of every tenant** on the edge. They are
+  the members of `tnt_sentinez` with that role: do not add a customer to it.
 - Taking the role away does not end a shell already open; it ends within the
   hour.
 - There is no saved home and no way back to a shell: after a network cut, open

@@ -178,6 +178,34 @@ func TestMarkNotificationsReadWithoutTenant(t *testing.T) {
 	require.NoError(t, err)
 }
 
+// TestNotificationsOfEveryTenant: a caller of every tenant names those whose
+// read state it asks for; the repo mock fails the test if it is called.
+func TestNotificationsOfEveryTenant(t *testing.T) {
+	h, _ := handlerOf(t, authz.SentinezTenantId)
+
+	_, err := h.ListNotifications(
+		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
+		&commspb.ListNotificationsRequest{})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	_, err = h.MarkNotificationsRead(marking(t),
+		&commspb.MarkNotificationsReadRequest{})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestMarkNotificationsReadOfAnyTenant(t *testing.T) {
+	h, notifications := handlerOf(t, authz.SentinezTenantId)
+	notifications.EXPECT().
+		MarkRead(mock.Anything, "user_1", []string{"tnt_other"}).Return(nil)
+
+	_, err := h.MarkNotificationsRead(marking(t),
+		&commspb.MarkNotificationsReadRequest{
+			TenantIds: []string{"tnt_other"},
+		})
+
+	require.NoError(t, err)
+}
+
 func notifyOf(tenantId string) *commspb.NotifyRequest {
 	return &commspb.NotifyRequest{TenantId: tenantId}
 }
@@ -238,6 +266,12 @@ var _subscribeTests = []subscribeTest{
 		giveCtx:       streaming,
 		giveRequested: []string{"tnt_b", "tnt_other"},
 		wantReceived:  map[string]bool{"tnt_a": false, "tnt_b": true},
+	},
+	{
+		name:         "every tenant",
+		giveTenants:  []string{authz.SentinezTenantId},
+		giveCtx:      streaming,
+		wantReceived: map[string]bool{"tnt_a": true, "tnt_b": true},
 	},
 	{
 		name:         "no tenant",

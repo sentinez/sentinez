@@ -121,7 +121,7 @@
           },
           {
             "name": "tenantIds",
-            "description": "Tenants of the logs, any of them; all those of the caller when empty.",
+            "description": "Tenants of the logs, any of them; all those of the caller when empty.\nRequired from a member of tnt_sentinez, who reads them all.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -234,7 +234,7 @@
           },
           {
             "name": "tenantIds",
-            "description": "Tenants of the logs, any of them; all those of the caller when empty.",
+            "description": "Tenants of the logs, any of them; all those of the caller when empty.\nRequired from a member of tnt_sentinez, who reads them all.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -325,7 +325,7 @@
         "parameters": [
           {
             "name": "tenantIds",
-            "description": "Tenants of the logs, any of them; all those of the caller when empty.",
+            "description": "Tenants of the logs, any of them; all those of the caller when empty.\nRequired from a member of tnt_sentinez, who reads them all.",
             "in": "query",
             "required": false,
             "type": "array",

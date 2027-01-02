@@ -288,14 +288,22 @@ Tenant mới luôn bắt đầu ở plan `FREE` (người gọi `PORTAL` xin pla
 
 - Thứ bậc `SUPER_ADMIN` > `ADMIN` > `LEADER` > `MEMBER` > `ASSOCIATE` >
   `PARTNER`. Control plane `ADMIN` làm được mọi thứ.
+- **Tenant `tnt_sentinez`** (`authz.SentinezTenantId`) vận hành nền tảng.
+  szapiserver tạo nó khi khởi động, và không ai xóa được. Vai trò của một
+  member ở đây có hiệu lực ở mọi tenant: `ASSOCIATE` đọc được mọi tenant,
+  `ADMIN` quản lý được mọi tenant. Chỉ tenant này có super admin:
+  `SUPER_ADMIN` không gán được ở tenant khác, và ở đó không có tác dụng. Chỉ
+  site `ADMIN` thêm, sửa hay xóa được member của nó.
 - Người gọi ngoài tenant nhận `NotFound` nên không biết gì về tenant; người
   trong tenant nhưng thiếu vai trò nhận `PermissionDenied`.
-- Chỉ gán được vai trò tối đa bằng vai trò của chính người gọi, không bao
-  giờ `SUPER_ADMIN` (chỉ site `ADMIN` gán được), và tenant không
-  được mất admin cuối cùng.
+- Chỉ gán được vai trò tối đa bằng vai trò của chính người gọi, và tenant
+  không được mất admin cuối cùng.
 - Các list bị giới hạn theo tenant/resource của người gọi (`TenantIds`,
   `ResourceIds`, `Scoped`). Người gọi không thấy gì nhận list rỗng mà không
-  query: filter rỗng sẽ khớp mọi thứ.
+  query: filter rỗng sẽ khớp mọi thứ. Member của `tnt_sentinez` không bị giới
+  hạn, nhưng phải nêu tenant khi đọc audit log (log không thuộc tenant nào chỉ
+  dành cho site `ADMIN`) và thông báo (đã đọc hay chưa được lưu theo từng
+  tenant): `ScopedNamedTenants`.
 - Rule security lấy tenant từ resource của nó, không từ request.
 
 ## 7.3 IAM
@@ -539,8 +547,8 @@ node tại một nơi: `name`, `region` (`NA`, `EU`, `APAC`), `city`, `country`
 (ISO 3166-1 alpha-2), `status` (`HEALTHY`, `DEGRADED`, `DOWN`; mặc định
 healthy khi tạo), `nodes` và các địa chỉ `anycast` DNS trả về cho cụm. Cluster
 không thuộc tenant nào: mọi người gọi đã đăng nhập đều đọc được, nhưng chỉ
-super admin được ghi, tức admin site hoặc user có `ROLE_SUPER_ADMIN`
-ở bất kỳ tenant nào (`roles` của các RPC này).
+super admin được ghi, tức admin site hoặc member của `tnt_sentinez` có
+`ROLE_SUPER_ADMIN` (`roles` của các RPC này).
 
 Một `DomainRoute` (bảng `platform.domainroutes`, `targets` lưu JSONB) là cách
 DNS điều hướng một resource tới các cluster: `policy` (`GEO`, `LATENCY`,
@@ -1318,7 +1326,7 @@ lưu thông báo của các tenant và đẩy chúng xuống console.
 | `repos/notifications` (`notificationrepo.INotification`) | Bảng `comms.notifications`: `commspb.Notification` (`Metadata` flatten, `id` prefix `ntf_`, `event` = `notify.v1.Notification` flatten thành `event_title`, `event_noti_type`, `event_message`, `tenant_id`), index `(tenant_id, metadata_created_at)`. `List` luôn trả bản mới nhất trước, có phân trang hay không. `Create` gán id và hai mốc thời gian, nên thông báo trả về có sẵn chúng |
 | `handler.Hub` | Phát tán trong bộ nhớ: mỗi subscriber có bộ lọc tenant và bộ đệm 16; subscriber đầy thì mất thông báo chứ không chặn `Publish` |
 | `Notify` (chỉ gRPC, không có route REST, chỉ `SITE_SERVICE`) | `NotifyRequest{tenant_id, event}`, cả hai bắt buộc (`tenant_id` có tiền tố `tnt_`), protovalidate kiểm, sai thì `InvalidArgument`. Lưu một `Notification{tenant_id, event}`, rồi publish lên hub và trả nó về; lưu lỗi thì không đẩy gì. Token user nhận `PermissionDenied`, không token nhận `Unauthenticated`. Do các job cron trong tiến trình apiserver gọi ([Cron](#cron-job-định-kỳ)) |
-| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
+| `ListNotifications` (`GET /comms/notifications`, PORTAL/ADMIN) | `authz.ScopedNamedTenants`: các tenant của người gọi, thu hẹp theo `tenant_ids` nếu có; người không thuộc tenant nào nhận danh sách rỗng mà không truy vấn; admin thấy mọi tenant |
 | `MarkNotificationsRead` (`POST /comms/notifications/read`, PORTAL) | Đánh dấu đã đọc, chỉ cho người gọi, các thông báo đã lưu tới lúc đó của các tenant của họ, trong `tenant_ids` nếu có. `ListNotifications` trả số chưa đọc trong `unread`, bằng 0 với site admin |
 | `ServerStreamNotification` (gRPC server stream, PORTAL/ADMIN) | Subscribe hub với các tenant của người gọi (`authz.TenantIds`, thu hẹp theo `tenant_ids`), đọc lại mỗi phút (`_scopeInterval`), không đọc được thì stream kết thúc; gửi header khi đã subscribe, rồi từng thông báo khớp. Người không thuộc tenant nào giữ một stream rảnh. Apiserver chuyển nó thành SSE ([6.1](06-gateway.md#stream-thông-báo-sse)) |
 

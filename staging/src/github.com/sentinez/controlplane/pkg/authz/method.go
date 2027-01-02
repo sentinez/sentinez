@@ -140,7 +140,7 @@ func (a *Authorizer) membersOf(ctx context.Context, auth *headers.Auth,
 	return a.listMembers(ctx, &platformpb.ListMemberRequest{UserId: userId})
 }
 
-// membersIn is membersOf for one tenant.
+// membersIn is membersOf for the memberships that act in one tenant.
 func (a *Authorizer) membersIn(ctx context.Context, auth *headers.Auth,
 	tenantId string) ([]*platformpb.Member, error) {
 
@@ -152,13 +152,14 @@ func (a *Authorizer) membersIn(ctx context.Context, auth *headers.Auth,
 	members, ok := readMembers(ctx, userId)
 	if !ok {
 		return a.listMembers(ctx, &platformpb.ListMemberRequest{
-			TenantIds: []string{tenantId}, UserId: userId,
+			TenantIds: []string{tenantId, SentinezTenantId},
+			UserId:    userId,
 		})
 	}
 
 	var in []*platformpb.Member
 	for _, member := range members {
-		if member.GetTenantId() == tenantId {
+		if reaches(member, tenantId) {
 			in = append(in, member)
 		}
 	}
@@ -178,6 +179,8 @@ func readMembers(ctx context.Context, userId string,
 	return c.members, true
 }
 
+// listMembers returns the members of req with the roles they have (RolesIn):
+// every check reads them here.
 func (a *Authorizer) listMembers(ctx context.Context,
 	req *platformpb.ListMemberRequest) ([]*platformpb.Member, error) {
 
@@ -186,7 +189,7 @@ func (a *Authorizer) listMembers(ctx context.Context,
 		return nil, fmt.Errorf("member.List: %w", err)
 	}
 
-	return resp.GetMembers(), nil
+	return withRolesIn(resp.GetMembers()), nil
 }
 
 func tenantsOf(members []*platformpb.Member) []string {

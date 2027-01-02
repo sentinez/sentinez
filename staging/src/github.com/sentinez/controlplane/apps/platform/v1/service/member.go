@@ -67,7 +67,9 @@ func (svc *Service) CreateMember(ctx context.Context,
 		return nil, err
 	}
 
-	if err = checkPartner(req.GetRoles(), req.GetPartnerAccess()); err != nil {
+	err = checkMember(req.GetTenantId(), req.GetRoles(),
+		req.GetPartnerAccess())
+	if err != nil {
 		return nil, err
 	}
 
@@ -87,6 +89,19 @@ func (svc *Service) CreateMember(ctx context.Context,
 	}
 
 	return &platformpb.CreateMemberResponse{Member: member}, nil
+}
+
+// checkMember fails when a member of the tenant can not be given roles with
+// access: a super admin is a member of the tenant that runs the platform.
+func checkMember(tenantId string, roles []typepb.Role,
+	access *typepb.PartnerAccess) error {
+	if len(authz.RolesIn(tenantId, roles)) != len(roles) {
+		return szerror.StatusInvalidArgumentF(
+			"only a member of tenant %s can be a super admin",
+			authz.SentinezTenantId)
+	}
+
+	return checkPartner(roles, access)
 }
 
 // requireNotMember fails with AlreadyExists when the user is a member of the
@@ -154,7 +169,8 @@ func (svc *Service) memberAfter(ctx context.Context,
 		roles = req.GetRoles()
 	}
 
-	if err = checkPartner(roles, req.GetPartnerAccess()); err != nil {
+	err = checkMember(member.GetTenantId(), roles, req.GetPartnerAccess())
+	if err != nil {
 		return nil, err
 	}
 
@@ -213,21 +229,20 @@ func (svc *Service) getMember(
 
 // keepAdmin fails when member is the last admin of its tenant and would stop
 // being one: with newRoles that rank lower, or with none (a removal). A
-// tenant without an admin can not be managed any more.
+// tenant without an admin can not be managed any more, but the one that runs
+// the platform: the admin site manages it.
 func (svc *Service) keepAdmin(ctx context.Context, member *platformpb.Member,
 	newRoles []typepb.Role) error {
 
-	manage := perms.Rank(authz.Manage)
-	if perms.RankOf(member.GetRoles()) < manage {
-		return nil
-	}
-
-	if perms.RankOf(newRoles) >= manage {
+	tenantId := member.GetTenantId()
+	if tenantId == authz.SentinezTenantId ||
+		!manages(tenantId, member.GetRoles()) ||
+		manages(tenantId, newRoles) {
 		return nil
 	}
 
 	resp, err := svc.member.List(ctx, &platformpb.ListMemberRequest{
-		TenantIds: []string{member.GetTenantId()},
+		TenantIds: []string{tenantId},
 	})
 	if err != nil {
 		return fmt.Errorf("member.List: %w", err)
@@ -235,13 +250,18 @@ func (svc *Service) keepAdmin(ctx context.Context, member *platformpb.Member,
 
 	for _, other := range resp.GetMembers() {
 		if other.GetId() != member.GetId() &&
-			perms.RankOf(other.GetRoles()) >= manage {
+			manages(tenantId, other.GetRoles()) {
 
 			return nil
 		}
 	}
 
 	return szerror.StatusForbiddenF(
-		"the last admin of tenant %s can not lose the role",
-		member.GetTenantId())
+		"the last admin of tenant %s can not lose the role", tenantId)
+}
+
+// manages reports whether a member of the tenant with roles manages it.
+func manages(tenantId string, roles []typepb.Role) bool {
+	return perms.RankOf(authz.RolesIn(tenantId, roles)) >=
+		perms.Rank(authz.Manage)
 }

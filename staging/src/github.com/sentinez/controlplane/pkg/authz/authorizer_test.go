@@ -194,7 +194,10 @@ func TestRequireAny_SuperAdmin(t *testing.T) {
 		giveCtx  context.Context
 		wantCode codes.Code
 	}{
-		{"super admin of a tenant", asUser("user_9"), codes.OK},
+		{"super admin", asUser("user_super"), codes.OK},
+		{"admin of sentinez", asUser("user_admin"), codes.PermissionDenied},
+		{"super admin of another tenant", asUser("user_9"),
+			codes.PermissionDenied},
 		{"admin site", asAdmin(), codes.OK},
 		{"tenant admin", asUser("user_2"), codes.PermissionDenied},
 		{"leader", asUser("user_1"), codes.PermissionDenied},
@@ -205,9 +208,7 @@ func TestRequireAny_SuperAdmin(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			az, members := newAuthorizer()
-			members.members = append(members.members,
-				member("user_9", "tnt_d", _super))
+			az := withSentinez()
 
 			for _, method := range []*typepb.XMethod{_global, _globalRead} {
 				_, err := az.RequireAny(tt.giveCtx, method)
@@ -366,24 +367,6 @@ func TestScopes_NoUserInToken(t *testing.T) {
 
 	assert.Equal(t, codes.Unauthenticated, status.Code(tenantErr))
 	assert.Equal(t, codes.Unauthenticated, status.Code(resourceErr))
-}
-
-func TestCoMemberUserIds(t *testing.T) {
-	az, _ := newAuthorizer()
-
-	got, err := az.CoMemberUserIds(asUser("user_1"))
-
-	require.NoError(t, err)
-	assert.ElementsMatch(t, []string{"user_1", "user_2"}, got)
-}
-
-func TestCoMemberUserIds_NoMembership(t *testing.T) {
-	az, _ := newAuthorizer()
-
-	got, err := az.CoMemberUserIds(asUser("user_9"))
-
-	require.NoError(t, err)
-	assert.Equal(t, []string{"user_9"}, got)
 }
 
 func TestScoped(t *testing.T) {

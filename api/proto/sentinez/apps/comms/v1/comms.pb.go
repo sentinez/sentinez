@@ -142,7 +142,7 @@ type ListNotificationsRequest struct {
 	Page  *v11.Pages             `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	Ids   []string               `protobuf:"bytes,10,rep,name=ids,proto3" json:"ids,omitempty"`
 	// tenant_id of the rows, any of them; none means every tenant of the
-	// caller.
+	// caller. Required from a member of tnt_sentinez, who reads them all.
 	TenantIds     []string `protobuf:"bytes,11,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -265,7 +265,7 @@ func (x *ListNotificationsResponse) GetUnread() int64 {
 type MarkNotificationsReadRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// tenant_ids of the notifications, any of them; none means every tenant of
-	// the caller.
+	// the caller. Required from a member of tnt_sentinez, who reads them all.
 	TenantIds     []string `protobuf:"bytes,1,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

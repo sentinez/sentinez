@@ -27,7 +27,7 @@ export interface ListNotificationsRequest {
   ids: string[];
   /**
    * tenant_id of the rows, any of them; none means every tenant of the
-   * caller.
+   * caller. Required from a member of tnt_sentinez, who reads them all.
    */
   tenantIds: string[];
 }
@@ -46,7 +46,7 @@ export interface ListNotificationsResponse {
 export interface MarkNotificationsReadRequest {
   /**
    * tenant_ids of the notifications, any of them; none means every tenant of
-   * the caller.
+   * the caller. Required from a member of tnt_sentinez, who reads them all.
    */
   tenantIds: string[];
 }

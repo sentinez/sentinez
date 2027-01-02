@@ -2434,6 +2434,7 @@ type ListAuditLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Page  *v1.Pages              `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
 	// Tenants of the logs, any of them; all those of the caller when empty.
+	// Required from a member of tnt_sentinez, who reads them all.
 	TenantIds []string `protobuf:"bytes,2,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	// Resources of the logs, any of them; all when empty.
 	ResourceIds []string `protobuf:"bytes,3,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
@@ -2587,6 +2588,7 @@ type GetAuditLogHistogramRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Resolution v1.HistogramResolution `protobuf:"varint,1,opt,name=resolution,proto3,enum=sentinez.types.v1.HistogramResolution" json:"resolution,omitempty"`
 	// Tenants of the logs, any of them; all those of the caller when empty.
+	// Required from a member of tnt_sentinez, who reads them all.
 	TenantIds []string `protobuf:"bytes,2,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	// Resources of the logs, any of them; all when empty.
 	ResourceIds []string `protobuf:"bytes,3,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`
@@ -2774,6 +2776,7 @@ func (x *GetAuditLogHistogramResponse) GetTruncated() bool {
 type GetAuditLogTopValuesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Tenants of the logs, any of them; all those of the caller when empty.
+	// Required from a member of tnt_sentinez, who reads them all.
 	TenantIds []string `protobuf:"bytes,1,rep,name=tenant_ids,json=tenantIds,proto3" json:"tenant_ids,omitempty"`
 	// Resources of the logs, any of them; all when empty.
 	ResourceIds []string `protobuf:"bytes,2,rep,name=resource_ids,json=resourceIds,proto3" json:"resource_ids,omitempty"`

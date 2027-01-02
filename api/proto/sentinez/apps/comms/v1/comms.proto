@@ -163,7 +163,7 @@ message ListNotificationsRequest {
   sentinez.types.v1.Pages page = 1;
   repeated string ids = 10;
   // tenant_id of the rows, any of them; none means every tenant of the
-  // caller.
+  // caller. Required from a member of tnt_sentinez, who reads them all.
   repeated string tenant_ids = 11 [(sentinez.types.v1.x_field).audit.tenant_id = true];
 }
 
@@ -178,7 +178,7 @@ message ListNotificationsResponse {
 
 message MarkNotificationsReadRequest {
   // tenant_ids of the notifications, any of them; none means every tenant of
-  // the caller.
+  // the caller. Required from a member of tnt_sentinez, who reads them all.
   repeated string tenant_ids = 1 [(sentinez.types.v1.x_field).audit.tenant_id = true];
 }
 

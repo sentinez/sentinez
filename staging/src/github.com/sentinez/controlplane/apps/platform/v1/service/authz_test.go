@@ -16,6 +16,7 @@ package platformsvc
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/sentinez/common/szerror"
@@ -46,19 +47,27 @@ func memberships(t *testing.T, userId string, role typepb.Role,
 ) *membermock.MockIMember {
 	t.Helper()
 
+	return membershipIn(t, _tenantId, userId, role)
+}
+
+// membershipIn is memberships in the tenant in.
+func membershipIn(t *testing.T, in, userId string, role typepb.Role,
+) *membermock.MockIMember {
+	t.Helper()
+
 	repo := membermock.NewMockIMember(t)
 	repo.EXPECT().List(mock.Anything, mock.Anything).RunAndReturn(
 		func(_ context.Context, req *platformpb.ListMemberRequest,
 		) (*platformpb.ListMemberResponse, error) {
-			in := len(req.GetTenantIds()) == 0 ||
-				req.GetTenantIds()[0] == _tenantId
-			if !in || req.GetUserId() != userId {
+			asked := len(req.GetTenantIds()) == 0 ||
+				slices.Contains(req.GetTenantIds(), in)
+			if !asked || req.GetUserId() != userId {
 				return &platformpb.ListMemberResponse{}, nil
 			}
 
 			return &platformpb.ListMemberResponse{
 				Members: []*platformpb.Member{{
-					Id: "mem_self", UserId: userId, TenantId: _tenantId,
+					Id: "mem_self", UserId: userId, TenantId: in,
 					Roles: roleOf(role),
 				}},
 			}, nil
@@ -438,30 +447,43 @@ func tenantOnPlan(t *testing.T, plan typepb.Plan, wantUpdate bool,
 	return repo
 }
 
+// What the cases of TestUpdateTenantPlan give.
+const (
+	_free     = typepb.Plan_PLAN_FREE
+	_std      = typepb.Plan_PLAN_STANDARD
+	_pro      = typepb.Plan_PLAN_PRO
+	_admin    = typepb.Role_ROLE_ADMIN
+	_super    = typepb.Role_ROLE_SUPER_ADMIN
+	_sentinez = authz.SentinezTenantId
+)
+
+var _planCases = []struct {
+	name        string
+	giveIn      string
+	giveRole    typepb.Role
+	giveCurrent typepb.Plan
+	givePlan    typepb.Plan
+	wantCode    codes.Code
+}{
+	{"admin picks a higher plan", _tenantId, _admin, _free, _pro,
+		codes.PermissionDenied},
+	{"admin picks a lower plan", _tenantId, _admin, _pro, _std,
+		codes.PermissionDenied},
+	{"admin keeps the plan", _tenantId, _admin, _std, _std, codes.OK},
+	{"admin leaves the plan out", _tenantId, _admin, _std,
+		typepb.Plan_PLAN_UNSPECIFIED, codes.OK},
+	{"super admin", _sentinez, _super, _free, _pro, codes.OK},
+	{"admin of sentinez", _sentinez, _admin, _free, _pro,
+		codes.PermissionDenied},
+	{"super admin of no sentinez", _tenantId, _super, _free, _pro,
+		codes.PermissionDenied},
+}
+
 func TestUpdateTenantPlan(t *testing.T) {
-	const free, std, pro = typepb.Plan_PLAN_FREE, typepb.Plan_PLAN_STANDARD,
-		typepb.Plan_PLAN_PRO
-
-	tests := []struct {
-		name        string
-		giveRole    typepb.Role
-		giveCurrent typepb.Plan
-		givePlan    typepb.Plan
-		wantCode    codes.Code
-	}{
-		{"admin picks a higher plan", typepb.Role_ROLE_ADMIN, free, pro,
-			codes.PermissionDenied},
-		{"admin picks a lower plan", typepb.Role_ROLE_ADMIN, pro, std,
-			codes.PermissionDenied},
-		{"admin keeps the plan", typepb.Role_ROLE_ADMIN, std, std, codes.OK},
-		{"admin leaves the plan out", typepb.Role_ROLE_ADMIN, std,
-			typepb.Plan_PLAN_UNSPECIFIED, codes.OK},
-		{"super admin", typepb.Role_ROLE_SUPER_ADMIN, free, pro, codes.OK},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range _planCases {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := New(nil, nil, memberships(t, "user_1", tt.giveRole),
+			svc := New(nil, nil,
+				membershipIn(t, tt.giveIn, "user_1", tt.giveRole),
 				tenantOnPlan(t, tt.giveCurrent, tt.wantCode == codes.OK), nil)
 
 			_, err := svc.UpdateTenant(
