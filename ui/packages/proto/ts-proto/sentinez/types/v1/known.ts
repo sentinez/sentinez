@@ -217,55 +217,6 @@ export function featureToJSON(object: Feature): string {
   }
 }
 
-export enum Site {
-  SITE_UNSPECIFIED = 0,
-  SITE_PORTAL = 1,
-  SITE_ADMIN = 2,
-  /**
-   * SITE_SERVICE - SERVICE is an internal service (eg the edge) calling another one; its
-   * tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
-   */
-  SITE_SERVICE = 3,
-  UNRECOGNIZED = -1,
-}
-
-export function siteFromJSON(object: any): Site {
-  switch (object) {
-    case 0:
-    case "SITE_UNSPECIFIED":
-      return Site.SITE_UNSPECIFIED;
-    case 1:
-    case "SITE_PORTAL":
-      return Site.SITE_PORTAL;
-    case 2:
-    case "SITE_ADMIN":
-      return Site.SITE_ADMIN;
-    case 3:
-    case "SITE_SERVICE":
-      return Site.SITE_SERVICE;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return Site.UNRECOGNIZED;
-  }
-}
-
-export function siteToJSON(object: Site): string {
-  switch (object) {
-    case Site.SITE_UNSPECIFIED:
-      return "SITE_UNSPECIFIED";
-    case Site.SITE_PORTAL:
-      return "SITE_PORTAL";
-    case Site.SITE_ADMIN:
-      return "SITE_ADMIN";
-    case Site.SITE_SERVICE:
-      return "SITE_SERVICE";
-    case Site.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
-
 export enum Status {
   STATUS_UNSPECIFIED = 0,
   STATUS_ACTIVE = 1,
@@ -715,11 +666,19 @@ export function histogramIntervalToJSON(object: HistogramInterval): string {
 export interface Empty {
 }
 
+/** Context the caller a token is of: a user, or an internal service. */
 export interface Context {
   name: string;
-  expireAt?: Date | undefined;
+  expireAt?:
+    | Date
+    | undefined;
+  /** user_id is empty for a service. */
   userId: string;
-  site: Site;
+  /**
+   * internal tells an internal service (eg the edge) calling another one; its
+   * tokens are signed with SZ_SERVICE_KEY, never with SZ_SECRET_KEY.
+   */
+  internal: boolean;
 }
 
 function createBaseEmpty(): Empty {
@@ -775,7 +734,7 @@ export const Empty: MessageFns<Empty> = {
 };
 
 function createBaseContext(): Context {
-  return { name: "", expireAt: undefined, userId: "", site: 0 };
+  return { name: "", expireAt: undefined, userId: "", internal: false };
 }
 
 export const Context: MessageFns<Context> = {
@@ -789,8 +748,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       writer.uint32(26).string(message.userId);
     }
-    if (message.site !== 0) {
-      writer.uint32(32).int32(message.site);
+    if (message.internal !== false) {
+      writer.uint32(40).bool(message.internal);
     }
     return writer;
   },
@@ -832,12 +791,12 @@ export const Context: MessageFns<Context> = {
             message.userId = reader.string();
             continue;
           }
-          case 4: {
-            if (tag !== 32) {
+          case 5: {
+            if (tag !== 40) {
               break;
             }
 
-            message.site = reader.int32() as any;
+            message.internal = reader.bool();
             continue;
           }
         }
@@ -865,7 +824,7 @@ export const Context: MessageFns<Context> = {
         : isSet(object.user_id)
         ? globalThis.String(object.user_id)
         : "",
-      site: isSet(object.site) ? siteFromJSON(object.site) : 0,
+      internal: isSet(object.internal) ? globalThis.Boolean(object.internal) : false,
     };
   },
 
@@ -880,8 +839,8 @@ export const Context: MessageFns<Context> = {
     if (message.userId !== "") {
       obj.userId = message.userId;
     }
-    if (message.site !== 0) {
-      obj.site = siteToJSON(message.site);
+    if (message.internal !== false) {
+      obj.internal = message.internal;
     }
     return obj;
   },
@@ -894,7 +853,7 @@ export const Context: MessageFns<Context> = {
     message.name = object.name ?? "";
     message.expireAt = object.expireAt ?? undefined;
     message.userId = object.userId ?? "";
-    message.site = object.site ?? 0;
+    message.internal = object.internal ?? false;
     return message;
   },
 };

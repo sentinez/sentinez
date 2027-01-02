@@ -21,66 +21,12 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-func ExampleAllow_consoleMatch() {
-	viewMethod := &typepb.XMethod{
-		Site: []typepb.Site{
-			typepb.Site_SITE_PORTAL,
-			typepb.Site_SITE_ADMIN,
-		},
-	}
+func ExampleAllow() {
+	sync := &typepb.XMethod{Internal: true}
 
-	// User has PORTAL console
-	userConsole := typepb.Site_SITE_PORTAL
-
-	err := perms.Allow(viewMethod, userConsole)
-	if err == nil {
-		fmt.Println("Access granted")
-	} else {
-		fmt.Println("Access denied")
-	}
-	//Output: Access granted
-}
-
-func ExampleAllow_consoleMismatch() {
-	adminMethod := &typepb.XMethod{
-		Site: []typepb.Site{
-			typepb.Site_SITE_ADMIN,
-		},
-	}
-
-	// User has PORTAL console
-	userConsole := typepb.Site_SITE_PORTAL
-
-	err := perms.Allow(adminMethod, userConsole)
-	if err != nil {
-		fmt.Println("Access denied")
-	}
-	//Output: Access denied
-}
-
-func ExampleAllow_ignoredMethod() {
-	ignoredMethod := &typepb.XMethod{
-		IgnoreSite: true,
-	}
-
-	// Even if user has no matching console, ignored methods allow access
-	userConsole := typepb.Site_SITE_UNSPECIFIED
-
-	err := perms.Allow(ignoredMethod, userConsole)
-	if err == nil {
-		fmt.Println("Access granted")
-	}
-	//Output: Access granted
-}
-
-func ExampleAllow_noRestrictions() {
-	// Method with no consoles specified - allows all
-	publicMethod := &typepb.XMethod{}
-
-	userConsole := typepb.Site_SITE_PORTAL
-	err := perms.Allow(publicMethod, userConsole)
-	if err == nil {
-		fmt.Println("Access granted")
-	}
-	//Output: Access granted
+	fmt.Println("service:", perms.Allow(sync, true))
+	fmt.Println("user:", perms.Allow(sync, false))
+	// Output:
+	// service: <nil>
+	// user: access denied: internal services only
 }

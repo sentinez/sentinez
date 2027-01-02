@@ -38,6 +38,33 @@ var (
 	errInvalidConnection = errors.New("invalid connection")
 )
 
+// _operator is the name of the service token that changes the firewall. The
+// edges, which face the internet, have a token too, named after their
+// certificate: it only reports their connections.
+const _operator = "operator"
+
+// operatorOnly is a server interceptor that refuses every caller but the
+// operator, once authorized. Only Status, for the users, is open to others,
+// and the stream of TrackConnections, for the edges, does not go through it.
+func operatorOnly(ctx context.Context, req any, info *grpc.UnaryServerInfo,
+	handler grpc.UnaryHandler) (any, error) {
+	if info.FullMethod == dataplanepb.DataPlaneService_Status_FullMethodName {
+		return handler(ctx, req)
+	}
+
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if auth.GetName() != _operator {
+		return nil, szerror.StatusForbiddenF(
+			"the call needs the service token %q", _operator)
+	}
+
+	return handler(ctx, req)
+}
+
 // service serves the DataPlaneService over a meter.
 type service struct {
 	meter    *meter

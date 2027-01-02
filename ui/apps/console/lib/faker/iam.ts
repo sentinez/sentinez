@@ -5,7 +5,6 @@ import type {
   UpdateUserRequest,
 } from '@sentinez/proto/sentinez/apps/iam/v1/iam';
 import { AccountResponse, Provider, User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
-import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { SENTINEZ_USER_KEY } from '@/lib/const';
 import { SampleStore, byIds } from '@/lib/faker/store';
 
@@ -16,21 +15,18 @@ const SAMPLE_USERS: User[] = [
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000001',
     fullName: 'Alice Nguyen',
     email: 'alice@example.com',
-    site: 'SITE_PORTAL',
   },
   {
     metadata: { createdAt: '2026-08-25T09:30:00Z', updatedAt: '2026-09-10T11:00:00Z' },
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000002',
     fullName: 'Bob Tran',
     email: 'bob@example.com',
-    site: 'SITE_PORTAL',
   },
   {
     metadata: { createdAt: '2026-09-02T08:00:00Z', updatedAt: '2026-09-02T08:00:00Z' },
     id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000003',
     fullName: 'Carol Le',
     email: 'carol@example.com',
-    site: 'SITE_PORTAL',
   },
 ].map((u) => User.fromJSON(u));
 
@@ -64,14 +60,22 @@ const generatedUsers: User[] = SAMPLE_NAMES.map((fullName, i) => {
     fullName,
     // "Duc Pham" -> duc@example.com
     email: `${fullName.slice(0, fullName.indexOf(' ')).toLowerCase()}@example.com`,
-    site: Site.SITE_PORTAL,
   });
 });
 
-/** Every sample user: SAMPLE_USERS first, then the generated ones */
+// The super admin the API makes of SZ_ADMIN_USERNAME when it has none
+// (admin in deploy/consul/shared.env.example)
+export const SAMPLE_ADMIN = User.fromJSON({
+  metadata: { createdAt: '2026-08-20T02:00:00Z', updatedAt: '2026-08-20T02:00:00Z' },
+  id: 'user_0199a6f0-4c1e-7a2b-9d3e-400000000000',
+  fullName: 'admin',
+  email: 'admin@example.com',
+});
+
+/** The sample users: SAMPLE_USERS first, then the generated ones */
 export const ALL_SAMPLE_USERS: User[] = [...SAMPLE_USERS, ...generatedUsers];
 
-export const userStore = new SampleStore(ALL_SAMPLE_USERS);
+export const userStore = new SampleStore([...ALL_SAMPLE_USERS, SAMPLE_ADMIN]);
 
 export const filterSampleUsers = (req: Partial<ListUsersRequest>): User[] =>
   byIds(userStore.all(), req.ids).filter(
@@ -110,14 +114,11 @@ export function renameSampleUser({ id, fullName }: UpdateUserRequest): User | un
   return renamed;
 }
 
-/**
- * The accounts of the users asked for: each signs in with a password. The
- * admin has none, as it is set in the environment of the API: it has no email.
- */
+/** The accounts of the users asked for: each signs in with a password */
 export const sampleAccounts = (req: Partial<ListAccountsRequest>): AccountResponse[] =>
   (req.userIds ?? [])
     .map(sampleUser)
-    .filter((user) => !!user?.email)
+    .filter((user) => !!user)
     .map((user) =>
       AccountResponse.fromPartial({
         id: `acc_${user?.id}`,
@@ -132,32 +133,19 @@ export const sampleAccounts = (req: Partial<ListAccountsRequest>): AccountRespon
 // Lifetime of a sample access token
 const SAMPLE_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
-// The admin of the sample, as the IAM service signs in SZ_ADMIN_USERNAME
-// (admin in deploy/consul/shared.env.example): the admin site
-const SAMPLE_ADMIN_USERNAME = 'admin';
-const SAMPLE_ADMIN = User.fromPartial({
-  id: 'sentinez.admin',
-  fullName: SAMPLE_ADMIN_USERNAME,
-  site: Site.SITE_ADMIN,
-});
-
 /**
- * Signs in as the admin for "admin", else as the
- * sample user whose email or first name matches emailOrUsername (any
- * password), else as a new one named after it.
+ * Signs in as the sample user whose email or first name matches
+ * emailOrUsername, "admin" being the super admin (any password), else as a
+ * new one named after it.
  */
 export function sampleLogin(emailOrUsername: string): LoginResponse {
   const key = emailOrUsername.trim().toLowerCase();
-  if (key === SAMPLE_ADMIN_USERNAME) {
-    return { user: SAMPLE_ADMIN, accessToken: sampleToken(SAMPLE_ADMIN.id) };
-  }
   const user =
-    ALL_SAMPLE_USERS.find((u) => u.email === key || u.email.split('@')[0] === key) ??
+    userStore.all().find((u) => u.email === key || u.email.split('@')[0] === key) ??
     User.fromPartial({
       id: 'user_sample',
       fullName: emailOrUsername,
       email: key.includes('@') ? key : `${key}@example.com`,
-      site: Site.SITE_PORTAL,
     });
   return { user, accessToken: sampleToken(user.id) };
 }

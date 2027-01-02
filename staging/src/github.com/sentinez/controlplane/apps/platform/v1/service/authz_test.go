@@ -24,7 +24,6 @@ import (
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	tenantmock "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
-	"github.com/sentinez/controlplane/pkg/headers"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -498,48 +497,35 @@ func TestUpdateTenantPlan(t *testing.T) {
 	}
 }
 
-func TestUpdateTenantPlanAsAdminSite(t *testing.T) {
-	svc := New(nil, nil, nil, tenantOnPlan(t, typepb.Plan_PLAN_FREE, true), nil)
+const _noPlan = typepb.Plan_PLAN_UNSPECIFIED
 
-	_, err := svc.UpdateTenant(asAdmin(t), &platformpb.UpdateTenantRequest{
-		Id:     _tenantId,
-		Tenant: &platformpb.Tenant{Plan: typepb.Plan_PLAN_PRO},
-	})
-
-	require.NoError(t, err)
+var _newPlanCases = []struct {
+	name     string
+	giveIn   string
+	giveRole typepb.Role
+	givePlan typepb.Plan
+	wantPlan typepb.Plan
+	wantCode codes.Code
+}{
+	{"none given", _tenantId, _admin, _noPlan, _free, codes.OK},
+	{"free", _tenantId, _admin, _free, _free, codes.OK},
+	{"a paid plan", _tenantId, _admin, _pro, _noPlan,
+		codes.PermissionDenied},
+	{"admin of sentinez, a paid plan", authz.SentinezTenantId, _admin,
+		_pro, _noPlan, codes.PermissionDenied},
+	{"super admin, a paid plan", authz.SentinezTenantId, _super, _pro,
+		_pro, codes.OK},
+	{"super admin, none given", authz.SentinezTenantId, _super, _noPlan,
+		_free, codes.OK},
 }
 
 func TestNewTenantPlan(t *testing.T) {
-	const (
-		unset = typepb.Plan_PLAN_UNSPECIFIED
-		free  = typepb.Plan_PLAN_FREE
-		pro   = typepb.Plan_PLAN_PRO
-
-		portal = typepb.Site_SITE_PORTAL
-		admin  = typepb.Site_SITE_ADMIN
-	)
-
-	tests := []struct {
-		name     string
-		giveSite typepb.Site
-		givePlan typepb.Plan
-		wantPlan typepb.Plan
-		wantCode codes.Code
-	}{
-		{"portal, none given", portal, unset, free, codes.OK},
-		{"portal, free", portal, free, free, codes.OK},
-		{"portal, a paid plan", portal, pro, unset, codes.PermissionDenied},
-		{"admin site, a paid plan", admin, pro, pro, codes.OK},
-		{"admin site, none given", admin, unset, free, codes.OK},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range _newPlanCases {
 		t.Run(tt.name, func(t *testing.T) {
-			auth := &headers.Auth{Context: &typepb.Context{
-				Site: tt.giveSite,
-			}}
+			svc := New(nil, nil,
+				membershipIn(t, tt.giveIn, "user_1", tt.giveRole), nil, nil)
 
-			got, err := newTenantPlan(auth, tt.givePlan)
+			got, err := svc.newTenantPlan(asUser(t, "user_1"), tt.givePlan)
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 			assert.Equal(t, tt.wantPlan, got)

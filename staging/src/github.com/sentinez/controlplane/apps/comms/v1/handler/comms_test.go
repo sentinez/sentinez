@@ -22,6 +22,7 @@ import (
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -56,17 +57,17 @@ func handlerOf(t *testing.T, tenantIds ...string,
 	return New(notifications, az, nil), notifications
 }
 
-func portal(t *testing.T) context.Context {
+func signedIn(t *testing.T) context.Context {
 	t.Helper()
 
 	return headerstest.User(t.Context(), "user_1")
 }
 
-// streaming is portal opening the stream of its notifications.
+// streaming is user_1 opening the stream of its notifications.
 func streaming(t *testing.T) context.Context {
 	t.Helper()
 
-	return authz.WithMethod(portal(t),
+	return authz.WithMethod(signedIn(t),
 		commspb.GetCommsServiceServerStreamNotification())
 }
 
@@ -89,7 +90,8 @@ func TestListNotificationsOfCallerTenants(t *testing.T) {
 		Return(3, nil)
 
 	got, err := h.ListNotifications(
-		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
+		authz.WithMethod(signedIn(t),
+			commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{})
 
 	require.NoError(t, err)
@@ -105,7 +107,8 @@ func TestListNotificationsNarrowsRequestedTenants(t *testing.T) {
 		Unread(mock.Anything, "user_1", []string{"tnt_a"}).Return(0, nil)
 
 	_, err := h.ListNotifications(
-		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
+		authz.WithMethod(signedIn(t),
+			commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{
 			TenantIds: []string{"tnt_a", "tnt_other"},
 		})
@@ -118,7 +121,8 @@ func TestListNotificationsWithoutTenantSeesNothing(t *testing.T) {
 	h, _ := handlerOf(t)
 
 	got, err := h.ListNotifications(
-		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
+		authz.WithMethod(signedIn(t),
+			commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{})
 
 	require.NoError(t, err)
@@ -134,24 +138,11 @@ func TestListNotificationsWithoutCallerFails(t *testing.T) {
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
 
-func TestListNotificationsOfAdminHasNoReadState(t *testing.T) {
-	// the repo mock fails the test if Unread is called
-	h, notifications := handlerOf(t)
-	notifications.EXPECT().List(mock.Anything, mock.Anything).
-		Return(&commspb.ListNotificationsResponse{Total: 2}, nil)
-
-	got, err := h.ListNotifications(admin(t),
-		&commspb.ListNotificationsRequest{})
-
-	require.NoError(t, err)
-	assert.Zero(t, got.GetUnread())
-}
-
-// marking is portal marking its notifications read.
+// marking is user_1 marking its notifications read.
 func marking(t *testing.T) context.Context {
 	t.Helper()
 
-	return authz.WithMethod(portal(t),
+	return authz.WithMethod(signedIn(t),
 		commspb.GetCommsServiceMarkNotificationsRead())
 }
 
@@ -184,7 +175,8 @@ func TestNotificationsOfEveryTenant(t *testing.T) {
 	h, _ := handlerOf(t, authz.SentinezTenantId)
 
 	_, err := h.ListNotifications(
-		authz.WithMethod(portal(t), commspb.GetCommsServiceListNotifications()),
+		authz.WithMethod(signedIn(t),
+			commspb.GetCommsServiceListNotifications()),
 		&commspb.ListNotificationsRequest{})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 
@@ -247,12 +239,6 @@ type subscribeTest struct {
 	wantReceived map[string]bool
 }
 
-func admin(t *testing.T) context.Context {
-	t.Helper()
-
-	return headerstest.Admin(t.Context())
-}
-
 var _subscribeTests = []subscribeTest{
 	{
 		name:         "member",
@@ -279,8 +265,10 @@ var _subscribeTests = []subscribeTest{
 		wantReceived: map[string]bool{"tnt_a": false},
 	},
 	{
-		name:         "admin",
-		giveCtx:      admin,
+		name: "super admin",
+		giveCtx: func(t *testing.T) context.Context {
+			return authztest.SuperAdmin(t)
+		},
 		wantReceived: map[string]bool{"tnt_a": true, "tnt_b": true},
 	},
 }

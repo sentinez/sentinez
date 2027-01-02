@@ -125,7 +125,6 @@ func (u *Users) Create(ctx context.Context,
 		iampb.User_Id:       user.GetId(),
 		iampb.User_Email:    user.GetEmail(),
 		iampb.User_FullName: user.GetFullName(),
-		iampb.User_Site:     user.GetSite(),
 	}, iampb.UserColumns()...)
 
 	return u.storage.CollectOneRow(ctx, query,

@@ -145,7 +145,7 @@ Có hai dạng, theo loại biến:
 | `SZ_CONSUL_URI` | gateway, gRPC, edge | Consul agent, `http(s)://host:port` hoặc `unix:///path`, cho service discovery; ở edge dùng để bầu leader theo zone ([3.8](03-edge.md#bầu-leader-theo-zone)), bắt buộc khi edge chạy cụm |
 | `SZ_MEMBERSHIP_ADDRESS` | edge | Peer memberlist `host:port` để join cluster; đi cùng `SZ_DISCOVERY_ADDRESS` thì edge được tính là chạy cụm |
 | `SZ_DISCOVERY_ADDRESS` | edge | `host:port` bind memberlist; host không cụ thể (`0.0.0.0`, `::`, rỗng) thì lấy một IP private của máy, giống `SZ_OLRIC_ADDRESS`; sai định dạng thì dùng cổng `3322` |
-| `SZ_ADMIN_USERNAME` / `SZ_ADMIN_PASSWORD` | IAM | Tài khoản admin tĩnh |
+| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD` | IAM | Super admin đầu tiên: user được tạo từ chúng khi khởi động nếu `tnt_sentinez` chưa có super admin nào, sau đó không đọc nữa ([7.3](07-controlplane.md#super-admin-đầu-tiên)) |
 | `SZ_OTLP_INTERNAL_URI` | tất cả | Collector OTLP/gRPC cho log hệ thống, `http://host:4317` (`https://` để có TLS); không đặt thì không push |
 | `SZ_OTLP_EXTERNAL_URI` | edge, apiserver | Collector OTLP/gRPC cho log traffic của edge (node `logging` trong func chains) và audit log, `http(s)://host:4317`; không đặt thì không push |
 | `SZ_KAFKA_URI` | edge, apiserver, dataplane, collector | Kafka mà edge đẩy thẳng event traffic tới (apiserver đẩy audit log), dạng proto thô (`common/szmsg/platform/kafka`), và collector đọc từ đó: `kafka://host:9092[,host:9092...]`, hoặc `kafkas://` để có TLS (mTLS với `SZ_TLS_*`, không có thì tin các root của hệ thống); được ưu tiên hơn `SZ_OTLP_EXTERNAL_URI` |
@@ -197,7 +197,7 @@ luôn được đọc.
 
 | Service | Đọc |
 |---|---|
-| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_SHELL_URI`, `SZ_TLS_*` (`kafkas://`, `szshell`) |
+| apiserver (`szapiserver`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_POSTGRES_URI`, `SZ_ANALYTIC_CACHE_SIZE`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD`, `SZ_EDGE_DOMAIN`, `SZ_OTLP_INTERNAL_URI`, `SZ_KAFKA_URI` và `SZ_OTLP_EXTERNAL_URI` (audit log), `SZ_SHELL_URI`, `SZ_TLS_*` (`kafkas://`, `szshell`) |
 | realtime (`szrealtime`) | `SZ_ADDRESS`, `SZ_HOSTNAME`, `SZ_CLIENT_ORIGIN`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI` |
 | edge (`szedge`) | `SZ_ADDRESS`, `SZ_EDGE_GRPC_ADDRESS`, `SZ_EDGE_ADVERTISE_ADDRESS`, `SZ_TRUSTED_PROXIES`, `SZ_UPSTREAM_MAX_CONNS`, `SZ_UPSTREAM_DENY`, `SZ_CDN_CACHE_URI`, `SZ_CDN_CACHE_SIZE`, `SZ_CDN_CACHE_SHARE`, `SZ_TENANT_MAX_REQUESTS`, `SZ_TENANT_MAX_UPSTREAM_CONNS`, `SZ_TENANT_MAX_ROOM_PLACES`, `SZ_TENANT_MAX_LIMITERS`, `SZ_EDGE_DOMAIN`, `SZ_PPROF_ADDRESS`, `SZ_CONSUL_URI`, `SZ_ZONE`, `SZ_MEMBERSHIP_ADDRESS`, `SZ_DISCOVERY_ADDRESS`, `SZ_OLRIC_ADDRESS`, `SZ_OLRIC_PASSWORD`, `SZ_GOSSIP_KEY`, `SZ_SECRET_KEY`, `SZ_DATA_KEY`, `SZ_KAFKA_URI`, `SZ_OTLP_INTERNAL_URI`, `SZ_OTLP_EXTERNAL_URI`, `SZ_DATAPLANE_URI`, `SZ_SERVICE_TOKEN`, `SZ_SYNC_KEY`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
 | dataplane (`szdataplane`) | `SZ_ADDRESS`, `SZ_CONSUL_URI`, `SZ_DATAPLANE_INTERFACE`, `SZ_DATAPLANE_EDGE_PORT`, `SZ_DATAPLANE_BLOCKLIST`, `SZ_DATAPLANE_ALLOWLIST`, `SZ_DATAPLANE_FLOOD_PACKETS`, `SZ_DATAPLANE_FLOOD_CONNECTIONS`, `SZ_DATAPLANE_FLOOD_BLOCK`, `SZ_KAFKA_URI`, `SZ_SERVICE_KEY`, `SZ_HOSTNAME`, `SZ_SECRET_KEY`, `SZ_OTLP_INTERNAL_URI`, `SZ_TLS_CA`, `SZ_TLS_CERT`, `SZ_TLS_KEY` |
@@ -261,7 +261,7 @@ Các key của `shared.env`:
 | `SZ_SYNC_KEY` | centraldata, edge | Khoá HMAC (base64) ký các thay đổi centraldata publish; edge bỏ những gì không ký bằng khoá này. Chỉ hai service này dùng chung |
 | `SZ_OLRIC_PASSWORD` | centraldata, edge | Mật khẩu của cổng Olric trên edge |
 | `SZ_GOSSIP_KEY` | edge | Khoá AES của gossip memberlist giữa các edge, base64 |
-| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_PASSWORD` | apiserver | Tài khoản admin tĩnh |
+| `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL`, `SZ_ADMIN_PASSWORD` | apiserver | Super admin đầu tiên |
 | `SZ_POSTGRES_URI` | apiserver, centraldata, collector | URI PostgreSQL |
 | `SZ_ANALYTIC_ENGINE` | collector, apiserver | Engine lưu event analytic: `timescale` (mặc định), trên `SZ_POSTGRES_URI` |
 | `SZ_ANALYTIC_CACHE_SIZE` | apiserver | Số MiB RAM tối đa để giữ kết quả query analytic (mặc định 128, `0`: tắt cache), xem [07-controlplane.md](07-controlplane.md#analytic-cache-kết-quả-đọc) |

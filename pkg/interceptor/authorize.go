@@ -35,9 +35,9 @@ import (
 // Authorize returns a server interceptor that denies a call by default:
 //   - a method marked public is open, and sees the caller when it sent a
 //     valid token;
-//   - any other method, including one without an x_method option, needs a
-//     valid token of a site the method allows;
-//   - a user of the portal also needs a membership, read from roles, that
+//   - a method marked internal needs the token of an internal service;
+//   - any other method, including one without an x_method option, needs the
+//     token of a user, and a membership of it, read from roles, that
 //     x_method grants the method. Its tenant is checked by the service,
 //     which alone knows the one of the call (see authz.Authorizer).
 //
@@ -96,12 +96,11 @@ func authorizeCall(ctx context.Context, fullMethod string,
 }
 
 // authorizeRole fails unless the caller has a role that opens method, for
-// the callers that need one: neither the admin site nor a service
-// does.
+// the callers that need one: a service does not.
 func authorizeRole(ctx context.Context, auth *headers.Auth,
 	method *typepb.XMethod, roles RoleChecker) (context.Context, error) {
 
-	if auth.IsAdmin() || auth.IsService() || method.GetNoRole() {
+	if auth.GetInternal() || method.GetNoRole() {
 		return authz.WithMethod(ctx, method), nil
 	}
 
@@ -191,7 +190,7 @@ func ServerOptions(roles RoleChecker) []grpc.ServerOption {
 
 // ServiceOptions is ServerOptions for a server that reads no memberships:
 // it refuses the methods that need a role, and takes those open to the
-// services, the admin and the public.
+// services and the public.
 func ServiceOptions() []grpc.ServerOption {
 	return ServerOptions(nil)
 }
@@ -211,7 +210,7 @@ func LocalOptions(roles RoleChecker) []grpcgateway.LocalOption {
 // skipped on a connection without a client certificate (plaintext).
 func bindCertificate(ctx context.Context) error {
 	auth, err := headers.GetAuth(ctx)
-	if err != nil || !auth.IsService() {
+	if err != nil || !auth.GetInternal() {
 		return nil
 	}
 

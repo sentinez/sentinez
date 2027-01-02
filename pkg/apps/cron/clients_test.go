@@ -122,7 +122,7 @@ func TestNotifyValidates(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
-func TestPortalMethodsRefuseJobs(t *testing.T) {
+func TestUserMethodsRefuseJobs(t *testing.T) {
 	cp := clients(t, &controlplane.Handlers{
 		Comms:    comms(t),
 		Security: securitypb.UnimplementedSecurityServiceServer{},

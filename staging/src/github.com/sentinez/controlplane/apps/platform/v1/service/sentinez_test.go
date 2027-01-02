@@ -21,6 +21,7 @@ import (
 	"github.com/sentinez/common/szerror"
 	tenantmock "github.com/sentinez/controlplane/apps/platform/v1/repos/tenants/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
@@ -79,8 +80,8 @@ func TestSentinezTenantIsNotDeleted(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
-// TestSuperAdminOnlyInSentinez: not even the admin site makes one in
-// another tenant.
+// TestSuperAdminOnlyInSentinez: not even a super admin makes one in another
+// tenant.
 func TestSuperAdminOnlyInSentinez(t *testing.T) {
 	target := adminMember("mem_1", "user_1")
 	svc := New(nil, nil, memberOf(t, target), nil, nil)
@@ -95,33 +96,50 @@ func TestSuperAdminOnlyInSentinez(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
-// TestSentinezMembers: the admin site alone changes them, the last admin
-// included.
+// _self is the super admin user_1.
+var _self = authztest.SentinezMember("mem_1", "user_1", _super)
+
+var _sentinezMemberCases = []struct {
+	name       string
+	giveUser   string
+	giveTarget *platformpb.Member
+	giveOthers []*platformpb.Member
+	wantCode   codes.Code
+}{
+	{"super admin, an admin", "user_1",
+		authztest.SentinezMember("mem_2", "user_2", _admin),
+		[]*platformpb.Member{_self}, codes.OK},
+	{"super admin, another one", "user_1",
+		authztest.SentinezMember("mem_2", "user_2", _super),
+		[]*platformpb.Member{_self}, codes.OK},
+	{"the last super admin", "user_1", _self,
+		[]*platformpb.Member{
+			authztest.SentinezMember("mem_2", "user_2", _admin)},
+		codes.PermissionDenied},
+	{"admin", "user_2", _self, []*platformpb.Member{
+		authztest.SentinezMember("mem_2", "user_2", _admin),
+		authztest.SentinezMember("mem_3", "user_3", _super)},
+		codes.PermissionDenied},
+}
+
+// TestSentinezMembers: the super admins alone change them, and one stays.
 func TestSentinezMembers(t *testing.T) {
-	remove := platformpb.GetPlatformServiceDeleteMember()
-	tests := []struct {
-		name     string
-		giveCtx  context.Context
-		wantCode codes.Code
-	}{
-		{"super admin", authz.WithMethod(asUser(t, "user_1"), remove),
-			codes.PermissionDenied},
-		{"admin site", asAdmin(t), codes.OK},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range _sentinezMemberCases {
 		t.Run(tt.name, func(t *testing.T) {
-			self := &platformpb.Member{
-				Id: "mem_1", UserId: "user_1",
-				TenantId: authz.SentinezTenantId,
-				Roles:    roleOf(typepb.Role_ROLE_SUPER_ADMIN),
-			}
+			ctx := asUser(t, tt.giveUser)
+			svc := New(nil, nil,
+				memberOf(t, tt.giveTarget, tt.giveOthers...), nil, nil)
 
-			_, err := New(nil, nil, memberOf(t, self), nil, nil).
-				DeleteMember(tt.giveCtx,
-					&platformpb.DeleteMemberRequest{Id: "mem_1"})
+			_, err := svc.UpdateMember(authz.WithMethod(ctx,
+				platformpb.GetPlatformServiceUpdateMember()),
+				&platformpb.UpdateMemberRequest{Id: tt.giveTarget.GetId(),
+					Roles: roleOf(typepb.Role_ROLE_ASSOCIATE)})
+			assert.Equal(t, tt.wantCode, status.Code(err), "demoted")
 
-			assert.Equal(t, tt.wantCode, status.Code(err))
+			_, err = svc.DeleteMember(authz.WithMethod(ctx,
+				platformpb.GetPlatformServiceDeleteMember()),
+				&platformpb.DeleteMemberRequest{Id: tt.giveTarget.GetId()})
+			assert.Equal(t, tt.wantCode, status.Code(err), "removed")
 		})
 	}
 }

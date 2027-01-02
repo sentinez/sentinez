@@ -30,6 +30,11 @@ export enum Sz {
   SZ_MEMBERSHIP_ADDRESS = 9,
   /** SZ_DISCOVERY_ADDRESS - memberlist bind of this edge, host:port */
   SZ_DISCOVERY_ADDRESS = 10,
+  /**
+   * SZ_ADMIN_USERNAME - the first super admin of the platform, a user like any other, with
+   * SZ_ADMIN_EMAIL: made at startup when the tenant tnt_sentinez has none,
+   * not read again once it has one
+   */
   SZ_ADMIN_USERNAME = 11,
   SZ_ADMIN_PASSWORD = 12,
   /**
@@ -269,6 +274,8 @@ export enum Sz {
    * not loaded; unset: 500
    */
   SZ_TENANT_MAX_LIMITERS = 59,
+  /** SZ_ADMIN_EMAIL - email of the super admin of SZ_ADMIN_USERNAME */
+  SZ_ADMIN_EMAIL = 60,
   UNRECOGNIZED = -1,
 }
 
@@ -454,6 +461,9 @@ export function szFromJSON(object: any): Sz {
     case 59:
     case "SZ_TENANT_MAX_LIMITERS":
       return Sz.SZ_TENANT_MAX_LIMITERS;
+    case 60:
+    case "SZ_ADMIN_EMAIL":
+      return Sz.SZ_ADMIN_EMAIL;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -583,6 +593,8 @@ export function szToJSON(object: Sz): string {
       return "SZ_TENANT_MAX_ROOM_PLACES";
     case Sz.SZ_TENANT_MAX_LIMITERS:
       return "SZ_TENANT_MAX_LIMITERS";
+    case Sz.SZ_ADMIN_EMAIL:
+      return "SZ_ADMIN_EMAIL";
     case Sz.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";

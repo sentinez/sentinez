@@ -55,6 +55,7 @@ func New(conf *settingpb.Config, opts []grpc.ServerOption) (*Server, error) {
 	}
 
 	opts = append(slices.Concat(opts, secure),
+		grpc.ChainUnaryInterceptor(operatorOnly),
 		grpc.KeepaliveEnforcementPolicy(
 			keepalive.EnforcementPolicy{MinTime: _minPing}))
 

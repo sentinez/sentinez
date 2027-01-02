@@ -37,7 +37,7 @@ func TestUpdateSecRuleWritesTheMask(t *testing.T) {
 	stored := f.rules.byId[_ruleId]
 	require.NotNil(t, stored)
 	stored.Priority = 7
-	ctx, change := auditchange.With(authz.WithMethod(portalUser(t),
+	ctx, change := auditchange.With(authz.WithMethod(signedIn(t),
 		securitypb.GetSecurityServiceUpdateSecRule()))
 
 	resp, err := f.svc.UpdateSecRule(ctx,
@@ -64,7 +64,7 @@ func TestUpdateSecRuleOwnerNotUpdatable(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
 
 	_, err := f.svc.UpdateSecRule(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceUpdateSecRule()),
 		&securitypb.UpdateSecRuleRequest{
 			Id:         _ruleId,
@@ -84,7 +84,7 @@ func TestUpdateRateLimitValidatesTheResult(t *testing.T) {
 
 	// max_requests cleared: the rule left has none
 	_, err := f.svc.UpdateSecRateLimit(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceUpdateSecRateLimit()),
 		&securitypb.UpdateSecRateLimitRequest{
 			Id:           _ruleId,

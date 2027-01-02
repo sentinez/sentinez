@@ -31,18 +31,14 @@ option (sentinez.types.v1.x_meta) = {
 service ShellService {
   // ListNodes lists the edges registered in Consul that answer.
   rpc ListNodes(ListNodesRequest) returns (ListNodesResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // OpenSession books a shell on an edge. It starts once the browser gives
   // the ticket on the WebSocket. It fails with NOT_FOUND without that edge,
   // and RESOURCE_EXHAUSTED when the user, or szshell, has too many shells.
   rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

@@ -21,6 +21,7 @@ import (
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	pb "github.com/sentinez/sentinez/api/proto/sentinez/apps/analytic/v1"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -44,7 +45,7 @@ func noService(t *testing.T) *AnalyticHandler {
 	return &AnalyticHandler{authz: authz.New(members, resources)}
 }
 
-func portal(t *testing.T) context.Context {
+func signedIn(t *testing.T) context.Context {
 	t.Helper()
 
 	return headerstest.User(t.Context(), "user_1")
@@ -149,7 +150,7 @@ var _noResourceCalls = []struct {
 func TestCallerWithoutResourcesSeesNothing(t *testing.T) {
 	for _, tt := range _noResourceCalls {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.NoError(t, tt.call(noService(t), portal(t)))
+			assert.NoError(t, tt.call(noService(t), signedIn(t)))
 		})
 	}
 }
@@ -163,7 +164,7 @@ func TestCallWithoutCallerFails(t *testing.T) {
 }
 
 func TestChartWithoutResourceFails(t *testing.T) {
-	_, err := noService(t).QueryChart(headerstest.Admin(t.Context()),
+	_, err := noService(t).QueryChart(authztest.SuperAdmin(t),
 		&pb.QueryChartRequest{})
 
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))

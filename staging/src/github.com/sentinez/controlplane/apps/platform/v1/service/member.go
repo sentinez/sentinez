@@ -20,7 +20,6 @@ import (
 	"slices"
 
 	"github.com/sentinez/common/szerror"
-	"github.com/sentinez/common/szsecurity/perms"
 	"github.com/sentinez/controlplane/pkg/auditchange"
 	"github.com/sentinez/controlplane/pkg/authz"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
@@ -174,7 +173,7 @@ func (svc *Service) memberAfter(ctx context.Context,
 		return nil, err
 	}
 
-	if err = svc.keepAdmin(ctx, member, roles); err != nil {
+	if err = svc.authz.KeepManager(ctx, member, roles); err != nil {
 		return nil, err
 	}
 
@@ -201,7 +200,7 @@ func (svc *Service) DeleteMember(ctx context.Context,
 		return nil, err
 	}
 
-	if err = svc.keepAdmin(ctx, member, nil); err != nil {
+	if err = svc.authz.KeepManager(ctx, member, nil); err != nil {
 		return nil, err
 	}
 
@@ -225,43 +224,4 @@ func (svc *Service) getMember(
 	}
 
 	return member, nil
-}
-
-// keepAdmin fails when member is the last admin of its tenant and would stop
-// being one: with newRoles that rank lower, or with none (a removal). A
-// tenant without an admin can not be managed any more, but the one that runs
-// the platform: the admin site manages it.
-func (svc *Service) keepAdmin(ctx context.Context, member *platformpb.Member,
-	newRoles []typepb.Role) error {
-
-	tenantId := member.GetTenantId()
-	if tenantId == authz.SentinezTenantId ||
-		!manages(tenantId, member.GetRoles()) ||
-		manages(tenantId, newRoles) {
-		return nil
-	}
-
-	resp, err := svc.member.List(ctx, &platformpb.ListMemberRequest{
-		TenantIds: []string{tenantId},
-	})
-	if err != nil {
-		return fmt.Errorf("member.List: %w", err)
-	}
-
-	for _, other := range resp.GetMembers() {
-		if other.GetId() != member.GetId() &&
-			manages(tenantId, other.GetRoles()) {
-
-			return nil
-		}
-	}
-
-	return szerror.StatusForbiddenF(
-		"the last admin of tenant %s can not lose the role", tenantId)
-}
-
-// manages reports whether a member of the tenant with roles manages it.
-func manages(tenantId string, roles []typepb.Role) bool {
-	return perms.RankOf(authz.RolesIn(tenantId, roles)) >=
-		perms.Rank(authz.Manage)
 }

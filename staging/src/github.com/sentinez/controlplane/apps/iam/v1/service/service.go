@@ -16,8 +16,6 @@ package iamsvc
 
 import (
 	"context"
-	"crypto/sha256"
-	"crypto/subtle"
 	"slices"
 	"strings"
 	"time"
@@ -87,8 +85,13 @@ func (srv *IAMService) ListAccounts(ctx context.Context,
 		return nil, err
 	}
 
+	super, err := srv.authz.IsSuperAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	// the accounts hold the sign-in methods: each user sees its own
-	if !auth.IsAdmin() {
+	if !super {
 		scoped, ok := ownAccounts(request, auth.GetUserId())
 		if !ok {
 			return &iampb.ListAccountsResponse{}, nil
@@ -153,12 +156,6 @@ func (srv *IAMService) UsernameOrEmailMustUnique(ctx context.Context,
 
 func (srv *IAMService) usernameMustFree(
 	ctx context.Context, username string) error {
-	// the admin signs in with this name and has no account row
-	if username == srv.config.Get(settingpb.Sz_SZ_ADMIN_USERNAME) {
-		return szerror.StatusAlreadyExistsF(
-			"username %s already exists", username)
-	}
-
 	acc, err := srv.findLocalAccount(ctx, username)
 	if err != nil {
 		return err
@@ -217,6 +214,18 @@ func (srv *IAMService) CreateAccount(ctx context.Context,
 		return nil, err
 	}
 
+	acc, err := srv.createLocalAccount(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+
+	return &iampb.CreateAccountResponse{AccountId: acc.GetId()}, nil
+}
+
+// createLocalAccount creates the user of request with its password account,
+// unless its email belongs to a user.
+func (srv *IAMService) createLocalAccount(ctx context.Context,
+	request *iampb.CreateAccountRequest) (*iamrepos.AccountX, error) {
 	if err := srv.emailMustFree(ctx, request.GetEmail()); err != nil {
 		return nil, err
 	}
@@ -242,7 +251,7 @@ func (srv *IAMService) CreateAccount(ctx context.Context,
 			request.GetUsername(), request.GetEmail())
 	}
 
-	return &iampb.CreateAccountResponse{AccountId: acc.GetId()}, nil
+	return acc, nil
 }
 
 // emailMustFree reports an AlreadyExists error if a user owns email.
@@ -262,8 +271,6 @@ func (srv *IAMService) emailMustFree(ctx context.Context, email string) error {
 // createUserAccount creates user and its first account in one transaction.
 func (srv *IAMService) createUserAccount(ctx context.Context,
 	user *iampb.User, acc *iamrepos.AccountX) (*iamrepos.AccountX, error) {
-	user.Site = typepb.Site_SITE_PORTAL
-
 	var created *iamrepos.AccountX
 
 	err := srv.tx.Do(ctx, func(ctx context.Context) error {
@@ -294,54 +301,18 @@ func (srv *IAMService) createAccount(ctx context.Context,
 	return srv.accounts.Create(ctx, acc)
 }
 
-// newAccessToken issues a token for user on the user's own site.
+// newAccessToken issues a token for user.
 func newAccessToken(user *iampb.User) (string, error) {
-	site := user.GetSite()
-	if site == typepb.Site_SITE_UNSPECIFIED {
-		site = typepb.Site_SITE_PORTAL
-	}
-
 	return token.TokenGenerator(&typepb.Context{
 		Name:     user.GetFullName(),
 		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 		UserId:   user.GetId(),
-		Site:     site,
 	})
-}
-
-func (srv *IAMService) loginAdmin(
-	req *iampb.LoginRequest) (*iampb.LoginResponse, error) {
-
-	if !srv.isAdminPassword(req.GetPassword()) {
-		return nil, szerror.StatusUnauthorizedF(
-			"username, email or password is wrong!")
-	}
-
-	accessToken, err := token.TokenGenerator(&typepb.Context{
-		Name:     req.GetEmailOrUsername(),
-		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
-		UserId:   "sentinez.admin",
-		Site:     typepb.Site_SITE_ADMIN,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return &iampb.LoginResponse{User: &iampb.User{
-		FullName: req.GetEmailOrUsername(),
-		Site:     typepb.Site_SITE_ADMIN,
-		Id:       "sentinez.admin",
-	}, AccessToken: accessToken}, nil
 }
 
 // login checks the credentials; Login limits how often it may fail.
 func (srv *IAMService) login(ctx context.Context,
 	req *iampb.LoginRequest) (*iampb.LoginResponse, error) {
-
-	if req.GetEmailOrUsername() ==
-		srv.config.Get(settingpb.Sz_SZ_ADMIN_USERNAME) {
-		return srv.loginAdmin(req)
-	}
 
 	acc, err := srv.accounts.GetByProvider(
 		ctx, iampb.Provider_PROVIDER_LOCAL, req.GetEmailOrUsername())
@@ -379,7 +350,6 @@ func (srv *IAMService) CreateUser(ctx context.Context,
 	user, err := srv.users.Create(ctx, &iampb.User{
 		FullName: request.GetFullName(),
 		Email:    request.GetEmail(),
-		Site:     typepb.Site_SITE_PORTAL,
 	})
 	if err != nil {
 		return nil, szerror.AlreadyExistsF(err,
@@ -474,7 +444,7 @@ func (srv *IAMService) UpdateUser(ctx context.Context,
 	return &iampb.UpdateUserResponse{User: user}, nil
 }
 
-// deleteUser deletes the user and what it owns.
+// deleteUser deletes the user and what it owns; the last super admin stays.
 func (srv *IAMService) deleteUser(ctx context.Context, userId string) error {
 	// a user who is gone is no member of a tenant any more
 	if err := srv.deleteMemberships(ctx, userId); err != nil {
@@ -489,7 +459,8 @@ func (srv *IAMService) deleteUser(ctx context.Context, userId string) error {
 	return srv.users.Delete(ctx, userId)
 }
 
-// deleteMemberships removes the user from every tenant.
+// deleteMemberships removes the user from every tenant, but the last super
+// admin: nobody could run the platform any more.
 func (srv *IAMService) deleteMemberships(ctx context.Context,
 	userId string) error {
 
@@ -500,6 +471,12 @@ func (srv *IAMService) deleteMemberships(ctx context.Context,
 	}
 
 	for _, member := range resp.GetMembers() {
+		if member.GetTenantId() == authz.SentinezTenantId {
+			if err = srv.authz.KeepManager(ctx, member, nil); err != nil {
+				return err
+			}
+		}
+
 		if err = srv.members.Delete(ctx, member.GetId()); err != nil {
 			return err
 		}
@@ -512,8 +489,8 @@ func (srv *IAMService) deleteMemberships(ctx context.Context,
 const _maxEmails = 5
 
 // requireVisible fails with NotFound unless the caller may see the user:
-// itself, a user it shares a tenant with, or anyone for the admin site and
-// the tenant that runs the platform.
+// itself, a user it shares a tenant with, or anyone for the tenant that runs
+// the platform.
 func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 ) error {
 	auth, err := headers.GetAuth(ctx)
@@ -521,7 +498,7 @@ func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 		return err
 	}
 
-	if auth.IsAdmin() || auth.GetUserId() == userId {
+	if auth.GetUserId() == userId {
 		return nil
 	}
 
@@ -538,20 +515,24 @@ func (srv *IAMService) requireVisible(ctx context.Context, userId string,
 }
 
 // visibleUsers limits req to the users the caller may see; it returns
-// false when there are none. The admin site sees all of them. Any
-// other caller sees itself and the users of its tenants (of every one for
+// false when there are none. A super admin sees all of them. Any other
+// caller sees itself and the users of its tenants (of every one for
 // the tenant that runs the platform), and finds a user outside them only by
 // email, to invite it: never by listing everyone.
 func (srv *IAMService) visibleUsers(ctx context.Context,
 	req *iampb.ListUsersRequest) (*iampb.ListUsersRequest, bool, error) {
 
-	auth, err := headers.GetAuth(ctx)
-	if err != nil {
-		return nil, false, err
+	scoped := proto.CloneOf(req)
+	if len(req.GetIds()) != 0 {
+		scope, err := srv.authz.UserIds(ctx, req.GetIds())
+		scoped.Ids = scope.Ids
+
+		return scoped, err == nil && !scope.None, err
 	}
 
-	if auth.IsAdmin() {
-		return req, true, nil
+	super, err := srv.authz.IsSuperAdmin(ctx)
+	if err != nil || super {
+		return req, super, err
 	}
 
 	if len(req.GetEmails()) > _maxEmails {
@@ -559,37 +540,15 @@ func (srv *IAMService) visibleUsers(ctx context.Context,
 			"at most %d emails can be looked up at once", _maxEmails)
 	}
 
-	scoped := proto.CloneOf(req)
-	if len(req.GetIds()) == 0 {
-		// a lookup by email goes through, no filter lists only itself
-		if len(req.GetEmails()) == 0 {
-			scoped.Ids = []string{auth.GetUserId()}
+	// a lookup by email goes through, no filter lists only itself
+	if len(req.GetEmails()) == 0 {
+		auth, err := headers.GetAuth(ctx)
+		if err != nil {
+			return nil, false, err
 		}
 
-		return scoped, true, nil
+		scoped.Ids = []string{auth.GetUserId()}
 	}
 
-	scope, err := srv.authz.UserIds(ctx, req.GetIds())
-	if err != nil {
-		return nil, false, err
-	}
-
-	scoped.Ids = scope.Ids
-
-	return scoped, !scope.None, nil
-}
-
-// isAdminPassword compares in constant time, and refuses when no admin
-// password is configured.
-func (srv *IAMService) isAdminPassword(password string) bool {
-	want := srv.config.Get(settingpb.Sz_SZ_ADMIN_PASSWORD)
-	if want == "" {
-		return false
-	}
-
-	// hashing gives both sides the same length
-	got := sha256.Sum256([]byte(password))
-	wantSum := sha256.Sum256([]byte(want))
-
-	return subtle.ConstantTimeCompare(got[:], wantSum[:]) == 1
+	return scoped, true, nil
 }

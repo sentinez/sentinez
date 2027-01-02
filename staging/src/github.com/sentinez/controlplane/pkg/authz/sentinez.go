@@ -15,8 +15,10 @@
 package authz
 
 import (
+	"context"
 	"slices"
 
+	"github.com/sentinez/controlplane/pkg/headers"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"google.golang.org/protobuf/proto"
@@ -24,11 +26,43 @@ import (
 
 // SentinezTenantId is the tenant that runs the platform, the back office of
 // the others: what a role of a member lets it do there, it may do in every
-// tenant. It alone has super admins, and only the admin site changes its
-// members.
+// tenant. It alone has super admins, and only they change its members.
 const SentinezTenantId = "tnt_sentinez"
 
 const _superAdmin = typepb.Role_ROLE_SUPER_ADMIN
+
+// IsSuperAdmin reports whether the caller is a super admin, for what no role
+// of x_method tells.
+func (a *Authorizer) IsSuperAdmin(ctx context.Context) (bool, error) {
+	auth, err := headers.GetAuth(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	members, err := a.membersOf(ctx, auth)
+	if err != nil {
+		return false, err
+	}
+
+	return anySuperAdmin(members), nil
+}
+
+// HasSuperAdmin reports whether the platform has a super admin.
+func (a *Authorizer) HasSuperAdmin(ctx context.Context) (bool, error) {
+	members, err := a.listMembers(ctx, &platformpb.ListMemberRequest{
+		TenantIds: []string{SentinezTenantId},
+	})
+
+	return anySuperAdmin(members), err
+}
+
+// anySuperAdmin reports whether one of members, which listMembers read, is a
+// super admin.
+func anySuperAdmin(members []*platformpb.Member) bool {
+	return slices.ContainsFunc(members, func(m *platformpb.Member) bool {
+		return slices.Contains(m.GetRoles(), _superAdmin)
+	})
+}
 
 // RolesIn returns the roles a member of the tenant stored with roles has: a
 // super admin is one in SentinezTenantId only.

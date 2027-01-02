@@ -16,9 +16,6 @@ import {
   Role,
   roleFromJSON,
   roleToJSON,
-  Site,
-  siteFromJSON,
-  siteToJSON,
 } from "./known";
 
 export const protobufPackage = "sentinez.types.v1";
@@ -122,10 +119,6 @@ export interface XAudit {
 }
 
 export interface XMethod {
-  /** ignore_site skips the site check; a valid token is still required. */
-  ignoreSite: boolean;
-  /** site are the sites whose callers may call the method. */
-  site: Site[];
   /**
    * public lets the method be called without a token. Methods that do not
    * set it require a valid token.
@@ -145,8 +138,8 @@ export interface XMethod {
   permission: Permission;
   /**
    * roles are the roles granted the method, never ROLE_PARTNER. A method
-   * the portal reaches sets either roles or no_role, protoc-gen-go-sz
-   * fails otherwise.
+   * the users call sets either roles or no_role, protoc-gen-go-sz fails
+   * otherwise.
    */
   roles: Role[];
   /**
@@ -155,10 +148,16 @@ export interface XMethod {
    */
   feature: Feature;
   /**
-   * no_role lets any signed-in caller call the method, member of a tenant
-   * or not.
+   * no_role lets any signed-in user call the method, member of a tenant or
+   * not.
    */
   noRole: boolean;
+  /**
+   * internal leaves the method to the internal services (eg the edge): no
+   * user may call it, and a service may call no other one but the public
+   * ones.
+   */
+  internal: boolean;
 }
 
 function createBaseXMeta(): XMeta {
@@ -593,8 +592,6 @@ export const XAudit: MessageFns<XAudit> = {
 
 function createBaseXMethod(): XMethod {
   return {
-    ignoreSite: false,
-    site: [],
     public: false,
     audit: false,
     auditNoOwner: false,
@@ -602,19 +599,12 @@ function createBaseXMethod(): XMethod {
     roles: [],
     feature: 0,
     noRole: false,
+    internal: false,
   };
 }
 
 export const XMethod: MessageFns<XMethod> = {
   encode(message: XMethod, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.ignoreSite !== false) {
-      writer.uint32(8).bool(message.ignoreSite);
-    }
-    writer.uint32(18).fork();
-    for (const v of message.site) {
-      writer.int32(v);
-    }
-    writer.join();
     if (message.public !== false) {
       writer.uint32(24).bool(message.public);
     }
@@ -638,6 +628,9 @@ export const XMethod: MessageFns<XMethod> = {
     if (message.noRole !== false) {
       writer.uint32(72).bool(message.noRole);
     }
+    if (message.internal !== false) {
+      writer.uint32(80).bool(message.internal);
+    }
     return writer;
   },
 
@@ -654,32 +647,6 @@ export const XMethod: MessageFns<XMethod> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.ignoreSite = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag === 16) {
-              message.site.push(reader.int32() as any);
-
-              continue;
-            }
-
-            if (tag === 18) {
-              const end2 = reader.uint32() + reader.pos;
-              while (reader.pos < end2) {
-                message.site.push(reader.int32() as any);
-              }
-
-              continue;
-            }
-
-            break;
-          }
           case 3: {
             if (tag !== 24) {
               break;
@@ -746,6 +713,14 @@ export const XMethod: MessageFns<XMethod> = {
             message.noRole = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.internal = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -760,12 +735,6 @@ export const XMethod: MessageFns<XMethod> = {
 
   fromJSON(object: any): XMethod {
     return {
-      ignoreSite: isSet(object.ignoreSite)
-        ? globalThis.Boolean(object.ignoreSite)
-        : isSet(object.ignore_site)
-        ? globalThis.Boolean(object.ignore_site)
-        : false,
-      site: globalThis.Array.isArray(object?.site) ? object.site.map((e: any) => siteFromJSON(e)) : [],
       public: isSet(object.public) ? globalThis.Boolean(object.public) : false,
       audit: isSet(object.audit) ? globalThis.Boolean(object.audit) : false,
       auditNoOwner: isSet(object.auditNoOwner)
@@ -781,17 +750,12 @@ export const XMethod: MessageFns<XMethod> = {
         : isSet(object.no_role)
         ? globalThis.Boolean(object.no_role)
         : false,
+      internal: isSet(object.internal) ? globalThis.Boolean(object.internal) : false,
     };
   },
 
   toJSON(message: XMethod): unknown {
     const obj: any = {};
-    if (message.ignoreSite !== false) {
-      obj.ignoreSite = message.ignoreSite;
-    }
-    if (message.site?.length) {
-      obj.site = message.site.map((e) => siteToJSON(e));
-    }
     if (message.public !== false) {
       obj.public = message.public;
     }
@@ -813,6 +777,9 @@ export const XMethod: MessageFns<XMethod> = {
     if (message.noRole !== false) {
       obj.noRole = message.noRole;
     }
+    if (message.internal !== false) {
+      obj.internal = message.internal;
+    }
     return obj;
   },
 
@@ -821,8 +788,6 @@ export const XMethod: MessageFns<XMethod> = {
   },
   fromPartial<I extends Exact<DeepPartial<XMethod>, I>>(object: I): XMethod {
     const message = createBaseXMethod();
-    message.ignoreSite = object.ignoreSite ?? false;
-    message.site = object.site?.map((e) => e) || [];
     message.public = object.public ?? false;
     message.audit = object.audit ?? false;
     message.auditNoOwner = object.auditNoOwner ?? false;
@@ -830,6 +795,7 @@ export const XMethod: MessageFns<XMethod> = {
     message.roles = object.roles?.map((e) => e) || [];
     message.feature = object.feature ?? 0;
     message.noRole = object.noRole ?? false;
+    message.internal = object.internal ?? false;
     return message;
   },
 };

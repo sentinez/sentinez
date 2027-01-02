@@ -18,7 +18,6 @@ package sentinez.types.observe.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/struct.proto";
-import "sentinez/types/v1/known.proto";
 import "sentinez/types/v1/options.proto";
 
 option go_package = "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1;observepb";
@@ -36,7 +35,6 @@ message AuditLog {
   string method = 2;
   string user_id = 3;
   string name = 4;
-  sentinez.types.v1.Site site = 5;
   string remote_addr = 6;
   string user_agent = 7;
   // request is the request as protojson, its debug_redact fields hidden.

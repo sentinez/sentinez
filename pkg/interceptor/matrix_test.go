@@ -24,7 +24,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// _matrix who may call each method of the portal, by service then by
+// _matrix who may call each method the users call, by service then by
 // "<permission> <lowest role> <feature>", "-" for no feature, "any" when no
 // role is needed: a change of a proto that opens or closes a method must
 // change it too.
@@ -121,6 +121,9 @@ var _matrix = map[string]map[string]string{
 		`,
 	},
 	"iam": {
+		"WRITE SUPER_ADMIN -": `
+			CreateUser DeleteUser
+		`,
 		"any": `
 			GetUser ListAccounts ListUsers PasskeyLinkChallenge Status
 			UpdateUser

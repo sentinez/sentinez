@@ -27,16 +27,12 @@ func GetMetaShellServiceKey() string {
 
 func GetShellServiceListNodes() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_SERVICE,
-		},
+		Internal: true,
 	}
 }
 
 func GetShellServiceOpenSession() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_SERVICE,
-		},
+		Internal: true,
 	}
 }

@@ -75,7 +75,7 @@ func TestHTTPStatus(t *testing.T) {
 		read  = typepb.Permission_PERMISSION_READ
 		write = typepb.Permission_PERMISSION_WRITE
 	)
-	token := tokenOf(t, _portal)
+	token := tokenOf(t)
 	tests := []struct {
 		name      string
 		giveToken string
@@ -108,7 +108,7 @@ func TestHTTPStatus(t *testing.T) {
 // TestHTTPStatus_SwitchedOff: what is switched off is refused at the next
 // call.
 func TestHTTPStatus_SwitchedOff(t *testing.T) {
-	token := tokenOf(t, _portal)
+	token := tokenOf(t)
 	members := &memberships{members: []*platformpb.Member{
 		partner(typepb.Permission_PERMISSION_WRITE)}}
 	require.Equal(t, http.StatusOK, deleteRule(t, token, members))

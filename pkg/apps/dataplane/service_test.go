@@ -136,15 +136,15 @@ func TestTrackConnectionsRefusesOthers(t *testing.T) {
 	}
 }
 
-// adminToken of a user of the admin site.
-func adminToken(t *testing.T) string {
+// userToken of a user, whatever its role.
+func userToken(t *testing.T) string {
 	t.Helper()
 
 	szconfig.SetEnv(settingpb.Sz_SZ_SECRET_KEY,
 		base64.StdEncoding.EncodeToString([]byte("user-secret")))
 
 	token, err := sztoken.TokenGenerator(&typepb.Context{
-		Name: "root", Site: typepb.Site_SITE_ADMIN,
+		Name: _operator, UserId: "user_1",
 		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
@@ -152,10 +152,21 @@ func adminToken(t *testing.T) string {
 	return token
 }
 
+// serviceToken of the service name, once serve has set the key.
+func serviceToken(t *testing.T, name string) string {
+	t.Helper()
+
+	token, err := sztoken.ServiceTokenGenerator(name, time.Hour)
+	require.NoError(t, err)
+
+	return token
+}
+
 func TestBlockIP(t *testing.T) {
 	m, _, _ := newTestMeter()
-	client, conn, err := clients.DialDataPlane(serve(t, m),
-		connection.TLS{}, adminToken(t))
+	addr := serve(t, m)
+	client, conn, err := clients.DialDataPlane(addr,
+		connection.TLS{}, serviceToken(t, _operator))
 	require.NoError(t, err)
 	defer func() { assert.NoError(t, conn.Close()) }()
 
@@ -171,7 +182,7 @@ func TestBlockIP(t *testing.T) {
 	got := list.GetBlocks()[0]
 	assert.Equal(t, "198.51.100.2/32", got.GetCidr())
 	assert.Equal(t, "abuse", got.GetReason())
-	assert.Equal(t, "root", got.GetBy())
+	assert.Equal(t, _operator, got.GetBy())
 	assert.EqualValues(t, 60_000, got.GetUntil()-got.GetSince())
 
 	unblock := &dataplanepb.UnblockIPRequest{Cidr: "198.51.100.2"}
@@ -197,9 +208,8 @@ func blockCode(t *testing.T, addr, token string,
 
 func TestBlockIPRefuses(t *testing.T) {
 	m, _, _ := newTestMeter()
-	addr, admin := serve(t, m), adminToken(t)
-	edge, err := sztoken.ServiceTokenGenerator("edge-1", time.Hour)
-	require.NoError(t, err)
+	addr := serve(t, m)
+	operator := serviceToken(t, _operator)
 
 	tests := []struct {
 		name      string
@@ -209,16 +219,20 @@ func TestBlockIPRefuses(t *testing.T) {
 	}{
 		{"no token", "", &dataplanepb.BlockIPRequest{Cidr: "198.51.100.2"},
 			codes.Unauthenticated},
-		{"an edge", edge, &dataplanepb.BlockIPRequest{Cidr: "198.51.100.2"},
+		{"an edge", serviceToken(t, "edge-1"),
+			&dataplanepb.BlockIPRequest{Cidr: "198.51.100.2"},
 			codes.PermissionDenied},
-		{"not a network", admin, &dataplanepb.BlockIPRequest{Cidr: "shop"},
+		{"a user", userToken(t),
+			&dataplanepb.BlockIPRequest{Cidr: "198.51.100.2"},
+			codes.PermissionDenied},
+		{"not a network", operator, &dataplanepb.BlockIPRequest{Cidr: "shop"},
 			codes.InvalidArgument},
-		{"everyone", admin, &dataplanepb.BlockIPRequest{Cidr: "0.0.0.0/0"},
+		{"everyone", operator, &dataplanepb.BlockIPRequest{Cidr: "0.0.0.0/0"},
 			codes.InvalidArgument},
-		{"negative duration", admin, &dataplanepb.BlockIPRequest{
+		{"negative duration", operator, &dataplanepb.BlockIPRequest{
 			Cidr: "198.51.100.2", DurationSeconds: -1},
 			codes.InvalidArgument},
-		{"long reason", admin, &dataplanepb.BlockIPRequest{
+		{"long reason", operator, &dataplanepb.BlockIPRequest{
 			Cidr: "198.51.100.2", Reason: strings.Repeat("a", 257)},
 			codes.InvalidArgument},
 	}
@@ -228,6 +242,37 @@ func TestBlockIPRefuses(t *testing.T) {
 			assert.Equal(t, tt.want, blockCode(t, addr, tt.giveToken, tt.give))
 		})
 	}
+}
+
+// an edge neither lifts a block nor reads them.
+func TestFirewallRefusesEdges(t *testing.T) {
+	m, _, _ := newTestMeter()
+	addr := serve(t, m)
+	client, conn, err := clients.DialDataPlane(addr,
+		connection.TLS{}, serviceToken(t, "edge-1"))
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, conn.Close()) }()
+
+	_, err = client.UnblockIP(t.Context(),
+		&dataplanepb.UnblockIPRequest{Cidr: "198.51.100.2"})
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	_, err = client.ListBlockedIPs(t.Context(),
+		&dataplanepb.ListBlockedIPsRequest{})
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
+// a user, who reaches nothing else, may ask whether the dataplane runs.
+func TestStatusOfUser(t *testing.T) {
+	m, _, _ := newTestMeter()
+	client, conn, err := clients.DialDataPlane(serve(t, m),
+		connection.TLS{}, userToken(t))
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, conn.Close()) }()
+
+	_, err = client.Status(t.Context(), &dataplanepb.StatusRequest{})
+
+	assert.NoError(t, err)
 }
 
 func TestStopEndsOpenCalls(t *testing.T) {

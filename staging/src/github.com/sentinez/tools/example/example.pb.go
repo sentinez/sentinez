@@ -308,11 +308,11 @@ const file_example_proto_rawDesc = "" +
 	"\x05actor\x18\x01 \x01(\tR\x05actor\x12*\n" +
 	"\x02at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12(\n" +
 	"\x06parent\x18\x03 \x01(\v2\x10.example.ScannedR\x06parent:\x06\xca\xf3\x18\x02\x18\x01B\v\n" +
-	"\t_priority2\xe9\x01\n" +
-	"\x0eExampleService\x12I\n" +
-	"\x06Create\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x0f\x8a\xb5\x18\v\x12\x01\x010\x02:\x02\x01\x02@\x01\x12G\n" +
-	"\x06Delete\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\r\x8a\xb5\x18\t\x12\x02\x01\x020\x02:\x01\x01\x12C\n" +
-	"\aIgnored\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\b\x8a\xb5\x18\x04\b\x01H\x01Bx\x8a\xb2\x19(\n" +
+	"\t_priority2\xdd\x01\n" +
+	"\x0eExampleService\x12F\n" +
+	"\x06Create\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\f\x8a\xb5\x18\b0\x02:\x02\x01\x02@\x01\x12C\n" +
+	"\x06Delete\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\t\x8a\xb5\x18\x050\x02:\x01\x01\x12>\n" +
+	"\x04Sync\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\"\x06\x8a\xb5\x18\x02P\x01Bx\x8a\xb2\x19(\n" +
 	"\x10SENTINEZ // EDGE\x1a\x14sentinez.dmz.edge.v1ZJgithub.com/sentinez/sentinez/staging/src/github.com/sentinez/tools/exampleb\x06proto3"
 
 var (
@@ -352,10 +352,10 @@ var file_example_proto_depIdxs = []int32{
 	1,  // 9: example.Scanned.Audit.parent:type_name -> example.Scanned
 	8,  // 10: example.ExampleService.Create:input_type -> google.protobuf.Empty
 	8,  // 11: example.ExampleService.Delete:input_type -> google.protobuf.Empty
-	8,  // 12: example.ExampleService.Ignored:input_type -> google.protobuf.Empty
+	8,  // 12: example.ExampleService.Sync:input_type -> google.protobuf.Empty
 	8,  // 13: example.ExampleService.Create:output_type -> google.protobuf.Empty
 	8,  // 14: example.ExampleService.Delete:output_type -> google.protobuf.Empty
-	8,  // 15: example.ExampleService.Ignored:output_type -> google.protobuf.Empty
+	8,  // 15: example.ExampleService.Sync:output_type -> google.protobuf.Empty
 	13, // [13:16] is the sub-list for method output_type
 	10, // [10:13] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name

@@ -22,6 +22,7 @@ import (
 	membermock "github.com/sentinez/controlplane/apps/platform/v1/repos/members/mock"
 	resourcemock "github.com/sentinez/controlplane/apps/platform/v1/repos/resources/mock"
 	"github.com/sentinez/controlplane/pkg/authz"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	"github.com/sentinez/controlplane/pkg/headers/headerstest"
 	platformpb "github.com/sentinez/sentinez/api/proto/sentinez/apps/platform/v1"
 	securitypb "github.com/sentinez/sentinez/api/proto/sentinez/apps/security/v1"
@@ -197,16 +198,10 @@ func newFixture(t *testing.T, role typepb.Role) *fixture {
 	return f
 }
 
-func portalUser(t *testing.T) context.Context {
+func signedIn(t *testing.T) context.Context {
 	t.Helper()
 
 	return headerstest.User(t.Context(), _userId)
-}
-
-func adminUser(t *testing.T) context.Context {
-	t.Helper()
-
-	return headerstest.Admin(t.Context())
 }
 
 func secRuleOf(resourceId string) *securitypb.SecRule {
@@ -309,7 +304,7 @@ func TestSecRuleAccess(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFixture(t, tt.giveRole)
 
-			err := tt.call(f.svc, portalUser(t))
+			err := tt.call(f.svc, signedIn(t))
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 		})
@@ -320,7 +315,7 @@ func TestCreateSecRuleTakesTheTenantOfTheResource(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_LEADER)
 
 	_, err := f.svc.CreateSecRule(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceCreateSecRule()),
 		&securitypb.CreateSecRuleRequest{Secrule: secRuleOf(_resourceId)})
 
@@ -332,7 +327,7 @@ func TestCreateSecRuleTakesTheTenantOfTheResource(t *testing.T) {
 func TestAdminControlPlaneTouchesAnyRule(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.DeleteSecRule(adminUser(t),
+	_, err := f.svc.DeleteSecRule(authztest.SuperAdmin(t),
 		&securitypb.DeleteSecRuleRequest{Id: _foreignRul})
 
 	require.NoError(t, err)
@@ -343,7 +338,7 @@ func TestListSecRulesIsScoped(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
 	_, err := f.svc.ListSecRules(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceListSecRules()),
 		&securitypb.ListSecRulesRequest{
 			ResourceIds: []string{_resourceId, _foreignId},
@@ -358,7 +353,7 @@ func TestListSecRulesOfOthersRunsNoQuery(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
 	_, err := f.svc.ListSecRules(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceListSecRules()),
 		&securitypb.ListSecRulesRequest{
 			ResourceIds: []string{_foreignId},
@@ -372,7 +367,7 @@ func TestListSecRulesWithoutFilterIsScoped(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
 	_, err := f.svc.ListSecRules(
-		authz.WithMethod(portalUser(t),
+		authz.WithMethod(signedIn(t),
 			securitypb.GetSecurityServiceListSecRules()),
 		&securitypb.ListSecRulesRequest{})
 
@@ -384,7 +379,7 @@ func TestListSecRulesWithoutFilterIsScoped(t *testing.T) {
 func TestListSecRulesAsAdminIsNotScoped(t *testing.T) {
 	f := newFixture(t, typepb.Role_ROLE_MEMBER)
 
-	_, err := f.svc.ListSecRules(adminUser(t),
+	_, err := f.svc.ListSecRules(authztest.SuperAdmin(t),
 		&securitypb.ListSecRulesRequest{})
 
 	require.NoError(t, err)
@@ -485,7 +480,7 @@ func TestRateLimitAndRulesetAccess(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFixture(t, tt.giveRole)
 
-			err := tt.call(f.svc, portalUser(t))
+			err := tt.call(f.svc, signedIn(t))
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 		})

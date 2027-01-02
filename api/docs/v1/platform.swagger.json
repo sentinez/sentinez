@@ -2011,7 +2011,7 @@
         "ROLE_PARTNER"
       ],
       "default": "ROLE_UNSPECIFIED",
-      "description": "Role what a member is in its tenant. The roles rank SUPER_ADMIN \u003e ADMIN \u003e\nLEADER \u003e MEMBER \u003e ASSOCIATE \u003e PARTNER; their numbers do not, as they are\nstored.\n\n - ROLE_ASSOCIATE: Reads what belongs to the tenant, writes nothing.\n - ROLE_PARTNER: An integration: it may do nothing but what the PartnerAccess of its\nmember switches on."
+      "description": "Role what a member is in its tenant. The roles rank SUPER_ADMIN \u003e ADMIN \u003e\nLEADER \u003e MEMBER \u003e ASSOCIATE \u003e PARTNER; their numbers do not, as they are\nstored. A role in the tenant tnt_sentinez, the one that runs the platform,\nholds in every tenant.\n\n - ROLE_SUPER_ADMIN: Runs the platform: only a member of the tenant tnt_sentinez has it.\n - ROLE_ASSOCIATE: Reads what belongs to the tenant, writes nothing.\n - ROLE_PARTNER: An integration: it may do nothing but what the PartnerAccess of its\nmember switches on."
     },
     "v1RouteTarget": {
       "type": "object",

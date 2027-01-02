@@ -38,6 +38,7 @@ Naming: binaries live in `cmd/sz<name>`; `dmz` = edge/dataplane, in the protos, 
 ```sh
 make                         # build all default services (outputs to cmd/<svc>/bin/)
 make sz.apiserver.run        # build + run API server
+make sz.apiserver.admin.reset # give the super admin of SZ_ADMIN_* its role and password back
 make sz.realtime.run
 make sz.edge.run             # edge proxy (SZEDGE_ENV picks the env file)
 make sz.edge.standalone      # lone edge on proxy.yaml, no Consul/Kafka (v1/.env.standalone)

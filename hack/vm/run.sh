@@ -184,6 +184,7 @@ SZ_DATA_KEY=$(openssl rand -base64 32)
 SZ_HOSTNAME=localhost
 SZ_CLIENT_ORIGIN=http://localhost:3000
 SZ_ADMIN_USERNAME=admin
+SZ_ADMIN_EMAIL=admin@example.com
 SZ_ADMIN_PASSWORD=adminadmin
 ENV
   cp "$here"/{proxy.yaml,charts.sh,dataplane.sh,network.sh,wait.sh} \

@@ -27,7 +27,6 @@ import (
 	usersrepo "github.com/sentinez/controlplane/apps/iam/v1/repos/users/mock"
 	iampb "github.com/sentinez/sentinez/api/proto/sentinez/apps/iam/v1"
 	settingpb "github.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1"
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
@@ -57,7 +56,6 @@ func TestLogin(t *testing.T) {
 	user := &iampb.User{
 		Id:       "user-123",
 		FullName: "Test Admin",
-		Site:     typepb.Site_SITE_ADMIN,
 	}
 	userRepo.On("Get", mock.Anything, "user-123").
 		Return(user, nil)
@@ -85,6 +83,5 @@ func TestLogin(t *testing.T) {
 		assert.Error(t, fmt.Errorf("token invalid"))
 	}
 
-	assert.True(t,
-		tokenCtx.GetSite() == typepb.Site_SITE_ADMIN)
+	assert.Equal(t, "user-123", tokenCtx.GetUserId())
 }

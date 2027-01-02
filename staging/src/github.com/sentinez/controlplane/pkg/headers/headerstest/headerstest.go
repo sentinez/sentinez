@@ -23,19 +23,9 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// User returns ctx with userId signed in to the portal.
+// User returns ctx with userId signed in.
 func User(ctx context.Context, userId string) context.Context {
-	return as(ctx, userId, typepb.Site_SITE_PORTAL)
-}
-
-// Admin returns ctx with the admin site signed in.
-func Admin(ctx context.Context) context.Context {
-	return as(ctx, "sentinez.admin", typepb.Site_SITE_ADMIN)
-}
-
-func as(ctx context.Context, userId string, site typepb.Site,
-) context.Context {
 	return headers.WithAuth(ctx, &headers.Auth{
-		Context: &typepb.Context{UserId: userId, Site: site},
+		Context: &typepb.Context{UserId: userId},
 	})
 }

@@ -289,6 +289,16 @@ func (m *XMethod) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.Internal {
+		i--
+		if m.Internal {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x50
+	}
 	if m.NoRole {
 		i--
 		if m.NoRole {
@@ -359,37 +369,6 @@ func (m *XMethod) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		}
 		i--
 		dAtA[i] = 0x18
-	}
-	if len(m.Site) > 0 {
-		var pksize4 int
-		for _, num := range m.Site {
-			pksize4 += protohelpers.SizeOfVarint(uint64(num))
-		}
-		i -= pksize4
-		j3 := i
-		for _, num1 := range m.Site {
-			num := uint64(num1)
-			for num >= 1<<7 {
-				dAtA[j3] = uint8(uint64(num)&0x7f | 0x80)
-				num >>= 7
-				j3++
-			}
-			dAtA[j3] = uint8(num)
-			j3++
-		}
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(pksize4))
-		i--
-		dAtA[i] = 0x12
-	}
-	if m.IgnoreSite {
-		i--
-		if m.IgnoreSite {
-			dAtA[i] = 1
-		} else {
-			dAtA[i] = 0
-		}
-		i--
-		dAtA[i] = 0x8
 	}
 	return len(dAtA) - i, nil
 }
@@ -479,16 +458,6 @@ func (m *XMethod) SizeVT() (n int) {
 	}
 	var l int
 	_ = l
-	if m.IgnoreSite {
-		n += 2
-	}
-	if len(m.Site) > 0 {
-		l = 0
-		for _, e := range m.Site {
-			l += protohelpers.SizeOfVarint(uint64(e))
-		}
-		n += 1 + protohelpers.SizeOfVarint(uint64(l)) + l
-	}
 	if m.Public {
 		n += 2
 	}
@@ -512,6 +481,9 @@ func (m *XMethod) SizeVT() (n int) {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.Feature))
 	}
 	if m.NoRole {
+		n += 2
+	}
+	if m.Internal {
 		n += 2
 	}
 	n += len(m.unknownFields)
@@ -1030,95 +1002,6 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 			return fmt.Errorf("proto: XMethod: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field IgnoreSite", wireType)
-			}
-			var v int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				v |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			m.IgnoreSite = bool(v != 0)
-		case 2:
-			if wireType == 0 {
-				var v Site
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protohelpers.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					v |= Site(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				m.Site = append(m.Site, v)
-			} else if wireType == 2 {
-				var packedLen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protohelpers.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					packedLen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if packedLen < 0 {
-					return protohelpers.ErrInvalidLength
-				}
-				postIndex := iNdEx + packedLen
-				if postIndex < 0 {
-					return protohelpers.ErrInvalidLength
-				}
-				if postIndex > l {
-					return io.ErrUnexpectedEOF
-				}
-				var elementCount int
-				if elementCount != 0 && len(m.Site) == 0 {
-					m.Site = make([]Site, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v Site
-					for shift := uint(0); ; shift += 7 {
-						if shift >= 64 {
-							return protohelpers.ErrIntOverflow
-						}
-						if iNdEx >= l {
-							return io.ErrUnexpectedEOF
-						}
-						b := dAtA[iNdEx]
-						iNdEx++
-						v |= Site(b&0x7F) << shift
-						if b < 0x80 {
-							break
-						}
-					}
-					m.Site = append(m.Site, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field Site", wireType)
-			}
 		case 3:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Public", wireType)
@@ -1306,6 +1189,26 @@ func (m *XMethod) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.NoRole = bool(v != 0)
+		case 10:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Internal", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Internal = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

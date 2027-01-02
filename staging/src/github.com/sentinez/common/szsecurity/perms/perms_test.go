@@ -23,105 +23,32 @@ import (
 
 // nolint:funlen
 func TestAllow(t *testing.T) {
+	var (
+		user    = &typepb.XMethod{}
+		service = &typepb.XMethod{Internal: true}
+		public  = &typepb.XMethod{Public: true}
+	)
+
 	tests := []struct {
-		name      string
-		method    *typepb.XMethod
-		site      typepb.Site
-		wantError bool
+		name         string
+		giveMethod   *typepb.XMethod
+		giveInternal bool
+		wantErr      error
 	}{
-		{
-			name:      "Nil method",
-			method:    nil,
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name: "Ignored method",
-			method: &typepb.XMethod{
-				IgnoreSite: true,
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name: "Public method skips the console check",
-			method: &typepb.XMethod{
-				Public: true,
-				Site: []typepb.Site{
-					typepb.Site_SITE_ADMIN,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name:      "Empty consoles list",
-			method:    &typepb.XMethod{},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name: "Console match",
-			method: &typepb.XMethod{
-				Site: []typepb.Site{
-					typepb.Site_SITE_PORTAL,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name: "Console mismatch",
-			method: &typepb.XMethod{
-				Site: []typepb.Site{
-					typepb.Site_SITE_ADMIN,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: true,
-		},
-		{
-			name: "Multiple consoles - match",
-			method: &typepb.XMethod{
-				Site: []typepb.Site{
-					typepb.Site_SITE_PORTAL,
-					typepb.Site_SITE_ADMIN,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
-		{
-			name: "Multiple consoles - no match",
-			method: &typepb.XMethod{
-				Site: []typepb.Site{
-					typepb.Site_SITE_ADMIN,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: true,
-		},
-		{
-			name: "Ignored method with consoles still allows access",
-			method: &typepb.XMethod{
-				IgnoreSite: true,
-				Site: []typepb.Site{
-					typepb.Site_SITE_ADMIN,
-				},
-			},
-			site:      typepb.Site_SITE_PORTAL,
-			wantError: false,
-		},
+		{"user", user, false, nil},
+		{"user, no option", nil, false, nil},
+		{"user on a service method", service, false, errServiceMethod},
+		{"user on a public method", public, false, nil},
+		{"service", service, true, nil},
+		{"service on a user method", user, true, errUserMethod},
+		{"service, no option", nil, true, errUserMethod},
+		{"service on a public method", public, true, nil},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := Allow(tt.method, tt.site)
-			if tt.wantError {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
+			assert.ErrorIs(t,
+				Allow(tt.giveMethod, tt.giveInternal), tt.wantErr)
 		})
 	}
 }

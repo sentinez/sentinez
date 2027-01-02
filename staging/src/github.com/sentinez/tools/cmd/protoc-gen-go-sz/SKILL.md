@@ -107,11 +107,11 @@ Install the plugin so `protoc-gen-go-sz` is on `PATH` (`cd staging/src/github.co
 protoc --go-sz_out="$SENTINEZ_GEN_OUT" "$(pwd)"/*.proto
 ```
 
-It creates `<file>_sz.pb.go` next to the other generated files (e.g. `api/proto/sentinez/apps/iam/v1/iam_sz.pb.go`). Never edit it by hand. Generated files import `typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"`, which defines `XMeta`, `XMessage`, `XField`, `XMethod` and `Site` (`types/v1/options.proto`, `known.proto`).
+It creates `<file>_sz.pb.go` next to the other generated files (e.g. `api/proto/sentinez/apps/iam/v1/iam_sz.pb.go`). Never edit it by hand. Generated files import `typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"`, which defines `XMeta`, `XMessage`, `XField` and `XMethod` (`types/v1/options.proto`).
 
 ### 5. Method Metadata Accessors
 For methods annotated with `(sentinez.types.v1.x_method)`, the plugin generates a function returning the method metadata.
-If none of `ignore_site`, `public` and `audit` is set and `site` is empty, no getter is generated. `IgnoreSite`, `Public`, `Audit` and `AuditNoOwner` are emitted only when true, and `Site` only when non-empty. Handlers use these getters for permission checks, e.g. `ss.Check(iampb.GetIdentityAccessManagementServiceListUsers())`.
+A method says who may call it: `public: true`, `internal: true` (the internal services), or, for the users, `permission` with `roles`, or `no_role: true`; the generation fails otherwise (`CheckRoles`). Only the fields that are set are emitted. The authorization interceptor and the services use these getters, e.g. `authz.WithMethod(ctx, iampb.GetIdentityAccessManagementServiceListUsers())`.
 
 **Format:** `Get<GoServiceName><MethodName>` (`GoServiceName` is the generated Go name of the proto service, e.g. `GreeterService`)
 
@@ -120,7 +120,7 @@ If none of `ignore_site`, `public` and `audit` is set and `site` is empty, no ge
 service GreeterService {
   rpc SayHello (HelloRequest) returns (HelloReply) {
     option (sentinez.types.v1.x_method) = {
-      site: [SITE_PORTAL, SITE_ADMIN] // or `ignore_site: true`
+      public: true
     };
   }
 }
@@ -130,10 +130,7 @@ service GreeterService {
 ```go
 func GetGreeterServiceSayHello() *typepb.XMethod {
 	return &typepb.XMethod{
-		Site: []typepb.Site{
-			typepb.Site_SITE_PORTAL,
-			typepb.Site_SITE_ADMIN,
-		},
+		Public: true,
 	}
 }
 ```

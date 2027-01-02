@@ -166,7 +166,7 @@ because later tests reuse the state that earlier ones create.
 
 | Id | Steps | Expected |
 |---|---|---|
-| API-01 | `PUT /iam/login` as `SZ_ADMIN_USERNAME` | A JWT |
+| API-01 | Start szapiserver on an empty database with `SZ_ADMIN_USERNAME`, `SZ_ADMIN_EMAIL` and `SZ_ADMIN_PASSWORD`, then `PUT /iam/login` with them | A JWT of a user who is a super admin of `tnt_sentinez` |
 | API-02 | `POST /iam/account` (new local user), then log in | Both succeed. A second sign-up with the same email is refused |
 | API-03 | Register a passkey in the console at http://localhost:3000, log out, log in with it | Both succeed |
 | API-04 | Create a tenant and a resource (domain) as user A. List resources as user B, who is not a member | B does not see A's resource (calls are scoped to the caller's tenants) |
@@ -175,8 +175,8 @@ because later tests reuse the state that earlier ones create.
 | API-07 | Rate limit and ruleset CRUD (`/security/sec{ratelimit,ruleset}(s)`) and their console pages | As API-06 |
 | API-08 | Upload a CA certificate to a resource | Stored sealed: the PEM is not readable in the table. It reads back through the API |
 | API-09 | Update a resource, then open the activity page | An audit entry shows the caller and the changed fields |
-| API-10 | Call a PORTAL/ADMIN endpoint without a token, then with an expired one | `401` |
-| API-11 | `POST /platform/edge/cluster` as `SZ_ADMIN_USERNAME`, as a user with `ROLE_SUPER_ADMIN` in `tnt_sentinez`, then as a tenant admin | The first two create the cluster, the third gets `403`. Every signed-in user lists it (`GET /platform/edge/clusters`) |
+| API-10 | Call an endpoint that is not public without a token, then with an expired one | `401` |
+| API-11 | `POST /platform/edge/cluster` as a super admin, then as a tenant admin | The first creates the cluster, the second gets `403`. Every signed-in user lists it (`GET /platform/edge/clusters`) |
 | API-12 | `PUT /platform/edge/route` for a domain: weighted targets summing to 90, then to 100; then `DELETE /platform/edge/cluster` of a targeted cluster | `400` for 90, the route is stored for 100; the delete is refused while the route targets the cluster |
 | API-13 | `GET /platform/edge/nodes` and `POST /platform/edge/shell` as a super admin, then as a tenant member | The running edges, a URL and a ticket; `403` for the member. The audit log has both |
 | API-14 | Stop `szshell`, or unset `SZ_SHELL_URI`, then open a shell | `503`; the other endpoints work |

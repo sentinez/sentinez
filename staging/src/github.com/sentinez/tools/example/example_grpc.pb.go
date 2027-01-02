@@ -20,9 +20,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ExampleService_Create_FullMethodName  = "/example.ExampleService/Create"
-	ExampleService_Delete_FullMethodName  = "/example.ExampleService/Delete"
-	ExampleService_Ignored_FullMethodName = "/example.ExampleService/Ignored"
+	ExampleService_Create_FullMethodName = "/example.ExampleService/Create"
+	ExampleService_Delete_FullMethodName = "/example.ExampleService/Delete"
+	ExampleService_Sync_FullMethodName   = "/example.ExampleService/Sync"
 )
 
 // ExampleServiceClient is the client API for ExampleService service.
@@ -31,7 +31,7 @@ const (
 type ExampleServiceClient interface {
 	Create(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	Delete(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	Ignored(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	Sync(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type exampleServiceClient struct {
@@ -62,10 +62,10 @@ func (c *exampleServiceClient) Delete(ctx context.Context, in *emptypb.Empty, op
 	return out, nil
 }
 
-func (c *exampleServiceClient) Ignored(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *exampleServiceClient) Sync(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
-	err := c.cc.Invoke(ctx, ExampleService_Ignored_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, ExampleService_Sync_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func (c *exampleServiceClient) Ignored(ctx context.Context, in *emptypb.Empty, o
 type ExampleServiceServer interface {
 	Create(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	Delete(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
-	Ignored(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
+	Sync(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
 	mustEmbedUnimplementedExampleServiceServer()
 }
 
@@ -95,8 +95,8 @@ func (UnimplementedExampleServiceServer) Create(context.Context, *emptypb.Empty)
 func (UnimplementedExampleServiceServer) Delete(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Delete not implemented")
 }
-func (UnimplementedExampleServiceServer) Ignored(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
-	return nil, status.Error(codes.Unimplemented, "method Ignored not implemented")
+func (UnimplementedExampleServiceServer) Sync(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method Sync not implemented")
 }
 func (UnimplementedExampleServiceServer) mustEmbedUnimplementedExampleServiceServer() {}
 func (UnimplementedExampleServiceServer) testEmbeddedByValue()                        {}
@@ -155,20 +155,20 @@ func _ExampleService_Delete_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ExampleService_Ignored_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ExampleService_Sync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ExampleServiceServer).Ignored(ctx, in)
+		return srv.(ExampleServiceServer).Sync(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ExampleService_Ignored_FullMethodName,
+		FullMethod: ExampleService_Sync_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExampleServiceServer).Ignored(ctx, req.(*emptypb.Empty))
+		return srv.(ExampleServiceServer).Sync(ctx, req.(*emptypb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -189,8 +189,8 @@ var ExampleService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ExampleService_Delete_Handler,
 		},
 		{
-			MethodName: "Ignored",
-			Handler:    _ExampleService_Ignored_Handler,
+			MethodName: "Sync",
+			Handler:    _ExampleService_Sync_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

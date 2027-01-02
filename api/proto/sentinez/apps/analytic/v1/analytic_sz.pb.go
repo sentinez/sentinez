@@ -33,7 +33,6 @@ func GetAnalyticServiceStatus() *v1.XMethod {
 
 func GetAnalyticServiceListActivities() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -48,7 +47,6 @@ func GetAnalyticServiceListActivities() *v1.XMethod {
 
 func GetAnalyticServiceListHttpIngressEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -63,7 +61,6 @@ func GetAnalyticServiceListHttpIngressEvents() *v1.XMethod {
 
 func GetAnalyticServiceListHttpEgressEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -78,7 +75,6 @@ func GetAnalyticServiceListHttpEgressEvents() *v1.XMethod {
 
 func GetAnalyticServiceGetEgressLatency() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -93,7 +89,6 @@ func GetAnalyticServiceGetEgressLatency() *v1.XMethod {
 
 func GetAnalyticServiceListSecRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -108,7 +103,6 @@ func GetAnalyticServiceListSecRuleEvents() *v1.XMethod {
 
 func GetAnalyticServiceListSecRateLimitEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -123,7 +117,6 @@ func GetAnalyticServiceListSecRateLimitEvents() *v1.XMethod {
 
 func GetAnalyticServiceListSecRulesetEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -138,7 +131,6 @@ func GetAnalyticServiceListSecRulesetEvents() *v1.XMethod {
 
 func GetAnalyticServiceListTrafficRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -153,7 +145,6 @@ func GetAnalyticServiceListTrafficRuleEvents() *v1.XMethod {
 
 func GetAnalyticServiceListCDNRuleEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -168,7 +159,6 @@ func GetAnalyticServiceListCDNRuleEvents() *v1.XMethod {
 
 func GetAnalyticServiceListWaitingRoomEvents() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -183,7 +173,6 @@ func GetAnalyticServiceListWaitingRoomEvents() *v1.XMethod {
 
 func GetAnalyticServiceGetEventHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -198,7 +187,6 @@ func GetAnalyticServiceGetEventHistogram() *v1.XMethod {
 
 func GetAnalyticServiceGetUniqueVisitorHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -213,7 +201,6 @@ func GetAnalyticServiceGetUniqueVisitorHistogram() *v1.XMethod {
 
 func GetAnalyticServiceGetEventTopValues() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -228,7 +215,6 @@ func GetAnalyticServiceGetEventTopValues() *v1.XMethod {
 
 func GetAnalyticServiceListVisitors() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -243,7 +229,6 @@ func GetAnalyticServiceListVisitors() *v1.XMethod {
 
 func GetAnalyticServiceListAuditLogs() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -258,7 +243,6 @@ func GetAnalyticServiceListAuditLogs() *v1.XMethod {
 
 func GetAnalyticServiceGetAuditLogHistogram() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -273,7 +257,6 @@ func GetAnalyticServiceGetAuditLogHistogram() *v1.XMethod {
 
 func GetAnalyticServiceGetAuditLogTopValues() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -288,14 +271,12 @@ func GetAnalyticServiceGetAuditLogTopValues() *v1.XMethod {
 
 func GetAnalyticServiceListChartSources() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
-		NoRole:     true,
+		NoRole: true,
 	}
 }
 
 func GetAnalyticServiceQueryChart() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -310,7 +291,6 @@ func GetAnalyticServiceQueryChart() *v1.XMethod {
 
 func GetAnalyticServiceCreateDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Audit:      true,
 		Permission: v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
@@ -325,7 +305,6 @@ func GetAnalyticServiceCreateDashboard() *v1.XMethod {
 
 func GetAnalyticServiceGetDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -340,7 +319,6 @@ func GetAnalyticServiceGetDashboard() *v1.XMethod {
 
 func GetAnalyticServiceUpdateDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Audit:      true,
 		Permission: v1.Permission_PERMISSION_WRITE,
 		Roles: []v1.Role{
@@ -355,7 +333,6 @@ func GetAnalyticServiceUpdateDashboard() *v1.XMethod {
 
 func GetAnalyticServiceDeleteDashboard() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite:   true,
 		Audit:        true,
 		AuditNoOwner: true,
 		Permission:   v1.Permission_PERMISSION_WRITE,
@@ -371,7 +348,6 @@ func GetAnalyticServiceDeleteDashboard() *v1.XMethod {
 
 func GetAnalyticServiceListDashboards() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -386,7 +362,6 @@ func GetAnalyticServiceListDashboards() *v1.XMethod {
 
 func GetAnalyticServiceListRecaps() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -401,7 +376,6 @@ func GetAnalyticServiceListRecaps() *v1.XMethod {
 
 func GetAnalyticServiceGetRecap() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -416,7 +390,6 @@ func GetAnalyticServiceGetRecap() *v1.XMethod {
 
 func GetAnalyticServiceGetYearRecap() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
 		Permission: v1.Permission_PERMISSION_READ,
 		Roles: []v1.Role{
 			v1.Role_ROLE_SUPER_ADMIN,
@@ -431,8 +404,6 @@ func GetAnalyticServiceGetYearRecap() *v1.XMethod {
 
 func GetAnalyticServiceGenerateRecaps() *v1.XMethod {
 	return &v1.XMethod{
-		Site: []v1.Site{
-			v1.Site_SITE_SERVICE,
-		},
+		Internal: true,
 	}
 }

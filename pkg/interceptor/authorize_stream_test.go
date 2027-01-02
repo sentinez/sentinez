@@ -84,19 +84,10 @@ func TestStream_NeedsToken(t *testing.T) {
 }
 
 func TestStream_UserTokenDenied(t *testing.T) {
-	for _, site := range []string{"portal", "admin"} {
-		t.Run(site, func(t *testing.T) {
-			p := _portal
-			if site == "admin" {
-				p = _admin
-			}
+	seen, err := streams(tokenOf(t), _sync)
 
-			seen, err := streams(tokenOf(t, p), _sync)
-
-			assert.Equal(t, codes.PermissionDenied, status.Code(err))
-			assert.Nil(t, seen)
-		})
-	}
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+	assert.Nil(t, seen)
 }
 
 func TestStream_ServiceToken(t *testing.T) {
@@ -106,10 +97,10 @@ func TestStream_ServiceToken(t *testing.T) {
 	auth, err := headers.GetAuth(seen)
 	require.NoError(t, err)
 	assert.Equal(t, "edge-1", auth.GetName())
-	assert.True(t, auth.IsService())
+	assert.True(t, auth.GetInternal())
 }
 
-// A service token opens only the methods that list the service.
+// A service token opens only the methods marked internal.
 func TestUnary_ServiceTokenDenied(t *testing.T) {
 	token := serviceTokenOf(t)
 

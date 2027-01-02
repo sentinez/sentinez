@@ -195,7 +195,6 @@ func TestSyncRefusesWhatIsNotAnEdgeOfTheCertificate(t *testing.T) {
 	edge := c.ca.Issue(t, "edge-1")
 	user, err := sztoken.TokenGenerator(&typepb.Context{
 		Name:     "root",
-		Site:     typepb.Site_SITE_ADMIN,
 		ExpireAt: timestamppb.New(time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)
@@ -207,7 +206,7 @@ func TestSyncRefusesWhatIsNotAnEdgeOfTheCertificate(t *testing.T) {
 	}{
 		{"no token", "", codes.Unauthenticated},
 		{"garbage", "not-a-token", codes.Unauthenticated},
-		{"a user admin", user, codes.PermissionDenied},
+		{"a user", user, codes.PermissionDenied},
 		{"another service", serviceToken(t, "edge-2"), codes.PermissionDenied},
 	}
 

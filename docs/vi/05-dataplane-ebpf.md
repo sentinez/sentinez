@@ -51,7 +51,7 @@ flowchart TB
     blocks <--> firewall
     flows <--> meter
     edge -- "TrackConnections" --> meter
-    admin -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
+    operator -- "BlockIP, UnblockIP<br/>ListBlockedIPs" --> firewall
     firewall -- "LOG_TYPE_IPBLOCK" --> logs
     meter -- "Kafka, mỗi 10 giây" --> collector --> db --> charts
 ```
@@ -151,7 +151,7 @@ flowchart TD
 | Loại chặn | Do ai tạo | Kéo dài |
 |---|---|---|
 | Thủ công | `SZ_DATAPLANE_BLOCKLIST` | Suốt thời gian dataplane chạy với giá trị đó |
-| Thủ công | `DataPlaneService.BlockIP`, chỉ admin | `duration_seconds`, hoặc tới khi `UnblockIP`; mất khi dataplane khởi động lại |
+| Thủ công | `DataPlaneService.BlockIP`, chỉ operator | `duration_seconds`, hoặc tới khi `UnblockIP`; mất khi dataplane khởi động lại |
 | Flood | Chương trình XDP, ngay ở gói vượt ngưỡng | `SZ_DATAPLANE_FLOOD_BLOCK` (60 s), rồi chặn tiếp nếu vẫn flood |
 
 - Hỗ trợ IPv4 và IPv6, một địa chỉ hoặc một mạng: rộng nhất là `/8` với IPv4,
@@ -258,10 +258,11 @@ các method chỉ dùng được trong tiến trình dataplane:
 reporter, rồi phục vụ gRPC. `Stop` kết thúc các cuộc gọi, báo cáo chu kỳ cuối,
 đẩy hết event sang Kafka, rồi gỡ chương trình.
 
-`TrackConnections` chỉ mở cho service (`site: [SITE_SERVICE]`): edge gửi token
-service của nó, dataplane kiểm tra bằng `SZ_SERVICE_KEY`. `BlockIP`, `UnblockIP` và
-`ListBlockedIPs` nhận token của admin, kiểm tra bằng `SZ_SECRET_KEY`. Kết nối không có gói
-nào trong 3 phút được coi là đã đóng.
+Trừ `Status`, mọi lệnh gọi chỉ mở cho service (`internal: true`), với token
+service mà dataplane kiểm tra bằng `SZ_SERVICE_KEY`. Edge gửi token của nó trong
+`TrackConnections`. `BlockIP`, `UnblockIP` và `ListBlockedIPs` chỉ nhận token tên
+`operator` (`szservicetoken -name operator`) và từ chối token của edge, vì edge
+tiếp xúc với internet. Kết nối không có gói nào trong 3 phút được coi là đã đóng.
 
 ## 5.5 Cấu hình
 
@@ -274,7 +275,6 @@ nào trong 3 phút được coi là đã đóng.
 | dataplane | `SZ_DATAPLANE_FLOOD_PACKETS` | `0` | Số gói tối đa mỗi giây của một nguồn; 0: không giới hạn |
 | dataplane | `SZ_DATAPLANE_FLOOD_CONNECTIONS` | `0` | Số kết nối mới tối đa mỗi giây của một nguồn; 0: không giới hạn |
 | dataplane | `SZ_DATAPLANE_FLOOD_BLOCK` | `60` | Số giây chặn một nguồn flood, tối đa một ngày |
-| dataplane | `SZ_SECRET_KEY` | không có | Kiểm tra token của admin |
 | dataplane | `SZ_KAFKA_URI` | không có | Nơi nhận event; để trống thì chỉ ghi ra log |
 | dataplane | `SZ_SERVICE_KEY` | không có | Kiểm tra token của edge |
 | edge | `SZ_DATAPLANE_URI` | không có | `http://host:port` hoặc `https://host:port` của dataplane; để trống là tắt |

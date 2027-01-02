@@ -1,12 +1,9 @@
-import { Site } from '@sentinez/proto/sentinez/types/v1/known';
-
 /** The signed-in user as kept in localStorage (see storeUser in lib/session.ts) */
 export interface StoredUser {
   /** '' for a session stored before the id was kept */
   id: string;
   email: string;
   name: string;
-  site: Site;
   /** ISO 8601, '' when unknown */
   createdAt: string;
   updatedAt: string;

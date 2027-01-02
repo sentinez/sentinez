@@ -36,32 +36,24 @@ service DataPlaneService {
   // call open, and starts it with its open connections; an invalid one is
   // skipped.
   rpc TrackConnections(stream TrackConnectionsRequest) returns (TrackConnectionsResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // BlockIP drops every packet of a network, before the kernel handles it.
   // Blocked already, it takes the new duration and reason. It is forgotten
   // when the dataplane restarts: SZ_DATAPLANE_BLOCKLIST is not.
   rpc BlockIP(BlockIPRequest) returns (BlockIPResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // UnblockIP lifts a block, of BlockIP or of a flood.
   rpc UnblockIP(UnblockIPRequest) returns (UnblockIPResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 
   // ListBlockedIPs lists the blocks, the latest first.
   rpc ListBlockedIPs(ListBlockedIPsRequest) returns (ListBlockedIPsResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_ADMIN]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

@@ -2444,11 +2444,11 @@ type ListAuditLogsRequest struct {
 	// Ids of the logs, any of them; all when empty.
 	RequestIds []string `protobuf:"bytes,6,rep,name=request_ids,json=requestIds,proto3" json:"request_ids,omitempty"`
 	// Field filters, all of them, each "field:value": method, user_id,
-	// code, site, tenant_id, remote_addr or user_agent.
+	// code, tenant_id, remote_addr or user_agent.
 	Filters []string `protobuf:"bytes,7,rep,name=filters,proto3" json:"filters,omitempty"`
 	// Only the logs of no tenant, tenant_ids ignored: the calls about none,
 	// such as the logins and those refused before their tenant was known.
-	// The admin site only.
+	// Super admin only.
 	WithoutTenant bool `protobuf:"varint,8,opt,name=without_tenant,json=withoutTenant,proto3" json:"without_tenant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2603,7 +2603,7 @@ type GetAuditLogHistogramRequest struct {
 	Filters []string `protobuf:"bytes,7,rep,name=filters,proto3" json:"filters,omitempty"`
 	// Only the logs of no tenant, tenant_ids ignored: the calls about none,
 	// such as the logins and those refused before their tenant was known.
-	// The admin site only.
+	// Super admin only.
 	WithoutTenant bool `protobuf:"varint,8,opt,name=without_tenant,json=withoutTenant,proto3" json:"without_tenant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2785,7 +2785,7 @@ type GetAuditLogTopValuesRequest struct {
 	From *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
 	To   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
 	// The fields to count, in this order, each once: method, user_id, code,
-	// site, tenant_id, remote_addr, user_agent; all when empty.
+	// tenant_id, remote_addr, user_agent; all when empty.
 	Fields []string `protobuf:"bytes,5,rep,name=fields,proto3" json:"fields,omitempty"`
 	// The values per field: 5 when 0, at most 20.
 	Limit int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
@@ -2796,7 +2796,7 @@ type GetAuditLogTopValuesRequest struct {
 	RequestIds []string `protobuf:"bytes,8,rep,name=request_ids,json=requestIds,proto3" json:"request_ids,omitempty"`
 	// Only the logs of no tenant, tenant_ids ignored: the calls about none,
 	// such as the logins and those refused before their tenant was known.
-	// The admin site only.
+	// Super admin only.
 	WithoutTenant bool `protobuf:"varint,9,opt,name=without_tenant,json=withoutTenant,proto3" json:"without_tenant,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

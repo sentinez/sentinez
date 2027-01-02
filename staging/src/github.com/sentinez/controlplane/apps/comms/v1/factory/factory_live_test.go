@@ -21,7 +21,7 @@ import (
 
 	"github.com/sentinez/common/szstorage/dbx/dbxtest"
 	commshdl "github.com/sentinez/controlplane/apps/comms/v1/handler"
-	"github.com/sentinez/controlplane/pkg/headers/headerstest"
+	"github.com/sentinez/controlplane/pkg/authz/authztest"
 	commspb "github.com/sentinez/sentinez/api/proto/sentinez/apps/comms/v1"
 	observepb "github.com/sentinez/sentinez/api/proto/sentinez/types/observe/v1"
 	"github.com/stretchr/testify/assert"
@@ -59,7 +59,7 @@ func replica(t *testing.T) (*commshdl.Comms, *adminStream) {
 	h, err := NewDefaultHandler(t.Context(), dbxtest.LiveConfig(t))
 	require.NoError(t, err)
 
-	ctx, cancel := context.WithCancel(headerstest.Admin(t.Context()))
+	ctx, cancel := context.WithCancel(authztest.SuperAdmin(t))
 	stream := &adminStream{ctx: ctx, opened: make(chan struct{}),
 		sent: make(chan *commspb.Notification, 16)}
 	done := make(chan error, 2)

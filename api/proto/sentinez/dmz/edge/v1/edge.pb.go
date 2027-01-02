@@ -945,15 +945,15 @@ const file_sentinez_dmz_edge_v1_edge_proto_rawDesc = "" +
 	"\x15SETTING_STATE_WAITING\x10\x02\x12\x1a\n" +
 	"\x16SETTING_STATE_REJECTED\x10\x03\x12\x1a\n" +
 	"\x16SETTING_STATE_SHADOWED\x10\x04\x12\x19\n" +
-	"\x15SETTING_STATE_PENDING\x10\x052\xa9\x04\n" +
+	"\x15SETTING_STATE_PENDING\x10\x052\xa5\x04\n" +
 	"\x13SentinezEdgeService\x12[\n" +
-	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12n\n" +
-	"\fListSettings\x12).sentinez.dmz.edge.v1.ListSettingsRequest\x1a*.sentinez.dmz.edge.v1.ListSettingsResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12h\n" +
+	"\x06Status\x12#.sentinez.dmz.edge.v1.StatusRequest\x1a$.sentinez.dmz.edge.v1.StatusResponse\"\x06\x8a\xb5\x18\x02H\x01\x12m\n" +
+	"\fListSettings\x12).sentinez.dmz.edge.v1.ListSettingsRequest\x1a*.sentinez.dmz.edge.v1.ListSettingsResponse\"\x06\x8a\xb5\x18\x02P\x01\x12g\n" +
 	"\n" +
-	"GetSetting\x12'.sentinez.dmz.edge.v1.GetSettingRequest\x1a(.sentinez.dmz.edge.v1.GetSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12h\n" +
+	"GetSetting\x12'.sentinez.dmz.edge.v1.GetSettingRequest\x1a(.sentinez.dmz.edge.v1.GetSettingResponse\"\x06\x8a\xb5\x18\x02P\x01\x12g\n" +
 	"\n" +
-	"PutSetting\x12'.sentinez.dmz.edge.v1.PutSettingRequest\x1a(.sentinez.dmz.edge.v1.PutSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02\x12q\n" +
-	"\rDeleteSetting\x12*.sentinez.dmz.edge.v1.DeleteSettingRequest\x1a+.sentinez.dmz.edge.v1.DeleteSettingResponse\"\a\x8a\xb5\x18\x03\x12\x01\x02Bp\x8a\xb2\x19(\n" +
+	"PutSetting\x12'.sentinez.dmz.edge.v1.PutSettingRequest\x1a(.sentinez.dmz.edge.v1.PutSettingResponse\"\x06\x8a\xb5\x18\x02P\x01\x12p\n" +
+	"\rDeleteSetting\x12*.sentinez.dmz.edge.v1.DeleteSettingRequest\x1a+.sentinez.dmz.edge.v1.DeleteSettingResponse\"\x06\x8a\xb5\x18\x02P\x01Bp\x8a\xb2\x19(\n" +
 	"\x10SENTINEZ // EDGE\x1a\x14sentinez.dmz.edge.v1ZBgithub.com/sentinez/sentinez/api/proto/sentinez/dmz/edge/v1;edgepbb\x06proto3"
 
 var (

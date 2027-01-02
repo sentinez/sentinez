@@ -16,7 +16,6 @@ package headers
 
 import (
 	"context"
-	"slices"
 
 	"github.com/sentinez/common/szerror"
 	"github.com/sentinez/common/szsecurity/perms"
@@ -34,32 +33,14 @@ type Auth struct {
 }
 
 // Check reports whether the caller may use method. It fails with
-// PermissionDenied when the site of the caller is not allowed.
-//
-// A service is stricter than a user: it may call only the methods that list
-// the service site, never one open to every site.
+// PermissionDenied for a user when the method is for the internal services,
+// and for a service when it is not.
 func (a *Auth) Check(method *typepb.XMethod) error {
-	if a.IsService() && !slices.Contains(
-		method.GetSite(), typepb.Site_SITE_SERVICE,
-	) && !method.GetPublic() {
-		return szerror.StatusForbiddenF("access denied: service not allowed")
-	}
-
-	if err := perms.Allow(method, a.GetSite()); err != nil {
+	if err := perms.Allow(method, a.GetInternal()); err != nil {
 		return szerror.StatusForbiddenF("%v", err)
 	}
 
 	return nil
-}
-
-// IsAdmin reports whether the caller signed in to the admin site.
-func (a *Auth) IsAdmin() bool {
-	return a.GetSite() == typepb.Site_SITE_ADMIN
-}
-
-// IsService reports whether the caller is an internal service.
-func (a *Auth) IsService() bool {
-	return a.GetSite() == typepb.Site_SITE_SERVICE
 }
 
 // RequireUser returns the user of the token. Without it a member filter on
@@ -82,8 +63,8 @@ func WithAuth(ctx context.Context, auth *Auth) context.Context {
 // the RPCs, which have no token, e.g. the cron jobs.
 func WithService(ctx context.Context, name string) context.Context {
 	return WithAuth(ctx, &Auth{Context: &typepb.Context{
-		Name: name,
-		Site: typepb.Site_SITE_SERVICE,
+		Name:     name,
+		Internal: true,
 	}})
 }
 

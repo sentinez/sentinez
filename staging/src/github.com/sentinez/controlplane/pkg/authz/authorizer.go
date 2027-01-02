@@ -34,7 +34,7 @@ import (
 
 const (
 	// Manage is the least role that manages a tenant: a tenant always keeps
-	// a member with it.
+	// a member with it (KeepManager).
 	Manage = typepb.Role_ROLE_ADMIN
 	// Billing is the least role that changes the plan of a tenant, which is
 	// what the tenant pays for.
@@ -65,11 +65,10 @@ type Scope struct {
 
 // Authorizer decides what a signed-in caller may do in the tenants.
 //
-// The admin site may do anything. Any other caller acts through
-// its memberships: the x_method option of the called method (see
-// [WithMethod]) says which roles, and which partners, may call it. They are
-// read from the database on every call, so a change applies at once. A
-// member of [SentinezTenantId] acts in every tenant as in its own.
+// A caller acts through its memberships: the x_method option of the called
+// method (see [WithMethod]) says which roles, and which partners, may call
+// it. They are read from the database on every call, so a change applies at
+// once. A member of [SentinezTenantId] acts in every tenant as in its own.
 type Authorizer struct {
 	members   MemberLister
 	resources ResourceReader
@@ -118,16 +117,11 @@ func (a *Authorizer) RequireTenantRole(ctx context.Context, tenantId string,
 }
 
 // rankIn is RequireTenant that also returns the rank of the caller in the
-// tenant, and errNotMember outside it; the admin site ranks above
-// every role.
+// tenant, and errNotMember outside it.
 func (a *Authorizer) rankIn(ctx context.Context, auth *headers.Auth,
 	tenantId string) (int, error) {
 
 	auditowner.Set(ctx, tenantId, "")
-	if auth.IsAdmin() {
-		return perms.Rank(_superAdmin), nil
-	}
-
 	members, err := a.membersIn(ctx, auth, tenantId)
 	if err != nil {
 		return 0, err
@@ -192,19 +186,15 @@ func (a *Authorizer) RequireResourceOf(ctx context.Context,
 }
 
 // RequireOwner fails unless the caller may call the method in the tenant of
-// the resource of owner. The admin site passes even when the
-// resource is gone.
+// the resource of owner. A super admin passes even when the resource is
+// gone: what it owned stays.
 func (a *Authorizer) RequireOwner(ctx context.Context,
 	owner *typepb.Owner) error {
 
 	auditowner.Set(ctx, owner.GetTenantId(), owner.GetResourceId())
-	auth, err := headers.GetAuth(ctx)
-	if err != nil {
+	super, err := a.IsSuperAdmin(ctx)
+	if err != nil || super {
 		return err
-	}
-
-	if auth.IsAdmin() {
-		return nil
 	}
 
 	_, err = a.RequireResource(ctx, owner.GetResourceId())
@@ -214,8 +204,8 @@ func (a *Authorizer) RequireOwner(ctx context.Context,
 
 // RequireGrant fails unless the caller may give roles to a member of the
 // tenant: it may call the method there, and may not give a role above its
-// own. Only the admin site gives the super admin role, and changes the
-// members of SentinezTenantId, who act in every tenant.
+// own. The members of SentinezTenantId act in every tenant: only a super
+// admin changes them.
 func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 	roles []typepb.Role) error {
 
@@ -229,23 +219,59 @@ func (a *Authorizer) RequireGrant(ctx context.Context, tenantId string,
 		return notFoundTenant(err, tenantId)
 	}
 
-	if auth.IsAdmin() {
-		return nil
-	}
-
-	if tenantId == SentinezTenantId {
+	if tenantId == SentinezTenantId && rank < perms.Rank(_superAdmin) {
 		return szerror.StatusForbiddenF(
-			"only the admin site changes the members of tenant %s", tenantId)
+			"only a super admin changes the members of tenant %s", tenantId)
 	}
 
 	for _, role := range roles {
-		if role == _superAdmin || perms.Rank(role) > rank {
-
+		if perms.Rank(role) > rank {
 			return szerror.StatusForbiddenF("role %s can not be given", role)
 		}
 	}
 
 	return nil
+}
+
+// KeepManager fails when member is the last that manages its tenant and would
+// stop: with newRoles that rank lower, or with none (a removal). Nobody could
+// manage the tenant any more.
+func (a *Authorizer) KeepManager(ctx context.Context,
+	member *platformpb.Member, newRoles []typepb.Role) error {
+
+	tenantId := member.GetTenantId()
+	least := managerOf(tenantId)
+	manages := func(roles []typepb.Role) bool {
+		return perms.RankOf(RolesIn(tenantId, roles)) >= perms.Rank(least)
+	}
+
+	if !manages(member.GetRoles()) || manages(newRoles) {
+		return nil
+	}
+
+	members, err := a.listMembers(ctx,
+		&platformpb.ListMemberRequest{TenantIds: []string{tenantId}})
+	if err != nil {
+		return err
+	}
+
+	if slices.ContainsFunc(members, func(other *platformpb.Member) bool {
+		return other.GetId() != member.GetId() && manages(other.GetRoles())
+	}) {
+		return nil
+	}
+
+	return szerror.StatusForbiddenF(
+		"tenant %s has to keep a member with role %s", tenantId, least)
+}
+
+// managerOf returns the least role that manages the members of the tenant.
+func managerOf(tenantId string) typepb.Role {
+	if tenantId == SentinezTenantId {
+		return _superAdmin
+	}
+
+	return Manage
 }
 
 // TenantIds limits requested to the tenants where the caller may call the
@@ -274,10 +300,6 @@ func (a *Authorizer) grantedTenants(ctx context.Context,
 		return nil, false, err
 	}
 
-	if auth.IsAdmin() {
-		return nil, true, nil
-	}
-
 	members, err := a.membersOf(ctx, auth)
 	if err != nil {
 		return nil, false, err
@@ -291,8 +313,8 @@ func (a *Authorizer) grantedTenants(ctx context.Context,
 	return tenantsOf(members), false, nil
 }
 
-// namedTenants is TenantIds that leaves the scope open for the admin site
-// only: another caller of every tenant names those it asks for.
+// namedTenants is TenantIds that never leaves the scope open: a caller of
+// every tenant names those it asks for.
 func (a *Authorizer) namedTenants(ctx context.Context, requested []string,
 ) (Scope, error) {
 	scope, err := a.TenantIds(ctx, requested)
@@ -300,30 +322,20 @@ func (a *Authorizer) namedTenants(ctx context.Context, requested []string,
 		return scope, err
 	}
 
-	auth, err := headers.GetAuth(ctx)
-	if err != nil {
-		return Scope{}, err
-	}
-
-	if !auth.IsAdmin() {
-		return Scope{}, szerror.StatusInvalidArgumentF(
-			"tenant_ids is required")
-	}
-
-	return scope, nil
+	return Scope{}, szerror.StatusInvalidArgumentF("tenant_ids is required")
 }
 
 // noTenant is the scope of the rows of no tenant, the empty tenant id,
-// which only the admin site sees.
+// which only a super admin sees.
 func (a *Authorizer) noTenant(ctx context.Context) (Scope, error) {
-	auth, err := headers.GetAuth(ctx)
+	super, err := a.IsSuperAdmin(ctx)
 	if err != nil {
 		return Scope{}, err
 	}
 
-	if !auth.IsAdmin() {
+	if !super {
 		return Scope{}, szerror.StatusForbiddenF(
-			"the rows of no tenant need the admin site")
+			"the rows of no tenant need a super admin")
 	}
 
 	return Scope{Ids: []string{""}}, nil

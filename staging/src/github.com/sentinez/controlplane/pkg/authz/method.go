@@ -41,8 +41,8 @@ type call struct {
 
 // WithMethod returns a context whose checks go by the grants of method, the
 // x_method option of the called method. The authorization interceptor sets
-// it: without it only the admin site passes the checks. The
-// memberships are read again by each check, as a stream needs.
+// it: without it nobody passes the checks. The memberships are read again by
+// each check, as a stream needs.
 func WithMethod(ctx context.Context, method *typepb.XMethod) context.Context {
 	return context.WithValue(ctx, callKey{}, &call{method: method})
 }
@@ -72,10 +72,6 @@ func (a *Authorizer) RequireAny(ctx context.Context, method *typepb.XMethod,
 	}
 
 	ctx = WithMethod(ctx, method)
-	if auth.IsAdmin() {
-		return ctx, nil
-	}
-
 	members, err := a.membersOf(ctx, auth)
 	if err != nil {
 		return ctx, err

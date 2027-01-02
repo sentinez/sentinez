@@ -517,10 +517,10 @@ const file_sentinez_apps_centraldata_v1_centraldata_proto_rawDesc = "" +
 	"\tOP_DELETE\x10\x02\"4\n" +
 	"\bEnvelope\x12\x16\n" +
 	"\x06change\x18\x01 \x01(\fR\x06change\x12\x10\n" +
-	"\x03mac\x18\x02 \x01(\fR\x03mac2\xeb\x01\n" +
+	"\x03mac\x18\x02 \x01(\fR\x03mac2\xea\x01\n" +
 	"\x12CentralDataService\x12k\n" +
-	"\x06Status\x12+.sentinez.apps.centraldata.v1.StatusRequest\x1a,.sentinez.apps.centraldata.v1.StatusResponse\"\x06\x8a\xb5\x18\x02\x18\x01\x12h\n" +
-	"\x04Sync\x12).sentinez.apps.centraldata.v1.SyncRequest\x1a*.sentinez.apps.centraldata.v1.SyncResponse\"\a\x8a\xb5\x18\x03\x12\x01\x030\x01B\x8e\x01\x8a\xb2\x197\n" +
+	"\x06Status\x12+.sentinez.apps.centraldata.v1.StatusRequest\x1a,.sentinez.apps.centraldata.v1.StatusResponse\"\x06\x8a\xb5\x18\x02\x18\x01\x12g\n" +
+	"\x04Sync\x12).sentinez.apps.centraldata.v1.SyncRequest\x1a*.sentinez.apps.centraldata.v1.SyncResponse\"\x06\x8a\xb5\x18\x02P\x010\x01B\x8e\x01\x8a\xb2\x197\n" +
 	"\x17SENTINEZ // CENTRALDATA\x1a\x1csentinez.apps.centraldata.v1ZQgithub.com/sentinez/sentinez/api/proto/sentinez/apps/centraldata/v1;centraldatapbb\x06proto3"
 
 var (

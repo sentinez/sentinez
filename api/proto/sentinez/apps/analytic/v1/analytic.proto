@@ -42,7 +42,6 @@ service AnalyticService {
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse) {
     option (google.api.http) = {get: "/analytic/activities"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -58,7 +57,6 @@ service AnalyticService {
   rpc ListHttpIngressEvents(ListHttpIngressEventsRequest) returns (ListHttpIngressEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/http-ingress"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -74,7 +72,6 @@ service AnalyticService {
   rpc ListHttpEgressEvents(ListHttpEgressEventsRequest) returns (ListHttpEgressEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/http-egress"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -92,7 +89,6 @@ service AnalyticService {
   rpc GetEgressLatency(GetEgressLatencyRequest) returns (GetEgressLatencyResponse) {
     option (google.api.http) = {get: "/analytic/events/http-egress/latency"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -108,7 +104,6 @@ service AnalyticService {
   rpc ListSecRuleEvents(ListSecRuleEventsRequest) returns (ListSecRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secrule"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -124,7 +119,6 @@ service AnalyticService {
   rpc ListSecRateLimitEvents(ListSecRateLimitEventsRequest) returns (ListSecRateLimitEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secratelimit"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -140,7 +134,6 @@ service AnalyticService {
   rpc ListSecRulesetEvents(ListSecRulesetEventsRequest) returns (ListSecRulesetEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/secruleset"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -156,7 +149,6 @@ service AnalyticService {
   rpc ListTrafficRuleEvents(ListTrafficRuleEventsRequest) returns (ListTrafficRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/trafficrule"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -172,7 +164,6 @@ service AnalyticService {
   rpc ListCDNRuleEvents(ListCDNRuleEventsRequest) returns (ListCDNRuleEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/cdnrule"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -188,7 +179,6 @@ service AnalyticService {
   rpc ListWaitingRoomEvents(ListWaitingRoomEventsRequest) returns (ListWaitingRoomEventsResponse) {
     option (google.api.http) = {get: "/analytic/events/waitingroom"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -206,7 +196,6 @@ service AnalyticService {
   rpc GetEventHistogram(GetEventHistogramRequest) returns (GetEventHistogramResponse) {
     option (google.api.http) = {get: "/analytic/events/histogram"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -224,7 +213,6 @@ service AnalyticService {
   rpc GetUniqueVisitorHistogram(GetUniqueVisitorHistogramRequest) returns (GetUniqueVisitorHistogramResponse) {
     option (google.api.http) = {get: "/analytic/visitors/histogram"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -242,7 +230,6 @@ service AnalyticService {
   rpc GetEventTopValues(GetEventTopValuesRequest) returns (GetEventTopValuesResponse) {
     option (google.api.http) = {get: "/analytic/events/top-values"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -260,7 +247,6 @@ service AnalyticService {
   rpc ListVisitors(ListVisitorsRequest) returns (ListVisitorsResponse) {
     option (google.api.http) = {get: "/analytic/visitors"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -278,7 +264,6 @@ service AnalyticService {
   rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -296,7 +281,6 @@ service AnalyticService {
   rpc GetAuditLogHistogram(GetAuditLogHistogramRequest) returns (GetAuditLogHistogramResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs/histogram"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -314,7 +298,6 @@ service AnalyticService {
   rpc GetAuditLogTopValues(GetAuditLogTopValuesRequest) returns (GetAuditLogTopValuesResponse) {
     option (google.api.http) = {get: "/analytic/audit-logs/top-values"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -331,10 +314,7 @@ service AnalyticService {
   // kind.
   rpc ListChartSources(ListChartSourcesRequest) returns (ListChartSourcesResponse) {
     option (google.api.http) = {get: "/analytic/chart/sources"};
-    option (sentinez.types.v1.x_method) = {
-      ignore_site: true
-      no_role: true
-    };
+    option (sentinez.types.v1.x_method) = {no_role: true};
   }
 
   // QueryChart computes the series of a chart over the events of
@@ -345,7 +325,6 @@ service AnalyticService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -365,7 +344,6 @@ service AnalyticService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -382,7 +360,6 @@ service AnalyticService {
   rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse) {
     option (google.api.http) = {get: "/analytic/dashboard/{id}"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -402,7 +379,6 @@ service AnalyticService {
       body: "*"
     };
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       permission: PERMISSION_WRITE
       roles: [
@@ -419,7 +395,6 @@ service AnalyticService {
   rpc DeleteDashboard(DeleteDashboardRequest) returns (DeleteDashboardResponse) {
     option (google.api.http) = {delete: "/analytic/dashboard/{id}"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       audit: true
       audit_no_owner: true
       permission: PERMISSION_WRITE
@@ -437,7 +412,6 @@ service AnalyticService {
   rpc ListDashboards(ListDashboardsRequest) returns (ListDashboardsResponse) {
     option (google.api.http) = {get: "/analytic/dashboards"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -455,7 +429,6 @@ service AnalyticService {
   rpc ListRecaps(ListRecapsRequest) returns (ListRecapsResponse) {
     option (google.api.http) = {get: "/analytic/recaps"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -472,7 +445,6 @@ service AnalyticService {
   rpc GetRecap(GetRecapRequest) returns (GetRecapResponse) {
     option (google.api.http) = {get: "/analytic/recap/{id}"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -490,7 +462,6 @@ service AnalyticService {
   rpc GetYearRecap(GetYearRecapRequest) returns (GetYearRecapResponse) {
     option (google.api.http) = {get: "/analytic/recap/year/{year}"};
     option (sentinez.types.v1.x_method) = {
-      ignore_site: true
       permission: PERMISSION_READ
       roles: [
         ROLE_SUPER_ADMIN,
@@ -506,9 +477,7 @@ service AnalyticService {
   // GenerateRecaps stores the recaps of the last month missing among a page
   // of tenants. gRPC only: the cron calls it, the users never do.
   rpc GenerateRecaps(GenerateRecapsRequest) returns (GenerateRecapsResponse) {
-    option (sentinez.types.v1.x_method) = {
-      site: [SITE_SERVICE]
-    };
+    option (sentinez.types.v1.x_method) = {internal: true};
   }
 }
 

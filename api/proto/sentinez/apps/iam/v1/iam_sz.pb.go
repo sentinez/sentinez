@@ -29,15 +29,15 @@ func GetIdentityAccessManagementServiceCreateUser() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
 		},
 	}
 }
 
 func GetIdentityAccessManagementServiceListAccounts() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite:   true,
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
@@ -49,17 +49,12 @@ func GetIdentityAccessManagementServiceListUsers() *v1.XMethod {
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
-		Site: []v1.Site{
-			v1.Site_SITE_PORTAL,
-			v1.Site_SITE_ADMIN,
-		},
 	}
 }
 
 func GetIdentityAccessManagementServiceStatus() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
-		NoRole:     true,
+		NoRole: true,
 	}
 }
 
@@ -73,7 +68,6 @@ func GetIdentityAccessManagementServiceCreateAccount() *v1.XMethod {
 
 func GetIdentityAccessManagementServiceGetUser() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite:   true,
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
@@ -82,7 +76,6 @@ func GetIdentityAccessManagementServiceGetUser() *v1.XMethod {
 
 func GetIdentityAccessManagementServiceUpdateUser() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite:   true,
 		Audit:        true,
 		AuditNoOwner: true,
 		NoRole:       true,
@@ -93,8 +86,9 @@ func GetIdentityAccessManagementServiceDeleteUser() *v1.XMethod {
 	return &v1.XMethod{
 		Audit:        true,
 		AuditNoOwner: true,
-		Site: []v1.Site{
-			v1.Site_SITE_ADMIN,
+		Permission:   v1.Permission_PERMISSION_WRITE,
+		Roles: []v1.Role{
+			v1.Role_ROLE_SUPER_ADMIN,
 		},
 	}
 }
@@ -123,8 +117,7 @@ func GetIdentityAccessManagementServicePasskeyRegisterVerify() *v1.XMethod {
 
 func GetIdentityAccessManagementServicePasskeyLinkChallenge() *v1.XMethod {
 	return &v1.XMethod{
-		IgnoreSite: true,
-		NoRole:     true,
+		NoRole: true,
 	}
 }
 

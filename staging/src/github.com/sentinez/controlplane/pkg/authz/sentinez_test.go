@@ -27,13 +27,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// withSentinez is newAuthorizer with four members of the tenant that runs
-// the platform, each named after its role, and user_9 stored as a super
+// withSentinez is newAuthorizer with a member of each role in the tenant that
+// runs the platform, each named after it, and user_9 stored as a super
 // admin of another tenant.
 func withSentinez() *Authorizer {
 	az, members := newAuthorizer()
 	members.members = append(members.members,
-		member("user_super", SentinezTenantId, _super),
 		member("user_admin", SentinezTenantId, _tadmin),
 		member("user_associate", SentinezTenantId, _associate),
 		member("user_partner", SentinezTenantId, _partner),
@@ -169,13 +168,14 @@ func TestSentinez_RequireGrant(t *testing.T) {
 	}{
 		{"admin, in another tenant", asUser("user_admin"), "tnt_c",
 			_tadmin, codes.OK},
-		{"no super admin in another tenant", asUser("user_super"), "tnt_c",
+		{"admin makes no super admin", asUser("user_admin"), "tnt_c",
 			_super, codes.PermissionDenied},
 		{"admin, in its own", asUser("user_admin"), SentinezTenantId,
 			_associate, codes.PermissionDenied},
-		{"super admin, in its own", asUser("user_super"), SentinezTenantId,
-			_associate, codes.PermissionDenied},
-		{"admin site", asAdmin(), SentinezTenantId, _super, codes.OK},
+		{"super admin, in its own", asSuper(), SentinezTenantId,
+			_associate, codes.OK},
+		{"super admin makes another", asSuper(), SentinezTenantId,
+			_super, codes.OK},
 	}
 
 	for _, tt := range tests {
@@ -190,29 +190,61 @@ func TestSentinez_RequireGrant(t *testing.T) {
 }
 
 // TestSentinez_TenantlessRows: no filter would match the rows of no tenant
-// too, which only the admin site sees.
+// too, which only a super admin sees, asking for them.
 func TestSentinez_TenantlessRows(t *testing.T) {
+	named := &analyticpb.ListAuditLogsRequest{TenantIds: []string{"tnt_c"}}
+	none := &analyticpb.ListAuditLogsRequest{}
+	asked := &analyticpb.ListAuditLogsRequest{WithoutTenant: true}
+
 	tests := []struct {
 		name     string
+		giveUser string
 		give     *analyticpb.ListAuditLogsRequest
+		wantIds  []string
 		wantCode codes.Code
 	}{
-		{"names a tenant", &analyticpb.ListAuditLogsRequest{
-			TenantIds: []string{"tnt_c"}}, codes.OK},
-		{"names none", &analyticpb.ListAuditLogsRequest{},
+		{"admin names a tenant", "user_admin", named, []string{"tnt_c"},
+			codes.OK},
+		{"admin names none", "user_admin", none, nil,
 			codes.InvalidArgument},
-		{"asks for them", &analyticpb.ListAuditLogsRequest{
-			WithoutTenant: true}, codes.PermissionDenied},
+		{"admin asks for them", "user_admin", asked, nil,
+			codes.PermissionDenied},
+		{"super admin names none", "user_super", none, nil,
+			codes.InvalidArgument},
+		{"super admin asks for them", "user_super", asked, []string{""},
+			codes.OK},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, ok, err := ScopedTenantless(
-				asUser("user_super"), withSentinez(), tt.give)
+				asUser(tt.giveUser), withSentinez(), tt.give)
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 			assert.Equal(t, err == nil, ok)
-			assert.Equal(t, tt.give.GetTenantIds(), got.GetTenantIds())
+			assert.Equal(t, tt.wantIds, got.GetTenantIds())
+		})
+	}
+}
+
+func TestIsSuperAdmin(t *testing.T) {
+	tests := []struct {
+		name string
+		give string
+		want bool
+	}{
+		{"super admin", "user_super", true},
+		{"admin of sentinez", "user_admin", false},
+		{"super admin of another tenant", "user_9", false},
+		{"in no tenant", "user_8", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := withSentinez().IsSuperAdmin(asUser(tt.give))
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }

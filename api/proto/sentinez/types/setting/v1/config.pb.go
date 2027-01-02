@@ -53,8 +53,11 @@ const (
 	Sz_SZ_MEMBERSHIP_ADDRESS Sz = 9
 	// memberlist bind of this edge, host:port
 	Sz_SZ_DISCOVERY_ADDRESS Sz = 10
-	Sz_SZ_ADMIN_USERNAME    Sz = 11
-	Sz_SZ_ADMIN_PASSWORD    Sz = 12
+	// the first super admin of the platform, a user like any other, with
+	// SZ_ADMIN_EMAIL: made at startup when the tenant tnt_sentinez has none,
+	// not read again once it has one
+	Sz_SZ_ADMIN_USERNAME Sz = 11
+	Sz_SZ_ADMIN_PASSWORD Sz = 12
 	// OTLP/gRPC collector of the system (application) logs,
 	// http://host:port or https://host:port (TLS); unset: not exported
 	Sz_SZ_OTLP_INTERNAL_URI Sz = 13
@@ -214,6 +217,8 @@ const (
 	// most active rate limiters of a tenant on an edge: a setting past it is
 	// not loaded; unset: 500
 	Sz_SZ_TENANT_MAX_LIMITERS Sz = 59
+	// email of the super admin of SZ_ADMIN_USERNAME
+	Sz_SZ_ADMIN_EMAIL Sz = 60
 )
 
 // Enum value maps for Sz.
@@ -279,6 +284,7 @@ var (
 		57: "SZ_TENANT_MAX_UPSTREAM_CONNS",
 		58: "SZ_TENANT_MAX_ROOM_PLACES",
 		59: "SZ_TENANT_MAX_LIMITERS",
+		60: "SZ_ADMIN_EMAIL",
 	}
 	Sz_value = map[string]int32{
 		"SZ_UNSPECIFIED":                 0,
@@ -341,6 +347,7 @@ var (
 		"SZ_TENANT_MAX_UPSTREAM_CONNS":   57,
 		"SZ_TENANT_MAX_ROOM_PLACES":      58,
 		"SZ_TENANT_MAX_LIMITERS":         59,
+		"SZ_ADMIN_EMAIL":                 60,
 	}
 )
 
@@ -442,8 +449,7 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x03env\x18\x03 \x03(\v2*.sentinez.types.setting.v1.Config.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xf5\n" +
-	"\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\x89\v\n" +
 	"\x02Sz\x12\x12\n" +
 	"\x0eSZ_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vSZ_HOSTNAME\x10\x01\x12\x0e\n" +
@@ -507,7 +513,8 @@ const file_sentinez_types_setting_v1_config_proto_rawDesc = "" +
 	"\x16SZ_TENANT_MAX_REQUESTS\x108\x12 \n" +
 	"\x1cSZ_TENANT_MAX_UPSTREAM_CONNS\x109\x12\x1d\n" +
 	"\x19SZ_TENANT_MAX_ROOM_PLACES\x10:\x12\x1a\n" +
-	"\x16SZ_TENANT_MAX_LIMITERS\x10;BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
+	"\x16SZ_TENANT_MAX_LIMITERS\x10;\x12\x12\n" +
+	"\x0eSZ_ADMIN_EMAIL\x10<BLZJgithub.com/sentinez/sentinez/api/proto/sentinez/types/setting/v1;settingpbb\x06proto3"
 
 var (
 	file_sentinez_types_setting_v1_config_proto_rawDescOnce sync.Once

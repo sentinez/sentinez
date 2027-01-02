@@ -287,7 +287,6 @@ type User struct {
 	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	FullName      string                 `protobuf:"bytes,10,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
 	Email         string                 `protobuf:"bytes,11,opt,name=email,proto3" json:"email,omitempty"`
-	Site          v1.Site                `protobuf:"varint,13,opt,name=site,proto3,enum=sentinez.types.v1.Site" json:"site,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -348,13 +347,6 @@ func (x *User) GetEmail() string {
 		return x.Email
 	}
 	return ""
-}
-
-func (x *User) GetSite() v1.Site {
-	if x != nil {
-		return x.Site
-	}
-	return v1.Site(0)
 }
 
 // PasskeyRegistration is a passkey registration that waits for the
@@ -551,7 +543,7 @@ var File_sentinez_apps_iam_v1_model_proto protoreflect.FileDescriptor
 
 const file_sentinez_apps_iam_v1_model_proto_rawDesc = "" +
 	"\n" +
-	" sentinez/apps/iam/v1/model.proto\x12\x14sentinez.apps.iam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dsentinez/types/v1/known.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x03\n" +
+	" sentinez/apps/iam/v1/model.proto\x12\x14sentinez.apps.iam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dsentinez/types/v1/model.proto\x1a\x1fsentinez/types/v1/options.proto\"\xad\x03\n" +
 	"\aAccount\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12\x1f\n" +
 	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05acct_R\x02id\x12(\n" +
@@ -570,14 +562,13 @@ const file_sentinez_apps_iam_v1_model_proto_rawDesc = "" +
 	"\busername\x18\n" +
 	" \x01(\tB$\xbaH!r\x1f2\x1d^[a-zA-Z][a-zA-Z0-9._]{2,29}$R\busername\x12\x1d\n" +
 	"\x05email\x18\v \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12:\n" +
-	"\bprovider\x18\f \x01(\x0e2\x1e.sentinez.apps.iam.v1.ProviderR\bprovider\"\xe3\x01\n" +
+	"\bprovider\x18\f \x01(\x0e2\x1e.sentinez.apps.iam.v1.ProviderR\bprovider\"\xb6\x01\n" +
 	"\x04User\x12?\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1b.sentinez.types.v1.MetadataB\x06\xca\xf0\x19\x02\b\x01R\bmetadata\x12\x1f\n" +
 	"\x02id\x18\x02 \x01(\tB\x0f\xbaH\f\xc8\x01\x01r\a:\x05user_R\x02id\x12#\n" +
 	"\tfull_name\x18\n" +
 	" \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\bfullName\x12\x1d\n" +
-	"\x05email\x18\v \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12+\n" +
-	"\x04site\x18\r \x01(\x0e2\x17.sentinez.types.v1.SiteR\x04site:\b\xca\xf3\x18\x04\b\x01\x18\x01\"~\n" +
+	"\x05email\x18\v \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email:\b\xca\xf3\x18\x04\b\x01\x18\x01\"~\n" +
 	"\x13PasskeyRegistration\x12(\n" +
 	"\auser_id\x18\x01 \x01(\tB\x0f\xbaH\f\xd8\x01\x01r\a:\x05user_R\x06userId\x12\x1d\n" +
 	"\x05email\x18\x02 \x01(\tB\a\xbaH\x04r\x02`\x01R\x05email\x12\x1e\n" +
@@ -618,8 +609,7 @@ var file_sentinez_apps_iam_v1_model_proto_goTypes = []any{
 	(*PasskeyCeremony)(nil),       // 5: sentinez.apps.iam.v1.PasskeyCeremony
 	(*PasskeyCeremonyRecord)(nil), // 6: sentinez.apps.iam.v1.PasskeyCeremonyRecord
 	(*v1.Metadata)(nil),           // 7: sentinez.types.v1.Metadata
-	(v1.Site)(0),                  // 8: sentinez.types.v1.Site
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
 }
 var file_sentinez_apps_iam_v1_model_proto_depIdxs = []int32{
 	7, // 0: sentinez.apps.iam.v1.Account.metadata:type_name -> sentinez.types.v1.Metadata
@@ -627,14 +617,13 @@ var file_sentinez_apps_iam_v1_model_proto_depIdxs = []int32{
 	7, // 2: sentinez.apps.iam.v1.AccountResponse.metadata:type_name -> sentinez.types.v1.Metadata
 	0, // 3: sentinez.apps.iam.v1.AccountResponse.provider:type_name -> sentinez.apps.iam.v1.Provider
 	7, // 4: sentinez.apps.iam.v1.User.metadata:type_name -> sentinez.types.v1.Metadata
-	8, // 5: sentinez.apps.iam.v1.User.site:type_name -> sentinez.types.v1.Site
-	4, // 6: sentinez.apps.iam.v1.PasskeyCeremony.registration:type_name -> sentinez.apps.iam.v1.PasskeyRegistration
-	9, // 7: sentinez.apps.iam.v1.PasskeyCeremonyRecord.expires_at:type_name -> google.protobuf.Timestamp
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	4, // 5: sentinez.apps.iam.v1.PasskeyCeremony.registration:type_name -> sentinez.apps.iam.v1.PasskeyRegistration
+	8, // 6: sentinez.apps.iam.v1.PasskeyCeremonyRecord.expires_at:type_name -> google.protobuf.Timestamp
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_sentinez_apps_iam_v1_model_proto_init() }

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 
 import { User } from '@sentinez/proto/sentinez/apps/iam/v1/model';
-import { Site } from '@sentinez/proto/sentinez/types/v1/known';
 import { Avatar, AvatarFallback, AvatarImage } from '@sentinez/ui/components/avatar';
 import { Badge } from '@sentinez/ui/components/badge';
 import { Button } from '@sentinez/ui/components/button';
@@ -150,18 +149,6 @@ export default function View() {
 
   const dateOf = (date?: Date) => (date ? format.dateTime(date, { dateStyle: 'medium' }) : na);
 
-  const siteLabel = (site?: Site) => {
-    switch (site) {
-      case Site.SITE_PORTAL:
-        return t('sitePortal');
-      case Site.SITE_ADMIN:
-        return t('siteAdmin');
-      default:
-        return na;
-    }
-  };
-  const site = siteLabel(user?.site ?? local.site);
-
   return (
     <PageLayout>
       <PageLayoutHeader title={t('accountTitle')} subtitle={t('accountSubtitle')} />
@@ -197,8 +184,9 @@ export default function View() {
               <InfoField label={t('fullName')} className="sm:col-span-2">
                 <NameRow userId={id} name={name} onSaved={onNameSaved} />
               </InfoField>
-              <InfoField label={t('email')}>{email || na}</InfoField>
-              <InfoField label={t('site')}>{site}</InfoField>
+              <InfoField label={t('email')} className="sm:col-span-2">
+                {email || na}
+              </InfoField>
               <InfoField label={t('createdAt')}>{dateOf(createdAt)}</InfoField>
               <InfoField label={t('updatedAt')}>{dateOf(updatedAt)}</InfoField>
               <InfoField label={t('userId')} mono className="sm:col-span-2">

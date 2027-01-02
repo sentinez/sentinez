@@ -113,13 +113,14 @@ func resource(id, tenantId string) *platformpb.Resource {
 }
 
 // newAuthorizer has user_1 as leader of tnt_a and associate of tnt_b, user_2
-// as admin of tnt_a, and user_3 in tnt_c.
+// as admin of tnt_a, user_3 in tnt_c, and user_super as super admin.
 func newAuthorizer() (*Authorizer, *fakeMembers) {
 	members := &fakeMembers{members: []*platformpb.Member{
 		member("user_1", "tnt_a", _leader),
 		member("user_1", "tnt_b", _associate),
 		member("user_2", "tnt_a", _tadmin),
 		member("user_3", "tnt_c", _tadmin),
+		member("user_super", SentinezTenantId, _super),
 	}}
 	resources := &fakeResources{resources: []*platformpb.Resource{
 		resource("rsrc_a1", "tnt_a"),
@@ -140,8 +141,8 @@ func reading(ctx context.Context) context.Context {
 	return WithMethod(ctx, _read)
 }
 
-func asAdmin() context.Context {
-	return headerstest.Admin(context.Background())
+func asSuper() context.Context {
+	return asUser("user_super")
 }
 
 func TestRequireTenant(t *testing.T) {
@@ -162,7 +163,7 @@ func TestRequireTenant(t *testing.T) {
 			codes.NotFound},
 		{"undeclared method", asUser("user_1"), "tnt_a", nil,
 			codes.PermissionDenied},
-		{"admin site", asAdmin(), "tnt_c", _manage, codes.OK},
+		{"super admin", asSuper(), "tnt_c", _manage, codes.OK},
 		{"no user in the token", asUser(""), "tnt_a", _read,
 			codes.Unauthenticated},
 		{"no caller", context.Background(), "tnt_a", _read,
@@ -181,13 +182,6 @@ func TestRequireTenant(t *testing.T) {
 	}
 }
 
-func TestRequireTenant_AdminReadsNoMember(t *testing.T) {
-	az, members := newAuthorizer()
-
-	require.NoError(t, az.RequireTenant(asAdmin(), "tnt_a"))
-	assert.Zero(t, members.calls)
-}
-
 func TestRequireAny_SuperAdmin(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -198,7 +192,7 @@ func TestRequireAny_SuperAdmin(t *testing.T) {
 		{"admin of sentinez", asUser("user_admin"), codes.PermissionDenied},
 		{"super admin of another tenant", asUser("user_9"),
 			codes.PermissionDenied},
-		{"admin site", asAdmin(), codes.OK},
+		{"super admin", asSuper(), codes.OK},
 		{"tenant admin", asUser("user_2"), codes.PermissionDenied},
 		{"leader", asUser("user_1"), codes.PermissionDenied},
 		{"no membership", asUser("user_8"), codes.PermissionDenied},
@@ -239,8 +233,8 @@ func TestRequireResource(t *testing.T) {
 			codes.PermissionDenied},
 		{"outsider", asUser("user_1"), "rsrc_c1", _read, codes.NotFound},
 		{"missing", asUser("user_1"), "rsrc_x", _read, codes.NotFound},
-		{"admin site", asAdmin(), "rsrc_c1", _write, codes.OK},
-		{"admin site, missing", asAdmin(), "rsrc_x", _read,
+		{"super admin", asSuper(), "rsrc_c1", _write, codes.OK},
+		{"super admin, missing", asSuper(), "rsrc_x", _read,
 			codes.NotFound},
 	}
 
@@ -278,7 +272,7 @@ func TestRequireGrant(t *testing.T) {
 			codes.PermissionDenied},
 		{"leader can not manage", asUser("user_1"), _member,
 			codes.PermissionDenied},
-		{"admin site gives super admin", asAdmin(), _super,
+		{"super admin gives super admin", asSuper(), _super,
 			codes.OK},
 	}
 
@@ -310,8 +304,8 @@ func TestTenantIds(t *testing.T) {
 			[]string{"tnt_a", "tnt_c"}, []string{"tnt_a"}, false},
 		{"only a foreign one", asUser("user_1"), []string{"tnt_c"}, nil, true},
 		{"no membership", asUser("user_9"), nil, nil, true},
-		{"admin site, unfiltered", asAdmin(), nil, nil, false},
-		{"admin site, filtered", asAdmin(), []string{"tnt_c"},
+		{"super admin, unfiltered", asSuper(), nil, nil, false},
+		{"super admin, filtered", asSuper(), []string{"tnt_c"},
 			[]string{"tnt_c"}, false},
 	}
 
@@ -343,7 +337,7 @@ func TestResourceIds(t *testing.T) {
 		{"only a foreign one", asUser("user_1"), []string{"rsrc_c1"}, nil,
 			true},
 		{"no membership", asUser("user_9"), nil, nil, true},
-		{"admin site", asAdmin(), nil, nil, false},
+		{"super admin", asSuper(), nil, nil, false},
 	}
 
 	for _, tt := range tests {
@@ -380,7 +374,7 @@ func TestScoped(t *testing.T) {
 			[]string{"rsrc_a1", "rsrc_a2", "rsrc_b1"}},
 		{"drops the foreign one", asUser("user_1"),
 			[]string{"rsrc_a1", "rsrc_c1"}, []string{"rsrc_a1"}},
-		{"admin site keeps it", asAdmin(), []string{"rsrc_c1"},
+		{"super admin keeps it", asSuper(), []string{"rsrc_c1"},
 			[]string{"rsrc_c1"}},
 	}
 
@@ -440,7 +434,7 @@ func TestScopedTenantless(t *testing.T) {
 		TenantIds: []string{"tnt_a"}, WithoutTenant: true,
 	}
 
-	got, ok, err := ScopedTenantless(asAdmin(), az, give)
+	got, ok, err := ScopedTenantless(asSuper(), az, give)
 
 	require.NoError(t, err)
 	assert.True(t, ok)
@@ -479,8 +473,8 @@ func TestRequireOwner(t *testing.T) {
 	}{
 		{"leader writes", asUser("user_1"), "rsrc_a1", codes.OK},
 		{"outsider", asUser("user_1"), "rsrc_c1", codes.NotFound},
-		{"admin site", asAdmin(), "rsrc_c1", codes.OK},
-		{"admin site, resource gone", asAdmin(), "rsrc_x", codes.OK},
+		{"super admin", asSuper(), "rsrc_c1", codes.OK},
+		{"super admin, resource gone", asSuper(), "rsrc_x", codes.OK},
 		{"resource gone", asUser("user_1"), "rsrc_x", codes.NotFound},
 	}
 
@@ -497,9 +491,10 @@ func TestRequireOwner(t *testing.T) {
 }
 
 func TestRequireOwnerRecordsOwner(t *testing.T) {
-	ctx, owner := auditowner.With(headerstest.Admin(context.Background()))
+	ctx, owner := auditowner.With(asSuper())
+	az, _ := newAuthorizer()
 
-	err := New(nil, nil).RequireOwner(ctx,
+	err := az.RequireOwner(ctx,
 		&typepb.Owner{TenantId: "tnt_1", ResourceId: "rsrc_1"})
 
 	require.NoError(t, err)

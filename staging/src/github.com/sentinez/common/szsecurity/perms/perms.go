@@ -21,34 +21,25 @@ import (
 	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
-// Allow checks if a caller of site may call the method.
-// The logic follows:
-//   - If method is nil, access is allowed.
-//   - If method.Public or method.IgnoreSite is true, access is allowed.
-//   - If method.Site is empty, access is allowed.
-//   - If site is one of method.Site, access is allowed.
-//   - Otherwise, access is denied.
-func Allow(method *typepb.XMethod, site typepb.Site) error {
-	if method == nil {
+// Allow checks that a caller of its kind may call the method: an internal
+// service only those marked internal, a user any other one. A public method is
+// open to both.
+func Allow(method *typepb.XMethod, internal bool) error {
+	if method.GetPublic() || method.GetInternal() == internal {
 		return nil
 	}
 
-	if method.Public || method.IgnoreSite {
-		return nil
+	if internal {
+		return errUserMethod
 	}
 
-	if len(method.GetSite()) == 0 {
-		return nil
-	}
-
-	if slices.Contains(method.GetSite(), site) {
-		return nil
-	}
-
-	return errors.New("access denied: site not allowed")
+	return errServiceMethod
 }
 
 var (
+	errUserMethod    = errors.New("access denied: service not allowed")
+	errServiceMethod = errors.New("access denied: internal services only")
+
 	errUndeclared = errors.New("access denied: the method declares no role")
 	errRole       = errors.New("access denied: role not allowed")
 )

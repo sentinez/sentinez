@@ -16,8 +16,6 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/types/known/anypb"
-
-	typepb "github.com/sentinez/sentinez/api/proto/sentinez/types/v1"
 )
 
 // ensure the imports are used
@@ -33,8 +31,6 @@ var (
 	_ = (*url.URL)(nil)
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
-
-	_ = typepb.Site(0)
 )
 
 // Validate checks the field values on AuditLog with the rules defined in the
@@ -51,8 +47,6 @@ func (m *AuditLog) Validate() error {
 	// no validation rules for UserId
 
 	// no validation rules for Name
-
-	// no validation rules for Site
 
 	// no validation rules for RemoteAddr
 

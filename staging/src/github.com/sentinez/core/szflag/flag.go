@@ -58,6 +58,15 @@ func Engine(value string) Flag {
 	}
 }
 
+// ResetSuperAdmin adds --reset_super_admin.
+func ResetSuperAdmin() Flag {
+	return func(fs *pflag.FlagSet, conf *settingpb.Flag) {
+		fs.BoolVar(&conf.ResetSuperAdmin, settingpb.XFlag_ResetSuperAdmin,
+			false, "give the super admin of SZ_ADMIN_USERNAME its role and "+
+				"the password of SZ_ADMIN_PASSWORD back, and exit")
+	}
+}
+
 // Parse parses the args of the process into the common flags and flags,
 // and validates them; envFile is the default of --env_file. The usage shows
 // the banner of the service of meta. A malformed arg or --help exits the

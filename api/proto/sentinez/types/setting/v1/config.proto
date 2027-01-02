@@ -36,6 +36,9 @@ enum Sz {
   SZ_MEMBERSHIP_ADDRESS = 9;
   // memberlist bind of this edge, host:port
   SZ_DISCOVERY_ADDRESS = 10;
+  // the first super admin of the platform, a user like any other, with
+  // SZ_ADMIN_EMAIL: made at startup when the tenant tnt_sentinez has none,
+  // not read again once it has one
   SZ_ADMIN_USERNAME = 11;
   SZ_ADMIN_PASSWORD = 12;
   // OTLP/gRPC collector of the system (application) logs,
@@ -197,6 +200,8 @@ enum Sz {
   // most active rate limiters of a tenant on an edge: a setting past it is
   // not loaded; unset: 500
   SZ_TENANT_MAX_LIMITERS = 59;
+  // email of the super admin of SZ_ADMIN_USERNAME
+  SZ_ADMIN_EMAIL = 60;
 }
 
 message Config {

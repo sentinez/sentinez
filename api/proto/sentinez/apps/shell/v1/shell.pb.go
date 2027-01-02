@@ -317,10 +317,10 @@ const file_sentinez_apps_shell_v1_shell_proto_rawDesc = "" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x06userId\"D\n" +
 	"\x13OpenSessionResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x1b\n" +
-	"\x06ticket\x18\x02 \x01(\tB\x03\x80\x01\x01R\x06ticket2\xea\x01\n" +
-	"\fShellService\x12i\n" +
-	"\tListNodes\x12(.sentinez.apps.shell.v1.ListNodesRequest\x1a).sentinez.apps.shell.v1.ListNodesResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03\x12o\n" +
-	"\vOpenSession\x12*.sentinez.apps.shell.v1.OpenSessionRequest\x1a+.sentinez.apps.shell.v1.OpenSessionResponse\"\a\x8a\xb5\x18\x03\x12\x01\x03Bv\x8a\xb2\x19+\n" +
+	"\x06ticket\x18\x02 \x01(\tB\x03\x80\x01\x01R\x06ticket2\xe8\x01\n" +
+	"\fShellService\x12h\n" +
+	"\tListNodes\x12(.sentinez.apps.shell.v1.ListNodesRequest\x1a).sentinez.apps.shell.v1.ListNodesResponse\"\x06\x8a\xb5\x18\x02P\x01\x12n\n" +
+	"\vOpenSession\x12*.sentinez.apps.shell.v1.OpenSessionRequest\x1a+.sentinez.apps.shell.v1.OpenSessionResponse\"\x06\x8a\xb5\x18\x02P\x01Bv\x8a\xb2\x19+\n" +
 	"\x11SENTINEZ // SHELL\x1a\x16sentinez.apps.shell.v1ZEgithub.com/sentinez/sentinez/api/proto/sentinez/apps/shell/v1;shellpbb\x06proto3"
 
 var (
