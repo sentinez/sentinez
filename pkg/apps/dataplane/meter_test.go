@@ -30,7 +30,12 @@ type fakeTable struct {
 	flows   map[dmztransport.Flow]dmztransport.Stats
 	pending map[dmztransport.Flow]dmztransport.Stats
 	err     error
+	// max the most flows, 0: no limit
+	max int
 }
+
+// errFull what a fakeTable of max flows answers Track.
+var errFull = errors.New("full")
 
 func newFakeTable() *fakeTable {
 	return &fakeTable{
@@ -43,6 +48,10 @@ func (f *fakeTable) Track(flow dmztransport.Flow) (dmztransport.Stats,
 	error) {
 	if f.err != nil {
 		return dmztransport.Stats{}, f.err
+	}
+
+	if f.max != 0 && len(f.flows) >= f.max {
+		return dmztransport.Stats{}, errFull
 	}
 
 	before := f.pending[flow]
@@ -231,6 +240,112 @@ func TestMeterFollowsMovedConnection(t *testing.T) {
 	c.at = c.at.Add(_idleAfter)
 	collect(t, m)
 	assert.Empty(t, m.conns)
+}
+
+// A connection the edge closed leaves its address once the kernel sent its
+// last bytes: whoever has it next is not counted in it.
+func TestMeterForgetsClosedConnections(t *testing.T) {
+	tests := []struct {
+		name string
+		// giveBusy packets go on, of another connection no edge tells
+		giveBusy bool
+		want     time.Duration
+	}{
+		{"quiet", false, 20 * time.Second},
+		{"address in use", true, _idleAfter},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, table, c := newTestMeter()
+			key := usageKey{_shop, dmztransport.TCP}
+			require.NoError(t, m.track(1, _first, _shop))
+			table.carry(_first, 10, 100)
+			m.end(1)
+			m.end(2) // not known
+
+			closed := c.at
+			table.carry(_first, 0, 50) // what the kernel still had
+			assert.EqualValues(t, 150, collect(t, m)[key].BytesOut)
+
+			for len(table.flows) != 0 && c.at.Sub(closed) < time.Hour {
+				c.at = c.at.Add(_period)
+				if tt.giveBusy {
+					table.carry(_first, 1, 1)
+				}
+				collect(t, m)
+			}
+
+			assert.LessOrEqual(t, c.at.Sub(closed), tt.want)
+			assert.Empty(t, m.conns)
+
+			table.carry(_first, 1, 1_000_000)
+			assert.Empty(t, collect(t, m))
+		})
+	}
+}
+
+// The end of a connection whose address another one has already leaves it to
+// that one.
+func TestMeterEndsHandedOverConnection(t *testing.T) {
+	m, table, c := newTestMeter()
+	require.NoError(t, m.track(1, _first, _shop))
+	require.NoError(t, m.track(2, _first, _blog))
+	m.end(1)
+
+	c.at = c.at.Add(time.Minute)
+	collect(t, m)
+	table.carry(_first, 10, 100)
+
+	assert.EqualValues(t, 100,
+		collect(t, m)[usageKey{_blog, dmztransport.TCP}].BytesOut)
+	assert.NotContains(t, m.conns, uint64(1))
+}
+
+// A connection told while the table is full is counted once there is room,
+// with what it carried meanwhile; one that closed by then takes none.
+func TestMeterCountsRefusedOnceThereIsRoom(t *testing.T) {
+	m, table, c := newTestMeter()
+	table.max = 1
+	third := flowFrom("203.0.113.4:1000", dmztransport.TCP)
+	require.NoError(t, m.track(1, _first, _shop))
+	require.ErrorIs(t, m.track(2, _second, _blog), errFull)
+	require.ErrorIs(t, m.track(3, third, _shop), errFull)
+	table.carry(_second, 10, 100)
+
+	c.at = c.at.Add(_period)
+	assert.Empty(t, collect(t, m), "full")
+	assert.Len(t, m.waiting, 2)
+
+	m.end(1)
+	m.end(3)
+	c.at = c.at.Add(_period)
+	assert.Equal(t, map[usageKey]dmztransport.Stats{
+		{_blog, dmztransport.TCP}: {BytesIn: 10, BytesOut: 100,
+			PacketsIn: 1, PacketsOut: 1},
+	}, collect(t, m))
+	assert.Empty(t, m.waiting)
+
+	table.carry(_second, 1, 2)
+	assert.EqualValues(t, 2,
+		collect(t, m)[usageKey{_blog, dmztransport.TCP}].BytesOut)
+	assert.Len(t, m.conns, 1)
+}
+
+// The address of a connection that waits may come back with another one.
+func TestMeterRefusedAddressOfAnother(t *testing.T) {
+	m, table, _ := newTestMeter()
+	table.max = 1
+	require.NoError(t, m.track(1, _first, _shop))
+	require.ErrorIs(t, m.track(2, _second, _shop), errFull)
+	require.ErrorIs(t, m.track(3, _second, _blog), errFull)
+	collect(t, m)
+	assert.NotContains(t, m.conns, uint64(2))
+
+	table.max = 2
+	collect(t, m)
+	assert.Equal(t, _blog, m.flows[_second].conn.owner)
+	assert.Empty(t, m.waiting)
 }
 
 func TestMeterKeepsTrafficOfFailedCollect(t *testing.T) {

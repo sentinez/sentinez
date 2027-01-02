@@ -79,7 +79,7 @@ func (l *QuicListener) Accept(ctx context.Context) (*quic.Conn, error) {
 	}
 
 	if q := quicConnOf(conn.Context()); q != nil {
-		q.conn.Store(conn)
+		q.open(conn)
 	}
 
 	return conn, nil
@@ -95,6 +95,17 @@ type quicConn struct {
 	ctx context.Context
 	// conn is nil until the connection is accepted, its handshake done
 	conn atomic.Pointer[quic.Conn]
+	// onOpen what open calls, once
+	onOpen atomic.Pointer[func()]
+}
+
+// open sets the connection, accepted.
+func (q *quicConn) open(conn *quic.Conn) {
+	q.conn.Store(conn)
+
+	if fn := q.onOpen.Swap(nil); fn != nil {
+		(*fn)()
+	}
 }
 
 // quicConnOf the quicConn of ctx, nil when it has none.

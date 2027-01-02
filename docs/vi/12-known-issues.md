@@ -11,16 +11,11 @@ xoá mục tương ứng.
 |---|---|---|
 | L30 ([#709](https://github.com/sentinez/sentinez/issues/709)) | [contrib/httphz/proxy/reverse_proxy.go](../../staging/src/github.com/sentinez/contrib/httphz/proxy/reverse_proxy.go) `NewReverseProxy` | Hertz: response không có điểm kết thúc vẫn giữ kết nối upstream sau khi client rời đi; loại không phải SSE còn bị đọc hết vào bộ nhớ |
 | L31 ([#716](https://github.com/sentinez/sentinez/issues/716)) | [internal/dmz/dmzproxy/handlers/contents/caching.go](../../internal/dmz/dmzproxy/handlers/contents/caching.go) `makeKey` | Khoá CDN chỉ có dòng `Accept-Encoding` đầu tiên: client có thể nhận kiểu nén mà nó không đọc được |
-| L34 ([#720](https://github.com/sentinez/sentinez/issues/720)) | [pkg/apps/dataplane/meter.go](../../pkg/apps/dataplane/meter.go) `follow` | Quá khoảng 1450 kết nối mới mỗi giây thì `flows` đầy: các kết nối sau đó, của mọi tenant, không bao giờ được tính |
-| L35 ([#721](https://github.com/sentinez/sentinez/issues/721)) | [pkg/apps/dataplane/meter.go](../../pkg/apps/dataplane/meter.go) `handOver` | Hai kết nối QUIC từ cùng một socket của client bị tính cho resource được báo sau cùng |
-| L36 ([#722](https://github.com/sentinez/sentinez/issues/722)) | [pkg/apps/dataplane/meter.go](../../pkg/apps/dataplane/meter.go) `track` | Lưu lượng của kết nối mà edge không báo bị tính cho bên dùng cùng ip:port trước hoặc sau đó |
-| L37 ([#723](https://github.com/sentinez/sentinez/issues/723)) | [pkg/apps/dataplane/firewall.go](../../pkg/apps/dataplane/firewall.go) `block` | Chặn `::/64` (từ `::/16` đến `::/80`) sẽ chặn toàn bộ IPv4 |
 | L38 ([#725](https://github.com/sentinez/sentinez/issues/725)) | [defense/szscript/rule_cond.go](../../staging/src/github.com/sentinez/defense/szscript/rule_cond.go) `contains` | `ctx:ip():find(...)` và các điều kiện khác mà schema từ chối vẫn load được từ script hoặc `szctl`, rồi không bao giờ khớp |
 | L39 ([#726](https://github.com/sentinez/sentinez/issues/726)) | [pkg/network/httpx/context.go](../../pkg/network/httpx/context.go) `Header` | std, quic: rule không thấy `Host`, `Transfer-Encoding` và `Trailer`; CRS 920180 báo trên mọi POST chunked qua HTTP/1.1 |
 | L40 ([#729](https://github.com/sentinez/sentinez/issues/729)) | [internal/dmz/dmzproxy/space/routes/routes.go](../../internal/dmz/dmzproxy/space/routes/routes.go) `forward` | `$request_uri` là path đã rewrite trên std và quic, là URL đầy đủ trên Hertz |
 | L41 ([#732](https://github.com/sentinez/sentinez/issues/732)) | [pkg/network/httpx/response.go](../../pkg/network/httpx/response.go) `WriteHeader` | std, quic: 1xx của origin làm mất các header response do edge đặt |
 | L42 ([#733](https://github.com/sentinez/sentinez/issues/733)) | [core/szhttp/helper.go](../../staging/src/github.com/sentinez/core/szhttp/helper.go) `Cookie` | Một cookie sai định dạng che mất mọi cookie khác: không tìm thấy pass của challenge và vé của waiting room |
-| L46 ([#738](https://github.com/sentinez/sentinez/issues/738)) | [pkg/apps/dataplane/firewall.go](../../pkg/apps/dataplane/firewall.go) `block` | `BlockIP` có thời hạn làm hết hiệu lực một mục của `SZ_DATAPLANE_BLOCKLIST` |
 | L47 ([#739](https://github.com/sentinez/sentinez/issues/739)) | [defense/szscript/internal/sandbox/pattern.go](../../staging/src/github.com/sentinez/defense/szscript/internal/sandbox/pattern.go) | `%f` trong Lua pattern bị đọc là chữ f và không bao giờ khớp |
 | L48 ([#740](https://github.com/sentinez/sentinez/issues/740)) | [docs/04-rule-engine.md](../../docs/vi/04-rule-engine.md) | Ví dụ ở mục "Lua rule scripts" bị từ chối khi load |
 
@@ -41,11 +36,9 @@ xoá mục tương ứng.
 | S46 ([#713](https://github.com/sentinez/sentinez/issues/713)) | [contrib/httphz/request_body.go](../../staging/src/github.com/sentinez/contrib/httphz/request_body.go) `cut` | Hertz: phần body chưa gửi đi bị đọc thành request tiếp theo |
 | S47 ([#714](https://github.com/sentinez/sentinez/issues/714)) | [core/szhttp/path.go](../../staging/src/github.com/sentinez/core/szhttp/path.go) `dotSegment` | `/x/..;/admin` và `/x/..%5cadmin` lọt qua rule PATH; origin như Tomcat hay IIS có thể phục vụ `/admin` *(cần xác minh)* |
 | S48 ([#715](https://github.com/sentinez/sentinez/issues/715)) | [pkg/network/httpx/quic/server.go](../../pkg/network/httpx/quic/server.go) `NewServer` | HTTP/3 không giới hạn thời gian chờ header của request: client giữ stream bao lâu cũng được |
-| S50 ([#724](https://github.com/sentinez/sentinez/issues/724)) | [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) `parse_transport` | Kết nối QUIC v2 không được tính vào `SZ_DATAPLANE_FLOOD_CONNECTIONS` |
 | S51 ([#727](https://github.com/sentinez/sentinez/issues/727)) | [pkg/pools/exchange/exchange.go](../../pkg/pools/exchange/exchange.go) `SetResponseHeader` | Header response do script đặt theo request (origin của CORS) bị cache rồi trả cho client khác |
 | S53 ([#730](https://github.com/sentinez/sentinez/issues/730)) | [pkg/network/httpx/reverse_proxy.go](../../pkg/network/httpx/reverse_proxy.go) `Serve` | std, quic: mọi `Upgrade` đều được chuyển thẳng, không riêng websocket: request bên trong bỏ qua chain |
 | S54 ([#731](https://github.com/sentinez/sentinez/issues/731)) | [contrib/httphz/server.go](../../staging/src/github.com/sentinez/contrib/httphz/server.go) `buildHandler` | Hertz: khoảng trắng trong `:method` hoặc `:path` của HTTP/2 được ghi nguyên vào dòng request gửi upstream |
-| S55 ([#737](https://github.com/sentinez/sentinez/issues/737)) | [bpf/sentinez/sz_security.h](../../staging/src/github.com/sentinez/bpf/sentinez/sz_security.h) `parse_source` | Frame còn tag VLAN bỏ qua các mục chặn và giới hạn flood *(cần xác minh)* |
 
 ## 12.3 Chức năng chưa hoàn thiện
 

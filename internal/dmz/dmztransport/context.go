@@ -33,6 +33,8 @@ type Context struct {
 	obj   *sentinezbpf.SzObjects
 	links []link.Link
 	flood FloodLimits
+	// idleAfter the one of Options
+	idleAfter time.Duration
 	// epoch the time the clock of the programs started at
 	epoch time.Time
 	// resumed what Resume added to the pending flows
@@ -44,6 +46,9 @@ type Options struct {
 	// EdgePort the port of the edge, TCP and UDP.
 	EdgePort uint16
 	Flood    FloodLimits
+	// IdleAfter how long a flow that is not tracked carries nothing before
+	// its Stats are of a closed connection, and dropped; more than 0.
+	IdleAfter time.Duration
 }
 
 // NewContext loads the eBPF objects into the kernel.
@@ -62,6 +67,7 @@ func NewContext(opts Options) (*Context, error) {
 		sentinezbpf.SzVarFloodPackets:     opts.Flood.Packets,
 		sentinezbpf.SzVarFloodConnections: opts.Flood.Connections,
 		sentinezbpf.SzVarFloodBanNs:       uint64(opts.Flood.Ban),
+		sentinezbpf.SzVarIdleNs:           uint64(opts.IdleAfter),
 	} {
 		if err := spec.Variables[name].Set(value); err != nil {
 			return nil, fmt.Errorf("dmztransport: %s: %w", name, err)
@@ -79,7 +85,7 @@ func NewContext(opts Options) (*Context, error) {
 	}
 
 	return &Context{
-		obj: &objs, flood: opts.Flood,
+		obj: &objs, flood: opts.Flood, idleAfter: opts.IdleAfter,
 		epoch: time.Now().Add(-time.Duration(now)),
 	}, nil
 }

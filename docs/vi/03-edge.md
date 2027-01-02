@@ -659,8 +659,8 @@ nối mở trước khi chuyển sang passthrough, nhận `421` từ `domain`.
 ### Băng thông của các kết nối
 
 Khi có `SZ_DATAPLANE_URI`, edge báo cho dataplane resource của từng kết nối,
-lúc handshake TLS hoặc QUIC (`configForClient`) hoặc khi chuyển tiếp nguyên kết
-nối (passthrough); dataplane là bên đếm byte
+lúc handshake TLS (`configForClient`), khi handshake QUIC đã xong, hoặc khi chuyển
+tiếp nguyên kết nối (passthrough), rồi báo khi nó đóng; dataplane là bên đếm byte
 ([5.1](05-dataplane-ebpf.md#51-băng-thông-của-một-resource)). Kết nối của
 setting không có resource id thì không được báo.
 
@@ -683,7 +683,7 @@ flowchart TB
     passed --> origin["Origin của tenant"]
     passed --> tracker
     term --> tracker["flowTracker<br/>các kết nối đang mở, goroutine riêng"]
-    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant" --> dataplane["szdataplane"]
+    tracker -- "TrackConnections:<br/>connection id, ip:port client,<br/>TCP hoặc QUIC, resource, tenant,<br/>id các kết nối đã đóng" --> dataplane["szdataplane"]
 ```
 
 **QUIC trên UDP.** Với UDP, kernel không biết kết nối nào cả, còn QUIC mã hoá nội
@@ -704,6 +704,7 @@ sequenceDiagram
     K->>Q: datagram
     Q->>Q: ConnContext: context sống cùng kết nối
     Q->>Q: configForClient: SNI → resource
+    Q->>Q: handshake xong: địa chỉ không phải giả mạo
     Q-)D: TrackConnections: id, ip:port client, QUIC, resource, tenant
     D->>K: thêm key vào flows, lấy số pending đang giữ
     loop khi kết nối còn mở
@@ -723,7 +724,8 @@ sequenceDiagram
         D->>K: thêm key mới vào flows, lấy số pending đang giữ
     end
     Q->>Q: đóng: context kết thúc, edge quên kết nối
-    Note over D: quên key sau 3 phút không có gói nào
+    Q-)D: TrackConnections: id đã đóng
+    Note over D: quên key sau 5 s không có gói nào
 ```
 
 - **Không giải mã gì.** Chương trình eBPF chỉ đọc header IP và UDP. Header QUIC,
@@ -735,9 +737,16 @@ sequenceDiagram
   và tcx thấy chúng là một `skb` chỉ có một header IP và một header UDP. Chương
   trình cộng thêm header của các datagram còn lại: `skb->len - 14 +
   (gso_segs - 1) × (header IP + UDP)`. GRO ở chiều vào cũng tính như vậy.
+- **Một socket, nhiều kết nối.** Client có thể mở nhiều kết nối QUIC từ cùng một
+  UDP socket. Chúng có chung một key, nên edge chỉ báo kết nối cũ nhất, rồi báo
+  kết nối tiếp theo khi nó đóng (`flowTracker.peers`). Với hai kết nối TCP chung
+  key thì kết nối mới nhất được báo: client đã bỏ kết nối kia.
 - **Khi kết nối đóng.** UDP không có FIN. Edge dựa vào context của kết nối
-  quic-go (`network.HelloConn`); dataplane không được báo, nên coi key không
-  có gói nào trong 3 phút là đã đóng.
+  quic-go (`network.HelloConn`) và báo cho dataplane. Key không được báo gì thì
+  được coi là đã đóng sau 3 phút không có gói nào.
+- **Địa chỉ giả mạo.** Kết nối QUIC chỉ được báo khi đã được accept
+  (`ClientConn.OnOpen`): riêng một ClientHello có thể đến từ địa chỉ giả mạo, và
+  flood bằng chúng sẽ làm đầy dataplane. `pending` giữ phần đã chạy trước đó.
 - **Đổi mạng (connection migration).** Client đổi mạng vẫn dùng tiếp kết nối cũ
   từ một địa chỉ khác. Cứ 5 giây, và khi kết nối đóng, edge so
   `quic.Conn.RemoteAddr` với địa chỉ đã báo (`flowTracker.followMoves`), rồi báo

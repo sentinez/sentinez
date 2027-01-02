@@ -45,6 +45,12 @@ type SzFlowStats struct {
 	PacketsOut uint64
 }
 
+type SzPendingFlow struct {
+	_     structs.HostLayout
+	Stats SzFlowStats
+	Last  uint64
+}
+
 type SzPrefixKey struct {
 	_         structs.HostLayout
 	Prefixlen uint32
@@ -81,6 +87,7 @@ const (
 	SzVarFloodBanNs       = "flood_ban_ns"
 	SzVarFloodConnections = "flood_connections"
 	SzVarFloodPackets     = "flood_packets"
+	SzVarIdleNs           = "idle_ns"
 )
 
 // LoadSz returns the embedded CollectionSpec for Sz.
@@ -151,6 +158,7 @@ type SzVariableSpecs struct {
 	FloodBanNs       *ebpf.VariableSpec `ebpf:"flood_ban_ns"`
 	FloodConnections *ebpf.VariableSpec `ebpf:"flood_connections"`
 	FloodPackets     *ebpf.VariableSpec `ebpf:"flood_packets"`
+	IdleNs           *ebpf.VariableSpec `ebpf:"idle_ns"`
 }
 
 // SzObjects contains all objects after they have been loaded into the kernel.
@@ -202,6 +210,7 @@ type SzVariables struct {
 	FloodBanNs       *ebpf.Variable `ebpf:"flood_ban_ns"`
 	FloodConnections *ebpf.Variable `ebpf:"flood_connections"`
 	FloodPackets     *ebpf.Variable `ebpf:"flood_packets"`
+	IdleNs           *ebpf.Variable `ebpf:"idle_ns"`
 }
 
 // SzPrograms contains all programs after they have been loaded into the kernel.

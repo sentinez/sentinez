@@ -191,6 +191,27 @@ func TestFirewallBlockAgainKeepsCount(t *testing.T) {
 	assert.EqualValues(t, 5, blocks[0].dropped.Packets)
 }
 
+// A block of SZ_DATAPLANE_BLOCKLIST lasts as long as the dataplane runs,
+// whatever BlockIP asks for, until it is lifted.
+func TestFirewallConfiguredBlockLasts(t *testing.T) {
+	f := newTestFirewall()
+	network := netip.MustParsePrefix("198.51.100.0/24")
+	require.NoError(t, f.configure(network, "SZ_DATAPLANE_BLOCKLIST"))
+	require.NoError(t, f.block(network, time.Minute, "abuse", "admin"))
+
+	f.clock.at = f.clock.at.Add(time.Hour)
+	require.NoError(t, f.sweep())
+	assert.Contains(t, f.table.blocks, network)
+
+	blocks, err := f.list()
+	require.NoError(t, err)
+	require.Len(t, blocks, 1)
+	assert.Zero(t, blocks[0].until)
+
+	require.NoError(t, f.unblock(network))
+	assert.Empty(t, f.table.blocks)
+}
+
 func TestFirewallLogsLastDropsOnStop(t *testing.T) {
 	f := newTestFirewall()
 	network := netip.MustParsePrefix("198.51.100.2/32")
@@ -214,6 +235,11 @@ func TestFirewallRefusesWideBlocks(t *testing.T) {
 		{"10.0.0.0/8", nil},
 		{"::/0", errWideBlock},
 		{"2001:db8::/32", nil},
+		// IPv4 is ::ffff:0:0/96 in the maps
+		{"::/16", errWideBlock},
+		{"::/64", errWideBlock},
+		{"::/80", errWideBlock},
+		{"::/96", nil},
 	}
 
 	for _, tt := range tests {
@@ -306,13 +332,14 @@ func TestOptionsOf(t *testing.T) {
 		want dmztransport.Options
 	}{
 		{"unset", nil, dmztransport.Options{EdgePort: 443,
-			Flood: dmztransport.FloodLimits{Ban: time.Minute}}},
+			IdleAfter: _idleAfter,
+			Flood:     dmztransport.FloodLimits{Ban: time.Minute}}},
 		{"set", map[settingpb.Sz]string{
 			settingpb.Sz_SZ_DATAPLANE_EDGE_PORT:         "7443",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_PACKETS:     "50000",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_CONNECTIONS: "500",
 			settingpb.Sz_SZ_DATAPLANE_FLOOD_BLOCK:       "300",
-		}, dmztransport.Options{EdgePort: 7443,
+		}, dmztransport.Options{EdgePort: 7443, IdleAfter: _idleAfter,
 			Flood: dmztransport.FloodLimits{Packets: 50000,
 				Connections: 500, Ban: 5 * time.Minute}}},
 	}

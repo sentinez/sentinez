@@ -184,7 +184,7 @@ func startFirewall(conf *settingpb.Config, table blockTable,
 		typepb.LogType_LOG_TYPE_IPBLOCK, szlog.LevelInfo), node)
 
 	for _, network := range networks {
-		if err := fw.block(network, 0, "", key.String()); err != nil {
+		if err := fw.configure(network, key.String()); err != nil {
 			return nil, fmt.Errorf("%s: %s: %w", key, network, err)
 		}
 	}
